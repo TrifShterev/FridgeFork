@@ -26,6 +26,9 @@ web/cypress/downloads/
 # Local runtime files: dev email pickup folder, dev photo storage, logs
 .local/
 
+# Agent worktrees
+.claude/worktrees/
+
 # OS
 Thumbs.db
 .DS_Store
