@@ -88,7 +88,7 @@ public sealed class RecipeRewriterTests
         client.Requests.ShouldBeEmpty();
     }
 
-    [Fact(Skip = "defect: AiInputRules.KeyPattern is ^...$ without RegexOptions/\\z, so a key with a trailing newline ('a\\n') is accepted; use \\z (ai-integration, AiInputRules.cs:163)")]
+    [Fact]
     public async Task KeyWithTrailingNewline_ThrowsValidationException()
     {
         var (rewriter, client) = Create();
