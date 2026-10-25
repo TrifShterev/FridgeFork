@@ -2,8 +2,1042 @@
   "openapi": "3.1.1",
   "info": {
     "title": "FridgeFork API",
-    "description": "FridgeFork REST API. All routes live under /api/v1.",
+    "description": "FridgeFork REST API. All routes live under /api/v1. The response language comes from `?lang=bg|en|fi`, then `Accept-Language`, then `bg`, and is echoed in `Content-Language`. Errors are RFC 7807 Problem Details with a stable `type` URI under https://fridgefork.app/problems/ and a `traceId`.",
     "version": "v1"
   },
-  "paths": { }
+  "paths": {
+    "/api/v1/site-status": {
+      "get": {
+        "tags": [
+          "Site"
+        ],
+        "summary": "Is the site launched?",
+        "description": "Reports the launch switch (`isPublic`) and whether the catalogue has loaded. Never behind the launch switch.",
+        "operationId": "GetSiteStatus",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteStatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Search products",
+        "description": "Accent- and case-insensitive prefix search over product names and synonyms in the request language. Without `search` it lists the most used products (optionally of one `category`), for the quick-add chips.",
+        "operationId": "SearchProducts",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ProductCategory"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suggestions": {
+      "post": {
+        "tags": [
+          "Suggestions"
+        ],
+        "summary": "Suggest recipes and menus for a fridge",
+        "description": "Matches the fridge against the catalogue in memory. Fewer than 3 products: `gate` = `hint` and no results; 3–5: 3 recipes; 6 or more: 3 recipes and 3 menus. Pantry staples count as available. Sent with `Cache-Control: no-store`.",
+        "operationId": "GetSuggestions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestionsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recipes/{slug}": {
+      "get": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Get a recipe",
+        "description": "The recipe page in the request language, with amounts scaled to `servings` (whole eggs, 50 g steps; \"to taste\" never scales). Hidden recipes answer 404. Supports `If-None-Match` (ETag → 304).",
+        "operationId": "GetRecipe",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "servings",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Course": {
+        "enum": [
+          "starter",
+          "main",
+          "dessert",
+          "side"
+        ],
+        "type": "string"
+      },
+      "Difficulty": {
+        "enum": [
+          "easy",
+          "medium",
+          "hard"
+        ],
+        "type": "string"
+      },
+      "FridgeItemDto": {
+        "required": [
+          "productId"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "A catalogue product id (from product search).",
+            "format": "uuid"
+          },
+          "quantity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "How much is there, if the user said. Matching does not use amounts yet.",
+                "$ref": "#/components/schemas/QuantityDto"
+              }
+            ]
+          }
+        },
+        "description": "One product in the fridge."
+      },
+      "HttpValidationProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "Language": {
+        "enum": [
+          "bg",
+          "en",
+          "fi"
+        ],
+        "type": "string",
+        "description": "Content and UI languages. Bulgarian is the source language of the catalogue."
+      },
+      "MenuCardDto": {
+        "required": [
+          "menuId",
+          "cuisine",
+          "starter",
+          "main",
+          "dessert",
+          "borrowedCourses",
+          "totalMinutes",
+          "coverage",
+          "missing"
+        ],
+        "type": "object",
+        "properties": {
+          "menuId": {
+            "type": "string",
+            "description": "Deterministic id derived from the three recipe ids (same dishes, same id), used to save the menu.",
+            "format": "uuid"
+          },
+          "cuisine": {
+            "type": "string",
+            "description": "The cuisine the menu was built around."
+          },
+          "starter": {
+            "description": "The starter.",
+            "$ref": "#/components/schemas/RecipeCardDto"
+          },
+          "main": {
+            "description": "The main course.",
+            "$ref": "#/components/schemas/RecipeCardDto"
+          },
+          "dessert": {
+            "description": "The dessert.",
+            "$ref": "#/components/schemas/RecipeCardDto"
+          },
+          "borrowedCourses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Course"
+            },
+            "description": "Courses taken from another cuisine because the menu's cuisine had none left."
+          },
+          "totalMinutes": {
+            "type": "integer",
+            "description": "Sum of the three recipes' minutes.",
+            "format": "int32"
+          },
+          "coverage": {
+            "type": "number",
+            "description": "Matched ÷ required over the three recipes, 0..1.",
+            "format": "double"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissingProductDto"
+            },
+            "description": "Union of the three recipes' missing products, without duplicates."
+          }
+        },
+        "description": "A three-course menu."
+      },
+      "MissingProductDto": {
+        "required": [
+          "productId",
+          "name",
+          "category"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "Product id (so the client can add it to the fridge or a list).",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name in the response language."
+          },
+          "category": {
+            "description": "Product category (for the category dot).",
+            "$ref": "#/components/schemas/ProductCategory"
+          }
+        },
+        "description": "A product a recipe or menu needs that the fridge lacks."
+      },
+      "Origin": {
+        "enum": [
+          "catalogue",
+          "web",
+          "user"
+        ],
+        "type": "string"
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ProductCategory": {
+        "enum": [
+          "unclassified",
+          "dairyAndEggs",
+          "vegetables",
+          "meatAndFish",
+          "pantry"
+        ],
+        "type": "string",
+        "description": "Product groups behind the quick-add chips and the category dots."
+      },
+      "ProductDto": {
+        "required": [
+          "id",
+          "name",
+          "category",
+          "isPantryStaple",
+          "matchedSynonym"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Product id (what the fridge stores and suggestions take).",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name in the response language."
+          },
+          "category": {
+            "description": "Product category.",
+            "$ref": "#/components/schemas/ProductCategory"
+          },
+          "isPantryStaple": {
+            "type": "boolean",
+            "description": "Salt, oil and the like: always counted as available."
+          },
+          "matchedSynonym": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The synonym the search matched, when it was not the name itself."
+          }
+        },
+        "description": "A product as product search and the fridge show it."
+      },
+      "ProductListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductDto"
+            },
+            "description": "The products."
+          }
+        },
+        "description": "Product search results, best first."
+      },
+      "QuantityDto": {
+        "required": [
+          "unit"
+        ],
+        "type": "object",
+        "properties": {
+          "unit": {
+            "description": "The unit. `toTaste` and `unspecified` carry no amount.",
+            "$ref": "#/components/schemas/Unit"
+          },
+          "amount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The amount, or the lower bound of a range; null when unspecified.",
+            "format": "double"
+          },
+          "amountMax": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The upper bound of a range, or null.",
+            "format": "double"
+          }
+        },
+        "description": "An amount with a unit, optionally a range (\"2–3 tablespoons\"). `amount` is null for \"to taste\" and unspecified amounts."
+      },
+      "RecipeCardDto": {
+        "required": [
+          "recipeId",
+          "slug",
+          "title",
+          "language",
+          "origin",
+          "course",
+          "cuisine",
+          "minutes",
+          "difficulty",
+          "coverage",
+          "requiredCount",
+          "matchedCount",
+          "usedProductIds",
+          "missing"
+        ],
+        "type": "object",
+        "properties": {
+          "recipeId": {
+            "type": "string",
+            "description": "Recipe id (for saving).",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Recipe slug (for the recipe page URL)."
+          },
+          "title": {
+            "type": "string",
+            "description": "Title in Language."
+          },
+          "language": {
+            "description": "The language the title is in (the requested one for catalogue recipes).",
+            "$ref": "#/components/schemas/Language"
+          },
+          "origin": {
+            "description": "Catalogue, web or user recipe.",
+            "$ref": "#/components/schemas/Origin"
+          },
+          "course": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Course, or null when unclassified.",
+                "$ref": "#/components/schemas/Course"
+              }
+            ]
+          },
+          "cuisine": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Lower-case cuisine code, or null."
+          },
+          "minutes": {
+            "type": "integer",
+            "description": "Total time in minutes.",
+            "format": "int32"
+          },
+          "difficulty": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Difficulty, or null.",
+                "$ref": "#/components/schemas/Difficulty"
+              }
+            ]
+          },
+          "coverage": {
+            "type": "number",
+            "description": "Matched required ÷ total required ingredients (pantry staples count as matched), 0..1.",
+            "format": "double"
+          },
+          "requiredCount": {
+            "type": "integer",
+            "description": "Distinct required products.",
+            "format": "int32"
+          },
+          "matchedCount": {
+            "type": "integer",
+            "description": "Required products available (fridge or pantry staple).",
+            "format": "int32"
+          },
+          "usedProductIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Fridge products the recipe uses (\"Uses N of your products\"); pantry staples excluded."
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissingProductDto"
+            },
+            "description": "Required products that are missing; optional ingredients and pantry staples are never listed."
+          }
+        },
+        "description": "A recipe card with its match against the fridge."
+      },
+      "RecipeDetailDto": {
+        "required": [
+          "id",
+          "slug",
+          "language",
+          "title",
+          "description",
+          "origin",
+          "course",
+          "cuisine",
+          "minutes",
+          "prepMinutes",
+          "cookMinutes",
+          "difficulty",
+          "baseServings",
+          "servings",
+          "sourceUrl",
+          "languages",
+          "ingredients",
+          "steps"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Recipe id (for saving).",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Recipe slug."
+          },
+          "language": {
+            "description": "The language the texts are in (the requested one for catalogue recipes).",
+            "$ref": "#/components/schemas/Language"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Short description, or null."
+          },
+          "origin": {
+            "description": "Catalogue, web or user recipe.",
+            "$ref": "#/components/schemas/Origin"
+          },
+          "course": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Course, or null.",
+                "$ref": "#/components/schemas/Course"
+              }
+            ]
+          },
+          "cuisine": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Lower-case cuisine code, or null."
+          },
+          "minutes": {
+            "type": "integer",
+            "description": "Total time.",
+            "format": "int32"
+          },
+          "prepMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Preparation time, or null.",
+            "format": "int32"
+          },
+          "cookMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Cooking time, or null.",
+            "format": "int32"
+          },
+          "difficulty": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Difficulty, or null.",
+                "$ref": "#/components/schemas/Difficulty"
+              }
+            ]
+          },
+          "baseServings": {
+            "type": "integer",
+            "description": "The servings the recipe is written for.",
+            "format": "int32"
+          },
+          "servings": {
+            "type": "integer",
+            "description": "The servings the amounts below are for.",
+            "format": "int32"
+          },
+          "sourceUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Attribution link (https), or null."
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Language"
+            },
+            "description": "Languages the recipe can be read in."
+          },
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeIngredientDto"
+            },
+            "description": "Ingredient lines in display order."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeStepDto"
+            },
+            "description": "The numbered method."
+          }
+        },
+        "description": "A recipe page."
+      },
+      "RecipeIngredientDto": {
+        "required": [
+          "productId",
+          "name",
+          "category",
+          "isPantryStaple",
+          "quantity",
+          "isScaled",
+          "isOptional",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "Product id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Product name."
+          },
+          "category": {
+            "description": "Product category.",
+            "$ref": "#/components/schemas/ProductCategory"
+          },
+          "isPantryStaple": {
+            "type": "boolean",
+            "description": "Counted as available without being in the fridge."
+          },
+          "quantity": {
+            "description": "The amount for `servings`.",
+            "$ref": "#/components/schemas/QuantityDto"
+          },
+          "isScaled": {
+            "type": "boolean",
+            "description": "True when the amount differs from the recipe's own (servings changed it)."
+          },
+          "isOptional": {
+            "type": "boolean",
+            "description": "Shown as \"Optional\"; never counted as missing."
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A note such as \"for sprinkling\", or null."
+          }
+        },
+        "description": "An ingredient line. The client marks \"In fridge\" from its own fridge by `productId`, and \"Pantry\" from `isPantryStaple`."
+      },
+      "RecipeStepDto": {
+        "required": [
+          "number",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "description": "Step number, from 1.",
+            "format": "int32"
+          },
+          "text": {
+            "type": "string",
+            "description": "Plain text."
+          }
+        },
+        "description": "One step of the method."
+      },
+      "SiteStatusResponse": {
+        "required": [
+          "isPublic",
+          "catalogueReady"
+        ],
+        "type": "object",
+        "properties": {
+          "isPublic": {
+            "type": "boolean",
+            "description": "False before launch: the web app shows \"Coming soon\" to everyone but admins."
+          },
+          "catalogueReady": {
+            "type": "boolean",
+            "description": "False while the catalogue is still loading (suggestions answer 503 until then)."
+          }
+        },
+        "description": "Whether the site is open to the public (`GET /api/v1/site-status`)."
+      },
+      "SuggestionGate": {
+        "enum": [
+          "hint",
+          "recipes",
+          "recipesAndMenus"
+        ],
+        "type": "string",
+        "description": "What the fridge allows."
+      },
+      "SuggestionSource": {
+        "enum": [
+          "local",
+          "web"
+        ],
+        "type": "string",
+        "description": "Which engine produced a result."
+      },
+      "SuggestionsRequest": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FridgeItemDto"
+            },
+            "description": "The products in the fridge, at most 100. Duplicates are merged."
+          }
+        },
+        "description": "A fridge to match against the catalogue (`POST /api/v1/suggestions`)."
+      },
+      "SuggestionsResponse": {
+        "required": [
+          "gate",
+          "productCount",
+          "source",
+          "recipes",
+          "menus",
+          "ignoredProductIds"
+        ],
+        "type": "object",
+        "properties": {
+          "gate": {
+            "description": "What the product count allows; `hint` means both lists are empty.",
+            "$ref": "#/components/schemas/SuggestionGate"
+          },
+          "productCount": {
+            "type": "integer",
+            "description": "Distinct known products in the fridge (what the gates count; pantry staples included).",
+            "format": "int32"
+          },
+          "source": {
+            "description": "The engine that answered.",
+            "$ref": "#/components/schemas/SuggestionSource"
+          },
+          "recipes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeCardDto"
+            },
+            "description": "Up to 3 recipe cards, best first, varied by cuisine and course."
+          },
+          "menus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuCardDto"
+            },
+            "description": "Up to 3 menus (only with 6+ products)."
+          },
+          "ignoredProductIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Fridge product ids the catalogue does not know (stale local data); not counted."
+          }
+        },
+        "description": "Suggestions for a fridge."
+      },
+      "Unit": {
+        "enum": [
+          "unspecified",
+          "toTaste",
+          "pinch",
+          "piece",
+          "gram",
+          "kilogram",
+          "millilitre",
+          "litre",
+          "teaspoon",
+          "tablespoon",
+          "coffeeSpoon",
+          "teaCup",
+          "coffeeCup",
+          "glass",
+          "clove",
+          "head",
+          "bunch",
+          "sprig",
+          "leaf",
+          "packet",
+          "can",
+          "jar",
+          "cube",
+          "slice",
+          "drop",
+          "handful",
+          "bottle"
+        ],
+        "type": "string",
+        "description": "Units for ingredient and fridge amounts. Bulgarian kitchen measures keep their own units\r\n(a \"чаена чаша\" is not exactly a US cup), so the import loses no precision.\r\nStored by name, so the numeric values may change without a migration."
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Site"
+    },
+    {
+      "name": "Products"
+    },
+    {
+      "name": "Suggestions"
+    },
+    {
+      "name": "Recipes"
+    }
+  ]
 }

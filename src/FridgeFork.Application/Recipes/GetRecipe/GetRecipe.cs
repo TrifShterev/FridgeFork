@@ -1,0 +1,164 @@
+using FluentValidation;
+using FridgeFork.Application.Abstractions.Recipes;
+using FridgeFork.Application.Common;
+using FridgeFork.Domain.Catalogue;
+using FridgeFork.Domain.Common;
+using FridgeFork.Domain.Recipes;
+
+namespace FridgeFork.Application.Recipes.GetRecipe;
+
+/// <summary>Recipe page input (<c>GET /api/v1/recipes/{slug}?servings=</c>).</summary>
+/// <param name="Slug">The recipe slug.</param>
+/// <param name="Servings">Scale the amounts to this many servings (1..50); null keeps the recipe's own.</param>
+public sealed record GetRecipeQuery(string Slug, int? Servings);
+
+/// <summary>Rules for <see cref="GetRecipeQuery"/>.</summary>
+public sealed class GetRecipeQueryValidator : AbstractValidator<GetRecipeQuery>
+{
+    public GetRecipeQueryValidator()
+    {
+        RuleFor(q => q.Slug).NotEmpty().MaximumLength(Slug.MaxLength).Matches("^[a-z0-9]+(?:-[a-z0-9]+)*$");
+        RuleFor(q => q.Servings)
+            .InclusiveBetween(ServingsScaler.MinServings, ServingsScaler.MaxServings)
+            .When(q => q.Servings is not null);
+    }
+}
+
+/// <summary>A recipe page.</summary>
+/// <param name="Id">Recipe id (for saving).</param>
+/// <param name="Slug">Recipe slug.</param>
+/// <param name="Language">The language the texts are in (the requested one for catalogue recipes).</param>
+/// <param name="Title">Title.</param>
+/// <param name="Description">Short description, or null.</param>
+/// <param name="Origin">Catalogue, web or user recipe.</param>
+/// <param name="Course">Course, or null.</param>
+/// <param name="Cuisine">Lower-case cuisine code, or null.</param>
+/// <param name="Minutes">Total time.</param>
+/// <param name="PrepMinutes">Preparation time, or null.</param>
+/// <param name="CookMinutes">Cooking time, or null.</param>
+/// <param name="Difficulty">Difficulty, or null.</param>
+/// <param name="BaseServings">The servings the recipe is written for.</param>
+/// <param name="Servings">The servings the amounts below are for.</param>
+/// <param name="SourceUrl">Attribution link (https), or null.</param>
+/// <param name="Languages">Languages the recipe can be read in.</param>
+/// <param name="Ingredients">Ingredient lines in display order.</param>
+/// <param name="Steps">The numbered method.</param>
+public sealed record RecipeDetailDto(
+    Guid Id,
+    string Slug,
+    Language Language,
+    string Title,
+    string? Description,
+    Origin Origin,
+    Course? Course,
+    string? Cuisine,
+    int Minutes,
+    int? PrepMinutes,
+    int? CookMinutes,
+    Difficulty? Difficulty,
+    int BaseServings,
+    int Servings,
+    string? SourceUrl,
+    IReadOnlyList<Language> Languages,
+    IReadOnlyList<RecipeIngredientDto> Ingredients,
+    IReadOnlyList<RecipeStepDto> Steps);
+
+/// <summary>An ingredient line. The client marks "In fridge" from its own fridge by <c>productId</c>, and "Pantry" from <c>isPantryStaple</c>.</summary>
+/// <param name="ProductId">Product id.</param>
+/// <param name="Name">Product name.</param>
+/// <param name="Category">Product category.</param>
+/// <param name="IsPantryStaple">Counted as available without being in the fridge.</param>
+/// <param name="Quantity">The amount for <c>servings</c>.</param>
+/// <param name="IsScaled">True when the amount differs from the recipe's own (servings changed it).</param>
+/// <param name="IsOptional">Shown as "Optional"; never counted as missing.</param>
+/// <param name="Note">A note such as "for sprinkling", or null.</param>
+public sealed record RecipeIngredientDto(
+    Guid ProductId,
+    string Name,
+    ProductCategory Category,
+    bool IsPantryStaple,
+    QuantityDto Quantity,
+    bool IsScaled,
+    bool IsOptional,
+    string? Note);
+
+/// <summary>One step of the method.</summary>
+/// <param name="Number">Step number, from 1.</param>
+/// <param name="Text">Plain text.</param>
+public sealed record RecipeStepDto(int Number, string Text);
+
+/// <summary>
+/// Use case: the recipe page. Hidden recipes (not Public, or a catalogue recipe whose EN or FI translation is not
+/// Reviewed) are not found. Web and user recipes fall back to their source language when the requested one is not
+/// shown.
+/// </summary>
+public sealed class GetRecipeHandler(IRecipeDetailReader reader)
+{
+    /// <summary>Returns the page, or null when the recipe does not exist or is hidden.</summary>
+    public async Task<RecipeDetailDto?> HandleAsync(GetRecipeQuery query, Language language, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+
+        var record = await reader.GetBySlugAsync(query.Slug, language, cancellationToken);
+        if (record is null || !RecipeVisibility.IsListed(record.Origin, record.Visibility, record.Statuses))
+        {
+            return null;
+        }
+
+        var served = RecipeVisibility.ServedLanguage(record.Origin, record.Statuses, language);
+        if (served is null)
+        {
+            return null;
+        }
+
+        if (served != language || record.Text is null)
+        {
+            record = await reader.GetBySlugAsync(query.Slug, served.Value, cancellationToken);
+        }
+
+        if (record?.Text is not { } text)
+        {
+            return null;
+        }
+
+        var baseServings = record.BaseServings > 0 ? record.BaseServings : 1;
+        var servings = query.Servings ?? baseServings;
+        var languages = LanguageCodes.All
+            .Where(l => record.Statuses.TryGetValue(l, out var status) && RecipeVisibility.IsShown(record.Origin, status))
+            .ToList();
+
+        return new RecipeDetailDto(
+            record.Id,
+            record.Slug,
+            text.Lang,
+            text.Title,
+            text.Description,
+            record.Origin,
+            record.Course,
+            record.Cuisine,
+            record.Minutes,
+            record.PrepMinutes,
+            record.CookMinutes,
+            record.Difficulty,
+            baseServings,
+            servings,
+            record.SourceUrl,
+            languages,
+            [.. text.Ingredients.OrderBy(i => i.Position).Select(i => ToDto(i, baseServings, servings))],
+            [.. text.Steps.OrderBy(s => s.Order).Select((s, index) => new RecipeStepDto(index + 1, s.Text))]);
+    }
+
+    private static RecipeIngredientDto ToDto(RecipeDetailIngredient ingredient, int baseServings, int servings)
+    {
+        var scaled = ServingsScaler.Scale(ingredient.Quantity, baseServings, servings);
+        return new RecipeIngredientDto(
+            ingredient.ProductId,
+            ingredient.ProductName,
+            ingredient.Category,
+            ingredient.IsPantryStaple,
+            QuantityDto.From(scaled),
+            ServingsScaler.IsScaled(ingredient.Quantity, scaled),
+            ingredient.IsOptional,
+            string.IsNullOrWhiteSpace(ingredient.Note) ? null : ingredient.Note);
+    }
+}

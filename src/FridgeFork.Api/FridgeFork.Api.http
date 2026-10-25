@@ -1,11 +1,61 @@
 @baseUrl = http://localhost:5180
 
-### Health (root path, not under /api/v1)
+### Health (root path, not under /api/v1): 200 Healthy, or 200 Degraded while the catalogue loads
 GET {{baseUrl}}/health
+
+### Readiness: 503 until the catalogue index has loaded
+GET {{baseUrl}}/health/ready
 
 ### OpenAPI document (Development and Testing only)
 GET {{baseUrl}}/openapi/v1.json
 
-### Unknown route -> 404 Problem Details
+### Unknown route -> 404 Problem Details (localized title)
 GET {{baseUrl}}/api/v1/does-not-exist
 Accept: application/json
+Accept-Language: fi
+
+### Site status (never behind the launch switch)
+GET {{baseUrl}}/api/v1/site-status
+
+### Product search: prefix over names and synonyms, accent- and case-insensitive
+GET {{baseUrl}}/api/v1/products?search=яй&limit=10
+Accept-Language: bg
+
+### Product search in English via ?lang
+GET {{baseUrl}}/api/v1/products?search=egg&lang=en
+
+### Quick-add chips: most used products of one category
+GET {{baseUrl}}/api/v1/products?category=dairyAndEggs&limit=8&lang=en
+
+### Validation error -> 400 Problem Details
+GET {{baseUrl}}/api/v1/products?limit=500
+
+### Suggestions (replace the ids with real product ids from product search)
+POST {{baseUrl}}/api/v1/suggestions?lang=en
+Content-Type: application/json
+
+{
+  "items": [
+    { "productId": "00000000-0000-0000-0000-000000000001", "quantity": { "unit": "piece", "amount": 6 } },
+    { "productId": "00000000-0000-0000-0000-000000000002" },
+    { "productId": "00000000-0000-0000-0000-000000000003" }
+  ]
+}
+
+### Suggestions: invalid body -> 400 Problem Details
+POST {{baseUrl}}/api/v1/suggestions
+Content-Type: application/json
+
+{ "items": [ { "productId": "00000000-0000-0000-0000-000000000000" } ] }
+
+### Recipe page, scaled to 6 servings
+GET {{baseUrl}}/api/v1/recipes/shopska-salata?servings=6
+Accept-Language: en
+
+### Recipe page: conditional GET (paste the ETag from the previous response) -> 304
+GET {{baseUrl}}/api/v1/recipes/shopska-salata?servings=6
+Accept-Language: en
+If-None-Match: "paste-etag-here"
+
+### Unknown recipe -> 404 Problem Details
+GET {{baseUrl}}/api/v1/recipes/no-such-recipe
