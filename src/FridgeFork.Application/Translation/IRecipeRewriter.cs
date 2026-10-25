@@ -11,9 +11,9 @@ namespace FridgeFork.Application.Translation;
 /// the source wording. Both come back as <see cref="AiFailureReason.InvalidOutput"/>.
 /// </para>
 /// <para>
-/// Error behaviour is the same as <see cref="ITranslationService"/>: batch-level mistakes (null or empty batch, more
+/// Error behaviour is the same as <see cref="ITranslationService"/>: batch-level mistakes (empty batch, more
 /// than 50 recipes, duplicate or malformed keys, more than 40,000 source characters) throw
-/// <c>FluentValidation.ValidationException</c>; item-level problems never throw and come back as
+/// <c>FluentValidation.ValidationException</c> (a null list throws <see cref="ArgumentNullException"/>); item-level problems never throw and come back as
 /// <see cref="AiItemFailure"/> (with <c>Language</c> null); provider failures throw <see cref="Ai.AiClientException"/>.
 /// </para>
 /// </summary>
