@@ -1,7 +1,14 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
+using FridgeFork.Api.Catalogue;
 using FridgeFork.Api.Endpoints;
+using FridgeFork.Api.Http;
 using FridgeFork.Api.Middleware;
+using FridgeFork.Application;
+using FridgeFork.Application.Site;
 using FridgeFork.Infrastructure.Ai;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using FridgeFork.Infrastructure.Persistence;
 using Microsoft.OpenApi;
 using Scalar.AspNetCore;
@@ -37,14 +44,21 @@ try
     });
 
     // ---------------------------------------------------------------- Errors
-    // RFC 7807 Problem Details for every error, with a traceId and no stack traces.
-    builder.Services.AddProblemDetails();
+    // RFC 7807 Problem Details for every error, with a traceId, a stable `type` URI, a localized title and no
+    // stack traces. Application exceptions map to fixed codes in ApiExceptionHandler.
+    builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = Problems.Customize);
+    builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+
+    // ---------------------------------------------------------------- Localization
+    // Problem Details titles from Localization/ProblemMessages{,.bg,.fi}.resx, in the culture RequestLanguageMiddleware sets.
+    builder.Services.AddLocalization();
 
     // ---------------------------------------------------------------- JSON
     builder.Services.ConfigureHttpJsonOptions(options =>
     {
         var json = options.SerializerOptions;
-        json.Converters.Add(new JsonStringEnumConverter());
+        // Enums are camelCase strings on the wire: "bg", "dairyAndEggs", "toTaste", "recipesAndMenus".
+        json.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
         json.NumberHandling = JsonNumberHandling.Strict;
         json.PropertyNameCaseInsensitive = false;
         json.AllowDuplicateProperties = false;
@@ -68,21 +82,30 @@ try
     });
 
     // ---------------------------------------------------------------- Health
-    // Phase 2: add a database check from AddPersistence(), e.g. .AddDbContextCheck<...>().
-    builder.Services.AddHealthChecks();
+    // /health: liveness (200 while Healthy or Degraded). /health/ready: 503 until the catalogue index has loaded.
+    builder.Services.AddHealthChecks()
+        .AddCheck<CatalogueIndexHealthCheck>(CatalogueIndexHealthCheck.Name, tags: [CatalogueIndexHealthCheck.ReadyTag]);
 
     // ---------------------------------------------------------------- OpenAPI
     // Built at `dotnet build` into <repo>/openapi/v1.json (see FridgeFork.Api.csproj).
-    builder.Services.AddOpenApi("v1", options => options.AddDocumentTransformer((document, _, _) =>
+    // OpenAPI 3.1 (the generator's default): Orval 8 reads 3.1, including `type: [..., "null"]` and `oneOf` with null.
+    builder.Services.AddOpenApi("v1", options =>
     {
-        document.Info = new OpenApiInfo
+        options.AddDocumentTransformer((document, _, _) =>
         {
-            Title = "FridgeFork API",
-            Version = "v1",
-            Description = "FridgeFork REST API. All routes live under /api/v1.",
-        };
-        return Task.CompletedTask;
-    }));
+            document.Info = new OpenApiInfo
+            {
+                Title = "FridgeFork API",
+                Version = "v1",
+                Description =
+                    "FridgeFork REST API. All routes live under /api/v1. The response language comes from `?lang=bg|en|fi`, " +
+                    "then `Accept-Language`, then `bg`, and is echoed in `Content-Language`. Errors are RFC 7807 Problem " +
+                    "Details with a stable `type` URI under https://fridgefork.app/problems/ and a `traceId`.",
+            };
+            return Task.CompletedTask;
+        });
+        options.AddSchemaTransformer(OpenApiTransformers.StringEnums);
+    });
 
     // ---------------------------------------------------------------- Modules
     // Each owner exposes one extension from its own folder. Start-up must make NO database
@@ -91,14 +114,47 @@ try
     builder.Services.AddPersistence(builder.Configuration);  // domain-data
     builder.Services.AddAi(builder.Configuration);           // ai-integration (Ai:Provider defaults to Fake)
 
-    // application-api: builder.Services.AddApplication();                       // handlers + validators            (Phase 2)
-    //                  builder.Services.AddAuth(builder.Configuration);         // FridgeFork.Infrastructure.Auth    (Phase 2)
+    builder.Services.AddApplication();                       // application-api: handlers, validators, catalogue index, local engine
+
+    // Validation messages name fields as the JSON does ("'productId' must not be empty"), in the request's language.
+    FluentValidation.ValidatorOptions.Global.DisplayNameResolver = (_, member, _) =>
+        member is null ? null : JsonNames.CamelCasePath(member.Name);
+    // application-api: builder.Services.AddAuth(builder.Configuration);         // FridgeFork.Infrastructure.Auth    (Phase 2, Wave 2.2)
     //                  builder.Services.AddStorage(builder.Configuration);      // FridgeFork.Infrastructure.Storage (Phase 3)
     //                  builder.Services.AddEmail(builder.Configuration);        // FridgeFork.Infrastructure.Email   (Phase 3)
 
+    // ---------------------------------------------------------------- Launch switch
+    // Launch:Public (default false; the Testing environment defaults to true). Read lazily, so test hosts can override it.
+    builder.Services.AddSingleton(provider => new LaunchSettings(
+        provider.GetRequiredService<IConfiguration>().GetValue<bool?>("Launch:Public")
+        ?? provider.GetRequiredService<IHostEnvironment>().IsEnvironment("Testing")));
+
+    // ---------------------------------------------------------------- Catalogue index
+    // Loaded by a hosted service after start-up (never during it): build-time OpenAPI generation makes no DB call.
+    builder.Services.AddHostedService<CatalogueIndexWarmup>();
+
+    // ---------------------------------------------------------------- DI validation
+    // Development validates the container on build. Until AddPersistence() registers the persistence ports, the
+    // handlers that need them cannot be resolved, so build-time validation is skipped (and a warning logged).
+    var persistencePortsRegistered = PersistencePorts.AreRegistered(builder.Services);
+    builder.Host.UseDefaultServiceProvider((context, options) =>
+    {
+        options.ValidateScopes = context.HostingEnvironment.IsDevelopment();
+        options.ValidateOnBuild = context.HostingEnvironment.IsDevelopment() && persistencePortsRegistered;
+    });
+
     var app = builder.Build();
 
+    if (!persistencePortsRegistered)
+    {
+        app.Logger.LogWarning(
+            "Persistence ports are not registered yet ({Ports}); catalogue and recipe endpoints answer 503/500 until AddPersistence() provides them",
+            string.Join(", ", PersistencePorts.Missing(builder.Services)));
+    }
+
     // ---------------------------------------------------------------- Pipeline
+    // Language first: it sets the UI culture, so every Problem Details below is localized.
+    app.UseRequestLanguage();
     app.UseExceptionHandler();
     app.UseStatusCodePages();
 
@@ -114,6 +170,16 @@ try
     // Phase 2: app.UseAuthentication(); app.UseAuthorization(); app.UseRateLimiter();
 
     app.MapHealthChecks("/health");
+    app.MapHealthChecks("/health/ready", new HealthCheckOptions
+    {
+        Predicate = check => check.Tags.Contains(CatalogueIndexHealthCheck.ReadyTag),
+        ResultStatusCodes =
+        {
+            [HealthStatus.Healthy] = StatusCodes.Status200OK,
+            [HealthStatus.Degraded] = StatusCodes.Status503ServiceUnavailable,
+            [HealthStatus.Unhealthy] = StatusCodes.Status503ServiceUnavailable,
+        },
+    });
 
     if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
     {

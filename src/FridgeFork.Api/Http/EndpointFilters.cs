@@ -1,0 +1,112 @@
+using FluentValidation;
+using FridgeFork.Api.Localization;
+using FridgeFork.Application.Site;
+using FridgeFork.Domain.Common;
+using Microsoft.Extensions.Localization;
+
+namespace FridgeFork.Api.Http;
+
+/// <summary>
+/// Validates the endpoint argument of type <typeparamref name="T"/> with its FluentValidation validator and answers
+/// 400 <c>validation</c> Problem Details (errors keyed by camelCase property path) when it fails.
+/// </summary>
+internal sealed class ValidationFilter<T> : IEndpointFilter
+    where T : class
+{
+    public ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return ValidateAsync(context, next, context.Arguments.OfType<T>().FirstOrDefault());
+    }
+
+    /// <summary>Validates <paramref name="argument"/> (e.g. built from <c>[AsParameters]</c>) and continues or answers 400.</summary>
+    public static async ValueTask<object?> ValidateAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next, T? argument)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(next);
+        if (argument is null)
+        {
+            return await next(context);
+        }
+
+        var validator = context.HttpContext.RequestServices.GetRequiredService<IValidator<T>>();
+        var result = await validator.ValidateAsync(argument, context.HttpContext.RequestAborted);
+        if (result.IsValid)
+        {
+            return await next(context);
+        }
+
+        var errors = result.Errors
+            .GroupBy(e => JsonNames.CamelCasePath(e.PropertyName), StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).Distinct(StringComparer.Ordinal).ToArray(), StringComparer.Ordinal);
+
+        var localizer = context.HttpContext.RequestServices.GetRequiredService<IStringLocalizer<ProblemMessages>>();
+        return TypedResults.ValidationProblem(
+            errors,
+            title: localizer[ProblemMessages.TitleValidation],
+            type: ProblemTypes.Validation,
+            instance: context.HttpContext.Request.Path);
+    }
+}
+
+/// <summary>JSON (camelCase) names of C# property paths, for validation error keys and messages.</summary>
+internal static class JsonNames
+{
+    /// <summary>"Items[0].ProductId" → "items[0].productId".</summary>
+    public static string CamelCasePath(string path)
+    {
+        if (string.IsNullOrEmpty(path))
+        {
+            return path;
+        }
+
+        var segments = path.Split('.');
+        for (var i = 0; i < segments.Length; i++)
+        {
+            var segment = segments[i];
+            if (segment.Length > 0 && char.IsUpper(segment[0]))
+            {
+                segments[i] = char.ToLowerInvariant(segment[0]) + segment[1..];
+            }
+        }
+
+        return string.Join('.', segments);
+    }
+}
+
+/// <summary>
+/// The launch switch: while <see cref="LaunchSettings.IsPublic"/> is false, answers non-admins with 403
+/// <c>prelaunch</c> Problem Details. Put on every guest and registration endpoint (not on site-status, health or auth).
+/// </summary>
+internal sealed class PrelaunchFilter(LaunchSettings launch) : IEndpointFilter
+{
+    public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(next);
+
+        if (launch.IsPublic || context.HttpContext.User.IsInRole(Roles.Admin))
+        {
+            return await next(context);
+        }
+
+        return Problems.Create(
+            context.HttpContext,
+            StatusCodes.Status403Forbidden,
+            ProblemTypes.Prelaunch,
+            ProblemMessages.TitlePrelaunch,
+            ProblemMessages.DetailPrelaunch);
+    }
+}
+
+internal static class EndpointFilterExtensions
+{
+    /// <summary>Validates the <typeparamref name="T"/> argument with FluentValidation and documents the 400.</summary>
+    public static RouteHandlerBuilder WithValidation<T>(this RouteHandlerBuilder builder)
+        where T : class =>
+        builder.AddEndpointFilter<ValidationFilter<T>>().ProducesValidationProblem();
+
+    /// <summary>Applies the launch switch to every endpoint of the group and documents the 403.</summary>
+    public static RouteGroupBuilder RequireLaunched(this RouteGroupBuilder group) =>
+        group.AddEndpointFilter<PrelaunchFilter>().ProducesProblem(StatusCodes.Status403Forbidden);
+}
