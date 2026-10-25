@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Pure, DB-free unit tests for Application and Domain logic (engines run in memory). Owner: qa-test. -->
+  <PropertyGroup>
+    <RootNamespace>FridgeFork.Application.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\FridgeFork.Application\FridgeFork.Application.csproj" />
+    <ProjectReference Include="..\..\src\FridgeFork.Domain\FridgeFork.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

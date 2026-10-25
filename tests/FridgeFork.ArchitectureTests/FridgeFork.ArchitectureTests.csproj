@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Enforces the dependency rule from AGENTS.md on the compiled assemblies (NetArchTest + metadata)
+       and on the project files themselves. Owner: qa-test. -->
+  <PropertyGroup>
+    <RootNamespace>FridgeFork.ArchitectureTests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NetArchTest.Rules" />
+  </ItemGroup>
+
+  <!-- Every production assembly is referenced so it lands in the output folder and can be inspected.
+       Api and Importer are loaded by name (both have a top-level Program). -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\FridgeFork.Domain\FridgeFork.Domain.csproj" />
+    <ProjectReference Include="..\..\src\FridgeFork.Application\FridgeFork.Application.csproj" />
+    <ProjectReference Include="..\..\src\FridgeFork.Infrastructure\FridgeFork.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\FridgeFork.Api\FridgeFork.Api.csproj" />
+    <ProjectReference Include="..\..\src\FridgeFork.Importer\FridgeFork.Importer.csproj" />
+  </ItemGroup>
+
+</Project>
