@@ -1,0 +1,101 @@
+namespace FridgeFork.Application.Translation;
+
+/// <summary>
+/// A recipe to classify. Text may be in any language (the catalogue sends Bulgarian). <c>SourceCategory</c> is the
+/// category the source database used, if any; it is a strong hint for the course. Only the first 300 characters of
+/// <c>Description</c> are sent.
+/// </summary>
+public sealed record RecipeClassificationInput(
+    string Key,
+    string Title,
+    string? Description,
+    IReadOnlyList<string> IngredientNames,
+    int StepCount,
+    int? Minutes = null,
+    string? SourceCategory = null);
+
+/// <summary>
+/// A suggested classification. Every value is one of the fixed codes in <see cref="ClassificationVocabulary"/>.
+/// The importer stores it as Suggested; an admin confirms it in review.
+/// </summary>
+public sealed record RecipeClassification(string Key, string Course, string Cuisine, string Difficulty);
+
+/// <summary>A product to classify, by its name (any language; the catalogue sends Bulgarian).</summary>
+public sealed record ProductClassificationInput(string Key, string Name);
+
+/// <summary>
+/// A suggested product category (a <see cref="ClassificationVocabulary.ProductCategory"/> code) and whether the
+/// product is a pantry staple that the matching engine treats as always available.
+/// </summary>
+public sealed record ProductClassification(string Key, string Category, bool IsPantryStaple);
+
+/// <summary>
+/// The fixed codes the classifier may return. They are stable PascalCase strings (enum-like) so they survive
+/// JSON round trips. The importer maps them to the Domain enums with a 1:1 name match; the UI translates them
+/// through i18n keys. Only ai-integration changes this list, and it hands every change off to domain-data.
+/// </summary>
+public static class ClassificationVocabulary
+{
+    /// <summary>Course codes: the menu builder needs Starter, Main and Dessert; Side is never a menu course.</summary>
+    public static class Course
+    {
+        public const string Starter = "Starter";
+        public const string Main = "Main";
+        public const string Dessert = "Dessert";
+        public const string Side = "Side";
+
+        public static IReadOnlyList<string> All { get; } = [Starter, Main, Dessert, Side];
+    }
+
+    /// <summary>Difficulty codes.</summary>
+    public static class Difficulty
+    {
+        public const string Easy = "Easy";
+        public const string Medium = "Medium";
+        public const string Hard = "Hard";
+
+        public static IReadOnlyList<string> All { get; } = [Easy, Medium, Hard];
+    }
+
+    /// <summary>Product category codes: "Dairy and eggs", "Vegetables" (all fresh produce), "Meat and fish", "Pantry".</summary>
+    public static class ProductCategory
+    {
+        public const string DairyAndEggs = "DairyAndEggs";
+        public const string Vegetables = "Vegetables";
+        public const string MeatAndFish = "MeatAndFish";
+        public const string Pantry = "Pantry";
+
+        public static IReadOnlyList<string> All { get; } = [DairyAndEggs, Vegetables, MeatAndFish, Pantry];
+    }
+
+    /// <summary>
+    /// Cuisine codes. Menus are named after the cuisine ("Italian evening"), so the list is short and fixed.
+    /// International is the fallback when nothing else fits.
+    /// </summary>
+    public static class Cuisine
+    {
+        public const string Bulgarian = "Bulgarian";
+        public const string Balkan = "Balkan";
+        public const string Greek = "Greek";
+        public const string Turkish = "Turkish";
+        public const string Italian = "Italian";
+        public const string French = "French";
+        public const string Spanish = "Spanish";
+        public const string CentralEuropean = "CentralEuropean";
+        public const string EasternEuropean = "EasternEuropean";
+        public const string Nordic = "Nordic";
+        public const string MiddleEastern = "MiddleEastern";
+        public const string Indian = "Indian";
+        public const string EastAsian = "EastAsian";
+        public const string SoutheastAsian = "SoutheastAsian";
+        public const string Mexican = "Mexican";
+        public const string American = "American";
+        public const string International = "International";
+
+        public static IReadOnlyList<string> All { get; } =
+        [
+            Bulgarian, Balkan, Greek, Turkish, Italian, French, Spanish, CentralEuropean, EasternEuropean,
+            Nordic, MiddleEastern, Indian, EastAsian, SoutheastAsian, Mexican, American, International,
+        ];
+    }
+}
