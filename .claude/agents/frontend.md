@@ -2,6 +2,7 @@
 name: frontend
 description: Use for the FridgeFork React 19 + TypeScript + Vite web app in web/ — screens and features (fridge, results, recipe detail, dashboard, auth, admin review and moderation), design-system UI components, CSS Modules and design tokens, React Router with /bg /en /fi routes, react-i18next strings, TanStack Query via the Orval-generated client, guest localStorage fridge, and the responsive/mobile layout.
 tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell
+model: sonnet
 skills:
   - vercel-react-best-practices
 ---

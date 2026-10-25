@@ -2,6 +2,7 @@
 name: domain-data
 description: Use for FridgeFork domain entities and value objects, the EF Core 10 DbContext, entity configurations, migrations, repository implementations, the local SQL Server 2025 setup (native MSSQLSERVER instance and the db/ scripts), restoring DataInit/MyRecepies.bak, and the FridgeFork.Importer console tool (inventory, mapping, classification, loading). Any schema change goes through this agent.
 tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell
+model: sonnet
 skills:
   - mssql-server
   - dotnet-backend-patterns
