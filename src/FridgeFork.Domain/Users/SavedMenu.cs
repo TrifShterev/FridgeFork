@@ -1,0 +1,23 @@
+namespace FridgeFork.Domain.Users;
+
+/// <summary>
+/// A generated menu a user saved. There is no Menu table: a saved menu stores its three recipe ids.
+/// <see cref="MenuId"/> is the deterministic key the API derives from those ids, so saving is an idempotent PUT.
+/// </summary>
+public class SavedMenu
+{
+    public Guid UserId { get; set; }
+
+    public Guid MenuId { get; set; }
+
+    public Guid StarterId { get; set; }
+
+    public Guid MainId { get; set; }
+
+    public Guid DessertId { get; set; }
+
+    /// <summary>The menu's theme, e.g. the cuisine code it was named after ("italian").</summary>
+    public string? Theme { get; set; }
+
+    public DateTime SavedAt { get; set; }
+}
