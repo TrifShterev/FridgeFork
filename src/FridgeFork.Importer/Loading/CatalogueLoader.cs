@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using FridgeFork.Domain.Catalogue;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Recipes;
@@ -7,7 +9,36 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FridgeFork.Importer.Loading;
 
-/// <summary>Counts from one load run. A second run over the same source reports only Unchanged.</summary>
+/// <summary>The text of a recipe in one language: new wording only, never the original source text.</summary>
+/// <remarks>Notes: ingredient notes in ingredient order, for the ingredients that have a note.</remarks>
+public sealed record RecipeContent(string Title, string? Description, IReadOnlyList<string> Steps, IReadOnlyList<string> Notes);
+
+/// <summary>A product name and its synonyms in one language.</summary>
+public sealed record ProductNames(string Name, IReadOnlyList<string> Synonyms);
+
+/// <summary>
+/// A recipe ready to load: language-neutral facts from the mapped source (ingredients, quantities, times, servings,
+/// source URL and id) plus rewritten Bulgarian text and EN/FI drafts. The loader never reads the mapped title or steps.
+/// </summary>
+public sealed record LoadableRecipe(
+    MappedRecipe Mapped,
+    RecipeContent Bg,
+    RecipeContent En,
+    RecipeContent Fi,
+    Course Course,
+    string Cuisine,
+    Difficulty Difficulty);
+
+/// <summary>A product to upsert, with classification and translation drafts when known.</summary>
+public sealed record LoadableProduct(
+    string Key,
+    IReadOnlyList<string> SynonymsBg,
+    ProductCategory Category,
+    bool IsPantryStaple,
+    ProductNames? En,
+    ProductNames? Fi);
+
+/// <summary>Counts from one load run. A second run over the same staging reports only Unchanged.</summary>
 public sealed record LoadResult(
     int ProductsInserted,
     int ProductsUpdated,
@@ -18,30 +49,54 @@ public sealed record LoadResult(
     int RecipesUnchanged);
 
 /// <summary>
-/// Upserts mapped products and recipes into a FridgeFork database, keyed by <c>ExternalId</c>
+/// Upserts rewritten recipes and their products into a FridgeFork database, keyed by <c>ExternalId</c>
 /// (products: the normalised BG name; recipes: <c>(Origin = Catalogue, source id)</c>). Safe to re-run:
 /// <list type="bullet">
-/// <item>New rows are inserted with BG as <c>Source</c>. EN/FI rows are never written here.</item>
-/// <item>A recipe whose <c>SourceHash</c> matches is skipped.</item>
-/// <item>A changed recipe with no EN/FI translation yet is replaced (BG title, ingredients, steps).</item>
-/// <item>A changed recipe that already has EN/FI translations is "frozen": only language-neutral fields
-/// (times, servings, source category and URL, a non-confirmed course) are updated, so no translation is lost.</item>
-/// <item>Nothing is deleted. Recipes outside the current filter stay as they are.</item>
+/// <item>New recipes are inserted with BG as <c>Source</c> (the rewritten text) and EN/FI as <c>Draft</c>.</item>
+/// <item>A recipe whose content stamp (<c>SourceHash</c> = "r1:" + hash of everything loaded) matches is skipped.</item>
+/// <item>A changed recipe with no Reviewed translation is replaced; one with a Reviewed translation is "frozen":
+/// only language-neutral facts are refreshed, so reviewer work is never lost.</item>
+/// <item>Nothing is deleted. Rows loaded by the earlier original-text loader have no "r1:" stamp (see <see cref="StampPrefix"/>).</item>
 /// </list>
 /// </summary>
 public sealed class CatalogueLoader(FridgeForkDbContext db, TextWriter log)
 {
-    public const int ChunkSize = 250;
+    public const int ChunkSize = 100;
+
+    /// <summary>Marks rows written by this loader. Catalogue rows without it hold original text from the first loader.</summary>
+    public const string StampPrefix = "r1:";
+
+    public static string Stamp(LoadableRecipe recipe)
+    {
+        var builder = new StringBuilder();
+        builder.Append(recipe.Mapped.SourceHash).Append('\u001f').Append(recipe.Course).Append('\u001f').Append(recipe.Cuisine).Append('\u001f').Append(recipe.Difficulty);
+        foreach (var content in new[] { recipe.Bg, recipe.En, recipe.Fi })
+        {
+            builder.Append('\u001e').Append(content.Title).Append('\u001f').Append(content.Description);
+            foreach (var step in content.Steps)
+            {
+                builder.Append('\u001f').Append(step);
+            }
+
+            builder.Append('\u001d');
+            foreach (var note in content.Notes)
+            {
+                builder.Append('\u001f').Append(note);
+            }
+        }
+
+        return StampPrefix + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())))[..48].ToLowerInvariant();
+    }
 
     public async Task<LoadResult> LoadAsync(
-        IReadOnlyList<MappedProduct> products,
-        IReadOnlyList<MappedRecipe> recipes,
+        IReadOnlyList<LoadableProduct> products,
+        IReadOnlyList<LoadableRecipe> recipes,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(products);
         ArgumentNullException.ThrowIfNull(recipes);
 
-        var neededKeys = recipes.SelectMany(r => r.Ingredients).Select(i => i.ProductKey).ToHashSet(StringComparer.Ordinal);
+        var neededKeys = recipes.SelectMany(r => r.Mapped.Ingredients).Select(i => i.ProductKey).ToHashSet(StringComparer.Ordinal);
         var neededProducts = products.Where(p => neededKeys.Contains(p.Key)).ToList();
         var (productIds, productsInserted, productsUpdated, productsUnchanged) = await UpsertProductsAsync(neededProducts, cancellationToken);
 
@@ -51,7 +106,7 @@ public sealed class CatalogueLoader(FridgeForkDbContext db, TextWriter log)
         for (var offset = 0; offset < recipes.Count; offset += ChunkSize)
         {
             var chunk = recipes.Skip(offset).Take(ChunkSize).ToList();
-            var ids = chunk.Select(r => r.ExternalId).ToList();
+            var ids = chunk.Select(r => r.Mapped.ExternalId).ToList();
 
             var existing = await db.Recipes
                 .Where(r => r.Origin == Origin.Catalogue && r.ExternalId != null && ids.Contains(r.ExternalId))
@@ -62,34 +117,35 @@ public sealed class CatalogueLoader(FridgeForkDbContext db, TextWriter log)
                 .ToDictionaryAsync(r => r.ExternalId!, StringComparer.Ordinal, cancellationToken);
 
             var now = DateTime.UtcNow;
-            foreach (var mapped in chunk)
+            foreach (var item in chunk)
             {
-                if (!existing.TryGetValue(mapped.ExternalId, out var recipe))
+                var stamp = Stamp(item);
+                if (!existing.TryGetValue(item.Mapped.ExternalId, out var recipe))
                 {
-                    var slug = mapped.Slug;
+                    var slug = Slug.FromTitle(item.Bg.Title);
                     if (!slugs.Add(slug))
                     {
-                        slug = Slug.WithSuffix(mapped.Slug, "c" + mapped.ExternalId);
+                        slug = Slug.WithSuffix(slug, "c" + item.Mapped.ExternalId);
                         slugs.Add(slug);
                     }
 
-                    db.Recipes.Add(NewRecipe(mapped, slug, productIds, now));
+                    db.Recipes.Add(NewRecipe(item, slug, stamp, productIds, now));
                     inserted++;
                 }
-                else if (recipe.SourceHash == mapped.SourceHash)
+                else if (recipe.SourceHash == stamp)
                 {
                     unchanged++;
                 }
-                else if (recipe.Translations.Any(t => t.Lang != Language.Bg))
+                else if (recipe.Translations.Any(t => t.Status == TranslationStatus.Reviewed))
                 {
-                    UpdateNeutralFields(recipe, mapped, now);
+                    UpdateNeutralFields(recipe, item, now);
                     frozen++;
                 }
                 else
                 {
-                    UpdateNeutralFields(recipe, mapped, now);
-                    ReplaceBulgarianContent(recipe, mapped, productIds, now);
-                    recipe.SourceHash = mapped.SourceHash;
+                    UpdateNeutralFields(recipe, item, now);
+                    ReplaceContent(recipe, item, productIds, now);
+                    recipe.SourceHash = stamp;
                     updated++;
                 }
             }
@@ -104,70 +160,55 @@ public sealed class CatalogueLoader(FridgeForkDbContext db, TextWriter log)
     }
 
     private async Task<(Dictionary<string, Guid> Ids, int Inserted, int Updated, int Unchanged)> UpsertProductsAsync(
-        List<MappedProduct> products,
+        List<LoadableProduct> products,
         CancellationToken cancellationToken)
     {
         var existing = await db.Products
             .Where(p => p.ExternalId != null)
-            .Include(p => p.Translations.Where(t => t.Lang == Language.Bg))
+            .Include(p => p.Translations)
             .ToDictionaryAsync(p => p.ExternalId!, StringComparer.Ordinal, cancellationToken);
 
         int inserted = 0, updated = 0, unchanged = 0;
         var now = DateTime.UtcNow;
 
-        foreach (var mapped in products)
+        foreach (var loadable in products)
         {
-            if (!existing.TryGetValue(mapped.Key, out var product))
+            if (!existing.TryGetValue(loadable.Key, out var product))
             {
                 product = new Product
                 {
-                    ExternalId = mapped.Key,
+                    ExternalId = loadable.Key,
+                    Category = loadable.Category,
+                    IsPantryStaple = loadable.IsPantryStaple,
                     CreatedAt = now,
                     UpdatedAt = now,
-                    Translations =
-                    [
-                        new ProductTranslation
-                        {
-                            Lang = Language.Bg,
-                            Name = mapped.Key,
-                            Synonyms = [.. mapped.SynonymsBg],
-                            Status = TranslationStatus.Source,
-                            UpdatedAt = now,
-                        },
-                    ],
+                    Translations = [],
                 };
                 db.Products.Add(product);
-                existing[mapped.Key] = product;
+                existing[loadable.Key] = product;
+                SetTranslations(product, loadable, now);
                 inserted++;
                 continue;
             }
 
-            var bulgarian = product.Translations.FirstOrDefault();
-            if (bulgarian is null)
+            var changed = false;
+            if (product.Category == ProductCategory.Unclassified && loadable.Category != ProductCategory.Unclassified)
             {
-                product.Translations.Add(new ProductTranslation
-                {
-                    Lang = Language.Bg,
-                    Name = mapped.Key,
-                    Synonyms = [.. mapped.SynonymsBg],
-                    Status = TranslationStatus.Source,
-                    UpdatedAt = now,
-                });
-                updated++;
-                continue;
+                product.Category = loadable.Category;
+                product.IsPantryStaple = loadable.IsPantryStaple;
+                changed = true;
             }
 
-            // Union: synonyms an admin added are kept.
-            var merged = bulgarian.Synonyms.Union(mapped.SynonymsBg, StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
-            if (merged.SequenceEqual(bulgarian.Synonyms.Order(StringComparer.Ordinal), StringComparer.Ordinal))
+            changed |= SetTranslations(product, loadable, now);
+            if (changed)
+            {
+                product.UpdatedAt = now;
+                updated++;
+            }
+            else
             {
                 unchanged++;
-                continue;
             }
-
-            bulgarian.Synonyms = merged;
-            bulgarian.UpdatedAt = now;
-            updated++;
         }
 
         await db.SaveChangesAsync(cancellationToken);
@@ -178,29 +219,82 @@ public sealed class CatalogueLoader(FridgeForkDbContext db, TextWriter log)
         return (ids, inserted, updated, unchanged);
     }
 
-    private static Recipe NewRecipe(MappedRecipe mapped, string slug, Dictionary<string, Guid> productIds, DateTime now)
+    /// <summary>BG is the Source (names and synonyms are facts); EN/FI are Draft and never overwrite a Reviewed row.</summary>
+    private static bool SetTranslations(Product product, LoadableProduct loadable, DateTime now)
+    {
+        var changed = false;
+        changed |= Upsert(product, Language.Bg, loadable.Key, loadable.SynonymsBg, TranslationStatus.Source, merge: true, now);
+        if (loadable.En is not null)
+        {
+            changed |= Upsert(product, Language.En, loadable.En.Name, loadable.En.Synonyms, TranslationStatus.Draft, merge: false, now);
+        }
+
+        if (loadable.Fi is not null)
+        {
+            changed |= Upsert(product, Language.Fi, loadable.Fi.Name, loadable.Fi.Synonyms, TranslationStatus.Draft, merge: false, now);
+        }
+
+        return changed;
+    }
+
+    private static bool Upsert(Product product, Language lang, string name, IReadOnlyList<string> synonyms, TranslationStatus status, bool merge, DateTime now)
+    {
+        var row = product.Translations.FirstOrDefault(t => t.Lang == lang);
+        if (row is null)
+        {
+            product.Translations.Add(new ProductTranslation { Lang = lang, Name = name, Synonyms = [.. synonyms], Status = status, UpdatedAt = now });
+            return true;
+        }
+
+        if (!merge && row.Status != TranslationStatus.Draft)
+        {
+            return false;
+        }
+
+        // Source synonyms are unioned (synonyms an admin added are kept); drafts are replaced.
+        var wanted = merge
+            ? row.Synonyms.Union(synonyms, StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList()
+            : synonyms.ToList();
+        var sameSynonyms = merge
+            ? wanted.SequenceEqual(row.Synonyms.Order(StringComparer.Ordinal), StringComparer.Ordinal)
+            : wanted.SequenceEqual(row.Synonyms, StringComparer.Ordinal);
+        if (sameSynonyms && (merge || row.Name == name))
+        {
+            return false;
+        }
+
+        if (!merge)
+        {
+            row.Name = name;
+        }
+
+        row.Synonyms = wanted;
+        row.UpdatedAt = now;
+        return true;
+    }
+
+    private static Recipe NewRecipe(LoadableRecipe item, string slug, string stamp, Dictionary<string, Guid> productIds, DateTime now)
     {
         var recipe = new Recipe
         {
             Slug = slug,
             Origin = Origin.Catalogue,
             Visibility = Visibility.Public,
-            ExternalId = mapped.ExternalId,
-            SourceHash = mapped.SourceHash,
+            ExternalId = item.Mapped.ExternalId,
+            SourceHash = stamp,
             CreatedAt = now,
-            Translations =
-            [
-                new RecipeTranslation { Lang = Language.Bg, Title = mapped.TitleBg, Status = TranslationStatus.Source, UpdatedAt = now },
-            ],
+            Translations = [],
         };
 
-        UpdateNeutralFields(recipe, mapped, now);
-        AddIngredientsAndSteps(recipe, mapped, productIds);
+        UpdateNeutralFields(recipe, item, now);
+        SetTranslations(recipe, item, now);
+        AddIngredientsAndSteps(recipe, item, productIds);
         return recipe;
     }
 
-    private static void UpdateNeutralFields(Recipe recipe, MappedRecipe mapped, DateTime now)
+    private static void UpdateNeutralFields(Recipe recipe, LoadableRecipe item, DateTime now)
     {
+        var mapped = item.Mapped;
         recipe.Minutes = mapped.Minutes;
         recipe.PrepMinutes = mapped.PrepMinutes;
         recipe.CookMinutes = mapped.CookMinutes;
@@ -208,41 +302,54 @@ public sealed class CatalogueLoader(FridgeForkDbContext db, TextWriter log)
         recipe.SourceCategory = mapped.SourceCategory;
         recipe.SourceUrl = mapped.SourceUrl;
 
-        // A course from the category may refresh an earlier one from the category, never an AI or admin choice.
-        if (recipe.ClassificationStatus is ClassificationStatus.Unclassified or ClassificationStatus.Source)
+        // The AI suggestion never overrides an admin's confirmed classification.
+        if (recipe.ClassificationStatus != ClassificationStatus.Confirmed)
         {
-            recipe.Course = mapped.Course;
-            recipe.ClassificationStatus = mapped.Course is null ? ClassificationStatus.Unclassified : ClassificationStatus.Source;
+            recipe.Course = item.Course;
+            recipe.Cuisine = item.Cuisine;
+            recipe.Difficulty = item.Difficulty;
+            recipe.ClassificationStatus = ClassificationStatus.Suggested;
         }
 
         recipe.UpdatedAt = now;
     }
 
-    private static void ReplaceBulgarianContent(Recipe recipe, MappedRecipe mapped, Dictionary<string, Guid> productIds, DateTime now)
+    private static void SetTranslations(Recipe recipe, LoadableRecipe item, DateTime now)
     {
-        var title = recipe.Translations.FirstOrDefault(t => t.Lang == Language.Bg);
-        if (title is null)
-        {
-            recipe.Translations.Add(new RecipeTranslation
-            {
-                Lang = Language.Bg, Title = mapped.TitleBg, Status = TranslationStatus.Source, UpdatedAt = now,
-            });
-        }
-        else if (title.Title != mapped.TitleBg)
-        {
-            title.Title = mapped.TitleBg;
-            title.UpdatedAt = now;
-        }
-
-        // Required relationships: removed children are deleted (with their BG notes and step texts).
-        recipe.Ingredients.Clear();
-        recipe.Steps.Clear();
-        AddIngredientsAndSteps(recipe, mapped, productIds);
+        Upsert(recipe, Language.Bg, item.Bg, TranslationStatus.Source, now);
+        Upsert(recipe, Language.En, item.En, TranslationStatus.Draft, now);
+        Upsert(recipe, Language.Fi, item.Fi, TranslationStatus.Draft, now);
     }
 
-    private static void AddIngredientsAndSteps(Recipe recipe, MappedRecipe mapped, Dictionary<string, Guid> productIds)
+    private static void Upsert(Recipe recipe, Language lang, RecipeContent content, TranslationStatus status, DateTime now)
     {
-        foreach (var ingredient in mapped.Ingredients)
+        var row = recipe.Translations.FirstOrDefault(t => t.Lang == lang);
+        if (row is null)
+        {
+            recipe.Translations.Add(new RecipeTranslation { Lang = lang, Title = content.Title, Description = content.Description, Status = status, UpdatedAt = now });
+            return;
+        }
+
+        row.Title = content.Title;
+        row.Description = content.Description;
+        row.Status = status;
+        row.UpdatedAt = now;
+    }
+
+    private static void ReplaceContent(Recipe recipe, LoadableRecipe item, Dictionary<string, Guid> productIds, DateTime now)
+    {
+        SetTranslations(recipe, item, now);
+
+        // Required relationships: removed children are deleted (with their notes and step texts).
+        recipe.Ingredients.Clear();
+        recipe.Steps.Clear();
+        AddIngredientsAndSteps(recipe, item, productIds);
+    }
+
+    private static void AddIngredientsAndSteps(Recipe recipe, LoadableRecipe item, Dictionary<string, Guid> productIds)
+    {
+        var noteIndex = 0;
+        foreach (var ingredient in item.Mapped.Ingredients)
         {
             var line = new RecipeIngredient
             {
@@ -252,21 +359,28 @@ public sealed class CatalogueLoader(FridgeForkDbContext db, TextWriter log)
                 IsOptional = ingredient.IsOptional,
             };
 
-            if (ingredient.NoteBg is not null)
+            if (!string.IsNullOrWhiteSpace(ingredient.NoteBg))
             {
-                line.Translations.Add(new RecipeIngredientTranslation { Lang = Language.Bg, Note = ingredient.NoteBg });
+                line.Translations.Add(new RecipeIngredientTranslation { Lang = Language.Bg, Note = item.Bg.Notes[noteIndex] });
+                line.Translations.Add(new RecipeIngredientTranslation { Lang = Language.En, Note = item.En.Notes[noteIndex] });
+                line.Translations.Add(new RecipeIngredientTranslation { Lang = Language.Fi, Note = item.Fi.Notes[noteIndex] });
+                noteIndex++;
             }
 
             recipe.Ingredients.Add(line);
         }
 
-        var order = 1;
-        foreach (var text in mapped.StepsBg)
+        for (var i = 0; i < item.Bg.Steps.Count; i++)
         {
             recipe.Steps.Add(new RecipeStep
             {
-                Order = order++,
-                Translations = [new RecipeStepTranslation { Lang = Language.Bg, Text = text }],
+                Order = i + 1,
+                Translations =
+                [
+                    new RecipeStepTranslation { Lang = Language.Bg, Text = item.Bg.Steps[i] },
+                    new RecipeStepTranslation { Lang = Language.En, Text = item.En.Steps[i] },
+                    new RecipeStepTranslation { Lang = Language.Fi, Text = item.Fi.Steps[i] },
+                ],
             });
         }
     }
