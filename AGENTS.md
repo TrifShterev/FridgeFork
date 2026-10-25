@@ -137,7 +137,7 @@ If a task needs a change outside the agent's owned paths, the agent stops at the
 | Purpose | Command |
 |---|---|
 | Database | Native instance `MSSQLSERVER`, always on (check with `Get-Service MSSQLSERVER`) |
-| Restore the source database | `powershell -File db/restore-source.ps1` |
+| Restore the source database | `powershell -File db/restore-source.ps1` (ad-hoc `sqlcmd` writes need `-I`, because of the filtered indexes) |
 | Restore .NET tools | `dotnet tool restore` |
 | Apply migrations | `dotnet ef database update --project src/FridgeFork.Infrastructure --startup-project src/FridgeFork.Api` |
 | Importer | `dotnet run --project src/FridgeFork.Importer -- <verb>` |
@@ -145,6 +145,6 @@ If a task needs a change outside the agent's owned paths, the agent stops at the
 | Backend tests | `dotnet test FridgeFork.sln` (Docker Desktop must be running for Testcontainers) |
 | Run API | `dotnet run --project src/FridgeFork.Api` |
 | Frontend dev | `npm --prefix web run dev` |
-| Frontend checks | `npm --prefix web run lint` and `npm --prefix web exec tsc -- --noEmit` |
+| Frontend checks | `npm --prefix web run lint` and `npm --prefix web run typecheck` |
 | Regenerate client | `npm --prefix web run generate:api` |
 | Cypress | `npm --prefix web exec cypress -- run --e2e` / `--component` |
