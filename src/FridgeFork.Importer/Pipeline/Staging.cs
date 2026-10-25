@@ -71,8 +71,26 @@ internal sealed class JsonlStore<T>(string path, Func<T, string> keyOf)
     public void Append(IEnumerable<T> items)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+
+        // A crash can leave a half-written last line without a newline: end it first so the next record stays on its own line.
+        var needsNewline = false;
+        if (File.Exists(FilePath))
+        {
+            using var probe = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            if (probe.Length > 0)
+            {
+                probe.Seek(-1, SeekOrigin.End);
+                needsNewline = probe.ReadByte() != '\n';
+            }
+        }
+
         using var stream = new FileStream(FilePath, FileMode.Append, FileAccess.Write, FileShare.Read);
         using var writer = new StreamWriter(stream, new UTF8Encoding(false));
+        if (needsNewline)
+        {
+            writer.Write('\n');
+        }
+
         foreach (var item in items)
         {
             writer.Write(JsonSerializer.Serialize(item, StagingJson.Options));
