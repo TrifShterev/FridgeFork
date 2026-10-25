@@ -1,0 +1,59 @@
+using System.Reflection;
+using Microsoft.Extensions.Configuration;
+
+namespace FridgeFork.Importer;
+
+/// <summary>
+/// Configuration for the importer: appsettings.json next to the executable, then user-secrets,
+/// then environment variables prefixed <c>FRIDGEFORK_</c> (e.g. <c>FRIDGEFORK_ConnectionStrings__Target</c>).
+/// </summary>
+internal sealed class ImporterSettings
+{
+    private readonly IConfiguration _configuration;
+
+    private ImporterSettings(IConfiguration configuration) => _configuration = configuration;
+
+    public static ImporterSettings Load()
+    {
+        var configuration = new ConfigurationBuilder()
+            .SetBasePath(AppContext.BaseDirectory)
+            .AddJsonFile("appsettings.json", optional: true)
+            .AddUserSecrets(Assembly.GetExecutingAssembly(), optional: true)
+            .AddEnvironmentVariables("FRIDGEFORK_")
+            .Build();
+
+        return new ImporterSettings(configuration);
+    }
+
+    public string SourceConnectionString => Require("Source");
+
+    public string TargetConnectionString => Require("Target");
+
+    private string Require(string name)
+    {
+        var value = _configuration.GetConnectionString(name);
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            throw new InvalidOperationException($"The connection string 'ConnectionStrings:{name}' is not configured.");
+        }
+
+        return value;
+    }
+
+    /// <summary>The repository root (the folder holding FridgeFork.sln), searched upwards from the current directory.</summary>
+    public static string RepositoryRoot()
+    {
+        foreach (var start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
+        {
+            for (var dir = new DirectoryInfo(start); dir is not null; dir = dir.Parent)
+            {
+                if (File.Exists(Path.Combine(dir.FullName, "FridgeFork.sln")))
+                {
+                    return dir.FullName;
+                }
+            }
+        }
+
+        return Directory.GetCurrentDirectory();
+    }
+}

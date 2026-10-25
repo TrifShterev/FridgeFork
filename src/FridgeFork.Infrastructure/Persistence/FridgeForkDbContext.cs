@@ -1,0 +1,98 @@
+using FridgeFork.Domain.Auth;
+using FridgeFork.Domain.Catalogue;
+using FridgeFork.Domain.Common;
+using FridgeFork.Domain.Moderation;
+using FridgeFork.Domain.Recipes;
+using FridgeFork.Domain.Search;
+using FridgeFork.Domain.Users;
+using FridgeFork.Infrastructure.Persistence.Conventions;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace FridgeFork.Infrastructure.Persistence;
+
+/// <summary>
+/// The FridgeFork database: catalogue, user data, moderation and the Identity schema.
+/// Text is nvarchar; the database collation is <see cref="DatabaseCollation"/> (accent- and case-insensitive).
+/// </summary>
+public class FridgeForkDbContext(DbContextOptions<FridgeForkDbContext> options)
+    : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options)
+{
+    /// <summary>Accent- and case-insensitive, for admin search. Set when the database is created.</summary>
+    public const string DatabaseCollation = "Latin1_General_100_CI_AI";
+
+    /// <summary>Exact, ordinal comparison for import keys and hashes (the CI_AI collation treats "й" as "и").</summary>
+    public const string BinaryCollation = "Latin1_General_100_BIN2";
+
+    public DbSet<Product> Products => Set<Product>();
+
+    public DbSet<ProductTranslation> ProductTranslations => Set<ProductTranslation>();
+
+    public DbSet<Recipe> Recipes => Set<Recipe>();
+
+    public DbSet<RecipeTranslation> RecipeTranslations => Set<RecipeTranslation>();
+
+    public DbSet<RecipeIngredient> RecipeIngredients => Set<RecipeIngredient>();
+
+    public DbSet<RecipeIngredientTranslation> RecipeIngredientTranslations => Set<RecipeIngredientTranslation>();
+
+    public DbSet<RecipeStep> RecipeSteps => Set<RecipeStep>();
+
+    public DbSet<RecipeStepTranslation> RecipeStepTranslations => Set<RecipeStepTranslation>();
+
+    public DbSet<UserFridgeItem> UserFridgeItems => Set<UserFridgeItem>();
+
+    public DbSet<ProductList> ProductLists => Set<ProductList>();
+
+    public DbSet<ProductListItem> ProductListItems => Set<ProductListItem>();
+
+    public DbSet<SavedRecipe> SavedRecipes => Set<SavedRecipe>();
+
+    public DbSet<SavedMenu> SavedMenus => Set<SavedMenu>();
+
+    public DbSet<WebSearchLog> WebSearchLogs => Set<WebSearchLog>();
+
+    public DbSet<ApprovalBatch> ApprovalBatches => Set<ApprovalBatch>();
+
+    public DbSet<RecipeRevision> RecipeRevisions => Set<RecipeRevision>();
+
+    public DbSet<Report> Reports => Set<Report>();
+
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+
+        builder.UseCollation(DatabaseCollation);
+        builder.ApplyConfigurationsFromAssembly(typeof(FridgeForkDbContext).Assembly);
+    }
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(configurationBuilder);
+        base.ConfigureConventions(configurationBuilder);
+
+        // Every DateTime is UTC: stored as datetime2, read back with Kind = Utc.
+        configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+        configurationBuilder.Properties<DateTime?>().HaveConversion<UtcDateTimeConverter>();
+
+        // Enums are stored by name: readable in SQL and safe to reorder.
+        configurationBuilder.Properties<Language>().HaveConversion<string>().HaveMaxLength(2).AreUnicode(false);
+        configurationBuilder.Properties<Unit>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
+        configurationBuilder.Properties<TranslationStatus>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
+        configurationBuilder.Properties<ProductCategory>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
+        configurationBuilder.Properties<ProductStatus>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
+        configurationBuilder.Properties<Course>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
+        configurationBuilder.Properties<Difficulty>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
+        configurationBuilder.Properties<Origin>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
+        configurationBuilder.Properties<Visibility>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
+        configurationBuilder.Properties<ClassificationStatus>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
+        configurationBuilder.Properties<ApprovalScope>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
+        configurationBuilder.Properties<RevisionStatus>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
+        configurationBuilder.Properties<ReportStatus>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
+    }
+}

@@ -1,0 +1,65 @@
+using FridgeFork.Application.Translation.Ai;
+
+namespace FridgeFork.Application.Translation.Wire;
+
+/// <summary>
+/// Response schemas for each task. Property names mirror the output payload records (camelCase). Each array of
+/// results must hold exactly as many entries as were sent.
+/// </summary>
+public static class AiResponseSchemas
+{
+    private static AiSchema Key { get; } = AiSchema.Text(TranslationLimits.MaxKeyLength, minLength: 1);
+
+    public static AiSchema RecipeTranslation(int recipeCount) =>
+        AiSchema.ObjectOf(new AiSchemaProperty(
+            "recipes",
+            AiSchema.ListOf(
+                AiSchema.ObjectOf(
+                    new AiSchemaProperty("key", Key),
+                    new AiSchemaProperty("title", AiSchema.Text(TranslationLimits.MaxOutputTitleLength, minLength: 1)),
+                    new AiSchemaProperty("description", AiSchema.Text(TranslationLimits.MaxOutputDescriptionLength)),
+                    new AiSchemaProperty(
+                        "ingredients",
+                        AiSchema.ListOf(AiSchema.Text(TranslationLimits.MaxOutputIngredientNameLength, minLength: 1), TranslationLimits.MaxIngredients)),
+                    new AiSchemaProperty(
+                        "steps",
+                        AiSchema.ListOf(AiSchema.Text(TranslationLimits.MaxOutputStepLength, minLength: 1), TranslationLimits.MaxSteps))),
+                maxItems: recipeCount,
+                minItems: recipeCount)));
+
+    public static AiSchema ProductTranslation(int productCount) =>
+        AiSchema.ObjectOf(new AiSchemaProperty(
+            "products",
+            AiSchema.ListOf(
+                AiSchema.ObjectOf(
+                    new AiSchemaProperty("key", Key),
+                    new AiSchemaProperty("name", AiSchema.Text(TranslationLimits.MaxOutputProductNameLength, minLength: 1)),
+                    new AiSchemaProperty(
+                        "synonyms",
+                        AiSchema.ListOf(AiSchema.Text(TranslationLimits.MaxOutputProductNameLength, minLength: 1), TranslationLimits.MaxSynonyms))),
+                maxItems: productCount,
+                minItems: productCount)));
+
+    public static AiSchema RecipeClassification(int recipeCount) =>
+        AiSchema.ObjectOf(new AiSchemaProperty(
+            "recipes",
+            AiSchema.ListOf(
+                AiSchema.ObjectOf(
+                    new AiSchemaProperty("key", Key),
+                    new AiSchemaProperty("course", AiSchema.OneOf(ClassificationVocabulary.Course.All)),
+                    new AiSchemaProperty("cuisine", AiSchema.OneOf(ClassificationVocabulary.Cuisine.All)),
+                    new AiSchemaProperty("difficulty", AiSchema.OneOf(ClassificationVocabulary.Difficulty.All))),
+                maxItems: recipeCount,
+                minItems: recipeCount)));
+
+    public static AiSchema ProductClassification(int productCount) =>
+        AiSchema.ObjectOf(new AiSchemaProperty(
+            "products",
+            AiSchema.ListOf(
+                AiSchema.ObjectOf(
+                    new AiSchemaProperty("key", Key),
+                    new AiSchemaProperty("category", AiSchema.OneOf(ClassificationVocabulary.ProductCategory.All)),
+                    new AiSchemaProperty("isPantryStaple", AiSchema.Flag())),
+                maxItems: productCount,
+                minItems: productCount)));
+}

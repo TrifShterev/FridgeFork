@@ -1,0 +1,9 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "FridgeFork API",
+    "description": "FridgeFork REST API. All routes live under /api/v1.",
+    "version": "v1"
+  },
+  "paths": { }
+}

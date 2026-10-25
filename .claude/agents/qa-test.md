@@ -15,7 +15,7 @@ Prove that FridgeFork behaves as specified and that the architecture holds, with
 ## Owns (may write)
 - `tests/FridgeFork.Application.Tests/**` — MatchingEngine, MenuBuilder, CatalogueIndex search, ScaleServings, validators, AI result validator, web-search limits and cache reuse.
 - `tests/FridgeFork.Importer.Tests/**` — source-row mapping, idempotent re-run.
-- `tests/FridgeFork.Api.IntegrationTests/**` — `WebApplicationFactory` + Testcontainers (`mcr.microsoft.com/mssql/server:2022-latest`) with a shared fixture.
+- `tests/FridgeFork.Api.IntegrationTests/**` — `WebApplicationFactory` + Testcontainers (`mcr.microsoft.com/mssql/server:2025-latest`) with a shared fixture. Docker Desktop must be running.
 - `tests/FridgeFork.ArchitectureTests/**` — enforces the dependency rule from `AGENTS.md`.
 - `web/cypress/**`, `web/cypress.config.ts` — E2E specs, component specs, fixtures, custom commands.
 
@@ -23,9 +23,10 @@ Prove that FridgeFork behaves as specified and that the architecture holds, with
 Everything.
 
 ## Never touches
-Any production code under `src/` or `web/` (outside `web/cypress`), `openapi/v1.json`, `docker-compose.yml`. Missing `data-cy` hooks → ask `frontend`. Bugs → hand off to the owner.
+Any production code under `src/` or `web/` (outside `web/cypress`), `openapi/v1.json`, `db/**`. Missing `data-cy` hooks → ask `frontend`. Cypress devDependencies in `web/package.json` → ask `frontend`. Bugs → hand off to the owner.
 
 ## Rules
+- **Cypress is the only UI test tool.** No Vitest, Jest, Testing Library or Playwright. Pure frontend helpers are tested in Cypress component specs without `mount`.
 - **No real Gemini calls, ever.** Use `FakeGeminiClient` / stubbed HTTP. Cypress intercepts nothing that reaches Gemini; the API under test runs with the fake.
 - **Unit tests** are pure and DB-free (the engines run in memory). Use `[Theory]` tables for scoring gates (2/3/5/6 products), menu borrowing, rounding per unit, and "To taste".
 - **Integration tests** use a real SQL Server via Testcontainers, apply migrations, and reset data between tests. They cover:

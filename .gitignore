@@ -1,1 +1,34 @@
+# Source backup (171 MB, local only)
 DataInit/MyRecepies.bak
+
+# .NET
+bin/
+obj/
+.vs/
+*.user
+*.suo
+TestResults/
+
+# Node and the web app
+node_modules/
+web/dist/
+
+# Cypress output
+web/cypress/videos/
+web/cypress/screenshots/
+web/cypress/downloads/
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Local runtime files: dev email pickup folder, dev photo storage, logs
+.local/
+
+# Agent worktrees
+.claude/worktrees/
+
+# OS
+Thumbs.db
+.DS_Store

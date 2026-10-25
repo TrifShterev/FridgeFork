@@ -1,0 +1,36 @@
+using FridgeFork.Domain.Catalogue;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace FridgeFork.Infrastructure.Persistence.Configurations;
+
+internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
+{
+    public void Configure(EntityTypeBuilder<Product> builder)
+    {
+        builder.ToTable("Products");
+        builder.HasKey(p => p.Id);
+
+        builder.Property(p => p.ExternalId).HasMaxLength(200).UseCollation(FridgeForkDbContext.BinaryCollation);
+        builder.HasIndex(p => p.ExternalId).IsUnique().HasFilter("[ExternalId] IS NOT NULL");
+
+        builder.HasMany(p => p.Translations)
+            .WithOne()
+            .HasForeignKey(t => t.ProductId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class ProductTranslationConfiguration : IEntityTypeConfiguration<ProductTranslation>
+{
+    public void Configure(EntityTypeBuilder<ProductTranslation> builder)
+    {
+        builder.ToTable("ProductTranslations");
+        builder.HasKey(t => new { t.ProductId, t.Lang });
+
+        builder.Property(t => t.Name).HasMaxLength(100);
+
+        // JSON array of strings in an nvarchar(max) column.
+        builder.PrimitiveCollection(t => t.Synonyms);
+    }
+}

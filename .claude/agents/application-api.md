@@ -19,7 +19,7 @@ Turn the product's use cases into application handlers and expose them as a secu
   - `Suggestions/Local/` — CatalogueIndex, MatchingEngine, MenuBuilder, and the `ISuggestionEngine` interface.
 - `src/FridgeFork.Api/**` — endpoints, `Program.cs` (composition root), auth, CORS, rate-limit policies, Problem Details, security headers, `/health`, OpenAPI + Scalar.
 - `src/FridgeFork.Infrastructure/{Auth,Storage,Email}/**` — JWT and rotating refresh tokens, Cloudflare R2 client + ImageSharp re-encode, transactional email. Each folder exposes its own `AddX()` extension.
-- `openapi/v1.json`, `FridgeFork.sln`, `Directory.*.props`.
+- `openapi/v1.json`, `FridgeFork.sln`, `Directory.*.props`, `global.json`, `.editorconfig`, `.config/dotnet-tools.json`, and `src/FridgeFork.Infrastructure/FridgeFork.Infrastructure.csproj`.
 
 ## May read
 Everything.

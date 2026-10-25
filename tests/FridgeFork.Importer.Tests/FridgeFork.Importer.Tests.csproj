@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Importer mapping tests (quantity parser, instruction splitter, name normaliser) and the
+       idempotent `load` against Testcontainers (Wave 1.3). Owner: qa-test. -->
+  <PropertyGroup>
+    <RootNamespace>FridgeFork.Importer.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\FridgeFork.Importer\FridgeFork.Importer.csproj" />
+  </ItemGroup>
+
+</Project>

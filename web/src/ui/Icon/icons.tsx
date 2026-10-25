@@ -1,0 +1,162 @@
+// Decorative inline icons (paths from the design boards). They use currentColor and are aria-hidden;
+// the control that holds an icon provides the accessible name.
+import styles from './icons.module.css';
+
+interface IconProps {
+  size?: number;
+  className?: string;
+}
+
+const common = {
+  'aria-hidden': true,
+  focusable: false,
+} as const;
+
+export function ForkLogoIcon({ size = 36, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 34 34" className={className}>
+      <rect width="34" height="34" rx="11" className={styles.logoTile} />
+      <path
+        d="M12 8v7a5 5 0 0 0 10 0V8M17 8v18"
+        className={styles.logoFork}
+        strokeWidth="2.4"
+        fill="none"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export function CloseIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 16 16" className={className}>
+      <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function ChevronLeftIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 16 16" className={className}>
+      <path d="M10 3L5 8l5 5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function ArrowRightIcon({ size = 18, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 18 18" className={className}>
+      <path d="M4 9h10M10 5l4 4-4 4" stroke="currentColor" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function BookmarkIcon({ size = 16, className, filled = false }: IconProps & { filled?: boolean }) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 16 16" className={className}>
+      <path
+        d="M4 2h8v12l-4-3-4 3z"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        fill={filled ? 'currentColor' : 'none'}
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function LockIcon({ size = 18, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 18 18" className={className}>
+      <rect x="3.5" y="8" width="11" height="8" rx="2" stroke="currentColor" strokeWidth="1.6" fill="none" />
+      <path d="M6 8V6a3 3 0 0 1 6 0v2" stroke="currentColor" strokeWidth="1.6" fill="none" />
+    </svg>
+  );
+}
+
+export function CheckCircleIcon({ size = 24, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 22 22" className={className}>
+      <circle cx="11" cy="11" r="10" fill="currentColor" />
+      <path
+        d="M6.5 11.5l3 3 6-6.5"
+        className={styles.checkMark}
+        strokeWidth="2.2"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function MinusIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 16 16" className={className}>
+      <path d="M3 8h10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function PlusIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 16 16" className={className}>
+      <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function TrashIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 16 16" className={className}>
+      <path
+        d="M3 4h10M6.5 4V2.5h3V4M4.5 4l.7 9.5h5.6l.7-9.5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function HomeIcon({ size = 22, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 22 22" className={className}>
+      <path d="M3 10l8-7 8 7v9H3z" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function FridgeIcon({ size = 22, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 22 22" className={className}>
+      <rect x="5" y="2" width="12" height="18" rx="2.5" stroke="currentColor" strokeWidth="1.8" fill="none" />
+      <path d="M5 9h12M8 5v2M8 12v3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function ForkIcon({ size = 22, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 22 22" className={className}>
+      <path d="M7 3v7a3 3 0 0 0 6 0V3M10 3v16" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function ExternalLinkIcon({ size = 14, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 16 16" className={className}>
+      <path
+        d="M9 3h4v4M13 3L7.5 8.5M12 9.5V13H3V4h3.5"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

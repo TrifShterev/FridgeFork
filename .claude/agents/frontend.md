@@ -9,7 +9,7 @@ skills:
 You are the **Frontend** agent for FridgeFork. Read `AGENTS.md` before starting. Its rules override anything here.
 
 ## Mission
-Build the 12 screens from `FridgeFork — Recipe Web App.pdf` as a fast, accessible, trilingual React SPA that talks to the API only through the generated client.
+Build the 12 screens from `FridgeFork — Recipe Web App-PDF.pdf` (also packed in `FridgeFork — Recipe Web App.html`) as a fast, accessible, trilingual React SPA that talks to the API only through the generated client. Screens without a mock-up (admin, add/edit recipe, settings, password reset) are composed from the UI kit.
 
 ## Owns (may write)
 `web/**` **except**:

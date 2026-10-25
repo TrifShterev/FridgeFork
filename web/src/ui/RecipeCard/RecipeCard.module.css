@@ -1,0 +1,198 @@
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-3xl);
+  background: var(--ff-color-surface);
+  box-shadow: var(--ff-shadow-card);
+}
+
+/* ---------- Media: photo or tinted no-photo panel ---------- */
+.media {
+  position: relative;
+  height: 230px;
+  flex: none;
+}
+
+.compact .media {
+  height: 150px;
+  margin: var(--ff-space-3) var(--ff-space-3) 0;
+  border-radius: var(--ff-radius-lg);
+  overflow: hidden;
+}
+
+.photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.noPhoto {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: var(--ff-space-2);
+  height: 100%;
+  padding: var(--ff-space-5);
+}
+
+.noPhotoIcon {
+  opacity: 0.55;
+}
+
+.courseLabel {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-4xl);
+  font-style: italic;
+  font-weight: var(--ff-weight-medium);
+  line-height: 1;
+}
+
+.compact .courseLabel {
+  font-size: var(--ff-text-2xl);
+}
+
+.courseStarter {
+  background: var(--ff-course-starter-bg);
+  color: var(--ff-course-starter-text);
+}
+
+.courseMain {
+  background: var(--ff-course-main-bg);
+  color: var(--ff-course-main-text);
+}
+
+.courseDessert {
+  background: var(--ff-course-dessert-bg);
+  color: var(--ff-course-dessert-text);
+}
+
+.courseOther {
+  background: var(--ff-course-other-bg);
+  color: var(--ff-course-other-text);
+}
+
+.save {
+  position: absolute;
+  top: var(--ff-space-3);
+  right: var(--ff-space-3);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ff-space-1-5);
+  min-height: var(--ff-control-md);
+  padding: 0 var(--ff-space-3);
+  border: var(--ff-border-width) solid var(--ff-color-border-strong);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-surface);
+  color: var(--ff-color-text);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-bold);
+  cursor: pointer;
+}
+
+.save[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--ff-color-accent);
+  color: var(--ff-color-text-on-accent);
+}
+
+/* ---------- Body ---------- */
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ff-space-2-5);
+  padding: var(--ff-space-5);
+}
+
+.compact .body {
+  gap: var(--ff-space-1);
+  padding: var(--ff-space-2) var(--ff-space-4) var(--ff-space-4);
+}
+
+.meta {
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.compact .meta {
+  order: 2;
+}
+
+.title {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-3xl);
+  font-weight: var(--ff-weight-semibold);
+  line-height: var(--ff-leading-snug);
+}
+
+.compact .title {
+  font-size: var(--ff-text-xl);
+}
+
+.titleLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Stretched link: the whole compact card is clickable, but only the title is announced. */
+.titleLink::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  content: "";
+}
+
+.titleLink:focus-visible {
+  outline: none;
+}
+
+.compact:focus-within {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
+.description {
+  color: var(--ff-color-text-muted);
+  text-wrap: pretty;
+}
+
+.uses {
+  color: var(--ff-color-success-strong);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-bold);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-1-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.missing {
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-1-5);
+}
+
+.actions {
+  margin-top: auto;
+  padding-top: var(--ff-space-1);
+}

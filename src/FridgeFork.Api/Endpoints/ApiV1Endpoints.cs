@@ -1,0 +1,21 @@
+namespace FridgeFork.Api.Endpoints;
+
+/// <summary>
+/// The versioned REST surface. Every feature maps its endpoints onto this group.
+/// </summary>
+internal static class ApiV1Endpoints
+{
+    public const string Prefix = "/api/v1";
+
+    public static RouteGroupBuilder MapApiV1(this IEndpointRouteBuilder app)
+    {
+        var v1 = app.MapGroup(Prefix);
+
+        // Phase 2 (guest): v1.MapProducts(); v1.MapSuggestions(); v1.MapRecipes(); v1.MapSiteStatus();
+        // Phase 2 (auth core + admin): v1.MapAuth(); v1.MapAdminReview();
+        // Phase 3: v1.MapMe(); v1.MapUserRecipes(); v1.MapModeration();
+        // Phase 4: v1.MapWebSuggestions();
+        // Every endpoint needs a stable .WithName(): Orval names its hooks from it.
+        return v1;
+    }
+}

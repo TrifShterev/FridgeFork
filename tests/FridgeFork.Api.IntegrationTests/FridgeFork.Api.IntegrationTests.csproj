@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The API in-process (WebApplicationFactory) and, for tests that need it, a throwaway SQL Server 2025
+       container (Testcontainers + Respawn). Docker Desktop must be running for the Database collection.
+       Owner: qa-test. -->
+  <PropertyGroup>
+    <RootNamespace>FridgeFork.Api.IntegrationTests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.MsSql" />
+    <PackageReference Include="Respawn" />
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\FridgeFork.Api\FridgeFork.Api.csproj" />
+  </ItemGroup>
+
+</Project>

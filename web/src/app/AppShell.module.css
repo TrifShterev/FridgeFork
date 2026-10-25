@@ -1,0 +1,137 @@
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+}
+
+.main:focus {
+  outline: none;
+}
+
+.skip {
+  position: absolute;
+  top: var(--ff-space-2);
+  left: var(--ff-space-2);
+  z-index: calc(var(--ff-z-header) + 1);
+  padding: var(--ff-space-2) var(--ff-space-4);
+  border-radius: var(--ff-radius-sm);
+  background: var(--ff-color-dark);
+  color: var(--ff-color-text-on-dark);
+  font-weight: var(--ff-weight-bold);
+  transform: translateY(-200%);
+}
+
+.skip:focus {
+  transform: none;
+}
+
+/* Thin bar at the top while a lazy route loads. */
+.navProgress {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: calc(var(--ff-z-header) + 1);
+  height: 3px;
+  background: linear-gradient(90deg, var(--ff-color-accent), var(--ff-color-gold));
+  transform-origin: left;
+  animation: load 1.2s var(--ff-ease) infinite;
+}
+
+@keyframes load {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+    opacity: 0.4;
+  }
+}
+
+/* ---------- Shell skeleton (first load, before the language bundle and route code arrive) ---------- */
+.skeletonHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-6);
+  height: var(--ff-header-height);
+  padding: 0 var(--ff-gutter);
+  border-bottom: var(--ff-border-width) solid var(--ff-color-border);
+  background: var(--ff-color-surface-raised);
+}
+
+.skeletonLogo {
+  width: 160px;
+}
+
+.skeletonNav {
+  width: 280px;
+}
+
+.skeletonMain {
+  display: grid;
+  gap: var(--ff-space-6);
+  width: 100%;
+  max-width: var(--ff-content-max);
+  margin: 0 auto;
+  padding: var(--ff-space-12) var(--ff-gutter);
+}
+
+.skeletonGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: var(--ff-space-5);
+}
+
+@media (width <= 768px) {
+  .skeletonNav {
+    display: none;
+  }
+}
+
+/* ---------- Cold-start notice ---------- */
+.coldStart {
+  position: fixed;
+  top: calc(var(--ff-header-height) + var(--ff-space-3));
+  left: 50%;
+  z-index: var(--ff-z-toast);
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-3);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--ff-gutter));
+  padding: var(--ff-space-3) var(--ff-space-4);
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-surface-notice);
+  box-shadow: var(--ff-shadow-card);
+  transform: translateX(-50%);
+}
+
+.coldStartText {
+  display: flex;
+  flex-direction: column;
+}
+
+.coldStartTitle {
+  font-weight: var(--ff-weight-bold);
+}
+
+.coldStartBody {
+  color: var(--ff-color-text-soft);
+  font-size: var(--ff-text-sm);
+}
+
+@media print {
+  .navProgress,
+  .coldStart,
+  .skip {
+    display: none;
+  }
+}

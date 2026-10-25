@@ -1,0 +1,88 @@
+using FridgeFork.Domain.Catalogue;
+using FridgeFork.Domain.Recipes;
+using FridgeFork.Domain.Users;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace FridgeFork.Infrastructure.Persistence.Configurations;
+
+internal sealed class ApplicationUserConfiguration : IEntityTypeConfiguration<ApplicationUser>
+{
+    public void Configure(EntityTypeBuilder<ApplicationUser> builder)
+    {
+        builder.Property(u => u.DisplayName).HasMaxLength(80);
+    }
+}
+
+internal sealed class UserFridgeItemConfiguration : IEntityTypeConfiguration<UserFridgeItem>
+{
+    public void Configure(EntityTypeBuilder<UserFridgeItem> builder)
+    {
+        builder.ToTable("UserFridgeItems");
+        builder.HasKey(f => new { f.UserId, f.ProductId });
+        builder.ComplexProperty(f => f.Quantity, QuantityMapping.Configure);
+
+        builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(f => f.UserId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Product>().WithMany().HasForeignKey(f => f.ProductId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class ProductListConfiguration : IEntityTypeConfiguration<ProductList>
+{
+    public void Configure(EntityTypeBuilder<ProductList> builder)
+    {
+        builder.ToTable("ProductLists");
+        builder.HasKey(l => l.Id);
+        builder.Property(l => l.Name).HasMaxLength(80);
+
+        builder.HasIndex(l => l.UserId);
+        builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(l => l.UserId).OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasMany(l => l.Items)
+            .WithOne()
+            .HasForeignKey(i => i.ProductListId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class ProductListItemConfiguration : IEntityTypeConfiguration<ProductListItem>
+{
+    public void Configure(EntityTypeBuilder<ProductListItem> builder)
+    {
+        builder.ToTable("ProductListItems");
+        builder.HasKey(i => new { i.ProductListId, i.ProductId });
+        builder.ComplexProperty(i => i.Quantity, QuantityMapping.Configure);
+
+        builder.HasOne<Product>().WithMany().HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class SavedRecipeConfiguration : IEntityTypeConfiguration<SavedRecipe>
+{
+    public void Configure(EntityTypeBuilder<SavedRecipe> builder)
+    {
+        builder.ToTable("SavedRecipes");
+        builder.HasKey(s => new { s.UserId, s.RecipeId });
+
+        builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Recipe>().WithMany().HasForeignKey(s => s.RecipeId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class SavedMenuConfiguration : IEntityTypeConfiguration<SavedMenu>
+{
+    public void Configure(EntityTypeBuilder<SavedMenu> builder)
+    {
+        builder.ToTable("SavedMenus");
+        builder.HasKey(m => new { m.UserId, m.MenuId });
+        builder.Property(m => m.Theme).HasMaxLength(60);
+
+        builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Cascade);
+
+        // NO ACTION: SQL Server forbids three cascade paths from Recipes. Deleting a recipe
+        // must delete the saved menus that reference it first.
+        builder.HasOne<Recipe>().WithMany().HasForeignKey(m => m.StarterId).OnDelete(DeleteBehavior.NoAction);
+        builder.HasOne<Recipe>().WithMany().HasForeignKey(m => m.MainId).OnDelete(DeleteBehavior.NoAction);
+        builder.HasOne<Recipe>().WithMany().HasForeignKey(m => m.DessertId).OnDelete(DeleteBehavior.NoAction);
+    }
+}
