@@ -229,20 +229,26 @@ All routes are under `/api/v1`, except `/health`, which stays at the root as in 
 
 ### Wave 1.3 — the import run (domain-data, with ai-integration available)
 
-1. **Checkpoint with you, right after `inventory`:**
-   - the recipe count and data quality;
-   - the category → course map;
-   - a proposed import filter, e.g. dropping recipes with no ingredients or with quantities that can't be parsed;
-   - the review effort (recipes × 2 languages);
-   - the number of translation requests and how many days the free tier needs;
-   - an estimate of the in-memory index size;
-   - confirmation that you may republish the source text.
-2. Wire `classify` and `translate` onto ai-integration's ports. Course and cuisine are stored as Suggested; EN and FI as `Draft`. The run is resumable: recipes that already have drafts are skipped.
-3. Run `map` → `classify` → `translate` with the real Gemini key, explicitly configured in user-secrets. Then `load` into the local `FridgeFork` database, and run `load` a second time to prove it adds nothing.
+**Checkpoint result (25 Oct 2026).** The source has 45,190 recipes, and 44,956 pass the `Quality` filter. Full review would be about 90,000 reviews (~1,400 hours), so you decided:
+- **Scope:** a curated launch set of about **2,000** recipes. The other recipes stay out of the `FridgeFork` database: they remain only in the local read-only `MoiteRecepti` source, and can be added later in batches, each with its own review.
+- **Rights:** the source text likely belongs to gotvach.bg and its users, so the stored recipe text is **rewritten in our own words**. The original text is never loaded into `FridgeFork`. Ingredients and times are facts and stay. Recipes keep `SourceUrl`/`ExternalId` for attribution.
+- **Fonts:** Lora and Manrope as Cyrillic fallbacks, standard Cyrillic letterforms.
+
+**Pipeline:** `map` → `classify` the candidate pool → `select` ~2,000 → `rewrite` → `translate` → `load`.
+
+1. **ai-integration** adds the rewrite port: `IRecipeRewriter` (BG → BG, new wording, same structure) with the same validators and the fake, and aligns its classification DTOs with the Domain enums.
+2. **domain-data** wires the importer verbs:
+   - `classify` reads title and ingredient names only (no method text) for the candidate pool, i.e. the `Quality` set. Course and cuisine are stored as `Suggested`.
+   - `select` picks ~2,000, balanced across course × cuisine and weighted toward common products, so the menu engine has variety.
+   - `rewrite` rewrites the title, description and steps of the selected recipes. The result is stored as the BG `Source` text.
+   - `translate` makes EN and FI from the rewritten text, stored as `Draft`.
+   - Every stage is resumable and persists after each batch.
+3. **Run** with the real Gemini key, explicitly configured in user-secrets. Then `load` into the local `FridgeFork` database, and run `load` a second time to prove it adds nothing.
+4. **Review burden:** the rewritten BG text is not reviewed by the EN/FI approval. The admin review page shows it beside the EN/FI drafts, and a spot check of the rewrite is part of the go-live checklist.
 
 **Gate 1:**
 - The inventory report is committed.
-- `FridgeFork` holds the agreed recipes, each with BG `Source`, EN/FI `Draft`, and a course and cuisine.
+- `FridgeFork` holds the ~2,000 selected recipes, each with rewritten BG `Source`, EN/FI `Draft`, and a course and cuisine; no original source text.
 - The count of unmapped ingredients is reported.
 - The second `load` adds 0 rows.
 - `dotnet build` and `dotnet test` are green.
@@ -507,8 +513,9 @@ From here on, the review runs alongside Phases 3 and 4.
 
 ## Risks and checkpoints
 
-- **Catalogue size:** decided at the Phase 1 checkpoint; a large catalogue may need an import filter. If recipe text doesn't fit the 0.5 GiB container, the recipe page reads from the database through a size-limited `IMemoryCache`.
-- **Source content rights:** confirm before go-live. The backup looks like a teaching dataset, and its text may come from a third-party site.
+- **Catalogue size:** decided at the Phase 1 checkpoint: ~2,000 curated recipes, which fit comfortably in memory. Adding more later means another `select` → `rewrite` → `translate` → `load` run and its own review.
+- **Source content rights:** the backup is a 2020 scrape of recepti.gotvach.bg, so its text and photos likely belong to that site and its users. The mitigation is to rewrite the text in our own words, load none of the original text, import no photos, and keep `SourceUrl` for attribution. A paraphrase is still derived from the original, so this lowers the risk without removing it, and the launch checklist keeps a rights sign-off. This is not legal advice.
+- **Rewrite quality:** the rewritten BG text is not covered by EN/FI approval. Spot-check it in the review page, and watch for rewrites that change quantities, times or safety steps (raw meat, canning).
 - **Gemini grounding with structured output:**
   - Verify that the configured Flash-Lite model accepts a JSON response schema together with Google Search grounding. If it doesn't, use two calls: a grounded search, then an ungrounded conversion into the schema.
   - Grounding sources come back as Google redirect URLs. Accept a recipe's `sourceUrl` only if it matches one of the grounding sources.
