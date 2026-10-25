@@ -5,6 +5,7 @@ using FridgeFork.Importer;
 using FridgeFork.Importer.Inventory;
 using FridgeFork.Importer.Mapping;
 using FridgeFork.Importer.Pipeline;
+using FridgeFork.Importer.Seeding;
 
 // FridgeFork.Importer: one-time import of the Bulgarian source catalogue into a curated launch set.
 //   inventory       describe the restored MoiteRecepti database          -> db/inventory/report.md
@@ -14,6 +15,8 @@ using FridgeFork.Importer.Pipeline;
 //   rewrite         rewrite the selected recipes in new Bulgarian wording (original text is never stored)
 //   translate       EN and FI drafts from the rewritten text, plus product names
 //   load            upsert complete recipes into FridgeFork, idempotent by ExternalId
+//   seed            idempotent e2e test data (--profile e2e): recipes, products, test admin + user
+//   create-admin    create or promote an Admin (no TOTP enrolled; password from stdin or a prompt)
 //   status          progress, failures, unmapped ingredients
 //   purge-original  remove rows left by the first (original-text) loader
 // Pipeline state lives in .local/importer/ (JSON lines, resumable). Every AI stage stops cleanly on a provider error
@@ -148,6 +151,63 @@ purge.Options.Add(confirm);
 purge.SetAction(async (parse, ct) =>
     await new PipelineRunner(ImporterSettings.Load()).PurgeOriginalAsync(parse.GetValue(purgeTarget), parse.GetValue(confirm), ct));
 root.Subcommands.Add(purge);
+
+// ------------------------------------------------------------------ seed (e2e profile)
+var seedProfile = new Option<string>("--profile") { Description = "Seed profile. Only 'e2e' exists.", DefaultValueFactory = _ => "e2e" };
+var seedTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:E2E (FridgeFork_E2E on the local instance)." };
+var seedReset = new Option<bool>("--reset") { Description = "Restore every seeded recipe to its seed state (undo review actions)." };
+var adminEmailOpt = new Option<string>("--admin-email") { Description = "Test admin e-mail.", DefaultValueFactory = _ => new SeedOptions("").AdminEmail };
+var adminPasswordOpt = new Option<string>("--admin-password") { Description = "Test admin password (test value, not a secret).", DefaultValueFactory = _ => new SeedOptions("").AdminPassword };
+var adminTotpOpt = new Option<string>("--admin-totp-key") { Description = "Test admin authenticator key (base32).", DefaultValueFactory = _ => new SeedOptions("").AdminTotpKey };
+var userEmailOpt = new Option<string>("--user-email") { Description = "Test user e-mail.", DefaultValueFactory = _ => new SeedOptions("").UserEmail };
+var userPasswordOpt = new Option<string>("--user-password") { Description = "Test user password (test value, not a secret).", DefaultValueFactory = _ => new SeedOptions("").UserPassword };
+var seed = new Command("seed", "Idempotent test data: ~40 catalogue recipes, products, a test admin (2FA enrolled) and a test user. Safe to re-run.");
+foreach (var option in new Option[] { seedProfile, seedTarget, seedReset, adminEmailOpt, adminPasswordOpt, adminTotpOpt, userEmailOpt, userPasswordOpt })
+{
+    seed.Options.Add(option);
+}
+
+seed.SetAction(async (parse, ct) =>
+{
+    if (!string.Equals(parse.GetValue(seedProfile), "e2e", StringComparison.OrdinalIgnoreCase))
+    {
+        Console.Error.WriteLine("Unknown profile. Only 'e2e' exists.");
+        return 2;
+    }
+
+    var options = new SeedOptions(
+        parse.GetValue(seedTarget) ?? ImporterSettings.Load().E2eConnectionString,
+        parse.GetValue(adminEmailOpt)!,
+        parse.GetValue(adminPasswordOpt)!,
+        parse.GetValue(adminTotpOpt)!,
+        parse.GetValue(userEmailOpt)!,
+        parse.GetValue(userPasswordOpt)!,
+        parse.GetValue(seedReset));
+    await E2eSeeder.RunAsync(options, Console.Out, ct);
+    return 0;
+});
+root.Subcommands.Add(seed);
+
+// ------------------------------------------------------------------ create-admin
+var caEmail = new Option<string>("--email") { Description = "Admin e-mail.", Required = true };
+var caName = new Option<string>("--display-name") { Description = "Display name." };
+var caTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
+var caReset = new Option<bool>("--reset-password") { Description = "Also set a new password for an existing user." };
+var createAdmin = new Command("create-admin", "Create an Admin, or promote an existing user. No TOTP is enrolled (done at first login). The password is read from stdin or a prompt, never from an argument.");
+foreach (var option in new Option[] { caEmail, caName, caTarget, caReset })
+{
+    createAdmin.Options.Add(option);
+}
+
+createAdmin.SetAction(async (parse, ct) =>
+    await CreateAdminCommand.RunAsync(
+        parse.GetValue(caTarget) ?? ImporterSettings.Load().TargetConnectionString,
+        parse.GetValue(caEmail)!,
+        parse.GetValue(caName),
+        parse.GetValue(caReset),
+        Console.Out,
+        ct));
+root.Subcommands.Add(createAdmin);
 
 // ------------------------------------------------------------------ parse-quantity (diagnostics)
 var samples = new Argument<string[]>("text") { Description = "Quantity strings to parse.", Arity = ArgumentArity.OneOrMore };
