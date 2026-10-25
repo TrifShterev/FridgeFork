@@ -1,6 +1,8 @@
 using System.Text.Json.Serialization;
 using FridgeFork.Api.Endpoints;
 using FridgeFork.Api.Middleware;
+using FridgeFork.Infrastructure.Ai;
+using FridgeFork.Infrastructure.Persistence;
 using Microsoft.OpenApi;
 using Scalar.AspNetCore;
 using Serilog;
@@ -17,11 +19,13 @@ try
     // ---------------------------------------------------------------- Logging
     // Console only. Request logging records method, path, status and timing: no query strings,
     // bodies, headers, IPs or user identifiers (no PII).
+    // preserveStaticLogger: the host builds its own logger instead of reloading and freezing the shared static
+    // bootstrap logger, so several hosts in one process (WebApplicationFactory tests) can start in parallel.
     builder.Services.AddSerilog((services, logger) => logger
         .ReadFrom.Configuration(builder.Configuration)
         .ReadFrom.Services(services)
         .Enrich.FromLogContext()
-        .WriteTo.Console());
+        .WriteTo.Console(), preserveStaticLogger: true);
 
     // ---------------------------------------------------------------- Kestrel
     // 1 MB request body limit. Photo upload endpoints raise it to 5 MB per endpoint
@@ -84,8 +88,9 @@ try
     // Each owner exposes one extension from its own folder. Start-up must make NO database
     // (or Gemini) calls: build-time OpenAPI generation runs this file without a database.
     //
-    // domain-data:     builder.Services.AddPersistence(builder.Configuration);  // FridgeFork.Infrastructure.Persistence
-    // ai-integration:  builder.Services.AddAi(builder.Configuration);           // FridgeFork.Infrastructure.Ai
+    builder.Services.AddPersistence(builder.Configuration);  // domain-data
+    builder.Services.AddAi(builder.Configuration);           // ai-integration (Ai:Provider defaults to Fake)
+
     // application-api: builder.Services.AddApplication();                       // handlers + validators            (Phase 2)
     //                  builder.Services.AddAuth(builder.Configuration);         // FridgeFork.Infrastructure.Auth    (Phase 2)
     //                  builder.Services.AddStorage(builder.Configuration);      // FridgeFork.Infrastructure.Storage (Phase 3)
@@ -128,10 +133,8 @@ try
 catch (Exception ex) when (ex is not HostAbortedException)
 {
     // HostAbortedException is expected during build-time OpenAPI generation, so it is rethrown.
+    // The bootstrap logger is console-only and synchronous, so nothing needs flushing. It is deliberately not
+    // closed or disposed: other hosts in the same process (tests) may still be using the static logger.
     Log.Fatal(ex, "FridgeFork.Api terminated unexpectedly");
     return 1;
-}
-finally
-{
-    await Log.CloseAndFlushAsync();
 }
