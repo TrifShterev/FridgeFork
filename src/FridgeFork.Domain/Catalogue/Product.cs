@@ -1,0 +1,30 @@
+using FridgeFork.Domain.Common;
+
+namespace FridgeFork.Domain.Catalogue;
+
+/// <summary>
+/// A shared catalogue product (an ingredient you can have in the fridge). Recipes reference
+/// products by id, so matching compares ids, not text. Names live in <see cref="Translations"/>.
+/// </summary>
+public class Product : Entity
+{
+    public ProductCategory Category { get; set; } = ProductCategory.Unclassified;
+
+    /// <summary>Salt, oil and the like: counted as available even when not in the fridge.</summary>
+    public bool IsPantryStaple { get; set; }
+
+    /// <summary>Products added by the web engine or suggested by users wait for review.</summary>
+    public ProductStatus Status { get; set; } = ProductStatus.Active;
+
+    /// <summary>
+    /// Import key for idempotent re-runs: the normalised Bulgarian name the importer derived
+    /// (several source ingredient rows can merge into one product). Null for products not imported.
+    /// </summary>
+    public string? ExternalId { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    public DateTime UpdatedAt { get; set; }
+
+    public List<ProductTranslation> Translations { get; set; } = [];
+}
