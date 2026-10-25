@@ -5,14 +5,7 @@
        trait). Owner: qa-test. -->
   <PropertyGroup>
     <RootNamespace>FridgeFork.Importer.Tests</RootNamespace>
-    <!-- Pipeline/ tests need the importer's internals. They compile once domain-data adds
-         <InternalsVisibleTo Include="FridgeFork.Importer.Tests" /> to FridgeFork.Importer.csproj. -->
-    <ImporterInternalsVisible>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\..\src\FridgeFork.Importer\FridgeFork.Importer.csproj').Contains('InternalsVisibleTo Include="FridgeFork.Importer.Tests"'))</ImporterInternalsVisible>
   </PropertyGroup>
-
-  <ItemGroup Condition="'$(ImporterInternalsVisible)' != 'True'">
-    <Compile Remove="Pipeline\**" />
-  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Testcontainers.MsSql" />
