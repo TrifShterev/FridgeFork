@@ -1,0 +1,91 @@
+/** RFC 7807 Problem Details as returned by the FridgeFork API. */
+export interface ProblemDetails {
+  type?: string;
+  title?: string;
+  status?: number;
+  detail?: string;
+  instance?: string;
+  traceId?: string;
+  /** Validation errors: field name → messages. */
+  errors?: Record<string, string[]>;
+}
+
+/** Stable `type` URI suffixes the API uses (see docs/implementation-plan.md). */
+export type ProblemKind = 'validation' | 'web-search-limit' | 'monthly-cap' | 'prelaunch' | 'network' | 'unknown';
+
+/** Error thrown by the API client for every non-2xx response and for network failures. */
+export class ApiError<TProblem = ProblemDetails> extends Error {
+  readonly status: number;
+  readonly problem: TProblem;
+  /** Seconds from the Retry-After header (429/503), when present. */
+  readonly retryAfterSeconds: number | null;
+
+  constructor(status: number, problem: TProblem, message: string, retryAfterSeconds: number | null = null) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.problem = problem;
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+
+  /** Last path segment of the problem `type` URI, or 'network' for status 0. */
+  get kind(): ProblemKind {
+    if (this.status === 0) return 'network';
+    const type = (this.problem as ProblemDetails | undefined)?.type ?? '';
+    const last = type.split('/').pop() ?? '';
+    switch (last) {
+      case 'validation':
+      case 'web-search-limit':
+      case 'monthly-cap':
+      case 'prelaunch':
+        return last;
+      default:
+        return 'unknown';
+    }
+  }
+}
+
+export function isApiError(error: unknown): error is ApiError {
+  return error instanceof ApiError;
+}
+
+export function isUnauthorized(error: unknown): boolean {
+  return isApiError(error) && error.status === 401;
+}
+
+export function isRateLimited(error: unknown): boolean {
+  return isApiError(error) && error.status === 429;
+}
+
+function asString(value: unknown): string | undefined {
+  return typeof value === 'string' ? value : undefined;
+}
+
+function asErrors(value: unknown): Record<string, string[]> | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const out: Record<string, string[]> = {};
+  for (const [field, messages] of Object.entries(value)) {
+    if (Array.isArray(messages)) out[field] = messages.filter((m): m is string => typeof m === 'string');
+  }
+  return out;
+}
+
+/** Narrows an unknown JSON body to ProblemDetails, keeping only well-typed fields. */
+export function toProblemDetails(body: unknown, status: number): ProblemDetails {
+  if (typeof body !== 'object' || body === null) return { status };
+  const record = body as Record<string, unknown>;
+  const problem: ProblemDetails = { status: typeof record.status === 'number' ? record.status : status };
+  const type = asString(record.type);
+  const title = asString(record.title);
+  const detail = asString(record.detail);
+  const instance = asString(record.instance);
+  const traceId = asString(record.traceId);
+  const errors = asErrors(record.errors);
+  if (type !== undefined) problem.type = type;
+  if (title !== undefined) problem.title = title;
+  if (detail !== undefined) problem.detail = detail;
+  if (instance !== undefined) problem.instance = instance;
+  if (traceId !== undefined) problem.traceId = traceId;
+  if (errors !== undefined) problem.errors = errors;
+  return problem;
+}

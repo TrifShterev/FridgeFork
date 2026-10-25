@@ -1,0 +1,64 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ff-space-2);
+  border-radius: var(--ff-radius-pill);
+  font-size: var(--ff-text-md);
+  line-height: 1.2;
+}
+
+/* Product in the fridge, with a remove button */
+.product {
+  gap: var(--ff-space-0-5);
+  padding-left: var(--ff-space-3);
+  background: var(--ff-color-surface-highlight);
+  color: var(--ff-color-chip-text);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ff-control-sm);
+  height: var(--ff-control-sm);
+  border: 0;
+  border-radius: var(--ff-radius-pill);
+  background: transparent;
+  color: var(--ff-color-accent-strong);
+  cursor: pointer;
+}
+
+.remove:hover {
+  background: var(--ff-color-surface-track);
+}
+
+/* Quick-add suggestion button */
+.quickAdd {
+  min-height: var(--ff-control-md);
+  padding: 0 var(--ff-space-4) 0 var(--ff-space-3);
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  background: var(--ff-color-surface-raised);
+  color: var(--ff-color-text);
+  font-weight: var(--ff-weight-medium);
+  cursor: pointer;
+}
+
+.quickAdd:hover {
+  border-color: var(--ff-color-border-strong);
+  background: var(--ff-color-surface);
+}
+
+.compact {
+  min-height: var(--ff-control-sm);
+  font-size: var(--ff-text-sm);
+}
+
+/* Matched product (green) */
+.match {
+  padding: var(--ff-space-1) var(--ff-space-2-5);
+  background: var(--ff-color-success-bg);
+  color: var(--ff-color-success-text);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-semibold);
+}

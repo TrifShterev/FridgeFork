@@ -1,0 +1,12 @@
+.logoTile {
+  fill: var(--ff-color-accent);
+}
+
+.logoFork {
+  stroke: var(--ff-color-text-on-accent);
+}
+
+/* The check mark colour is set by the parent through --ff-check-mark; the circle uses currentColor. */
+.checkMark {
+  stroke: var(--ff-check-mark, var(--ff-color-accent-hover));
+}

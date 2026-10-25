@@ -1,0 +1,70 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--ff-color-surface-page);
+  color: var(--ff-color-text);
+  font-family: var(--ff-font-body);
+  font-size: var(--ff-text-base);
+  line-height: var(--ff-leading-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* lang="bg" switches Lora/Manrope to Bulgarian-style Cyrillic letterforms (д like g, т like m).
+ * The mock-ups use the standard forms, so the locale variants are turned off. Pending user decision. */
+:lang(bg) {
+  font-feature-settings: "locl" 0;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+figure {
+  margin: 0;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: var(--ff-color-link);
+}
+
+:focus-visible {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--ff-color-surface-highlight);
+}
+
+@media print {
+  body {
+    background: none;
+  }
+}

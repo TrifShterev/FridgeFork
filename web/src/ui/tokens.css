@@ -1,0 +1,191 @@
+/*
+ * FridgeFork design tokens.
+ * Values are taken from the design boards in "FridgeFork — Recipe Web App.html".
+ * This is the ONLY stylesheet allowed to contain literal colours (Stylelint enforces it).
+ */
+:root {
+  /* ---------- Fonts ----------
+   * Fraunces and DM Sans ship no Cyrillic glyphs. The browser falls back per glyph to
+   * Lora (serif) and Manrope (sans), which are self-hosted and cover Cyrillic. */
+  --ff-font-display: "Fraunces", "Lora", georgia, "Times New Roman", serif;
+  --ff-font-body: "DM Sans", "Manrope", system-ui, -apple-system, "Segoe UI", roboto, sans-serif;
+
+  /* ---------- Palette ---------- */
+  --ff-color-text: #3a1f14;
+  --ff-color-text-soft: #6a4636;
+  --ff-color-text-muted: #75594a;
+  --ff-color-text-on-accent: #fff;
+  --ff-color-text-on-dark: #fff;
+  --ff-color-accent: #c63d1f;
+  --ff-color-accent-hover: #a8321a;
+  --ff-color-accent-strong: #8a2e14;
+  --ff-color-link: #a8321a;
+  --ff-color-dark: #3a1f14;
+  --ff-color-dark-hover: #5a2a16;
+  --ff-color-gold: #f2a93b;
+  --ff-color-gold-hover: #e0a21f;
+
+  /* Surfaces */
+  --ff-color-surface: #fff;
+  --ff-color-surface-page: #fbf4ea;
+  --ff-color-surface-raised: #fffbf5;
+  --ff-color-surface-subtle: #fdf5ec;
+  --ff-color-surface-neutral: #faf9f5;
+  --ff-color-surface-hero: #fde6d1;
+  --ff-color-surface-header: rgb(255 251 245 / 94%);
+  --ff-color-surface-highlight: #fde3d0;
+  --ff-color-surface-track: #f3e1cf;
+  --ff-color-surface-notice: #fdebc8;
+
+  /* Borders */
+  --ff-color-border: #f0dcc8;
+  --ff-color-border-strong: #e3c7ae;
+  --ff-color-divider: #f6e8da;
+
+  /* Status */
+  --ff-color-success: #4f7a2a;
+  --ff-color-success-strong: #3b5e1f;
+  --ff-color-success-bg: #e9f0dc;
+  --ff-color-success-text: #2f4a18;
+  --ff-color-pantry-bg: #f6ebdd;
+  --ff-color-pantry-text: #6b4a2e;
+  --ff-color-optional-bg: #f3eee8;
+  --ff-color-missing-bg: #fde3d0;
+  --ff-color-missing-text: #9a2e12;
+  --ff-color-chip-text: #5a2a16;
+  --ff-color-danger: #a8321a;
+  --ff-color-danger-deep: #5c2b2e;
+  --ff-color-ink-deep: #2a1215;
+
+  /* Overlays and focus */
+  --ff-color-overlay: rgb(58 31 20 / 50%);
+  --ff-color-skeleton: #f3e1cf;
+  --ff-color-skeleton-shine: #fbf4ea;
+  --ff-color-focus: #c63d1f;
+  --ff-glow-gold: radial-gradient(closest-side, rgb(242 169 59 / 35%), rgb(242 169 59 / 0%));
+  --ff-glow-gold-strong: radial-gradient(closest-side, rgb(242 169 59 / 45%), rgb(242 169 59 / 0%));
+
+  /* ---------- Product categories (dot + tint) ---------- */
+  --ff-cat-dairy: #e0a21f;
+  --ff-cat-dairy-tint: #fdebc8;
+  --ff-cat-vegetables: #4f7a2a;
+  --ff-cat-vegetables-tint: #e9f0dc;
+  --ff-cat-meat: #c63d1f;
+  --ff-cat-meat-tint: #fde3d0;
+  --ff-cat-pantry: #8a5a3a;
+  --ff-cat-pantry-tint: #f6ebdd;
+
+  /* ---------- Courses (no-photo recipe card panels) ---------- */
+  --ff-course-starter-bg: #e9f0dc;
+  --ff-course-starter-text: #2f4a18;
+  --ff-course-main-bg: #fde3d0;
+  --ff-course-main-text: #9a2e12;
+  --ff-course-dessert-bg: #fdebc8;
+  --ff-course-dessert-text: #6b4a2e;
+  --ff-course-other-bg: #f6ebd0;
+  --ff-course-other-text: #6a4636;
+
+  /* ---------- Type scale (px from the boards) ---------- */
+  --ff-text-2xs: 12px;
+  --ff-text-xs: 13px;
+  --ff-text-sm: 14px;
+  --ff-text-md: 15px;
+  --ff-text-base: 16px;
+  --ff-text-lg: 17px;
+  --ff-text-xl: 18px;
+  --ff-text-2xl: 22px;
+  --ff-text-3xl: 26px;
+  --ff-text-4xl: 28px;
+  --ff-text-5xl: 32px;
+  --ff-text-display-sm: clamp(32px, 4.4vw, 54px);
+  --ff-text-display-md: clamp(34px, 5vw, 60px);
+  --ff-text-display-lg: clamp(42px, 6.2vw, 82px);
+  --ff-text-lead: clamp(17px, 1.6vw, 20px);
+  --ff-text-logo: 25px;
+  --ff-text-logo-sm: 21px;
+  --ff-text-step-number: 56px;
+  --ff-leading-tight: 1.05;
+  --ff-leading-snug: 1.12;
+  --ff-leading-body: 1.5;
+  --ff-tracking-display: -0.02em;
+  --ff-tracking-eyebrow: 0.16em;
+  --ff-tracking-label: 0.06em;
+  --ff-weight-regular: 400;
+  --ff-weight-medium: 500;
+  --ff-weight-semibold: 600;
+  --ff-weight-bold: 700;
+  --ff-weight-black: 800;
+
+  /* ---------- Spacing (4 px grid) ---------- */
+  --ff-space-0-5: 2px;
+  --ff-space-1: 4px;
+  --ff-space-1-5: 6px;
+  --ff-space-2: 8px;
+  --ff-space-2-5: 10px;
+  --ff-space-3: 12px;
+  --ff-space-3-5: 14px;
+  --ff-space-4: 16px;
+  --ff-space-5: 20px;
+  --ff-space-6: 24px;
+  --ff-space-7: 28px;
+  --ff-space-8: 32px;
+  --ff-space-10: 40px;
+  --ff-space-12: 48px;
+  --ff-space-16: 64px;
+  --ff-space-20: 80px;
+  --ff-gutter: clamp(16px, 3vw, 24px);
+  --ff-section-y: clamp(48px, 6vw, 88px);
+  --ff-content-max: 1200px;
+
+  /* ---------- Sizes ---------- */
+  --ff-control-sm: 36px;
+  --ff-control-md: 44px;
+  --ff-control-lg: 52px;
+  --ff-control-xl: 56px;
+  --ff-icon-sm: 16px;
+  --ff-icon-md: 20px;
+  --ff-icon-lg: 22px;
+  --ff-dot: 10px;
+  --ff-border-width: 1px;
+  --ff-border-width-strong: 1.5px;
+  --ff-focus-ring-width: 3px;
+  --ff-tabbar-height: 76px;
+  --ff-header-height: 69px;
+
+  /* ---------- Radii ---------- */
+  --ff-radius-xs: 8px;
+  --ff-radius-sm: 12px;
+  --ff-radius-md: 14px;
+  --ff-radius-lg: 16px;
+  --ff-radius-xl: 22px;
+  --ff-radius-2xl: 24px;
+  --ff-radius-3xl: 28px;
+  --ff-radius-pill: 999px;
+
+  /* ---------- Shadows ---------- */
+  --ff-shadow-card: 0 12px 30px rgb(150 60 20 / 6%);
+  --ff-shadow-raised: 0 24px 50px rgb(150 60 20 / 16%);
+  --ff-shadow-photo: 0 20px 44px rgb(150 60 20 / 16%);
+  --ff-shadow-modal: 0 24px 60px rgb(58 31 20 / 30%);
+  --ff-shadow-tab: 0 1px 3px rgb(58 31 20 / 15%);
+  --ff-shadow-toast: 0 12px 30px rgb(58 31 20 / 25%);
+
+  /* ---------- Motion ---------- */
+  --ff-duration-fast: 120ms;
+  --ff-duration-base: 200ms;
+  --ff-duration-slow: 300ms;
+  --ff-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* ---------- Layers ---------- */
+  --ff-z-header: 5;
+  --ff-z-tabbar: 5;
+  --ff-z-toast: 30;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ff-duration-fast: 0ms;
+    --ff-duration-base: 0ms;
+    --ff-duration-slow: 0ms;
+  }
+}

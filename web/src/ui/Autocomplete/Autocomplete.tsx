@@ -1,0 +1,169 @@
+import { useId, useState, type KeyboardEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { ProductCategory } from '../catalogue';
+import { CategoryDot } from '../CategoryDot/CategoryDot';
+import { cx } from '../cx';
+import { Input } from '../Input/Input';
+import { VisuallyHidden } from '../VisuallyHidden/VisuallyHidden';
+import styles from './Autocomplete.module.css';
+
+export interface AutocompleteOption {
+  id: string;
+  label: string;
+  category?: ProductCategory;
+  /** Secondary text on the right, e.g. a synonym that matched. */
+  hint?: string;
+}
+
+export interface AutocompleteProps {
+  label: string;
+  value: string;
+  onValueChange: (value: string) => void;
+  /** Suggestions for the current value; the parent fetches and filters them. */
+  options: readonly AutocompleteOption[];
+  onSelect: (option: AutocompleteOption) => void;
+  /** Enter pressed with no highlighted option (e.g. "add as typed"). */
+  onSubmitText?: (text: string) => void;
+  loading?: boolean;
+  placeholder?: string;
+  /** Text when there are no options. Defaults to the "No suggestions" string. */
+  emptyText?: string;
+  className?: string;
+  /**
+   * Base selector. Input: `${data-cy}-input`, listbox: `${data-cy}-listbox`,
+   * each option: `${data-cy}-option`, empty/loading row: `${data-cy}-status`.
+   */
+  'data-cy'?: string;
+}
+
+/** Text input with a suggestion list (WAI-ARIA 1.2 combobox with listbox popup). */
+export function Autocomplete({
+  label,
+  value,
+  onValueChange,
+  options,
+  onSelect,
+  onSubmitText,
+  loading = false,
+  placeholder,
+  emptyText,
+  className,
+  'data-cy': dataCy,
+}: AutocompleteProps) {
+  const { t } = useTranslation();
+  const baseId = useId();
+  const listboxId = `${baseId}-listbox`;
+  const [open, setOpen] = useState(false);
+  const [activeId, setActiveId] = useState<string | null>(null);
+
+  // Derived during render: a highlighted option that left the list is simply not highlighted.
+  const activeIndex = activeId === null ? -1 : options.findIndex((o) => o.id === activeId);
+  const hasText = value.trim().length > 0;
+  const expanded = open && hasText;
+  const optionId = (id: string) => `${baseId}-option-${id}`;
+  const sel = (suffix: string) => (dataCy ? `${dataCy}-${suffix}` : undefined);
+
+  const choose = (option: AutocompleteOption) => {
+    onSelect(option);
+    setActiveId(null);
+    setOpen(false);
+  };
+
+  const move = (delta: number) => {
+    if (options.length === 0) return;
+    const next = activeIndex === -1 ? (delta > 0 ? 0 : options.length - 1) : (activeIndex + delta + options.length) % options.length;
+    setActiveId(options[next]?.id ?? null);
+    setOpen(true);
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    switch (event.key) {
+      case 'ArrowDown':
+        event.preventDefault();
+        move(1);
+        break;
+      case 'ArrowUp':
+        event.preventDefault();
+        move(-1);
+        break;
+      case 'Enter': {
+        const active = expanded && activeIndex >= 0 ? options[activeIndex] : undefined;
+        if (active) {
+          event.preventDefault();
+          choose(active);
+        } else if (onSubmitText && hasText) {
+          event.preventDefault();
+          onSubmitText(value.trim());
+          setOpen(false);
+        }
+        break;
+      }
+      case 'Escape':
+        if (expanded) {
+          event.preventDefault();
+          setOpen(false);
+          setActiveId(null);
+        }
+        break;
+    }
+  };
+
+  return (
+    <div className={cx(styles.root, className)} data-cy={dataCy}>
+      <Input
+        label={label}
+        value={value}
+        placeholder={placeholder}
+        autoComplete="off"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={expanded}
+        aria-controls={listboxId}
+        aria-activedescendant={expanded && activeIndex >= 0 ? optionId(options[activeIndex]?.id ?? '') : undefined}
+        onChange={(event) => {
+          onValueChange(event.target.value);
+          setOpen(true);
+        }}
+        onFocus={() => {
+          setOpen(true);
+        }}
+        onBlur={() => {
+          setOpen(false);
+        }}
+        onKeyDown={onKeyDown}
+        data-cy={sel('input')}
+      />
+      <ul id={listboxId} role="listbox" aria-label={label} className={styles.listbox} hidden={!expanded} data-cy={sel('listbox')}>
+        {options.map((option, index) => (
+          <li
+            key={option.id}
+            id={optionId(option.id)}
+            role="option"
+            aria-selected={index === activeIndex}
+            className={styles.option}
+            // Keep focus in the input so the click lands before blur closes the list.
+            onMouseDown={(event) => {
+              event.preventDefault();
+            }}
+            onClick={() => {
+              choose(option);
+            }}
+            data-cy={sel('option')}
+          >
+            {option.category ? <CategoryDot category={option.category} /> : null}
+            <span className={styles.optionLabel}>{option.label}</span>
+            {option.hint ? <span className={styles.optionHint}>{option.hint}</span> : null}
+          </li>
+        ))}
+        {options.length === 0 ? (
+          <li role="presentation" className={styles.status} data-cy={sel('status')}>
+            {loading ? t('autocomplete.searching') : (emptyText ?? t('autocomplete.noResults'))}
+          </li>
+        ) : null}
+      </ul>
+      <VisuallyHidden aria-live="polite" role="status">
+        {expanded && !loading && options.length > 0 ? t('autocomplete.results', { count: options.length }) : ''}
+      </VisuallyHidden>
+    </div>
+  );
+}
