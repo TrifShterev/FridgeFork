@@ -59,7 +59,7 @@ public sealed class StagingStoreTests : IDisposable
         Store().LoadAll().Count.ShouldBe(2);
     }
 
-    [Fact(Skip = "defect (domain-data): JsonlStore.Append writes straight after a half-written last line (no newline), so the next record is glued onto it and silently dropped by LoadAll. Fix: start Append with a newline when the file does not end with one.")]
+    [Fact]
     public void Append_AfterACrashLeftAHalfWrittenLine_DoesNotLoseTheNextRecord()
     {
         Store().Append([Rec("a")]);
