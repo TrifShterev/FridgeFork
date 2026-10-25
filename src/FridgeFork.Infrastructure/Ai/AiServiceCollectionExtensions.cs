@@ -17,7 +17,7 @@ namespace FridgeFork.Infrastructure.Ai;
 public static partial class AiServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the AI layer: <see cref="ITranslationService"/>, <see cref="ICatalogueClassifier"/>, and the
+    /// Registers the AI layer: <see cref="ITranslationService"/>, <see cref="ICatalogueClassifier"/>, <see cref="IRecipeRewriter"/>, and the
     /// <see cref="IStructuredAiClient"/> chosen by <c>Ai:Provider</c>. Fake is the default; Gemini is used only when
     /// configured explicitly.
     /// <para>
@@ -75,6 +75,7 @@ public static partial class AiServiceCollectionExtensions
 
         services.TryAddSingleton<ITranslationService, TranslationService>();
         services.TryAddSingleton<ICatalogueClassifier, CatalogueClassifier>();
+        services.TryAddSingleton<IRecipeRewriter, RecipeRewriter>();
 
         return services;
     }

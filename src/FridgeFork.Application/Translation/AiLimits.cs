@@ -41,6 +41,43 @@ public static class TranslationLimits
     public const int ExpansionSlack = 40;
 }
 
+/// <summary>
+/// Limits and thresholds for <see cref="IRecipeRewriter"/>. Input limits are the translation limits. The similarity
+/// thresholds are a first guess: tune them on the first real sample (see the importer's rewrite dry run).
+/// </summary>
+public static class RewriteLimits
+{
+    public const int MaxBatchRecipes = TranslationLimits.MaxBatchRecipes;
+
+    /// <summary>Source characters per batch (title, description, ingredients and steps), so one answer stays under the output-token limit.</summary>
+    public const int MaxBatchSourceCharacters = TranslationLimits.MaxBatchSourceCharacters;
+
+    /// <summary>A rewritten field may be at most this many times longer than its source (plus <see cref="ExpansionSlack"/>).</summary>
+    public const int MaxExpansionFactor = 2;
+
+    public const int ExpansionSlack = 40;
+
+    /// <summary>A rewritten field of a source longer than <see cref="ShrinkCheckMinSourceLength"/> may not be shorter than source length / this (catches dropped content).</summary>
+    public const int MaxShrinkFactor = 3;
+
+    public const int ShrinkCheckMinSourceLength = 60;
+
+    /// <summary>Overlap is measured on word n-grams of this size (lower-cased, punctuation ignored).</summary>
+    public const int ShingleSize = 3;
+
+    /// <summary>Texts with fewer words than this are not overlap-checked on their own (too few n-grams to mean anything).</summary>
+    public const int MinWordsForOverlapCheck = 6;
+
+    /// <summary>
+    /// A step or description is rejected when this share of its word 3-grams also occurs in the source text of the
+    /// same field. 0.6 allows shared stock phrases and quantities but rejects a light paraphrase.
+    /// </summary>
+    public const double MaxFieldOverlap = 0.6;
+
+    /// <summary>The same measure over description plus all steps together. Stricter, because it averages out stock phrases.</summary>
+    public const double MaxRecipeOverlap = 0.4;
+}
+
 /// <summary>Size limits for classification.</summary>
 public static class ClassificationLimits
 {
