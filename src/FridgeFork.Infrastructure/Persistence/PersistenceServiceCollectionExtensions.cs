@@ -1,6 +1,12 @@
+using FridgeFork.Application.Abstractions.Admin;
+using FridgeFork.Application.Abstractions.Auditing;
+using FridgeFork.Application.Abstractions.Catalogue;
+using FridgeFork.Application.Abstractions.Recipes;
+using FridgeFork.Infrastructure.Persistence.Stores;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace FridgeFork.Infrastructure.Persistence;
 
@@ -28,6 +34,16 @@ public static class PersistenceServiceCollectionExtensions
 
             options.UseFridgeForkSqlServer(connectionString);
         });
+
+        // Port implementations. All scoped; none touches the database while registering.
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<ICatalogueReader, CatalogueReader>();
+        services.AddScoped<IRecipeDetailReader, RecipeDetailReader>();
+        services.AddScoped<IReviewQueueReader, ReviewQueueReader>();
+        services.AddScoped<ITranslationApprovalStore, TranslationApprovalStore>();
+        services.AddScoped<IAdminRecipeStore, AdminRecipeStore>();
+        services.AddScoped<IGoLiveStatsReader, GoLiveStatsReader>();
+        services.AddScoped<IAuditLogWriter, AuditLogWriter>();
 
         return services;
     }
