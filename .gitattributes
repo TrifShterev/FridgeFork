@@ -1,0 +1,14 @@
+# Store text as LF; Windows checkouts may convert. Keeps generated files
+# (openapi/v1.json, web/src/api/generated) from showing as modified after a build.
+* text=auto eol=lf
+
+# Binary files
+*.bak  binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.webp binary
+*.pdf  binary
+*.docx binary
+*.woff binary
+*.woff2 binary
