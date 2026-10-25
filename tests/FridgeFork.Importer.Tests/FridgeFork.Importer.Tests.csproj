@@ -1,10 +1,24 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Importer mapping tests (quantity parser, instruction splitter, name normaliser) and the
-       idempotent `load` against Testcontainers (Wave 1.3). Owner: qa-test. -->
+  <!-- Importer tests: mapping, the AI pipeline (selection, stage runner, staging stores, load planner) and the
+       idempotent `load` against a Testcontainers SQL Server 2025 (Docker Desktop must be running for the Database
+       trait). Owner: qa-test. -->
   <PropertyGroup>
     <RootNamespace>FridgeFork.Importer.Tests</RootNamespace>
+    <!-- Pipeline/ tests need the importer's internals. They compile once domain-data adds
+         <InternalsVisibleTo Include="FridgeFork.Importer.Tests" /> to FridgeFork.Importer.csproj. -->
+    <ImporterInternalsVisible>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\..\src\FridgeFork.Importer\FridgeFork.Importer.csproj').Contains('InternalsVisibleTo Include="FridgeFork.Importer.Tests"'))</ImporterInternalsVisible>
   </PropertyGroup>
+
+  <ItemGroup Condition="'$(ImporterInternalsVisible)' != 'True'">
+    <Compile Remove="Pipeline\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Testcontainers.MsSql" />
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+    <PackageReference Include="Respawn" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\FridgeFork.Importer\FridgeFork.Importer.csproj" />
