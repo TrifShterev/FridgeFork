@@ -41,6 +41,9 @@ internal sealed class ImporterSettings
 
     public string TargetConnectionString => Require("Target");
 
+    /// <summary>The e2e database (FridgeFork_E2E) used by the seed verb.</summary>
+    public string E2eConnectionString => Require("E2E");
+
     private string Require(string name)
     {
         var value = _configuration.GetConnectionString(name);
