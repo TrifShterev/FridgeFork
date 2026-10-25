@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Domain depends on nothing: no project or package references. Owner: domain-data. -->
+  <PropertyGroup>
+    <RootNamespace>FridgeFork.Domain</RootNamespace>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Console composition root for the catalogue import. Owner: domain-data (after Wave 1.1). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>FridgeFork.Importer</RootNamespace>
+    <UserSecretsId>fridgefork-importer-6f1d2c9e-4b7a-4f63-9a51-2e8d0c3b7a14</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FridgeFork.Application\FridgeFork.Application.csproj" />
+    <ProjectReference Include="..\FridgeFork.Infrastructure\FridgeFork.Infrastructure.csproj" />
+    <ProjectReference Include="..\FridgeFork.Domain\FridgeFork.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Dapper" />
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+    <PackageReference Include="System.CommandLine" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+</Project>

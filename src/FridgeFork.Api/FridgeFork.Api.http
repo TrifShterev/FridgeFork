@@ -1,0 +1,11 @@
+@baseUrl = http://localhost:5180
+
+### Health (root path, not under /api/v1)
+GET {{baseUrl}}/health
+
+### OpenAPI document (Development and Testing only)
+GET {{baseUrl}}/openapi/v1.json
+
+### Unknown route -> 404 Problem Details
+GET {{baseUrl}}/api/v1/does-not-exist
+Accept: application/json
