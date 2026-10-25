@@ -1,0 +1,158 @@
+{
+  "common": {
+    "appName": "FridgeFork",
+    "loading": "Ladataan…",
+    "close": "Sulje",
+    "remove": "Poista {{name}}",
+    "copyright": "© FridgeFork",
+    "productCount_one": "{{count}} tuote",
+    "productCount_other": "{{count}} tuotetta"
+  },
+  "time": {
+    "minutes": "{{m}} min",
+    "hours": "{{h}} h",
+    "hoursMinutes": "{{h}} h {{m}} min"
+  },
+  "nav": {
+    "main": "Päävalikko",
+    "home": "FridgeFork – etusivu",
+    "skipToContent": "Siirry sisältöön",
+    "fridge": "Jääkaappini",
+    "recipes": "Reseptit",
+    "dashboard": "Oma sivu",
+    "login": "Kirjaudu",
+    "signup": "Rekisteröidy",
+    "account": "Tili",
+    "language": "Kieli"
+  },
+  "tabs": {
+    "home": "Etusivu",
+    "fridge": "Jääkaappi",
+    "recipes": "Reseptit",
+    "saved": "Tallennetut",
+    "login": "Kirjaudu"
+  },
+  "language": {
+    "en": "English",
+    "bg": "Български",
+    "fi": "Suomi"
+  },
+  "landing": {
+    "eyebrow": "Ilmainen · Ei vaadi tiliä",
+    "title": "Kokkaa siitä, mitä jääkaapissasi <em>jo</em> on.",
+    "subtitle": "Lisää tuotteesi ja saat hetkessä 3 reseptiä ja 3 kolmen ruokalajin menua. Luo ilmainen tili vasta, kun haluat tallentaa ne.",
+    "cta": "Avaa jääkaappi",
+    "dishesEyebrow": "Jääkaapista pöytään",
+    "dishesTitle": "Ruokia, jotka jo odottavat jääkaapissasi",
+    "dishesSubtitle": "Esimerkkejä jääkaapista, jossa on kananmunia, perunoita, tomaatteja, pastaa ja juustoa.",
+    "howTitle": "Näin se toimii",
+    "step1Title": "Lisää tuotteesi",
+    "step1Body": "Kirjoita, mitä sinulla on, tai valitse pikaehdotuksista.",
+    "step2Title": "Saat reseptit ja menut",
+    "step2Body": "Kolmella tuotteella saat 3 reseptiä. Kuudella saat myös 3 menua: alku-, pää- ja jälkiruoan.",
+    "step3Title": "Tallenna suosikkisi",
+    "step3Body": "Kirjaudu, niin reseptit, menut ja tuotelistat säilyvät omalla sivullasi.",
+    "guestTitle": "Vieraana",
+    "guestItem1": "Lisää tuotteita jääkaappiin",
+    "guestItem2": "Saat 3 reseptiä ja 3 kolmen ruokalajin menua",
+    "guestItem3": "Avaa mikä tahansa resepti ja kokkaa",
+    "guestCant": "Tallentaminen vaatii ilmaisen tilin",
+    "memberTitle": "Ilmaisella tilillä",
+    "memberItem1": "Kaikki, mitä vieras voi tehdä",
+    "memberItem2": "Tallenna reseptejä ja menuja",
+    "memberItem3": "Tallenna tuotelistoja ja käytä uudelleen",
+    "memberItem4": "Kielesi muistetaan",
+    "createAccount": "Luo ilmainen tili"
+  },
+  "examples": {
+    "omeletteTitle": "Espanjalainen tortilla",
+    "omeletteBody": "Paksu, kullanruskea munakas pehmeillä perunoilla ja makealla sipulilla.",
+    "pastaTitle": "Tomaatti-valkosipulipasta",
+    "pastaBody": "Nopea italialaistyylinen pasta tuoreessa tomaattikastikkeessa ja parmesaanilla.",
+    "soupTitle": "Kermainen perunasosekeitto",
+    "soupBody": "Samettinen ja lämmittävä keitto perunasta, sipulista ja voista."
+  },
+  "category": {
+    "DairyEggs": "Maito ja munat",
+    "Vegetables": "Vihannekset",
+    "MeatFish": "Liha ja kala",
+    "Pantry": "Kuivatuotteet"
+  },
+  "course": {
+    "Starter": "Alkuruoka",
+    "Main": "Pääruoka",
+    "Dessert": "Jälkiruoka",
+    "Other": "Ruoka"
+  },
+  "difficulty": {
+    "Easy": "Helppo",
+    "Medium": "Keskitaso",
+    "Hard": "Vaativa"
+  },
+  "recipeCard": {
+    "save": "Tallenna",
+    "saved": "Tallennettu",
+    "saveRecipe": "Tallenna {{title}}",
+    "savedRecipe": "Tallennettu: {{title}}",
+    "viewRecipe": "Näytä resepti",
+    "uses_one": "Käyttää {{count}} tuotettasi",
+    "uses_other": "Käyttää {{count}} tuotettasi",
+    "missing": "Puuttuu: {{items}}",
+    "nothingMissing": "Kaikki löytyy",
+    "optional": "Valinnainen: {{items}}",
+    "servings_one": "{{count}} annos",
+    "servings_other": "{{count}} annosta"
+  },
+  "tags": {
+    "web": "Löydetty verkosta",
+    "autoTranslated": "Automaattisesti käännetty",
+    "inFridge": "Jääkaapissa",
+    "pantry": "Kaapissa",
+    "optional": "Valinnainen",
+    "missing": "Puuttuu",
+    "source": "Näytä alkuperäinen resepti",
+    "opensNewTab": "(avautuu uuteen välilehteen)"
+  },
+  "stepper": {
+    "decrease": "Vähennä",
+    "increase": "Lisää"
+  },
+  "autocomplete": {
+    "noResults": "Ei ehdotuksia. Paina Lisää, niin tuote lisätään sellaisenaan.",
+    "searching": "Haetaan…",
+    "results_one": "{{count}} ehdotus",
+    "results_other": "{{count}} ehdotusta"
+  },
+  "toast": {
+    "region": "Ilmoitukset",
+    "dismiss": "Sulje ilmoitus"
+  },
+  "coldStart": {
+    "title": "Keittiö lämpenee…",
+    "body": "Ensimmäinen pyyntö hiljaisen hetken jälkeen voi kestää muutaman sekunnin."
+  },
+  "gate": {
+    "title": "Kirjaudu tallentaaksesi",
+    "body": "Reseptien, menujen ja tuotelistojen tallentaminen vaatii ilmaisen tilin. Kaikki muu toimii ilman tiliä.",
+    "createAccount": "Luo ilmainen tili",
+    "login": "Kirjaudu",
+    "notNow": "Ei nyt"
+  },
+  "errors": {
+    "generic": "Jokin meni vikaan. Yritä uudelleen.",
+    "network": "FridgeForkiin ei saada yhteyttä. Tarkista yhteys ja yritä uudelleen.",
+    "rateLimited": "Päivän verkkohakuraja on täynnä. Yritä huomenna uudelleen.",
+    "sessionExpired": "Istuntosi on päättynyt. Kirjaudu uudelleen sisään."
+  },
+  "notFound": {
+    "eyebrow": "Virhe 404",
+    "title": "Sivua ei löytynyt",
+    "body": "Linkki voi olla vanhentunut, tai sivu on siirretty.",
+    "home": "Takaisin etusivulle"
+  },
+  "placeholder": {
+    "title": "Tulossa pian",
+    "body": "Tätä näkymää valmistellaan vielä. Se tulee myöhemmässä versiossa.",
+    "home": "Takaisin etusivulle"
+  }
+}

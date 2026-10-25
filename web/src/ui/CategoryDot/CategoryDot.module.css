@@ -1,0 +1,23 @@
+.dot {
+  display: inline-block;
+  flex: none;
+  width: var(--ff-dot);
+  height: var(--ff-dot);
+  border-radius: var(--ff-radius-pill);
+}
+
+.dairyEggs {
+  background: var(--ff-cat-dairy);
+}
+
+.vegetables {
+  background: var(--ff-cat-vegetables);
+}
+
+.meatFish {
+  background: var(--ff-cat-meat);
+}
+
+.pantry {
+  background: var(--ff-cat-pantry);
+}

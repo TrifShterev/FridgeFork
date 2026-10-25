@@ -1,0 +1,80 @@
+.skeleton {
+  display: block;
+  border-radius: var(--ff-radius-sm);
+  background: linear-gradient(
+    90deg,
+    var(--ff-color-skeleton) 0%,
+    var(--ff-color-skeleton-shine) 50%,
+    var(--ff-color-skeleton) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.text {
+  height: 1em;
+}
+
+.heading {
+  height: 2.2em;
+  border-radius: var(--ff-radius-md);
+}
+
+.block {
+  height: 160px;
+  border-radius: var(--ff-radius-xl);
+}
+
+.circle {
+  width: var(--ff-control-md);
+  height: var(--ff-control-md);
+  border-radius: var(--ff-radius-pill);
+}
+
+.wSm {
+  width: 30%;
+}
+
+.wMd {
+  width: 55%;
+}
+
+.wLg {
+  width: 80%;
+}
+
+.wFull {
+  width: 100%;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+  padding: var(--ff-space-4);
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-3xl);
+  background: var(--ff-color-surface);
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}

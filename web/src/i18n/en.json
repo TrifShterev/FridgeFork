@@ -1,0 +1,158 @@
+{
+  "common": {
+    "appName": "FridgeFork",
+    "loading": "Loading…",
+    "close": "Close",
+    "remove": "Remove {{name}}",
+    "copyright": "© FridgeFork",
+    "productCount_one": "{{count}} product",
+    "productCount_other": "{{count}} products"
+  },
+  "time": {
+    "minutes": "{{m}} min",
+    "hours": "{{h}} h",
+    "hoursMinutes": "{{h}} h {{m}} min"
+  },
+  "nav": {
+    "main": "Main",
+    "home": "FridgeFork home",
+    "skipToContent": "Skip to content",
+    "fridge": "My fridge",
+    "recipes": "Recipes",
+    "dashboard": "My dashboard",
+    "login": "Log in",
+    "signup": "Sign up",
+    "account": "Account",
+    "language": "Language"
+  },
+  "tabs": {
+    "home": "Home",
+    "fridge": "Fridge",
+    "recipes": "Recipes",
+    "saved": "Saved",
+    "login": "Log in"
+  },
+  "language": {
+    "en": "English",
+    "bg": "Български",
+    "fi": "Suomi"
+  },
+  "landing": {
+    "eyebrow": "Free · No account needed",
+    "title": "Cook with what's <em>already</em> in your fridge.",
+    "subtitle": "Add your products and get 3 recipes and 3 three-course menus in seconds. Create a free account only when you want to save them.",
+    "cta": "Open my fridge",
+    "dishesEyebrow": "From your fridge to the table",
+    "dishesTitle": "Dishes already waiting in your fridge",
+    "dishesSubtitle": "Examples from a fridge with eggs, potatoes, tomatoes, pasta and cheese.",
+    "howTitle": "How it works",
+    "step1Title": "Add your products",
+    "step1Body": "Type what you have or pick from quick suggestions.",
+    "step2Title": "Get recipes and menus",
+    "step2Body": "With 3+ products you get 3 recipes. With 6+ you also get 3 menus: starter, main and dessert.",
+    "step3Title": "Save what you love",
+    "step3Body": "Log in to keep recipes, menus and product lists in your dashboard.",
+    "guestTitle": "As a guest",
+    "guestItem1": "Add products to your fridge",
+    "guestItem2": "Get 3 recipes and 3 three-course menus",
+    "guestItem3": "Open any recipe and start cooking",
+    "guestCant": "Saving needs a free account",
+    "memberTitle": "With a free account",
+    "memberItem1": "Everything a guest can do",
+    "memberItem2": "Save recipes and menus",
+    "memberItem3": "Save product lists and reuse them",
+    "memberItem4": "Your language, remembered",
+    "createAccount": "Create free account"
+  },
+  "examples": {
+    "omeletteTitle": "Spanish omelette",
+    "omeletteBody": "Thick, golden omelette with soft potatoes and sweet onion.",
+    "pastaTitle": "Tomato & garlic pasta",
+    "pastaBody": "Quick Italian-style pasta in a fresh tomato sauce, finished with Parmesan.",
+    "soupTitle": "Creamy potato soup",
+    "soupBody": "Silky, comforting soup of potatoes, onion and butter."
+  },
+  "category": {
+    "DairyEggs": "Dairy & eggs",
+    "Vegetables": "Vegetables",
+    "MeatFish": "Meat & fish",
+    "Pantry": "Pantry"
+  },
+  "course": {
+    "Starter": "Starter",
+    "Main": "Main",
+    "Dessert": "Dessert",
+    "Other": "Dish"
+  },
+  "difficulty": {
+    "Easy": "Easy",
+    "Medium": "Medium",
+    "Hard": "Hard"
+  },
+  "recipeCard": {
+    "save": "Save",
+    "saved": "Saved",
+    "saveRecipe": "Save {{title}}",
+    "savedRecipe": "Saved: {{title}}",
+    "viewRecipe": "View recipe",
+    "uses_one": "Uses {{count}} of your products",
+    "uses_other": "Uses {{count}} of your products",
+    "missing": "Missing: {{items}}",
+    "nothingMissing": "Nothing missing",
+    "optional": "Optional: {{items}}",
+    "servings_one": "{{count}} serving",
+    "servings_other": "{{count}} servings"
+  },
+  "tags": {
+    "web": "Found on the web",
+    "autoTranslated": "Automatically translated",
+    "inFridge": "In fridge",
+    "pantry": "Pantry",
+    "optional": "Optional",
+    "missing": "Missing",
+    "source": "View the original recipe",
+    "opensNewTab": "(opens in a new tab)"
+  },
+  "stepper": {
+    "decrease": "Decrease",
+    "increase": "Increase"
+  },
+  "autocomplete": {
+    "noResults": "No suggestions. Press Add to add it as typed.",
+    "searching": "Searching…",
+    "results_one": "{{count}} suggestion available",
+    "results_other": "{{count}} suggestions available"
+  },
+  "toast": {
+    "region": "Notifications",
+    "dismiss": "Dismiss notification"
+  },
+  "coldStart": {
+    "title": "Warming up the kitchen…",
+    "body": "The first request after a quiet spell can take a few seconds."
+  },
+  "gate": {
+    "title": "Log in to save",
+    "body": "Saving recipes, menus and product lists needs a free account. Everything else works without one.",
+    "createAccount": "Create free account",
+    "login": "Log in",
+    "notNow": "Not now"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "network": "Can't reach FridgeFork. Check your connection and try again.",
+    "rateLimited": "You've reached today's web search limit. Try again tomorrow.",
+    "sessionExpired": "Your session has ended. Please log in again."
+  },
+  "notFound": {
+    "eyebrow": "Error 404",
+    "title": "We couldn't find that page",
+    "body": "The link may be out of date, or the page has moved.",
+    "home": "Back to home"
+  },
+  "placeholder": {
+    "title": "Coming soon",
+    "body": "We're still cooking this screen. It arrives in a later release.",
+    "home": "Back to home"
+  }
+}

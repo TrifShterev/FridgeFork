@@ -1,0 +1,148 @@
+import type { ParseKeys } from 'i18next';
+import { Trans, useTranslation } from 'react-i18next';
+import { paths } from '../../app/paths';
+import { useLanguage } from '../../i18n/useLanguage';
+import { ButtonLink } from '../../ui/Button/ButtonLink';
+import type { Course, Difficulty } from '../../ui/catalogue';
+import { cx } from '../../ui/cx';
+import { ArrowRightIcon, CheckCircleIcon, LockIcon } from '../../ui/Icon/icons';
+import { LanguageSwitcher } from '../../ui/LanguageSwitcher/LanguageSwitcher';
+import { RecipeCard } from '../../ui/RecipeCard/RecipeCard';
+import styles from './LandingPage.module.css';
+
+interface ExampleDish {
+  id: string;
+  titleKey: ParseKeys;
+  bodyKey: ParseKeys;
+  course: Course;
+  minutes: number;
+  difficulty: Difficulty;
+}
+
+// Example dishes from the design. Real recipes come from the API in Phase 2; source photos are not
+// imported, so these use the no-photo card.
+const EXAMPLES: readonly ExampleDish[] = [
+  { id: 'omelette', titleKey: 'examples.omeletteTitle', bodyKey: 'examples.omeletteBody', course: 'Main', minutes: 35, difficulty: 'Medium' },
+  { id: 'pasta', titleKey: 'examples.pastaTitle', bodyKey: 'examples.pastaBody', course: 'Main', minutes: 20, difficulty: 'Easy' },
+  { id: 'soup', titleKey: 'examples.soupTitle', bodyKey: 'examples.soupBody', course: 'Starter', minutes: 40, difficulty: 'Easy' },
+];
+
+const STEPS = [
+  { n: '01', titleKey: 'landing.step1Title', bodyKey: 'landing.step1Body' },
+  { n: '02', titleKey: 'landing.step2Title', bodyKey: 'landing.step2Body' },
+  { n: '03', titleKey: 'landing.step3Title', bodyKey: 'landing.step3Body' },
+] as const;
+
+const GUEST_ITEMS = ['landing.guestItem1', 'landing.guestItem2', 'landing.guestItem3'] as const;
+const MEMBER_ITEMS = ['landing.memberItem1', 'landing.memberItem2', 'landing.memberItem3', 'landing.memberItem4'] as const;
+
+/** Screen 1 — Landing (placeholder: hero, examples, how it works, guest vs account). */
+export function LandingPage() {
+  const { t } = useTranslation();
+  const lang = useLanguage();
+
+  return (
+    <div data-cy="landing">
+      <section className={styles.hero} aria-labelledby="landing-title">
+        <div className={styles.glow} aria-hidden="true" />
+        <div className={styles.heroInner}>
+          <div className={styles.heroText}>
+            <p className={styles.eyebrow}>{t('landing.eyebrow')}</p>
+            <h1 id="landing-title" className={styles.title} data-cy="landing-title">
+              <Trans i18nKey="landing.title" components={{ em: <em /> }} />
+            </h1>
+            <p className={styles.lead}>{t('landing.subtitle')}</p>
+            <div className={styles.heroActions}>
+              <ButtonLink to={paths.fridge(lang)} variant="primary" size="xl" iconEnd={<ArrowRightIcon />} data-cy="landing-cta">
+                {t('landing.cta')}
+              </ButtonLink>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className={styles.section} aria-labelledby="landing-dishes">
+        <div className={styles.sectionHead}>
+          <p className={styles.eyebrow}>{t('landing.dishesEyebrow')}</p>
+          <h2 id="landing-dishes" className={styles.h2}>
+            {t('landing.dishesTitle')}
+          </h2>
+          <p className={styles.sub}>{t('landing.dishesSubtitle')}</p>
+        </div>
+        <ul className={styles.grid} data-cy="landing-examples">
+          {EXAMPLES.map((dish) => (
+            <li key={dish.id}>
+              <RecipeCard
+                title={t(dish.titleKey)}
+                description={t(dish.bodyKey)}
+                href={paths.recipes(lang)}
+                course={dish.course}
+                totalMinutes={dish.minutes}
+                difficulty={dish.difficulty}
+                data-cy="landing-example"
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className={styles.section} aria-labelledby="landing-how">
+        <h2 id="landing-how" className={styles.h2}>
+          {t('landing.howTitle')}
+        </h2>
+        <ol className={styles.grid}>
+          {STEPS.map((step) => (
+            <li key={step.n} className={styles.step}>
+              <span className={styles.stepNumber} aria-hidden="true">
+                {step.n}
+              </span>
+              <h3 className={styles.h3}>{t(step.titleKey)}</h3>
+              <p className={styles.muted}>{t(step.bodyKey)}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className={styles.plans} aria-label={t('nav.account')}>
+        <div className={styles.plan} data-cy="landing-guest">
+          <h2 className={styles.planTitle}>{t('landing.guestTitle')}</h2>
+          <ul className={styles.checks}>
+            {GUEST_ITEMS.map((key) => (
+              <li key={key} className={styles.check}>
+                <CheckCircleIcon className={styles.checkIcon} />
+                {t(key)}
+              </li>
+            ))}
+          </ul>
+          <p className={styles.note}>
+            <LockIcon />
+            {t('landing.guestCant')}
+          </p>
+        </div>
+        <div className={cx(styles.plan, styles.planMember)} data-cy="landing-member">
+          <div className={styles.planGlow} aria-hidden="true" />
+          <h2 className={styles.planTitle}>{t('landing.memberTitle')}</h2>
+          <ul className={styles.checks}>
+            {MEMBER_ITEMS.map((key) => (
+              <li key={key} className={styles.check}>
+                <CheckCircleIcon className={styles.checkIcon} />
+                {t(key)}
+              </li>
+            ))}
+          </ul>
+          <ButtonLink to={paths.signup(lang)} variant="gold" size="xl" block className={styles.planCta} data-cy="landing-signup">
+            {t('landing.createAccount')}
+          </ButtonLink>
+        </div>
+      </section>
+
+      <footer className={styles.footer} data-cy="footer">
+        <div className={styles.footerInner}>
+          <span className={styles.footerBrand}>{t('common.appName')}</span>
+          <LanguageSwitcher variant="long" onSurface data-cy="footer-lang" />
+          <span>{t('common.copyright')}</span>
+        </div>
+      </footer>
+    </div>
+  );
+}

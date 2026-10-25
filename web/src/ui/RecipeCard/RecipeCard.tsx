@@ -1,0 +1,190 @@
+import { useId } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { ButtonLink } from '../Button/ButtonLink';
+import type { Course, Difficulty } from '../catalogue';
+import { Chip } from '../Chip/Chip';
+import { cx } from '../cx';
+import { formatDuration } from '../format';
+import { BookmarkIcon, ForkIcon } from '../Icon/icons';
+import { SourceLink } from '../SourceLink/SourceLink';
+import { Tag } from '../Tag/Tag';
+import styles from './RecipeCard.module.css';
+
+export interface RecipeCardProps {
+  /** Plain text (never HTML). */
+  title: string;
+  /** Router path of the recipe page, e.g. /en/recipes/spanish-omelette. */
+  href: string;
+  /** Drives the no-photo panel tint and its label. */
+  course: Course;
+  /** When missing, the card shows the no-photo variant: a panel tinted by course with the course label. */
+  imageUrl?: string | null;
+  totalMinutes?: number;
+  difficulty?: Difficulty;
+  servings?: number;
+  description?: string;
+  /** Fridge products this recipe uses (shows "Uses N of your products" and green chips). */
+  usedProducts?: readonly string[];
+  missingProducts?: readonly string[];
+  optionalProducts?: readonly string[];
+  /** Web recipes show "Found on the web"; machine-translated ones "Automatically translated". */
+  isWebRecipe?: boolean;
+  isMachineTranslated?: boolean;
+  /** https source link for web recipes (anything else is dropped). */
+  sourceUrl?: string | null;
+  /** Shows the Save toggle on the media when provided. */
+  onToggleSave?: () => void;
+  saved?: boolean;
+  /** full = results card with details and "View recipe"; compact = small clickable idea card. */
+  variant?: 'full' | 'compact';
+  className?: string;
+  /**
+   * Root selector (default "recipe-card"). Children: `-title`, `-meta`, `-no-photo`, `-save`, `-uses`,
+   * `-used-product`, `-missing`, `-tag-web`, `-tag-translated`, `-source`, `-view`.
+   */
+  'data-cy'?: string;
+}
+
+const courseClass: Record<Course, string | undefined> = {
+  Starter: styles.courseStarter,
+  Main: styles.courseMain,
+  Dessert: styles.courseDessert,
+  Other: styles.courseOther,
+};
+
+/** Recipe summary card, with photo or the tinted no-photo variant. */
+export function RecipeCard({
+  title,
+  href,
+  course,
+  imageUrl,
+  totalMinutes,
+  difficulty,
+  servings,
+  description,
+  usedProducts,
+  missingProducts,
+  optionalProducts,
+  isWebRecipe = false,
+  isMachineTranslated = false,
+  sourceUrl,
+  onToggleSave,
+  saved = false,
+  variant = 'full',
+  className,
+  'data-cy': dataCy = 'recipe-card',
+}: RecipeCardProps) {
+  const { t } = useTranslation();
+  const titleId = useId();
+  const compact = variant === 'compact';
+  const sel = (suffix: string) => `${dataCy}-${suffix}`;
+
+  const meta = [
+    totalMinutes === undefined ? null : formatDuration(t, totalMinutes),
+    difficulty ? t(`difficulty.${difficulty}`) : null,
+    !compact && servings !== undefined ? t('recipeCard.servings', { count: servings }) : null,
+  ]
+    .filter((part): part is string => part !== null)
+    .join(' · ');
+
+  let missingLine: string | null = null;
+  if (missingProducts && missingProducts.length > 0) missingLine = t('recipeCard.missing', { items: missingProducts.join(', ') });
+  else if (optionalProducts && optionalProducts.length > 0) missingLine = t('recipeCard.optional', { items: optionalProducts.join(', ') });
+  else if (usedProducts) missingLine = t('recipeCard.nothingMissing');
+
+  return (
+    <article className={cx(styles.card, compact && styles.compact, className)} aria-labelledby={titleId} data-cy={dataCy}>
+      <div className={styles.media}>
+        {imageUrl ? (
+          <img className={styles.photo} src={imageUrl} alt="" loading="lazy" decoding="async" />
+        ) : (
+          <div className={cx(styles.noPhoto, courseClass[course])} data-cy={sel('no-photo')}>
+            <ForkIcon size={compact ? 22 : 28} className={styles.noPhotoIcon} />
+            <span className={styles.courseLabel}>{t(`course.${course}`)}</span>
+          </div>
+        )}
+        {onToggleSave ? (
+          <button
+            type="button"
+            className={styles.save}
+            aria-pressed={saved}
+            aria-label={saved ? t('recipeCard.savedRecipe', { title }) : t('recipeCard.saveRecipe', { title })}
+            onClick={onToggleSave}
+            data-cy={sel('save')}
+          >
+            <BookmarkIcon filled={saved} />
+            {saved ? t('recipeCard.saved') : t('recipeCard.save')}
+          </button>
+        ) : null}
+      </div>
+
+      <div className={styles.body}>
+        {meta ? (
+          <p className={styles.meta} data-cy={sel('meta')}>
+            {meta}
+          </p>
+        ) : null}
+        <h3 id={titleId} className={styles.title} data-cy={sel('title')}>
+          {compact ? (
+            <Link to={href} className={styles.titleLink} data-cy={sel('view')}>
+              {title}
+            </Link>
+          ) : (
+            title
+          )}
+        </h3>
+
+        {!compact && (isWebRecipe || isMachineTranslated) ? (
+          <div className={styles.tags}>
+            {isWebRecipe ? (
+              <Tag tone="notice" data-cy={sel('tag-web')}>
+                {t('tags.web')}
+              </Tag>
+            ) : null}
+            {isMachineTranslated ? (
+              <Tag tone="notice" data-cy={sel('tag-translated')}>
+                {t('tags.autoTranslated')}
+              </Tag>
+            ) : null}
+          </div>
+        ) : null}
+
+        {!compact && description ? <p className={styles.description}>{description}</p> : null}
+
+        {!compact && usedProducts ? (
+          <>
+            <p className={styles.uses} data-cy={sel('uses')}>
+              {t('recipeCard.uses', { count: usedProducts.length })}
+            </p>
+            {usedProducts.length > 0 ? (
+              <ul className={styles.chips}>
+                {usedProducts.map((product) => (
+                  <li key={product}>
+                    <Chip variant="match" label={product} data-cy={sel('used-product')} />
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </>
+        ) : null}
+
+        {!compact && missingLine ? (
+          <p className={styles.missing} data-cy={sel('missing')}>
+            {missingLine}
+          </p>
+        ) : null}
+
+        {!compact && isWebRecipe ? <SourceLink href={sourceUrl} data-cy={sel('source')} /> : null}
+
+        {!compact ? (
+          <div className={styles.actions}>
+            <ButtonLink to={href} variant="dark" size="lg" block aria-describedby={titleId} data-cy={sel('view')}>
+              {t('recipeCard.viewRecipe')}
+            </ButtonLink>
+          </div>
+        ) : null}
+      </div>
+    </article>
+  );
+}

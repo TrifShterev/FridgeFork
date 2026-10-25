@@ -1,0 +1,39 @@
+.group {
+  display: inline-flex;
+  gap: var(--ff-space-0-5);
+  padding: 3px;
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-sm);
+  background: var(--ff-color-surface-page);
+}
+
+.option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--ff-control-md);
+  min-height: 38px;
+  padding: 0 var(--ff-space-2);
+  border-radius: 9px;
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-bold);
+  text-decoration: none;
+}
+
+.option:hover {
+  color: var(--ff-color-text);
+}
+
+.option[aria-current="true"] {
+  background: var(--ff-color-dark);
+  color: var(--ff-color-text-on-dark);
+}
+
+.long .option {
+  padding: 0 var(--ff-space-3);
+}
+
+.onSurface {
+  background: var(--ff-color-surface);
+}
