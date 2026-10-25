@@ -1,0 +1,545 @@
+# FridgeFork — Implementation Plan
+
+## Context
+
+The repo holds the spec (`FridgeFork — App Architecture & Tech Stack.docx`), the 12-screen design (`FridgeFork — Recipe Web App-PDF.pdf` / `.html`), the agent-team rules (`AGENTS.md`, `CLAUDE.md`, five agents in `.claude/agents/`, six skills) and the Bulgarian source backup `DataInit/MyRecepies.bak`. There is no code yet. This plan turns the spec into an orchestrated build of three apps (a React SPA, an ASP.NET Core REST API and an importer console), delivered phase by phase by the owning agents.
+
+Your constraints:
+- **Cypress is the only UI/UX test tool.** It covers component tests, E2E and the production smoke test. No Vitest, Jest or Playwright.
+- **Local databases run on MSSQL Server**, using the native instance on this PC.
+- **The backend is a REST application:** resource-oriented JSON over HTTP under `/api/v1`, described by OpenAPI.
+
+Decisions made on 25 Oct 2026:
+- Native SQL Server 2025 for local development.
+- .NET 10 LTS.
+- A hosted pre-launch environment from the end of Phase 2, so admins review translations directly in the production database.
+
+## What planning established
+
+- **SQL Server on this PC:**
+  - Default instance `MSSQLSERVER`: SQL Server 2025 Developer 17.0.1000.7, Windows authentication only, server collation `Latin1_General_CI_AS`.
+  - No TCP listener, which is fine for local use over shared memory. `sqlcmd` (ODBC 18) is installed.
+  - Docker Desktop (Docker 29.9) is installed, but its engine is stopped. It is needed only for Testcontainers.
+- **Source backup:**
+  - Database `MoiteRecepti`, made with SQL Server 2017 (compat level 140) on 20 Nov 2020, collation `SQL_Latin1_General_CP1_CI_AS`.
+  - Logical files `MoiteRecepti` / `MoiteRecepti_log`. Their original paths are under `MSSQL14`, so the restore needs `WITH MOVE`.
+  - The service account can already read the file in `DataInit\` (`RESTORE HEADERONLY` succeeded).
+  - It was made by `DESKTOP-MD4VHUK\Nikolay.IT`. The name matches NikolayIT's public MoiteRecepti teaching project, so expect free-text Bulgarian quantities, one `Instructions` text per recipe, categories, free-text ingredient names and remote image URLs. The inventory step confirms this.
+- **Toolchain:** .NET SDK 10.0.402 with runtimes 10.0.13 and 8.0.21 (no .NET 9). Node 24.21, npm 11.19, gh 2.102 and winget. The remote is `github.com/TrifShterev/FridgeFork`.
+- **Design:**
+  - The PDF has 12 image-only pages. The HTML has 11 boards:
+    - Desktop: Landing, My fridge, Recipes & menus, Guest tries to save, Log in / Sign up, Recipe detail, Dashboard.
+    - Mobile: Landing (BG), My fridge (BG), Recipes & menus (FI), Dashboard (EN).
+  - The design has no CSS variables. Fonts are Fraunces (display) and DM Sans (body).
+  - Palette: `#3a1f14` text, `#75594a` muted text, `#c63d1f` accent with `#a8321a` for hover, `#fbf4ea` / `#faf9f5` surfaces, `#f0dcc8` / `#e3c7ae` borders. Category tints: `#f2a93b`, `#e9f0dc` / `#2f4a18`, `#fde3d0`.
+  - Corner radii run from 8 to 28 px, with 999 px for pills.
+  - There are no mock-ups for the admin pages, add/edit recipe, settings or password reset.
+- **Agents can't view the PDFs yet:** the Read tool needs Poppler's `pdftoppm`.
+
+## Overrides to the architecture doc
+
+| Doc | Plan | Why |
+|---|---|---|
+| .NET 9 / C# 13 / EF Core 9 | .NET 10 LTS / C# 14 / EF Core 10 | .NET 9 support ends 10 Nov 2026; only .NET 10 is installed |
+| Vitest + Playwright (incl. production smoke) | Cypress component + E2E (incl. production smoke) | your requirement |
+| Local `docker compose` SQL Server 2022 | Native SQL Server 2025 (`MSSQLSERVER`, Windows auth); no `docker-compose.yml` | your decision |
+| Testcontainers SQL Server 2022 | `mcr.microsoft.com/mssql/server:2025-latest` in Testcontainers and in CI | same engine as local; close to Azure SQL |
+| Deploy in Phase 4 | Pre-launch deploy (public endpoints closed) at the end of Phase 2; public launch in Phase 4 | review runs in the production database |
+| Phase 3 gate "100% EN + FI approved" | Becomes the **launch gate**: the pipeline checks `/admin/go-live-status`. The Phase 3 gate is "account flows pass Cypress E2E" | review doesn't stall engineering |
+| Identity + admin 2FA in Phase 3 | Identity core + admin 2FA move to Phase 2; registration stays in Phase 3 | the hosted admin UI needs it |
+
+## Step 0 — Orchestrator prep
+
+1. **Update the rules** (these files have no owner, so the orchestrator edits them):
+   - `AGENTS.md`: Stack table, the "Overrides" line, the phase table (the four phases below) and Commands.
+     - New Commands rows: restore the source with `powershell -File db/restore-source.ps1`; migrate with `dotnet ef database update --project src/FridgeFork.Infrastructure --startup-project src/FridgeFork.Api`; run the importer with `dotnet run --project src/FridgeFork.Importer -- <verb>`.
+     - Drop `docker compose up -d sqlserver`, and note that `dotnet test` needs Docker Desktop running.
+   - `.claude/agents/domain-data.md`: the native-instance rules replace the Docker rule; EF Core 10.
+   - `.claude/agents/qa-test.md`: the 2025 image.
+2. **Commit this plan** as `docs/implementation-plan.md`, so agents can read it.
+3. **Add a root `.gitignore`:** `bin/`, `obj/`, `node_modules/`, `web/dist/`, Cypress videos and screenshots, `*.user`, `.env*`. Keep the `.bak` rule.
+4. **What you do:**
+   - Install Poppler (e.g. `winget install oschwartz10612.Poppler`) so agents can read the design PDFs.
+   - Set Docker Desktop to start at login.
+   - Turn on GitHub secret scanning, push protection and Dependabot alerts.
+   - Create a Gemini API key for the Phase 1 translation run.
+
+**How each wave runs:**
+1. Dispatch the owners in parallel with `isolation: "worktree"`.
+2. Merge their worktrees.
+3. Relay the `## Handoff` blocks in contract order: domain-data → application-api / ai-integration → frontend → qa-test.
+4. Run the wave's checks.
+
+Commits, pushes and PRs happen only with your go-ahead.
+
+## Cross-cutting conventions
+
+### REST API (application-api enforces)
+
+- **Resources:** everything lives under `/api/v1`, with plural kebab-case nouns. JSON is camelCase, enums are strings, times are UTC ISO-8601 and ids are GUIDs. Recipes also have a unique slug. The richness level is 2: no hypermedia links.
+- **Verbs:**
+  - GET returns 200, or 304 on an `ETag` match.
+  - POST that creates returns 201 with a `Location` header.
+  - PUT is an idempotent upsert: saving the same recipe twice leaves one save.
+  - DELETE returns 204 and is idempotent.
+  - PATCH `/me/settings` makes a partial update.
+- **Commands:** state changes the doc models as action sub-resources (`/submit`, `/publish`, `/reject`, `/translations/approve`, `/translations/unapprove`) stay as POST commands and return the updated state.
+- **Searches:** `POST /suggestions` and `POST /suggestions/web` are searches whose input, the fridge, travels in the body. Responses are sent with `Cache-Control: no-store`.
+- **Errors:** RFC 7807 Problem Details with stable `type` URIs (`validation`, `web-search-limit`, `monthly-cap`, `prelaunch`), a `traceId`, and no stack traces. `title` and `detail` are localized from `IStringLocalizer` `.resx` files in bg, en and fi. Status codes:
+
+  | Code | When |
+  |---|---|
+  | 400 | validation failed |
+  | 401 | no token, or an expired one |
+  | 403 | wrong role |
+  | **404** | another user's resource (never reveal that it exists) |
+  | 409 | state conflict |
+  | 412 | `If-Match` failed |
+  | 413 | payload too large |
+  | 415 | bad image type |
+  | 429 | limit hit; sent with `Retry-After` |
+
+- **Language:** taken from `?lang=`, then `Accept-Language`, then `bg`. Responses carry `Content-Language` and `Vary: Accept-Language`.
+- **Lists:** `?page=&pageSize=` returns `{ items, page, pageSize, totalCount }`. Admin queues also return counts per status.
+- **Concurrency:**
+  - `RecipeTranslation.RowVersion` is exposed as an `ETag`. The admin `PUT …/translations/{lang}` requires `If-Match`, so two reviewers can't overwrite each other.
+  - Bulk approve sends the `expectedCount` the admin confirmed. A different server-side count returns 409.
+- **OpenAPI:**
+  - Built-in `Microsoft.AspNetCore.OpenApi`, written to `openapi/v1.json` at build time by `Microsoft.Extensions.ApiDescription.Server`.
+  - Every endpoint gets a stable `.WithName()`, because Orval names its hooks from these.
+  - Scalar UI in Development only.
+
+### Testing (Cypress only for UI)
+
+| Layer | Tool | Runs against |
+|---|---|---|
+| Domain and Application logic | xUnit v3 (`Application.Tests`, `Importer.Tests`) | memory only |
+| API + database | xUnit + `WebApplicationFactory` + Testcontainers MsSql 2025 + Respawn | a throwaway container; migrations run as `sa`, the API as a DML-only user |
+| Dependency rule | `ArchitectureTests` (NetArchTest) | the compiled assemblies |
+| UI components and frontend logic | Cypress component tests (React + Vite); pure TS helpers are tested in component specs without `mount` | the browser, with `cy.intercept` fixtures typed from the Orval models |
+| User flows | Cypress E2E + `cypress-axe` accessibility checks + 390 px viewport runs | the real API in the `Testing` environment + the `FridgeFork_E2E` database |
+| Production smoke | a Cypress E2E spec with `baseUrl` set to production | the live site |
+
+No Vitest, Jest, Testing Library or Playwright packages go into `web/package.json`. That file belongs to frontend, so frontend adds qa-test's Cypress devDependencies on request: `cypress`, `cypress-axe`, `otplib`, `start-server-and-test`.
+
+### Local environment
+
+- **Databases on `MSSQLSERVER`:**
+  - `MoiteRecepti`: the restored source, set to READ_ONLY.
+  - `FridgeFork`: the development database.
+  - `FridgeFork_E2E`: used by Cypress.
+- **Connection string:** `Server=.;Database=…;Integrated Security=true;TrustServerCertificate=true`. It holds no secret, so it can sit in `appsettings.Development.json`. If SqlClient needs TCP, enable TCP/IP for the instance in SQL Server Configuration Manager.
+- **Database settings:** the FridgeFork databases use collation `Latin1_General_100_CI_AI` (accent-insensitive admin search) and `nvarchar` text.
+- **Least privilege:** proven in Azure (a runtime user with `db_datareader` + `db_datawriter`, and a separate migrator user) and in the integration tests. Locally, your Windows login does both jobs.
+- **Fakes by default in Development and Testing:** `FakeGeminiClient`, a pickup-folder email sender, file-system photo storage, Cloudflare's Turnstile test keys and a fake breached-password checker. Real providers run only when explicitly configured (user-secrets locally, Container Apps secrets in Azure).
+- **Dev servers:** the API with `dotnet run --project src/FridgeFork.Api`. The web app with `npm --prefix web run dev`, where a Vite proxy for `/api` keeps cookies same-origin in development.
+
+## REST endpoints by phase
+
+All routes are under `/api/v1`, except `/health`, which stays at the root as in the doc. "New" means the route isn't in the doc's API table but follows from its text.
+
+| Phase | Endpoints |
+|---|---|
+| 1 | `GET /health` |
+| 2 guest | `GET /products?search=&category=` · `POST /suggestions` · `GET /recipes/{slug}?servings=` · `GET /site-status` (new: is the site launched) |
+| 2 auth core | `POST /auth/login` · `/auth/refresh` · `/auth/logout` · TOTP login step and admin enrolment (new; application-api names the routes) |
+| 2 admin | `GET /admin/review-queue` · `GET /admin/recipes/{id}` · `PUT /admin/recipes/{id}/translations/{lang}` · `PATCH /admin/recipes/{id}` (new: confirm course/cuisine) · `POST /admin/translations/approve` · `POST /admin/translations/unapprove` · `GET /admin/go-live-status` (Admin role or the pipeline's ops key) · `POST /admin/catalogue/reload` (new) |
+| 3 auth | `POST /auth/register` · `/auth/forgot-password` (plus reset and confirm-email) |
+| 3 me | `GET`/`PUT /me/fridge` · `GET /me/dashboard` · `PUT`/`DELETE /me/saved-recipes/{recipeId}` · `PUT`/`DELETE /me/saved-menus/{menuId}` · `GET`/`POST`/`DELETE /me/product-lists` · `PATCH /me/settings` · `GET /me/export` (new: GDPR) · `DELETE /me` (new: GDPR) |
+| 3 user recipes | `GET`/`POST /me/recipes` · `PUT`/`DELETE /me/recipes/{id}` · `POST /me/recipes/{id}/submit` · `POST /me/recipes/{id}/photo` · `POST /recipes/{id}/report` |
+| 3 moderation | `GET /admin/moderation-queue` · `POST /admin/recipes/{id}/publish` · `POST /admin/recipes/{id}/reject` · `GET /admin/reports` · `POST /admin/recipes/{id}/photo` (new) |
+| 4 | `POST /suggestions/web` |
+
+## Phase 1 — Foundation · gate: catalogue imported locally
+
+**Agents:** application-api (scaffold only), domain-data, ai-integration, frontend, qa-test (architecture and importer tests).
+
+### Wave 1.1 — scaffold (application-api, alone)
+
+- **Root files** (the orchestrator assigns these to application-api):
+  - `global.json` (SDK 10.0.4xx, `rollForward: latestFeature`).
+  - `FridgeFork.sln`, created with `dotnet new sln --format sln`, because the .NET 10 SDK defaults to `.slnx`.
+  - `Directory.Build.props`: `net10.0`, nullable on, warnings as errors, analyzers.
+  - `Directory.Packages.props` (central package versions), `.editorconfig`, and `.config/dotnet-tools.json` with dotnet-ef 10.
+- **Projects:** Domain, Application, Infrastructure, Api and Importer, with project references that follow the dependency rule.
+- **`src/FridgeFork.Api/Program.cs`:** Serilog to the console, Problem Details plus an exception handler, `/health`, OpenAPI + Scalar, build-time `openapi/v1.json`, CORS from configuration, security headers (HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`), a 1 MB request limit (5 MB on photo uploads), the `/api/v1` route group, and calls to `AddPersistence()` / `AddAi()`.
+  - Start-up makes no database calls outside hosted services, so build-time OpenAPI generation works without a database.
+- **Test projects:** once qa-test creates them, application-api adds them to the solution.
+
+### Wave 1.2 — parallel worktrees
+
+**domain-data**
+1. Restore and inventory first, then **pause for a checkpoint with you** (see Wave 1.3).
+   - `db/restore-source.sql` and `db/restore-source.ps1` (Windows PowerShell 5.1-compatible, idempotent) run `RESTORE DATABASE MoiteRecepti … WITH MOVE` into `SERVERPROPERTY('InstanceDefaultDataPath')` / `InstanceDefaultLogPath`, then `SET READ_ONLY`.
+   - Importer verb `inventory` writes `db/inventory/report.md`: tables, row counts, column types (`varchar` vs `nvarchar` matters for Cyrillic), binary or image columns, recipe count, sample quantity strings and the category list.
+2. **Domain model:** the doc's entities, value objects (`Quantity`, and `Unit` including `ToTaste`, `Piece` and `Pinch`) and enums. Additions known now:
+   - `Product.Status`: Active / PendingReview.
+   - `Recipe.ClassificationStatus`: Source / Suggested / Confirmed.
+   - `RecipeTranslation.RowVersion`.
+   - `RefreshToken`: family id, token hash, expiry, last use, revoked, replaced-by.
+   - Token counts and a cache-hit flag on `WebSearchLog`.
+3. **Identity stays out of Domain.** `ApplicationUser : IdentityUser<Guid>` (plus `DisplayName` and `PreferredLanguage`) lives in `Infrastructure/Persistence`. Domain entities hold only a `UserId`. The User and Admin roles are Identity roles.
+4. **Persistence:**
+   - `FridgeForkDbContext`, an `IdentityDbContext`, with its entity configurations.
+   - The three required indexes, plus unique `Slug` and unique `(Origin, ExternalId)`.
+   - `AddPersistence()`.
+   - Migration `YYYYMMDD_InitialSchema`.
+5. **Importer verbs:**
+   - `map`: Dapper reads of the source.
+     - A Bulgarian quantity parser for strings like "200 г", "2 с.л.", "1 ч.ч." and "на вкус", including ranges and fractions.
+     - Instructions split into numbered steps.
+     - An ingredient-name normaliser that produces Products with synonyms.
+     - A map from source category to Course.
+   - `load`: upsert by `ExternalId` into any target connection string.
+   - Later verbs: `seed --profile e2e` and `create-admin`.
+   - Source image links are not imported (third-party hotlinks clash with the CSP and with image rights). Recipes use the no-photo card. Binary images, if the source has any, are decided at the checkpoint.
+
+**ai-integration**
+- **`Application/Translation/`:**
+  - `ITranslationService`: batches of 20–50 recipes, JSON in and out, and a BG → EN/FI glossary of units, cooking verbs and common ingredients, with length checks.
+  - `ICatalogueClassifier`: course, cuisine and difficulty for recipes; category and pantry-staple flag for products.
+  - These are the importer's two AI ports, with signatures handed off early.
+- **`Infrastructure/Ai/`:**
+  - The Gemini REST client: model id from config (`Ai:Model`), structured JSON output, retry with back-off on 429, and token logging.
+  - `AiOptions` (`Provider = Fake | Gemini`) and `AddAi()`.
+  - A deterministic `FakeGeminiClient` as the default.
+
+**frontend**
+- **`web/` scaffold:**
+  - Vite + React 19 + strict TypeScript.
+  - React Router 7: routes under `/:lang(bg|en|fi)/*`, a redirect from `/` based on browser language, and lazy-loaded routes.
+  - react-i18next with `bg.json`, `en.json` and `fi.json`. A key-parity check runs as part of `npm run lint`.
+- **API client:** TanStack Query + Orval (`web/orval.config.ts`). The custom mutator `web/src/api/http.ts` is the only place that calls `fetch`. It handles:
+  - the base URL and `Accept-Language`;
+  - the in-memory bearer token and `credentials: "include"`;
+  - one refresh-and-retry on a 401;
+  - Problem Details parsing;
+  - a silent refresh on app start.
+- **Lint rules:** ESLint `react/no-danger` as an error, and `react/forbid-dom-props` for `style`. Stylelint `color-no-hex` everywhere except `web/src/ui/tokens.css`.
+- **`web/src/ui/tokens.css`:** CSS variables taken from the design inventory: palette, category tints, type scale (12–32 px), radii, spacing and shadows.
+  - Fonts are self-hosted with `@fontsource`, which keeps the CSP at `'self'`.
+  - DM Sans and Fraunces don't appear to ship Cyrillic, so frontend proposes Cyrillic-capable fallbacks for Bulgarian and confirms them with you.
+- **UI kit in `web/src/ui/`:** Button, Chip, Input / Autocomplete, Stepper, RecipeCard (with the no-photo variant: tinted by category, showing the course label), Tag, Modal, Tabs, ProgressBar, Toast, Skeleton, Header and BottomTabBar.
+- **App shell:** desktop header plus a mobile bottom tab bar at 768 px and below, a skeleton during API cold starts, and a 404 page.
+
+**qa-test**
+- **Test projects:** `Application.Tests`, `Importer.Tests`, `Api.IntegrationTests` (with a shared Testcontainers fixture) and `ArchitectureTests`. The architecture tests enforce the dependency rule and check there is no EF Core in Application.
+- **Importer tests:** `[Theory]` tables for the quantity parser, the instruction splitter, the name normaliser, and an idempotent `load` against Testcontainers.
+- **Cypress setup:** `web/cypress.config.ts` with E2E and component (React + Vite) configs, support commands such as `cy.getBySel`, cypress-axe, and component specs for the UI kit.
+
+### Wave 1.3 — the import run (domain-data, with ai-integration available)
+
+1. **Checkpoint with you, right after `inventory`:**
+   - the recipe count and data quality;
+   - the category → course map;
+   - a proposed import filter, e.g. dropping recipes with no ingredients or with quantities that can't be parsed;
+   - the review effort (recipes × 2 languages);
+   - the number of translation requests and how many days the free tier needs;
+   - an estimate of the in-memory index size;
+   - confirmation that you may republish the source text.
+2. Wire `classify` and `translate` onto ai-integration's ports. Course and cuisine are stored as Suggested; EN and FI as `Draft`. The run is resumable: recipes that already have drafts are skipped.
+3. Run `map` → `classify` → `translate` with the real Gemini key, explicitly configured in user-secrets. Then `load` into the local `FridgeFork` database, and run `load` a second time to prove it adds nothing.
+
+**Gate 1:**
+- The inventory report is committed.
+- `FridgeFork` holds the agreed recipes, each with BG `Source`, EN/FI `Draft`, and a course and cuisine.
+- The count of unmapped ingredients is reported.
+- The second `load` adds 0 rows.
+- `dotnet build` and `dotnet test` are green.
+- Web lint and `tsc` are green.
+- The Cypress component specs are green.
+
+## Phase 2 — Guest MVP, admin review, pre-launch deploy
+
+**Gate:** the guest flow passes Cypress E2E, and reviewers are working in production.
+
+**Agents:** domain-data, application-api, frontend, qa-test. The orchestrator writes the CI/CD workflows, or assigns them.
+
+### Wave 2.1 — contracts
+
+**application-api**
+- **Language resolution.**
+- **`Suggestions/Local/CatalogueIndex`:** a singleton loaded at start-up by a hosted service through the `ICatalogueReader` port.
+  - It holds only the fields that matching and recipe cards need.
+  - It is updated in-process after approvals, which relies on the maximum of one replica that the cost cap already requires.
+  - It fully reloads through `POST /admin/catalogue/reload` after an importer run.
+- **Product search:** accent- and case-insensitive prefix search over names and synonyms, per language.
+- **Engines:** `MatchingEngine`, `MenuBuilder` and `ISuggestionEngine`, following the rules in `application-api.md`.
+- **Recipes:** `ScaleServings` and `GetRecipe`. Each ingredient carries `productId` and `isPantryStaple`, so the SPA marks "In fridge" or "Pantry" from the local fridge and the GET stays cacheable.
+- **Visibility:** a catalogue recipe is visible only when both its EN and FI translations are Reviewed.
+- **Launch switch:** while `Launch:Public=false`, guest and registration endpoints answer non-admins with a 403 `prelaunch` Problem Details, and `GET /site-status` reports the state. The `Testing` environment runs as launched.
+- **Contract:** regenerate `openapi/v1.json` and hand it off to frontend.
+
+**domain-data**
+- **Port implementations:** `ICatalogueReader`, the recipe-detail query, the review queue (paged, filtered and counted), approval batches (one transaction each) and the audit-log writer.
+- **`seed --profile e2e`:** about 40 recipes across 4+ cuisines and every course, with EN/FI Reviewed; some Drafts for the review queue; pantry staples; an admin with a known TOTP key; and a normal user. qa-test supplies the credentials.
+- **`create-admin`.**
+
+### Wave 2.2 — parallel
+
+**application-api: auth core**
+- Identity with a 15-minute JWT.
+- A 14-day rotating refresh cookie:
+  - HttpOnly, Secure, SameSite=Strict, `Path=/api/v1/auth/refresh`;
+  - reuse of an old token revokes the whole token family;
+  - an Origin check on refresh.
+- Lockout after 5 failed logins for 15 minutes.
+- Admin accounts must use TOTP and enrol at first login; admin sessions expire after 30 minutes idle.
+- Turnstile on login, and rate limits on `/auth/*`.
+- `AuditLog` rows for logins and for every admin action.
+
+**application-api: admin review endpoints** (from the table above)
+- Approving a translation also approves the Draft product names it introduces and confirms the recipe's course and cuisine.
+- `go-live-status` returns reviewed vs total per language, approvals per week and an estimated finish date.
+
+**frontend: guest screens** (numbers are the design's screen numbers)
+- **Screen 1 — Landing.**
+- **Screen 2 — My fridge:**
+  - autocomplete and quick-add chips, with amounts;
+  - gate hints for fewer than 3 products, 3–5, and 6+;
+  - the guest fridge and client id kept in schema-versioned `localStorage`.
+- **Screen 3 — Recipes & menus:**
+  - 3 recipe cards showing "Uses N of your products" and the missing items;
+  - 3 menu cards with total time and missing items;
+  - the web-search button stays hidden until Phase 4.
+- **Screen 6 — Recipe detail:**
+  - the servings stepper re-queries with `?servings=`;
+  - each ingredient marked "In fridge" or "Pantry";
+  - a numbered method and a print stylesheet.
+- **Screen 4 — the "Log in to save" modal** when a guest taps Save.
+- Mobile layouts that follow the mobile boards.
+- A "Coming soon" page whenever `site-status` says the site isn't launched.
+
+**qa-test: unit tests**
+- **Matching:** the 2/3/5/6-product gates, pantry staples, optional ingredients and diversity.
+- **Menus:** borrowing a missing course, no repeated dishes, total minutes, and the union of missing items.
+- **Scaling:** whole eggs, 50 g steps and "to taste".
+- **Index search:** accents and synonyms.
+- **Validators.**
+
+### Wave 2.3 — parallel
+
+**frontend: login, admin screens and CSP**
+- **Log in** (screen 5): the Turnstile widget, the TOTP code step and an enrolment QR code.
+- **`web/public/_headers`** for the pre-launch deploy: security headers and the CSP.
+  - `default-src 'self'`;
+  - `connect-src` limited to the API;
+  - `img-src` limited to the app and `img.`;
+  - `frame-ancestors 'none'`;
+  - `challenges.cloudflare.com` in `script-src` and `frame-src`, which Turnstile needs. This is a deliberate exception to "scripts only from the app's own files".
+- **Admin screens**, built from the UI kit:
+  - **Review queue:** filters and counts; multi-select; approving the selection or everything matching the filter after a count confirmation; approving everything after a typed confirmation; undo of a batch.
+  - **Recipe review:** the BG source beside the EN/FI drafts; editing; approve EN, FI or both; course and cuisine.
+  - **Go-live progress:** a bar per language, the weekly pace and the estimated finish date.
+
+**qa-test: integration tests**
+- Login and refresh-token rotation, including reuse detection.
+- Admin 2FA is required; lockout works.
+- 401 on `/me` for guests; 403 for non-admins on `/admin`.
+- Bulk approve and undo of the batch.
+- 412 on a failed `If-Match`; 409 on an `expectedCount` mismatch.
+- The launch switch.
+- The Problem Details shape.
+- The runtime database user has no DDL rights.
+
+**qa-test: Cypress E2E**
+- **Guest smoke test** in `/bg`, `/en` and `/fi`: add products → see results → open a recipe.
+- Gate hints, the servings stepper, and a guest tapping Save to get the modal.
+- **Admin flow:** TOTP login → approve one → bulk approve → undo → the go-live bar moves.
+- Accessibility checks, and 390 px viewport runs.
+- **`web/cypress/scripts/e2e-local.ps1`:**
+  1. Reset `FridgeFork_E2E`.
+  2. Migrate and seed it.
+  3. Start the API in `Testing` and the web app with `vite preview`.
+  4. Run `cypress run`.
+
+### Wave 2.4 — CI/CD and the pre-launch environment
+
+**Orchestrator: `.github/workflows/ci.yml` on pull requests**
+- Backend build and tests (Testcontainers on ubuntu runners).
+- Web lint, `tsc` and i18n key parity.
+- **Contract drift check:**
+  1. `dotnet build` regenerates `openapi/v1.json`.
+  2. `npm run generate:api` regenerates the client.
+  3. `git diff --exit-code openapi web/src/api/generated` fails the job on any difference.
+- Cypress component tests.
+- Cypress E2E: a SQL Server 2025 service container, then migrations and seed, then the API and `vite preview`.
+- CodeQL for C# and JS/TS, `dotnet list package --vulnerable` and `npm audit`.
+- `.github/dependabot.yml` covering NuGet, npm and Actions.
+
+**Orchestrator: `.github/workflows/deploy.yml` on main**
+- Build the API image and push it to GHCR.
+- Run the EF migrations bundle with the migrator account. The Azure SQL firewall opens for the runner's IP for that step only.
+- Update the Container App: minimum 0 and maximum 1 replica, 0.25 vCPU / 0.5 GiB, Azure login through OIDC.
+- Build on Cloudflare Pages.
+- Run the pre-launch Cypress smoke test: `/health`, `site-status` and the "Coming soon" page.
+
+**What you set up** (with a guided checklist)
+- **A custom domain on Cloudflare:** web at the apex, the API at `api.` and photos at `img.`. The SameSite=Strict refresh cookie only works when the web app and the API share one registrable domain.
+- **Azure:** a subscription with a €1 budget alert, and an Azure SQL free-offer database set to auto-pause with collation `Latin1_General_100_CI_AI`. Plus the runtime and migrator users, and a Container Apps environment.
+- **Cloudflare:** a Pages project, and DNS proxied through Cloudflare with the managed WAF rules on. Container Apps ingress is limited to Cloudflare's IP ranges.
+
+**domain-data**
+- Run `load` from this PC to put the agreed catalogue into Azure SQL.
+- Run `create-admin` for each reviewer; each one enrols TOTP at first login.
+
+**Gate 2:**
+- CI is green, including the Cypress guest smoke test in all three languages and the admin review E2E.
+- The pre-launch environment is live with the catalogue.
+- Reviewers can log in with 2FA and approve.
+
+From here on, the review runs alongside Phases 3 and 4.
+
+## Phase 3 — Accounts · gate: account flows pass Cypress E2E and integration tests
+
+**Agents:** application-api, domain-data, frontend, qa-test, plus ai-integration for translating user recipes.
+
+**domain-data**
+- **Persistence ports:** fridge, product lists (with a `ProductListItem` table), saves, user recipes, revisions, reports, the moderation queue, and GDPR delete/anonymise and export.
+- Schema requests become additive migrations.
+
+**application-api: accounts**
+- **Registration:**
+  - passwords of at least 10 characters;
+  - a breached-password k-anonymity check behind a port;
+  - email confirmation before a user can add recipes.
+- **Turnstile** on sign-up, password reset and recipe submit.
+- **Password reset:** forgot/reset through Identity's tokens.
+- **Email:** `IEmailSender`, which writes to a pickup folder in development and CI. The production provider is chosen at the Phase 3 checkpoint.
+- **`/me` endpoints:** the ones in the table, with an ownership check in every handler.
+  - **Saved menus:** `menuId` is a deterministic key built from the three recipe ids that `/suggestions` already returns, so saving a menu is an idempotent PUT.
+  - **Fridge:** on login, the guest fridge merges into `/me/fridge` as a union by product.
+- `AuditLog` rows for password and role changes.
+
+**application-api: user recipes**
+- **Limits:** 10 a day, title 120 characters, description 500, step 1,000, 40 ingredients, 30 steps.
+- **Photo upload:**
+  - at most 5 MB;
+  - JPEG, PNG or WebP, checked by file signature;
+  - re-encoded with ImageSharp, which strips metadata;
+  - stored under a random key: R2 through its S3 API in production, the file system in development.
+- **Private recipes** appear in the author's own suggestions. Their index entries are tagged by author and filtered per caller.
+- **Edits to public recipes** wait as a `RecipeRevision` until approved.
+- **Moderation:**
+  - publish one at a time, in a batch, or all at once;
+  - reject with a note to the author;
+  - reports;
+  - publishing calls `ITranslationService` for `Machine` translations, and the recipe goes live in all three languages.
+
+**ai-integration**
+- A single-recipe `Machine` translation path for publishing.
+- Glossary fixes from reviewer feedback, then an importer re-draft run for recipes still in Draft. Reviewed translations are never touched.
+
+**frontend: account screens**
+- **Sign up** (screen 5), plus the password-reset and email-confirmation pages.
+- **The "Log in to save" modal** (screen 4), which replays the pending save after login.
+- **Recipe detail when signed in** (screen 6): Save, Report and "by <name>".
+
+**frontend: dashboard and forms**
+- **Dashboard** (screen 7): saved recipes, saved menus, product lists, My recipes, and settings. Settings cover a remembered language, data export and account deletion.
+- **Add/edit recipe form:** product autocomplete, "Suggest a product", a steps editor and a photo.
+- **After login:** upload the guest fridge and offer to save it as a list.
+
+**frontend: admin and other pages**
+- **Admin:** the moderation queue, reports, and photo upload on the review page.
+- **Privacy notice**, listing Gemini and Cloudflare as processors.
+
+**qa-test: integration tests**
+- Register, confirm the email, log in; the breached-password check through its fake.
+- **IDOR:** using another user's recipe, list or save id returns 404.
+- The guest fridge upload on login.
+- The daily recipe limit and the text caps.
+- **Photo validation:** a spoofed signature returns 415, over 5 MB returns 413, and EXIF data is stripped.
+- Publishing produces `Machine` translations through the fake.
+- Revisions, reports, and GDPR delete and export.
+
+**qa-test: Cypress E2E**
+- Sign up → confirm through a pickup-folder task → save a recipe → see it on the dashboard.
+- The modal replaying a pending save.
+- Saving and reusing a product list; the guest-fridge merge.
+- User recipe → submit → admin publishes → it shows in EN and FI with "Automatically translated".
+- The remembered language; reporting a recipe.
+
+**Gate 3:** CI is green, and the build is deployed to the pre-launch environment.
+
+## Phase 4 — AI web engine and launch · launch gate: 100% of EN + FI reviewed
+
+**Agents:** ai-integration, application-api, frontend, qa-test.
+
+**ai-integration: the web engine**
+- `AiRecipeEngine` implements `ISuggestionEngine`; its handler follows `ai-integration.md`.
+- **Reuse:** a `WebSearchLog` answer under 30 days old for the same product-set hash and language means no AI call.
+- **Limits:** 5 a day per guest client id, 20 a day per user, and a monthly cap below 5,000, set in config.
+- **The call:** Flash-Lite with Google Search grounding, at most 3 recipes, and a strict JSON schema.
+- **Validation:** unknown ingredients become PendingReview products.
+- **Storage:** results are stored with `Origin = Web`, machine-translated, published, and added to the index.
+
+**application-api**
+- `POST /suggestions/web` with rate-limit policies per IP and per client or user.
+- A 429 with `Retry-After` when a limit is hit.
+- Turnstile for guests.
+- The real AI provider in production config only.
+
+**frontend: web search**
+- "Search the web for more" appears when the API sets `offerWebSearch`, with a loading state and a friendly message on 429.
+- Web recipe cards carry the "Found on the web" and "Automatically translated" tags, and an https source link with `rel="noopener noreferrer nofollow ugc"`.
+- The Turnstile widget on guest web search.
+- A mobile audit of every screen at 390 px.
+
+**qa-test**
+- **Validator cases:** missing fields, an http link, over-length fields, ingredients that can't be mapped.
+- **Cache reuse:** an answer 29 days old is reused; one 31 days old triggers a new call.
+- **Limit boundaries:** the 5th guest search passes and the 6th fails; the same at 20/21 for users; the monthly cap.
+- Prompt-injection fixtures through the fake.
+- Cypress E2E for web search and the 429 message.
+- The production smoke spec.
+
+**Hardening** (orchestrator and you)
+- An OWASP ZAP baseline scan against the pre-launch site.
+- A Mozilla Observatory check.
+- A walk through the ASVS level 1 checklist.
+- A Gemini billing alert.
+
+**Launch**
+1. The deploy pipeline calls `GET /admin/go-live-status` with the ops key.
+2. Once EN and FI both reach 100%, it sets `Launch:Public=true` and deploys.
+3. It runs the Cypress production smoke test: a guest adds products → gets recipes → opens one.
+
+## Risks and checkpoints
+
+- **Catalogue size:** decided at the Phase 1 checkpoint; a large catalogue may need an import filter. If recipe text doesn't fit the 0.5 GiB container, the recipe page reads from the database through a size-limited `IMemoryCache`.
+- **Source content rights:** confirm before go-live. The backup looks like a teaching dataset, and its text may come from a third-party site.
+- **Gemini grounding with structured output:**
+  - Verify that the configured Flash-Lite model accepts a JSON response schema together with Google Search grounding. If it doesn't, use two calls: a grounded search, then an ungrounded conversion into the schema.
+  - Grounding sources come back as Google redirect URLs. Accept a recipe's `sourceUrl` only if it matches one of the grounding sources.
+  - Google's grounding terms may require showing the returned Search Suggestions, which come as HTML. That conflicts with the no-innerHTML rule, so ai-integration and frontend must settle it before launch.
+- **OpenAPI 3.1:** .NET 10 emits OpenAPI 3.1 by default. If Orval generates the client wrongly, emit 3.0 instead.
+- **ImageSharp licence:** it uses the Six Labors Split License, which is free under a revenue threshold. Confirm this applies.
+- **Docker:** integration tests and the local E2E script need Docker Desktop running.
+- **Phase 3 checkpoint:** choose the transactional email provider.
+
+## Verification
+
+**Phase 1**
+- Restore the source: `powershell -File db/restore-source.ps1`.
+- Check it: `sqlcmd -S . -E -C -Q "SELECT name FROM MoiteRecepti.sys.tables"`.
+- Run `dotnet ef database update …` (full command in the AGENTS.md Commands table).
+- Run the importer verbs `inventory`, `map`, `classify`, `translate` and `load`. Run `load` twice and compare the row counts.
+- `dotnet build FridgeFork.sln` and `dotnet test FridgeFork.sln`.
+- `npm --prefix web run lint` and `npm --prefix web exec tsc -- --noEmit`.
+- `npm --prefix web exec cypress -- run --component`.
+
+**Phase 2**
+- Start the API and the web app, walk the guest flow at `http://localhost:5173/bg`, and look over `/scalar`.
+- Run `web/cypress/scripts/e2e-local.ps1`; confirm CI is green on a PR.
+- On the pre-launch URL: log in as admin with TOTP, approve a translation, and watch the go-live status move. An anonymous visitor gets "Coming soon", and the guest endpoints return the `prelaunch` Problem Details.
+
+**Phase 3**
+- The E2E and integration suites.
+- A manual sign-up using the email pickup folder.
+
+**Phase 4**
+- E2E with the fake AI.
+- One explicitly configured real Gemini call against the pre-launch environment.
+- The ZAP report.
+- The production smoke test after launch.

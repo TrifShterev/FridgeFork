@@ -1,19 +1,23 @@
 # FridgeFork — Agent Team Rules
 
 Every AI agent working in this repo follows this file. When it conflicts with an agent's own file, this file wins.
-Product and architecture source of truth: `FridgeFork — App Architecture & Tech Stack.pdf` (screens: `FridgeFork — Recipe Web App.pdf`), with the overrides below.
+Product and architecture source of truth: `FridgeFork — App Architecture & Tech Stack.docx` (same content as the `.pdf`; screens: `FridgeFork — Recipe Web App-PDF.pdf`, also packed in `FridgeFork — Recipe Web App.html`), with the overrides below. The phase-by-phase build plan is `docs/implementation-plan.md`.
 
 ## Stack
 
 | Area | Choice |
 |---|---|
 | Frontend | React 19, TypeScript (strict), Vite, React Router, CSS Modules + FridgeFork tokens as CSS variables, TanStack Query via an Orval-generated client, react-i18next (`bg`, `en`, `fi`) |
-| Backend | .NET 9 / C# 13, ASP.NET Core Minimal APIs, OpenAPI + Scalar, FluentValidation, EF Core 9 (SQL Server), ASP.NET Core Identity + JWT |
-| Database | MSSQL 2022 Developer in Docker (`docker compose`) for development; Azure SQL free offer in production |
+| Backend | .NET 10 LTS / C# 14, ASP.NET Core Minimal APIs (a REST API under `/api/v1`), OpenAPI + Scalar, FluentValidation, EF Core 10 (SQL Server), ASP.NET Core Identity + JWT |
+| Database | SQL Server 2025 Developer on the native default instance `MSSQLSERVER` (Windows auth) for development; the `mcr.microsoft.com/mssql/server:2025-latest` container for Testcontainers and CI; Azure SQL free offer in production |
 | AI | Gemini API, Flash-Lite model: web recipe search (Grounding with Google Search) and bulk BG → EN/FI translation |
-| Tests | xUnit (unit + integration with Testcontainers SQL Server), Cypress (E2E **and** component tests) |
+| Tests | xUnit (unit + integration with Testcontainers SQL Server), Cypress (component tests, E2E **and** the production smoke test). Cypress is the only UI test tool: no Vitest, Jest, Testing Library or Playwright |
 
-**Overrides to the architecture doc:** Cypress replaces both Playwright and Vitest, and local development runs on Dockerized MSSQL.
+**Overrides to the architecture doc:**
+- .NET 10 LTS replaces .NET 9.
+- Cypress replaces both Playwright and Vitest.
+- Local development runs on the native SQL Server 2025 instance, not Docker.
+- A pre-launch environment, with public endpoints closed, is deployed at the end of Phase 2. "100% EN + FI reviewed" is the launch gate.
 
 ## Solution layout
 
@@ -39,7 +43,8 @@ FridgeFork.sln
 │  ├─ FridgeFork.Api.IntegrationTests/   WebApplicationFactory + Testcontainers
 │  └─ FridgeFork.ArchitectureTests/      enforces the dependency rule
 ├─ openapi/v1.json                  committed API contract
-├─ docker-compose.yml
+├─ db/                              source restore scripts, inventory report
+├─ docs/implementation-plan.md      phase-by-phase build plan
 └─ web/                             React app (src/features, src/ui, src/i18n, src/api/generated, cypress/)
 ```
 
@@ -49,13 +54,19 @@ Each path has exactly one owner, and only that owner may write to it. Every agen
 
 | Agent | Owns (write) |
 |---|---|
-| `domain-data` | `src/FridgeFork.Domain/**`, `src/FridgeFork.Infrastructure/Persistence/**`, `src/FridgeFork.Importer/**`, `docker-compose.yml`, `db/**` |
-| `application-api` | `src/FridgeFork.Application/**` **except** `Suggestions/Web/**` and `Translation/**`; `src/FridgeFork.Api/**`; `src/FridgeFork.Infrastructure/{Auth,Storage,Email}/**`; `openapi/v1.json`; `FridgeFork.sln` and `Directory.*.props` |
+| `domain-data` | `src/FridgeFork.Domain/**`, `src/FridgeFork.Infrastructure/Persistence/**`, `src/FridgeFork.Importer/**`, `db/**` |
+| `application-api` | `src/FridgeFork.Application/**` **except** `Suggestions/Web/**` and `Translation/**`; `src/FridgeFork.Api/**`; `src/FridgeFork.Infrastructure/{Auth,Storage,Email}/**` and `src/FridgeFork.Infrastructure/FridgeFork.Infrastructure.csproj`; `openapi/v1.json`; `FridgeFork.sln`, `Directory.*.props`, `global.json`, `.editorconfig`, `.config/dotnet-tools.json` |
 | `ai-integration` | `src/FridgeFork.Application/Suggestions/Web/**`, `src/FridgeFork.Application/Translation/**`, `src/FridgeFork.Infrastructure/Ai/**` |
 | `frontend` | `web/**` **except** `web/cypress/**`, `web/cypress.config.ts` and `web/src/api/generated/**` (Orval output: regenerate, never hand-edit) |
 | `qa-test` | `tests/**`, `web/cypress/**`, `web/cypress.config.ts` |
 
-Files nobody owns (CI workflows, root README) are changed only by the orchestrator, or by an agent the orchestrator explicitly assigns.
+Files nobody owns (CI workflows, root README, `.gitignore`) are changed only by the orchestrator, or by an agent the orchestrator explicitly assigns.
+
+**Scaffold exception.** In Phase 1, Wave 1.1, `application-api` creates the empty project files (`*.csproj`, no code) for every `src/` project. From then on, each folder's owner takes over.
+
+**Packages.** Versions live in `Directory.Packages.props` (central package management). Other agents add `PackageReference` items, without versions, to the projects they own, and ask `application-api` for new versions in their handoff.
+
+**Local runtime files** (dev email pickup folder, dev photo storage, logs) go under the git-ignored `.local/` folder.
 
 ### Seams
 
@@ -79,7 +90,7 @@ Files nobody owns (CI workflows, root README) are changed only by the orchestrat
 7. **Content visibility:** a translation is shown only if its status is `Source` (BG), `Reviewed`, or `Machine` on a Web/User recipe.
 8. **Untrusted text:** recipe, user and AI text is stored and rendered as plain text. `dangerouslySetInnerHTML` is banned by a lint rule. AI source links must be `https` and use `rel="noopener noreferrer nofollow ugc"`.
 9. **Gemini isolation:** only the `Infrastructure/Ai` client calls Gemini. User text never goes into the system prompt. Responses must match a strict JSON schema and are length-checked. Tests and CI use a fake client and make zero real calls.
-10. **Secrets:** none in the repo. Use `dotnet user-secrets` locally and environment variables or Container Apps secrets in deployed environments.
+10. **Secrets:** none in the repo. Use `dotnet user-secrets` locally and environment variables or Container Apps secrets in deployed environments. Local Windows-auth connection strings hold no secret and may live in `appsettings.Development.json`.
 11. **SQL:** EF Core or parameterized Dapper only, never SQL built from strings.
 12. **Frontend data:** all API calls go through the Orval client and TanStack Query, with no hand-written `fetch`. The access token lives in memory and the refresh token in an HttpOnly cookie. The guest fridge and client id live in `localStorage`.
 13. **Frontend style:** CSS Modules with design tokens as CSS variables, no inline colors. Every user-visible string goes in `bg.json`, `en.json` and `fi.json`. Routes are prefixed `/bg`, `/en`, `/fi`. Desktop layout plus a mobile bottom tab bar.
@@ -116,18 +127,22 @@ If a task needs a change outside the agent's owned paths, the agent stops at the
 
 | Phase | Active agents | Work | Gate |
 |---|---|---|---|
-| 1 Foundation | domain-data, ai-integration, frontend | Solution + Docker SQL, restore `DataInit/MyRecepies.bak`, importer, EN/FI drafts by AI, design tokens + app shell | Catalogue imported |
-| 2 Guest MVP | application-api, frontend, qa-test | Fridge + quick add, local matching engine, results, recipe page, admin review queue | Guest flow passes in Cypress E2E |
-| 3 Accounts | application-api, domain-data, frontend, qa-test | Identity + admin 2FA, saves, menus, user recipes, lists, dashboard, guest merge | 100% EN + FI approved |
-| 4 AI + launch | ai-integration, application-api, frontend, qa-test | AI web engine, mobile layout, deploy to free tiers, security scan, caps | — |
+| 1 Foundation | application-api (scaffold), domain-data, ai-integration, frontend, qa-test | Solution scaffold; restore `DataInit/MyRecepies.bak` on the native instance; importer (inventory → map → classify → translate → load); EN/FI drafts by AI; design tokens, UI kit and app shell; test projects | Catalogue imported locally |
+| 2 Guest MVP + pre-launch | domain-data, application-api, frontend, qa-test | Fridge + quick add, local matching engine, results, recipe page; Identity core + admin 2FA; admin review queue; CI/CD; pre-launch deploy with public endpoints closed | Guest flow passes in Cypress E2E, and reviewers are working in production |
+| 3 Accounts | application-api, domain-data, ai-integration, frontend, qa-test | Registration, saves, menus, user recipes, lists, dashboard, guest merge, moderation, GDPR | Account flows pass in Cypress E2E and integration tests |
+| 4 AI + launch | ai-integration, application-api, frontend, qa-test | AI web engine, mobile audit, security scan, caps | Launch gate: 100% EN + FI reviewed |
 
 ## Commands
 
 | Purpose | Command |
 |---|---|
-| Start database | `docker compose up -d sqlserver` |
+| Database | Native instance `MSSQLSERVER`, always on (check with `Get-Service MSSQLSERVER`) |
+| Restore the source database | `powershell -File db/restore-source.ps1` |
+| Restore .NET tools | `dotnet tool restore` |
+| Apply migrations | `dotnet ef database update --project src/FridgeFork.Infrastructure --startup-project src/FridgeFork.Api` |
+| Importer | `dotnet run --project src/FridgeFork.Importer -- <verb>` |
 | Build backend | `dotnet build FridgeFork.sln` |
-| Backend tests | `dotnet test FridgeFork.sln` |
+| Backend tests | `dotnet test FridgeFork.sln` (Docker Desktop must be running for Testcontainers) |
 | Run API | `dotnet run --project src/FridgeFork.Api` |
 | Frontend dev | `npm --prefix web run dev` |
 | Frontend checks | `npm --prefix web run lint` and `npm --prefix web exec tsc -- --noEmit` |
