@@ -1,0 +1,187 @@
+// The recipe page for a guest: ingredient tags, numbered steps, the servings stepper (which re-queries the API),
+// and the "Log in to save" modal when the guest taps Save anywhere.
+import { POTATO_EGG_RECIPE, PRODUCTS, SIX_PRODUCTS, THREE_PRODUCTS } from '../support/e2eData';
+import { LANGS, t, type Lang } from '../support/i18n';
+
+const RECIPE_PATH = (lang: Lang) => `/${lang}/recipes/${POTATO_EGG_RECIPE.slug}`;
+
+/** The amount text of the ingredient row whose name contains `name`. */
+function amountOf(name: string) {
+  return cy.contains('[data-cy="recipe-ingredient"]', name).find('[data-cy="recipe-ingredient-amount"]');
+}
+
+describe('Guest recipe page', () => {
+  LANGS.forEach((lang) => {
+    it(`/${lang}: ingredients are tagged In fridge / Pantry / Missing and the method is numbered`, () => {
+      cy.visitWithFridge(RECIPE_PATH(lang), lang, THREE_PRODUCTS);
+
+      cy.dataCy('recipe-title').should('have.text', POTATO_EGG_RECIPE.titles[lang]);
+      cy.dataCy('recipe-fact-servings').should('contain.text', String(POTATO_EGG_RECIPE.baseServings));
+      // Potato, egg and sirene are in the fridge; salt, pepper and oil are pantry staples; the onion is missing.
+      cy.contains('[data-cy="recipe-ingredient"]', PRODUCTS.potato[lang]).find('[data-cy="recipe-ingredient-in-fridge"]')
+        .should('have.text', t(lang, 'tags.inFridge'));
+      cy.contains('[data-cy="recipe-ingredient"]', PRODUCTS.egg[lang]).find('[data-cy="recipe-ingredient-in-fridge"]').should('exist');
+      cy.contains('[data-cy="recipe-ingredient"]', PRODUCTS.sirene[lang]).find('[data-cy="recipe-ingredient-in-fridge"]').should('exist');
+      cy.contains('[data-cy="recipe-ingredient"]', PRODUCTS.onion[lang]).find('[data-cy="recipe-ingredient-missing"]')
+        .should('have.text', t(lang, 'tags.missing'));
+      cy.dataCy('recipe-ingredient-pantry').should('have.length.greaterThan', 0).first().should('have.text', t(lang, 'tags.pantry'));
+      cy.dataCy('recipe-ingredient-in-fridge').should('have.length', 3);
+      cy.dataCy('recipe-uses').should('have.text', t(lang, 'recipeCard.uses', { count: 3 }));
+      // "To taste" ingredients show the word, not an amount.
+      cy.contains('[data-cy="recipe-ingredient"]', PRODUCTS.egg[lang]).should('exist');
+      cy.dataCy('recipe-ingredient-amount').filter(`:contains("${t(lang, 'unit.toTaste')}")`).should('have.length.greaterThan', 0);
+
+      // Numbered method: the numbers run 1..n in order.
+      cy.dataCy('recipe-step').should('have.length.greaterThan', 1);
+      cy.dataCy('recipe-step').each(($step, index) => {
+        expect($step.find('span').first().text().trim()).to.eq(String(index + 1));
+        expect($step.find('p').text().trim()).to.not.be.empty;
+      });
+    });
+  });
+
+  it('the same recipe without the products → every non-staple ingredient is Missing, nothing is In fridge', () => {
+    cy.visit(RECIPE_PATH('en'));
+
+    cy.dataCy('recipe-ingredient-in-fridge').should('not.exist');
+    cy.dataCy('recipe-uses').should('not.exist');
+    cy.dataCy('recipe-ingredient-missing').should('have.length.greaterThan', 0);
+    cy.dataCy('recipe-ingredient-pantry').should('have.length.greaterThan', 0);
+  });
+
+  it('plain text only → recipe text is shown as text, with no markup elements inside the steps', () => {
+    cy.visit(RECIPE_PATH('en'));
+
+    cy.dataCy('recipe-method').find('script, iframe, img, a').should('not.exist');
+    cy.dataCy('recipe-source').should('not.exist'); // catalogue recipes carry no source link
+  });
+
+  it('an unknown recipe → an error page with a way back, not a blank screen', () => {
+    cy.visit('/en/recipes/there-is-no-such-recipe');
+
+    cy.dataCy('not-found').should('be.visible');
+    cy.dataCy('not-found-title').should('have.text', t('en', 'notFound.title'));
+    cy.dataCy('not-found-home').should('have.attr', 'href', '/en');
+  });
+});
+
+describe('Servings stepper', () => {
+  it('+ and - re-query the API and rescale the amounts; "to taste" and whole eggs behave', () => {
+    // One alias per servings value: clicks within the debounce window produce a single request for the final value.
+    cy.intercept({ method: 'GET', pathname: /^\/api\/v1\/recipes\//, query: { servings: '6' } }).as('servings6');
+    cy.intercept({ method: 'GET', pathname: /^\/api\/v1\/recipes\//, query: { servings: '1' } }).as('servings1');
+    cy.visitWithFridge(RECIPE_PATH('en'), 'en', THREE_PRODUCTS);
+
+    cy.dataCy('recipe-servings-value').should('have.text', t('en', 'recipeCard.servings', { count: 3 }));
+    amountOf(PRODUCTS.egg.en).should('have.text', '3');
+    amountOf(PRODUCTS.potato.en).invoke('text').then((potatoAtThree) => {
+      // 3 -> 6 servings: the request carries ?servings=6 and eggs double.
+      cy.dataCy('recipe-servings-increment').click().click().click();
+      cy.dataCy('recipe-servings-value').should('have.text', t('en', 'recipeCard.servings', { count: 6 }));
+      cy.dataCy('recipe-fact-servings').should('contain.text', '6');
+      cy.wait('@servings6');
+      amountOf(PRODUCTS.egg.en).should('have.text', '6');
+      amountOf(PRODUCTS.potato.en).invoke('text').should('not.eq', potatoAtThree);
+
+      // "To taste" never scales.
+      cy.dataCy('recipe-ingredient-amount').filter(`:contains("${t('en', 'unit.toTaste')}")`).should('have.length.greaterThan', 0);
+
+      // Back down to 1 serving.
+      cy.dataCy('recipe-servings-decrement').click().click().click().click().click();
+      cy.dataCy('recipe-servings-value').should('have.text', t('en', 'recipeCard.servings', { count: 1 }));
+      cy.wait('@servings1');
+      amountOf(PRODUCTS.egg.en).should('have.text', '1');
+      cy.dataCy('recipe-servings-decrement').should('be.disabled');
+    });
+  });
+
+  it('the stepper stops at 50 servings', () => {
+    cy.visit(RECIPE_PATH('en'));
+    cy.dataCy('recipe-servings-value').should('have.text', t('en', 'recipeCard.servings', { count: 3 }));
+
+    // Jump close to the limit by typing into the app's own state: 47 clicks would be slow, so click in bursts.
+    for (let burst = 0; burst < 47; burst += 1) {
+      cy.dataCy('recipe-servings-increment').click();
+    }
+
+    cy.dataCy('recipe-servings-value').should('have.text', t('en', 'recipeCard.servings', { count: 50 }));
+    cy.dataCy('recipe-servings-increment').should('be.disabled');
+  });
+});
+
+describe('Save gate for guests', () => {
+  it('Save on the recipe page → the "Log in to save" modal; Not now closes it and nothing is sent', () => {
+    cy.intercept('**/api/v1/me/**', cy.spy().as('meCalls'));
+    cy.visit(RECIPE_PATH('en'));
+
+    cy.dataCy('recipe-save').click();
+    cy.dataCy('save-gate').should('be.visible');
+    cy.dataCy('save-gate-title').should('have.text', t('en', 'gate.title'));
+    cy.dataCy('save-gate-signup').should('have.attr', 'href', '/en/signup').and('contain.text', t('en', 'gate.createAccount'));
+    cy.dataCy('save-gate-login').should('have.attr', 'href', '/en/login');
+
+    cy.dataCy('save-gate-dismiss').should('have.text', t('en', 'gate.notNow')).click();
+    cy.dataCy('save-gate').should('not.be.visible');
+    cy.location('pathname').should('eq', RECIPE_PATH('en'));
+    cy.get('@meCalls').should('not.have.been.called');
+  });
+
+  it('the dialog cancel request (Escape) and the close button also dismiss the modal', () => {
+    cy.visit(RECIPE_PATH('en'));
+
+    cy.dataCy('recipe-save').click();
+    cy.dataCy('save-gate').should('be.visible');
+    // The browser sends `cancel` to a <dialog> on Escape. Cypress's own clicks give the page no user activation, and
+    // Chromium then ignores a CDP Escape for dialogs, so the request is dispatched directly: it tests the app's wiring.
+    cy.dataCy('save-gate').then(($dialog) => {
+      $dialog[0]?.dispatchEvent(new Event('cancel', { cancelable: true }));
+    });
+    cy.dataCy('save-gate').should('not.be.visible');
+
+    cy.dataCy('recipe-save').click();
+    cy.dataCy('save-gate-close').click();
+    cy.dataCy('save-gate').should('not.be.visible');
+  });
+
+  it('Create free account → the sign-up page, in the same language', () => {
+    cy.visit(RECIPE_PATH('fi'));
+    cy.dataCy('recipe-save').click();
+
+    cy.dataCy('save-gate-signup').click();
+
+    cy.location('pathname').should('eq', '/fi/signup');
+    cy.dataCy('save-gate').should('not.be.visible');
+  });
+
+  it('Save on a result card, a menu card and the fridge list all open the same modal', () => {
+    cy.visitWithFridge('/bg/recipes', 'bg', SIX_PRODUCTS);
+
+    cy.dataCy('results-recipe-save').first().click();
+    cy.dataCy('save-gate-title').should('have.text', t('bg', 'gate.title'));
+    cy.dataCy('save-gate-dismiss').click();
+
+    cy.dataCy('menu-card-save').first().click();
+    cy.dataCy('save-gate-title').should('have.text', t('bg', 'gate.title'));
+    cy.dataCy('save-gate-dismiss').click();
+
+    cy.dataCy('results-edit-fridge').click();
+    cy.dataCy('fridge-save-list').click();
+    cy.dataCy('save-gate-title').should('have.text', t('bg', 'gate.title'));
+    cy.dataCy('save-gate-dismiss').click();
+    cy.dataCy('save-gate').should('not.be.visible');
+  });
+
+  it('browsing as a guest never calls the account endpoints', () => {
+    cy.intercept('**/api/v1/auth/**', cy.spy().as('authCalls'));
+    cy.intercept('**/api/v1/me**', cy.spy().as('meCalls'));
+
+    cy.visitWithFridge('/en/recipes', 'en', SIX_PRODUCTS);
+    cy.dataCy('results-recipe-view').first().click();
+    cy.dataCy('recipe-page').should('be.visible');
+    cy.dataCy('recipe-save').click();
+    cy.dataCy('save-gate-dismiss').click();
+
+    cy.get('@authCalls').should('not.have.been.called');
+    cy.get('@meCalls').should('not.have.been.called');
+  });
+});
