@@ -21,13 +21,6 @@ public static class AiBatchPlanner
         int maxBatchCharacters = TranslationLimits.MaxBatchSourceCharacters) =>
         Plan(recipes, maxBatchSize, recipe => recipe.Text?.CharacterCount ?? 0, maxBatchCharacters);
 
-    /// <summary>Batches for <see cref="IRecipeRewriter.RewriteRecipesAsync"/> (20-50 recipes, at most 40,000 source characters).</summary>
-    public static IReadOnlyList<IReadOnlyList<RecipeRewriteSource>> PlanRecipeRewrite(
-        IReadOnlyList<RecipeRewriteSource> recipes,
-        int maxBatchSize = RewriteLimits.MaxBatchRecipes,
-        int maxBatchCharacters = RewriteLimits.MaxBatchSourceCharacters) =>
-        Plan(recipes, maxBatchSize, RecipeRewriter.CharacterCount, maxBatchCharacters);
-
     /// <summary>Batches for <see cref="ITranslationService.TranslateProductsAsync"/>.</summary>
     public static IReadOnlyList<IReadOnlyList<ProductTranslationSource>> PlanProductTranslation(
         IReadOnlyList<ProductTranslationSource> products,
