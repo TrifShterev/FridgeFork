@@ -47,10 +47,11 @@ export interface RecipeCardProps {
 }
 
 const courseClass: Record<Course, string | undefined> = {
-  Starter: styles.courseStarter,
-  Main: styles.courseMain,
-  Dessert: styles.courseDessert,
-  Other: styles.courseOther,
+  starter: styles.courseStarter,
+  main: styles.courseMain,
+  dessert: styles.courseDessert,
+  side: styles.courseOther,
+  other: styles.courseOther,
 };
 
 /** Recipe summary card, with photo or the tinted no-photo variant. */

@@ -11,7 +11,15 @@ export interface ProblemDetails {
 }
 
 /** Stable `type` URI suffixes the API uses (see docs/implementation-plan.md). */
-export type ProblemKind = 'validation' | 'web-search-limit' | 'monthly-cap' | 'prelaunch' | 'network' | 'unknown';
+export type ProblemKind =
+  | 'validation'
+  | 'not-found'
+  | 'web-search-limit'
+  | 'monthly-cap'
+  | 'prelaunch'
+  | 'catalogue-not-ready'
+  | 'network'
+  | 'unknown';
 
 /** Error thrown by the API client for every non-2xx response and for network failures. */
 export class ApiError<TProblem = ProblemDetails> extends Error {
@@ -35,6 +43,8 @@ export class ApiError<TProblem = ProblemDetails> extends Error {
     const last = type.split('/').pop() ?? '';
     switch (last) {
       case 'validation':
+      case 'not-found':
+      case 'catalogue-not-ready':
       case 'web-search-limit':
       case 'monthly-cap':
       case 'prelaunch':
