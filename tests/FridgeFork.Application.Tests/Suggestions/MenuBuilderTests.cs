@@ -160,9 +160,7 @@ public sealed class MenuBuilderTests
         Build(catalogue).ShouldBeEmpty();
     }
 
-    [Fact(Skip = "defect: MenuBuilder.FirstUnused scans every ranked recipe, so a dessert that uses no fridge product " +
-                 "(coverage 0, score -0.08) fills a menu slot, in its own cuisine and when borrowing. The cuisine ranking " +
-                 "and the 3-recipe list both exclude such recipes (UsesFridge). Owner: application-api, MenuBuilder.cs:128-147.")]
+    [Fact]
     public void Build_RecipesNotUsingTheFridge_AreNotInAnyMenu()
     {
         var catalogue = new TestCatalogue()

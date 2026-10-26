@@ -108,9 +108,7 @@ public sealed class ServingsScalerTests
         Scale(10, Unit.Millilitre, 4, 1).ShouldBe(Quantity.Of(5, Unit.Millilitre));
     }
 
-    [Fact(Skip = "defect: ServingsScaler.Scale multiplies by (decimal)servings / baseServings, which is 0.3333333333333333333333333333 " +
-                 "for a base of 3, so 285 g x 1/3 = 94.99999... and the exact midpoint 95 rounds down to 90 instead of up to 100. " +
-                 "Compute amount * servings / baseServings instead. Owner: application-api, ServingsScaler.cs:32-33. Severity: low.")]
+    [Fact]
     public void Grams_ScaledByAThird_StillRoundsTheExactMidpointAwayFromZero()
     {
         // 285 g for 3 servings -> 1 serving is exactly 95 g, a midpoint of the 10 g step: it must round to 100,
