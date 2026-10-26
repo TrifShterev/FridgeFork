@@ -13,7 +13,7 @@ internal sealed record LoadPlan(
 
 /// <summary>
 /// Joins the mapped facts with the staged AI results and keeps only the selected recipes that are complete:
-/// rewritten (current source hash), classified, and drafted in both EN and FI with the right shape.
+/// classified, and drafted in both EN and FI with the right shape.
 /// Everything else is counted by reason and left out.
 /// </summary>
 internal static class LoadPlanner
@@ -23,7 +23,6 @@ internal static class LoadPlanner
 
     public static LoadPlan Build(MappedCatalogue catalogue, Staging staging, SelectionFile selection, int? limit)
     {
-        var rewrites = staging.Rewrites.LoadAll();
         var classified = staging.ClassifiedRecipes.LoadAll();
         var translations = staging.RecipeTranslations.LoadAll();
         var classifiedProducts = staging.ClassifiedProducts.LoadAll();
@@ -38,18 +37,6 @@ internal static class LoadPlanner
             if (limit is { } max && recipes.Count >= max)
             {
                 break;
-            }
-
-            if (!rewrites.TryGetValue(mapped.ExternalId, out var rewrite))
-            {
-                Skip("not rewritten");
-                continue;
-            }
-
-            if (rewrite.SourceHash != mapped.SourceHash || rewrite.Steps.Count != mapped.StepsBg.Count)
-            {
-                Skip("rewrite is stale (source changed)");
-                continue;
             }
 
             if (!classified.TryGetValue(mapped.ExternalId, out var classification)
@@ -72,17 +59,23 @@ internal static class LoadPlanner
                 continue;
             }
 
+            if (en.SourceHash != mapped.SourceHash || fi.SourceHash != mapped.SourceHash)
+            {
+                Skip("draft is stale (source changed, or made from rewritten text): run translate");
+                continue;
+            }
+
             var notes = AiStages.NotesOf(mapped);
             var bgNotes = mapped.Ingredients.Where(i => !string.IsNullOrWhiteSpace(i.NoteBg)).Select(i => i.NoteBg!.Trim()).ToList();
-            if (en.Steps.Count != rewrite.Steps.Count || fi.Steps.Count != rewrite.Steps.Count
+            if (en.Steps.Count != mapped.StepsBg.Count || fi.Steps.Count != mapped.StepsBg.Count
                 || en.Notes.Count != notes.Count || fi.Notes.Count != notes.Count)
             {
                 Skip("translation shape mismatch");
                 continue;
             }
 
-            if (new[] { rewrite.Title, en.Title, fi.Title }.Any(t => t.Length > MaxTitle)
-                || new[] { rewrite.Description, en.Description, fi.Description }.Any(d => d is { Length: > MaxDescription }))
+            if (new[] { mapped.TitleBg, en.Title, fi.Title }.Any(t => t.Length > MaxTitle)
+                || new[] { en.Description, fi.Description }.Any(d => d is { Length: > MaxDescription }))
             {
                 Skip("title or description too long for the schema");
                 continue;
@@ -90,7 +83,7 @@ internal static class LoadPlanner
 
             recipes.Add(new LoadableRecipe(
                 mapped,
-                new RecipeContent(rewrite.Title, rewrite.Description, rewrite.Steps, bgNotes),
+                new RecipeContent(mapped.TitleBg, null, mapped.StepsBg, bgNotes),
                 new RecipeContent(en.Title, en.Description, en.Steps, en.Notes),
                 new RecipeContent(fi.Title, fi.Description, fi.Steps, fi.Notes),
                 course,

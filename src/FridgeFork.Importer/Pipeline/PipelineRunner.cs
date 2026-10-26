@@ -13,7 +13,7 @@ using Microsoft.Extensions.Options;
 
 namespace FridgeFork.Importer.Pipeline;
 
-/// <summary>The verbs of the import run: classify, select, rewrite, translate, load, status, purge-original.</summary>
+/// <summary>The verbs of the import run: classify, select, translate, load, status.</summary>
 internal sealed class PipelineRunner(ImporterSettings settings)
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -38,7 +38,6 @@ internal sealed class PipelineRunner(ImporterSettings settings)
     private AiStages Stages(ServiceProvider provider) => new(
         _staging,
         provider.GetRequiredService<ICatalogueClassifier>(),
-        provider.GetRequiredService<IRecipeRewriter>(),
         provider.GetRequiredService<ITranslationService>(),
         Console.Out);
 
@@ -78,7 +77,7 @@ internal sealed class PipelineRunner(ImporterSettings settings)
         var pool = Pool.Build(catalogue, poolSize: 0).Select(r => r.ExternalId).ToList();
         var failures = _staging.Failures();
         var dead = failures.All
-            .Where(f => f.Stage is StageNames.Rewrite or StageNames.TranslateRecipes && (f.Permanent || f.Attempts >= AiStageRunner.MaxAttempts))
+            .Where(f => f.Stage is StageNames.TranslateRecipes && (f.Permanent || f.Attempts >= AiStageRunner.MaxAttempts))
             .Select(f => f.Unit.Split('|')[0])
             .ToHashSet(StringComparer.Ordinal);
 
@@ -94,18 +93,6 @@ internal sealed class PipelineRunner(ImporterSettings settings)
         Console.WriteLine(string.Create(Inv, $"Selected {result.File.Keys.Count:N0} recipes (requested {count:N0}; {classified.Count:N0} classified; {dead.Count:N0} excluded as failed{(topUp ? $"; kept {keep.Count:N0} from the previous selection" : string.Empty)})."));
         Console.WriteLine($"Report written to {path}");
         return 0;
-    }
-
-    public async Task<int> RewriteAsync(int? limit, bool resetFailures, CancellationToken ct)
-    {
-        if (RequireSelection() is not { } selection)
-        {
-            return 2;
-        }
-
-        await using var provider = BuildAi();
-        var catalogue = await ReadAsync(ct);
-        return await Stages(provider).RewriteAsync(catalogue, selection, limit, resetFailures, ct);
     }
 
     public async Task<int> TranslateAsync(int? limit, bool resetFailures, CancellationToken ct)
@@ -159,12 +146,6 @@ internal sealed class PipelineRunner(ImporterSettings settings)
             return 2;
         }
 
-        var legacy = await CountLegacyAsync(db, ct);
-        if (legacy > 0)
-        {
-            Console.WriteLine(string.Create(Inv, $"WARNING: the target holds {legacy:N0} catalogue recipes from the earlier original-text load. Run 'purge-original --confirm' to remove them."));
-        }
-
         var stopwatch = Stopwatch.StartNew();
         var result = await new CatalogueLoader(db, Console.Out).LoadAsync(plan.Products, plan.Recipes, ct);
         Console.WriteLine(string.Create(Inv, $"Products: {result.ProductsInserted:N0} inserted, {result.ProductsUpdated:N0} updated, {result.ProductsUnchanged:N0} unchanged."));
@@ -194,7 +175,6 @@ internal sealed class PipelineRunner(ImporterSettings settings)
         sb.AppendLine();
         sb.AppendLine($"- Classified recipes: {_staging.ClassifiedRecipes.LoadAll().Count:N0}; classified products: {_staging.ClassifiedProducts.LoadAll().Count:N0}");
         sb.AppendLine($"- Selected: {selection?.Keys.Count ?? 0:N0}");
-        sb.AppendLine($"- Rewritten: {_staging.Rewrites.LoadAll().Count:N0}");
         var translated = _staging.RecipeTranslations.LoadAll().Keys;
         sb.AppendLine($"- Recipe drafts: EN {translated.Count(k => k.EndsWith("|en", StringComparison.Ordinal)):N0}, FI {translated.Count(k => k.EndsWith("|fi", StringComparison.Ordinal)):N0}");
         var productKeys = _staging.ProductTranslations.LoadAll().Keys;
@@ -234,38 +214,6 @@ internal sealed class PipelineRunner(ImporterSettings settings)
 
         return 0;
     }
-
-    /// <summary>
-    /// Removes catalogue recipes that hold original source text, i.e. rows from the first loader: Origin = Catalogue
-    /// and a SourceHash without the "r1:" stamp. Rows loaded by this pipeline, products, and every non-catalogue recipe
-    /// stay. Dry by default; --confirm deletes inside one transaction (a foreign key from user data aborts it).
-    /// </summary>
-    public async Task<int> PurgeOriginalAsync(string? target, bool confirm, CancellationToken ct)
-    {
-        var options = new DbContextOptionsBuilder<FridgeForkDbContext>();
-        options.UseFridgeForkSqlServer(target ?? settings.TargetConnectionString, enableRetryOnFailure: false);
-        await using var db = new FridgeForkDbContext(options.Options);
-        db.Database.SetCommandTimeout(TimeSpan.FromMinutes(10));
-
-        var legacy = await CountLegacyAsync(db, ct);
-        Console.WriteLine(string.Create(Inv, $"Catalogue recipes holding original text (no '{CatalogueLoader.StampPrefix}' stamp): {legacy:N0}."));
-        if (legacy == 0 || !confirm)
-        {
-            Console.WriteLine(legacy == 0 ? "Nothing to remove." : "Dry run. Pass --confirm to delete them.");
-            return 0;
-        }
-
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        var ids = db.Recipes.Where(r => r.Origin == Origin.Catalogue && (r.SourceHash == null || !r.SourceHash.StartsWith(CatalogueLoader.StampPrefix)));
-        await db.RecipeTranslations.Where(t => ids.Select(r => r.Id).Contains(t.RecipeId)).ExecuteDeleteAsync(ct);
-        var deleted = await ids.ExecuteDeleteAsync(ct);
-        await transaction.CommitAsync(ct);
-        Console.WriteLine(string.Create(Inv, $"Deleted {deleted:N0} recipes (with their ingredients, steps and translations)."));
-        return 0;
-    }
-
-    private static Task<int> CountLegacyAsync(FridgeForkDbContext db, CancellationToken ct) =>
-        db.Recipes.CountAsync(r => r.Origin == Origin.Catalogue && (r.SourceHash == null || !r.SourceHash.StartsWith(CatalogueLoader.StampPrefix)), ct);
 
     private static void PrintUnmapped(MappedCatalogue catalogue)
     {

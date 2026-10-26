@@ -12,13 +12,11 @@ using FridgeFork.Importer.Seeding;
 //   map             map the whole source in memory (dry run)             -> db/inventory/map-report.md
 //   classify        AI course/cuisine/difficulty for the Quality pool, category/staple for its products
 //   select          pick ~2,000 recipes, balanced by course x cuisine    -> db/inventory/selection-report.md
-//   rewrite         rewrite the selected recipes in new Bulgarian wording (original text is never stored)
-//   translate       EN and FI drafts from the rewritten text, plus product names
-//   load            upsert complete recipes into FridgeFork, idempotent by ExternalId
+//   translate       EN and FI drafts from the original BG text of the selected recipes, plus product names
+//   load            upsert complete recipes into FridgeFork (original BG text as Source + SourceUrl), idempotent by ExternalId
 //   seed            idempotent e2e test data (--profile e2e): recipes, products, test admin + user
 //   create-admin    create or promote an Admin (no TOTP enrolled; password from stdin or a prompt)
 //   status          progress, failures, unmapped ingredients
-//   purge-original  remove rows left by the first (original-text) loader
 // Pipeline state lives in .local/importer/ (JSON lines, resumable). Every AI stage stops cleanly on a provider error
 // and resumes on the next run. Ai:Provider defaults to Fake (no real calls).
 
@@ -86,7 +84,7 @@ root.Subcommands.Add(classify);
 
 // select
 var count = new Option<int>("--count") { Description = "How many recipes to select.", DefaultValueFactory = _ => 2000 };
-var topUp = new Option<bool>("--top-up") { Description = "Keep the previous selection, drop recipes whose rewrite or translation failed for good, and fill up to --count from the pool." };
+var topUp = new Option<bool>("--top-up") { Description = "Keep the previous selection, drop recipes whose translation failed for good, and fill up to --count from the pool." };
 var selectReport = new Option<string>("--report") { Description = "Selection report path. Default: db/inventory/selection-report.md." };
 var select = new Command("select", "Pick the launch set: balanced across course x cuisine, weighted toward common products. Deterministic.");
 select.Options.Add(count);
@@ -96,20 +94,10 @@ select.SetAction(async (parse, ct) =>
     await new PipelineRunner(ImporterSettings.Load()).SelectAsync(parse.GetValue(count), parse.GetValue(topUp), parse.GetValue(selectReport), ct));
 root.Subcommands.Add(select);
 
-// rewrite
-var rewriteLimit = NewLimit();
-var rewriteReset = NewReset();
-var rewrite = new Command("rewrite", "Rewrite the selected recipes in new Bulgarian wording (the original text is never stored).");
-rewrite.Options.Add(rewriteLimit);
-rewrite.Options.Add(rewriteReset);
-rewrite.SetAction(async (parse, ct) =>
-    await new PipelineRunner(ImporterSettings.Load()).RewriteAsync(parse.GetValue(rewriteLimit), parse.GetValue(rewriteReset), ct));
-root.Subcommands.Add(rewrite);
-
 // translate
 var translateLimit = NewLimit();
 var translateReset = NewReset();
-var translate = new Command("translate", "Translate the rewritten recipes (BG source) and their product names to EN and FI drafts.");
+var translate = new Command("translate", "Translate the selected recipes (original BG text, read from the source) and their product names to EN and FI drafts.");
 translate.Options.Add(translateLimit);
 translate.Options.Add(translateReset);
 translate.SetAction(async (parse, ct) =>
@@ -126,7 +114,7 @@ var dryRun = new Option<bool>("--dry-run")
 {
     Description = "Join the staged results, print what would be loaded, and write nothing.",
 };
-var load = new Command("load", "Upsert the selected, rewritten and translated recipes into a FridgeFork database (idempotent: keyed by ExternalId). Never writes original source text.");
+var load = new Command("load", "Upsert the selected and translated recipes into a FridgeFork database (idempotent: keyed by ExternalId). Writes the original BG title and steps as the Source translation, plus SourceUrl; no photos. Replaces BG text that differs from the source.");
 load.Options.Add(target);
 load.Options.Add(loadLimit);
 load.Options.Add(dryRun);
@@ -141,16 +129,6 @@ status.Options.Add(statusReport);
 status.SetAction(async (parse, ct) =>
     await new PipelineRunner(ImporterSettings.Load()).StatusAsync(parse.GetValue(statusReport), ct));
 root.Subcommands.Add(status);
-
-// purge-original
-var purgeTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
-var confirm = new Option<bool>("--confirm") { Description = "Actually delete. Without it, only counts." };
-var purge = new Command("purge-original", "Remove catalogue recipes that hold original source text (rows from the first loader, without the 'r1:' stamp).");
-purge.Options.Add(purgeTarget);
-purge.Options.Add(confirm);
-purge.SetAction(async (parse, ct) =>
-    await new PipelineRunner(ImporterSettings.Load()).PurgeOriginalAsync(parse.GetValue(purgeTarget), parse.GetValue(confirm), ct));
-root.Subcommands.Add(purge);
 
 // ------------------------------------------------------------------ seed (e2e profile)
 var seedProfile = new Option<string>("--profile") { Description = "Seed profile. Only 'e2e' exists.", DefaultValueFactory = _ => "e2e" };
