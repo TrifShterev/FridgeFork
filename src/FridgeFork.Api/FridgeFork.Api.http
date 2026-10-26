@@ -59,3 +59,110 @@ If-None-Match: "paste-etag-here"
 
 ### Unknown recipe -> 404 Problem Details
 GET {{baseUrl}}/api/v1/recipes/no-such-recipe
+
+### ---------------------------------------------------------------- Auth (Phase 2 core)
+# Development uses the fake Turnstile verifier: any turnstileToken passes.
+# Users without 2FA are signed in at once; admins get a challenge for the next step.
+# @name login
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "email": "admin@e2e.fridgefork.test", "password": "E2e-Admin-Passw0rd!", "turnstileToken": "dev" }
+
+### Wrong password -> 401 invalid-credentials (5 in a row -> 429 locked-out with Retry-After)
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "email": "admin@e2e.fridgefork.test", "password": "wrong-password", "turnstileToken": "dev" }
+
+### TOTP step (code from the authenticator app) -> session + refresh cookie
+# @name twoFactor
+POST {{baseUrl}}/api/v1/auth/login/2fa
+Content-Type: application/json
+
+{ "challengeToken": "{{login.response.body.$.challenge.token}}", "code": "123456" }
+
+### Admin without an authenticator (status enrolmentRequired): get the key and QR URI
+POST {{baseUrl}}/api/v1/auth/2fa/enrol/start
+Content-Type: application/json
+
+{ "challengeToken": "{{login.response.body.$.challenge.token}}" }
+
+### ... then confirm with a first code -> session + refresh cookie
+POST {{baseUrl}}/api/v1/auth/2fa/enrol/confirm
+Content-Type: application/json
+
+{ "challengeToken": "{{login.response.body.$.challenge.token}}", "code": "123456" }
+
+### Rotate the refresh cookie (the Origin must be the web app's)
+POST {{baseUrl}}/api/v1/auth/refresh
+Origin: http://localhost:5173
+
+### The signed-in user (guests: 401)
+GET {{baseUrl}}/api/v1/me
+Authorization: Bearer {{twoFactor.response.body.$.accessToken}}
+
+### Sign out -> 204, clears the cookie
+POST {{baseUrl}}/api/v1/auth/logout
+Authorization: Bearer {{twoFactor.response.body.$.accessToken}}
+
+### ---------------------------------------------------------------- Admin review (Admin role with TOTP)
+@adminToken = {{twoFactor.response.body.$.accessToken}}
+
+### Review queue: EN drafts
+# @name queue
+GET {{baseUrl}}/api/v1/admin/review-queue?reviewLang=en&status=draft&page=1&pageSize=25
+Authorization: Bearer {{adminToken}}
+
+### Recipe review page
+GET {{baseUrl}}/api/v1/admin/recipes/{{queue.response.body.$.items[0].recipeId}}
+Authorization: Bearer {{adminToken}}
+
+### Edit and approve the EN translation (If-Match = the translation's etag; missing -> 428, stale -> 412)
+PUT {{baseUrl}}/api/v1/admin/recipes/{{queue.response.body.$.items[0].recipeId}}/translations/en
+Authorization: Bearer {{adminToken}}
+If-Match: "paste-etag-here"
+Content-Type: application/json
+
+{ "title": "Shopska salad", "description": null, "approve": true }
+
+### Confirm course and cuisine
+PATCH {{baseUrl}}/api/v1/admin/recipes/{{queue.response.body.$.items[0].recipeId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "course": "starter", "cuisine": "bulgarian" }
+
+### Count what approving everything matching a filter would change
+POST {{baseUrl}}/api/v1/admin/translations/preview
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "action": "approve", "scope": "filter", "langs": ["en", "fi"], "filter": { "cuisine": "bulgarian" } }
+
+### Approve a selection (expectedCount from the preview; a different count -> 409 count-mismatch)
+# @name approve
+POST {{baseUrl}}/api/v1/admin/translations/approve
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "scope": "selection", "langs": ["en"], "recipeIds": ["{{queue.response.body.$.items[0].recipeId}}"], "expectedCount": 1 }
+
+### Undo that batch (again -> 409 batch-already-undone)
+POST {{baseUrl}}/api/v1/admin/approval-batches/{{approve.response.body.$.batchId}}/undo
+Authorization: Bearer {{adminToken}}
+
+### Unapprove (selection up to 90 recipes)
+POST {{baseUrl}}/api/v1/admin/translations/unapprove
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "scope": "selection", "langs": ["en"], "recipeIds": ["{{queue.response.body.$.items[0].recipeId}}"], "expectedCount": 1 }
+
+### Reload the catalogue index (after an importer run)
+POST {{baseUrl}}/api/v1/admin/catalogue/reload
+Authorization: Bearer {{adminToken}}
+
+### Go-live status (admin, or the pipeline with X-Ops-Key)
+GET {{baseUrl}}/api/v1/admin/go-live-status
+Authorization: Bearer {{adminToken}}

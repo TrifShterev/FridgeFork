@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using FridgeFork.Api.Auth;
 using FridgeFork.Api.Catalogue;
 using FridgeFork.Api.Endpoints;
 using FridgeFork.Api.Http;
@@ -7,6 +8,7 @@ using FridgeFork.Api.Middleware;
 using FridgeFork.Application;
 using FridgeFork.Application.Site;
 using FridgeFork.Infrastructure.Ai;
+using FridgeFork.Infrastructure.Auth;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using FridgeFork.Infrastructure.Persistence;
@@ -105,6 +107,9 @@ try
             return Task.CompletedTask;
         });
         options.AddSchemaTransformer(OpenApiTransformers.StringEnums);
+        options.AddDocumentTransformer(OpenApiTransformers.BearerSecurityScheme);
+        options.AddOperationTransformer(OpenApiTransformers.BearerRequirement);
+        options.AddOperationTransformer(OpenApiTransformers.EnumParameters);
     });
 
     // ---------------------------------------------------------------- Modules
@@ -119,8 +124,15 @@ try
     // Validation messages name fields as the JSON does ("'productId' must not be empty"), in the request's language.
     FluentValidation.ValidatorOptions.Global.DisplayNameResolver = (_, member, _) =>
         member is null ? null : JsonNames.CamelCasePath(member.Name);
-    // application-api: builder.Services.AddAuth(builder.Configuration);         // FridgeFork.Infrastructure.Auth    (Phase 2, Wave 2.2)
-    //                  builder.Services.AddStorage(builder.Configuration);      // FridgeFork.Infrastructure.Storage (Phase 3)
+    // ---------------------------------------------------------------- Auth
+    // Identity + 15-minute JWTs + rotating refresh cookie + admin TOTP (Infrastructure/Auth), the policies every
+    // protected endpoint names, rate limits on /auth/*, and the Origin check of the refresh endpoint.
+    builder.Services.AddAuth(builder.Configuration, builder.Environment);  // application-api: FridgeFork.Infrastructure.Auth
+    builder.Services.AddFridgeForkAuthorization();
+    builder.Services.AddFridgeForkRateLimits(builder.Configuration, builder.Environment);
+    builder.Services.AddSingleton<OriginCheck>();
+
+    // application-api: builder.Services.AddStorage(builder.Configuration);      // FridgeFork.Infrastructure.Storage (Phase 3)
     //                  builder.Services.AddEmail(builder.Configuration);        // FridgeFork.Infrastructure.Email   (Phase 3)
 
     // ---------------------------------------------------------------- Launch switch
@@ -167,7 +179,9 @@ try
     app.UseSerilogRequestLogging();
     app.UseCors();
 
-    // Phase 2: app.UseAuthentication(); app.UseAuthorization(); app.UseRateLimiter();
+    app.UseAuthentication();
+    app.UseAuthorization();
+    app.UseRateLimiter();
 
     app.MapHealthChecks("/health");
     app.MapHealthChecks("/health/ready", new HealthCheckOptions

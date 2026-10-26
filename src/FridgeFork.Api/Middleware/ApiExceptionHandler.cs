@@ -1,7 +1,9 @@
 using FridgeFork.Api.Http;
 using FridgeFork.Api.Localization;
 using FridgeFork.Application.Abstractions.Persistence;
+using FridgeFork.Application.Admin.Recipes;
 using FridgeFork.Application.Common;
+using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
@@ -24,6 +26,11 @@ internal sealed partial class ApiExceptionHandler(
         ArgumentNullException.ThrowIfNull(httpContext);
         ArgumentNullException.ThrowIfNull(exception);
 
+        if (exception is ValidationException validation)
+        {
+            return await WriteValidationAsync(httpContext, validation);
+        }
+
         var extensions = new Dictionary<string, object?>(StringComparer.Ordinal);
         (int Status, string Type, string Title, string? Detail)? mapped = exception switch
         {
@@ -34,6 +41,11 @@ internal sealed partial class ApiExceptionHandler(
             CountMismatchException mismatch => Count(mismatch, extensions),
             StateConflictException conflict => Conflict(conflict, extensions),
             EntityNotFoundException => (StatusCodes.Status404NotFound, ProblemTypes.NotFound, ProblemMessages.TitleNotFound, null),
+            AccessDeniedException { IsAuthenticated: false } => (StatusCodes.Status401Unauthorized, ProblemTypes.Unauthorized,
+                ProblemMessages.TitleUnauthorized, null),
+            AccessDeniedException => (StatusCodes.Status403Forbidden, ProblemTypes.Forbidden, ProblemMessages.TitleForbidden, null),
+            PreconditionRequiredException => (StatusCodes.Status428PreconditionRequired, ProblemTypes.PreconditionRequired,
+                ProblemMessages.TitlePreconditionRequired, ProblemMessages.DetailPreconditionRequired),
             _ => null,
         };
 
@@ -67,6 +79,29 @@ internal sealed partial class ApiExceptionHandler(
             HttpContext = httpContext,
             ProblemDetails = details,
             Exception = exception,
+        });
+    }
+
+    /// <summary>A rule only the handler can check (e.g. a step number that is not part of the recipe): 400 <c>validation</c>.</summary>
+    private async ValueTask<bool> WriteValidationAsync(HttpContext httpContext, ValidationException validation)
+    {
+        LogMapped(logger, nameof(ValidationException), StatusCodes.Status400BadRequest);
+        var errors = validation.Errors
+            .GroupBy(e => JsonNames.CamelCasePath(e.PropertyName), StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).Distinct(StringComparer.Ordinal).ToArray(), StringComparer.Ordinal);
+
+        httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
+        return await problemDetails.TryWriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = httpContext,
+            ProblemDetails = new HttpValidationProblemDetails(errors)
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Type = ProblemTypes.Validation,
+                Title = localizer[ProblemMessages.TitleValidation].Value,
+                Instance = httpContext.Request.Path,
+            },
+            Exception = validation,
         });
     }
 

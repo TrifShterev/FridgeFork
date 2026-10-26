@@ -43,6 +43,7 @@ public sealed record Menu(
 /// code. Recipes without a cuisine are never a menu's theme.</item>
 /// <item>For each cuisine in that order, each course takes the best-ranked unused recipe of that cuisine; if the
 /// cuisine has none left, it borrows the best-ranked unused recipe of that course from any cuisine.</item>
+/// <item>Only recipes that use at least one fridge product fill a course, own cuisine or borrowed.</item>
 /// <item>No recipe appears in two menus. A cuisine whose menu cannot be completed is skipped and the next one is
 /// tried, until <c>count</c> menus are built.</item>
 /// </list>
@@ -134,7 +135,9 @@ public sealed class MenuBuilder
     {
         foreach (var match in ranked)
         {
-            if (match.Recipe.Course == course
+            // A menu never contains a recipe that uses no fridge product (own cuisine or borrowed course).
+            if (match.UsesFridge
+                && match.Recipe.Course == course
                 && (cuisine is null || string.Equals(match.Recipe.Cuisine, cuisine, StringComparison.Ordinal))
                 && !used.Contains(match.Recipe.Id)
                 && !chosen.Values.Any(c => c.Recipe.Id == match.Recipe.Id))

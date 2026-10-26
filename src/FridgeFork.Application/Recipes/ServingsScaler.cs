@@ -29,9 +29,10 @@ public static class ServingsScaler
             return quantity;
         }
 
-        var factor = (decimal)servings / baseServings;
-        var min = Round(quantity.Amount!.Value * factor, quantity.Unit, quantity.Amount.Value);
-        decimal? max = quantity.AmountMax is { } upper ? Round(upper * factor, quantity.Unit, upper) : null;
+        // Multiply before dividing: a precomputed factor (1/3 = 0.333…) loses exact midpoints
+        // (285 g × 1 ÷ 3 is exactly 95, which rounds away from zero to 100).
+        var min = Round(quantity.Amount!.Value * servings / baseServings, quantity.Unit, quantity.Amount.Value);
+        decimal? max = quantity.AmountMax is { } upper ? Round(upper * servings / baseServings, quantity.Unit, upper) : null;
         if (max is not null && max < min)
         {
             max = min;
