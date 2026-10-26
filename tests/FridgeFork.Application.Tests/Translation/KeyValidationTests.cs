@@ -1,7 +1,7 @@
 using FluentValidation;
 using FridgeFork.Application.Translation;
 using FridgeFork.Application.Translation.Glossary;
-using static FridgeFork.Application.Tests.Translation.RewriteTestData;
+using static FridgeFork.Application.Tests.Translation.AiTestDoubles;
 
 namespace FridgeFork.Application.Tests.Translation;
 
