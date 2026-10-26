@@ -22,9 +22,9 @@ interface ExampleDish {
 // Example dishes from the design. Real recipes come from the API in Phase 2; source photos are not
 // imported, so these use the no-photo card.
 const EXAMPLES: readonly ExampleDish[] = [
-  { id: 'omelette', titleKey: 'examples.omeletteTitle', bodyKey: 'examples.omeletteBody', course: 'Main', minutes: 35, difficulty: 'Medium' },
-  { id: 'pasta', titleKey: 'examples.pastaTitle', bodyKey: 'examples.pastaBody', course: 'Main', minutes: 20, difficulty: 'Easy' },
-  { id: 'soup', titleKey: 'examples.soupTitle', bodyKey: 'examples.soupBody', course: 'Starter', minutes: 40, difficulty: 'Easy' },
+  { id: 'omelette', titleKey: 'examples.omeletteTitle', bodyKey: 'examples.omeletteBody', course: 'main', minutes: 35, difficulty: 'medium' },
+  { id: 'pasta', titleKey: 'examples.pastaTitle', bodyKey: 'examples.pastaBody', course: 'main', minutes: 20, difficulty: 'easy' },
+  { id: 'soup', titleKey: 'examples.soupTitle', bodyKey: 'examples.soupBody', course: 'starter', minutes: 40, difficulty: 'easy' },
 ];
 
 const STEPS = [
@@ -75,7 +75,7 @@ export function LandingPage() {
               <RecipeCard
                 title={t(dish.titleKey)}
                 description={t(dish.bodyKey)}
-                href={paths.recipes(lang)}
+                href={paths.fridge(lang)}
                 course={dish.course}
                 totalMinutes={dish.minutes}
                 difficulty={dish.difficulty}

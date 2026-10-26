@@ -2,6 +2,7 @@
 name: ai-integration
 description: Use for everything that talks to Gemini (Flash-Lite) in FridgeFork — the AI web recipe engine (Grounding with Google Search, prompt, JSON schema, result validation, WebSearchLog reuse, per-client and monthly cost caps), the ITranslationService used for bulk BG→EN/FI catalogue drafts and automatic translation of web and user recipes, the glossary, and the Gemini client and its fake.
 tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell
+model: sonnet
 skills:
   - dotnet-backend-patterns
 ---

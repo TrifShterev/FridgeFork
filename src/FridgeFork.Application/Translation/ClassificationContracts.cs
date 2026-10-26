@@ -97,5 +97,15 @@ public static class ClassificationVocabulary
             Bulgarian, Balkan, Greek, Turkish, Italian, French, Spanish, CentralEuropean, EasternEuropean,
             Nordic, MiddleEastern, Indian, EastAsian, SoutheastAsian, Mexican, American, International,
         ];
+
+        /// <summary>
+        /// The value stored in <c>Recipe.Cuisine</c> (a free lower-case string, max 40 characters; there is no Domain enum):
+        /// the code lower-cased, e.g. "CentralEuropean" is stored as "centraleuropean".
+        /// </summary>
+        public static string ToStoredCode(string code)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(code);
+            return code.ToLowerInvariant();
+        }
     }
 }

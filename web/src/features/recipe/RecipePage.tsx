@@ -1,0 +1,211 @@
+import { keepPreviousData } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useParams } from 'react-router';
+import { getGetRecipeQueryKey, useGetRecipe } from '../../api/generated/endpoints/recipes/recipes';
+import { Origin } from '../../api/generated/model/origin';
+import type { RecipeIngredientDto } from '../../api/generated/model/recipeIngredientDto';
+import { paths } from '../../app/paths';
+import { QueryErrorView } from '../../app/QueryErrorView';
+import { useLanguage } from '../../i18n/useLanguage';
+import { useDebouncedValue } from '../../lib/useDebouncedValue';
+import { Button } from '../../ui/Button/Button';
+import { toCourse, type Course } from '../../ui/catalogue';
+import { cx } from '../../ui/cx';
+import { formatDuration } from '../../ui/format';
+import { BookmarkIcon, ChevronLeftIcon } from '../../ui/Icon/icons';
+import { SourceLink } from '../../ui/SourceLink/SourceLink';
+import { Stepper } from '../../ui/Stepper/Stepper';
+import { Tag } from '../../ui/Tag/Tag';
+import { useSaveGate } from '../auth/saveGateContext';
+import { useFridge } from '../fridge/fridgeStore';
+import { IngredientRow } from './IngredientRow';
+import styles from './RecipePage.module.css';
+import { RecipeSkeleton } from './RecipeSkeleton';
+
+const MIN_SERVINGS = 1;
+const MAX_SERVINGS = 50;
+const SERVINGS_DELAY_MS = 250;
+
+/** The same product can be on several lines ("for the sauce"), so repeats get a counter in their key. */
+function ingredientKeys(ingredients: readonly RecipeIngredientDto[]): [string, RecipeIngredientDto][] {
+  const seen = new Map<string, number>();
+  return ingredients.map((ingredient) => {
+    const count = seen.get(ingredient.productId) ?? 0;
+    seen.set(ingredient.productId, count + 1);
+    return [`${ingredient.productId}-${count}`, ingredient];
+  });
+}
+
+const courseClass: Record<Course, string | undefined> = {
+  starter: styles.courseStarter,
+  main: styles.courseMain,
+  dessert: styles.courseDessert,
+  side: styles.courseOther,
+  other: styles.courseOther,
+};
+
+/** Screen 6 — Recipe detail: hero facts, servings stepper with scaled ingredients, numbered method. */
+export function RecipePage() {
+  const { t } = useTranslation();
+  const lang = useLanguage();
+  const { slug = '' } = useParams();
+  const { requestSave } = useSaveGate();
+  const { items } = useFridge();
+  // null = the recipe's own servings. The stepper updates at once; the request waits for a pause.
+  const [requested, setRequested] = useState<number | null>(null);
+  const servings = useDebouncedValue(requested, SERVINGS_DELAY_MS);
+  const params = servings === null ? undefined : { servings };
+
+  const query = useGetRecipe(encodeURIComponent(slug), params, {
+    query: {
+      queryKey: [...getGetRecipeQueryKey(encodeURIComponent(slug), params), lang],
+      placeholderData: keepPreviousData,
+      staleTime: 5 * 60_000,
+      enabled: slug !== '',
+    },
+  });
+  const recipe = query.data;
+
+  useEffect(() => {
+    if (!recipe) return;
+    const previous = document.title;
+    document.title = `${recipe.title} · ${t('common.appName')}`;
+    return () => {
+      document.title = previous;
+    };
+  }, [recipe, t]);
+
+  if (query.isError) return <QueryErrorView error={query.error} onRetry={() => void query.refetch()} />;
+  if (!recipe) return <RecipeSkeleton />;
+
+  const fridgeIds = new Set(items.map((item) => item.productId));
+  const usedCount = recipe.ingredients.filter((ingredient) => !ingredient.isPantryStaple && fridgeIds.has(ingredient.productId)).length;
+  const isWeb = recipe.origin === Origin.web;
+  const course = toCourse(recipe.course);
+  const shownServings = requested ?? recipe.servings;
+
+  return (
+    <article className={styles.page} aria-labelledby="recipe-title" data-cy="recipe-page">
+      <Link to={paths.recipes(lang)} className={styles.back} data-cy="recipe-back">
+        <ChevronLeftIcon />
+        {t('recipe.back')}
+      </Link>
+
+      <header className={styles.hero}>
+        <div className={cx(styles.cover, courseClass[course])} aria-hidden="true" data-cy="recipe-cover">
+          <span className={styles.courseLabel}>{t(`course.${course}`)}</span>
+        </div>
+        <div className={styles.heroText}>
+          <div className={styles.tags}>
+            {usedCount > 0 ? (
+              <Tag tone="success" size="large" data-cy="recipe-uses">
+                {t('recipeCard.uses', { count: usedCount })}
+              </Tag>
+            ) : null}
+            {isWeb ? (
+              <Tag tone="notice" size="large" data-cy="recipe-tag-web">
+                {t('tags.web')}
+              </Tag>
+            ) : null}
+            {isWeb && recipe.language !== lang ? (
+              <Tag tone="notice" size="large" data-cy="recipe-tag-translated">
+                {t('tags.autoTranslated')}
+              </Tag>
+            ) : null}
+          </div>
+          <h1 id="recipe-title" className={styles.title} data-cy="recipe-title">
+            {recipe.title}
+          </h1>
+          {recipe.description ? (
+            <p className={styles.description} data-cy="recipe-description">
+              {recipe.description}
+            </p>
+          ) : null}
+
+          <dl className={styles.facts}>
+            <div className={styles.fact} data-cy="recipe-fact-time">
+              <dt>{t('recipe.time')}</dt>
+              <dd>{formatDuration(t, recipe.minutes)}</dd>
+            </div>
+            {recipe.difficulty ? (
+              <div className={styles.fact} data-cy="recipe-fact-level">
+                <dt>{t('recipe.level')}</dt>
+                <dd>{t(`difficulty.${recipe.difficulty}`)}</dd>
+              </div>
+            ) : null}
+            <div className={styles.fact} data-cy="recipe-fact-servings">
+              <dt>{t('recipe.servings')}</dt>
+              <dd>{shownServings}</dd>
+            </div>
+          </dl>
+
+          <div className={styles.actions}>
+            <Button
+              variant="primary"
+              size="lg"
+              iconStart={<BookmarkIcon size={18} />}
+              onClick={() => {
+                requestSave({ kind: 'recipe', recipeId: recipe.id, slug: recipe.slug });
+              }}
+              data-cy="recipe-save"
+            >
+              {t('recipeCard.save')}
+            </Button>
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() => {
+                window.print();
+              }}
+              data-cy="recipe-print"
+            >
+              {t('recipe.print')}
+            </Button>
+          </div>
+          <SourceLink href={recipe.sourceUrl} data-cy="recipe-source" />
+        </div>
+      </header>
+
+      <div className={styles.body}>
+        <section className={styles.ingredients} aria-labelledby="recipe-ingredients-title" data-cy="recipe-ingredients">
+          <h2 id="recipe-ingredients-title" className={styles.h2}>
+            {t('recipe.ingredients')}
+          </h2>
+          <Stepper
+            className={styles.stepper}
+            label={t('recipe.servings')}
+            value={shownServings}
+            min={MIN_SERVINGS}
+            max={MAX_SERVINGS}
+            formatValue={(value) => t('recipeCard.servings', { count: value })}
+            onChange={setRequested}
+            data-cy="recipe-servings"
+          />
+          <ul className={styles.ingredientList} aria-busy={query.isPlaceholderData}>
+            {ingredientKeys(recipe.ingredients).map(([key, ingredient]) => (
+              <IngredientRow key={key} ingredient={ingredient} inFridge={fridgeIds.has(ingredient.productId)} />
+            ))}
+          </ul>
+        </section>
+
+        <section className={styles.method} aria-labelledby="recipe-method-title" data-cy="recipe-method">
+          <h2 id="recipe-method-title" className={styles.h2}>
+            {t('recipe.method')}
+          </h2>
+          <ol className={styles.steps}>
+            {recipe.steps.map((step) => (
+              <li key={step.number} className={styles.step} data-cy="recipe-step">
+                <span className={styles.stepNumber} aria-hidden="true">
+                  {step.number}
+                </span>
+                {/* Plain text only: recipe text is never rendered as HTML. */}
+                <p className={styles.stepText}>{step.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
+    </article>
+  );
+}

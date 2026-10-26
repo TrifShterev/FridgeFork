@@ -160,6 +160,6 @@ public static partial class AiInputRules
         return null;
     }
 
-    [GeneratedRegex("^[A-Za-z0-9_.:-]{1,64}$")]
+    [GeneratedRegex("^[A-Za-z0-9_.:-]{1,64}\\z")]
     private static partial Regex KeyPattern();
 }

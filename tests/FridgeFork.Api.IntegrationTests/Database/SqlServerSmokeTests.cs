@@ -4,7 +4,7 @@ namespace FridgeFork.Api.IntegrationTests.Database;
 
 /// <summary>
 /// Proves the Testcontainers plumbing: SQL Server 2025 starts, the test database has the FridgeFork collation,
-/// and Respawn resets data. The API itself has no database yet (Phase 2).
+/// and Respawn resets data.
 /// </summary>
 [Collection(DatabaseCollection.Name)]
 [Trait("Category", "Database")]
@@ -31,7 +31,7 @@ public sealed class SqlServerSmokeTests(SqlServerFixture database)
 
         // SQL Server 2025 is product major version 17.
         (await ScalarAsync(connection, "SELECT CAST(SERVERPROPERTY('ProductMajorVersion') AS int);")).ShouldBe(17);
-        (await ScalarAsync(connection, "SELECT DB_NAME();")).ShouldBe(SqlServerFixture.DatabaseName);
+        (await ScalarAsync(connection, "SELECT DB_NAME();")).ShouldBe(database.DatabaseName);
     }
 
     [Fact]
@@ -58,5 +58,8 @@ public sealed class SqlServerSmokeTests(SqlServerFixture database)
 
         (await ScalarAsync(connection, "SELECT COUNT(*) FROM dbo.SmokeRows;")).ShouldBe(0);
         (await ScalarAsync(connection, "SELECT CASE WHEN OBJECT_ID(N'dbo.SmokeRows') IS NULL THEN 0 ELSE 1 END;")).ShouldBe(1);
+
+        // Leave the migrated schema as it was.
+        await ScalarAsync(connection, "DROP TABLE dbo.SmokeRows;");
     }
 }

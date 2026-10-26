@@ -41,3 +41,48 @@ function getIsSignedIn(): boolean {
 export function useIsSignedIn(): boolean {
   return useSyncExternalStore(subscribeAccessToken, getIsSignedIn, getIsSignedIn);
 }
+
+// Admin sessions end after N idle minutes (30); users have no idle limit (null).
+let idleTimeoutMinutes: number | null = null;
+// True from start-up until the silent refresh settles, so route guards do not redirect too early.
+let bootstrapping = hasSessionHint();
+
+function notify(): void {
+  for (const listener of listeners) listener();
+}
+
+export function setIdleTimeoutMinutes(minutes: number | null): void {
+  if (minutes === idleTimeoutMinutes) return;
+  idleTimeoutMinutes = minutes;
+  notify();
+}
+
+export function finishBootstrap(): void {
+  if (!bootstrapping) return;
+  bootstrapping = false;
+  notify();
+}
+
+/** Drops the in-memory session (token and idle limit). */
+export function clearSession(): void {
+  setIdleTimeoutMinutes(null);
+  setAccessToken(null);
+}
+
+function getBootstrapping(): boolean {
+  return bootstrapping;
+}
+
+function getIdleTimeout(): number | null {
+  return idleTimeoutMinutes;
+}
+
+/** True while the start-up silent refresh is still running. */
+export function useIsBootstrapping(): boolean {
+  return useSyncExternalStore(subscribeAccessToken, getBootstrapping, getBootstrapping);
+}
+
+/** The signed-in session's idle timeout in minutes, or null. */
+export function useIdleTimeoutMinutes(): number | null {
+  return useSyncExternalStore(subscribeAccessToken, getIdleTimeout, getIdleTimeout);
+}

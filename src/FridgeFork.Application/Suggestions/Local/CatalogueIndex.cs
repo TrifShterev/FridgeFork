@@ -1,0 +1,118 @@
+using FridgeFork.Application.Abstractions.Catalogue;
+using FridgeFork.Application.Common;
+
+namespace FridgeFork.Application.Suggestions.Local;
+
+/// <summary>
+/// The in-memory catalogue (AGENTS.md rule 6): loaded once at start-up, updated in-process after approvals and
+/// web-engine inserts, fully reloaded after an import. No database query runs per search.
+/// <para>
+/// Singleton. Each version is an immutable <see cref="CatalogueData"/>; writers build a new version under a lock
+/// and swap the reference, so readers never block and never see a partial update. In-process updates assume one
+/// API replica (the cost cap's maximum).
+/// </para>
+/// </summary>
+public sealed class CatalogueIndex(TimeProvider timeProvider)
+{
+    private readonly Lock _writeLock = new();
+    private volatile CatalogueData? _data;
+
+    /// <summary>True once the first full load has finished.</summary>
+    public bool IsReady => _data is not null;
+
+    /// <summary>The current version, or null before the first load.</summary>
+    public CatalogueData? Snapshot => _data;
+
+    /// <summary>The current version. Throws <see cref="CatalogueNotReadyException"/> before the first load.</summary>
+    public CatalogueData Current => _data ?? throw new CatalogueNotReadyException();
+
+    /// <summary>Replaces the whole index with <paramref name="snapshot"/>.</summary>
+    public void Load(CatalogueSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        var recipes = new Dictionary<Guid, CatalogueRecipeRow>();
+        foreach (var recipe in snapshot.Recipes)
+        {
+            recipes[recipe.Id] = recipe;
+        }
+
+        var products = new Dictionary<Guid, CatalogueProductRow>();
+        foreach (var product in snapshot.Products)
+        {
+            products[product.Id] = product;
+        }
+
+        var data = new CatalogueData(recipes, products, timeProvider.GetUtcNow());
+        lock (_writeLock)
+        {
+            _data = data;
+        }
+    }
+
+    /// <summary>
+    /// Applies a partial read: every id in <paramref name="refreshedRecipeIds"/> is first removed, then the recipes
+    /// in <paramref name="changes"/> are (re-)added, so recipes that became hidden or were deleted disappear.
+    /// Products in <paramref name="changes"/> replace their previous versions. Ignored before the first full load
+    /// (that load will include the changes).
+    /// </summary>
+    public void Apply(CatalogueSnapshot changes, IReadOnlyCollection<Guid> refreshedRecipeIds)
+    {
+        ArgumentNullException.ThrowIfNull(changes);
+        ArgumentNullException.ThrowIfNull(refreshedRecipeIds);
+        lock (_writeLock)
+        {
+            var current = _data;
+            if (current is null)
+            {
+                return;
+            }
+
+            var recipes = new Dictionary<Guid, CatalogueRecipeRow>(current.RecipeRows);
+            foreach (var id in refreshedRecipeIds)
+            {
+                recipes.Remove(id);
+            }
+
+            foreach (var recipe in changes.Recipes)
+            {
+                recipes[recipe.Id] = recipe;
+            }
+
+            var products = new Dictionary<Guid, CatalogueProductRow>(current.ProductRows);
+            foreach (var product in changes.Products)
+            {
+                products[product.Id] = product;
+            }
+
+            _data = new CatalogueData(recipes, products, timeProvider.GetUtcNow());
+        }
+    }
+}
+
+/// <summary>
+/// Loads the <see cref="CatalogueIndex"/> through <see cref="ICatalogueReader"/>. Scoped (the reader is scoped).
+/// Used by the start-up hosted service, by <c>POST /admin/catalogue/reload</c> and by approval handlers.
+/// </summary>
+public sealed class CatalogueIndexRefresher(ICatalogueReader reader, CatalogueIndex index)
+{
+    /// <summary>Full reload. Returns the number of listed recipes.</summary>
+    public async Task<int> ReloadAsync(CancellationToken cancellationToken)
+    {
+        var snapshot = await reader.ReadAllAsync(cancellationToken);
+        index.Load(snapshot);
+        return index.Current.Recipes.Count;
+    }
+
+    /// <summary>Re-reads the given recipes (and their products) and applies them in-process.</summary>
+    public async Task RefreshRecipesAsync(IReadOnlyCollection<Guid> recipeIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(recipeIds);
+        if (recipeIds.Count == 0)
+        {
+            return;
+        }
+
+        var changes = await reader.ReadRecipesAsync(recipeIds, cancellationToken);
+        index.Apply(changes, recipeIds);
+    }
+}

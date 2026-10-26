@@ -8,6 +8,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\FridgeFork.Application\FridgeFork.Application.csproj" />
     <ProjectReference Include="..\..\src\FridgeFork.Domain\FridgeFork.Domain.csproj" />
+    <!-- Only for the AI fake (FakeGeminiClient) and the AddAi() DI tests. Nothing here touches a database. -->
+    <ProjectReference Include="..\..\src\FridgeFork.Infrastructure\FridgeFork.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

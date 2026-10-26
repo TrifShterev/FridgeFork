@@ -1,0 +1,22 @@
+# Security headers for the static web app (Cloudflare Pages / Netlify `_headers` format).
+# This file is a template: the build (vite.config.ts) replaces the two placeholders below with the origins from
+#   VITE_API_BASE_URL  -> %API_ORIGIN%  (connect-src)
+#   VITE_IMG_ORIGIN    -> %IMG_ORIGIN%  (img-src; the photo CDN, e.g. https://img.example.com)
+# An empty value removes the placeholder, so the policy falls back to 'self' only.
+# challenges.cloudflare.com is the one deliberate third-party exception: Cloudflare Turnstile (login).
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; font-src 'self'; img-src 'self' data: %IMG_ORIGIN%; connect-src 'self' %API_ORIGIN%; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Cross-Origin-Opener-Policy: same-origin
+
+# Hashed build output never changes under the same name.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The shell must always be revalidated so a deploy is picked up.
+/index.html
+  Cache-Control: no-cache
