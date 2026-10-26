@@ -17,8 +17,8 @@ using FridgeFork.Importer.Seeding;
 //   seed            idempotent e2e test data (--profile e2e): recipes, products, test admin + user
 //   create-admin    create or promote an Admin (no TOTP enrolled; password from stdin or a prompt)
 //   status          progress, failures, unmapped ingredients
-// Pipeline state lives in .local/importer/ (JSON lines, resumable). Every AI stage stops cleanly on a provider error
-// and resumes on the next run. Ai:Provider defaults to Fake (no real calls).
+// Pipeline state lives in .local/importer/ (JSON lines, resumable; open translate batches in translate-batches.json).
+// Every AI stage stops cleanly on a provider error and resumes on the next run; translate exits 0 while batches are pending. Ai:Provider defaults to Fake (no real calls).
 
 Console.OutputEncoding = Encoding.UTF8;
 var inv = CultureInfo.InvariantCulture;
@@ -97,11 +97,13 @@ root.Subcommands.Add(select);
 // translate
 var translateLimit = NewLimit();
 var translateReset = NewReset();
-var translate = new Command("translate", "Translate the selected recipes (original BG text, read from the source) and their product names to EN and FI drafts.");
+var translateInstant = new Option<bool>("--instant") { Description = "Use the synchronous (one request at a time) path instead of the resumable provider batch flow." };
+var translate = new Command("translate", "Translate the selected recipes (original BG text, read from the source) and their product names to EN and FI drafts. Default: resumable provider batches (submit, poll, collect; re-run later while batches are pending).");
 translate.Options.Add(translateLimit);
 translate.Options.Add(translateReset);
+translate.Options.Add(translateInstant);
 translate.SetAction(async (parse, ct) =>
-    await new PipelineRunner(ImporterSettings.Load()).TranslateAsync(parse.GetValue(translateLimit), parse.GetValue(translateReset), ct));
+    await new PipelineRunner(ImporterSettings.Load()).TranslateAsync(parse.GetValue(translateLimit), parse.GetValue(translateReset), parse.GetValue(translateInstant), ct));
 root.Subcommands.Add(translate);
 
 // load

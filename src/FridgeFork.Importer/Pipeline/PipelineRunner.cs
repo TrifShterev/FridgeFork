@@ -30,7 +30,9 @@ internal sealed class PipelineRunner(ImporterSettings settings)
         var ai = provider.GetRequiredService<IOptions<AiOptions>>().Value;
         Console.WriteLine(ai.Provider == AiProvider.Fake
             ? "AI provider: Fake (no real calls)."
-            : $"AI provider: {ai.Provider}, model {ai.Model}. REAL CALLS: the daily cap is {ai.Gemini.MaxRequestsPerDay:N0} requests per run, {ai.Gemini.RequestsPerMinute} per minute.");
+            : ai.Provider == AiProvider.OpenRouter
+            ? $"AI provider: OpenRouter, bulk model {ai.OpenRouter.EffectiveBulkModel}, instant model {ai.OpenRouter.InstantModel}. REAL CALLS: cap {ai.OpenRouter.MaxRequestsPerDay:N0} billable requests per run, {ai.OpenRouter.RequestsPerMinute} per minute."
+            :$"AI provider: {ai.Provider}, model {ai.Model}. REAL CALLS: the daily cap is {ai.Gemini.MaxRequestsPerDay:N0} requests per run, {ai.Gemini.RequestsPerMinute} per minute.");
         Console.WriteLine($"Staging folder: {_staging.Root}");
         return provider;
     }
@@ -95,7 +97,7 @@ internal sealed class PipelineRunner(ImporterSettings settings)
         return 0;
     }
 
-    public async Task<int> TranslateAsync(int? limit, bool resetFailures, CancellationToken ct)
+    public async Task<int> TranslateAsync(int? limit, bool resetFailures, bool instant, CancellationToken ct)
     {
         if (RequireSelection() is not { } selection)
         {
@@ -104,7 +106,13 @@ internal sealed class PipelineRunner(ImporterSettings settings)
 
         await using var provider = BuildAi();
         var catalogue = await ReadAsync(ct);
-        return await Stages(provider).TranslateAsync(catalogue, selection, limit, resetFailures, ct);
+        if (instant)
+        {
+            return await Stages(provider).TranslateAsync(catalogue, selection, limit, resetFailures, ct);
+        }
+
+        var stage = new BatchTranslateStage(_staging, provider.GetRequiredService<IBatchTranslationService>(), Console.Out);
+        return await stage.RunAsync(catalogue, selection, limit, resetFailures, ct);
     }
 
     public async Task<int> LoadAsync(string? target, int? limit, bool dryRun, CancellationToken ct)

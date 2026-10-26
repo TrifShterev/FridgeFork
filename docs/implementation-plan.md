@@ -62,7 +62,7 @@ Decisions made on 25 Oct 2026:
    - Install Poppler (e.g. `winget install oschwartz10612.Poppler`) so agents can read the design PDFs.
    - Set Docker Desktop to start at login.
    - Turn on GitHub secret scanning, push protection and Dependabot alerts.
-   - Create a Gemini API key for the Phase 1 translation run.
+   - Create an OpenRouter API key for the Phase 1 translation run.
 
 **How each wave runs:**
 1. Dispatch the owners in parallel with `isolation: "worktree"`.
@@ -243,11 +243,11 @@ All routes are under `/api/v1`, except `/health`, which stays at the root as in 
    - `translate` makes EN and FI from the original BG text, stored as `Draft`.
    - `load` stores the original BG title, description and steps as the BG `Source` text.
    - Every stage is resumable and persists after each batch.
-3. **Run** with the real Gemini key, explicitly configured in user-secrets. Then `load` into the local `FridgeFork` database, and run `load` a second time to prove it adds nothing.
+3. **Run** with the real OpenRouter key (`Ai:Provider=OpenRouter`, `Ai:OpenRouter:ApiKey`), explicitly configured in user-secrets. Bulk translation uses `openai/gpt-4o-mini` through OpenRouter's batch API (resumable, 24h window); instant translations later use `google/gemma-4-31b-it`. Then `load` into the local `FridgeFork` database, and run `load` a second time to prove it adds nothing.
 4. **Review burden:** the BG `Source` text is the original and needs no review. The admin review page shows it beside the EN/FI drafts.
 
 **Status (25 Oct 2026).** The pipeline is built and tested on the fake client (50-recipe smoke run, second `load` adds 0 rows). You decided:
-- The real Gemini run (step 3) is **deferred**. Phase 2 proceeds on the fake data and the `seed --profile e2e` data. The real run, with its 50-recipe translation trial, must happen before the Phase 2.4 Azure `load`.
+- The real OpenRouter run (step 3) is **deferred**. Phase 2 proceeds on the fake data and the `seed --profile e2e` data. The real run, with its 50-recipe translation trial, must happen before the Phase 2.4 Azure `load`.
 
 **Change (26 Oct 2026).** The `rewrite` stage is dropped (see **Rights** above). The original BG text is loaded as it is.
 

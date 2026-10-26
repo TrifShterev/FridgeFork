@@ -200,7 +200,7 @@ internal sealed class AiStages(
             .ToList();
 
     /// <summary>The original BG text of the recipe as read from the source (the BG Source translation).</summary>
-    private static RecipeText TranslationText(MappedRecipe recipe) =>
+    internal static RecipeText TranslationText(MappedRecipe recipe) =>
         new(recipe.TitleBg, null, NotesOf(recipe), recipe.StepsBg);
 
     public static List<MappedRecipe> SelectedRecipes(MappedCatalogue catalogue, SelectionFile selection)

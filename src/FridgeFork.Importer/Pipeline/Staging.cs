@@ -172,6 +172,72 @@ internal sealed class FailureStore
     private static string Shorten(string detail) => detail.Length <= 300 ? detail : detail[..300];
 }
 
+/// <summary>
+/// One open provider batch of the resumable translate flow. Kind is "recipes" or "products". The covered work is
+/// Keys x Languages (ISO codes), with Keys in the exact order they were submitted (the poll needs the same order).
+/// </summary>
+internal sealed record BatchRecord(string BatchId, string Kind, DateTimeOffset SubmittedAt, string Status, List<string> Keys, List<string> Languages)
+{
+    public const string Recipes = "recipes";
+    public const string Products = "products";
+
+    /// <summary>The per-key rows: (key, target language).</summary>
+    public IEnumerable<(string Key, string Lang)> Rows => Keys.SelectMany(k => Languages.Select(l => (k, l)));
+}
+
+/// <summary>The open batches, persisted as one small JSON file (rewritten atomically) so a later run can resume them.</summary>
+internal sealed class BatchStore(string path)
+{
+    private List<BatchRecord>? _records;
+
+    public IReadOnlyList<BatchRecord> All => Load();
+
+    public void Upsert(BatchRecord record)
+    {
+        var list = Load();
+        list.RemoveAll(r => r.BatchId == record.BatchId);
+        list.Add(record);
+        Save();
+    }
+
+    public void Remove(string batchId)
+    {
+        Load().RemoveAll(r => r.BatchId == batchId);
+        Save();
+    }
+
+    private List<BatchRecord> Load()
+    {
+        if (_records is not null)
+        {
+            return _records;
+        }
+
+        _records = [];
+        if (File.Exists(path))
+        {
+            try
+            {
+                _records = JsonSerializer.Deserialize<List<BatchRecord>>(File.ReadAllText(path, Encoding.UTF8), StagingJson.Options) ?? [];
+            }
+            catch (JsonException)
+            {
+                _records = [];
+            }
+        }
+
+        return _records;
+    }
+
+    private void Save()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var temp = path + ".tmp";
+        File.WriteAllText(temp, JsonSerializer.Serialize(Load(), StagingJson.Options), new UTF8Encoding(false));
+        File.Move(temp, path, overwrite: true);
+    }
+}
+
 /// <summary>All pipeline files under one folder.</summary>
 internal sealed class Staging(string directory)
 {
@@ -186,6 +252,8 @@ internal sealed class Staging(string directory)
     public JsonlStore<TranslatedProductRecord> ProductTranslations => new(Path.Combine(Root, "translated-products.jsonl"), r => r.Key + "|" + r.Lang);
 
     public FailureStore Failures() => new(Path.Combine(Root, "failures.jsonl"));
+
+    public BatchStore Batches() => new(Path.Combine(Root, "translate-batches.json"));
 
     private string SelectionPath => Path.Combine(Root, "selection.json");
 
