@@ -246,6 +246,10 @@ All routes are under `/api/v1`, except `/health`, which stays at the root as in 
 3. **Run** with the real Gemini key, explicitly configured in user-secrets. Then `load` into the local `FridgeFork` database, and run `load` a second time to prove it adds nothing.
 4. **Review burden:** the rewritten BG text is not reviewed by the EN/FI approval. The admin review page shows it beside the EN/FI drafts, and a spot check of the rewrite is part of the go-live checklist.
 
+**Status (25 Oct 2026).** The pipeline is built and tested on the fake client (50-recipe smoke run, second `load` adds 0 rows). You decided:
+- Ingredient-line notes (e.g. "нарязан на кубчета") are kept as they are, not rewritten. Titles, descriptions and steps are rewritten.
+- The real Gemini run (step 3) is **deferred**. Phase 2 proceeds on the fake data and the `seed --profile e2e` data. The real run, with its 50-recipe trial and the `RewriteLimits` tuning, must happen before the Phase 2.4 Azure `load`.
+
 **Gate 1:**
 - The inventory report is committed.
 - `FridgeFork` holds the ~2,000 selected recipes, each with rewritten BG `Source`, EN/FI `Draft`, and a course and cuisine; no original source text.

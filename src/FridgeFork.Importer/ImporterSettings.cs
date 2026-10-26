@@ -25,9 +25,24 @@ internal sealed class ImporterSettings
         return new ImporterSettings(configuration);
     }
 
+    /// <summary>The full configuration (the <c>Ai</c> section is read by <c>AddAi()</c>).</summary>
+    public IConfiguration Configuration => _configuration;
+
+    /// <summary>
+    /// Where pipeline state lives between stages: <c>Importer:StagingDirectory</c>, default <c>.local/importer</c>
+    /// under the repository root (git-ignored).
+    /// </summary>
+    public string StagingDirectory =>
+        _configuration["Importer:StagingDirectory"] is { Length: > 0 } configured
+            ? Path.GetFullPath(configured)
+            : Path.Combine(RepositoryRoot(), ".local", "importer");
+
     public string SourceConnectionString => Require("Source");
 
     public string TargetConnectionString => Require("Target");
+
+    /// <summary>The e2e database (FridgeFork_E2E) used by the seed verb.</summary>
+    public string E2eConnectionString => Require("E2E");
 
     private string Require(string name)
     {

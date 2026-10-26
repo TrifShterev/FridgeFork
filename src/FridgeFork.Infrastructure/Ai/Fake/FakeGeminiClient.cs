@@ -12,6 +12,7 @@ namespace FridgeFork.Infrastructure.Ai.Fake;
 /// <list type="bullet">
 /// <item>Translations prefix every non-empty field with the target code, e.g. <c>[en] Шопска салата</c>.
 /// Empty descriptions stay empty. Item counts and order are kept.</item>
+/// <item>Recipe rewrites reverse the word order of every field after a <c>[rw]</c> marker (reversible, keeps numbers, passes the similarity check; see <see cref="Rewrite"/>).</item>
 /// <item>Recipe classification uses keyword rules on title, category and ingredients (see <see cref="FakeClassificationRules"/>).</item>
 /// <item>Product classification uses the glossary's ingredient categories and falls back to Pantry, not a staple.</item>
 /// <item>Usage is an estimate of characters / 4 per side, with Calls = 1.</item>
@@ -36,6 +37,7 @@ public sealed partial class FakeGeminiClient(TranslationGlossary glossary, ILogg
             AiTask.TranslateProducts => TranslateProducts(request.UserContent),
             AiTask.ClassifyRecipes => ClassifyRecipes(request.UserContent),
             AiTask.ClassifyProducts => ClassifyProducts(request.UserContent),
+            AiTask.RewriteRecipes => RewriteRecipes(request.UserContent),
             _ => throw new NotSupportedException($"The fake AI client does not support {request.Task}."),
         };
 
@@ -51,6 +53,35 @@ public sealed partial class FakeGeminiClient(TranslationGlossary glossary, ILogg
     /// <summary>The fake translation of one field: <c>[xx] text</c>, or the text unchanged when it is empty.</summary>
     public static string Tag(string targetLanguage, string text) =>
         string.IsNullOrWhiteSpace(text) ? text : $"[{targetLanguage}] {text}";
+
+    /// <summary>The marker the fake rewrite puts in front of every non-empty field.</summary>
+    public const string RewriteMarker = "[rw] ";
+
+    /// <summary>
+    /// The fake rewrite of one field: the words of every line in reverse order, after <see cref="RewriteMarker"/>. It is
+    /// reversible (<see cref="Unrewrite"/>), keeps every number, shares no word 3-gram with the source (so it passes the
+    /// similarity check) and stays within the length bounds. Empty text stays empty.
+    /// </summary>
+    public static string Rewrite(string text) =>
+        string.IsNullOrWhiteSpace(text) ? text : RewriteMarker + ReverseWords(text);
+
+    /// <summary>Undoes <see cref="Rewrite"/> (tests and dry runs use it to recover the original).</summary>
+    public static string Unrewrite(string text) =>
+        text.StartsWith(RewriteMarker, StringComparison.Ordinal) ? ReverseWords(text[RewriteMarker.Length..]) : text;
+
+    private static string ReverseWords(string text) =>
+        string.Join('\n', text.Split('\n').Select(line => string.Join(' ', line.Split(' ').Reverse())));
+
+    private static string RewriteRecipes(string userContent)
+    {
+        var input = AiJson.Deserialize<RewriteInputPayload>(userContent);
+        return AiJson.Serialize(new RewriteOutputPayload(
+            input.Recipes.Select(recipe => new RewrittenRecipePayload(
+                recipe.Key,
+                Rewrite(recipe.Title),
+                Rewrite(recipe.Description),
+                recipe.Steps.Select(Rewrite).ToArray())).ToArray()));
+    }
 
     private static string TranslateRecipes(string userContent)
     {

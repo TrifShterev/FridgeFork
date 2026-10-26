@@ -1,0 +1,135 @@
+using FridgeFork.Api.Http;
+using FridgeFork.Api.Localization;
+using FridgeFork.Application.Abstractions.Persistence;
+using FridgeFork.Application.Admin.Recipes;
+using FridgeFork.Application.Common;
+using FluentValidation;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
+
+namespace FridgeFork.Api.Middleware;
+
+/// <summary>
+/// Maps Application exceptions (and Development-only binding exceptions) to Problem Details with fixed status codes
+/// and stable type URIs. Anything else is left to the default handler (500 <c>server-error</c>, no exception text).
+/// Exception messages are never sent.
+/// </summary>
+internal sealed partial class ApiExceptionHandler(
+    IProblemDetailsService problemDetails,
+    IStringLocalizer<ProblemMessages> localizer,
+    ILogger<ApiExceptionHandler> logger) : IExceptionHandler
+{
+    public const int CatalogueRetryAfterSeconds = 5;
+
+    public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(httpContext);
+        ArgumentNullException.ThrowIfNull(exception);
+
+        if (exception is ValidationException validation)
+        {
+            return await WriteValidationAsync(httpContext, validation);
+        }
+
+        var extensions = new Dictionary<string, object?>(StringComparer.Ordinal);
+        (int Status, string Type, string Title, string? Detail)? mapped = exception switch
+        {
+            CatalogueNotReadyException => (StatusCodes.Status503ServiceUnavailable, ProblemTypes.CatalogueNotReady,
+                ProblemMessages.TitleCatalogueNotReady, ProblemMessages.DetailCatalogueNotReady),
+            ConcurrencyConflictException => (StatusCodes.Status412PreconditionFailed, ProblemTypes.PreconditionFailed,
+                ProblemMessages.TitlePreconditionFailed, null),
+            CountMismatchException mismatch => Count(mismatch, extensions),
+            StateConflictException conflict => Conflict(conflict, extensions),
+            EntityNotFoundException => (StatusCodes.Status404NotFound, ProblemTypes.NotFound, ProblemMessages.TitleNotFound, null),
+            AccessDeniedException { IsAuthenticated: false } => (StatusCodes.Status401Unauthorized, ProblemTypes.Unauthorized,
+                ProblemMessages.TitleUnauthorized, null),
+            AccessDeniedException => (StatusCodes.Status403Forbidden, ProblemTypes.Forbidden, ProblemMessages.TitleForbidden, null),
+            PreconditionRequiredException => (StatusCodes.Status428PreconditionRequired, ProblemTypes.PreconditionRequired,
+                ProblemMessages.TitlePreconditionRequired, ProblemMessages.DetailPreconditionRequired),
+            // Binding failures (malformed JSON, missing required members, oversized body). Minimal APIs throw these
+            // only in Development (RouteHandlerOptions.ThrowOnBadRequest); elsewhere they answer the same status
+            // directly. Mapping them keeps Development at 400/413 instead of 500.
+            BadHttpRequestException badRequest => BadRequest(badRequest),
+            _ => null,
+        };
+
+        if (mapped is not { } problem)
+        {
+            return false;
+        }
+
+        LogMapped(logger, exception.GetType().Name, problem.Status);
+        if (exception is CatalogueNotReadyException)
+        {
+            httpContext.Response.Headers.RetryAfter = CatalogueRetryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        httpContext.Response.StatusCode = problem.Status;
+        var details = new ProblemDetails
+        {
+            Status = problem.Status,
+            Type = problem.Type,
+            Title = localizer[problem.Title].Value,
+            Detail = problem.Detail is null ? null : localizer[problem.Detail].Value,
+            Instance = httpContext.Request.Path,
+        };
+        foreach (var (key, value) in extensions)
+        {
+            details.Extensions[key] = value;
+        }
+
+        return await problemDetails.TryWriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = httpContext,
+            ProblemDetails = details,
+            Exception = exception,
+        });
+    }
+
+    /// <summary>A rule only the handler can check (e.g. a step number that is not part of the recipe): 400 <c>validation</c>.</summary>
+    private async ValueTask<bool> WriteValidationAsync(HttpContext httpContext, ValidationException validation)
+    {
+        LogMapped(logger, nameof(ValidationException), StatusCodes.Status400BadRequest);
+        var errors = validation.Errors
+            .GroupBy(e => JsonNames.CamelCasePath(e.PropertyName), StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).Distinct(StringComparer.Ordinal).ToArray(), StringComparer.Ordinal);
+
+        httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
+        return await problemDetails.TryWriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = httpContext,
+            ProblemDetails = new HttpValidationProblemDetails(errors)
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Type = ProblemTypes.Validation,
+                Title = localizer[ProblemMessages.TitleValidation].Value,
+                Instance = httpContext.Request.Path,
+            },
+            Exception = validation,
+        });
+    }
+
+    private static (int, string, string, string?) Count(CountMismatchException mismatch, Dictionary<string, object?> extensions)
+    {
+        extensions["expectedCount"] = mismatch.Expected;
+        extensions["actualCount"] = mismatch.Actual;
+        return (StatusCodes.Status409Conflict, ProblemTypes.CountMismatch, ProblemMessages.TitleCountMismatch, ProblemMessages.DetailCountMismatch);
+    }
+
+    private static (int, string, string, string?) BadRequest(BadHttpRequestException badRequest)
+    {
+        var status = badRequest.StatusCode is >= 400 and < 500 ? badRequest.StatusCode : StatusCodes.Status400BadRequest;
+        var (type, titleKey) = ProblemTypes.ForStatus(status);
+        return (status, type, titleKey, null);
+    }
+
+    private static (int, string, string, string?) Conflict(StateConflictException conflict, Dictionary<string, object?> extensions)
+    {
+        extensions["code"] = conflict.Code;
+        return (StatusCodes.Status409Conflict, ProblemTypes.Conflict, ProblemMessages.TitleConflict, null);
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Mapped {ExceptionType} to HTTP {StatusCode}")]
+    private static partial void LogMapped(ILogger logger, string exceptionType, int statusCode);
+}

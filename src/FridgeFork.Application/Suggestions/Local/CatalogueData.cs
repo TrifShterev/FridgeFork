@@ -1,0 +1,205 @@
+using System.Collections.Frozen;
+using FridgeFork.Application.Abstractions.Catalogue;
+using FridgeFork.Application.Common;
+using FridgeFork.Application.Recipes;
+using FridgeFork.Domain.Catalogue;
+using FridgeFork.Domain.Common;
+using FridgeFork.Domain.Recipes;
+
+namespace FridgeFork.Application.Suggestions.Local;
+
+/// <summary>A product in the index. Only shown names are kept (see <see cref="RecipeVisibility.IsShown"/>).</summary>
+public sealed class IndexedProduct
+{
+    internal IndexedProduct(CatalogueProductRow row, int usageCount)
+    {
+        Id = row.Id;
+        Category = row.Category;
+        IsPantryStaple = row.IsPantryStaple;
+        Status = row.Status;
+        UsageCount = usageCount;
+        Names = row.Names
+            .Where(n => !string.IsNullOrWhiteSpace(n.Name) && RecipeVisibility.IsShown(Origin.Catalogue, n.Status))
+            .GroupBy(n => n.Lang)
+            .ToFrozenDictionary(g => g.Key, g => g.First());
+        FallbackName = row.Names.FirstOrDefault(n => n.Lang == Language.Bg)?.Name
+            ?? row.Names.FirstOrDefault()?.Name
+            ?? string.Empty;
+    }
+
+    public Guid Id { get; }
+
+    public ProductCategory Category { get; }
+
+    public bool IsPantryStaple { get; }
+
+    public ProductStatus Status { get; }
+
+    /// <summary>Listed recipes whose ingredient lines reference this product (search relevance, quick-add order).</summary>
+    public int UsageCount { get; }
+
+    /// <summary>Shown names per language.</summary>
+    public IReadOnlyDictionary<Language, CatalogueProductNameRow> Names { get; }
+
+    private string FallbackName { get; }
+
+    /// <summary>True when product search lists it in <paramref name="language"/>: Active, with a shown name there.</summary>
+    public bool IsSearchable(Language language) => Status == ProductStatus.Active && Names.ContainsKey(language);
+
+    /// <summary>The name in <paramref name="language"/>, else the Bulgarian (source) name.</summary>
+    public string NameIn(Language language) =>
+        Names.TryGetValue(language, out var name) ? name.Name
+        : Names.TryGetValue(Language.Bg, out var bg) ? bg.Name
+        : FallbackName;
+}
+
+/// <summary>A listed recipe in the index: the fields matching, menus and recipe cards need.</summary>
+public sealed class IndexedRecipe
+{
+    internal IndexedRecipe(CatalogueRecipeRow row)
+    {
+        Id = row.Id;
+        Slug = row.Slug;
+        Origin = row.Origin;
+        Course = row.Course;
+        Cuisine = string.IsNullOrWhiteSpace(row.Cuisine) ? null : row.Cuisine.Trim().ToLowerInvariant();
+        Minutes = row.Minutes;
+        Difficulty = row.Difficulty;
+        BaseServings = row.BaseServings;
+        ImageKey = row.ImageKey;
+
+        Titles = row.Translations
+            .Where(t => RecipeVisibility.IsShown(row.Origin, t.Status))
+            .GroupBy(t => t.Lang)
+            .ToFrozenDictionary(g => g.Key, g => g.First().Title);
+
+        var required = row.Ingredients.Where(i => !i.IsOptional).Select(i => i.ProductId).Distinct().ToArray();
+        Required = required;
+        Optional = row.Ingredients.Where(i => i.IsOptional).Select(i => i.ProductId).Distinct().Except(required).ToArray();
+        AllProducts = required.Concat(Optional).ToFrozenSet();
+    }
+
+    public Guid Id { get; }
+
+    public string Slug { get; }
+
+    public Origin Origin { get; }
+
+    public Course? Course { get; }
+
+    /// <summary>Lower-case cuisine code, or null.</summary>
+    public string? Cuisine { get; }
+
+    public int Minutes { get; }
+
+    public Difficulty? Difficulty { get; }
+
+    public int BaseServings { get; }
+
+    public string? ImageKey { get; }
+
+    /// <summary>Shown titles per language.</summary>
+    public IReadOnlyDictionary<Language, string> Titles { get; }
+
+    /// <summary>Distinct required product ids (a product listed as both required and optional counts as required).</summary>
+    public IReadOnlyList<Guid> Required { get; }
+
+    /// <summary>Distinct optional product ids that are not also required.</summary>
+    public IReadOnlyList<Guid> Optional { get; }
+
+    public IReadOnlySet<Guid> AllProducts { get; }
+
+    /// <summary>The language the card is shown in for a request in <paramref name="language"/>.</summary>
+    public Language ServedLanguage(Language language)
+    {
+        if (Titles.ContainsKey(language))
+        {
+            return language;
+        }
+
+        foreach (var candidate in LanguageCodes.All)
+        {
+            if (Titles.ContainsKey(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        return language;
+    }
+
+    public string TitleIn(Language language) => Titles.TryGetValue(ServedLanguage(language), out var title) ? title : Slug;
+}
+
+/// <summary>
+/// One immutable, fully built version of the index. Readers take a reference once per request and never see a
+/// half-applied update.
+/// </summary>
+public sealed class CatalogueData
+{
+    private readonly FrozenDictionary<Language, ProductSearchIndex> _search;
+
+    internal CatalogueData(
+        IReadOnlyDictionary<Guid, CatalogueRecipeRow> recipeRows,
+        IReadOnlyDictionary<Guid, CatalogueProductRow> productRows,
+        DateTimeOffset loadedAt)
+    {
+        RecipeRows = recipeRows;
+        ProductRows = productRows;
+        LoadedAt = loadedAt;
+
+        var listed = recipeRows.Values
+            .Where(IsListed)
+            .Select(r => new IndexedRecipe(r))
+            .Where(r => r.Required.Count > 0)
+            .OrderBy(r => r.Id)
+            .ToArray();
+        Recipes = listed;
+        RecipesById = listed.ToFrozenDictionary(r => r.Id);
+        RecipesBySlug = listed.GroupBy(r => r.Slug, StringComparer.Ordinal)
+            .ToFrozenDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+
+        var usage = new Dictionary<Guid, int>();
+        foreach (var recipe in listed)
+        {
+            foreach (var productId in recipe.AllProducts)
+            {
+                usage[productId] = usage.GetValueOrDefault(productId) + 1;
+            }
+        }
+
+        Products = productRows.Values
+            .Select(p => new IndexedProduct(p, usage.GetValueOrDefault(p.Id)))
+            .ToFrozenDictionary(p => p.Id);
+        _search = LanguageCodes.All.ToFrozenDictionary(lang => lang, lang => new ProductSearchIndex(lang, Products.Values));
+    }
+
+    public DateTimeOffset LoadedAt { get; }
+
+    /// <summary>Listed recipes (visible to guests and with at least one required ingredient), ordered by id.</summary>
+    public IReadOnlyList<IndexedRecipe> Recipes { get; }
+
+    public IReadOnlyDictionary<Guid, IndexedRecipe> RecipesById { get; }
+
+    public IReadOnlyDictionary<string, IndexedRecipe> RecipesBySlug { get; }
+
+    /// <summary>Every product, any status.</summary>
+    public IReadOnlyDictionary<Guid, IndexedProduct> Products { get; }
+
+    internal IReadOnlyDictionary<Guid, CatalogueRecipeRow> RecipeRows { get; }
+
+    internal IReadOnlyDictionary<Guid, CatalogueProductRow> ProductRows { get; }
+
+    public ProductSearchIndex SearchIn(Language language) => _search[language];
+
+    private static bool IsListed(CatalogueRecipeRow row)
+    {
+        var statuses = new Dictionary<Language, TranslationStatus>();
+        foreach (var translation in row.Translations)
+        {
+            statuses.TryAdd(translation.Lang, translation.Status);
+        }
+
+        return RecipeVisibility.IsListed(row.Origin, row.Visibility, statuses) && !string.IsNullOrWhiteSpace(row.Slug);
+    }
+}

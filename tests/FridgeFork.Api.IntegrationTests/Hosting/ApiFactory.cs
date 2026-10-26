@@ -25,6 +25,12 @@ public abstract class ApiFactory(string environment) : WebApplicationFactory<Pro
         builder.UseEnvironment(EnvironmentName);
         // Keep the test output readable: request logs and lifetime chatter are noise here; warnings still show.
         builder.UseSetting("Serilog:MinimumLevel:Default", "Warning");
+        if (EnvironmentName == ApiEnvironments.Production)
+        {
+            // A Production host refuses to start without a JWT signing key and a Turnstile provider choice.
+            builder.UseSetting("Auth:Jwt:SigningKey", TestSecrets.SigningKey);
+            builder.UseSetting("Turnstile:Provider", "Fake");
+        }
     }
 
     protected override IHost CreateHost(IHostBuilder builder)
@@ -56,6 +62,13 @@ public sealed class KestrelApiFactory : ApiFactory
     {
         UseKestrel(0);
     }
+}
+
+/// <summary>Throw-away test values. Not secrets: generated per process.</summary>
+public static class TestSecrets
+{
+    /// <summary>Base64 of 48 random bytes, for <c>Auth:Jwt:SigningKey</c>.</summary>
+    public static readonly string SigningKey = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(48));
 }
 
 public static class ApiEnvironments

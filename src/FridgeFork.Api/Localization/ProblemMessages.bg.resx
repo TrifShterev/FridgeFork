@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title.BadRequest" xml:space="preserve">
+    <value>Заявката е невалидна.</value>
+  </data>
+  <data name="Title.Validation" xml:space="preserve">
+    <value>Някои полета са невалидни.</value>
+  </data>
+  <data name="Title.Unauthorized" xml:space="preserve">
+    <value>Моля, влезте в профила си, за да продължите.</value>
+  </data>
+  <data name="Title.Forbidden" xml:space="preserve">
+    <value>Нямате достъп до това.</value>
+  </data>
+  <data name="Title.NotFound" xml:space="preserve">
+    <value>Не е намерено.</value>
+  </data>
+  <data name="Title.MethodNotAllowed" xml:space="preserve">
+    <value>Това действие не се поддържа тук.</value>
+  </data>
+  <data name="Title.Conflict" xml:space="preserve">
+    <value>Това е в конфликт с текущото състояние.</value>
+  </data>
+  <data name="Title.PreconditionFailed" xml:space="preserve">
+    <value>Някой друг е променил това. Презаредете и опитайте отново.</value>
+  </data>
+  <data name="Title.PayloadTooLarge" xml:space="preserve">
+    <value>Заявката е твърде голяма.</value>
+  </data>
+  <data name="Title.UnsupportedMediaType" xml:space="preserve">
+    <value>Този тип файл не се поддържа.</value>
+  </data>
+  <data name="Title.TooManyRequests" xml:space="preserve">
+    <value>Твърде много заявки. Моля, изчакайте и опитайте отново.</value>
+  </data>
+  <data name="Title.ServerError" xml:space="preserve">
+    <value>Нещо се обърка от наша страна.</value>
+  </data>
+  <data name="Title.ServiceUnavailable" xml:space="preserve">
+    <value>Услугата е временно недостъпна.</value>
+  </data>
+  <data name="Title.Prelaunch" xml:space="preserve">
+    <value>FridgeFork стартира скоро.</value>
+  </data>
+  <data name="Detail.Prelaunch" xml:space="preserve">
+    <value>Сайтът все още не е отворен за посетители.</value>
+  </data>
+  <data name="Title.CatalogueNotReady" xml:space="preserve">
+    <value>Рецептите все още се зареждат.</value>
+  </data>
+  <data name="Detail.CatalogueNotReady" xml:space="preserve">
+    <value>Моля, опитайте отново след няколко секунди.</value>
+  </data>
+  <data name="Title.RecipeNotFound" xml:space="preserve">
+    <value>Рецептата не е намерена.</value>
+  </data>
+  <data name="Title.CountMismatch" xml:space="preserve">
+    <value>Броят на елементите се е променил.</value>
+  </data>
+  <data name="Detail.CountMismatch" xml:space="preserve">
+    <value>Проверете новия брой и потвърдете отново.</value>
+  </data>
+  <data name="Validation.UnsupportedValue" xml:space="preserve">
+    <value>'{0}' трябва да бъде едно от: {1}.</value>
+  </data>
+  <data name="Title.InvalidCredentials" xml:space="preserve">
+    <value>Имейлът или паролата са грешни.</value>
+  </data>
+  <data name="Title.InvalidCode" xml:space="preserve">
+    <value>Кодът е грешен или вече е използван.</value>
+  </data>
+  <data name="Title.InvalidChallenge" xml:space="preserve">
+    <value>Стъпката за вход изтече. Влезте отново.</value>
+  </data>
+  <data name="Title.TurnstileFailed" xml:space="preserve">
+    <value>Проверката за сигурност не успя. Опитайте отново.</value>
+  </data>
+  <data name="Title.SessionExpired" xml:space="preserve">
+    <value>Сесията ви изтече. Влезте отново.</value>
+  </data>
+  <data name="Title.LockedOut" xml:space="preserve">
+    <value>Твърде много неуспешни опита.</value>
+  </data>
+  <data name="Detail.LockedOut" xml:space="preserve">
+    <value>Входът е временно блокиран. Опитайте по-късно.</value>
+  </data>
+  <data name="Title.InvalidOrigin" xml:space="preserve">
+    <value>Заявката идва от непозволен източник.</value>
+  </data>
+  <data name="Title.PreconditionRequired" xml:space="preserve">
+    <value>Тази промяна изисква версията, която редактирате.</value>
+  </data>
+  <data name="Detail.PreconditionRequired" xml:space="preserve">
+    <value>Изпратете заглавката If-Match с ETag на превода.</value>
+  </data>
+</root>

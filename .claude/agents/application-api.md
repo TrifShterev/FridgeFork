@@ -2,6 +2,7 @@
 name: application-api
 description: Use for FridgeFork Application use cases (fridge, local suggestions engine — CatalogueIndex/MatchingEngine/MenuBuilder — recipes and servings scaling, saved items, users, admin review and moderation, user recipes), FluentValidation validators, Application ports, ASP.NET Core Minimal API endpoints, auth (Identity, JWT, refresh tokens), rate limiting, R2/ImageSharp storage, email, OpenAPI and the openapi/v1.json contract.
 tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell
+model: opus
 skills:
   - dotnet-webapi
   - dotnet-backend-patterns

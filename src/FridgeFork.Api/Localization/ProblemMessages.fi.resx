@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title.BadRequest" xml:space="preserve">
+    <value>Pyyntö ei ole kelvollinen.</value>
+  </data>
+  <data name="Title.Validation" xml:space="preserve">
+    <value>Jotkin kentät eivät ole kelvollisia.</value>
+  </data>
+  <data name="Title.Unauthorized" xml:space="preserve">
+    <value>Kirjaudu sisään jatkaaksesi.</value>
+  </data>
+  <data name="Title.Forbidden" xml:space="preserve">
+    <value>Sinulla ei ole pääsyä tähän.</value>
+  </data>
+  <data name="Title.NotFound" xml:space="preserve">
+    <value>Ei löytynyt.</value>
+  </data>
+  <data name="Title.MethodNotAllowed" xml:space="preserve">
+    <value>Tätä toimintoa ei tueta tässä.</value>
+  </data>
+  <data name="Title.Conflict" xml:space="preserve">
+    <value>Tämä on ristiriidassa nykyisen tilan kanssa.</value>
+  </data>
+  <data name="Title.PreconditionFailed" xml:space="preserve">
+    <value>Joku muu muutti tätä. Lataa sivu uudelleen ja yritä uudelleen.</value>
+  </data>
+  <data name="Title.PayloadTooLarge" xml:space="preserve">
+    <value>Pyyntö on liian suuri.</value>
+  </data>
+  <data name="Title.UnsupportedMediaType" xml:space="preserve">
+    <value>Tätä tiedostotyyppiä ei tueta.</value>
+  </data>
+  <data name="Title.TooManyRequests" xml:space="preserve">
+    <value>Liian monta pyyntöä. Odota hetki ja yritä uudelleen.</value>
+  </data>
+  <data name="Title.ServerError" xml:space="preserve">
+    <value>Jokin meni vikaan meidän päässämme.</value>
+  </data>
+  <data name="Title.ServiceUnavailable" xml:space="preserve">
+    <value>Palvelu ei ole tilapäisesti käytettävissä.</value>
+  </data>
+  <data name="Title.Prelaunch" xml:space="preserve">
+    <value>FridgeFork avautuu pian.</value>
+  </data>
+  <data name="Detail.Prelaunch" xml:space="preserve">
+    <value>Sivusto ei ole vielä avoinna yleisölle.</value>
+  </data>
+  <data name="Title.CatalogueNotReady" xml:space="preserve">
+    <value>Reseptejä ladataan vielä.</value>
+  </data>
+  <data name="Detail.CatalogueNotReady" xml:space="preserve">
+    <value>Yritä uudelleen muutaman sekunnin kuluttua.</value>
+  </data>
+  <data name="Title.RecipeNotFound" xml:space="preserve">
+    <value>Reseptiä ei löytynyt.</value>
+  </data>
+  <data name="Title.CountMismatch" xml:space="preserve">
+    <value>Kohteiden määrä on muuttunut.</value>
+  </data>
+  <data name="Detail.CountMismatch" xml:space="preserve">
+    <value>Tarkista uusi määrä ja vahvista uudelleen.</value>
+  </data>
+  <data name="Validation.UnsupportedValue" xml:space="preserve">
+    <value>Kentän '{0}' on oltava jokin seuraavista: {1}.</value>
+  </data>
+  <data name="Title.InvalidCredentials" xml:space="preserve">
+    <value>Sähköposti tai salasana on väärä.</value>
+  </data>
+  <data name="Title.InvalidCode" xml:space="preserve">
+    <value>Koodi on väärä tai jo käytetty.</value>
+  </data>
+  <data name="Title.InvalidChallenge" xml:space="preserve">
+    <value>Kirjautumisvaihe on vanhentunut. Kirjaudu uudelleen.</value>
+  </data>
+  <data name="Title.TurnstileFailed" xml:space="preserve">
+    <value>Turvatarkistus epäonnistui. Yritä uudelleen.</value>
+  </data>
+  <data name="Title.SessionExpired" xml:space="preserve">
+    <value>Istuntosi on vanhentunut. Kirjaudu uudelleen.</value>
+  </data>
+  <data name="Title.LockedOut" xml:space="preserve">
+    <value>Liian monta epäonnistunutta yritystä.</value>
+  </data>
+  <data name="Detail.LockedOut" xml:space="preserve">
+    <value>Kirjautuminen on tilapäisesti estetty. Yritä myöhemmin uudelleen.</value>
+  </data>
+  <data name="Title.InvalidOrigin" xml:space="preserve">
+    <value>Pyyntö tuli lähteestä, jota ei sallita.</value>
+  </data>
+  <data name="Title.PreconditionRequired" xml:space="preserve">
+    <value>Tämä muutos vaatii muokkaamasi version.</value>
+  </data>
+  <data name="Detail.PreconditionRequired" xml:space="preserve">
+    <value>Lähetä If-Match-otsake käännöksen ETagilla.</value>
+  </data>
+</root>

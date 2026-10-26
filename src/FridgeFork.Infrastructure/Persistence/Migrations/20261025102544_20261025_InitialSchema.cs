@@ -11,15 +11,6 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // Hand-added. EF sets the collation only when it creates the database itself.
-            // For a pre-created, still empty database, switch it here. Skipped when it already
-            // matches (Azure SQL databases are created with this collation and do not
-            // support ALTER DATABASE ... COLLATE). Constant text, no input.
-            migrationBuilder.Sql(
-                "IF CONVERT(sysname, DATABASEPROPERTYEX(DB_NAME(), 'Collation')) <> N'Latin1_General_100_CI_AI' " +
-                "EXEC(N'ALTER DATABASE CURRENT COLLATE Latin1_General_100_CI_AI');",
-                suppressTransaction: true);
-
             migrationBuilder.CreateTable(
                 name: "AspNetRoles",
                 columns: table => new

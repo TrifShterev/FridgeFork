@@ -1,16 +1,27 @@
-// UI-side names for catalogue enums. They mirror the C# enum names (PascalCase), which is how the
-// API serialises them. Once the enums appear in openapi/v1.json, the generated model types replace these.
+// UI-side names for catalogue enums. The values are the camelCase strings the API serialises
+// (see openapi/v1.json), re-exported from the generated model so the two can never drift.
+import { Course as ApiCourse } from '../api/generated/model/course';
+import { Difficulty as ApiDifficulty } from '../api/generated/model/difficulty';
+import { ProductCategory as ApiProductCategory } from '../api/generated/model/productCategory';
 
-export const PRODUCT_CATEGORIES = ['DairyEggs', 'Vegetables', 'MeatFish', 'Pantry'] as const;
-export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
+export type ProductCategory = ApiProductCategory;
+/** Categories in display order. `unclassified` sorts last. */
+export const PRODUCT_CATEGORIES = [
+  ApiProductCategory.dairyAndEggs,
+  ApiProductCategory.vegetables,
+  ApiProductCategory.meatAndFish,
+  ApiProductCategory.pantry,
+  ApiProductCategory.unclassified,
+] as const;
 
-export const COURSES = ['Starter', 'Main', 'Dessert', 'Other'] as const;
-export type Course = (typeof COURSES)[number];
+/** The four API courses plus `other` for recipes with no course. */
+export type Course = ApiCourse | 'other';
+export const COURSES = [ApiCourse.starter, ApiCourse.main, ApiCourse.dessert, ApiCourse.side, 'other'] as const;
 
-export const DIFFICULTIES = ['Easy', 'Medium', 'Hard'] as const;
-export type Difficulty = (typeof DIFFICULTIES)[number];
+export type Difficulty = ApiDifficulty;
+export const DIFFICULTIES = [ApiDifficulty.easy, ApiDifficulty.medium, ApiDifficulty.hard] as const;
 
-/** Maps any course name from the API onto one of the four tinted panel styles. */
+/** Maps a (nullable) API course onto one of the tinted panel styles. */
 export function toCourse(value: string | null | undefined): Course {
-  return (COURSES as readonly string[]).includes(value ?? '') ? (value as Course) : 'Other';
+  return (COURSES as readonly string[]).includes(value ?? '') ? (value as Course) : 'other';
 }

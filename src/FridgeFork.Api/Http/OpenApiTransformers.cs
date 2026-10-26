@@ -1,0 +1,102 @@
+using System.Text.Json;
+using Microsoft.AspNetCore.OpenApi;
+using Microsoft.OpenApi;
+
+namespace FridgeFork.Api.Http;
+
+/// <summary>Contract clean-ups for the generated OpenAPI document (and so for the Orval client).</summary>
+internal static class OpenApiTransformers
+{
+    /// <summary>
+    /// Shared enum schemas: the generator adds <c>null</c> to an enum's values when any property using it is nullable,
+    /// although nullable properties already say so with <c>oneOf: [null, $ref]</c>. This removes the <c>null</c> value
+    /// and states <c>type: string</c>, so generated TypeScript unions contain only the real values.
+    /// </summary>
+    public static Task StringEnums(OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(schema);
+        if (schema.Enum is not { Count: > 0 } values)
+        {
+            return Task.CompletedTask;
+        }
+
+        for (var i = values.Count - 1; i >= 0; i--)
+        {
+            if (values[i] is null || values[i]!.GetValueKind() == JsonValueKind.Null)
+            {
+                values.RemoveAt(i);
+            }
+        }
+
+        if (values.All(v => v is not null && v.GetValueKind() == JsonValueKind.String))
+        {
+            schema.Type = JsonSchemaType.String;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// String parameters marked <see cref="EnumParameterAttribute"/> get the enum's shared schema (<c>$ref</c>), so the
+    /// generated client types them as the enum's values.
+    /// </summary>
+    public static Task EnumParameters(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+        ArgumentNullException.ThrowIfNull(context);
+        foreach (var description in context.Description.ParameterDescriptions)
+        {
+            var parameterInfo = (description.ParameterDescriptor as Microsoft.AspNetCore.Mvc.Infrastructure.IParameterInfoParameterDescriptor)?.ParameterInfo;
+            var marker = parameterInfo?.GetCustomAttributes(typeof(EnumParameterAttribute), inherit: false).OfType<EnumParameterAttribute>().FirstOrDefault();
+            if (marker is null)
+            {
+                continue;
+            }
+
+            if (operation.Parameters?.FirstOrDefault(p => string.Equals(p.Name, description.Name, StringComparison.Ordinal)) is OpenApiParameter parameter)
+            {
+                parameter.Schema = new OpenApiSchemaReference(marker.EnumType.Name, context.Document);
+            }
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The scheme name of the access token in the document.</summary>
+    public const string BearerSchemeName = "Bearer";
+
+    /// <summary>Declares the bearer (JWT access token) security scheme.</summary>
+    public static Task BearerSecurityScheme(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        document.Components ??= new OpenApiComponents();
+        document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>(StringComparer.Ordinal);
+        document.Components.SecuritySchemes[BearerSchemeName] = new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT",
+            Description = "The 15-minute access token from the sign-in or refresh response.",
+        };
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Marks endpoints that require authorization with the bearer scheme.</summary>
+    public static Task BearerRequirement(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+        ArgumentNullException.ThrowIfNull(context);
+        var metadata = context.Description.ActionDescriptor.EndpointMetadata;
+        if (!metadata.OfType<Microsoft.AspNetCore.Authorization.IAuthorizeData>().Any())
+        {
+            return Task.CompletedTask;
+        }
+
+        operation.Security ??= [];
+        operation.Security.Add(new OpenApiSecurityRequirement
+        {
+            [new OpenApiSecuritySchemeReference(BearerSchemeName, context.Document)] = [],
+        });
+        return Task.CompletedTask;
+    }
+}
