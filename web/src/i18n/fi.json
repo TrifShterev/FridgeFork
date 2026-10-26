@@ -111,6 +111,7 @@
     "optional": "Valinnainen",
     "missing": "Puuttuu",
     "source": "Näytä alkuperäinen resepti",
+    "sourceSite": "Lähde: {{site}}",
     "opensNewTab": "(avautuu uuteen välilehteen)"
   },
   "stepper": {

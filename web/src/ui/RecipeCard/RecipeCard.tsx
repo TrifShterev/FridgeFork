@@ -33,6 +33,8 @@ export interface RecipeCardProps {
   isMachineTranslated?: boolean;
   /** https source link for web recipes (anything else is dropped). */
   sourceUrl?: string | null;
+  /** Catalogue recipes link to their named source without nofollow; the default 'web' is the safe nofollow ugc variant. */
+  sourceKind?: 'catalogue' | 'web';
   /** Shows the Save toggle on the media when provided. */
   onToggleSave?: () => void;
   saved?: boolean;
@@ -69,6 +71,7 @@ export function RecipeCard({
   isWebRecipe = false,
   isMachineTranslated = false,
   sourceUrl,
+  sourceKind = 'web',
   onToggleSave,
   saved = false,
   variant = 'full',
@@ -175,7 +178,9 @@ export function RecipeCard({
           </p>
         ) : null}
 
-        {!compact && isWebRecipe ? <SourceLink href={sourceUrl} data-cy={sel('source')} /> : null}
+        {!compact && (isWebRecipe || sourceKind === 'catalogue') ? (
+          <SourceLink href={sourceUrl} kind={sourceKind} data-cy={sel('source')} />
+        ) : null}
 
         {!compact ? (
           <div className={styles.actions}>
