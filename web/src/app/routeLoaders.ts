@@ -9,6 +9,12 @@ export function rootRedirectLoader(): Response {
   return redirect(paths.home(detectBrowserLanguage()));
 }
 
+/** "/:lang/admin" → the review queue. */
+export function adminIndexLoader({ params }: LoaderFunctionArgs): Response {
+  const segment = params.lang ?? '';
+  return redirect(paths.adminReview(isLanguage(segment) ? segment : detectBrowserLanguage()));
+}
+
 /**
  * Validates the /:lang prefix and activates that language before the shell renders,
  * so a page never flashes in the wrong language.

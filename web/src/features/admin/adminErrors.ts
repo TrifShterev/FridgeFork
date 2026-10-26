@@ -1,0 +1,30 @@
+import type { TFunction } from 'i18next';
+import { isApiError } from '../../api/problem';
+
+/** Translated message for a failed admin call. Branches on the Problem Details `type` (and status), never on `title`. */
+export function describeAdminError(t: TFunction, error: unknown): string {
+  if (!isApiError(error)) return t('errors.generic');
+  switch (error.kind) {
+    case 'network':
+      return t('errors.network');
+    case 'precondition-failed':
+      return t('admin.errors.stale');
+    case 'precondition-required':
+      return t('admin.errors.preconditionRequired');
+    case 'count-mismatch':
+      return t('admin.errors.countMismatch', {
+        expected: error.problem.expectedCount ?? 0,
+        actual: error.problem.actualCount ?? 0,
+      });
+    case 'not-found':
+      return t('admin.errors.notFound');
+    case 'forbidden':
+      return t('admin.errors.forbidden');
+    case 'validation':
+      return t('admin.errors.validation');
+    default:
+      if (error.status === 403) return t('admin.errors.forbidden');
+      if (error.status === 404) return t('admin.errors.notFound');
+      return t('errors.generic');
+  }
+}

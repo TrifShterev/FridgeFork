@@ -4,7 +4,7 @@ import type { PlaceholderHandle } from '../features/placeholder/handle';
 import { AppShell } from './AppShell';
 import { NotFoundPage } from './NotFoundPage';
 import { RouteErrorPage } from './RouteErrorPage';
-import { languageLoader, rootRedirectLoader } from './routeLoaders';
+import { adminIndexLoader, languageLoader, rootRedirectLoader } from './routeLoaders';
 import { ShellSkeleton } from './ShellSkeleton';
 
 // Every page is a lazy route: its code loads in parallel with the language loader.
@@ -37,8 +37,28 @@ const routes: RouteObject[] = [
           { path: 'recipes', lazy: async () => ({ Component: (await import('../features/results/ResultsPage')).ResultsPage }) },
           { path: 'recipes/:slug', lazy: async () => ({ Component: (await import('../features/recipe/RecipePage')).RecipePage }) },
           { path: 'dashboard/*', ...placeholder('nav.dashboard') },
-          { path: 'login', ...placeholder('nav.login') },
+          { path: 'login', lazy: async () => ({ Component: (await import('../features/auth/LoginPage')).LoginPage }) },
           { path: 'signup', ...placeholder('nav.signup') },
+          {
+            // The admin area is one lazy chunk group; AdminLayout is the route guard (login, 403, idle timeout).
+            path: 'admin',
+            lazy: async () => ({ Component: (await import('../features/admin/AdminLayout')).AdminLayout }),
+            children: [
+              { index: true, loader: adminIndexLoader },
+              {
+                path: 'review',
+                lazy: async () => ({ Component: (await import('../features/admin/ReviewQueuePage')).ReviewQueuePage }),
+              },
+              {
+                path: 'review/:id',
+                lazy: async () => ({ Component: (await import('../features/admin/RecipeReviewPage')).RecipeReviewPage }),
+              },
+              {
+                path: 'go-live',
+                lazy: async () => ({ Component: (await import('../features/admin/GoLivePage')).GoLivePage }),
+              },
+            ],
+          },
           // Static: the error boundary renders it too, so it is in the main chunk anyway.
           { path: '*', Component: NotFoundPage },
         ],

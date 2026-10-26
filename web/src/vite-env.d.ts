@@ -3,6 +3,10 @@
 interface ImportMetaEnv {
   /** API origin for deployed builds, e.g. https://api.example.com. Empty in development. */
   readonly VITE_API_BASE_URL?: string;
+  /** Cloudflare Turnstile site key (public). Empty: no widget is rendered (development). */
+  readonly VITE_TURNSTILE_SITE_KEY?: string;
+  /** Photo/CDN origin (e.g. https://img.example.com), used only to build the CSP in public/_headers. */
+  readonly VITE_IMG_ORIGIN?: string;
 }
 
 interface ImportMeta {
