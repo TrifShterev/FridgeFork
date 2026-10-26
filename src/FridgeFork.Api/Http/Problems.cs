@@ -31,6 +31,16 @@ internal static class ProblemTypes
     public const string CatalogueNotReady = Base + "catalogue-not-ready";
     public const string ServerError = Base + "server-error";
     public const string ServiceUnavailable = Base + "service-unavailable";
+    public const string PreconditionRequired = Base + "precondition-required";
+
+    // Sign-in (POST /auth/*).
+    public const string InvalidCredentials = Base + "invalid-credentials";
+    public const string InvalidCode = Base + "invalid-code";
+    public const string InvalidChallenge = Base + "invalid-challenge";
+    public const string TurnstileFailed = Base + "turnstile-failed";
+    public const string SessionExpired = Base + "session-expired";
+    public const string LockedOut = Base + "locked-out";
+    public const string InvalidOrigin = Base + "invalid-origin";
 
     /// <summary>The generic type and title key for a status code.</summary>
     public static (string Type, string TitleKey) ForStatus(int status) => status switch
@@ -44,6 +54,7 @@ internal static class ProblemTypes
         StatusCodes.Status412PreconditionFailed => (PreconditionFailed, ProblemMessages.TitlePreconditionFailed),
         StatusCodes.Status413PayloadTooLarge => (PayloadTooLarge, ProblemMessages.TitlePayloadTooLarge),
         StatusCodes.Status415UnsupportedMediaType => (UnsupportedMediaType, ProblemMessages.TitleUnsupportedMediaType),
+        StatusCodes.Status428PreconditionRequired => (PreconditionRequired, ProblemMessages.TitlePreconditionRequired),
         StatusCodes.Status429TooManyRequests => (TooManyRequests, ProblemMessages.TitleTooManyRequests),
         StatusCodes.Status503ServiceUnavailable => (ServiceUnavailable, ProblemMessages.TitleServiceUnavailable),
         >= 500 => (ServerError, ProblemMessages.TitleServerError),

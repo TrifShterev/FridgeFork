@@ -26,6 +26,8 @@
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
     <!-- Application: keyed services ([FromKeyedServices]) need the 10.x abstractions; FluentValidation pulls an older one. -->
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
+    <!-- Application: ILogger for the best-effort in-process catalogue index updates after admin commands. -->
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
   </ItemGroup>
 
   <!-- Persistence -->

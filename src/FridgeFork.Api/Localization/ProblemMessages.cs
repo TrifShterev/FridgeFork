@@ -26,4 +26,15 @@ internal sealed class ProblemMessages
     public const string TitleRecipeNotFound = "Title.RecipeNotFound";
     public const string TitleCountMismatch = "Title.CountMismatch";
     public const string DetailCountMismatch = "Detail.CountMismatch";
+    public const string ValidationUnsupportedValue = "Validation.UnsupportedValue";
+    public const string TitleInvalidCredentials = "Title.InvalidCredentials";
+    public const string TitleInvalidCode = "Title.InvalidCode";
+    public const string TitleInvalidChallenge = "Title.InvalidChallenge";
+    public const string TitleTurnstileFailed = "Title.TurnstileFailed";
+    public const string TitleSessionExpired = "Title.SessionExpired";
+    public const string TitleLockedOut = "Title.LockedOut";
+    public const string DetailLockedOut = "Detail.LockedOut";
+    public const string TitleInvalidOrigin = "Title.InvalidOrigin";
+    public const string TitlePreconditionRequired = "Title.PreconditionRequired";
+    public const string DetailPreconditionRequired = "Detail.PreconditionRequired";
 }

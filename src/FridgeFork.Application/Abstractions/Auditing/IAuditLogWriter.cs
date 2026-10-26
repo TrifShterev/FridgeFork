@@ -43,8 +43,10 @@ public static class AuditActions
 {
     public const string Login = "auth.login";
     public const string LoginFailed = "auth.login-failed";
+    public const string Lockout = "auth.lockout";
     public const string Logout = "auth.logout";
     public const string RefreshReuse = "auth.refresh-reuse";
+    public const string SessionIdleExpired = "auth.session-idle-expired";
     public const string TwoFactorEnrolled = "auth.2fa-enrolled";
     public const string PasswordChanged = "auth.password-changed";
     public const string RoleChanged = "auth.role-changed";

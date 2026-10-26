@@ -2,6 +2,7 @@ using FluentValidation;
 using FridgeFork.Api.Localization;
 using FridgeFork.Application.Site;
 using FridgeFork.Domain.Common;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Localization;
 
 namespace FridgeFork.Api.Http;
@@ -29,23 +30,33 @@ internal sealed class ValidationFilter<T> : IEndpointFilter
             return await next(context);
         }
 
-        var validator = context.HttpContext.RequestServices.GetRequiredService<IValidator<T>>();
-        var result = await validator.ValidateAsync(argument, context.HttpContext.RequestAborted);
+        return await CheckAsync(context.HttpContext, argument) ?? await next(context);
+    }
+
+    /// <summary>
+    /// Validates a model the endpoint composed itself (route + header + body): null when valid, otherwise the 400
+    /// <c>validation</c> result to return.
+    /// </summary>
+    public static async Task<ValidationProblem?> CheckAsync(HttpContext httpContext, T model)
+    {
+        ArgumentNullException.ThrowIfNull(httpContext);
+        var validator = httpContext.RequestServices.GetRequiredService<IValidator<T>>();
+        var result = await validator.ValidateAsync(model, httpContext.RequestAborted);
         if (result.IsValid)
         {
-            return await next(context);
+            return null;
         }
 
         var errors = result.Errors
             .GroupBy(e => JsonNames.CamelCasePath(e.PropertyName), StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).Distinct(StringComparer.Ordinal).ToArray(), StringComparer.Ordinal);
 
-        var localizer = context.HttpContext.RequestServices.GetRequiredService<IStringLocalizer<ProblemMessages>>();
+        var localizer = httpContext.RequestServices.GetRequiredService<IStringLocalizer<ProblemMessages>>();
         return TypedResults.ValidationProblem(
             errors,
             title: localizer[ProblemMessages.TitleValidation],
             type: ProblemTypes.Validation,
-            instance: context.HttpContext.Request.Path);
+            instance: httpContext.Request.Path);
     }
 }
 

@@ -112,10 +112,14 @@ internal static class GuestEndpoints
     /// <summary>Query string of <c>GET /products</c>.</summary>
     internal readonly record struct ProductSearchParameters(
         [FromQuery(Name = "search")] string? Search,
-        [FromQuery(Name = "category")] ProductCategory? Category,
+        [FromQuery(Name = "category"), EnumParameter(typeof(ProductCategory))] string? Category,
         [FromQuery(Name = "limit")] int? Limit)
     {
-        public SearchProductsQuery ToQuery() => new(Search, Category, Limit);
+        /// <summary>The query; an unknown <c>category</c> is recorded in <paramref name="errors"/> (the filter answers 400).</summary>
+        public SearchProductsQuery ToQuery(IDictionary<string, string[]> errors) =>
+            new(Search, EnumParameter.Parse<ProductCategory>(Category, "category", errors), Limit);
+
+        public SearchProductsQuery ToQuery() => ToQuery(new Dictionary<string, string[]>());
     }
 
     /// <summary>Route and query of <c>GET /recipes/{slug}</c>.</summary>
@@ -126,12 +130,26 @@ internal static class GuestEndpoints
         public GetRecipeQuery ToQuery() => new(Slug, Servings);
     }
 
-    /// <summary>Validates <see cref="ProductSearchParameters"/> as a <see cref="SearchProductsQuery"/>.</summary>
+    /// <summary>Validates <see cref="ProductSearchParameters"/> (the category value, then the <see cref="SearchProductsQuery"/>).</summary>
     private sealed class ProductSearchValidation : IEndpointFilter
     {
-        public ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>
-            ValidationFilter<SearchProductsQuery>.ValidateAsync(
-                context, next, context.Arguments.OfType<ProductSearchParameters>().Select(p => p.ToQuery()).FirstOrDefault());
+        public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+        {
+            var parameters = context.Arguments.OfType<ProductSearchParameters>().ToList();
+            if (parameters.Count == 0)
+            {
+                return await next(context);
+            }
+
+            var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+            var query = parameters[0].ToQuery(errors);
+            if (EnumParameter.Problem(context.HttpContext, errors, ("category", typeof(ProductCategory))) is { } invalid)
+            {
+                return invalid;
+            }
+
+            return await ValidationFilter<SearchProductsQuery>.ValidateAsync(context, next, query);
+        }
     }
 
     /// <summary>Validates <see cref="RecipeParameters"/> as a <see cref="GetRecipeQuery"/>.</summary>

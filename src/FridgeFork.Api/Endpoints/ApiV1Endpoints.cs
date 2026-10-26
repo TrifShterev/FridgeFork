@@ -15,7 +15,10 @@ internal static class ApiV1Endpoints
         v1.MapSiteStatus();
         v1.MapGuestCatalogue();
 
-        // Phase 2 (auth core + admin): v1.MapAuth(); v1.MapAdminReview();
+        // Phase 2 (auth core + admin review)
+        v1.MapAuth();
+        v1.MapAdminReview();
+
         // Phase 3: v1.MapMe(); v1.MapUserRecipes(); v1.MapModeration();
         // Phase 4: v1.MapWebSuggestions();
         // Every endpoint needs a stable .WithName(): Orval names its hooks from it.
