@@ -154,7 +154,7 @@ export function BulkApprovePanel({ selected, reviewLang, filter }: BulkApprovePa
           void refresh();
         },
         onError: (failure) => {
-          if (isApiError(failure) && failure.status === 409) {
+          if (isApiError(failure) && failure.status === 409 && failure.problem.code === 'batch-already-undone') {
             setResult(null);
             setNotice({ tone: 'info', message: t('admin.bulk.alreadyUndone') });
           } else {

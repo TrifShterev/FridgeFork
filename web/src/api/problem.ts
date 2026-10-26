@@ -8,6 +8,8 @@ export interface ProblemDetails {
   traceId?: string;
   /** Validation errors: field name → messages. */
   errors?: Record<string, string[]>;
+  /** Machine-readable sub-code on some 409s, e.g. "batch-already-undone". */
+  code?: string;
   /** count-mismatch: the count the admin confirmed. */
   expectedCount?: number;
   /** count-mismatch: the count the server found. */
@@ -126,6 +128,8 @@ export function toProblemDetails(body: unknown, status: number): ProblemDetails 
   if (instance !== undefined) problem.instance = instance;
   if (traceId !== undefined) problem.traceId = traceId;
   if (errors !== undefined) problem.errors = errors;
+  const code = asString(record.code);
+  if (code !== undefined) problem.code = code;
   if (typeof record.expectedCount === 'number') problem.expectedCount = record.expectedCount;
   if (typeof record.actualCount === 'number') problem.actualCount = record.actualCount;
   return problem;
