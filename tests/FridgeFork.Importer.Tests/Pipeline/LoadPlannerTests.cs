@@ -7,6 +7,8 @@ namespace FridgeFork.Importer.Tests.Pipeline;
 
 public sealed class LoadPlannerTests : IDisposable
 {
+    private const string StaleReason = "draft is stale";
+
     private readonly TempDirectory _dir = new();
     private readonly Staging _staging;
 
@@ -21,19 +23,13 @@ public sealed class LoadPlannerTests : IDisposable
     private SelectionFile Select(params MappedRecipe[] recipes) =>
         new(recipes.Length, recipes.Select(r => r.ExternalId).ToList());
 
-    /// <summary>Writes a complete, consistent set of staged results for a recipe.</summary>
+    /// <summary>Writes a complete, consistent set of staged results for a recipe (drafts carry the source hash).</summary>
     private void Stage(
         MappedRecipe r,
-        bool rewrite = true,
         bool classify = true,
         bool en = true,
         bool fi = true)
     {
-        if (rewrite)
-        {
-            _staging.Rewrites.Append([new RewrittenRecord(r.ExternalId, r.SourceHash, "Rewritten title", "Desc", ["Step one.", "Step two."])]);
-        }
-
         if (classify)
         {
             _staging.ClassifiedRecipes.Append([new ClassifiedRecipe(r.ExternalId, "Main", "CentralEuropean", "Medium")]);
@@ -41,20 +37,22 @@ public sealed class LoadPlannerTests : IDisposable
 
         if (en)
         {
-            _staging.RecipeTranslations.Append([new TranslatedRecipeRecord(r.ExternalId, "en", "English title", "Desc", ["chopped"], ["Step 1.", "Step 2."])]);
+            _staging.RecipeTranslations.Append([new TranslatedRecipeRecord(r.ExternalId, "en", "English title", "Desc", ["chopped"], ["Step 1.", "Step 2."], r.SourceHash)]);
         }
 
         if (fi)
         {
-            _staging.RecipeTranslations.Append([new TranslatedRecipeRecord(r.ExternalId, "fi", "Suomi otsikko", "Kuvaus", ["pilkottu"], ["Vaihe 1.", "Vaihe 2."])]);
+            _staging.RecipeTranslations.Append([new TranslatedRecipeRecord(r.ExternalId, "fi", "Suomi otsikko", "Kuvaus", ["pilkottu"], ["Vaihe 1.", "Vaihe 2."], r.SourceHash)]);
         }
     }
 
     private LoadPlan Plan(MappedRecipe recipe, int? limit = null) =>
         LoadPlanner.Build(Make.Catalogue(recipe), _staging, Select(recipe), limit);
 
+    private static string? StaleKey(LoadPlan plan) => plan.NotLoaded.Keys.SingleOrDefault(k => k.StartsWith(StaleReason, StringComparison.Ordinal));
+
     [Fact]
-    public void ACompleteRecipe_IsLoadable_WithRewrittenTextAndDrafts()
+    public void ACompleteRecipe_IsLoadable_WithTheOriginalBgTextAndDrafts()
     {
         var recipe = Recipe();
         Stage(recipe);
@@ -63,30 +61,48 @@ public sealed class LoadPlannerTests : IDisposable
 
         plan.NotLoaded.ShouldBeEmpty();
         var loadable = plan.Recipes.ShouldHaveSingleItem();
-        loadable.Bg.Title.ShouldBe("Rewritten title");
+        loadable.Bg.Title.ShouldBe(recipe.TitleBg);
+        loadable.Bg.Steps.ShouldBe(recipe.StepsBg);
         loadable.En.Title.ShouldBe("English title");
         loadable.Fi.Title.ShouldBe("Suomi otsikko");
         loadable.Course.ShouldBe(Course.Main);
         loadable.Difficulty.ShouldBe(Difficulty.Medium);
         loadable.Cuisine.ShouldBe("centraleuropean");
-        loadable.Bg.Steps.ShouldBe(["Step one.", "Step two."]);
-        loadable.Bg.Steps.ShouldNotContain(recipe.StepsBg[0]);
     }
 
-    [Fact]
-    public void NotRewritten_IsNotLoadable()
+    [Theory]
+    [InlineData("en")]
+    [InlineData("fi")]
+    public void ADraftWithoutASourceHash_IsSkippedAsStale(string lang)
     {
         var recipe = Recipe();
-        Stage(recipe, rewrite: false);
+        Stage(recipe, en: lang != "en", fi: lang != "fi");
+        _staging.RecipeTranslations.Append([new TranslatedRecipeRecord(recipe.ExternalId, lang, "Title", null, ["n"], ["a", "b"], null)]);
 
         var plan = Plan(recipe);
 
         plan.Recipes.ShouldBeEmpty();
-        plan.NotLoaded["not rewritten"].ShouldBe(1);
+        StaleKey(plan).ShouldNotBeNull();
+        plan.NotLoaded[StaleKey(plan)!].ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("fi")]
+    public void ADraftMadeFromADifferentSourceHash_IsSkippedAsStale(string lang)
+    {
+        var recipe = Recipe();
+        Stage(recipe, en: lang != "en", fi: lang != "fi");
+        _staging.RecipeTranslations.Append([new TranslatedRecipeRecord(recipe.ExternalId, lang, "Title", null, ["n"], ["a", "b"], "hash-old")]);
+
+        var plan = Plan(recipe);
+
+        plan.Recipes.ShouldBeEmpty();
+        StaleKey(plan).ShouldNotBeNull();
     }
 
     [Fact]
-    public void RewriteForAnOlderSourceHash_IsStale()
+    public void DraftsForAChangedSource_AreStale()
     {
         var recipe = Recipe();
         Stage(recipe);
@@ -95,18 +111,7 @@ public sealed class LoadPlannerTests : IDisposable
         var plan = Plan(changed);
 
         plan.Recipes.ShouldBeEmpty();
-        plan.NotLoaded["rewrite is stale (source changed)"].ShouldBe(1);
-    }
-
-    [Fact]
-    public void RewriteWithADifferentStepCount_IsStale()
-    {
-        var recipe = Make.Recipe(1, ["ориз", "лук"], steps: ["a", "b", "c"], notes: ["нарязан", null]);
-        Stage(recipe); // staged rewrite has 2 steps
-
-        var plan = Plan(recipe);
-
-        plan.NotLoaded["rewrite is stale (source changed)"].ShouldBe(1);
+        StaleKey(plan).ShouldNotBeNull();
     }
 
     [Fact]
@@ -172,7 +177,8 @@ public sealed class LoadPlannerTests : IDisposable
                 "Title",
                 null,
                 Enumerable.Repeat("note", wrong ? notes : 1).ToList(),
-                Enumerable.Repeat("step", wrong ? steps : 2).ToList())]);
+                Enumerable.Repeat("step", wrong ? steps : 2).ToList(),
+                recipe.SourceHash)]);
         }
 
         var plan = Plan(recipe);
@@ -187,12 +193,11 @@ public sealed class LoadPlannerTests : IDisposable
     [InlineData("fi", 201)]
     public void ATitleOverTheSchemaLimit_IsNotLoadable(string where, int length)
     {
-        var recipe = Recipe();
-        Stage(recipe, rewrite: false, en: false, fi: false);
         var tooLong = new string('x', length);
-        _staging.Rewrites.Append([new RewrittenRecord(recipe.ExternalId, recipe.SourceHash, where == "bg" ? tooLong : "ok", null, ["a", "b"])]);
-        _staging.RecipeTranslations.Append([new TranslatedRecipeRecord(recipe.ExternalId, "en", where == "en" ? tooLong : "ok", null, ["n"], ["a", "b"])]);
-        _staging.RecipeTranslations.Append([new TranslatedRecipeRecord(recipe.ExternalId, "fi", where == "fi" ? tooLong : "ok", null, ["n"], ["a", "b"])]);
+        var recipe = Make.Recipe(1, ["ориз", "лук"], notes: ["нарязан", null], title: where == "bg" ? tooLong : "ok");
+        Stage(recipe, en: false, fi: false);
+        _staging.RecipeTranslations.Append([new TranslatedRecipeRecord(recipe.ExternalId, "en", where == "en" ? tooLong : "ok", null, ["n"], ["a", "b"], recipe.SourceHash)]);
+        _staging.RecipeTranslations.Append([new TranslatedRecipeRecord(recipe.ExternalId, "fi", where == "fi" ? tooLong : "ok", null, ["n"], ["a", "b"], recipe.SourceHash)]);
 
         var plan = Plan(recipe);
 
@@ -204,8 +209,8 @@ public sealed class LoadPlannerTests : IDisposable
     public void ADescriptionOverTheSchemaLimit_IsNotLoadable()
     {
         var recipe = Recipe();
-        Stage(recipe, rewrite: false);
-        _staging.Rewrites.Append([new RewrittenRecord(recipe.ExternalId, recipe.SourceHash, "ok", new string('d', 1001), ["a", "b"])]);
+        Stage(recipe, en: false);
+        _staging.RecipeTranslations.Append([new TranslatedRecipeRecord(recipe.ExternalId, "en", "ok", new string('d', 1001), ["n"], ["a", "b"], recipe.SourceHash)]);
 
         Plan(recipe).NotLoaded["title or description too long for the schema"].ShouldBe(1);
     }
@@ -213,9 +218,8 @@ public sealed class LoadPlannerTests : IDisposable
     [Fact]
     public void ATitleAtExactlyTheLimit_IsLoadable()
     {
-        var recipe = Recipe();
-        Stage(recipe, rewrite: false);
-        _staging.Rewrites.Append([new RewrittenRecord(recipe.ExternalId, recipe.SourceHash, new string('x', 200), null, ["a", "b"])]);
+        var recipe = Make.Recipe(1, ["ориз", "лук"], notes: ["нарязан", null], title: new string('x', 200));
+        Stage(recipe);
 
         Plan(recipe).Recipes.Count.ShouldBe(1);
     }
@@ -270,6 +274,6 @@ public sealed class LoadPlannerTests : IDisposable
 
         var plan = LoadPlanner.Build(Make.Catalogue(a, b, c), _staging, Select(a, b, c), limit: null);
 
-        plan.NotLoaded["not rewritten"].ShouldBe(3);
+        plan.NotLoaded["not classified"].ShouldBe(3);
     }
 }

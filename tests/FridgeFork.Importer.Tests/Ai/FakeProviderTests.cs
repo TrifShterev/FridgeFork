@@ -53,7 +53,6 @@ public sealed class FakeProviderTests
         services.GetRequiredService<IStructuredAiClient>().ShouldBeOfType<FakeGeminiClient>();
         services.GetRequiredService<ITranslationService>().ShouldNotBeNull();
         services.GetRequiredService<ICatalogueClassifier>().ShouldNotBeNull();
-        services.GetRequiredService<IRecipeRewriter>().ShouldNotBeNull();
     }
 
     [Fact]

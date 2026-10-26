@@ -8,7 +8,7 @@ namespace FridgeFork.Importer.Tests.Pipeline;
 
 public sealed class AiStageRunnerTests : IDisposable
 {
-    private const string Stage = "rewrite";
+    private const string Stage = "translate-recipes";
 
     private readonly TempDirectory _dir = new();
     private readonly StringWriter _log = new();

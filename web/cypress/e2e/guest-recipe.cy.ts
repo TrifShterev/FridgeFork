@@ -53,7 +53,21 @@ describe('Guest recipe page', () => {
     cy.visit(RECIPE_PATH('en'));
 
     cy.dataCy('recipe-method').find('script, iframe, img, a').should('not.exist');
-    cy.dataCy('recipe-source').should('not.exist'); // catalogue recipes carry no source link
+  });
+
+  it('catalogue recipe source link (origin = catalogue) → https, followable (no nofollow/ugc), when the source URL is known', () => {
+    cy.visit(RECIPE_PATH('en'));
+    cy.dataCy('recipe-title').should('be.visible');
+
+    // Seeded data may or may not carry a source URL; whenever the link renders it must be the catalogue variant.
+    cy.get('body').then(($body) => {
+      const link = $body.find('[data-cy="recipe-source"]');
+      if (link.length > 0) {
+        expect(link.attr('href'), 'href').to.match(/^https:\/\//);
+        expect(link.attr('rel'), 'rel').to.eq('noopener noreferrer');
+        expect(link.text(), 'text').to.contain(t('en', 'tags.sourceSite', { site: new URL(link.attr('href') ?? '').hostname.replace(/^www\./, '') }));
+      }
+    });
   });
 
   it('an unknown recipe → an error page with a way back, not a blank screen', () => {

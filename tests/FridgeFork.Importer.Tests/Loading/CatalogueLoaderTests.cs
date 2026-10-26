@@ -4,7 +4,6 @@ using FridgeFork.Domain.Recipes;
 using FridgeFork.Importer.Loading;
 using FridgeFork.Importer.Mapping;
 using FridgeFork.Importer.Tests.Support;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace FridgeFork.Importer.Tests.Loading;
@@ -20,7 +19,10 @@ public sealed class CatalogueLoaderTests(ImporterDatabaseFixture database) : IAs
 
     // ------------------------------------------------------------ helpers
 
-    /// <summary>A recipe whose source text carries ORIGINAL- markers and whose loadable text never does.</summary>
+    /// <summary>
+    /// A recipe whose BG content is the original source text (ORIGINAL- markers from the mapped source, as the
+    /// planner builds it); <c>version</c> varies only the EN and FI text.
+    /// </summary>
     internal static LoadableRecipe Loadable(
         int id,
         string version = "v1",
@@ -31,7 +33,11 @@ public sealed class CatalogueLoaderTests(ImporterDatabaseFixture database) : IAs
         mapped ??= Make.Recipe(id, ["ориз", "лук"], notes: ["ORIGINAL-NOTE-" + id, null]);
         return new LoadableRecipe(
             mapped,
-            new RecipeContent($"Rewritten title {id} {version}", $"Rewritten desc {version}", [$"Rewritten step {version} one.", $"Rewritten step {version} two."], [$"rewritten note {version}"]),
+            new RecipeContent(
+                mapped.TitleBg,
+                null,
+                mapped.StepsBg,
+                mapped.Ingredients.Where(i => !string.IsNullOrWhiteSpace(i.NoteBg)).Select(i => i.NoteBg!.Trim()).ToList()),
             new RecipeContent($"English title {id} {version}", "English desc", [$"English step {version} 1", $"English step {version} 2"], [$"english note {version}"]),
             new RecipeContent($"Suomi otsikko {id} {version}", "Suomi kuvaus", [$"Suomi vaihe {version} 1", $"Suomi vaihe {version} 2"], [$"suomi muistiinpano {version}"]),
             course,
@@ -83,7 +89,7 @@ public sealed class CatalogueLoaderTests(ImporterDatabaseFixture database) : IAs
         recipe.Translations.Single(t => t.Lang == Language.Bg).Status.ShouldBe(TranslationStatus.Source);
         recipe.Translations.Single(t => t.Lang == Language.En).Status.ShouldBe(TranslationStatus.Draft);
         recipe.Translations.Single(t => t.Lang == Language.Fi).Status.ShouldBe(TranslationStatus.Draft);
-        recipe.Translations.Single(t => t.Lang == Language.Bg).Title.ShouldBe("Rewritten title 1 v1");
+        recipe.Translations.Single(t => t.Lang == Language.Bg).Title.ShouldBe("ORIGINAL-TITLE-1");
         recipe.Steps.Count.ShouldBe(2);
         recipe.Steps.OrderBy(s => s.Order).First().Translations.Single(t => t.Lang == Language.En).Text.ShouldBe("English step v1 1");
         recipe.Ingredients.Count.ShouldBe(2);
@@ -138,7 +144,7 @@ public sealed class CatalogueLoaderTests(ImporterDatabaseFixture database) : IAs
 
         result.RecipesUpdated.ShouldBe(1);
         var recipe = await RecipeAsync("1");
-        recipe.Translations.Single(t => t.Lang == Language.Bg).Title.ShouldBe("Rewritten title 1 v2");
+        recipe.Translations.Single(t => t.Lang == Language.En).Title.ShouldBe("English title 1 v2");
         recipe.Steps.Count.ShouldBe(2);
         recipe.Ingredients.Count.ShouldBe(2);
         await using var db = database.CreateDbContext();
@@ -174,7 +180,13 @@ public sealed class CatalogueLoaderTests(ImporterDatabaseFixture database) : IAs
                 .ExecuteUpdateAsync(s => s.SetProperty(t => t.Text, "Human reviewed step"), TestContext.Current.CancellationToken);
         }
 
-        var changedMapped = Make.Recipe(1, ["ориз", "лук"], notes: ["ORIGINAL-NOTE-1", null]) with { Minutes = 45 };
+        // The source text changed too: BG follows the source, EN/FI stay as reviewed.
+        var changedMapped = Make.Recipe(
+            1,
+            ["ориз", "лук"],
+            steps: ["ORIGINAL-STEP-1-A edited", "ORIGINAL-STEP-1-B edited"],
+            notes: ["ORIGINAL-NOTE-1 edited", null],
+            title: "ORIGINAL-TITLE-1 edited") with { Minutes = 45 };
         var result = await LoadAsync(Products(), Loadable(1, "v2", mapped: changedMapped));
 
         result.RecipesFrozen.ShouldBe(1);
@@ -184,7 +196,17 @@ public sealed class CatalogueLoaderTests(ImporterDatabaseFixture database) : IAs
         en.Status.ShouldBe(TranslationStatus.Reviewed);
         en.Title.ShouldBe("Human reviewed title");
         recipe.Steps.OrderBy(s => s.Order).First().Translations.Single(t => t.Lang == Language.En).Text.ShouldBe("Human reviewed step");
-        recipe.Translations.Single(t => t.Lang == Language.Bg).Title.ShouldBe("Rewritten title 1 v1"); // content frozen
+        recipe.Translations.Single(t => t.Lang == Language.Fi).Title.ShouldBe("Suomi otsikko 1 v1"); // EN/FI frozen
+        var bg = recipe.Translations.Single(t => t.Lang == Language.Bg);
+        bg.Title.ShouldBe("ORIGINAL-TITLE-1 edited"); // BG follows the source
+        bg.Description.ShouldBeNull();
+        bg.Status.ShouldBe(TranslationStatus.Source);
+        var steps = recipe.Steps.OrderBy(s => s.Order).ToList();
+        steps[0].Translations.Single(t => t.Lang == Language.Bg).Text.ShouldBe("ORIGINAL-STEP-1-A edited");
+        steps[1].Translations.Single(t => t.Lang == Language.Bg).Text.ShouldBe("ORIGINAL-STEP-1-B edited");
+        steps[1].Translations.Single(t => t.Lang == Language.En).Text.ShouldBe("English step v1 2");
+        recipe.Ingredients.SelectMany(i => i.Translations).Single(t => t.Lang == Language.Bg).Note.ShouldBe("ORIGINAL-NOTE-1 edited");
+        recipe.Ingredients.SelectMany(i => i.Translations).Single(t => t.Lang == Language.En).Note.ShouldBe("english note v1");
         recipe.Minutes.ShouldBe(45); // language-neutral facts are still refreshed
         recipe.SourceHash.ShouldNotBeNull();
     }
@@ -203,7 +225,9 @@ public sealed class CatalogueLoaderTests(ImporterDatabaseFixture database) : IAs
         var third = await LoadAsync(Products(), Loadable(1, "v3"));
 
         third.RecipesFrozen.ShouldBe(1);
-        (await RecipeAsync("1")).Translations.Single(t => t.Lang == Language.Bg).Title.ShouldBe("Rewritten title 1 v1");
+        var recipe = await RecipeAsync("1");
+        recipe.Translations.Single(t => t.Lang == Language.Bg).Title.ShouldBe("ORIGINAL-TITLE-1");
+        recipe.Translations.Single(t => t.Lang == Language.En).Title.ShouldBe("English title 1 v1"); // EN/FI stay frozen
     }
 
     [Fact]
@@ -226,7 +250,8 @@ public sealed class CatalogueLoaderTests(ImporterDatabaseFixture database) : IAs
         recipe.ClassificationStatus.ShouldBe(ClassificationStatus.Confirmed);
         recipe.Course.ShouldBe(Course.Dessert);
         recipe.Cuisine.ShouldBe("italian");
-        recipe.Translations.Single(t => t.Lang == Language.Bg).Title.ShouldBe("Rewritten title 1 v2");
+        recipe.Translations.Single(t => t.Lang == Language.Bg).Title.ShouldBe("ORIGINAL-TITLE-1");
+        recipe.Translations.Single(t => t.Lang == Language.En).Title.ShouldBe("English title 1 v2");
     }
 
     [Fact]
@@ -296,64 +321,78 @@ public sealed class CatalogueLoaderTests(ImporterDatabaseFixture database) : IAs
         (await db.Products.Select(p => p.ExternalId).ToListAsync(TestContext.Current.CancellationToken)).ShouldBe(["ориз", "лук"], ignoreOrder: true);
     }
 
-    // ------------------------------------------------------------ KEY REGRESSION GUARD
+    // ------------------------------------------------------------ original source text (no rewrite)
 
     [Fact]
-    public async Task NoTableHoldsTheOriginalTitleOrStepsOrNotes()
+    public async Task TheBgText_IsTheSourceOriginal_InEveryTable()
     {
-        var recipes = Enumerable.Range(1, 5).Select(i => Loadable(i)).ToArray();
-        await LoadAsync(Products(), recipes);
-        await LoadAsync(Products(), recipes.Select(r => Loadable(int.Parse(r.Mapped.ExternalId), "v2")).ToArray()); // re-load path too
+        await LoadAsync(Products(), Loadable(1));
 
-        var originals = recipes.SelectMany(r => new[] { r.Mapped.TitleBg }
-            .Concat(r.Mapped.StepsBg)
-            .Concat(r.Mapped.Ingredients.Select(i => i.NoteBg).OfType<string>())).Distinct().ToList();
-        originals.Count.ShouldBeGreaterThan(10);
-
-        await using var connection = new SqlConnection(database.ConnectionString);
-        await connection.OpenAsync(TestContext.Current.CancellationToken);
-
-        // Every text column of every table except the migration history.
-        var columns = new List<(string Table, string Column)>();
-        await using (var list = connection.CreateCommand())
-        {
-            list.CommandText = """
-                SELECT c.TABLE_SCHEMA + '.' + c.TABLE_NAME, c.COLUMN_NAME
-                FROM INFORMATION_SCHEMA.COLUMNS c
-                JOIN INFORMATION_SCHEMA.TABLES t ON t.TABLE_SCHEMA = c.TABLE_SCHEMA AND t.TABLE_NAME = c.TABLE_NAME AND t.TABLE_TYPE = 'BASE TABLE'
-                WHERE c.DATA_TYPE IN ('nvarchar', 'varchar', 'nchar', 'char', 'ntext', 'text') AND c.TABLE_NAME <> '__EFMigrationsHistory'
-                """;
-            await using var reader = await list.ExecuteReaderAsync(TestContext.Current.CancellationToken);
-            while (await reader.ReadAsync(TestContext.Current.CancellationToken))
-            {
-                columns.Add((reader.GetString(0), reader.GetString(1)));
-            }
-        }
-
-        columns.Select(c => c.Table).ShouldContain(t => t.EndsWith("RecipeTranslations", StringComparison.Ordinal));
-        columns.Select(c => c.Table).ShouldContain(t => t.EndsWith("RecipeStepTranslations", StringComparison.Ordinal));
-        columns.Select(c => c.Table).ShouldContain(t => t.EndsWith("RecipeIngredientTranslations", StringComparison.Ordinal));
-
-        var leaks = new List<string>();
-        foreach (var (table, column) in columns)
-        {
-            foreach (var original in originals)
-            {
-                await using var command = connection.CreateCommand();
-                // Identifiers come from INFORMATION_SCHEMA (bracketed); the searched text is a parameter.
-                command.CommandText = $"SELECT COUNT(*) FROM {QuoteTable(table)} WHERE {QuoteName(column)} LIKE @needle ESCAPE '\\'";
-                command.Parameters.AddWithValue("@needle", "%" + original.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%");
-                if ((int)(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken))! > 0)
-                {
-                    leaks.Add($"{table}.{column} contains \"{original}\"");
-                }
-            }
-        }
-
-        leaks.ShouldBeEmpty();
+        var recipe = await RecipeAsync("1");
+        recipe.Translations.Single(t => t.Lang == Language.Bg).Title.ShouldBe("ORIGINAL-TITLE-1");
+        var steps = recipe.Steps.OrderBy(s => s.Order).ToList();
+        steps[0].Translations.Single(t => t.Lang == Language.Bg).Text.ShouldBe("ORIGINAL-STEP-1-A");
+        steps[1].Translations.Single(t => t.Lang == Language.Bg).Text.ShouldBe("ORIGINAL-STEP-1-B");
+        recipe.Ingredients.SelectMany(i => i.Translations).Single(t => t.Lang == Language.Bg).Note.ShouldBe("ORIGINAL-NOTE-1");
     }
 
-    private static string QuoteName(string name) => "[" + name.Replace("]", "]]", StringComparison.Ordinal) + "]";
+    [Fact]
+    public async Task ARecipeHoldingOldRewrittenBgText_IsReplacedByTheOriginal_AndASecondLoadChangesNothing()
+    {
+        var original = Loadable(1);
+        var rewritten = original with
+        {
+            Bg = new RecipeContent(
+                "[rw] Old rewritten title",
+                "[rw] Old rewritten desc",
+                ["[rw] Old rewritten step one.", "[rw] Old rewritten step two."],
+                ["[rw] Old rewritten note"]),
+        };
+        await LoadAsync(Products(), rewritten);
+        CatalogueLoader.Stamp(rewritten).ShouldNotBe(CatalogueLoader.Stamp(original));
 
-    private static string QuoteTable(string schemaAndTable) => string.Join('.', schemaAndTable.Split('.', 2).Select(QuoteName));
+        var first = await LoadAsync(Products(), original);
+        var second = await LoadAsync(Products(), original);
+
+        first.RecipesUpdated.ShouldBe(1);
+        first.RecipesFrozen.ShouldBe(0);
+        second.RecipesInserted.ShouldBe(0);
+        second.RecipesUpdated.ShouldBe(0);
+        second.RecipesFrozen.ShouldBe(0);
+        second.RecipesUnchanged.ShouldBe(1);
+        var recipe = await RecipeAsync("1");
+        recipe.Translations.Single(t => t.Lang == Language.Bg).Title.ShouldBe("ORIGINAL-TITLE-1");
+        recipe.Translations.Single(t => t.Lang == Language.Bg).Description.ShouldBeNull();
+        recipe.Steps.SelectMany(s => s.Translations).Where(t => t.Lang == Language.Bg).ShouldAllBe(t => !t.Text.Contains("[rw]"));
+        recipe.Ingredients.SelectMany(i => i.Translations).Where(t => t.Lang == Language.Bg).ShouldAllBe(t => t.Note == "ORIGINAL-NOTE-1");
+    }
+
+    [Fact]
+    public async Task AReviewedRecipeHoldingOldRewrittenBgText_GetsTheOriginalBg_AndKeepsReviewedEnFi()
+    {
+        var original = Loadable(1);
+        var rewritten = original with
+        {
+            Bg = new RecipeContent("[rw] Old rewritten title", "[rw] desc", ["[rw] one", "[rw] two"], ["[rw] note"]),
+        };
+        await LoadAsync(Products(), rewritten);
+        await using (var db = database.CreateDbContext())
+        {
+            await db.RecipeTranslations
+                .Where(t => t.Lang == Language.En)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.Status, TranslationStatus.Reviewed), TestContext.Current.CancellationToken);
+        }
+
+        var result = await LoadAsync(Products(), original);
+
+        result.RecipesFrozen.ShouldBe(1);
+        var recipe = await RecipeAsync("1");
+        var bg = recipe.Translations.Single(t => t.Lang == Language.Bg);
+        bg.Title.ShouldBe("ORIGINAL-TITLE-1");
+        bg.Description.ShouldBeNull();
+        bg.Status.ShouldBe(TranslationStatus.Source);
+        recipe.Steps.SelectMany(s => s.Translations).Where(t => t.Lang == Language.Bg).ShouldAllBe(t => t.Text.StartsWith("ORIGINAL-STEP-1-"));
+        recipe.Translations.Single(t => t.Lang == Language.En).Status.ShouldBe(TranslationStatus.Reviewed);
+        recipe.Translations.Single(t => t.Lang == Language.En).Title.ShouldBe("English title 1 v1");
+    }
 }
