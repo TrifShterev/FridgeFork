@@ -355,6 +355,7 @@
       "preconditionRequired": "Käännöksen versio puuttuu. Lataa sivu uudelleen ja yritä uudelleen.",
       "countMismatch": "Luvut muuttuivat: vahvistit {{expected}}, mutta nyt niitä on {{actual}}. Mitään ei muutettu. Tarkista lista ja yritä uudelleen.",
       "notFound": "Tätä reseptiä tai hyväksyntää ei enää ole.",
+      "conflict": "Muutos on ristiriidassa nykytilan kanssa. Päivitä sivu ja yritä uudelleen.",
       "forbidden": "Sinulla ei ole oikeutta tehdä tätä.",
       "validation": "Jotkin arvot eivät kelpaa. Tarkista kentät ja yritä uudelleen."
     },

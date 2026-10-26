@@ -355,6 +355,7 @@
       "preconditionRequired": "The version of this translation is missing. Reload the page and try again.",
       "countMismatch": "The numbers changed: you confirmed {{expected}} but there are now {{actual}}. Nothing was changed. Review the list and try again.",
       "notFound": "That recipe or approval no longer exists.",
+      "conflict": "This change conflicts with the current state. Refresh and try again.",
       "forbidden": "You don't have permission to do that.",
       "validation": "Some values are not valid. Check the fields and try again."
     },
