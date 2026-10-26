@@ -231,28 +231,29 @@ All routes are under `/api/v1`, except `/health`, which stays at the root as in 
 
 **Checkpoint result (25 Oct 2026).** The source has 45,190 recipes, and 44,956 pass the `Quality` filter. Full review would be about 90,000 reviews (~1,400 hours), so you decided:
 - **Scope:** a curated launch set of about **2,000** recipes. The other recipes stay out of the `FridgeFork` database: they remain only in the local read-only `MoiteRecepti` source, and can be added later in batches, each with its own review.
-- **Rights:** the source text likely belongs to gotvach.bg and its users, so the stored recipe text is **rewritten in our own words**. The original text is never loaded into `FridgeFork`. Ingredients and times are facts and stay. Recipes keep `SourceUrl`/`ExternalId` for attribution.
+- **Rights:** ~~the stored recipe text is rewritten in our own words~~ (superseded 26 Oct 2026). The gotvach.bg terms of use ([gotvach.bg/agb](https://gotvach.bg/agb), §2(4)) allow use of its materials when the source is named with a **direct link**, so the original BG text is loaded **as it is**, with no rewrite. Every catalogue recipe keeps `SourceUrl`/`ExternalId`, and the recipe page shows a followed (no `nofollow`) link to the original. Photos are still not imported: §2(2) requires gotvach.bg's explicit consent for photos.
 - **Fonts:** Lora and Manrope as Cyrillic fallbacks, standard Cyrillic letterforms.
 
-**Pipeline:** `map` → `classify` the candidate pool → `select` ~2,000 → `rewrite` → `translate` → `load`.
+**Pipeline:** `map` → `classify` the candidate pool → `select` ~2,000 → `translate` → `load`.
 
-1. **ai-integration** adds the rewrite port: `IRecipeRewriter` (BG → BG, new wording, same structure) with the same validators and the fake, and aligns its classification DTOs with the Domain enums.
+1. **ai-integration** aligns its classification DTOs with the Domain enums. (The `IRecipeRewriter` port it added earlier is removed, 26 Oct 2026.)
 2. **domain-data** wires the importer verbs:
    - `classify` reads title and ingredient names only (no method text) for the candidate pool, i.e. the `Quality` set. Course and cuisine are stored as `Suggested`.
    - `select` picks ~2,000, balanced across course × cuisine and weighted toward common products, so the menu engine has variety.
-   - `rewrite` rewrites the title, description and steps of the selected recipes. The result is stored as the BG `Source` text.
-   - `translate` makes EN and FI from the rewritten text, stored as `Draft`.
+   - `translate` makes EN and FI from the original BG text, stored as `Draft`.
+   - `load` stores the original BG title, description and steps as the BG `Source` text.
    - Every stage is resumable and persists after each batch.
 3. **Run** with the real Gemini key, explicitly configured in user-secrets. Then `load` into the local `FridgeFork` database, and run `load` a second time to prove it adds nothing.
-4. **Review burden:** the rewritten BG text is not reviewed by the EN/FI approval. The admin review page shows it beside the EN/FI drafts, and a spot check of the rewrite is part of the go-live checklist.
+4. **Review burden:** the BG `Source` text is the original and needs no review. The admin review page shows it beside the EN/FI drafts.
 
 **Status (25 Oct 2026).** The pipeline is built and tested on the fake client (50-recipe smoke run, second `load` adds 0 rows). You decided:
-- Ingredient-line notes (e.g. "нарязан на кубчета") are kept as they are, not rewritten. Titles, descriptions and steps are rewritten.
-- The real Gemini run (step 3) is **deferred**. Phase 2 proceeds on the fake data and the `seed --profile e2e` data. The real run, with its 50-recipe trial and the `RewriteLimits` tuning, must happen before the Phase 2.4 Azure `load`.
+- The real Gemini run (step 3) is **deferred**. Phase 2 proceeds on the fake data and the `seed --profile e2e` data. The real run, with its 50-recipe translation trial, must happen before the Phase 2.4 Azure `load`.
+
+**Change (26 Oct 2026).** The `rewrite` stage is dropped (see **Rights** above). The original BG text is loaded as it is.
 
 **Gate 1:**
 - The inventory report is committed.
-- `FridgeFork` holds the ~2,000 selected recipes, each with rewritten BG `Source`, EN/FI `Draft`, and a course and cuisine; no original source text.
+- `FridgeFork` holds the ~2,000 selected recipes, each with the original BG `Source` text and `SourceUrl`, EN/FI `Draft`, and a course and cuisine; no photos.
 - The count of unmapped ingredients is reported.
 - The second `load` adds 0 rows.
 - `dotnet build` and `dotnet test` are green.
@@ -517,9 +518,8 @@ From here on, the review runs alongside Phases 3 and 4.
 
 ## Risks and checkpoints
 
-- **Catalogue size:** decided at the Phase 1 checkpoint: ~2,000 curated recipes, which fit comfortably in memory. Adding more later means another `select` → `rewrite` → `translate` → `load` run and its own review.
-- **Source content rights:** the backup is a 2020 scrape of recepti.gotvach.bg, so its text and photos likely belong to that site and its users. The mitigation is to rewrite the text in our own words, load none of the original text, import no photos, and keep `SourceUrl` for attribution. A paraphrase is still derived from the original, so this lowers the risk without removing it, and the launch checklist keeps a rights sign-off. This is not legal advice.
-- **Rewrite quality:** the rewritten BG text is not covered by EN/FI approval. Spot-check it in the review page, and watch for rewrites that change quantities, times or safety steps (raw meat, canning).
+- **Catalogue size:** decided at the Phase 1 checkpoint: ~2,000 curated recipes, which fit comfortably in memory. Adding more later means another `select` → `translate` → `load` run and its own review.
+- **Source content rights:** the backup is a 2020 scrape of recepti.gotvach.bg. Its terms ([gotvach.bg/agb](https://gotvach.bg/agb), checked 26 Oct 2026) allow use of materials with the source named by a direct link (§2(4)), so the text is loaded as it is and every recipe page links to its original. Open points for the launch rights sign-off: §2(1) also speaks of use "for personal information", the "GOTVACH" name is a registered trademark (§2(3)), photos need explicit consent (§2(2), none are imported), and the terms can change. Written confirmation from Град.бг ООД would close these. This is not legal advice.
 - **Gemini grounding with structured output:**
   - Verify that the configured Flash-Lite model accepts a JSON response schema together with Google Search grounding. If it doesn't, use two calls: a grounded search, then an ungrounded conversion into the schema.
   - Grounding sources come back as Google redirect URLs. Accept a recipe's `sourceUrl` only if it matches one of the grounding sources.
