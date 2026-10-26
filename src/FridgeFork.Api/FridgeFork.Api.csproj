@@ -13,6 +13,11 @@
     <OpenApiGenerateDocumentsOptions>--file-name v1</OpenApiGenerateDocumentsOptions>
   </PropertyGroup>
 
+  <!-- Integration tests exercise internal pipeline helpers (EnumParameter, OpenAPI transformers, ...) directly. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="FridgeFork.Api.IntegrationTests" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\FridgeFork.Application\FridgeFork.Application.csproj" />
     <ProjectReference Include="..\FridgeFork.Infrastructure\FridgeFork.Infrastructure.csproj" />
