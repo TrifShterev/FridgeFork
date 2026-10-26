@@ -1,0 +1,66 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-5);
+  padding: var(--ff-space-6);
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-3xl);
+  background: var(--ff-color-surface);
+  box-shadow: var(--ff-shadow-card);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 220px) auto;
+  gap: var(--ff-space-3);
+  align-items: end;
+}
+
+.product,
+.amount {
+  min-width: 0;
+}
+
+.add {
+  min-width: 96px;
+}
+
+.error {
+  color: var(--ff-color-danger);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.quick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+}
+
+.quickLabel {
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-md);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-2-5);
+  padding: 0;
+  list-style: none;
+}
+
+@media (width <= 768px) {
+  .card {
+    padding: var(--ff-space-5);
+  }
+
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .product {
+    grid-column: 1 / -1;
+  }
+}
