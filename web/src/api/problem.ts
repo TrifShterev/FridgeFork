@@ -8,9 +8,13 @@ export interface ProblemDetails {
   traceId?: string;
   /** Validation errors: field name → messages. */
   errors?: Record<string, string[]>;
+  /** count-mismatch: the count the admin confirmed. */
+  expectedCount?: number;
+  /** count-mismatch: the count the server found. */
+  actualCount?: number;
 }
 
-/** Stable `type` URI suffixes the API uses (see docs/implementation-plan.md). */
+/** Stable `type` URI suffixes the API uses (see docs/implementation-plan.md). Branch on these, never on `title`. */
 export type ProblemKind =
   | 'validation'
   | 'not-found'
@@ -18,8 +22,43 @@ export type ProblemKind =
   | 'monthly-cap'
   | 'prelaunch'
   | 'catalogue-not-ready'
+  | 'invalid-credentials'
+  | 'invalid-code'
+  | 'invalid-challenge'
+  | 'session-expired'
+  | 'turnstile-failed'
+  | 'locked-out'
+  | 'too-many-requests'
+  | 'invalid-origin'
+  | 'count-mismatch'
+  | 'precondition-failed'
+  | 'precondition-required'
+  | 'conflict'
+  | 'forbidden'
   | 'network'
   | 'unknown';
+
+const KNOWN_KINDS: ReadonlySet<string> = new Set<ProblemKind>([
+  'validation',
+  'not-found',
+  'web-search-limit',
+  'monthly-cap',
+  'prelaunch',
+  'catalogue-not-ready',
+  'invalid-credentials',
+  'invalid-code',
+  'invalid-challenge',
+  'session-expired',
+  'turnstile-failed',
+  'locked-out',
+  'too-many-requests',
+  'invalid-origin',
+  'count-mismatch',
+  'precondition-failed',
+  'precondition-required',
+  'conflict',
+  'forbidden',
+]);
 
 /** Error thrown by the API client for every non-2xx response and for network failures. */
 export class ApiError<TProblem = ProblemDetails> extends Error {
@@ -41,17 +80,7 @@ export class ApiError<TProblem = ProblemDetails> extends Error {
     if (this.status === 0) return 'network';
     const type = (this.problem as ProblemDetails | undefined)?.type ?? '';
     const last = type.split('/').pop() ?? '';
-    switch (last) {
-      case 'validation':
-      case 'not-found':
-      case 'catalogue-not-ready':
-      case 'web-search-limit':
-      case 'monthly-cap':
-      case 'prelaunch':
-        return last;
-      default:
-        return 'unknown';
-    }
+    return KNOWN_KINDS.has(last) ? (last as ProblemKind) : 'unknown';
   }
 }
 
@@ -97,5 +126,7 @@ export function toProblemDetails(body: unknown, status: number): ProblemDetails 
   if (instance !== undefined) problem.instance = instance;
   if (traceId !== undefined) problem.traceId = traceId;
   if (errors !== undefined) problem.errors = errors;
+  if (typeof record.expectedCount === 'number') problem.expectedCount = record.expectedCount;
+  if (typeof record.actualCount === 'number') problem.actualCount = record.actualCount;
   return problem;
 }

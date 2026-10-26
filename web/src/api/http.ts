@@ -1,13 +1,14 @@
 // Orval custom mutator: the ONLY module in the app that calls fetch (ESLint enforces it).
 // Every generated endpoint function goes through apiFetch.
 import { currentLanguage } from '../i18n/i18n';
-import { getAccessToken, hasSessionHint, setAccessToken } from './authToken';
+import { clearSession, finishBootstrap, getAccessToken, hasSessionHint, setAccessToken, setIdleTimeoutMinutes } from './authToken';
 import { ApiError, toProblemDetails } from './problem';
 
 /** Empty in development (the Vite proxy forwards /api); the API origin in deployed builds. */
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
 
 export const REFRESH_PATH = '/api/v1/auth/refresh';
+const AUTH_PREFIX = '/api/v1/auth/';
 
 /** Error type Orval uses for every generated hook (`TError`). */
 export type ErrorType<TProblem> = ApiError<TProblem>;
@@ -81,51 +82,81 @@ async function parseBody<T>(response: Response): Promise<T> {
 
 let refreshInFlight: Promise<string | null> | null = null;
 
-function readAccessToken(body: unknown): string | null {
+interface RefreshedSession {
+  accessToken: string;
+  idleTimeoutMinutes: number | null;
+}
+
+function readSession(body: unknown): RefreshedSession | null {
   if (typeof body !== 'object' || body === null) return null;
-  const token = (body as Record<string, unknown>).accessToken;
-  return typeof token === 'string' && token.length > 0 ? token : null;
+  const record = body as Record<string, unknown>;
+  const token = record.accessToken;
+  if (typeof token !== 'string' || token.length === 0) return null;
+  const idle = record.idleTimeoutMinutes;
+  return { accessToken: token, idleTimeoutMinutes: typeof idle === 'number' ? idle : null };
+}
+
+/** Serialises refreshes across tabs: a parallel refresh with the same cookie counts as token reuse. */
+function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator === 'undefined' ? undefined : (navigator as { locks?: LockManager }).locks;
+  return locks ? locks.request('fridgefork-refresh', task) : task();
+}
+
+async function runRefresh(): Promise<string | null> {
+  try {
+    const response = await fetch(resolveUrl(REFRESH_PATH), {
+      method: 'POST',
+      headers: buildHeaders(undefined, false),
+      credentials: 'include',
+    });
+    const session = response.ok ? readSession(await readJson(response)) : null;
+    if (session) {
+      setIdleTimeoutMinutes(session.idleTimeoutMinutes);
+      setAccessToken(session.accessToken);
+      return session.accessToken;
+    }
+    clearSession();
+    return null;
+  } catch {
+    return null; // network failure: keep the current state, the caller sees the original error
+  }
 }
 
 /**
- * Exchanges the HttpOnly refresh cookie for a new access token. Concurrent callers share one
- * request. Resolves to null (and clears the session) when the refresh is rejected.
+ * Exchanges the HttpOnly refresh cookie for a new access token. Single-flight in this tab (concurrent
+ * callers share one request) and serialised across tabs with Web Locks. Resolves to null (and clears
+ * the session) when the refresh is rejected.
  */
 export function refreshAccessToken(): Promise<string | null> {
-  refreshInFlight ??= (async () => {
-    try {
-      const response = await fetch(resolveUrl(REFRESH_PATH), {
-        method: 'POST',
-        headers: buildHeaders(undefined, false),
-        credentials: 'include',
-      });
-      const token = response.ok ? readAccessToken(await readJson(response)) : null;
-      setAccessToken(token);
-      return token;
-    } catch {
-      return null; // network failure: keep the current state, the caller sees the original error
-    } finally {
-      refreshInFlight = null;
-    }
-  })();
+  refreshInFlight ??= withRefreshLock(runRefresh).finally(() => {
+    refreshInFlight = null;
+  });
   return refreshInFlight;
 }
 
 /** Silent refresh on app start, only when this browser previously had a session. */
 export async function bootstrapSession(): Promise<void> {
-  if (getAccessToken() !== null || !hasSessionHint()) return;
-  await refreshAccessToken();
+  try {
+    if (getAccessToken() !== null || !hasSessionHint()) return;
+    await refreshAccessToken();
+  } finally {
+    finishBootstrap();
+  }
 }
 
 /**
  * Orval mutator. Adds the base URL, Accept-Language, bearer token and cookies; on a 401 it
  * refreshes once and retries once; non-2xx responses throw ApiError with parsed Problem Details.
+ * /auth/* calls never auto-refresh: their 401s are answers (wrong password, wrong code).
  */
 export async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const usedToken = getAccessToken();
   let response = await send(url, options);
 
-  if (response.status === 401 && !url.startsWith(REFRESH_PATH)) {
-    const token = await refreshAccessToken();
+  if (response.status === 401 && !url.startsWith(AUTH_PREFIX)) {
+    // Another call may already have refreshed while this one was in flight: retry with that token.
+    const current = getAccessToken();
+    const token = current !== null && current !== usedToken ? current : await refreshAccessToken();
     if (token !== null) response = await send(url, options);
   }
 

@@ -9,4 +9,8 @@ export const paths = {
   dashboard: (lang: Language) => `/${lang}/dashboard`,
   login: (lang: Language) => `/${lang}/login`,
   signup: (lang: Language) => `/${lang}/signup`,
+  admin: (lang: Language) => `/${lang}/admin`,
+  adminReview: (lang: Language) => `/${lang}/admin/review`,
+  adminRecipe: (lang: Language, id: string) => `/${lang}/admin/review/${encodeURIComponent(id)}`,
+  adminGoLive: (lang: Language) => `/${lang}/admin/go-live`,
 } as const;

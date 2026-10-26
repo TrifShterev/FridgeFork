@@ -1,0 +1,209 @@
+import { useCallback, useState, type SubmitEventHandler } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Navigate, useNavigate, useSearchParams } from 'react-router';
+import { useIsBootstrapping, useIsSignedIn } from '../../api/authToken';
+import { useLogin } from '../../api/generated/endpoints/auth/auth';
+import { LoginStatus } from '../../api/generated/model/loginStatus';
+import type { SessionResponse } from '../../api/generated/model/sessionResponse';
+import { paths } from '../../app/paths';
+import { useLanguage } from '../../i18n/useLanguage';
+import { Button } from '../../ui/Button/Button';
+import { ButtonLink } from '../../ui/Button/ButtonLink';
+import { Input } from '../../ui/Input/Input';
+import { useToast } from '../../ui/Toast/toastContext';
+import { LockIcon } from '../../ui/Icon/icons';
+import styles from './Auth.module.css';
+import { describeAuthError } from './authErrors';
+import { takePendingSave } from './saveGateContext';
+import { isAdminUser, useCompleteSignIn } from './session';
+import { NO_WIDGET_TOKEN, TurnstileWidget } from './TurnstileWidget';
+import { CodeStep, EnrolStep } from './TwoFactorSteps';
+
+type Step =
+  | { name: 'credentials' }
+  | { name: 'code'; challengeToken: string }
+  | { name: 'enrol'; challengeToken: string };
+
+/** Only same-app, same-language paths are accepted as a post-login destination (no open redirect). */
+function safeNext(next: string | null, lang: string): string | null {
+  if (next === null || !next.startsWith(`/${lang}/`) || next.startsWith('//') || next.includes('\\')) return null;
+  return next;
+}
+
+/** Log in: e-mail + password + Turnstile, then (for admins) the TOTP code or the authenticator enrolment. */
+export function LoginPage() {
+  const { t } = useTranslation();
+  const lang = useLanguage();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const [searchParams] = useSearchParams();
+  const signedIn = useIsSignedIn();
+  const bootstrapping = useIsBootstrapping();
+  const completeSignIn = useCompleteSignIn();
+  const login = useLogin();
+  const [step, setStep] = useState<Step>({ name: 'credentials' });
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = useState(0);
+  const [error, setError] = useState<string | null>(searchParams.get('reason') === 'expired' ? t('errors.sessionExpired') : null);
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
+  const [finished, setFinished] = useState(false);
+
+  const destination = safeNext(searchParams.get('next'), lang);
+
+  const onSignedIn = useCallback(
+    (session: SessionResponse) => {
+      setFinished(true);
+      completeSignIn(session);
+      // Phase 3 replays the remembered save here; until the save endpoints exist, say so.
+      if (takePendingSave()) toast.show({ message: t('gate.notYet'), tone: 'info', 'data-cy': 'gate-not-yet' });
+      void navigate(destination ?? (isAdminUser(session.user) ? paths.adminReview(lang) : paths.home(lang)), {
+        replace: true,
+      });
+    },
+    [completeSignIn, destination, lang, navigate, t, toast],
+  );
+
+  const restart = useCallback((message: string) => {
+    setStep({ name: 'credentials' });
+    setPassword('');
+    setError(message);
+    setTurnstileReset((value) => value + 1);
+  }, []);
+
+  const onToken = useCallback((token: string | null) => {
+    setTurnstileToken(token);
+  }, []);
+
+  if (signedIn && !finished) {
+    return <Navigate to={destination ?? paths.home(lang)} replace />;
+  }
+
+  const goBack = () => {
+    restart('');
+    setError(null);
+  };
+
+  const submit: SubmitEventHandler<HTMLFormElement> = (event) => {
+    event.preventDefault();
+    const errors: { email?: string; password?: string } = {};
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) errors.email = t('auth.login.emailInvalid');
+    if (password === '') errors.password = t('auth.login.passwordRequired');
+    setFieldErrors(errors);
+    if (errors.email || errors.password) return;
+    if (turnstileToken === null) {
+      setError(t('auth.errors.turnstilePending'));
+      return;
+    }
+    setError(null);
+    login.mutate(
+      { data: { email: email.trim(), password, turnstileToken } },
+      {
+        onSuccess: (response) => {
+          if (response.status === LoginStatus.signedIn && response.session) {
+            onSignedIn(response.session);
+          } else if (response.status === LoginStatus.twoFactorRequired && response.challenge) {
+            setStep({ name: 'code', challengeToken: response.challenge.token });
+          } else if (response.status === LoginStatus.enrolmentRequired && response.challenge) {
+            setStep({ name: 'enrol', challengeToken: response.challenge.token });
+          } else {
+            setError(t('auth.errors.generic'));
+          }
+        },
+        onError: (failure) => {
+          const view = describeAuthError(t, failure);
+          setError(view.message);
+          if (view.resetTurnstile) setTurnstileReset((value) => value + 1);
+        },
+      },
+    );
+  };
+
+  const titles = {
+    credentials: t('auth.login.title'),
+    code: t('auth.code.title'),
+    enrol: t('auth.enrol.title'),
+  } as const;
+
+  return (
+    <section className={styles.page} aria-labelledby="auth-title" data-cy="auth-login-page">
+      <div className={styles.card}>
+        <span className={styles.icon} aria-hidden="true">
+          <LockIcon size={24} />
+        </span>
+        <h1 id="auth-title" className={styles.title} data-cy="auth-login-title">
+          {titles[step.name]}
+        </h1>
+        {bootstrapping ? (
+          <p className={styles.hint} role="status" data-cy="auth-login-checking">
+            {t('auth.login.checking')}
+          </p>
+        ) : null}
+
+        {step.name === 'credentials' ? (
+          <form className={styles.form} onSubmit={submit} noValidate data-cy="auth-login-form">
+            <p className={styles.lead}>{t('auth.login.lead')}</p>
+            <Input
+              label={t('auth.login.email')}
+              type="email"
+              value={email}
+              onChange={(event) => {
+                setEmail(event.target.value);
+              }}
+              autoComplete="username"
+              required
+              error={fieldErrors.email}
+              data-cy="auth-login-email"
+            />
+            <Input
+              label={t('auth.login.password')}
+              type="password"
+              value={password}
+              onChange={(event) => {
+                setPassword(event.target.value);
+              }}
+              autoComplete="current-password"
+              required
+              error={fieldErrors.password}
+              data-cy="auth-login-password"
+            />
+            <TurnstileWidget onToken={onToken} resetKey={turnstileReset} />
+            {turnstileToken === NO_WIDGET_TOKEN ? (
+              <p className={styles.hint} data-cy="auth-login-no-turnstile">
+                {t('auth.login.noTurnstile')}
+              </p>
+            ) : null}
+            {error ? (
+              <p className={styles.formError} role="alert" data-cy="auth-login-error">
+                {error}
+              </p>
+            ) : null}
+            <Button type="submit" variant="primary" size="lg" block loading={login.isPending} data-cy="auth-login-submit">
+              {t('auth.login.submit')}
+            </Button>
+            <p className={styles.alt}>
+              {t('auth.login.noAccount')}{' '}
+              <ButtonLink to={paths.signup(lang)} variant="ghost" size="sm" data-cy="auth-login-signup">
+                {t('nav.signup')}
+              </ButtonLink>
+            </p>
+          </form>
+        ) : null}
+
+        {step.name === 'code' ? (
+          <CodeStep challengeToken={step.challengeToken} onSignedIn={onSignedIn} onRestart={restart} />
+        ) : null}
+        {step.name === 'enrol' ? (
+          <EnrolStep challengeToken={step.challengeToken} onSignedIn={onSignedIn} onRestart={restart} />
+        ) : null}
+
+        {step.name !== 'credentials' ? (
+          <Button variant="ghost" size="md" block onClick={goBack} data-cy="auth-login-back">
+            {t('auth.back')}
+          </Button>
+        ) : null}
+      </div>
+    </section>
+  );
+}
