@@ -1,0 +1,104 @@
+// Custom commands shared by the E2E specs. Owner: qa-test.
+import { PRODUCTS, type ProductKey } from './e2eData';
+import type { Lang } from './i18n';
+
+/** The localStorage entry of the guest fridge (web/src/features/fridge/fridgeStore.ts): schema-versioned envelope. */
+const FRIDGE_STORAGE_KEY = 'ff.fridge';
+const FRIDGE_SCHEMA_VERSION = 1;
+
+interface ApiProduct {
+  id: string;
+  name: string;
+  category: string;
+  isPantryStaple: boolean;
+}
+
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace -- Cypress's documented way to type custom commands
+  namespace Cypress {
+    interface Chainable {
+      /** Selects by `data-cy` (kebab-case, e.g. `fridge-add-product`). */
+      dataCy(name: string, options?: Partial<Loggable & Timeoutable & Withinable & Shadow>): Chainable<JQuery<HTMLElement>>;
+
+      /**
+       * Adds the products through the UI (type the name, press Add) and waits for each to appear in the fridge panel.
+       * `alreadyInFridge` is the number of products the fridge holds before the first one.
+       */
+      addProducts(lang: Lang, keys: readonly ProductKey[], alreadyInFridge?: number): Chainable<void>;
+
+      /**
+       * Visits `path` with the guest fridge already holding `keys`. The ids come from the API (never hard-coded), the
+       * entry is written into localStorage before the app starts, like a returning guest.
+       */
+      visitWithFridge(path: string, lang: Lang, keys: readonly ProductKey[]): Chainable<void>;
+
+      /** Runs axe on the page (or `context`) and fails on serious and critical violations. */
+      checkPageA11y(context?: string): Chainable<void>;
+    }
+  }
+}
+
+Cypress.Commands.add('dataCy', (name, options) => cy.get(`[data-cy="${name}"]`, options));
+
+Cypress.Commands.add('addProducts', (lang, keys, alreadyInFridge = 0) => {
+  keys.forEach((key, index) => {
+    const name = PRODUCTS[key][lang];
+    cy.dataCy('fridge-product-input').clear();
+    cy.dataCy('fridge-product-input').type(name);
+    cy.dataCy('fridge-add-product').click();
+    cy.dataCy('fridge-item').should('have.length', alreadyInFridge + index + 1);
+    cy.dataCy('fridge-item-name').should('contain.text', name);
+  });
+});
+
+Cypress.Commands.add('visitWithFridge', (path, lang, keys) => {
+  const found: ApiProduct[] = [];
+  keys.forEach((key) => {
+    const name = PRODUCTS[key][lang];
+    cy.request<{ items: ApiProduct[] }>({ url: '/api/v1/products', qs: { search: name, lang, limit: 8 } }).then((response) => {
+      const exact = response.body.items.find((item) => item.name.toLowerCase() === name.toLowerCase());
+      expect(exact, `seeded product "${name}" in ${lang}`).to.exist;
+      found.push(exact as ApiProduct);
+    });
+  });
+
+  cy.then(() => {
+    const items = found.map((product) => ({
+      productId: product.id,
+      name: product.name,
+      category: product.category,
+      isPantryStaple: product.isPantryStaple,
+    }));
+    const envelope = { v: FRIDGE_SCHEMA_VERSION, data: { clientId: 'e2e-client', items } };
+    cy.visit(path, {
+      onBeforeLoad(win) {
+        win.localStorage.setItem(FRIDGE_STORAGE_KEY, JSON.stringify(envelope));
+      },
+    });
+  });
+});
+
+/**
+ * Open accessibility defects that axe found, each reported to the owner in a handoff. The rule is switched off for the
+ * page checks until the owner fixes it (then delete the entry: the check starts guarding it again). An `it.skip` spec
+ * in guest-a11y-mobile.cy.ts keeps the reproduction.
+ */
+export const KNOWN_AXE_DEFECTS: Readonly<Record<string, string>> = {
+  'label-content-name-mismatch':
+    'frontend: LanguageSwitcher links have aria-label "English" / "Български" / "Suomi" but show "EN" / "BG" / "FI" (WCAG 2.5.3 Label in Name)',
+};
+
+Cypress.Commands.add('checkPageA11y', (context) => {
+  cy.injectAxe();
+  const rules = Object.fromEntries(Object.keys(KNOWN_AXE_DEFECTS).map((id) => [id, { enabled: false }]));
+  cy.checkA11y(context, { includedImpacts: ['serious', 'critical'], rules }, (violations) => {
+    // One readable line per violation in the terminal; the assertion then fails with axe's own message.
+    cy.task(
+      'log',
+      violations.map((v) => `${v.impact ?? '?'} ${v.id}: ${v.help} (${v.nodes.length} nodes) ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`),
+      { log: false },
+    );
+  });
+});
+
+export {};

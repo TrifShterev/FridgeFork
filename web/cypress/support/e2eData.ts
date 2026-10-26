@@ -1,0 +1,35 @@
+// Names of the products seeded by `FridgeFork.Importer seed --profile e2e` (src/FridgeFork.Importer/Seeding/E2eSeedData.cs),
+// as the API returns them per language. The seed is the contract: ~40 original test recipes, 40 products.
+import type { Lang } from './i18n';
+
+export type ProductKey = 'egg' | 'tomato' | 'cucumber' | 'potato' | 'onion' | 'sirene' | 'milk' | 'rice' | 'chicken' | 'salmon';
+
+/** Display name per language, and a prefix that finds exactly this product in the autocomplete. */
+export const PRODUCTS: Record<ProductKey, Record<Lang, string>> = {
+  egg: { bg: 'Яйца', en: 'Egg', fi: 'Kananmuna' },
+  tomato: { bg: 'Домати', en: 'Tomato', fi: 'Tomaatti' },
+  cucumber: { bg: 'Краставици', en: 'Cucumber', fi: 'Kurkku' },
+  potato: { bg: 'Картофи', en: 'Potato', fi: 'Peruna' },
+  onion: { bg: 'Лук', en: 'Onion', fi: 'Sipuli' },
+  sirene: { bg: 'Сирене', en: 'White brine cheese', fi: 'Valkoinen suolaliemijuusto' },
+  milk: { bg: 'Мляко', en: 'Milk', fi: 'Maito' },
+  rice: { bg: 'Ориз', en: 'Rice', fi: 'Riisi' },
+  chicken: { bg: 'Пилешки гърди', en: 'Chicken breast', fi: 'Broilerin rintafilee' },
+  salmon: { bg: 'Сьомга', en: 'Salmon', fi: 'Lohi' },
+};
+
+/**
+ * The reference fridge of the seed: with these six products (and the pantry staples) the catalogue always yields three
+ * recipes and a Bulgarian three-course menu. Adding milk makes seven.
+ */
+export const SIX_PRODUCTS: readonly ProductKey[] = ['egg', 'tomato', 'cucumber', 'potato', 'onion', 'sirene'];
+
+export const THREE_PRODUCTS: readonly ProductKey[] = ['egg', 'potato', 'sirene'];
+
+/** The seeded Bulgarian recipe that needs potato + egg + sirene (+ onion, staples): used for the recipe page specs. */
+export const POTATO_EGG_RECIPE = {
+  slug: 'potatoes-eggs-cheese',
+  // Base servings 3: 500 g potato, 3 eggs, 100 g sirene, 1 onion.
+  baseServings: 3,
+  titles: { bg: 'Картофи с яйца и сирене', en: 'Potatoes with eggs and cheese', fi: 'Perunat, munat ja juusto' } satisfies Record<Lang, string>,
+} as const;
