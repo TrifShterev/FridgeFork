@@ -6,15 +6,14 @@ namespace FridgeFork.Importer.Pipeline;
 
 // Pipeline state between stages. Everything lives under the git-ignored .local/importer/ folder as JSON lines:
 // resumable, appended after every AI batch, and never in FridgeFork tables. It holds only AI results (classification,
-// rewritten text, translations) and failure bookkeeping, never the original source text.
+// translations) and failure bookkeeping. Old rewritten-recipes.jsonl files are no longer read (safe to delete).
 
 internal sealed record ClassifiedRecipe(string Key, string Course, string Cuisine, string Difficulty);
 
 internal sealed record ClassifiedProduct(string Key, string Name, string Category, bool IsPantryStaple);
 
-internal sealed record RewrittenRecord(string Key, string SourceHash, string Title, string? Description, List<string> Steps);
-
-internal sealed record TranslatedRecipeRecord(string Key, string Lang, string Title, string? Description, List<string> Notes, List<string> Steps);
+// SourceHash: the MappedRecipe.SourceHash the draft was made from. Null (drafts made from rewritten text) counts as stale.
+internal sealed record TranslatedRecipeRecord(string Key, string Lang, string Title, string? Description, List<string> Notes, List<string> Steps, string? SourceHash = null);
 
 internal sealed record TranslatedProductRecord(string Key, string Lang, string Name, List<string> Synonyms);
 
@@ -118,7 +117,8 @@ internal sealed class FailureStore
 
         foreach (var line in File.ReadLines(path, Encoding.UTF8))
         {
-            if (!string.IsNullOrWhiteSpace(line) && JsonSerializer.Deserialize<FailureRecord>(line, StagingJson.Options) is { } record)
+            // Failures of the dropped "rewrite" stage (old staging data) are ignored and disappear on the next save.
+            if (!string.IsNullOrWhiteSpace(line) && JsonSerializer.Deserialize<FailureRecord>(line, StagingJson.Options) is { } record && record.Stage != "rewrite")
             {
                 _records[Id(record.Stage, record.Unit)] = record;
             }
@@ -180,8 +180,6 @@ internal sealed class Staging(string directory)
     public JsonlStore<ClassifiedRecipe> ClassifiedRecipes => new(Path.Combine(Root, "classified-recipes.jsonl"), r => r.Key);
 
     public JsonlStore<ClassifiedProduct> ClassifiedProducts => new(Path.Combine(Root, "classified-products.jsonl"), p => p.Key);
-
-    public JsonlStore<RewrittenRecord> Rewrites => new(Path.Combine(Root, "rewritten-recipes.jsonl"), r => r.Key);
 
     public JsonlStore<TranslatedRecipeRecord> RecipeTranslations => new(Path.Combine(Root, "translated-recipes.jsonl"), r => r.Key + "|" + r.Lang);
 

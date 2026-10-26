@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FridgeFork.Importer.Loading;
 
-/// <summary>The text of a recipe in one language: new wording only, never the original source text.</summary>
+/// <summary>The text of a recipe in one language. BG is the original source text; EN/FI are AI drafts of it.</summary>
 /// <remarks>Notes: ingredient notes in ingredient order, for the ingredients that have a note.</remarks>
 public sealed record RecipeContent(string Title, string? Description, IReadOnlyList<string> Steps, IReadOnlyList<string> Notes);
 
@@ -18,7 +18,7 @@ public sealed record ProductNames(string Name, IReadOnlyList<string> Synonyms);
 
 /// <summary>
 /// A recipe ready to load: language-neutral facts from the mapped source (ingredients, quantities, times, servings,
-/// source URL and id) plus rewritten Bulgarian text and EN/FI drafts. The loader never reads the mapped title or steps.
+/// source URL and id) plus the original Bulgarian text and EN/FI drafts. The loader never reads the mapped title or steps itself.
 /// </summary>
 public sealed record LoadableRecipe(
     MappedRecipe Mapped,
@@ -49,21 +49,22 @@ public sealed record LoadResult(
     int RecipesUnchanged);
 
 /// <summary>
-/// Upserts rewritten recipes and their products into a FridgeFork database, keyed by <c>ExternalId</c>
+/// Upserts recipes and their products into a FridgeFork database, keyed by <c>ExternalId</c>
 /// (products: the normalised BG name; recipes: <c>(Origin = Catalogue, source id)</c>). Safe to re-run:
 /// <list type="bullet">
-/// <item>New recipes are inserted with BG as <c>Source</c> (the rewritten text) and EN/FI as <c>Draft</c>.</item>
-/// <item>A recipe whose content stamp (<c>SourceHash</c> = "r1:" + hash of everything loaded) matches is skipped.</item>
+/// <item>New recipes are inserted with BG as <c>Source</c> (the original source text, with <c>SourceUrl</c>) and EN/FI as <c>Draft</c>. No photos.</item>
+/// <item>A recipe whose content stamp (<c>SourceHash</c> = "r1:" + hash of everything loaded, BG text included) matches is skipped.
+/// So BG text that differs from the source original (e.g. the fake-rewritten "[rw] " text) changes the stamp and is replaced.</item>
 /// <item>A changed recipe with no Reviewed translation is replaced; one with a Reviewed translation is "frozen":
-/// only language-neutral facts are refreshed, so reviewer work is never lost.</item>
-/// <item>Nothing is deleted. Rows loaded by the earlier original-text loader have no "r1:" stamp (see <see cref="StampPrefix"/>).</item>
+/// language-neutral facts and the BG Source text are refreshed, EN/FI text is kept, so reviewer work is never lost.</item>
+/// <item>Nothing is deleted.</item>
 /// </list>
 /// </summary>
 public sealed class CatalogueLoader(FridgeForkDbContext db, TextWriter log)
 {
     public const int ChunkSize = 100;
 
-    /// <summary>Marks rows written by this loader. Catalogue rows without it hold original text from the first loader.</summary>
+    /// <summary>Marks the content stamp written by this loader.</summary>
     public const string StampPrefix = "r1:";
 
     public static string Stamp(LoadableRecipe recipe)
@@ -139,6 +140,7 @@ public sealed class CatalogueLoader(FridgeForkDbContext db, TextWriter log)
                 else if (recipe.Translations.Any(t => t.Status == TranslationStatus.Reviewed))
                 {
                     UpdateNeutralFields(recipe, item, now);
+                    RefreshSourceText(recipe, item, now);
                     frozen++;
                 }
                 else
@@ -334,6 +336,51 @@ public sealed class CatalogueLoader(FridgeForkDbContext db, TextWriter log)
         row.Description = content.Description;
         row.Status = status;
         row.UpdatedAt = now;
+    }
+
+    /// <summary>
+    /// Frozen (reviewed) recipes keep their structure and EN/FI text, but the BG Source text always equals the source
+    /// original: it is never reviewed, so any difference (e.g. text from an older load) is replaced. Step and note
+    /// texts are only touched when the stored shape matches the original; each write happens only if the text differs.
+    /// </summary>
+    private static void RefreshSourceText(Recipe recipe, LoadableRecipe item, DateTime now)
+    {
+        var bg = recipe.Translations.FirstOrDefault(t => t.Lang == Language.Bg);
+        if (bg is not null && (bg.Title != item.Bg.Title || bg.Description != item.Bg.Description || bg.Status != TranslationStatus.Source))
+        {
+            bg.Title = item.Bg.Title;
+            bg.Description = item.Bg.Description;
+            bg.Status = TranslationStatus.Source;
+            bg.UpdatedAt = now;
+        }
+
+        var steps = recipe.Steps.OrderBy(s => s.Order).ToList();
+        if (steps.Count == item.Bg.Steps.Count)
+        {
+            for (var i = 0; i < steps.Count; i++)
+            {
+                var row = steps[i].Translations.FirstOrDefault(t => t.Lang == Language.Bg);
+                if (row is not null && row.Text != item.Bg.Steps[i])
+                {
+                    row.Text = item.Bg.Steps[i];
+                }
+            }
+        }
+
+        var noted = recipe.Ingredients.OrderBy(i => i.Position)
+            .Select(i => i.Translations.FirstOrDefault(t => t.Lang == Language.Bg))
+            .Where(t => t is not null)
+            .ToList();
+        if (noted.Count == item.Bg.Notes.Count)
+        {
+            for (var i = 0; i < noted.Count; i++)
+            {
+                if (noted[i]!.Note != item.Bg.Notes[i])
+                {
+                    noted[i]!.Note = item.Bg.Notes[i];
+                }
+            }
+        }
     }
 
     private static void ReplaceContent(Recipe recipe, LoadableRecipe item, Dictionary<string, Guid> productIds, DateTime now)

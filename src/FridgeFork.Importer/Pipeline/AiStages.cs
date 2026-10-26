@@ -5,11 +5,10 @@ using FridgeFork.Importer.Mapping;
 
 namespace FridgeFork.Importer.Pipeline;
 
-/// <summary>The four AI stages: classify, rewrite, translate recipes and translate products. Each is resumable.</summary>
+/// <summary>The AI stages: classify, translate recipes and translate products. Each is resumable.</summary>
 internal sealed class AiStages(
     Staging staging,
     ICatalogueClassifier classifier,
-    IRecipeRewriter rewriter,
     ITranslationService translator,
     TextWriter log)
 {
@@ -97,53 +96,6 @@ internal sealed class AiStages(
         return recipes.Stopped || products.Stopped ? 1 : 0;
     }
 
-    // ------------------------------------------------------------------ rewrite
-
-    public async Task<int> RewriteAsync(MappedCatalogue catalogue, SelectionFile selection, int? limit, bool resetFailures, CancellationToken ct)
-    {
-        var failures = staging.Failures();
-        if (resetFailures)
-        {
-            await log.WriteLineAsync($"Reset {failures.ResetRetryable(StageNames.Rewrite)} retryable failures.");
-        }
-
-        var store = staging.Rewrites;
-        var done = store.LoadAll();
-        var selected = SelectedRecipes(catalogue, selection);
-        var todo = selected
-            .Where(r => !(done.TryGetValue(r.ExternalId, out var d) && d.SourceHash == r.SourceHash))
-            .Take(limit ?? int.MaxValue)
-            .ToList();
-        var byKey = todo.ToDictionary(r => r.ExternalId, StringComparer.Ordinal);
-        var sources = todo
-            .Select(r => new RecipeRewriteSource(
-                r.ExternalId,
-                r.TitleBg,
-                Description: null,
-                Pool.DistinctProductKeys(r).Take(MaxContextIngredients).ToList(),
-                r.StepsBg))
-            .ToList();
-        await log.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"Rewriting {sources.Count:N0} of {selected.Count:N0} selected recipes."));
-
-        var result = await AiStageRunner.RunAsync(
-            StageNames.Rewrite,
-            language: null,
-            sources,
-            s => s.Key,
-            batch => AiBatchPlanner.PlanRecipeRewrite(batch),
-            async (batch, token) =>
-            {
-                var rewritten = await rewriter.RewriteRecipesAsync(batch, token);
-                store.Append(rewritten.Items.Select(i => new RewrittenRecord(i.Key, byKey[i.Key].SourceHash, i.Title, i.Description, [.. i.Steps])));
-                return Results.Outcome(rewritten, i => i.Key);
-            },
-            failures,
-            log,
-            ct);
-        Print("Rewrite", sources.Count, result);
-        return result.Stopped ? 1 : 0;
-    }
-
     // ------------------------------------------------------------------ translate
 
     public async Task<int> TranslateAsync(MappedCatalogue catalogue, SelectionFile selection, int? limit, bool resetFailures, CancellationToken ct)
@@ -154,12 +106,11 @@ internal sealed class AiStages(
             await log.WriteLineAsync($"Reset {failures.ResetRetryable(StageNames.TranslateRecipes) + failures.ResetRetryable(StageNames.TranslateProducts)} retryable failures.");
         }
 
-        var rewrites = staging.Rewrites.LoadAll();
         var recipes = SelectedRecipes(catalogue, selection)
-            .Where(r => rewrites.TryGetValue(r.ExternalId, out var w) && w.SourceHash == r.SourceHash)
             .Take(limit ?? int.MaxValue)
             .ToList();
-        await log.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"Translating {recipes.Count:N0} rewritten recipes (BG source = rewritten text) to EN and FI."));
+        var hashByKey = recipes.ToDictionary(r => r.ExternalId, r => r.SourceHash, StringComparer.Ordinal);
+        await log.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"Translating {recipes.Count:N0} selected recipes (original BG text from the source) to EN and FI."));
 
         var stopped = false;
         var store = staging.RecipeTranslations;
@@ -168,8 +119,8 @@ internal sealed class AiStages(
             var iso = language.ToIsoCode();
             var existing = store.LoadAll();
             var sources = recipes
-                .Where(r => !existing.ContainsKey(r.ExternalId + "|" + iso))
-                .Select(r => new RecipeTranslationSource(r.ExternalId, TranslationText(r, rewrites[r.ExternalId])))
+                .Where(r => !(existing.TryGetValue(r.ExternalId + "|" + iso, out var d) && d.SourceHash == r.SourceHash))
+                .Select(r => new RecipeTranslationSource(r.ExternalId, TranslationText(r)))
                 .ToList();
 
             var result = await AiStageRunner.RunAsync(
@@ -182,7 +133,7 @@ internal sealed class AiStages(
                 {
                     var translated = await translator.TranslateRecipesAsync(new RecipeTranslationBatchRequest(batch, [language], TranslationLanguage.Bg), token);
                     var items = translated.Items.Where(t => t.Language == language).ToList();
-                    store.Append(items.Select(t => new TranslatedRecipeRecord(t.Key, iso, t.Text.Title, t.Text.Description, [.. t.Text.IngredientNames], [.. t.Text.Steps])));
+                    store.Append(items.Select(t => new TranslatedRecipeRecord(t.Key, iso, t.Text.Title, t.Text.Description, [.. t.Text.IngredientNames], [.. t.Text.Steps], hashByKey[t.Key])));
                     return new BatchOutcome(items.Select(t => t.Key).ToHashSet(StringComparer.Ordinal), translated.Failures, translated.Usage);
                 },
                 failures,
@@ -248,8 +199,9 @@ internal sealed class AiStages(
             .Select(n => n!.Length <= TranslationLimits.MaxIngredientNameLength ? n : n[..TranslationLimits.MaxIngredientNameLength])
             .ToList();
 
-    private static RecipeText TranslationText(MappedRecipe recipe, RewrittenRecord rewrite) =>
-        new(rewrite.Title, rewrite.Description, NotesOf(recipe), rewrite.Steps);
+    /// <summary>The original BG text of the recipe as read from the source (the BG Source translation).</summary>
+    private static RecipeText TranslationText(MappedRecipe recipe) =>
+        new(recipe.TitleBg, null, NotesOf(recipe), recipe.StepsBg);
 
     public static List<MappedRecipe> SelectedRecipes(MappedCatalogue catalogue, SelectionFile selection)
     {
