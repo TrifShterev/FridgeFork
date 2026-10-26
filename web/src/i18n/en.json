@@ -115,6 +115,7 @@
     "optional": "Optional",
     "missing": "Missing",
     "source": "View the original recipe",
+    "sourceSite": "Source: {{site}}",
     "opensNewTab": "(opens in a new tab)"
   },
   "stepper": {

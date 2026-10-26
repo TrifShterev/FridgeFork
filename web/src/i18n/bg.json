@@ -115,6 +115,7 @@
     "optional": "По желание",
     "missing": "Липсва",
     "source": "Виж оригиналната рецепта",
+    "sourceSite": "Източник: {{site}}",
     "opensNewTab": "(отваря се в нов раздел)"
   },
   "stepper": {
