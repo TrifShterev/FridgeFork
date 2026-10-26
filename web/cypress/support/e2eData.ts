@@ -33,3 +33,15 @@ export const POTATO_EGG_RECIPE = {
   baseServings: 3,
   titles: { bg: 'Картофи с яйца и сирене', en: 'Potatoes with eggs and cheese', fi: 'Perunat, munat ja juusto' } satisfies Record<Lang, string>,
 } as const;
+
+/** The accounts created by the e2e seed (src/FridgeFork.Importer/Seeding/E2eSeeder.cs): public test values, no secrets. */
+export const E2E_ADMIN = {
+  email: 'admin@e2e.fridgefork.test',
+  password: 'E2e-Admin-Passw0rd!',
+  totpKey: 'FRIDGEFORKE2ETESTKEY234567ABCDEF',
+} as const;
+
+export const E2E_USER = {
+  email: 'user@e2e.fridgefork.test',
+  password: 'E2e-User-Passw0rd!',
+} as const;

@@ -80,13 +80,10 @@ Cypress.Commands.add('visitWithFridge', (path, lang, keys) => {
 
 /**
  * Open accessibility defects that axe found, each reported to the owner in a handoff. The rule is switched off for the
- * page checks until the owner fixes it (then delete the entry: the check starts guarding it again). An `it.skip` spec
- * in guest-a11y-mobile.cy.ts keeps the reproduction.
+ * page checks until the owner fixes it (then delete the entry: the check starts guarding it again). Keep a reproducing
+ * spec in guest-a11y-mobile.cy.ts while an entry is here. Empty: no open defects.
  */
-export const KNOWN_AXE_DEFECTS: Readonly<Record<string, string>> = {
-  'label-content-name-mismatch':
-    'frontend: LanguageSwitcher links have aria-label "English" / "Български" / "Suomi" but show "EN" / "BG" / "FI" (WCAG 2.5.3 Label in Name)',
-};
+export const KNOWN_AXE_DEFECTS: Readonly<Record<string, string>> = {};
 
 Cypress.Commands.add('checkPageA11y', (context) => {
   cy.injectAxe();

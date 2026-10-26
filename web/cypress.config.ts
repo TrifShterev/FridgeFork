@@ -1,4 +1,7 @@
 import { defineConfig } from 'cypress';
+import { generate } from 'otplib';
+
+const usedTotpCodes = new Set<string>();
 
 // Cypress is the only UI test tool (AGENTS.md). Owner: qa-test.
 //
@@ -28,6 +31,24 @@ export default defineConfig({
             console.log(message);
           }
           return null;
+        },
+
+        // A TOTP code for the seeded admin's base32 key. The API accepts each code once (replay guard, 2 minutes) and
+        // tolerates one step either side, so hand out the first code of {now, previous, next} not yet used in this
+        // run, and wait for the next step when all three are spent.
+        async totp(secret: string): Promise<string> {
+          for (;;) {
+            const now = Math.floor(Date.now() / 1000);
+            for (const shift of [0, -30, 30]) {
+              const code = await generate({ secret, strategy: 'totp', epoch: now + shift });
+              const key = `${secret}:${code}`;
+              if (!usedTotpCodes.has(key)) {
+                usedTotpCodes.add(key);
+                return code;
+              }
+            }
+            await new Promise((resolve) => setTimeout(resolve, 1000 * (31 - (now % 30))));
+          }
         },
       });
     },

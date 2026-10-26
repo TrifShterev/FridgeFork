@@ -26,11 +26,9 @@ describe('Accessibility of the guest screens (desktop)', () => {
     });
   });
 
-  // DEFECT (frontend), reported in the Wave 2.3 handoff: the short language links are named "English" / "Български" /
-  // "Suomi" but read "EN" / "BG" / "FI", so a voice-control user saying "click EN" fails (WCAG 2.5.3). Fix: drop the
-  // aria-label (the `lang` attribute and the visible code are enough) or start it with the visible text.
-  // Un-skip when fixed and remove the rule from KNOWN_AXE_DEFECTS in support/commands.ts.
-  it.skip('DEFECT label-content-name-mismatch: the header language links name matches their visible text', () => {
+  // Regression guard for WCAG 2.5.3 (Label in Name): the short language links ("EN" / "BG" / "FI") must have an
+  // accessible name that starts with their visible text, so voice control ("click EN") works.
+  it('label-content-name-mismatch: the header language links name matches their visible text', () => {
     cy.visit('/en');
     cy.injectAxe();
     cy.checkA11y('[data-cy="header-lang"]', { runOnly: ['label-content-name-mismatch'] });
