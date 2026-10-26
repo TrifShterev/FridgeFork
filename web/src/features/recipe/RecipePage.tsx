@@ -163,7 +163,11 @@ export function RecipePage() {
               {t('recipe.print')}
             </Button>
           </div>
-          <SourceLink href={recipe.sourceUrl} data-cy="recipe-source" />
+          <SourceLink
+            href={recipe.sourceUrl}
+            kind={recipe.origin === 'catalogue' ? 'catalogue' : 'web'}
+            data-cy="recipe-source"
+          />
         </div>
       </header>
 
