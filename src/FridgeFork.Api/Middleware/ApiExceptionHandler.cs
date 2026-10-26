@@ -11,8 +11,9 @@ using Microsoft.Extensions.Localization;
 namespace FridgeFork.Api.Middleware;
 
 /// <summary>
-/// Maps Application exceptions to Problem Details with fixed status codes and stable type URIs. Anything else is
-/// left to the default handler (500 <c>server-error</c>, no exception text). Exception messages are never sent.
+/// Maps Application exceptions (and Development-only binding exceptions) to Problem Details with fixed status codes
+/// and stable type URIs. Anything else is left to the default handler (500 <c>server-error</c>, no exception text).
+/// Exception messages are never sent.
 /// </summary>
 internal sealed partial class ApiExceptionHandler(
     IProblemDetailsService problemDetails,
@@ -46,6 +47,10 @@ internal sealed partial class ApiExceptionHandler(
             AccessDeniedException => (StatusCodes.Status403Forbidden, ProblemTypes.Forbidden, ProblemMessages.TitleForbidden, null),
             PreconditionRequiredException => (StatusCodes.Status428PreconditionRequired, ProblemTypes.PreconditionRequired,
                 ProblemMessages.TitlePreconditionRequired, ProblemMessages.DetailPreconditionRequired),
+            // Binding failures (malformed JSON, missing required members, oversized body). Minimal APIs throw these
+            // only in Development (RouteHandlerOptions.ThrowOnBadRequest); elsewhere they answer the same status
+            // directly. Mapping them keeps Development at 400/413 instead of 500.
+            BadHttpRequestException badRequest => BadRequest(badRequest),
             _ => null,
         };
 
@@ -110,6 +115,13 @@ internal sealed partial class ApiExceptionHandler(
         extensions["expectedCount"] = mismatch.Expected;
         extensions["actualCount"] = mismatch.Actual;
         return (StatusCodes.Status409Conflict, ProblemTypes.CountMismatch, ProblemMessages.TitleCountMismatch, ProblemMessages.DetailCountMismatch);
+    }
+
+    private static (int, string, string, string?) BadRequest(BadHttpRequestException badRequest)
+    {
+        var status = badRequest.StatusCode is >= 400 and < 500 ? badRequest.StatusCode : StatusCodes.Status400BadRequest;
+        var (type, titleKey) = ProblemTypes.ForStatus(status);
+        return (status, type, titleKey, null);
     }
 
     private static (int, string, string, string?) Conflict(StateConflictException conflict, Dictionary<string, object?> extensions)

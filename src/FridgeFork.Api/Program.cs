@@ -165,7 +165,12 @@ try
     }
 
     // ---------------------------------------------------------------- Pipeline
-    // Language first: it sets the UI culture, so every Problem Details below is localized.
+    // Request logging outermost, outside the exception handler: it sees the final status code, so problems that
+    // ApiExceptionHandler maps (400, 401, 403, 404, 409, 412, 428, 503) log at their real status, at Information
+    // below 500, and only true unhandled exceptions (500) log as errors. The exception itself is logged once, by the
+    // exception handler middleware, and only when no IExceptionHandler handled it.
+    app.UseSerilogRequestLogging();
+    // Language next: it sets the UI culture, so every Problem Details below is localized.
     app.UseRequestLanguage();
     app.UseExceptionHandler();
     app.UseStatusCodePages();
@@ -176,7 +181,6 @@ try
     }
 
     app.UseSecurityHeaders();
-    app.UseSerilogRequestLogging();
     app.UseCors();
 
     app.UseAuthentication();
