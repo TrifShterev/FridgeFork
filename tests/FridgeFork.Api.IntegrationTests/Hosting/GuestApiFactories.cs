@@ -1,0 +1,189 @@
+using FridgeFork.Application.Abstractions.Catalogue;
+using FridgeFork.Application.Abstractions.Recipes;
+using FridgeFork.Application.Suggestions.Local;
+using FridgeFork.Domain.Catalogue;
+using FridgeFork.Domain.Common;
+using FridgeFork.Domain.Recipes;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace FridgeFork.Api.IntegrationTests.Hosting;
+
+/// <summary>
+/// The API pipeline with an in-memory catalogue instead of a database: the <see cref="CatalogueIndex"/> is loaded
+/// from <see cref="GuestCatalogue"/> before the first request, and the persistence ports are fakes. Nothing here
+/// needs Docker. <paramref name="launchPublic"/> sets <c>Launch:Public</c> (null leaves the environment default).
+/// </summary>
+public abstract class GuestApiFactory(string environment, string? launchPublic) : ApiFactory(environment)
+{
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        if (launchPublic is not null)
+        {
+            builder.UseSetting("Launch:Public", launchPublic);
+        }
+
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<CatalogueIndex>();
+            services.AddSingleton(_ =>
+            {
+                var index = new CatalogueIndex(TimeProvider.System);
+                index.Load(GuestCatalogue.Snapshot());
+                return index;
+            });
+            services.RemoveAll<ICatalogueReader>();
+            services.AddScoped<ICatalogueReader, GuestCatalogue.Reader>();
+            services.RemoveAll<IRecipeDetailReader>();
+            services.AddScoped<IRecipeDetailReader, GuestCatalogue.DetailReader>();
+        });
+    }
+}
+
+/// <summary>Testing environment, no <c>Launch:Public</c> set: the Testing default is "launched".</summary>
+public sealed class GuestTestingApiFactory() : GuestApiFactory(ApiEnvironments.Testing, null);
+
+/// <summary>Testing environment with <c>Launch:Public=false</c>.</summary>
+public sealed class PrelaunchTestingApiFactory() : GuestApiFactory(ApiEnvironments.Testing, "false");
+
+/// <summary>Testing environment with <c>Launch:Public=true</c> stated explicitly.</summary>
+public sealed class LaunchedTestingApiFactory() : GuestApiFactory(ApiEnvironments.Testing, "true");
+
+/// <summary>Production environment, no <c>Launch:Public</c> set: the default is "not launched".</summary>
+public sealed class ProductionDefaultApiFactory() : GuestApiFactory(ApiEnvironments.Production, null);
+
+/// <summary>Production environment with <c>Launch:Public=true</c> (launch day).</summary>
+public sealed class ProductionLaunchedApiFactory() : GuestApiFactory(ApiEnvironments.Production, "true");
+
+/// <summary>
+/// A tiny catalogue with fixed ids: four products and four recipes (two listed catalogue/web recipes, a catalogue
+/// recipe whose English translation is still a draft, and a Pending one).
+/// </summary>
+public static class GuestCatalogue
+{
+    public static readonly Guid Tomato = Guid.Parse("10000000-0000-0000-0000-000000000001");
+    public static readonly Guid Basil = Guid.Parse("10000000-0000-0000-0000-000000000002");
+    public static readonly Guid Garlic = Guid.Parse("10000000-0000-0000-0000-000000000003");
+    public static readonly Guid Cheese = Guid.Parse("10000000-0000-0000-0000-000000000004");
+    public static readonly Guid Egg = Guid.Parse("10000000-0000-0000-0000-000000000005");
+    public static readonly Guid Salt = Guid.Parse("10000000-0000-0000-0000-000000000006");
+
+    public static readonly Guid SoupId = Guid.Parse("20000000-0000-0000-0000-000000000001");
+    public static readonly Guid WebPastaId = Guid.Parse("20000000-0000-0000-0000-000000000002");
+    public static readonly Guid DraftId = Guid.Parse("20000000-0000-0000-0000-000000000003");
+    public static readonly Guid PendingId = Guid.Parse("20000000-0000-0000-0000-000000000004");
+
+    public const string SoupSlug = "tomato-soup";
+    public const string WebPastaSlug = "web-pasta";
+    public const string DraftSlug = "english-draft";
+    public const string PendingSlug = "pending-recipe";
+
+    private static readonly Dictionary<Guid, (string Bg, string En, string Fi, ProductCategory Category, bool Staple, string[] BgSynonyms)> ProductNames = new()
+    {
+        [Tomato] = ("домат", "tomato", "tomaatti", ProductCategory.Vegetables, false, ["помидор"]),
+        [Basil] = ("босилек", "basil", "basilika", ProductCategory.Vegetables, false, []),
+        [Garlic] = ("чесън", "garlic", "valkosipuli", ProductCategory.Vegetables, false, []),
+        [Cheese] = ("сирене", "cheese", "juusto", ProductCategory.DairyAndEggs, false, []),
+        [Egg] = ("яйце", "egg", "kananmuna", ProductCategory.DairyAndEggs, false, []),
+        [Salt] = ("сол", "salt", "suola", ProductCategory.Pantry, true, []),
+    };
+
+    private static CatalogueProductRow Product(Guid id, (string Bg, string En, string Fi, ProductCategory Category, bool Staple, string[] BgSynonyms) p) =>
+        new(
+            id,
+            p.Category,
+            p.Staple,
+            ProductStatus.Active,
+            [
+                new(Language.Bg, p.Bg, p.BgSynonyms, TranslationStatus.Source),
+                new(Language.En, p.En, [], TranslationStatus.Reviewed),
+                new(Language.Fi, p.Fi, [], TranslationStatus.Reviewed),
+            ]);
+
+    private static IReadOnlyList<CatalogueRecipeTextRow> Titles(string bg, string en, string fi, TranslationStatus enStatus = TranslationStatus.Reviewed) =>
+    [
+        new(Language.Bg, bg, TranslationStatus.Source),
+        new(Language.En, en, enStatus),
+        new(Language.Fi, fi, TranslationStatus.Reviewed),
+    ];
+
+    public static CatalogueSnapshot Snapshot() => new(
+        [
+            new CatalogueRecipeRow(
+                SoupId, SoupSlug, Origin.Catalogue, Visibility.Public, Course.Main, "italian", 30, Difficulty.Easy, 4, null,
+                [new(Tomato, false), new(Egg, false), new(Salt, false), new(Basil, true)],
+                Titles("Доматена супа", "Tomato soup", "Tomaattikeitto")),
+            new CatalogueRecipeRow(
+                WebPastaId, WebPastaSlug, Origin.Web, Visibility.Public, Course.Main, "italian", 40, Difficulty.Easy, 2, null,
+                [new(Tomato, false), new(Cheese, false)],
+                [new(Language.Bg, "Паста от мрежата", TranslationStatus.Source), new(Language.En, "Pasta from the web", TranslationStatus.Machine)]),
+            new CatalogueRecipeRow(
+                DraftId, DraftSlug, Origin.Catalogue, Visibility.Public, Course.Main, "greek", 50, Difficulty.Easy, 4, null,
+                [new(Garlic, false), new(Cheese, false)],
+                Titles("Чернова", "Draft", "Luonnos", TranslationStatus.Draft)),
+            new CatalogueRecipeRow(
+                PendingId, PendingSlug, Origin.Catalogue, Visibility.Pending, Course.Main, "greek", 50, Difficulty.Easy, 4, null,
+                [new(Garlic, false)],
+                Titles("Чакащо", "Pending", "Odottaa")),
+        ],
+        [.. ProductNames.Select(p => Product(p.Key, p.Value))]);
+
+    /// <summary>Stands in for the database reader; returns <see cref="Snapshot"/>.</summary>
+    public sealed class Reader : ICatalogueReader
+    {
+        public Task<CatalogueSnapshot> ReadAllAsync(CancellationToken cancellationToken) => Task.FromResult(Snapshot());
+
+        public Task<CatalogueSnapshot> ReadRecipesAsync(IReadOnlyCollection<Guid> recipeIds, CancellationToken cancellationToken) =>
+            Task.FromResult(Snapshot());
+    }
+
+    /// <summary>Stands in for the database reader of the recipe page.</summary>
+    public sealed class DetailReader : IRecipeDetailReader
+    {
+        public Task<RecipeDetailRecord?> GetBySlugAsync(string slug, Language language, CancellationToken cancellationToken)
+        {
+            var row = Snapshot().Recipes.FirstOrDefault(r => r.Slug == slug);
+            if (row is null)
+            {
+                return Task.FromResult<RecipeDetailRecord?>(null);
+            }
+
+            var statuses = row.Translations.ToDictionary(t => t.Lang, t => t.Status);
+            var text = row.Translations.FirstOrDefault(t => t.Lang == language) is { } translation
+                ? new RecipeDetailText(
+                    language,
+                    translation.Title,
+                    null,
+                    [.. Ingredients(row, language)],
+                    [new RecipeDetailStep(1, "Cook it."), new RecipeDetailStep(2, "Serve it.")])
+                : null;
+
+            return Task.FromResult<RecipeDetailRecord?>(new RecipeDetailRecord(
+                row.Id, row.Slug, row.Origin, row.Visibility, row.Course, row.Cuisine, row.Minutes, 10, 20, row.Difficulty,
+                row.BaseServings, row.ImageKey, null, statuses, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), text));
+        }
+
+        private static IEnumerable<RecipeDetailIngredient> Ingredients(CatalogueRecipeRow row, Language language)
+        {
+            var position = 1;
+            foreach (var ingredient in row.Ingredients)
+            {
+                var names = ProductNames[ingredient.ProductId];
+                var name = language switch { Language.En => names.En, Language.Fi => names.Fi, _ => names.Bg };
+                var quantity = ingredient.ProductId switch
+                {
+                    _ when ingredient.ProductId == Tomato => Quantity.Of(400, Unit.Gram),
+                    _ when ingredient.ProductId == Egg => Quantity.Of(2, Unit.Piece),
+                    _ when ingredient.ProductId == Salt => Quantity.ToTaste,
+                    _ when ingredient.ProductId == Basil => Quantity.Range(2, 3, Unit.Tablespoon),
+                    _ => Quantity.Unspecified,
+                };
+                yield return new RecipeDetailIngredient(
+                    position++, ingredient.ProductId, name, names.Category, names.Staple, quantity, ingredient.IsOptional, null);
+            }
+        }
+    }
+}
