@@ -63,6 +63,11 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<GetAdminRecipeHandler>();
         services.TryAddScoped<SaveTranslationHandler>();
         services.TryAddScoped<ConfirmClassificationHandler>();
+        services.TryAddScoped<SearchAdminRecipesHandler>();
+        services.TryAddScoped<CreateAdminRecipeHandler>();
+        services.TryAddScoped<UpdateAdminRecipeHandler>();
+        services.TryAddScoped<DeleteAdminRecipeHandler>();
+        services.TryAddScoped<RestoreAdminRecipeHandler>();
         services.TryAddScoped<PreviewApprovalHandler>();
         services.TryAddScoped<ApproveTranslationsHandler>();
         services.TryAddScoped<UnapproveTranslationsHandler>();
@@ -83,6 +88,10 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<AdminRecipeQuery>, AdminRecipeQueryValidator>();
         services.TryAddSingleton<IValidator<SaveTranslationCommand>, SaveTranslationCommandValidator>();
         services.TryAddSingleton<IValidator<ConfirmClassificationCommand>, ConfirmClassificationCommandValidator>();
+        services.TryAddSingleton<IValidator<AdminRecipeListRequest>, AdminRecipeListRequestValidator>();
+        services.TryAddSingleton<IValidator<AdminRecipeWriteRequest>, AdminRecipeWriteRequestValidator>();
+        services.TryAddSingleton<IValidator<UpdateAdminRecipeCommand>, UpdateAdminRecipeCommandValidator>();
+        services.TryAddSingleton<IValidator<AdminRecipeStateCommand>, AdminRecipeStateCommandValidator>();
         services.TryAddSingleton<IValidator<ApprovalPreviewRequest>, ApprovalPreviewRequestValidator>();
         services.TryAddSingleton<IValidator<ApprovalRequest>, ApproveRequestValidator>();
         services.TryAddSingleton<IValidator<UnapproveCommand>, UnapproveRequestValidator>();

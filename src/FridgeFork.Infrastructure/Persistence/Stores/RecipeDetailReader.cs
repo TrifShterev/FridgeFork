@@ -18,7 +18,7 @@ public sealed class RecipeDetailReader(FridgeForkDbContext db) : IRecipeDetailRe
         // yields at most one candidate; the ordinal comparison then makes the match exact.
         var recipe = await db.Recipes
             .AsNoTracking()
-            .Where(r => r.Slug == slug)
+            .Where(r => r.Slug == slug && r.DeletedAt == null)
             .Select(r => new
             {
                 r.Id,

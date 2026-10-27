@@ -14,6 +14,10 @@ namespace FridgeFork.Application.Abstractions.Catalogue;
 /// filter on translation status (the index applies the visibility rules itself) and must return plain rows: no
 /// EF entities, no lazy navigation.
 /// </para>
+/// <para>
+/// <b>Soft-deleted recipes</b> (<c>Recipe.DeletedAt</c> set; see <c>IAdminRecipeEditor</c>) are never returned by
+/// either method, so a partial read after an admin delete drops the recipe from the index.
+/// </para>
 /// </summary>
 public interface ICatalogueReader
 {

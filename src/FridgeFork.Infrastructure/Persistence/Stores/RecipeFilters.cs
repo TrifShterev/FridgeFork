@@ -16,7 +16,7 @@ internal static class RecipeFilters
     public static readonly Language[] ReviewedLanguages = [Language.En, Language.Fi];
 
     public static IQueryable<Recipe> CatalogueRecipes(this FridgeForkDbContext db) =>
-        db.Recipes.Where(r => r.Origin == Origin.Catalogue);
+        db.Recipes.Where(r => r.Origin == Origin.Catalogue && r.DeletedAt == null);
 
     /// <summary>
     /// Applies every filter field except <see cref="ReviewQueueFilter.Lang"/> and <see cref="ReviewQueueFilter.Status"/>.
@@ -68,7 +68,7 @@ internal static class RecipeFilters
         return recipes.Where(r => r.Translations.Any(t => t.Lang != Language.Bg && t.Status == status));
     }
 
-    private static string LikePattern(string search)
+    internal static string LikePattern(string search)
     {
         var text = search.Trim();
         if (text.Length > MaxSearchLength)

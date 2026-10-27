@@ -13,7 +13,8 @@ namespace FridgeFork.Application.Abstractions.Admin;
 /// <para>
 /// <b>Every command runs in one database transaction</b> (serializable, or repeatable-read with update locks on the
 /// selected rows), including its audit row: either everything is applied or nothing is. Only catalogue recipes
-/// (<see cref="Origin.Catalogue"/>) and only EN/FI translations are ever touched.
+/// (<see cref="Origin.Catalogue"/>) that are not soft-deleted (<c>Recipe.DeletedAt</c> null) and only EN/FI
+/// translations are ever touched.
 /// </para>
 /// </summary>
 public interface ITranslationApprovalStore

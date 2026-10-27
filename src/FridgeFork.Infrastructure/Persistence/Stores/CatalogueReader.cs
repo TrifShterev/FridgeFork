@@ -13,7 +13,7 @@ public sealed class CatalogueReader(FridgeForkDbContext db) : ICatalogueReader
 {
     public async Task<CatalogueSnapshot> ReadAllAsync(CancellationToken cancellationToken)
     {
-        var recipes = db.Recipes.Where(r => r.Visibility == Visibility.Public);
+        var recipes = db.Recipes.Where(r => r.Visibility == Visibility.Public && r.DeletedAt == null);
         var (rows, _) = await ReadRecipesAsync(recipes, cancellationToken);
 
         // Products are read after the recipes, so every product a recipe references is already there.
@@ -32,7 +32,7 @@ public sealed class CatalogueReader(FridgeForkDbContext db) : ICatalogueReader
         }
 
         var ids = recipeIds.Distinct().ToList();
-        var recipes = db.Recipes.Where(r => ids.Contains(r.Id));
+        var recipes = db.Recipes.Where(r => ids.Contains(r.Id) && r.DeletedAt == null);
         var (rows, productIds) = await ReadRecipesAsync(recipes, cancellationToken);
         if (productIds.Count == 0)
         {

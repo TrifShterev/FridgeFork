@@ -1,0 +1,869 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import {
+  getGetAdminRecipeQueryKey,
+  useCreateAdminRecipe,
+  useDeleteAdminRecipe,
+  useGetAdminRecipe,
+  useRestoreAdminRecipe,
+  useUpdateAdminRecipe,
+} from '../../api/generated/endpoints/admin/admin';
+import type { AdminRecipeResponse } from '../../api/generated/model/adminRecipeResponse';
+import { Course } from '../../api/generated/model/course';
+import { Difficulty } from '../../api/generated/model/difficulty';
+import { Language } from '../../api/generated/model/language';
+import { Unit } from '../../api/generated/model/unit';
+import { Visibility } from '../../api/generated/model/visibility';
+import { isApiError } from '../../api/problem';
+import { paths } from '../../app/paths';
+import { QueryErrorView } from '../../app/QueryErrorView';
+import { useLanguage } from '../../i18n/useLanguage';
+import { cuisineName } from '../../lib/cuisine';
+import { Button } from '../../ui/Button/Button';
+import { ButtonLink } from '../../ui/Button/ButtonLink';
+import { ChevronLeftIcon, PlusIcon, TrashIcon } from '../../ui/Icon/icons';
+import { Input } from '../../ui/Input/Input';
+import { Modal } from '../../ui/Modal/Modal';
+import { Select } from '../../ui/Select/Select';
+import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
+import { Tag } from '../../ui/Tag/Tag';
+import { Textarea } from '../../ui/Textarea/Textarea';
+import styles from './Admin.module.css';
+import recipeStyles from './AdminRecipes.module.css';
+import { describeAdminError } from './adminErrors';
+import { CUISINE_CODES } from './cuisines';
+import { ProductPicker } from './ProductPicker';
+import {
+  AMOUNTLESS_UNITS,
+  emptyIngredient,
+  emptyRecipeForm,
+  emptyStep,
+  FORM_LANGUAGES,
+  formToRequest,
+  LIMITS,
+  MAX_ITEMS,
+  recipeToForm,
+  type FormError,
+  type FormLanguage,
+  type IngredientForm,
+  type RecipeFormState,
+  type StepForm,
+  type TranslationForm,
+} from './recipeForm';
+
+const COURSES = Object.values(Course);
+const DIFFICULTIES = Object.values(Difficulty);
+const UNITS = Object.values(Unit);
+const WRITABLE_VISIBILITY = [Visibility.private, Visibility.public] as const;
+
+interface Notice {
+  tone: 'success' | 'error' | 'info';
+  text: string;
+}
+
+interface LocationState {
+  created?: boolean;
+}
+
+/** Moves one item to another index without mutating the list. */
+function moveItem<T>(items: readonly T[], from: number, to: number): T[] {
+  if (to < 0 || to >= items.length) return [...items];
+  const next = [...items];
+  const [moved] = next.splice(from, 1);
+  if (moved !== undefined) next.splice(to, 0, moved);
+  return next;
+}
+
+/** Create (`/admin/recipes/new`) and edit (`/admin/recipes/:id`) page for one recipe. */
+export function RecipeFormPage() {
+  const { id } = useParams();
+  if (id === undefined) return <RecipeForm key="new" recipe={null} initialNotice={null} />;
+  return <EditRecipe id={id} />;
+}
+
+function EditRecipe({ id }: { id: string }) {
+  const { t } = useTranslation();
+  const location = useLocation();
+  const recipeQuery = useGetAdminRecipe(id, { query: { staleTime: 0 } });
+
+  if (recipeQuery.isPending) {
+    return (
+      <SkeletonGroup label={t('common.loading')} className={styles.page} data-cy="admin-form-loading">
+        <Skeleton shape="heading" width="md" />
+        <Skeleton shape="block" />
+        <Skeleton shape="block" />
+      </SkeletonGroup>
+    );
+  }
+  if (recipeQuery.isError) {
+    return (
+      <QueryErrorView
+        error={recipeQuery.error}
+        onRetry={() => {
+          void recipeQuery.refetch();
+        }}
+      />
+    );
+  }
+  const state = location.state as LocationState | null;
+  return (
+    <RecipeForm
+      // A new etag means the server content changed: start the form again from it.
+      key={recipeQuery.data.etag}
+      recipe={recipeQuery.data}
+      initialNotice={state?.created ? { tone: 'success', text: t('admin.form.created') } : null}
+    />
+  );
+}
+
+interface RecipeFormProps {
+  recipe: AdminRecipeResponse | null;
+  initialNotice: Notice | null;
+}
+
+function RecipeForm({ recipe, initialNotice }: RecipeFormProps) {
+  const { t, i18n } = useTranslation();
+  const lang = useLanguage();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [form, setForm] = useState<RecipeFormState>(() => (recipe ? recipeToForm(recipe, lang) : emptyRecipeForm()));
+  const [problems, setProblems] = useState<FormError[]>([]);
+  const [notice, setNotice] = useState<Notice | null>(initialNotice);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const etagHeader = { request: { headers: { 'If-Match': recipe?.etag ?? '' } } };
+  const create = useCreateAdminRecipe();
+  const update = useUpdateAdminRecipe(etagHeader);
+  const remove = useDeleteAdminRecipe(etagHeader);
+  const restore = useRestoreAdminRecipe(etagHeader);
+
+  const isDeleted = recipe?.deletedAt != null;
+  const busy = create.isPending || update.isPending || remove.isPending || restore.isPending;
+
+  const refreshLists = () => {
+    void queryClient.invalidateQueries({
+      predicate: (query) => typeof query.queryKey[0] === 'string' && query.queryKey[0].startsWith('/api/v1/admin/'),
+    });
+  };
+
+  /** Failure handling shared by every write: 412 refetches, 409 branches on the problem code. */
+  const onFailure = (failure: unknown) => {
+    if (recipe && isApiError(failure) && failure.status === 412) {
+      void queryClient.invalidateQueries({ queryKey: getGetAdminRecipeQueryKey(recipe.id) });
+      setNotice({ tone: 'error', text: t('admin.form.staleRedo') });
+      return;
+    }
+    if (recipe && isApiError(failure) && failure.status === 409) {
+      void queryClient.invalidateQueries({ queryKey: getGetAdminRecipeQueryKey(recipe.id) });
+    }
+    setNotice({ tone: 'error', text: describeAdminError(t, failure) });
+  };
+
+  const onSaved = (saved: AdminRecipeResponse, text: string) => {
+    queryClient.setQueryData(getGetAdminRecipeQueryKey(saved.id), saved);
+    refreshLists();
+    setNotice({ tone: 'success', text });
+  };
+
+  const submit = () => {
+    setNotice(null);
+    const built = formToRequest(form);
+    if ('errors' in built) {
+      setProblems(built.errors);
+      return;
+    }
+    setProblems([]);
+    if (recipe) {
+      update.mutate(
+        { id: recipe.id, data: built.request },
+        {
+          onSuccess: (saved) => {
+            onSaved(saved, t('admin.form.saved'));
+          },
+          onError: onFailure,
+        },
+      );
+    } else {
+      create.mutate(
+        { data: built.request },
+        {
+          onSuccess: (created) => {
+            queryClient.setQueryData(getGetAdminRecipeQueryKey(created.id), created);
+            refreshLists();
+            void navigate(paths.adminRecipeEdit(lang, created.id), { replace: true, state: { created: true } });
+          },
+          onError: onFailure,
+        },
+      );
+    }
+  };
+
+  const runDelete = () => {
+    if (!recipe) return;
+    remove.mutate(
+      { id: recipe.id },
+      {
+        onSuccess: () => {
+          setConfirmDelete(false);
+          refreshLists();
+          setNotice({ tone: 'success', text: t('admin.form.deleted') });
+        },
+        onError: (failure) => {
+          setConfirmDelete(false);
+          onFailure(failure);
+        },
+      },
+    );
+  };
+
+  const runRestore = () => {
+    if (!recipe) return;
+    setNotice(null);
+    restore.mutate(
+      { id: recipe.id },
+      {
+        onSuccess: (restored) => {
+          onSaved(restored, t('admin.form.restored'));
+        },
+        onError: onFailure,
+      },
+    );
+  };
+
+  const patch = (changes: Partial<RecipeFormState>) => {
+    setForm((previous) => ({ ...previous, ...changes }));
+  };
+  const patchTranslation = (code: FormLanguage, changes: Partial<TranslationForm>) => {
+    setForm((previous) => ({
+      ...previous,
+      translations: { ...previous.translations, [code]: { ...previous.translations[code], ...changes } },
+    }));
+  };
+  const patchIngredient = (index: number, changes: Partial<IngredientForm>) => {
+    setForm((previous) => ({
+      ...previous,
+      ingredients: previous.ingredients.map((line, position) => (position === index ? { ...line, ...changes } : line)),
+    }));
+  };
+  const patchStep = (index: number, code: FormLanguage, text: string) => {
+    setForm((previous) => ({
+      ...previous,
+      steps: previous.steps.map((step, position) =>
+        position === index ? { ...step, texts: { ...step.texts, [code]: text } } : step,
+      ),
+    }));
+  };
+
+  const present = FORM_LANGUAGES.filter((code) => form.translations[code].present);
+  const cuisineCodes = [...new Set([...CUISINE_CODES, ...(form.cuisine ? [form.cuisine] : [])])];
+  const title = recipe
+    ? (recipe.translations.find((entry) => entry.lang === Language.bg)?.title ?? recipe.slug)
+    : t('admin.form.newTitle');
+
+  const describeProblem = (problem: FormError): string =>
+    t(`admin.form.problem.${problem.key}`, {
+      lang: problem.lang ? problem.lang.toUpperCase() : '',
+      line: problem.line ?? 0,
+      max: MAX_ITEMS,
+    });
+
+  const banner: ReactNode = notice ? (
+    <p
+      className={
+        notice.tone === 'error' ? styles.bannerError : notice.tone === 'success' ? styles.bannerSuccess : styles.bannerInfo
+      }
+      role={notice.tone === 'error' ? 'alert' : 'status'}
+      data-cy="admin-form-message"
+    >
+      {notice.text}
+    </p>
+  ) : null;
+
+  return (
+    <div className={styles.page} data-cy="admin-form">
+      <Link to={paths.adminRecipes(lang)} className={styles.back} data-cy="admin-form-back">
+        <ChevronLeftIcon />
+        {t('admin.form.back')}
+      </Link>
+      <div className={recipeStyles.titleRow}>
+        <h1 className={styles.title} data-cy="admin-form-title">
+          {title}
+        </h1>
+        {recipe ? (
+          <div className={recipeStyles.tags}>
+            <Tag tone="neutral" data-cy="admin-form-origin">
+              {t(`admin.recipes.originValue.${recipe.origin}`)}
+            </Tag>
+            <Tag tone="neutral" data-cy="admin-form-visibility">
+              {t(`admin.recipes.visibilityValue.${recipe.visibility}`)}
+            </Tag>
+            {isDeleted ? (
+              <Tag tone="missing" data-cy="admin-form-deleted">
+                {t('admin.recipes.deletedBadge')}
+              </Tag>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+
+      {recipe ? (
+        <p className={styles.lead}>
+          <Link to={paths.recipe(lang, recipe.slug)} className={styles.inlineLink} data-cy="admin-form-public">
+            {t('admin.recipe.viewPublic')}
+          </Link>
+          {isDeleted ? null : (
+            <>
+              {' · '}
+              <Link to={paths.adminRecipe(lang, recipe.id)} className={styles.inlineLink} data-cy="admin-form-translations">
+                {t('admin.form.openTranslations')}
+              </Link>
+            </>
+          )}
+        </p>
+      ) : null}
+
+      {isDeleted ? (
+        <div className={styles.bannerInfo} data-cy="admin-form-deleted-banner">
+          <p>{t('admin.form.deletedBanner')}</p>
+          <div>
+            <Button variant="primary" size="md" loading={restore.isPending} onClick={runRestore} data-cy="admin-form-restore">
+              {t('admin.form.restore')}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      {banner}
+
+      <fieldset className={recipeStyles.formBody} disabled={isDeleted || busy}>
+        <section className={recipeStyles.section} aria-label={t('admin.form.details')} data-cy="admin-form-details">
+          <h2 className={recipeStyles.sectionTitle}>{t('admin.form.details')}</h2>
+          <div className={recipeStyles.grid}>
+            <Input
+              label={t('admin.form.servings')}
+              inputMode="numeric"
+              value={form.baseServings}
+              onChange={(event) => {
+                patch({ baseServings: event.target.value });
+              }}
+              data-cy="admin-form-servings"
+            />
+            <Input
+              label={t('admin.form.minutes')}
+              inputMode="numeric"
+              value={form.minutes}
+              onChange={(event) => {
+                patch({ minutes: event.target.value });
+              }}
+              data-cy="admin-form-minutes"
+            />
+            <Input
+              label={t('admin.form.prepMinutes')}
+              inputMode="numeric"
+              value={form.prepMinutes}
+              onChange={(event) => {
+                patch({ prepMinutes: event.target.value });
+              }}
+              data-cy="admin-form-prep-minutes"
+            />
+            <Input
+              label={t('admin.form.cookMinutes')}
+              inputMode="numeric"
+              value={form.cookMinutes}
+              onChange={(event) => {
+                patch({ cookMinutes: event.target.value });
+              }}
+              data-cy="admin-form-cook-minutes"
+            />
+            <Select
+              label={t('admin.recipes.difficulty')}
+              value={form.difficulty}
+              options={[
+                { value: '', label: t('admin.recipe.choose') },
+                ...DIFFICULTIES.map((value) => ({ value, label: t(`difficulty.${value}`) })),
+              ]}
+              onChange={(event) => {
+                patch({ difficulty: event.target.value });
+              }}
+              data-cy="admin-form-difficulty"
+            />
+            <Select
+              label={t('admin.recipe.course')}
+              value={form.course}
+              options={[
+                { value: '', label: t('admin.recipe.choose') },
+                ...COURSES.map((value) => ({ value, label: t(`course.${value}`) })),
+              ]}
+              onChange={(event) => {
+                patch({ course: event.target.value });
+              }}
+              data-cy="admin-form-course"
+            />
+            <Select
+              label={t('admin.recipe.cuisine')}
+              value={form.cuisine}
+              options={[
+                { value: '', label: t('admin.recipe.choose') },
+                ...cuisineCodes.map((value) => ({ value, label: cuisineName(i18n, t, value) })),
+              ]}
+              onChange={(event) => {
+                patch({ cuisine: event.target.value });
+              }}
+              data-cy="admin-form-cuisine"
+            />
+            <Select
+              label={t('admin.recipes.visibility')}
+              value={form.visibility}
+              options={[
+                ...(recipe ? [{ value: '', label: t('admin.form.keepVisibility') }] : []),
+                ...WRITABLE_VISIBILITY.map((value) => ({ value, label: t(`admin.recipes.visibilityValue.${value}`) })),
+              ]}
+              onChange={(event) => {
+                patch({ visibility: event.target.value });
+              }}
+              data-cy="admin-form-visibility-select"
+            />
+          </div>
+          <Input
+            label={t('admin.form.sourceUrl')}
+            hint={t('admin.form.sourceUrlHint')}
+            type="url"
+            value={form.sourceUrl}
+            onChange={(event) => {
+              patch({ sourceUrl: event.target.value });
+            }}
+            autoComplete="off"
+            data-cy="admin-form-source-url"
+          />
+        </section>
+
+        <section className={recipeStyles.section} aria-label={t('admin.form.texts')} data-cy="admin-form-texts">
+          <h2 className={recipeStyles.sectionTitle}>{t('admin.form.texts')}</h2>
+          <div className={recipeStyles.langColumns}>
+            {FORM_LANGUAGES.map((code) => {
+              const translation = form.translations[code];
+              if (!translation.present) {
+                return (
+                  <div key={code} className={recipeStyles.langBlock} data-cy={`admin-form-${code}`}>
+                    <h3 className={styles.legend}>{t(`language.${code}`)}</h3>
+                    <Button
+                      variant="outline"
+                      size="md"
+                      iconStart={<PlusIcon />}
+                      onClick={() => {
+                        patchTranslation(code, { present: true });
+                      }}
+                      data-cy={`admin-form-${code}-add`}
+                    >
+                      {t('admin.form.addLanguage', { lang: code.toUpperCase() })}
+                    </Button>
+                  </div>
+                );
+              }
+              const staysReviewed = translation.existing && translation.status === 'reviewed';
+              return (
+                <div key={code} className={recipeStyles.langBlock} data-cy={`admin-form-${code}`}>
+                  <div className={recipeStyles.langHeader}>
+                    <h3 className={styles.legend}>{t(`language.${code}`)}</h3>
+                    {translation.status ? (
+                      <Tag
+                        tone={translation.status === 'reviewed' ? 'success' : translation.status === 'source' ? 'neutral' : 'missing'}
+                        data-cy={`admin-form-${code}-status`}
+                      >
+                        {t(`admin.status.${translation.status}`)}
+                      </Tag>
+                    ) : null}
+                  </div>
+                  <Input
+                    label={t('admin.recipe.fieldTitle')}
+                    value={translation.title}
+                    onChange={(event) => {
+                      patchTranslation(code, { title: event.target.value });
+                    }}
+                    maxLength={LIMITS.title}
+                    data-cy={`admin-form-${code}-title`}
+                  />
+                  <Textarea
+                    label={t('admin.recipe.fieldDescription')}
+                    value={translation.description}
+                    onChange={(event) => {
+                      patchTranslation(code, { description: event.target.value });
+                    }}
+                    maxLength={LIMITS.description}
+                    data-cy={`admin-form-${code}-description`}
+                  />
+                  {code !== Language.bg ? (
+                    <label className={recipeStyles.checkboxRow}>
+                      <input
+                        type="checkbox"
+                        checked={translation.approve}
+                        onChange={(event) => {
+                          patchTranslation(code, { approve: event.target.checked });
+                        }}
+                        data-cy={`admin-form-${code}-approve`}
+                      />
+                      <span>{t('admin.form.approveOnSave')}</span>
+                    </label>
+                  ) : null}
+                  {staysReviewed ? (
+                    <p className={styles.hint} data-cy={`admin-form-${code}-reviewed-hint`}>
+                      {t('admin.form.staysReviewed')}
+                    </p>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className={recipeStyles.section} aria-label={t('admin.recipe.ingredients')} data-cy="admin-form-ingredients">
+          <h2 className={recipeStyles.sectionTitle}>{t('admin.recipe.ingredients')}</h2>
+          <ol className={recipeStyles.items}>
+            {form.ingredients.map((line, index) => (
+              <IngredientRow
+                key={line.key}
+                line={line}
+                index={index}
+                total={form.ingredients.length}
+                languages={present}
+                onChange={(changes) => {
+                  patchIngredient(index, changes);
+                }}
+                onMove={(delta) => {
+                  setForm((previous) => ({ ...previous, ingredients: moveItem(previous.ingredients, index, index + delta) }));
+                }}
+                onRemove={() => {
+                  setForm((previous) => ({
+                    ...previous,
+                    ingredients: previous.ingredients.filter((_, position) => position !== index),
+                  }));
+                }}
+              />
+            ))}
+          </ol>
+          <div>
+            <Button
+              variant="outline"
+              size="md"
+              iconStart={<PlusIcon />}
+              disabled={form.ingredients.length >= MAX_ITEMS}
+              onClick={() => {
+                setForm((previous) => ({ ...previous, ingredients: [...previous.ingredients, emptyIngredient()] }));
+              }}
+              data-cy="admin-form-ingredient-add"
+            >
+              {t('admin.form.addIngredient')}
+            </Button>
+          </div>
+        </section>
+
+        <section className={recipeStyles.section} aria-label={t('admin.recipe.steps')} data-cy="admin-form-steps">
+          <h2 className={recipeStyles.sectionTitle}>{t('admin.recipe.steps')}</h2>
+          <ol className={recipeStyles.items}>
+            {form.steps.map((step, index) => (
+              <StepRow
+                key={step.key}
+                step={step}
+                index={index}
+                total={form.steps.length}
+                languages={present}
+                onText={(code, text) => {
+                  patchStep(index, code, text);
+                }}
+                onMove={(delta) => {
+                  setForm((previous) => ({ ...previous, steps: moveItem(previous.steps, index, index + delta) }));
+                }}
+                onRemove={() => {
+                  setForm((previous) => ({
+                    ...previous,
+                    steps: previous.steps.filter((_, position) => position !== index),
+                  }));
+                }}
+              />
+            ))}
+          </ol>
+          <div>
+            <Button
+              variant="outline"
+              size="md"
+              iconStart={<PlusIcon />}
+              disabled={form.steps.length >= MAX_ITEMS}
+              onClick={() => {
+                setForm((previous) => ({ ...previous, steps: [...previous.steps, emptyStep()] }));
+              }}
+              data-cy="admin-form-step-add"
+            >
+              {t('admin.form.addStep')}
+            </Button>
+          </div>
+        </section>
+      </fieldset>
+
+      {problems.length > 0 ? (
+        <div className={styles.bannerError} role="alert" data-cy="admin-form-problems">
+          <p>{t('admin.form.problemsTitle')}</p>
+          <ul className={recipeStyles.problemList}>
+            {problems.map((problem) => (
+              <li key={`${problem.key}-${problem.lang ?? ''}-${problem.line ?? 0}`} data-cy="admin-form-problem">
+                {describeProblem(problem)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      <div className={recipeStyles.actions}>
+        <Button
+          variant="primary"
+          size="lg"
+          disabled={isDeleted || busy}
+          loading={create.isPending || update.isPending}
+          onClick={submit}
+          data-cy="admin-form-save"
+        >
+          {recipe ? t('admin.form.save') : t('admin.form.create')}
+        </Button>
+        {recipe && !isDeleted ? (
+          <Button
+            variant="outline"
+            size="lg"
+            disabled={busy}
+            iconStart={<TrashIcon />}
+            onClick={() => {
+              setConfirmDelete(true);
+            }}
+            data-cy="admin-form-delete"
+          >
+            {t('admin.form.delete')}
+          </Button>
+        ) : null}
+        <ButtonLink to={paths.adminRecipes(lang)} variant="ghost" size="lg" data-cy="admin-form-cancel">
+          {t('admin.bulk.cancel')}
+        </ButtonLink>
+      </div>
+
+      <Modal
+        open={confirmDelete}
+        onClose={() => {
+          setConfirmDelete(false);
+        }}
+        title={t('admin.form.deleteTitle')}
+        description={t('admin.form.deleteBody')}
+        data-cy="admin-form-delete-dialog"
+      >
+        <div className={styles.dialogActions}>
+          <Button variant="dark" size="lg" loading={remove.isPending} onClick={runDelete} data-cy="admin-form-delete-confirm">
+            {t('admin.form.deleteConfirm')}
+          </Button>
+          <Button
+            variant="ghost"
+            size="lg"
+            onClick={() => {
+              setConfirmDelete(false);
+            }}
+            data-cy="admin-form-delete-cancel"
+          >
+            {t('admin.bulk.cancel')}
+          </Button>
+        </div>
+      </Modal>
+    </div>
+  );
+}
+
+interface ReorderControlsProps {
+  prefix: string;
+  index: number;
+  total: number;
+  label: string;
+  onMove: (delta: number) => void;
+  onRemove: () => void;
+}
+
+function ReorderControls({ prefix, index, total, label, onMove, onRemove }: ReorderControlsProps) {
+  const { t } = useTranslation();
+  const position = index + 1;
+  return (
+    <div className={recipeStyles.lineActions}>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={index === 0}
+        aria-label={t('admin.form.moveUp', { label })}
+        onClick={() => {
+          onMove(-1);
+        }}
+        data-cy={`${prefix}-${position}-up`}
+      >
+        {t('admin.form.up')}
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={index === total - 1}
+        aria-label={t('admin.form.moveDown', { label })}
+        onClick={() => {
+          onMove(1);
+        }}
+        data-cy={`${prefix}-${position}-down`}
+      >
+        {t('admin.form.down')}
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        iconStart={<TrashIcon />}
+        disabled={total <= 1}
+        aria-label={t('admin.form.remove', { label })}
+        onClick={onRemove}
+        data-cy={`${prefix}-${position}-remove`}
+      >
+        {t('admin.form.removeShort')}
+      </Button>
+    </div>
+  );
+}
+
+interface IngredientRowProps {
+  line: IngredientForm;
+  index: number;
+  total: number;
+  languages: readonly FormLanguage[];
+  onChange: (changes: Partial<IngredientForm>) => void;
+  onMove: (delta: number) => void;
+  onRemove: () => void;
+}
+
+function IngredientRow({ line, index, total, languages, onChange, onMove, onRemove }: IngredientRowProps) {
+  const { t } = useTranslation();
+  const position = index + 1;
+  const amountless = AMOUNTLESS_UNITS.has(line.unit);
+  return (
+    <li className={recipeStyles.item} data-cy="admin-form-ingredient">
+      <div className={recipeStyles.itemHead}>
+        <span className={recipeStyles.itemNumber}>{position}</span>
+        <ReorderControls
+          prefix="admin-form-ingredient"
+          index={index}
+          total={total}
+          label={t('admin.form.ingredientLabel', { position })}
+          onMove={onMove}
+          onRemove={onRemove}
+        />
+      </div>
+      <ProductPicker
+        position={position}
+        productName={line.productName}
+        onPick={(product) => {
+          onChange({ productId: product.id, productName: product.name });
+        }}
+      />
+      <div className={recipeStyles.grid}>
+        <Select
+          label={t('admin.form.unit')}
+          value={line.unit}
+          options={UNITS.map((value) => ({ value, label: t(`unit.${value}`) }))}
+          onChange={(event) => {
+            const unit = UNITS.find((value) => value === event.target.value);
+            if (unit) onChange({ unit });
+          }}
+          data-cy={`admin-form-ingredient-${position}-unit`}
+        />
+        {amountless ? null : (
+          <>
+            <Input
+              label={t('admin.form.amount')}
+              inputMode="decimal"
+              value={line.amount}
+              onChange={(event) => {
+                onChange({ amount: event.target.value });
+              }}
+              data-cy={`admin-form-ingredient-${position}-amount`}
+            />
+            <Input
+              label={t('admin.form.amountMax')}
+              inputMode="decimal"
+              value={line.amountMax}
+              onChange={(event) => {
+                onChange({ amountMax: event.target.value });
+              }}
+              data-cy={`admin-form-ingredient-${position}-amount-max`}
+            />
+          </>
+        )}
+      </div>
+      <label className={recipeStyles.checkboxRow}>
+        <input
+          type="checkbox"
+          checked={line.isOptional}
+          onChange={(event) => {
+            onChange({ isOptional: event.target.checked });
+          }}
+          data-cy={`admin-form-ingredient-${position}-optional`}
+        />
+        <span>{t('admin.form.optional')}</span>
+      </label>
+      <div className={recipeStyles.langColumns}>
+        {languages.map((code) => (
+          <Input
+            key={code}
+            label={t('admin.form.noteLang', { lang: code.toUpperCase() })}
+            value={line.notes[code]}
+            onChange={(event) => {
+              onChange({ notes: { ...line.notes, [code]: event.target.value } });
+            }}
+            maxLength={LIMITS.note}
+            data-cy={`admin-form-ingredient-${position}-note-${code}`}
+          />
+        ))}
+      </div>
+    </li>
+  );
+}
+
+interface StepRowProps {
+  step: StepForm;
+  index: number;
+  total: number;
+  languages: readonly FormLanguage[];
+  onText: (lang: FormLanguage, text: string) => void;
+  onMove: (delta: number) => void;
+  onRemove: () => void;
+}
+
+function StepRow({ step, index, total, languages, onText, onMove, onRemove }: StepRowProps) {
+  const { t } = useTranslation();
+  const position = index + 1;
+  return (
+    <li className={recipeStyles.item} data-cy="admin-form-step">
+      <div className={recipeStyles.itemHead}>
+        <span className={recipeStyles.itemNumber}>{position}</span>
+        <ReorderControls
+          prefix="admin-form-step"
+          index={index}
+          total={total}
+          label={t('admin.form.stepLabel', { position })}
+          onMove={onMove}
+          onRemove={onRemove}
+        />
+      </div>
+      <div className={recipeStyles.langColumns}>
+        {languages.map((code) => (
+          <Textarea
+            key={code}
+            label={t('admin.form.stepLang', { position, lang: code.toUpperCase() })}
+            value={step.texts[code]}
+            onChange={(event) => {
+              onText(code, event.target.value);
+            }}
+            maxLength={LIMITS.step}
+            rows={4}
+            data-cy={`admin-form-step-${position}-${code}`}
+          />
+        ))}
+      </div>
+    </li>
+  );
+}

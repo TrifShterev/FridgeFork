@@ -326,7 +326,8 @@
     "nav": {
       "label": "Admin sections",
       "review": "Review queue",
-      "goLive": "Go-live progress"
+      "goLive": "Go-live progress",
+      "recipes": "All recipes"
     },
     "forbidden": {
       "eyebrow": "Error 403",
@@ -358,7 +359,10 @@
       "notFound": "That recipe or approval no longer exists.",
       "conflict": "This change conflicts with the current state. Refresh and try again.",
       "forbidden": "You don't have permission to do that.",
-      "validation": "Some values are not valid. Check the fields and try again."
+      "validation": "Some values are not valid. Check the fields and try again.",
+      "recipeDeleted": "This recipe is deleted. Restore it before editing.",
+      "recipeAlreadyDeleted": "This recipe is already deleted.",
+      "recipeNotDeleted": "This recipe is not deleted."
     },
     "queue": {
       "title": "Review queue",
@@ -458,6 +462,125 @@
       "estimate": "Estimated finish",
       "weeks": "Approvals in the last 8 weeks",
       "weekLabel": "Week of {{date}}: {{count}} approvals"
+    },
+    "recipes": {
+      "title": "All recipes",
+      "lead": "Search every recipe, edit it, correct any translation (also reviewed ones), or delete and restore it.",
+      "new": "New recipe",
+      "empty": "No recipes match these filters.",
+      "origin": "Origin",
+      "anyOrigin": "Any origin",
+      "originValue": {
+        "catalogue": "Catalogue",
+        "web": "Found on the web",
+        "user": "User"
+      },
+      "visibility": "Visibility",
+      "anyVisibility": "Any visibility",
+      "visibilityValue": {
+        "private": "Private",
+        "pending": "Pending",
+        "public": "Public",
+        "rejected": "Rejected"
+      },
+      "anyCuisine": "Any cuisine",
+      "difficulty": "Difficulty",
+      "anyDifficulty": "Any difficulty",
+      "langStatus": "{{lang}} status",
+      "anyStatus": "Any status",
+      "state": {
+        "source": "Source",
+        "draft": "Draft",
+        "reviewed": "Reviewed",
+        "machine": "Machine",
+        "missing": "Missing"
+      },
+      "deleted": "Deleted recipes",
+      "deletedValue": {
+        "exclude": "Hide deleted",
+        "include": "Include deleted",
+        "only": "Only deleted"
+      },
+      "deletedBadge": "Deleted",
+      "sort": "Sort by",
+      "sortValue": {
+        "updatedDesc": "Recently updated",
+        "updatedAsc": "Least recently updated",
+        "titleAsc": "Title A-Z",
+        "titleDesc": "Title Z-A",
+        "createdDesc": "Newest",
+        "createdAsc": "Oldest",
+        "minutesAsc": "Quickest first",
+        "minutesDesc": "Longest first"
+      },
+      "count_one": "{{count}} recipe",
+      "count_other": "{{count}} recipes",
+      "minutesShort": "{{count}} min",
+      "edit": "Edit",
+      "translations": "Translations"
+    },
+    "form": {
+      "back": "Back to all recipes",
+      "newTitle": "New recipe",
+      "created": "Recipe created.",
+      "saved": "Recipe saved.",
+      "deleted": "Recipe deleted. You can restore it from this page.",
+      "restored": "Recipe restored.",
+      "staleRedo": "Someone else changed this recipe. The latest version was loaded; please redo your edit.",
+      "openTranslations": "Edit translations side by side",
+      "deletedBanner": "This recipe is deleted and hidden from the public site. Restore it to edit it.",
+      "restore": "Restore recipe",
+      "details": "Details",
+      "servings": "Servings",
+      "minutes": "Total minutes",
+      "prepMinutes": "Prep minutes (optional)",
+      "cookMinutes": "Cook minutes (optional)",
+      "keepVisibility": "Keep current",
+      "sourceUrl": "Source link (optional)",
+      "sourceUrlHint": "Must start with https://",
+      "texts": "Title and description",
+      "addLanguage": "Add {{lang}} translation",
+      "approveOnSave": "Approve when saving",
+      "staysReviewed": "This translation is reviewed. If you change its text it stays Reviewed and is re-stamped with your name.",
+      "addIngredient": "Add ingredient",
+      "addStep": "Add step",
+      "changeProduct": "Change product",
+      "productSearch": "Ingredient {{position}}: search for a product",
+      "ingredientLabel": "ingredient {{position}}",
+      "stepLabel": "step {{position}}",
+      "unit": "Unit",
+      "amount": "Amount",
+      "amountMax": "Up to (optional)",
+      "optional": "Optional ingredient",
+      "noteLang": "Note ({{lang}})",
+      "stepLang": "Step {{position}} ({{lang}})",
+      "moveUp": "Move {{label}} up",
+      "moveDown": "Move {{label}} down",
+      "up": "Up",
+      "down": "Down",
+      "remove": "Remove {{label}}",
+      "removeShort": "Remove",
+      "problemsTitle": "Fix these before saving:",
+      "problem": {
+        "servings": "Servings must be a whole number from 1 to 100.",
+        "minutes": "Total minutes must be a whole number from 1 to 10,080.",
+        "optionalMinutes": "Prep and cook minutes must be whole numbers from 1 to 10,080, or empty.",
+        "sourceUrl": "The source link must be a valid https:// address.",
+        "title": "{{lang}} title is required (up to 200 characters).",
+        "description": "{{lang}} description is too long (up to 1,000 characters).",
+        "ingredientsCount": "Add between 1 and {{max}} ingredients.",
+        "ingredientProduct": "Ingredient {{line}}: choose a product.",
+        "ingredientAmount": "Ingredient {{line}}: enter a valid amount (the upper amount cannot be lower).",
+        "note": "Ingredient {{line}}: the {{lang}} note is too long (up to 400 characters).",
+        "stepsCount": "Add between 1 and {{max}} steps.",
+        "stepText": "Step {{line}}: the {{lang}} text is required (up to 4,000 characters)."
+      },
+      "save": "Save changes",
+      "create": "Create recipe",
+      "delete": "Delete recipe",
+      "deleteTitle": "Delete this recipe?",
+      "deleteBody": "The recipe is hidden from the site but kept, so you can restore it later.",
+      "deleteConfirm": "Delete recipe"
     }
   },
   "placeholder": {

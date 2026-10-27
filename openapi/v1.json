@@ -733,8 +733,8 @@
         "tags": [
           "Admin"
         ],
-        "summary": "A catalogue recipe for review",
-        "description": "The Bulgarian source beside the EN/FI translations, with ingredient lines (product names per language and their status), notes and steps. Each translation has the `etag` to send as `If-Match` when saving.",
+        "summary": "A recipe with everything needed to edit it",
+        "description": "Any origin, soft-deleted recipes included (`deletedAt`). Every field, the Bulgarian source beside the EN/FI translations (status, reviewer), ingredient lines (product names per language and their status), notes and steps in every language. Two kinds of entity tags: the recipe `etag` (also the `ETag` header) is the `If-Match` for `PUT`, `DELETE` and restore; each translation's `etag` is the `If-Match` for `PUT /admin/recipes/{id}/translations/{lang}`.",
         "operationId": "GetAdminRecipe",
         "parameters": [
           {
@@ -790,6 +790,235 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Replace a recipe's content",
+        "description": "Any origin. Requires `If-Match` with the recipe `etag` (missing: 428; stale: 412 — reload; it changes whenever the recipe or any translation changes). Same body as create; ingredient lines and steps are replaced as a whole (new ingredient ids). Every existing language must be sent (translations cannot be removed). Statuses after the edit: `source` stays; `reviewed` stays reviewed and is re-stamped with you when its text changed; `draft`/`machine` stay unless `approve`; a new language is a draft unless `approve`. Changing course or cuisine confirms the classification; `visibility` null keeps it. Slug and photo are kept. 409 `recipe-deleted` for a soft-deleted recipe. Audited with the changed fields and statuses before/after. Returns the recipe and its new `ETag`.",
+        "operationId": "UpdateAdminRecipe",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRecipeWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRecipeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Soft-delete a recipe",
+        "description": "Requires `If-Match` with the recipe `etag`. The recipe disappears from suggestions, menus, the recipe page, the review queue and the go-live counts at once, but nothing is erased: saved recipes and saved menus keep their rows (hidden while deleted), imports never bring it back, and `POST /admin/recipes/{id}/restore` undoes it. 409 `recipe-already-deleted`. Audited. 204 on success.",
+        "operationId": "DeleteAdminRecipe",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -892,13 +1121,352 @@
         ]
       }
     },
+    "/api/v1/admin/recipes": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Search and page every recipe",
+        "description": "Every recipe in the database, whatever its origin, visibility or translation statuses (soft-deleted ones with `deleted=include|only`). `q` (max 100 chars) matches the slug, the title in any language, or the name of a product used by an ingredient line; accent- and case-insensitive. Filters: `origin`, `visibility`, `course`, `cuisine`, `difficulty`, `classification`, and per language `bgStatus`/`enStatus`/`fiStatus` (`source`, `draft`, `reviewed`, `machine`, or `missing` = no translation). `sort` (default `updatedDesc`; title sorts use the request language). Paged: `page`, `pageSize` 1–100 (default 25). `title` is in the request language (`?lang=`), falling back to Bulgarian.",
+        "operationId": "ListAdminRecipes",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "origin",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Origin"
+            }
+          },
+          {
+            "name": "visibility",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Visibility"
+            }
+          },
+          {
+            "name": "course",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Course"
+            }
+          },
+          {
+            "name": "cuisine",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "difficulty",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Difficulty"
+            }
+          },
+          {
+            "name": "classification",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ClassificationStatus"
+            }
+          },
+          {
+            "name": "bgStatus",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/TranslationStateFilter"
+            }
+          },
+          {
+            "name": "enStatus",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/TranslationStateFilter"
+            }
+          },
+          {
+            "name": "fiStatus",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/TranslationStateFilter"
+            }
+          },
+          {
+            "name": "deleted",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/DeletedFilter"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/AdminRecipeSort"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRecipeListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Create a recipe",
+        "description": "An admin-authored recipe (origin `catalogue` without an import id, so imports never touch it). Needs the `bg` translation (the source); `en`/`fi` are drafts unless `approve: true` (then reviewed by you). Every step has a text for exactly the languages in `translations`. Products must exist (pick them with `GET /products`). `visibility` defaults to `public`. The slug is built from the Bulgarian title and made unique. Plain text only. Returns 201 with `Location`, the recipe and its `ETag`.",
+        "operationId": "CreateAdminRecipe",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRecipeWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRecipeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/recipes/{id}/restore": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Restore a soft-deleted recipe",
+        "description": "Requires `If-Match` with the recipe `etag` (from `GET /admin/recipes/{id}`). 409 `recipe-not-deleted`. Audited. Returns the recipe and its new `ETag`.",
+        "operationId": "RestoreAdminRecipe",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRecipeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/admin/recipes/{id}/translations/{lang}": {
       "put": {
         "tags": [
           "Admin"
         ],
-        "summary": "Edit (and optionally approve) an EN or FI translation",
-        "description": "Requires `If-Match` with the translation's `etag` (missing: 428; stale: 412 — reload and redo the edit). Replaces title and description; `steps`, `ingredientNotes` and `productNames` change only the entries listed (a blank note deletes it). With `approve: true` the translation becomes reviewed, its draft product names are approved and the course and cuisine are confirmed. Returns the recipe; the new `ETag` header is the saved translation's.",
+        "summary": "Edit (and optionally approve) an EN or FI translation, at any time",
+        "description": "Requires `If-Match` with the translation's `etag` (missing: 428; stale: 412 — reload and redo the edit). Replaces title and description; `steps`, `ingredientNotes` and `productNames` change only the entries listed (a blank note deletes it). With `approve: true` the translation becomes reviewed, its draft product names are approved and the course and cuisine are confirmed. A **reviewed** translation can be corrected too: it stays reviewed, `reviewedBy`/`reviewedAt` become this admin and now, and it leaves its approval batch (undoing the batch no longer reverts it). Audited with the status before and after. 409 `recipe-deleted` for a soft-deleted recipe. Returns the recipe; the new `ETag` header is the saved translation's (the recipe `etag` in the body changes too).",
         "operationId": "SaveRecipeTranslation",
         "parameters": [
           {
@@ -999,6 +1567,16 @@
           },
           "428": {
             "description": "Precondition Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1483,6 +2061,41 @@
         },
         "description": "An ingredient line with its product names and notes in every language."
       },
+      "AdminIngredientRequest": {
+        "required": [
+          "productId",
+          "quantity",
+          "isOptional",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "An existing product (pick it with `GET /api/v1/products`).",
+            "format": "uuid"
+          },
+          "quantity": {
+            "description": "Amount and unit; `toTaste` and `unspecified` carry no amount.",
+            "$ref": "#/components/schemas/QuantityDto"
+          },
+          "isOptional": {
+            "type": "boolean",
+            "description": "Optional ingredient (never penalised by matching)."
+          },
+          "notes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LocalizedTextDto"
+            },
+            "description": "The line's note per language (up to 400 chars, one line; blank = no note), only for languages in `translations`."
+          }
+        },
+        "description": "An ingredient line."
+      },
       "AdminProductNameDto": {
         "required": [
           "lang",
@@ -1506,17 +2119,65 @@
         },
         "description": "A product name in one language."
       },
+      "AdminRecipeListResponse": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRecipeSummaryDto"
+            },
+            "description": "The page's recipes."
+          },
+          "page": {
+            "type": "integer",
+            "description": "Page number.",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "Page size.",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "Recipes matching the whole query.",
+            "format": "int32"
+          }
+        },
+        "description": "A page of the admin recipe list."
+      },
       "AdminRecipeResponse": {
         "required": [
           "id",
           "slug",
+          "origin",
+          "visibility",
+          "authorId",
+          "externalId",
           "course",
           "cuisine",
           "classification",
+          "difficulty",
           "sourceCategory",
           "sourceUrl",
           "minutes",
+          "prepMinutes",
+          "cookMinutes",
           "baseServings",
+          "hasImage",
+          "moderationNote",
+          "createdAt",
+          "updatedAt",
+          "adminEditedAt",
+          "deletedAt",
+          "etag",
           "translations",
           "ingredients",
           "steps"
@@ -1530,7 +2191,30 @@
           },
           "slug": {
             "type": "string",
-            "description": "Recipe slug."
+            "description": "Recipe slug (stable: it never changes on update)."
+          },
+          "origin": {
+            "description": "catalogue, web or user.",
+            "$ref": "#/components/schemas/Origin"
+          },
+          "visibility": {
+            "description": "private, pending, public or rejected.",
+            "$ref": "#/components/schemas/Visibility"
+          },
+          "authorId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The author of a user recipe, or null.",
+            "format": "uuid"
+          },
+          "externalId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The import source id of an imported catalogue recipe; null for admin-created, web and user recipes."
           },
           "course": {
             "oneOf": [
@@ -1554,6 +2238,17 @@
             "description": "Where course and cuisine came from (confirm with `PATCH`).",
             "$ref": "#/components/schemas/ClassificationStatus"
           },
+          "difficulty": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Difficulty, or null.",
+                "$ref": "#/components/schemas/Difficulty"
+              }
+            ]
+          },
           "sourceCategory": {
             "type": [
               "null",
@@ -1573,17 +2268,74 @@
             "description": "Total time.",
             "format": "int32"
           },
+          "prepMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Preparation time, or null.",
+            "format": "int32"
+          },
+          "cookMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Cooking time, or null.",
+            "format": "int32"
+          },
           "baseServings": {
             "type": "integer",
             "description": "Servings the amounts are for.",
             "format": "int32"
+          },
+          "hasImage": {
+            "type": "boolean",
+            "description": "True when the recipe has a photo."
+          },
+          "moderationNote": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The note to the author of a rejected user recipe, or null."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Created.",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Last change.",
+            "format": "date-time"
+          },
+          "adminEditedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Last admin content edit, or null (imported text never overwrites an admin-edited recipe).",
+            "format": "date-time"
+          },
+          "deletedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When soft-deleted, or null. A deleted recipe is hidden everywhere but here; restore it with `POST /admin/recipes/{id}/restore`.",
+            "format": "date-time"
+          },
+          "etag": {
+            "type": "string",
+            "description": "The recipe's version as a quoted entity tag (also the `ETag` header): send it as `If-Match` with\r\n`PUT`, `DELETE` and restore. It changes whenever the recipe or any of its translations changes."
           },
           "translations": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AdminTranslationDto"
             },
-            "description": "bg, en and fi as present. Each EN/FI entry has the `etag` to send as `If-Match`."
+            "description": "bg, en and fi as present. Each entry has the `etag` to send as `If-Match` when editing that translation."
           },
           "ingredients": {
             "type": "array",
@@ -1600,7 +2352,323 @@
             "description": "Steps in order, with every language's text."
           }
         },
-        "description": "A catalogue recipe on the admin review page: the BG source beside the EN/FI drafts."
+        "description": "A recipe on the admin recipe page: every field needed to edit it, the BG source beside the EN/FI translations,\r\nand the two kinds of entity tags (the recipe's `etag` for full updates, delete and restore; each\r\ntranslation's `etag` for translation edits)."
+      },
+      "AdminRecipeSort": {
+        "enum": [
+          "updatedDesc",
+          "updatedAsc",
+          "titleAsc",
+          "titleDesc",
+          "createdDesc",
+          "createdAsc",
+          "minutesAsc",
+          "minutesDesc"
+        ],
+        "type": "string",
+        "description": "List order."
+      },
+      "AdminRecipeSummaryDto": {
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "titleLang",
+          "origin",
+          "visibility",
+          "course",
+          "cuisine",
+          "difficulty",
+          "classification",
+          "minutes",
+          "baseServings",
+          "ingredientCount",
+          "stepCount",
+          "hasImage",
+          "translations",
+          "createdAt",
+          "updatedAt",
+          "deletedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Recipe id (open it with `GET /admin/recipes/{id}`).",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Slug."
+          },
+          "title": {
+            "type": "string",
+            "description": "The title in the request language, or the Bulgarian one (then the first present) when missing."
+          },
+          "titleLang": {
+            "description": "The language Title is in.",
+            "$ref": "#/components/schemas/Language"
+          },
+          "origin": {
+            "description": "catalogue, web or user.",
+            "$ref": "#/components/schemas/Origin"
+          },
+          "visibility": {
+            "description": "private, pending, public or rejected.",
+            "$ref": "#/components/schemas/Visibility"
+          },
+          "course": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Course, or null.",
+                "$ref": "#/components/schemas/Course"
+              }
+            ]
+          },
+          "cuisine": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Cuisine code, or null."
+          },
+          "difficulty": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Difficulty, or null.",
+                "$ref": "#/components/schemas/Difficulty"
+              }
+            ]
+          },
+          "classification": {
+            "description": "Where course and cuisine came from.",
+            "$ref": "#/components/schemas/ClassificationStatus"
+          },
+          "minutes": {
+            "type": "integer",
+            "description": "Total time.",
+            "format": "int32"
+          },
+          "baseServings": {
+            "type": "integer",
+            "description": "Servings.",
+            "format": "int32"
+          },
+          "ingredientCount": {
+            "type": "integer",
+            "description": "Ingredient lines.",
+            "format": "int32"
+          },
+          "stepCount": {
+            "type": "integer",
+            "description": "Steps.",
+            "format": "int32"
+          },
+          "hasImage": {
+            "type": "boolean",
+            "description": "Has a photo."
+          },
+          "translations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRecipeTitleDto"
+            },
+            "description": "Every language's title and status (bg, en, fi as present). A language not listed is missing."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Created.",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Last change.",
+            "format": "date-time"
+          },
+          "deletedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When soft-deleted, or null.",
+            "format": "date-time"
+          }
+        },
+        "description": "A recipe in the admin list."
+      },
+      "AdminRecipeTextRequest": {
+        "required": [
+          "lang",
+          "title",
+          "description"
+        ],
+        "type": "object",
+        "properties": {
+          "lang": {
+            "description": "bg, en or fi.",
+            "$ref": "#/components/schemas/Language"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title (1..200 chars, one line)."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Description (up to 1,000 chars, line breaks allowed), or null."
+          },
+          "approve": {
+            "type": "boolean",
+            "description": "Mark this draft (or machine) translation reviewed. Ignored for the source language; a reviewed translation stays\r\nreviewed (and is re-stamped with the editor when its text changed) whatever this says.",
+            "default": false
+          }
+        },
+        "description": "Title and description in one language."
+      },
+      "AdminRecipeTitleDto": {
+        "required": [
+          "lang",
+          "title",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "lang": {
+            "description": "Language.",
+            "$ref": "#/components/schemas/Language"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title."
+          },
+          "status": {
+            "description": "source, draft, reviewed or machine.",
+            "$ref": "#/components/schemas/TranslationStatus"
+          }
+        },
+        "description": "A recipe's title in one language with its status."
+      },
+      "AdminRecipeWriteRequest": {
+        "required": [
+          "baseServings",
+          "minutes",
+          "prepMinutes",
+          "cookMinutes",
+          "difficulty",
+          "course",
+          "cuisine",
+          "visibility",
+          "sourceUrl",
+          "translations",
+          "ingredients",
+          "steps"
+        ],
+        "type": "object",
+        "properties": {
+          "baseServings": {
+            "type": "integer",
+            "description": "Servings the amounts are for (1..100).",
+            "format": "int32"
+          },
+          "minutes": {
+            "type": "integer",
+            "description": "Total time in minutes (1..10,080).",
+            "format": "int32"
+          },
+          "prepMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Preparation minutes (0..10,080, at most Minutes), or null.",
+            "format": "int32"
+          },
+          "cookMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Cooking minutes (0..10,080, at most Minutes), or null.",
+            "format": "int32"
+          },
+          "difficulty": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "easy, medium or hard, or null.",
+                "$ref": "#/components/schemas/Difficulty"
+              }
+            ]
+          },
+          "course": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Course, or null (menus need it).",
+                "$ref": "#/components/schemas/Course"
+              }
+            ]
+          },
+          "cuisine": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Lower-case cuisine code such as `bulgarian`, or null."
+          },
+          "visibility": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "private or public. Create: null = public. Update: null = unchanged.",
+                "$ref": "#/components/schemas/Visibility"
+              }
+            ]
+          },
+          "sourceUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "An absolute https attribution link (max 2,048 chars), or null."
+          },
+          "translations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRecipeTextRequest"
+            },
+            "description": "One entry per language (1..3, distinct). Create needs bg. Update must list every language the recipe already has\r\n(a translation cannot be removed) and may add new ones."
+          },
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminIngredientRequest"
+            },
+            "description": "1..100 ingredient lines, in display order (the same product may appear twice)."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminStepRequest"
+            },
+            "description": "1..100 steps, in order. Each has a text for exactly the languages in Translations."
+          }
+        },
+        "description": "A whole recipe as the admin writes it (`POST /api/v1/admin/recipes` and `PUT /api/v1/admin/recipes/{id}`).\r\nPlain text only. Ingredient lines and steps are given in order and replace the stored ones as a whole."
       },
       "AdminStepDto": {
         "required": [
@@ -1623,6 +2691,22 @@
           }
         },
         "description": "A step with every language's text."
+      },
+      "AdminStepRequest": {
+        "required": [
+          "texts"
+        ],
+        "type": "object",
+        "properties": {
+          "texts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocalizedTextDto"
+            },
+            "description": "Its text per language (1..4,000 chars, line breaks allowed), one per language in `translations`."
+          }
+        },
+        "description": "A step."
       },
       "AdminTranslationDto": {
         "required": [
@@ -1653,7 +2737,7 @@
             "description": "Description, or null."
           },
           "status": {
-            "description": "source (bg), draft or reviewed.",
+            "description": "source (bg), draft, reviewed or machine (web/user recipes).",
             "$ref": "#/components/schemas/TranslationStatus"
           },
           "reviewedBy": {
@@ -2034,6 +3118,15 @@
           }
         },
         "description": "The signed-in user, as the web app shows it."
+      },
+      "DeletedFilter": {
+        "enum": [
+          "exclude",
+          "include",
+          "only"
+        ],
+        "type": "string",
+        "description": "How the list treats soft-deleted recipes."
       },
       "Difficulty": {
         "enum": [
@@ -3302,6 +4395,17 @@
         },
         "description": "Suggestions for a fridge."
       },
+      "TranslationStateFilter": {
+        "enum": [
+          "source",
+          "draft",
+          "reviewed",
+          "machine",
+          "missing"
+        ],
+        "type": "string",
+        "description": "The state of one language a recipe must be in."
+      },
       "TranslationStatus": {
         "enum": [
           "source",
@@ -3362,6 +4466,16 @@
         ],
         "type": "string",
         "description": "Units for ingredient and fridge amounts. Bulgarian kitchen measures keep their own units\r\n(a \"чаена чаша\" is not exactly a US cup), so the import loses no precision.\r\nStored by name, so the numeric values may change without a migration."
+      },
+      "Visibility": {
+        "enum": [
+          "private",
+          "pending",
+          "public",
+          "rejected"
+        ],
+        "type": "string",
+        "description": "Publication state. Catalogue recipes are Public, but each language shows only once approved."
       },
       "WeeklyApprovalsDto": {
         "required": [

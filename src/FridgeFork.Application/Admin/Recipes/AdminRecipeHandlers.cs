@@ -22,7 +22,7 @@ public sealed class AdminRecipeQueryValidator : AbstractValidator<AdminRecipeQue
     }
 }
 
-/// <summary>Use case: the review page of one catalogue recipe (404 for unknown or non-catalogue recipes).</summary>
+/// <summary>Use case: the admin page of one recipe, any origin, soft-deleted included (404 for unknown ids).</summary>
 public sealed class GetAdminRecipeHandler(IAdminRecipeStore store, ICurrentUser caller)
 {
     public async Task<AdminRecipeResponse?> HandleAsync(AdminRecipeQuery query, CancellationToken cancellationToken)
@@ -141,11 +141,13 @@ public sealed class PreconditionRequiredException : Exception
 }
 
 /// <summary>
-/// Use case: save an edited EN/FI translation, optionally approving it. Optimistic concurrency through
-/// <c>If-Match</c> (the translation's RowVersion): two reviewers can't overwrite each other. Step numbers,
-/// ingredient lines and products must belong to the recipe (400). The store audits the edit
-/// (<c>translations.edit</c> or <c>translations.approve</c>). Then the recipe is refreshed in the catalogue index.
-/// Returns the updated recipe.
+/// Use case: save an edited EN/FI translation, optionally approving it, at any time (reviewed translations
+/// included). Optimistic concurrency through <c>If-Match</c> (the translation's RowVersion): two reviewers can't
+/// overwrite each other. Step numbers, ingredient lines and products must belong to the recipe (400); a soft-deleted
+/// recipe answers 409 <c>recipe-deleted</c>. Status after the edit: draft/machine stay unless <c>approve</c>;
+/// reviewed stays reviewed with ReviewedBy/At updated to this admin. The store audits the edit
+/// (<c>translations.edit</c> or <c>translations.approve</c>, with the status before and after). Then the recipe is
+/// refreshed in the catalogue index. Returns the updated recipe.
 /// </summary>
 public sealed class SaveTranslationHandler(IAdminRecipeStore store, CatalogueIndexUpdater index, ICurrentUser caller)
 {
@@ -166,13 +168,21 @@ public sealed class SaveTranslationHandler(IAdminRecipeStore store, CatalogueInd
 
         var record = await store.GetAsync(command.RecipeId, cancellationToken)
             ?? throw new EntityNotFoundException("Recipe", command.RecipeId.ToString());
-        if (record.Translations.All(t => t.Lang != command.Lang))
+        if (record.DeletedAt is not null)
         {
-            throw new EntityNotFoundException("RecipeTranslation", command.RecipeId.ToString());
+            throw new StateConflictException("recipe-deleted", "Restore the recipe before editing it.");
         }
+
+        var current = record.Translations.FirstOrDefault(t => t.Lang == command.Lang)
+            ?? throw new EntityNotFoundException("RecipeTranslation", command.RecipeId.ToString());
 
         var body = command.Body;
         CheckKeys(record, body);
+
+        // An admin's edit of reviewed text is a re-review: it stays reviewed, is re-stamped with this admin and leaves
+        // its approval batch (so undoing that batch cannot revert the correction). The importer never overwrites it:
+        // a recipe with a reviewed translation is frozen, and the store marks the recipe admin-edited.
+        var approve = body.Approve || current.Status == TranslationStatus.Reviewed;
 
         await store.SaveTranslationAsync(
             new TranslationEdit(
@@ -184,7 +194,7 @@ public sealed class SaveTranslationHandler(IAdminRecipeStore store, CatalogueInd
                 (body.Steps ?? []).ToDictionary(s => s.Order, s => s.Text.Trim()),
                 (body.IngredientNotes ?? []).ToDictionary(n => n.IngredientId, n => string.IsNullOrWhiteSpace(n.Note) ? null : n.Note.Trim()),
                 (body.ProductNames ?? []).ToDictionary(n => n.ProductId, n => n.Name.Trim()),
-                body.Approve,
+                approve,
                 actor),
             cancellationToken);
 

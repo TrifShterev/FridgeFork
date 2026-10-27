@@ -26,6 +26,14 @@ internal sealed class RecipeConfiguration : IEntityTypeConfiguration<Recipe>
         builder.Property(r => r.ExternalId).HasMaxLength(64).UseCollation(FridgeForkDbContext.BinaryCollation);
         builder.HasIndex(r => new { r.Origin, r.ExternalId }).IsUnique().HasFilter("[ExternalId] IS NOT NULL");
 
+        builder.Property(r => r.RowVersion).IsRowVersion();
+
+        // Admin list: not-deleted recipes, newest change first.
+        builder.HasIndex(r => new { r.DeletedAt, r.UpdatedAt })
+            .HasDatabaseName("IX_Recipes_DeletedAt_UpdatedAt")
+            .IsDescending(false, true)
+            .IncludeProperties(r => new { r.Origin, r.Visibility, r.Course, r.Cuisine, r.Difficulty, r.ClassificationStatus, r.Minutes });
+
         builder.HasIndex(r => r.AuthorId);
         builder.HasOne<ApplicationUser>()
             .WithMany()

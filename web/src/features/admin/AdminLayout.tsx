@@ -105,6 +105,9 @@ export function AdminLayout() {
           <NavLink to={paths.adminReview(lang)} className={styles.subNavLink} data-cy="admin-nav-review">
             {t('admin.nav.review')}
           </NavLink>
+          <NavLink to={paths.adminRecipes(lang)} className={styles.subNavLink} data-cy="admin-nav-recipes">
+            {t('admin.nav.recipes')}
+          </NavLink>
           <NavLink to={paths.adminGoLive(lang)} className={styles.subNavLink} data-cy="admin-nav-go-live">
             {t('admin.nav.goLive')}
           </NavLink>

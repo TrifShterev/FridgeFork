@@ -8,7 +8,8 @@ namespace FridgeFork.Application.Abstractions.Admin;
 /// domain-data, registered <b>scoped</b> by <c>AddPersistence()</c>. Read-only.
 /// <para>
 /// The queue lists <b>catalogue</b> recipes only (<see cref="Origin.Catalogue"/>), one row per recipe, with the
-/// state of its EN and FI translations. Bulgarian is the source and is never reviewed here.
+/// state of its EN and FI translations. Bulgarian is the source and is never reviewed here. Soft-deleted recipes
+/// (<c>Recipe.DeletedAt</c> set) are left out of the rows, the counts and every bulk target built on this filter.
 /// </para>
 /// </summary>
 public interface IReviewQueueReader

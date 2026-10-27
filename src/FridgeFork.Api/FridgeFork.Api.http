@@ -166,3 +166,89 @@ Authorization: Bearer {{adminToken}}
 ### Go-live status (admin, or the pipeline with X-Ops-Key)
 GET {{baseUrl}}/api/v1/admin/go-live-status
 Authorization: Bearer {{adminToken}}
+
+### ---------------------------------------------------------------- Admin recipe management
+### List / search every recipe (any origin and visibility): text over titles in every language and product names
+# @name adminRecipes
+GET {{baseUrl}}/api/v1/admin/recipes?q=sirene&enStatus=draft&fiStatus=missing&sort=titleAsc&page=1&pageSize=25&lang=en
+Authorization: Bearer {{adminToken}}
+
+### Soft-deleted recipes only
+GET {{baseUrl}}/api/v1/admin/recipes?deleted=only
+Authorization: Bearer {{adminToken}}
+
+### Unknown enum value -> 400 validation
+GET {{baseUrl}}/api/v1/admin/recipes?enStatus=approved
+Authorization: Bearer {{adminToken}}
+
+### Create (product ids from GET /api/v1/products) -> 201 + Location + ETag
+# @name created
+POST {{baseUrl}}/api/v1/admin/recipes
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "baseServings": 4,
+  "minutes": 20,
+  "prepMinutes": 15,
+  "cookMinutes": null,
+  "difficulty": "easy",
+  "course": "starter",
+  "cuisine": "bulgarian",
+  "visibility": "private",
+  "sourceUrl": null,
+  "translations": [
+    { "lang": "bg", "title": "Шопска салата", "description": "Класика." },
+    { "lang": "en", "title": "Shopska salad", "description": "A classic.", "approve": true }
+  ],
+  "ingredients": [
+    { "productId": "00000000-0000-0000-0000-000000000001", "quantity": { "unit": "piece", "amount": 3 }, "isOptional": false,
+      "notes": [ { "lang": "bg", "text": "нарязани" }, { "lang": "en", "text": "diced" } ] },
+    { "productId": "00000000-0000-0000-0000-000000000002", "quantity": { "unit": "toTaste" }, "isOptional": true, "notes": null }
+  ],
+  "steps": [
+    { "texts": [ { "lang": "bg", "text": "Нарежете зеленчуците." }, { "lang": "en", "text": "Dice the vegetables." } ] }
+  ]
+}
+
+### Full update: If-Match = the recipe etag (missing -> 428, stale -> 412)
+PUT {{baseUrl}}/api/v1/admin/recipes/{{created.response.body.$.id}}
+Authorization: Bearer {{adminToken}}
+If-Match: {{created.response.body.$.etag}}
+Content-Type: application/json
+
+{
+  "baseServings": 6, "minutes": 25, "prepMinutes": 20, "cookMinutes": null, "difficulty": "easy",
+  "course": "starter", "cuisine": "bulgarian", "visibility": "public", "sourceUrl": null,
+  "translations": [
+    { "lang": "bg", "title": "Шопска салата", "description": "Класика." },
+    { "lang": "en", "title": "Shopska salad", "description": "The classic." }
+  ],
+  "ingredients": [
+    { "productId": "00000000-0000-0000-0000-000000000001", "quantity": { "unit": "piece", "amount": 4 }, "isOptional": false, "notes": null }
+  ],
+  "steps": [
+    { "texts": [ { "lang": "bg", "text": "Нарежете зеленчуците." }, { "lang": "en", "text": "Dice the vegetables." } ] }
+  ]
+}
+
+### Update without If-Match -> 428
+PUT {{baseUrl}}/api/v1/admin/recipes/{{created.response.body.$.id}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "baseServings": 1, "minutes": 1, "translations": [ { "lang": "bg", "title": "x" } ], "ingredients": [], "steps": [] }
+
+### Soft delete (paste the current etag from GET /admin/recipes/{id}) -> 204
+DELETE {{baseUrl}}/api/v1/admin/recipes/{{created.response.body.$.id}}
+Authorization: Bearer {{adminToken}}
+If-Match: "paste-recipe-etag-here"
+
+### Restore -> 200 (409 recipe-not-deleted when it is not deleted)
+POST {{baseUrl}}/api/v1/admin/recipes/{{created.response.body.$.id}}/restore
+Authorization: Bearer {{adminToken}}
+If-Match: "paste-recipe-etag-here"
+
+### Unknown recipe -> 404
+GET {{baseUrl}}/api/v1/admin/recipes/00000000-0000-0000-0000-000000000099
+Authorization: Bearer {{adminToken}}

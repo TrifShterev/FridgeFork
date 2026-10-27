@@ -54,6 +54,18 @@ const routes: RouteObject[] = [
                 lazy: async () => ({ Component: (await import('../features/admin/RecipeReviewPage')).RecipeReviewPage }),
               },
               {
+                path: 'recipes',
+                lazy: async () => ({ Component: (await import('../features/admin/RecipeListPage')).RecipeListPage }),
+              },
+              {
+                path: 'recipes/new',
+                lazy: async () => ({ Component: (await import('../features/admin/RecipeFormPage')).RecipeFormPage }),
+              },
+              {
+                path: 'recipes/:id',
+                lazy: async () => ({ Component: (await import('../features/admin/RecipeFormPage')).RecipeFormPage }),
+              },
+              {
                 path: 'go-live',
                 lazy: async () => ({ Component: (await import('../features/admin/GoLivePage')).GoLivePage }),
               },

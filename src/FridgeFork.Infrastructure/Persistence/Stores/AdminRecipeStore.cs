@@ -19,7 +19,7 @@ public sealed class AdminRecipeStore(
     {
         var recipe = await db.Recipes
             .AsNoTracking()
-            .Where(r => r.Id == recipeId && r.Origin == Origin.Catalogue)
+            .Where(r => r.Id == recipeId)
             .Select(r => new
             {
                 r.Id,
@@ -31,6 +31,21 @@ public sealed class AdminRecipeStore(
                 r.SourceUrl,
                 r.Minutes,
                 r.BaseServings,
+                r.Origin,
+                r.Visibility,
+                r.AuthorId,
+                r.ExternalId,
+                r.PrepMinutes,
+                r.CookMinutes,
+                r.Difficulty,
+                r.ImageKey,
+                r.ModerationNote,
+                r.CreatedAt,
+                r.UpdatedAt,
+                r.AdminEditedAt,
+                r.DeletedAt,
+                r.DeletedBy,
+                r.RowVersion,
             })
             .FirstOrDefaultAsync(cancellationToken);
         if (recipe is null)
@@ -91,7 +106,24 @@ public sealed class AdminRecipeStore(
                     [.. product.Translations.OrderBy(n => n.Lang).Select(n => new AdminProductName(n.Lang, n.Name, n.Status))],
                     l.Translations.ToDictionary(n => n.Lang, n => n.Note));
             })],
-            [.. steps.Select(s => new AdminRecipeStep(s.Order, s.Translations.ToDictionary(t => t.Lang, t => t.Text)))]);
+            [.. steps.Select(s => new AdminRecipeStep(s.Order, s.Translations.ToDictionary(t => t.Lang, t => t.Text)))])
+        {
+            Origin = recipe.Origin,
+            Visibility = recipe.Visibility,
+            AuthorId = recipe.AuthorId,
+            ExternalId = recipe.ExternalId,
+            PrepMinutes = recipe.PrepMinutes,
+            CookMinutes = recipe.CookMinutes,
+            Difficulty = recipe.Difficulty,
+            ImageKey = recipe.ImageKey,
+            ModerationNote = recipe.ModerationNote,
+            CreatedAt = recipe.CreatedAt,
+            UpdatedAt = recipe.UpdatedAt,
+            AdminEditedAt = recipe.AdminEditedAt,
+            DeletedAt = recipe.DeletedAt,
+            DeletedBy = recipe.DeletedBy,
+            RowVersion = recipe.RowVersion,
+        };
     }
 
     public Task<byte[]> SaveTranslationAsync(TranslationEdit edit, CancellationToken cancellationToken)
@@ -108,14 +140,23 @@ public sealed class AdminRecipeStore(
                     throw new EntityNotFoundException("RecipeTranslation", $"{edit.RecipeId}/{UnitOfWork.LangCode(edit.Lang)}");
                 }
 
-                var isCatalogue = await tx.Recipes.AnyAsync(r => r.Id == edit.RecipeId && r.Origin == Origin.Catalogue, ct);
-                var translation = isCatalogue
+                var recipe = await tx.Recipes.FirstOrDefaultAsync(r => r.Id == edit.RecipeId, ct);
+                var translation = recipe is not null
                     ? await tx.RecipeTranslations.FirstOrDefaultAsync(t => t.RecipeId == edit.RecipeId && t.Lang == edit.Lang, ct)
                     : null;
-                if (translation is null)
+                if (recipe is null || translation is null)
                 {
                     throw new EntityNotFoundException("RecipeTranslation", $"{edit.RecipeId}/{UnitOfWork.LangCode(edit.Lang)}");
                 }
+
+                if (recipe.DeletedAt is not null)
+                {
+                    throw new StateConflictException("recipe-deleted", "The recipe is deleted.");
+                }
+
+                var statusBefore = translation.Status;
+                recipe.AdminEditedAt = now;
+                recipe.UpdatedAt = now;
 
                 if (!translation.RowVersion.AsSpan().SequenceEqual(edit.ExpectedRowVersion))
                 {
@@ -149,12 +190,20 @@ public sealed class AdminRecipeStore(
 
                 tx.AuditLogs.Add(TranslationApprovalStore.Audit(
                     edit.Actor,
-                    edit.Approve ? AuditActions.TranslationsApprove : AuditActions.TranslationEdit,
+                    edit.Approve && statusBefore != TranslationStatus.Reviewed
+                        ? AuditActions.TranslationsApprove
+                        : AuditActions.TranslationEdit,
                     "Recipe",
                     edit.RecipeId.ToString(),
                     now,
                     JsonSerializer.Serialize(
-                        new { lang = UnitOfWork.LangCode(edit.Lang), approved = edit.Approve },
+                        new
+                        {
+                            lang = UnitOfWork.LangCode(edit.Lang),
+                            approved = edit.Approve,
+                            statusBefore,
+                            statusAfter = translation.Status,
+                        },
                         UnitOfWork.Json)));
 
                 await tx.SaveChangesAsync(ct);
@@ -186,8 +235,12 @@ public sealed class AdminRecipeStore(
             options,
             async (tx, ct) =>
             {
-                var recipe = await tx.Recipes.FirstOrDefaultAsync(r => r.Id == edit.RecipeId && r.Origin == Origin.Catalogue, ct)
+                var recipe = await tx.Recipes.FirstOrDefaultAsync(r => r.Id == edit.RecipeId, ct)
                     ?? throw new EntityNotFoundException("Recipe", edit.RecipeId.ToString());
+                if (recipe.DeletedAt is not null)
+                {
+                    throw new StateConflictException("recipe-deleted", "The recipe is deleted.");
+                }
 
                 recipe.Course = edit.Course;
                 recipe.Cuisine = edit.Cuisine.Trim().ToLowerInvariant();

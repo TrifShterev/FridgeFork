@@ -326,7 +326,8 @@
     "nav": {
       "label": "Ylläpidon osiot",
       "review": "Tarkistusjono",
-      "goLive": "Julkaisun edistyminen"
+      "goLive": "Julkaisun edistyminen",
+      "recipes": "Kaikki reseptit"
     },
     "forbidden": {
       "eyebrow": "Virhe 403",
@@ -358,7 +359,10 @@
       "notFound": "Tätä reseptiä tai hyväksyntää ei enää ole.",
       "conflict": "Muutos on ristiriidassa nykytilan kanssa. Päivitä sivu ja yritä uudelleen.",
       "forbidden": "Sinulla ei ole oikeutta tehdä tätä.",
-      "validation": "Jotkin arvot eivät kelpaa. Tarkista kentät ja yritä uudelleen."
+      "validation": "Jotkin arvot eivät kelpaa. Tarkista kentät ja yritä uudelleen.",
+      "recipeDeleted": "Tämä resepti on poistettu. Palauta se ennen muokkausta.",
+      "recipeAlreadyDeleted": "Tämä resepti on jo poistettu.",
+      "recipeNotDeleted": "Tätä reseptiä ei ole poistettu."
     },
     "queue": {
       "title": "Tarkistusjono",
@@ -458,6 +462,125 @@
       "estimate": "Arvioitu valmistuminen",
       "weeks": "Hyväksynnät viimeisen 8 viikon aikana",
       "weekLabel": "Viikko {{date}}: {{count}} hyväksyntää"
+    },
+    "recipes": {
+      "title": "Kaikki reseptit",
+      "lead": "Hae kaikista resepteistä, muokkaa niitä, korjaa mitä tahansa käännöstä (myös hyväksyttyjä) tai poista ja palauta resepti.",
+      "new": "Uusi resepti",
+      "empty": "Yksikään resepti ei vastaa näitä suodattimia.",
+      "origin": "Alkuperä",
+      "anyOrigin": "Mikä tahansa alkuperä",
+      "originValue": {
+        "catalogue": "Katalogi",
+        "web": "Löydetty verkosta",
+        "user": "Käyttäjä"
+      },
+      "visibility": "Näkyvyys",
+      "anyVisibility": "Mikä tahansa näkyvyys",
+      "visibilityValue": {
+        "private": "Yksityinen",
+        "pending": "Odottaa",
+        "public": "Julkinen",
+        "rejected": "Hylätty"
+      },
+      "anyCuisine": "Mikä tahansa keittiö",
+      "difficulty": "Vaikeustaso",
+      "anyDifficulty": "Mikä tahansa vaikeustaso",
+      "langStatus": "Tila {{lang}}",
+      "anyStatus": "Mikä tahansa tila",
+      "state": {
+        "source": "Lähde",
+        "draft": "Luonnos",
+        "reviewed": "Hyväksytty",
+        "machine": "Konekäännös",
+        "missing": "Puuttuu"
+      },
+      "deleted": "Poistetut reseptit",
+      "deletedValue": {
+        "exclude": "Piilota poistetut",
+        "include": "Näytä myös poistetut",
+        "only": "Vain poistetut"
+      },
+      "deletedBadge": "Poistettu",
+      "sort": "Järjestä",
+      "sortValue": {
+        "updatedDesc": "Viimeksi muokatut",
+        "updatedAsc": "Kauimmin sitten muokatut",
+        "titleAsc": "Otsikko A-Ö",
+        "titleDesc": "Otsikko Ö-A",
+        "createdDesc": "Uusimmat",
+        "createdAsc": "Vanhimmat",
+        "minutesAsc": "Nopeimmat ensin",
+        "minutesDesc": "Pisimmät ensin"
+      },
+      "count_one": "{{count}} resepti",
+      "count_other": "{{count}} reseptiä",
+      "minutesShort": "{{count}} min",
+      "edit": "Muokkaa",
+      "translations": "Käännökset"
+    },
+    "form": {
+      "back": "Takaisin kaikkiin reseptteihin",
+      "newTitle": "Uusi resepti",
+      "created": "Resepti luotu.",
+      "saved": "Resepti tallennettu.",
+      "deleted": "Resepti poistettu. Voit palauttaa sen tältä sivulta.",
+      "restored": "Resepti palautettu.",
+      "staleRedo": "Joku muu on muuttanut tätä reseptiä. Uusin versio ladattiin; tee muutoksesi uudelleen.",
+      "openTranslations": "Muokkaa käännöksiä rinnakkain",
+      "deletedBanner": "Tämä resepti on poistettu ja piilotettu sivustolta. Palauta se muokataksesi sitä.",
+      "restore": "Palauta resepti",
+      "details": "Tiedot",
+      "servings": "Annokset",
+      "minutes": "Kokonaisaika (min)",
+      "prepMinutes": "Valmisteluaika (min, valinnainen)",
+      "cookMinutes": "Kypsennysaika (min, valinnainen)",
+      "keepVisibility": "Säilytä nykyinen",
+      "sourceUrl": "Lähteen linkki (valinnainen)",
+      "sourceUrlHint": "Alkaa tunnuksella https://",
+      "texts": "Otsikko ja kuvaus",
+      "addLanguage": "Lisää käännös: {{lang}}",
+      "approveOnSave": "Hyväksy tallennettaessa",
+      "staysReviewed": "Tämä käännös on hyväksytty. Jos muutat sen tekstiä, se pysyy hyväksyttynä ja merkitään nimellesi.",
+      "addIngredient": "Lisää ainesosa",
+      "addStep": "Lisää vaihe",
+      "changeProduct": "Vaihda tuote",
+      "productSearch": "Ainesosa {{position}}: hae tuotetta",
+      "ingredientLabel": "ainesosa {{position}}",
+      "stepLabel": "vaihe {{position}}",
+      "unit": "Yksikkö",
+      "amount": "Määrä",
+      "amountMax": "Enintään (valinnainen)",
+      "optional": "Valinnainen ainesosa",
+      "noteLang": "Huomautus ({{lang}})",
+      "stepLang": "Vaihe {{position}} ({{lang}})",
+      "moveUp": "Siirrä {{label}} ylös",
+      "moveDown": "Siirrä {{label}} alas",
+      "up": "Ylös",
+      "down": "Alas",
+      "remove": "Poista {{label}}",
+      "removeShort": "Poista",
+      "problemsTitle": "Korjaa nämä ennen tallennusta:",
+      "problem": {
+        "servings": "Annosten on oltava kokonaisluku väliltä 1-100.",
+        "minutes": "Kokonaisajan on oltava kokonaisluku väliltä 1-10 080.",
+        "optionalMinutes": "Valmistelu- ja kypsennysajan on oltava kokonaislukuja väliltä 1-10 080 tai tyhjiä.",
+        "sourceUrl": "Lähteen linkin on oltava kelvollinen https://-osoite.",
+        "title": "{{lang}}-otsikko vaaditaan (enintään 200 merkkiä).",
+        "description": "{{lang}}-kuvaus on liian pitkä (enintään 1 000 merkkiä).",
+        "ingredientsCount": "Lisää 1-{{max}} ainesosaa.",
+        "ingredientProduct": "Ainesosa {{line}}: valitse tuote.",
+        "ingredientAmount": "Ainesosa {{line}}: anna kelvollinen määrä (yläraja ei voi olla alempi).",
+        "note": "Ainesosa {{line}}: {{lang}}-huomautus on liian pitkä (enintään 400 merkkiä).",
+        "stepsCount": "Lisää 1-{{max}} vaihetta.",
+        "stepText": "Vaihe {{line}}: {{lang}}-teksti vaaditaan (enintään 4 000 merkkiä)."
+      },
+      "save": "Tallenna muutokset",
+      "create": "Luo resepti",
+      "delete": "Poista resepti",
+      "deleteTitle": "Poistetaanko tämä resepti?",
+      "deleteBody": "Resepti piilotetaan sivustolta mutta säilytetään, joten voit palauttaa sen myöhemmin.",
+      "deleteConfirm": "Poista resepti"
     }
   },
   "placeholder": {

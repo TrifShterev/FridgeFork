@@ -7,19 +7,29 @@ using FridgeFork.Domain.Recipes;
 namespace FridgeFork.Application.Abstractions.Admin;
 
 /// <summary>
-/// The admin recipe-review page (<c>GET /admin/recipes/{id}</c>, <c>PUT /admin/recipes/{id}/translations/{lang}</c>,
-/// <c>PATCH /admin/recipes/{id}</c>, Wave 2.2). Implemented by domain-data, registered <b>scoped</b> by
-/// <c>AddPersistence()</c>. Catalogue recipes only: other origins behave as not found.
+/// The admin recipe page (<c>GET /admin/recipes/{id}</c>, <c>PUT /admin/recipes/{id}/translations/{lang}</c>,
+/// <c>PATCH /admin/recipes/{id}</c>). Implemented by domain-data, registered <b>scoped</b> by <c>AddPersistence()</c>.
+/// <para>
+/// <b>Recipe management (contract change):</b> every origin is managed here, not only the catalogue.
+/// <see cref="GetAsync"/> returns Catalogue, Web and User recipes, <b>soft-deleted ones included</b> (with
+/// <see cref="AdminRecipeRecord.DeletedAt"/> set), and fills every <c>init</c> member of <see cref="AdminRecipeRecord"/>.
+/// The writes (<see cref="SaveTranslationAsync"/>, <see cref="UpdateClassificationAsync"/>) accept every origin too,
+/// and throw <see cref="StateConflictException"/> with code <c>recipe-deleted</c> for a soft-deleted recipe.
+/// </para>
 /// </summary>
 public interface IAdminRecipeStore
 {
-    /// <summary>Returns the recipe with all three languages, or null when it does not exist or is not a catalogue recipe.</summary>
+    /// <summary>
+    /// Returns the recipe with every language it has, or null when no recipe has that id. Any origin, soft-deleted
+    /// recipes included.
+    /// </summary>
     Task<AdminRecipeRecord?> GetAsync(Guid recipeId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Saves an edited EN or FI translation, in one transaction, and returns the new <c>RowVersion</c>.
     /// <list type="bullet">
     /// <item>Throws <see cref="EntityNotFoundException"/> when the recipe or its translation in that language does not exist.</item>
+    /// <item>Throws <see cref="StateConflictException"/> (<c>recipe-deleted</c>) when the recipe is soft-deleted.</item>
     /// <item>Throws <see cref="ConcurrencyConflictException"/> when the stored RowVersion differs from
     /// <see cref="TranslationEdit.ExpectedRowVersion"/> (map <c>DbUpdateConcurrencyException</c>; RowVersion is the
     /// concurrency token). Nothing is saved.</item>
@@ -28,10 +38,16 @@ public interface IAdminRecipeStore
     /// updates the product names given (same language).</item>
     /// <item>When <see cref="TranslationEdit.Approve"/> is true: Status = Reviewed, ReviewedBy = actor,
     /// ReviewedAt = now, ApprovalBatchId = null, plus the same product-name and classification side effects as
-    /// <see cref="ITranslationApprovalStore.ApproveAsync"/>. When false the status is left unchanged.</item>
-    /// <item>Appends an audit row: <see cref="AuditActions.TranslationEdit"/> (or
-    /// <see cref="AuditActions.TranslationsApprove"/> when approving), TargetType "Recipe", TargetId = recipe id,
-    /// DetailsJson { lang, approved }.</item>
+    /// <see cref="ITranslationApprovalStore.ApproveAsync"/>. When false the status is left unchanged.
+    /// The handler always sends <c>Approve = true</c> when the translation is already Reviewed: an admin's edit of
+    /// reviewed text is a re-review, so it stays Reviewed, is re-stamped with the editor and leaves its approval batch
+    /// (undoing that batch can no longer revert the correction).</item>
+    /// <item>Appends an audit row, TargetType "Recipe", TargetId = recipe id: <see cref="AuditActions.TranslationsApprove"/>
+    /// when the stored status was not Reviewed and <see cref="TranslationEdit.Approve"/> is true, otherwise
+    /// <see cref="AuditActions.TranslationEdit"/>. DetailsJson <c>{ lang, approved, statusBefore, statusAfter }</c>
+    /// (camelCase status names, the "before" read inside the transaction).</item>
+    /// <item>Sets <c>Recipe.AdminEditedAt</c> = now (see <see cref="IAdminRecipeEditor"/>), so the importer never
+    /// overwrites text an admin corrected.</item>
     /// </list>
     /// </summary>
     Task<byte[]> SaveTranslationAsync(TranslationEdit edit, CancellationToken cancellationToken);
@@ -39,12 +55,16 @@ public interface IAdminRecipeStore
     /// <summary>
     /// Sets Course and Cuisine and marks the classification Confirmed, in one transaction with an audit row
     /// (<see cref="AuditActions.RecipeClassify"/>, TargetType "Recipe"). Throws <see cref="EntityNotFoundException"/>
-    /// for an unknown or non-catalogue recipe.
+    /// for an unknown recipe and <see cref="StateConflictException"/> (<c>recipe-deleted</c>) for a soft-deleted one.
     /// </summary>
     Task UpdateClassificationAsync(ClassificationEdit edit, CancellationToken cancellationToken);
 }
 
-/// <summary>A catalogue recipe with every language, for review.</summary>
+/// <summary>
+/// A recipe with every language, for the admin. The positional members are the Phase 2 review page; the
+/// <c>init</c> members were added for recipe management and must be filled by the store (until it does they keep
+/// the values of an imported catalogue recipe).
+/// </summary>
 public sealed record AdminRecipeRecord(
     Guid Id,
     string Slug,
@@ -57,7 +77,56 @@ public sealed record AdminRecipeRecord(
     int BaseServings,
     IReadOnlyList<AdminRecipeTranslation> Translations,
     IReadOnlyList<AdminRecipeIngredient> Ingredients,
-    IReadOnlyList<AdminRecipeStep> Steps);
+    IReadOnlyList<AdminRecipeStep> Steps)
+{
+    /// <summary><see cref="Recipe.Origin"/>.</summary>
+    public Origin Origin { get; init; } = Origin.Catalogue;
+
+    /// <summary><see cref="Recipe.Visibility"/>.</summary>
+    public Visibility Visibility { get; init; } = Visibility.Public;
+
+    /// <summary><see cref="Recipe.AuthorId"/> (User recipes), or null.</summary>
+    public Guid? AuthorId { get; init; }
+
+    /// <summary><see cref="Recipe.ExternalId"/>: the import source id of catalogue recipes; null for admin-created ones.</summary>
+    public string? ExternalId { get; init; }
+
+    /// <summary><see cref="Recipe.PrepMinutes"/>.</summary>
+    public int? PrepMinutes { get; init; }
+
+    /// <summary><see cref="Recipe.CookMinutes"/>.</summary>
+    public int? CookMinutes { get; init; }
+
+    /// <summary><see cref="Recipe.Difficulty"/>.</summary>
+    public Difficulty? Difficulty { get; init; }
+
+    /// <summary><see cref="Recipe.ImageKey"/>.</summary>
+    public string? ImageKey { get; init; }
+
+    /// <summary><see cref="Recipe.ModerationNote"/>.</summary>
+    public string? ModerationNote { get; init; }
+
+    /// <summary><see cref="Recipe.CreatedAt"/> (UTC).</summary>
+    public DateTime CreatedAt { get; init; }
+
+    /// <summary><see cref="Recipe.UpdatedAt"/> (UTC).</summary>
+    public DateTime UpdatedAt { get; init; }
+
+    /// <summary>When an admin last changed the content (<c>Recipe.AdminEditedAt</c>, requested column), or null.</summary>
+    public DateTime? AdminEditedAt { get; init; }
+
+    /// <summary>When the recipe was soft-deleted (<c>Recipe.DeletedAt</c>, requested column), or null.</summary>
+    public DateTime? DeletedAt { get; init; }
+
+    /// <summary>The admin who soft-deleted it (<c>Recipe.DeletedBy</c>, requested column), or null.</summary>
+    public Guid? DeletedBy { get; init; }
+
+    /// <summary>
+    /// The recipe row's SQL rowversion (<c>Recipe.RowVersion</c>, requested column). With every translation's
+    /// RowVersion it forms the recipe ETag (<see cref="RecipeVersion"/>). Empty until the column exists.
+    /// </summary>
+    public byte[] RowVersion { get; init; } = [];
+}
 
 /// <summary>
 /// Title, description and review state of one language (bg, en, fi as present). <c>RowVersion</c> is the SQL

@@ -56,5 +56,9 @@ public static class AuditActions
     public const string TranslationsUnapprove = "translations.unapprove";
     public const string ApprovalBatchUndo = "translations.undo-batch";
     public const string RecipeClassify = "recipes.classify";
+    public const string RecipeCreate = "recipes.create";
+    public const string RecipeUpdate = "recipes.update";
+    public const string RecipeDelete = "recipes.delete";
+    public const string RecipeRestore = "recipes.restore";
     public const string CatalogueReload = "catalogue.reload";
 }

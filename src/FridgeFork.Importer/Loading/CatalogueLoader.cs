@@ -57,6 +57,7 @@ public sealed record LoadResult(
 /// So BG text that differs from the source original (e.g. the fake-rewritten "[rw] " text) changes the stamp and is replaced.</item>
 /// <item>A changed recipe with no Reviewed translation is replaced; one with a Reviewed translation is "frozen":
 /// language-neutral facts and the BG Source text are refreshed, EN/FI text is kept, so reviewer work is never lost.</item>
+/// <item>A soft-deleted or admin-edited recipe (<c>DeletedAt</c> / <c>AdminEditedAt</c> set) is skipped entirely and counted as unchanged.</item>
 /// <item>Nothing is deleted.</item>
 /// </list>
 /// </summary>
@@ -132,6 +133,11 @@ public sealed class CatalogueLoader(FridgeForkDbContext db, TextWriter log)
 
                     db.Recipes.Add(NewRecipe(item, slug, stamp, productIds, now));
                     inserted++;
+                }
+                else if (recipe.DeletedAt is not null || recipe.AdminEditedAt is not null)
+                {
+                    // Soft-deleted or admin-edited: never resurrected, never overwritten.
+                    unchanged++;
                 }
                 else if (recipe.SourceHash == stamp)
                 {

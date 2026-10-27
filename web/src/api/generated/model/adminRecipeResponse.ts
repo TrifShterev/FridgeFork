@@ -10,15 +10,34 @@ import type { AdminStepDto } from './adminStepDto';
 import type { AdminTranslationDto } from './adminTranslationDto';
 import type { ClassificationStatus } from './classificationStatus';
 import type { Course } from './course';
+import type { Difficulty } from './difficulty';
+import type { Origin } from './origin';
+import type { Visibility } from './visibility';
 
 /**
- * A catalogue recipe on the admin review page: the BG source beside the EN/FI drafts.
+ * A recipe on the admin recipe page: every field needed to edit it, the BG source beside the EN/FI translations,
+ * and the two kinds of entity tags (the recipe's `etag` for full updates, delete and restore; each
+ * translation's `etag` for translation edits).
  */
 export interface AdminRecipeResponse {
   /** Recipe id. */
   id: string;
-  /** Recipe slug. */
+  /** Recipe slug (stable: it never changes on update). */
   slug: string;
+  /** catalogue, web or user. */
+  origin: Origin;
+  /** private, pending, public or rejected. */
+  visibility: Visibility;
+  /**
+     * The author of a user recipe, or null.
+     * @nullable
+     */
+  authorId: string | null;
+  /**
+     * The import source id of an imported catalogue recipe; null for admin-created, web and user recipes.
+     * @nullable
+     */
+  externalId: string | null;
   course: null | Course;
   /**
      * Cuisine code, or null.
@@ -27,6 +46,7 @@ export interface AdminRecipeResponse {
   cuisine: string | null;
   /** Where course and cuisine came from (confirm with `PATCH`). */
   classification: ClassificationStatus;
+  difficulty: null | Difficulty;
   /**
      * The source site's category, as a hint.
      * @nullable
@@ -39,9 +59,45 @@ export interface AdminRecipeResponse {
   sourceUrl: string | null;
   /** Total time. */
   minutes: number;
+  /**
+     * Preparation time, or null.
+     * @nullable
+     */
+  prepMinutes: number | null;
+  /**
+     * Cooking time, or null.
+     * @nullable
+     */
+  cookMinutes: number | null;
   /** Servings the amounts are for. */
   baseServings: number;
-  /** bg, en and fi as present. Each EN/FI entry has the `etag` to send as `If-Match`. */
+  /** True when the recipe has a photo. */
+  hasImage: boolean;
+  /**
+     * The note to the author of a rejected user recipe, or null.
+     * @nullable
+     */
+  moderationNote: string | null;
+  /** Created. */
+  createdAt: string;
+  /** Last change. */
+  updatedAt: string;
+  /**
+     * Last admin content edit, or null (imported text never overwrites an admin-edited recipe).
+     * @nullable
+     */
+  adminEditedAt: string | null;
+  /**
+     * When soft-deleted, or null. A deleted recipe is hidden everywhere but here; restore it with `POST /admin/recipes/{id}/restore`.
+     * @nullable
+     */
+  deletedAt: string | null;
+  /**
+     * The recipe's version as a quoted entity tag (also the `ETag` header): send it as `If-Match` with
+     * `PUT`, `DELETE` and restore. It changes whenever the recipe or any of its translations changes.
+     */
+  etag: string;
+  /** bg, en and fi as present. Each entry has the `etag` to send as `If-Match` when editing that translation. */
   translations: AdminTranslationDto[];
   /** Ingredient lines in order. */
   ingredients: AdminIngredientDto[];

@@ -25,8 +25,16 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AdminRecipeListResponse
+} from '../../model/adminRecipeListResponse';
+
+import type {
   AdminRecipeResponse
 } from '../../model/adminRecipeResponse';
+
+import type {
+  AdminRecipeWriteRequest
+} from '../../model/adminRecipeWriteRequest';
 
 import type {
   ApprovalPreviewRequest
@@ -67,6 +75,10 @@ import type {
 import type {
   Language
 } from '../../model/language';
+
+import type {
+  ListAdminRecipesParams
+} from '../../model/listAdminRecipesParams';
 
 import type {
   ProblemDetails
@@ -220,8 +232,8 @@ export const getGetAdminRecipeUrl = (id: string,) => {
 }
 
 /**
- * The Bulgarian source beside the EN/FI translations, with ingredient lines (product names per language and their status), notes and steps. Each translation has the `etag` to send as `If-Match` when saving.
- * @summary A catalogue recipe for review
+ * Any origin, soft-deleted recipes included (`deletedAt`). Every field, the Bulgarian source beside the EN/FI translations (status, reviewer), ingredient lines (product names per language and their status), notes and steps in every language. Two kinds of entity tags: the recipe `etag` (also the `ETag` header) is the `If-Match` for `PUT`, `DELETE` and restore; each translation's `etag` is the `If-Match` for `PUT /admin/recipes/{id}/translations/{lang}`.
+ * @summary A recipe with everything needed to edit it
  */
 export const getAdminRecipe = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
 
@@ -292,7 +304,7 @@ export function useGetAdminRecipe<TData = Awaited<ReturnType<typeof getAdminReci
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary A catalogue recipe for review
+ * @summary A recipe with everything needed to edit it
  */
 
 export function useGetAdminRecipe<TData = Awaited<ReturnType<typeof getAdminRecipe>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
@@ -312,7 +324,170 @@ export function useGetAdminRecipe<TData = Awaited<ReturnType<typeof getAdminReci
 
 
 
-export const getConfirmRecipeClassificationUrl = (id: string,) => {
+export const getUpdateAdminRecipeUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/recipes/${id}`
+}
+
+/**
+ * Any origin. Requires `If-Match` with the recipe `etag` (missing: 428; stale: 412 — reload; it changes whenever the recipe or any translation changes). Same body as create; ingredient lines and steps are replaced as a whole (new ingredient ids). Every existing language must be sent (translations cannot be removed). Statuses after the edit: `source` stays; `reviewed` stays reviewed and is re-stamped with you when its text changed; `draft`/`machine` stay unless `approve`; a new language is a draft unless `approve`. Changing course or cuisine confirms the classification; `visibility` null keeps it. Slug and photo are kept. 409 `recipe-deleted` for a soft-deleted recipe. Audited with the changed fields and statuses before/after. Returns the recipe and its new `ETag`.
+ * @summary Replace a recipe's content
+ */
+export const updateAdminRecipe = async (id: string,
+    adminRecipeWriteRequest: AdminRecipeWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<AdminRecipeResponse>(getUpdateAdminRecipeUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminRecipeWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminRecipeMutationKey = () => ['updateAdminRecipe'] as const;
+
+export const getUpdateAdminRecipeMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminRecipe>>, TError,UpdateAdminRecipeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminRecipe>>, TError,UpdateAdminRecipeMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminRecipeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminRecipe>>, UpdateAdminRecipeMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateAdminRecipe(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminRecipeMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminRecipe>>>
+    export type UpdateAdminRecipeMutationBody = BodyType<AdminRecipeWriteRequest>
+    export type UpdateAdminRecipeMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type UpdateAdminRecipeMutationVariables = {id: string;data: BodyType<AdminRecipeWriteRequest>}
+
+    /**
+ * @summary Replace a recipe's content
+ */
+export const useUpdateAdminRecipe = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminRecipe>>, TError,UpdateAdminRecipeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminRecipe>>,
+        TError,
+        UpdateAdminRecipeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminRecipeMutationOptions(options), queryClient);
+    }
+    export const getDeleteAdminRecipeUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/recipes/${id}`
+}
+
+/**
+ * Requires `If-Match` with the recipe `etag`. The recipe disappears from suggestions, menus, the recipe page, the review queue and the go-live counts at once, but nothing is erased: saved recipes and saved menus keep their rows (hidden while deleted), imports never bring it back, and `POST /admin/recipes/{id}/restore` undoes it. 409 `recipe-already-deleted`. Audited. 204 on success.
+ * @summary Soft-delete a recipe
+ */
+export const deleteAdminRecipe = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getDeleteAdminRecipeUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteAdminRecipeMutationKey = () => ['deleteAdminRecipe'] as const;
+
+export const getDeleteAdminRecipeMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminRecipe>>, TError,DeleteAdminRecipeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAdminRecipe>>, TError,DeleteAdminRecipeMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAdminRecipeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAdminRecipe>>, DeleteAdminRecipeMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteAdminRecipe(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAdminRecipeMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminRecipe>>>
+
+    export type DeleteAdminRecipeMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type DeleteAdminRecipeMutationVariables = {id: string}
+
+    /**
+ * @summary Soft-delete a recipe
+ */
+export const useDeleteAdminRecipe = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminRecipe>>, TError,DeleteAdminRecipeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAdminRecipe>>,
+        TError,
+        DeleteAdminRecipeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAdminRecipeMutationOptions(options), queryClient);
+    }
+    export const getConfirmRecipeClassificationUrl = (id: string,) => {
 
 
 
@@ -401,6 +576,276 @@ export const useConfirmRecipeClassification = <TError = ErrorType<HttpValidation
       > => {
       return useMutation(getConfirmRecipeClassificationMutationOptions(options), queryClient);
     }
+    export const getListAdminRecipesUrl = (params?: ListAdminRecipesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/recipes?${stringifiedParams}` : `/api/v1/admin/recipes`
+}
+
+/**
+ * Every recipe in the database, whatever its origin, visibility or translation statuses (soft-deleted ones with `deleted=include|only`). `q` (max 100 chars) matches the slug, the title in any language, or the name of a product used by an ingredient line; accent- and case-insensitive. Filters: `origin`, `visibility`, `course`, `cuisine`, `difficulty`, `classification`, and per language `bgStatus`/`enStatus`/`fiStatus` (`source`, `draft`, `reviewed`, `machine`, or `missing` = no translation). `sort` (default `updatedDesc`; title sorts use the request language). Paged: `page`, `pageSize` 1–100 (default 25). `title` is in the request language (`?lang=`), falling back to Bulgarian.
+ * @summary Search and page every recipe
+ */
+export const listAdminRecipes = async (params?: ListAdminRecipesParams, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeListResponse> => {
+
+  return apiFetch<AdminRecipeListResponse>(getListAdminRecipesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminRecipesQueryKey = (params?: ListAdminRecipesParams,) => {
+    return [
+    `/api/v1/admin/recipes`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAdminRecipesQueryOptions = <TData = Awaited<ReturnType<typeof listAdminRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: ListAdminRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRecipes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminRecipesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminRecipes>>> = ({ signal }) => listAdminRecipes(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminRecipes>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminRecipesQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminRecipes>>>
+export type ListAdminRecipesQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useListAdminRecipes<TData = Awaited<ReturnType<typeof listAdminRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  ListAdminRecipesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRecipes>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminRecipes>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminRecipes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminRecipes<TData = Awaited<ReturnType<typeof listAdminRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAdminRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRecipes>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminRecipes>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminRecipes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminRecipes<TData = Awaited<ReturnType<typeof listAdminRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAdminRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRecipes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Search and page every recipe
+ */
+
+export function useListAdminRecipes<TData = Awaited<ReturnType<typeof listAdminRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAdminRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRecipes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminRecipesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getCreateAdminRecipeUrl = () => {
+
+
+
+
+  return `/api/v1/admin/recipes`
+}
+
+/**
+ * An admin-authored recipe (origin `catalogue` without an import id, so imports never touch it). Needs the `bg` translation (the source); `en`/`fi` are drafts unless `approve: true` (then reviewed by you). Every step has a text for exactly the languages in `translations`. Products must exist (pick them with `GET /products`). `visibility` defaults to `public`. The slug is built from the Bulgarian title and made unique. Plain text only. Returns 201 with `Location`, the recipe and its `ETag`.
+ * @summary Create a recipe
+ */
+export const createAdminRecipe = async (adminRecipeWriteRequest: AdminRecipeWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<AdminRecipeResponse>(getCreateAdminRecipeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminRecipeWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getCreateAdminRecipeMutationKey = () => ['createAdminRecipe'] as const;
+
+export const getCreateAdminRecipeMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminRecipe>>, TError,CreateAdminRecipeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAdminRecipe>>, TError,CreateAdminRecipeMutationVariables, TContext> => {
+
+const mutationKey = getCreateAdminRecipeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAdminRecipe>>, CreateAdminRecipeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAdminRecipe(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAdminRecipeMutationResult = NonNullable<Awaited<ReturnType<typeof createAdminRecipe>>>
+    export type CreateAdminRecipeMutationBody = BodyType<AdminRecipeWriteRequest>
+    export type CreateAdminRecipeMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type CreateAdminRecipeMutationVariables = {data: BodyType<AdminRecipeWriteRequest>}
+
+    /**
+ * @summary Create a recipe
+ */
+export const useCreateAdminRecipe = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminRecipe>>, TError,CreateAdminRecipeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAdminRecipe>>,
+        TError,
+        CreateAdminRecipeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAdminRecipeMutationOptions(options), queryClient);
+    }
+    export const getRestoreAdminRecipeUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/recipes/${id}/restore`
+}
+
+/**
+ * Requires `If-Match` with the recipe `etag` (from `GET /admin/recipes/{id}`). 409 `recipe-not-deleted`. Audited. Returns the recipe and its new `ETag`.
+ * @summary Restore a soft-deleted recipe
+ */
+export const restoreAdminRecipe = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
+
+  return apiFetch<AdminRecipeResponse>(getRestoreAdminRecipeUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRestoreAdminRecipeMutationKey = () => ['restoreAdminRecipe'] as const;
+
+export const getRestoreAdminRecipeMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof restoreAdminRecipe>>, TError,RestoreAdminRecipeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof restoreAdminRecipe>>, TError,RestoreAdminRecipeMutationVariables, TContext> => {
+
+const mutationKey = getRestoreAdminRecipeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof restoreAdminRecipe>>, RestoreAdminRecipeMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  restoreAdminRecipe(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RestoreAdminRecipeMutationResult = NonNullable<Awaited<ReturnType<typeof restoreAdminRecipe>>>
+
+    export type RestoreAdminRecipeMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RestoreAdminRecipeMutationVariables = {id: string}
+
+    /**
+ * @summary Restore a soft-deleted recipe
+ */
+export const useRestoreAdminRecipe = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof restoreAdminRecipe>>, TError,RestoreAdminRecipeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof restoreAdminRecipe>>,
+        TError,
+        RestoreAdminRecipeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRestoreAdminRecipeMutationOptions(options), queryClient);
+    }
     export const getSaveRecipeTranslationUrl = (id: string,
     lang: Language,) => {
 
@@ -411,8 +856,8 @@ export const useConfirmRecipeClassification = <TError = ErrorType<HttpValidation
 }
 
 /**
- * Requires `If-Match` with the translation's `etag` (missing: 428; stale: 412 — reload and redo the edit). Replaces title and description; `steps`, `ingredientNotes` and `productNames` change only the entries listed (a blank note deletes it). With `approve: true` the translation becomes reviewed, its draft product names are approved and the course and cuisine are confirmed. Returns the recipe; the new `ETag` header is the saved translation's.
- * @summary Edit (and optionally approve) an EN or FI translation
+ * Requires `If-Match` with the translation's `etag` (missing: 428; stale: 412 — reload and redo the edit). Replaces title and description; `steps`, `ingredientNotes` and `productNames` change only the entries listed (a blank note deletes it). With `approve: true` the translation becomes reviewed, its draft product names are approved and the course and cuisine are confirmed. A **reviewed** translation can be corrected too: it stays reviewed, `reviewedBy`/`reviewedAt` become this admin and now, and it leaves its approval batch (undoing the batch no longer reverts it). Audited with the status before and after. 409 `recipe-deleted` for a soft-deleted recipe. Returns the recipe; the new `ETag` header is the saved translation's (the recipe `etag` in the body changes too).
+ * @summary Edit (and optionally approve) an EN or FI translation, at any time
  */
 export const saveRecipeTranslation = async (id: string,
     lang: Language,
@@ -480,7 +925,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SaveRecipeTranslationMutationVariables = {id: string;lang: Language;data: BodyType<SaveTranslationRequest>}
 
     /**
- * @summary Edit (and optionally approve) an EN or FI translation
+ * @summary Edit (and optionally approve) an EN or FI translation, at any time
  */
 export const useSaveRecipeTranslation = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveRecipeTranslation>>, TError,SaveRecipeTranslationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}

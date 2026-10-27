@@ -61,6 +61,18 @@ public class Recipe : Entity
 
     public DateTime UpdatedAt { get; set; }
 
+    /// <summary>When an admin last changed the content (any admin write, translation edits included). The importer skips such recipes.</summary>
+    public DateTime? AdminEditedAt { get; set; }
+
+    /// <summary>Soft delete: set when an admin removed the recipe. Deleted recipes are hidden everywhere and never re-imported.</summary>
+    public DateTime? DeletedAt { get; set; }
+
+    /// <summary>The admin who soft-deleted the recipe.</summary>
+    public Guid? DeletedBy { get; set; }
+
+    /// <summary>SQL Server rowversion, the concurrency token behind the admin ETag.</summary>
+    public byte[] RowVersion { get; set; } = [];
+
     public List<RecipeTranslation> Translations { get; set; } = [];
 
     public List<RecipeIngredient> Ingredients { get; set; } = [];

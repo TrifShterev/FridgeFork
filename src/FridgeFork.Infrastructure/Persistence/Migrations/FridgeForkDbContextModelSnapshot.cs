@@ -328,6 +328,9 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("AdminEditedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<Guid?>("AuthorId")
                         .HasColumnType("uniqueidentifier");
 
@@ -354,6 +357,12 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.Property<string>("Cuisine")
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Difficulty")
                         .HasMaxLength(16)
@@ -384,6 +393,12 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
 
                     b.Property<int?>("PrepMinutes")
                         .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.Property<string>("Slug")
                         .IsRequired()
@@ -420,6 +435,12 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Slug")
                         .IsUnique();
+
+                    b.HasIndex("DeletedAt", "UpdatedAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("IX_Recipes_DeletedAt_UpdatedAt");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("DeletedAt", "UpdatedAt"), new[] { "Origin", "Visibility", "Course", "Cuisine", "Difficulty", "ClassificationStatus", "Minutes" });
 
                     b.HasIndex("Origin", "ExternalId")
                         .IsUnique()

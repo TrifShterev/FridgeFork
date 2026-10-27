@@ -4,7 +4,8 @@ namespace FridgeFork.Application.Abstractions.Admin;
 
 /// <summary>
 /// Review progress for <c>GET /admin/go-live-status</c> (Wave 2.2; also read by the deploy pipeline's launch gate).
-/// Implemented by domain-data, registered <b>scoped</b> by <c>AddPersistence()</c>. Read-only, catalogue recipes only.
+/// Implemented by domain-data, registered <b>scoped</b> by <c>AddPersistence()</c>. Read-only, catalogue recipes only,
+/// soft-deleted recipes (<c>Recipe.DeletedAt</c> set) excluded (they do not count towards the launch gate).
 /// The handler derives the weekly pace and the estimated finish date from these numbers.
 /// </summary>
 public interface IGoLiveStatsReader

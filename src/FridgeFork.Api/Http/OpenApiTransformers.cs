@@ -38,9 +38,10 @@ internal static class OpenApiTransformers
 
     /// <summary>
     /// String parameters marked <see cref="EnumParameterAttribute"/> get the enum's shared schema (<c>$ref</c>), so the
-    /// generated client types them as the enum's values.
+    /// generated client types them as the enum's values. An enum used only in query strings (no body or response uses
+    /// it) gets its component schema created here, so the reference never dangles.
     /// </summary>
-    public static Task EnumParameters(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
+    public static async Task EnumParameters(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(operation);
         ArgumentNullException.ThrowIfNull(context);
@@ -55,11 +56,23 @@ internal static class OpenApiTransformers
 
             if (operation.Parameters?.FirstOrDefault(p => string.Equals(p.Name, description.Name, StringComparison.Ordinal)) is OpenApiParameter parameter)
             {
+                await EnsureEnumSchemaAsync(marker.EnumType, context, cancellationToken);
                 parameter.Schema = new OpenApiSchemaReference(marker.EnumType.Name, context.Document);
             }
         }
+    }
 
-        return Task.CompletedTask;
+    private static async Task EnsureEnumSchemaAsync(Type enumType, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
+    {
+        if (context.Document is not { } document || document.Components?.Schemas?.ContainsKey(enumType.Name) == true)
+        {
+            return;
+        }
+
+        var schema = await context.GetOrCreateSchemaAsync(enumType, null, cancellationToken);
+        document.Components ??= new OpenApiComponents();
+        document.Components.Schemas ??= new Dictionary<string, IOpenApiSchema>(StringComparer.Ordinal);
+        document.Components.Schemas.TryAdd(enumType.Name, schema);
     }
 
     /// <summary>The scheme name of the access token in the document.</summary>

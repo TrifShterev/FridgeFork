@@ -12,5 +12,8 @@ export const paths = {
   admin: (lang: Language) => `/${lang}/admin`,
   adminReview: (lang: Language) => `/${lang}/admin/review`,
   adminRecipe: (lang: Language, id: string) => `/${lang}/admin/review/${encodeURIComponent(id)}`,
+  adminRecipes: (lang: Language) => `/${lang}/admin/recipes`,
+  adminRecipeNew: (lang: Language) => `/${lang}/admin/recipes/new`,
+  adminRecipeEdit: (lang: Language, id: string) => `/${lang}/admin/recipes/${encodeURIComponent(id)}`,
   adminGoLive: (lang: Language) => `/${lang}/admin/go-live`,
 } as const;

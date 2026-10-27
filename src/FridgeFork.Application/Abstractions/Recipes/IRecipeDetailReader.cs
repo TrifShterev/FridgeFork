@@ -13,6 +13,7 @@ namespace FridgeFork.Application.Abstractions.Recipes;
 /// and translation statuses, and the handler decides (<c>RecipeVisibility</c>). It only selects the texts of the
 /// requested language, so the response stays small.
 /// </para>
+/// <para>Soft-deleted recipes (<c>Recipe.DeletedAt</c> set) are treated as not existing: return null.</para>
 /// </summary>
 public interface IRecipeDetailReader
 {

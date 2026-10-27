@@ -1,3 +1,4 @@
+using FridgeFork.Application.Abstractions.Admin;
 using FridgeFork.Application.Abstractions.Catalogue;
 using FridgeFork.Application.Abstractions.Recipes;
 
@@ -5,11 +6,18 @@ namespace FridgeFork.Api.Catalogue;
 
 /// <summary>
 /// The persistence ports that registered handlers depend on. domain-data's <c>AddPersistence()</c> registers them;
-/// until it does, Program skips DI build validation so the API (and build-time OpenAPI) still start.
+/// until it does, Program skips DI build validation so the API (and build-time OpenAPI) still start, and only the
+/// endpoints whose port is missing fail.
 /// </summary>
 internal static class PersistencePorts
 {
-    private static readonly Type[] Required = [typeof(ICatalogueReader), typeof(IRecipeDetailReader)];
+    private static readonly Type[] Required =
+    [
+        typeof(ICatalogueReader),
+        typeof(IRecipeDetailReader),
+        typeof(IAdminRecipeSearch),
+        typeof(IAdminRecipeEditor),
+    ];
 
     public static bool AreRegistered(IServiceCollection services) => !Missing(services).Any();
 
