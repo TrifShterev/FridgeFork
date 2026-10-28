@@ -4,6 +4,7 @@
 import '../../src/ui/tokens.css';
 import '../../src/app/global.css';
 import 'cypress-axe';
+import '@pixsame/cypress-plugin-visual-regression-diff';
 import { mount } from 'cypress/react';
 
 // `cy.mount` is typed in mount.d.ts.

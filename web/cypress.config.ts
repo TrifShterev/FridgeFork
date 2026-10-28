@@ -1,5 +1,6 @@
 import { defineConfig } from 'cypress';
 import { generate } from 'otplib';
+import { initPlugin as initVisualRegressionPlugin } from '@pixsame/cypress-plugin-visual-regression-diff/plugins';
 
 const usedTotpCodes = new Set<string>();
 
@@ -58,6 +59,9 @@ export default defineConfig({
     specPattern: 'src/**/*.cy.{ts,tsx}',
     supportFile: 'cypress/support/component.ts',
     indexHtmlFile: 'cypress/support/component-index.html',
+    setupNodeEvents(on, config) {
+      initVisualRegressionPlugin(on, config);
+    },
     viewportWidth: 800,
     viewportHeight: 600,
     video: false,
