@@ -65,6 +65,8 @@ interface Notice {
 
 interface LocationState {
   created?: boolean;
+  restored?: boolean;
+  saved?: boolean;
 }
 
 /** Moves one item to another index without mutating the list. */
@@ -87,6 +89,8 @@ function EditRecipe({ id }: { id: string }) {
   const { t } = useTranslation();
   const location = useLocation();
   const recipeQuery = useGetAdminRecipe(id, { query: { staleTime: 0 } });
+  const state = location.state as LocationState | null;
+  const noticeKind = state?.created ? 'created' : state?.restored ? 'restored' : state?.saved ? 'saved' : null;
 
   if (recipeQuery.isPending) {
     return (
@@ -107,13 +111,20 @@ function EditRecipe({ id }: { id: string }) {
       />
     );
   }
-  const state = location.state as LocationState | null;
   return (
     <RecipeForm
       // A new etag means the server content changed: start the form again from it.
       key={recipeQuery.data.etag}
       recipe={recipeQuery.data}
-      initialNotice={state?.created ? { tone: 'success', text: t('admin.form.created') } : null}
+      initialNotice={
+        noticeKind === 'created'
+          ? { tone: 'success', text: t('admin.form.created') }
+          : noticeKind === 'restored'
+            ? { tone: 'success', text: t('admin.form.restored') }
+            : noticeKind === 'saved'
+              ? { tone: 'success', text: t('admin.form.saved') }
+              : null
+      }
     />
   );
 }
@@ -180,6 +191,7 @@ function RecipeForm({ recipe, initialNotice }: RecipeFormProps) {
         { id: recipe.id, data: built.request },
         {
           onSuccess: (saved) => {
+            void navigate(paths.adminRecipeEdit(lang, saved.id), { replace: true, state: { saved: true } });
             onSaved(saved, t('admin.form.saved'));
           },
           onError: onFailure,
@@ -225,6 +237,7 @@ function RecipeForm({ recipe, initialNotice }: RecipeFormProps) {
       { id: recipe.id },
       {
         onSuccess: (restored) => {
+          void navigate(paths.adminRecipeEdit(lang, restored.id), { replace: true, state: { restored: true } });
           onSaved(restored, t('admin.form.restored'));
         },
         onError: onFailure,

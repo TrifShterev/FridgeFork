@@ -71,6 +71,10 @@ describe('Admin recipe management', { testIsolation: false, retries: 0 }, () => 
     cy.dataCy('admin-form-save').click();
     cy.wait('@updateRecipe').its('response.statusCode').should('eq', 200);
     cy.dataCy('admin-form-bg-title').should('have.value', editedTitle);
+    cy.dataCy('admin-form-message')
+      .should('be.visible')
+      .and('have.text', 'Recipe saved.')
+      .and('not.have.text', 'Recipe created.');
   });
 
   it('soft-deletes the recipe and restores it from the deleted-only list', () => {
@@ -93,6 +97,7 @@ describe('Admin recipe management', { testIsolation: false, retries: 0 }, () => 
     cy.intercept('POST', '/api/v1/admin/recipes/*/restore').as('restoreRecipe');
     cy.dataCy('admin-form-restore').click();
     cy.wait('@restoreRecipe').its('response.statusCode').should('eq', 200);
+    cy.dataCy('admin-form-message').should('be.visible').and('have.text', 'Recipe restored.');
     cy.dataCy('admin-form-deleted-banner').should('not.exist');
     cy.dataCy('admin-form-deleted').should('not.exist');
     cy.dataCy('admin-form-delete').should('be.visible');
