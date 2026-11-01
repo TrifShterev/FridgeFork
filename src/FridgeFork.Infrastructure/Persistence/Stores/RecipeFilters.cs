@@ -42,6 +42,8 @@ internal static class RecipeFilters
             recipes = recipes.Where(r => r.ClassificationStatus == classification);
         }
 
+        recipes = recipes.WithinCookingTime(filter.MinMinutes, filter.MaxMinutes);
+
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
             var pattern = LikePattern(filter.Search);
@@ -49,6 +51,31 @@ internal static class RecipeFilters
                 EF.Functions.Like(EF.Functions.Collate(r.Slug, FridgeForkDbContext.DatabaseCollation), pattern, LikeEscape)
                 || r.Translations.Any(t =>
                     EF.Functions.Like(EF.Functions.Collate(t.Title, FridgeForkDbContext.DatabaseCollation), pattern, LikeEscape)));
+        }
+
+        return recipes;
+    }
+
+    /// <summary>
+    /// The cooking-time filter on <c>Recipe.Minutes</c>: both bounds optional and inclusive; when either is set,
+    /// Minutes = 0 (unknown) is excluded; with neither set the query is returned unchanged.
+    /// </summary>
+    public static IQueryable<Recipe> WithinCookingTime(this IQueryable<Recipe> recipes, int? minMinutes, int? maxMinutes)
+    {
+        if (minMinutes is null && maxMinutes is null)
+        {
+            return recipes;
+        }
+
+        recipes = recipes.Where(r => r.Minutes > 0);
+        if (minMinutes is { } min)
+        {
+            recipes = recipes.Where(r => r.Minutes >= min);
+        }
+
+        if (maxMinutes is { } max)
+        {
+            recipes = recipes.Where(r => r.Minutes <= max);
         }
 
         return recipes;

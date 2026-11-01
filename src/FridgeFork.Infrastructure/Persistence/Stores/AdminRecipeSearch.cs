@@ -120,6 +120,8 @@ public sealed class AdminRecipeSearch(FridgeForkDbContext db) : IAdminRecipeSear
             recipes = recipes.Where(r => r.ClassificationStatus == classification);
         }
 
+        recipes = recipes.WithinCookingTime(query.MinMinutes, query.MaxMinutes);
+
         foreach (var (lang, state) in query.TranslationStates)
         {
             var language = lang;
