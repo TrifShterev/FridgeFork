@@ -73,6 +73,10 @@
   text-wrap: pretty;
 }
 
+.timeFilter {
+  max-width: 540px;
+}
+
 .heroActions {
   display: flex;
   flex-wrap: wrap;

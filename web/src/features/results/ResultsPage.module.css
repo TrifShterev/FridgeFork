@@ -42,6 +42,10 @@
   font-size: var(--ff-text-lead);
 }
 
+.timeFilter {
+  margin-top: calc(-1 * var(--ff-space-3));
+}
+
 .banner {
   display: flex;
   align-items: center;
@@ -123,6 +127,12 @@
 
 .noticeBody {
   color: var(--ff-color-text-soft);
+}
+
+.noticeActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-3);
 }
 
 .menusHint {

@@ -29,4 +29,6 @@ deleted?: DeletedFilter;
 sort?: AdminRecipeSort;
 page?: number;
 pageSize?: number;
+minMinutes?: number;
+maxMinutes?: number;
 };

@@ -109,6 +109,11 @@
   box-shadow: var(--ff-shadow-card);
 }
 
+/* "Search by title": its own full-width row above the other filters, spanning the whole card. */
+.filterSearch {
+  grid-column: 1 / -1;
+}
+
 .counts {
   color: var(--ff-color-text-soft);
   font-weight: var(--ff-weight-semibold);

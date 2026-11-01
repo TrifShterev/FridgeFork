@@ -6,9 +6,11 @@ import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { PRODUCT_CATEGORIES, type ProductCategory } from '../../ui/catalogue';
 import { CategoryDot } from '../../ui/CategoryDot/CategoryDot';
+import { CookingTimeFilter } from '../../ui/CookingTimeFilter/CookingTimeFilter';
 import { CloseIcon, LockIcon } from '../../ui/Icon/icons';
 import { ProgressBar } from '../../ui/ProgressBar/ProgressBar';
 import { useSaveGate } from '../auth/saveGateContext';
+import { useCookingTime } from '../search/cookingTimeStore';
 import styles from './FridgePanel.module.css';
 import { clearFridge, removeProduct, useFridge, type FridgeItem } from './fridgeStore';
 import { MENUS_AT, RECIPES_AT } from './gates';
@@ -32,6 +34,7 @@ export function FridgePanel() {
   const lang = useLanguage();
   const { requestSave } = useSaveGate();
   const { items } = useFridge();
+  const [cookingTime, setCookingTime] = useCookingTime();
   const count = items.length;
   const groups = groupByCategory(items);
 
@@ -110,6 +113,8 @@ export function FridgePanel() {
             data-cy="fridge-gate-menus"
           />
         </div>
+
+        <CookingTimeFilter value={cookingTime} onChange={setCookingTime} data-cy="fridge-cooking-time" />
 
         {count > 0 ? (
           <ButtonLink to={paths.recipes(lang)} variant="primary" size="xl" block data-cy="fridge-find">

@@ -4,28 +4,39 @@ import { getSuggestions } from '../../api/generated/endpoints/suggestions/sugges
 import type { SuggestionsRequest } from '../../api/generated/model/suggestionsRequest';
 import { isApiError } from '../../api/problem';
 import type { Language } from '../../i18n/languages';
+import { timeBounds, type CookingTime } from '../../lib/cookingTime';
 import type { FridgeItem } from '../fridge/fridgeStore';
 
 /** Calls up to this many times while the catalogue loads (503 catalogue-not-ready, honouring Retry-After). */
 const CATALOGUE_RETRIES = 6;
 
-function toRequest(items: readonly FridgeItem[]): SuggestionsRequest {
-  return { items: items.map((item) => ({ productId: item.productId, ...(item.quantity ? { quantity: item.quantity } : {}) })) };
+function toRequest(items: readonly FridgeItem[], time: CookingTime): SuggestionsRequest {
+  return {
+    items: items.map((item) => ({ productId: item.productId, ...(item.quantity ? { quantity: item.quantity } : {}) })),
+    ...timeBounds(time),
+  };
 }
 
 /**
  * POST /suggestions as a query: it is a read, and a query gives caching, de-duplication and retries.
  * The call goes through the generated client function, so it still uses the shared mutator.
  */
-export function useSuggestions(items: readonly FridgeItem[], lang: Language) {
-  const request = useMemo(() => toRequest(items), [items]);
+export function useSuggestions(items: readonly FridgeItem[], lang: Language, time: CookingTime) {
+  const request = useMemo(() => toRequest(items, time), [items, time]);
   const ids = items
     .map((item) => item.productId)
     .sort()
     .join(',');
 
   return useQuery({
-    queryKey: ['suggestions', lang, ids, JSON.stringify(request.items.map((item) => item.quantity ?? null))],
+    queryKey: [
+      'suggestions',
+      lang,
+      ids,
+      JSON.stringify(request.items.map((item) => item.quantity ?? null)),
+      request.minMinutes ?? null,
+      request.maxMinutes ?? null,
+    ],
     queryFn: ({ signal }) => getSuggestions(request, { signal }),
     enabled: items.length > 0,
     retry: (failureCount, error) => {

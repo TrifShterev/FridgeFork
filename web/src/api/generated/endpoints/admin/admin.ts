@@ -131,7 +131,7 @@ export const getGetReviewQueueUrl = (params?: GetReviewQueueParams,) => {
 }
 
 /**
- * Paged (`page`, `pageSize` 1–100, default 25), ordered by Bulgarian title. Filters: `reviewLang` (en/fi; the language `status` applies to), `status`, `course`, `cuisine`, `classification`, `search` (any title or the slug, accent-insensitive). `counts` are translations per status over every filter except `status`: the tab numbers and the `expectedCount` for approving everything matching.
+ * Paged (`page`, `pageSize` 1–100, default 25), ordered by Bulgarian title. Filters: `reviewLang` (en/fi; the language `status` applies to), `status`, `course`, `cuisine`, `classification`, `search` (any title or the slug, accent-insensitive), `minMinutes`/`maxMinutes` (inclusive total cooking time, 1–1440; with either set, recipes with unknown time are left out). `counts` are translations per status over every filter except `status`: the tab numbers and the `expectedCount` for approving everything matching.
  * @summary The review queue of catalogue translations
  */
 export const getReviewQueue = async (params?: GetReviewQueueParams, options?: Parameters<typeof apiFetch>[1]): Promise<ReviewQueueResponse> => {
@@ -592,7 +592,7 @@ export const useConfirmRecipeClassification = <TError = ErrorType<HttpValidation
 }
 
 /**
- * Every recipe in the database, whatever its origin, visibility or translation statuses (soft-deleted ones with `deleted=include|only`). `q` (max 100 chars) matches the slug, the title in any language, or the name of a product used by an ingredient line; accent- and case-insensitive. Filters: `origin`, `visibility`, `course`, `cuisine`, `difficulty`, `classification`, and per language `bgStatus`/`enStatus`/`fiStatus` (`source`, `draft`, `reviewed`, `machine`, or `missing` = no translation). `sort` (default `updatedDesc`; title sorts use the request language). Paged: `page`, `pageSize` 1–100 (default 25). `title` is in the request language (`?lang=`), falling back to Bulgarian.
+ * Every recipe in the database, whatever its origin, visibility or translation statuses (soft-deleted ones with `deleted=include|only`). `q` (max 100 chars) matches the slug, the title in any language, or the name of a product used by an ingredient line; accent- and case-insensitive. Filters: `origin`, `visibility`, `course`, `cuisine`, `difficulty`, `classification`, and per language `bgStatus`/`enStatus`/`fiStatus` (`source`, `draft`, `reviewed`, `machine`, or `missing` = no translation), `minMinutes`/`maxMinutes` (inclusive total cooking time, 1–1440; with either set, recipes with unknown time are left out). `sort` (default `updatedDesc`; title sorts use the request language). Paged: `page`, `pageSize` 1–100 (default 25). `title` is in the request language (`?lang=`), falling back to Bulgarian.
  * @summary Search and page every recipe
  */
 export const listAdminRecipes = async (params?: ListAdminRecipesParams, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeListResponse> => {

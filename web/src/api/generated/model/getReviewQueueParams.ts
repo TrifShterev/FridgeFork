@@ -19,4 +19,6 @@ course?: Course;
 cuisine?: string;
 classification?: ClassificationStatus;
 search?: string;
+minMinutes?: number;
+maxMinutes?: number;
 };

@@ -17,10 +17,12 @@ import { Visibility } from '../../api/generated/model/visibility';
 import { paths } from '../../app/paths';
 import { QueryErrorView } from '../../app/QueryErrorView';
 import { useLanguage } from '../../i18n/useLanguage';
+import { parseCookingTime, timeBounds } from '../../lib/cookingTime';
 import { cuisineName } from '../../lib/cuisine';
 import { useDebouncedValue } from '../../lib/useDebouncedValue';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
+import { CookingTimeFilter } from '../../ui/CookingTimeFilter/CookingTimeFilter';
 import { PlusIcon } from '../../ui/Icon/icons';
 import { Input } from '../../ui/Input/Input';
 import { Select } from '../../ui/Select/Select';
@@ -65,6 +67,7 @@ export function RecipeListPage() {
   const visibility = oneOf(VISIBILITIES, searchParams.get('visibility'));
   const course = oneOf(COURSES, searchParams.get('course'));
   const cuisine = searchParams.get('cuisine') ?? '';
+  const time = parseCookingTime(searchParams.get('time'));
   const difficulty = oneOf(DIFFICULTIES, searchParams.get('difficulty'));
   const classification = oneOf(CLASSIFICATIONS, searchParams.get('classification'));
   const bgStatus = oneOf(STATES, searchParams.get('bgStatus'));
@@ -120,6 +123,7 @@ export function RecipeListPage() {
     ...(visibility ? { visibility } : {}),
     ...(course ? { course } : {}),
     ...(cuisine ? { cuisine } : {}),
+    ...timeBounds(time),
     ...(difficulty ? { difficulty } : {}),
     ...(classification ? { classification } : {}),
     ...(bgStatus ? { bgStatus } : {}),
@@ -221,6 +225,7 @@ export function RecipeListPage() {
 
       <div className={styles.filters} role="search" data-cy="admin-recipes-filters">
         <Input
+          className={styles.filterSearch}
           label={t('admin.queue.search')}
           type="search"
           value={searchText}
@@ -278,6 +283,14 @@ export function RecipeListPage() {
             update({ cuisine: event.target.value });
           }}
           data-cy="admin-recipes-filter-cuisine"
+        />
+        <CookingTimeFilter
+          variant="select"
+          value={time}
+          onChange={(next) => {
+            update({ time: next === 'any' ? null : next });
+          }}
+          data-cy="admin-recipes-filter-time"
         />
         <Select
           label={t('admin.recipes.difficulty')}
