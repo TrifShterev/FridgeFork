@@ -5,7 +5,8 @@ namespace FridgeFork.Application.Suggestions.Local;
 /// <summary>
 /// The local engine: matches the fridge against the in-memory <see cref="CatalogueIndex"/> (no database call).
 /// Gates: fewer than 3 known products → hint only; 3–5 → 3 recipes; 6+ → 3 recipes and 3 menus. The gate counts the
-/// fridge only: a cooking-time filter (<see cref="SuggestionQuery.CookingTime"/>) can leave the lists short or empty.
+/// fridge only: a cooking-time filter (<see cref="SuggestionQuery.CookingTime"/>) or a diet filter
+/// (<see cref="SuggestionQuery.Diets"/>) can leave the lists short or empty (still a normal response).
 /// Throws <see cref="Common.CatalogueNotReadyException"/> before the index is loaded.
 /// </summary>
 public sealed class LocalSuggestionEngine(CatalogueIndex index, MatchingEngine matching, MenuBuilder menus) : ISuggestionEngine
@@ -37,8 +38,8 @@ public sealed class LocalSuggestionEngine(CatalogueIndex index, MatchingEngine m
             return Task.FromResult(new SuggestionsResponse(gate, fridge.Count, Source, [], [], ignored));
         }
 
-        // The cooking-time filter removes candidates before scoring, so recipe picks and menus both stay in range.
-        var ranked = matching.Rank(data, fridge, query.CookingTime);
+        // The cooking-time and diet filters remove candidates before scoring, so recipe picks and menus both respect them.
+        var ranked = matching.Rank(data, fridge, query.CookingTime, query.Diets);
         var recipes = matching.PickDiverse(ranked, SuggestionRules.RecipeCount)
             .Select(m => ToCard(m, data, query.Language))
             .ToList();

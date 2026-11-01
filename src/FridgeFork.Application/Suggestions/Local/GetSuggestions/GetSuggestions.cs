@@ -23,6 +23,15 @@ public sealed record SuggestionsRequest
     /// <c>minMinutes</c>.
     /// </summary>
     public int? MaxMinutes { get; init; }
+
+    /// <summary>
+    /// Diets the suggestions must fit, or null/empty for none: <c>vegetarian</c>, <c>vegan</c>, <c>glutenFree</c>,
+    /// <c>lactoseFree</c>, <c>keto</c>, <c>mediterranean</c>, <c>pescatarian</c> (case-sensitive, no duplicates, at most
+    /// 7). Only recipes that fit every chosen diet are suggested or put in a menu; a recipe fits a diet only when
+    /// every required ingredient (pantry staples included) is classified and allowed. The response is a normal 200 even
+    /// when the filter leaves both lists empty.
+    /// </summary>
+    public IReadOnlyList<string>? Diets { get; init; }
 }
 
 /// <summary>Rules for <see cref="SuggestionsRequest"/>.</summary>
@@ -41,6 +50,7 @@ public sealed class SuggestionsRequestValidator : AbstractValidator<SuggestionsR
             item.RuleFor(i => i.Quantity!).SetValidator(new QuantityDtoValidator()).When(i => i.Quantity is not null);
         });
         this.ApplyCookingTime(r => r.MinMinutes, r => r.MaxMinutes, nameof(SuggestionsRequest.MinMinutes), nameof(SuggestionsRequest.MaxMinutes));
+        this.ApplyDietCodes(r => r.Diets, nameof(SuggestionsRequest.Diets));
     }
 }
 
@@ -54,6 +64,7 @@ public sealed class GetSuggestionsHandler([FromKeyedServices(SuggestionEngineKey
         {
             MinMinutes = request.MinMinutes,
             MaxMinutes = request.MaxMinutes,
+            Diets = DietCodes.ToFlags(request.Diets),
         };
         return engine.SuggestAsync(query, cancellationToken);
     }

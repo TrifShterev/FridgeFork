@@ -108,6 +108,7 @@ try
         });
         options.AddSchemaTransformer(OpenApiTransformers.StringEnums);
         options.AddDocumentTransformer(OpenApiTransformers.BearerSecurityScheme);
+        options.AddDocumentTransformer(OpenApiTransformers.DietCodeEnum);
         options.AddOperationTransformer(OpenApiTransformers.BearerRequirement);
         options.AddOperationTransformer(OpenApiTransformers.EnumParameters);
     });

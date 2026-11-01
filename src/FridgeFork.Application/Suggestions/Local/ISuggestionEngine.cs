@@ -87,6 +87,13 @@ public sealed record SuggestionQuery(Language Language, IReadOnlyList<FridgeItem
 
     /// <summary>The two bounds as a filter (off when both are null).</summary>
     public CookingTimeRange CookingTime => new(MinMinutes, MaxMinutes);
+
+    /// <summary>
+    /// Diets every suggested recipe (and every menu course) must fit, or <see cref="Diet.None"/> for no filter. Applies
+    /// to both engines: the local one keeps only recipes whose computed diets include all of these; the web engine
+    /// (Phase 4) must honour the same rule for what it returns. Mapped from wire codes by <see cref="DietCodes"/>.
+    /// </summary>
+    public Diet Diets { get; init; }
 }
 
 /// <summary>One product in the fridge.</summary>

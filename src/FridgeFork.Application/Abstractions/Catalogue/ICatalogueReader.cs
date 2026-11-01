@@ -72,7 +72,14 @@ public sealed record CatalogueRecipeRow(
     int BaseServings,
     string? ImageKey,
     IReadOnlyList<CatalogueIngredientRow> Ingredients,
-    IReadOnlyList<CatalogueRecipeTextRow> Translations);
+    IReadOnlyList<CatalogueRecipeTextRow> Translations)
+{
+    /// <summary>
+    /// <see cref="Recipe.IsMediterranean"/>: true when the recipe fits the Mediterranean diet, false when it does not,
+    /// null when unclassified (treated as not Mediterranean). Defaults to null.
+    /// </summary>
+    public bool? IsMediterranean { get; init; }
+}
 
 /// <summary>An ingredient line reduced to what matching needs.</summary>
 /// <param name="ProductId"><see cref="RecipeIngredient.ProductId"/>.</param>
@@ -96,7 +103,18 @@ public sealed record CatalogueProductRow(
     ProductCategory Category,
     bool IsPantryStaple,
     ProductStatus Status,
-    IReadOnlyList<CatalogueProductNameRow> Names);
+    IReadOnlyList<CatalogueProductNameRow> Names)
+{
+    /// <summary><see cref="Product.DietTraits"/>. Defaults to none.</summary>
+    public ProductDietTraits DietTraits { get; init; }
+
+    /// <summary>
+    /// True when <see cref="Product.DietStatus"/> is not <see cref="ClassificationStatus.Unclassified"/>, so
+    /// <see cref="DietTraits"/> can be trusted. Defaults to false: a recipe requiring an unclassified product fits no
+    /// trait-based diet (only Mediterranean, which is judged per recipe).
+    /// </summary>
+    public bool IsDietClassified { get; init; }
+}
 
 /// <summary>A product's name and synonyms in one language.</summary>
 /// <param name="Lang"><see cref="ProductTranslation.Lang"/>.</param>

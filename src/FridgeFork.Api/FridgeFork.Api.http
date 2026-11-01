@@ -67,6 +67,25 @@ Content-Type: application/json
 
 { "items": [], "minMinutes": 121, "maxMinutes": 60 }
 
+### Suggestions: vegetarian AND gluten-free only (recipes and menus fit all chosen diets; may be empty -> still 200)
+POST {{baseUrl}}/api/v1/suggestions?lang=en
+Content-Type: application/json
+
+{
+  "items": [
+    { "productId": "00000000-0000-0000-0000-000000000001" },
+    { "productId": "00000000-0000-0000-0000-000000000002" },
+    { "productId": "00000000-0000-0000-0000-000000000003" }
+  ],
+  "diets": ["vegetarian", "glutenFree"]
+}
+
+### Suggestions: unknown / wrong-case / duplicate diet codes -> 400 (diets)
+POST {{baseUrl}}/api/v1/suggestions
+Content-Type: application/json
+
+{ "items": [], "diets": ["Vegan", "paleo", "keto", "keto"] }
+
 ### Recipe page, scaled to 6 servings
 GET {{baseUrl}}/api/v1/recipes/shopska-salata?servings=6
 Accept-Language: en

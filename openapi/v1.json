@@ -3176,6 +3176,19 @@
         "type": "string",
         "description": "How the list treats soft-deleted recipes."
       },
+      "DietCode": {
+        "enum": [
+          "vegetarian",
+          "vegan",
+          "glutenFree",
+          "lactoseFree",
+          "keto",
+          "mediterranean",
+          "pescatarian"
+        ],
+        "type": "string",
+        "description": "A diet code (case-sensitive)."
+      },
       "Difficulty": {
         "enum": [
           "easy",
@@ -4406,6 +4419,16 @@
             ],
             "description": "Cooking time upper bound in minutes (inclusive, 1..1440, not below `minMinutes`), or null. See\r\n`minMinutes`.",
             "format": "int32"
+          },
+          "diets": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DietCode"
+            },
+            "description": "Diets the suggestions must fit, or null/empty for none: `vegetarian`, `vegan`, `glutenFree`,\r\n`lactoseFree`, `keto`, `mediterranean`, `pescatarian` (case-sensitive, no duplicates, at most\r\n7). Only recipes that fit every chosen diet are suggested or put in a menu; a recipe fits a diet only when\r\nevery required ingredient (pantry staples included) is classified and allowed. The response is a normal 200 even\r\nwhen the filter leaves both lists empty."
           }
         },
         "description": "A fridge to match against the catalogue (`POST /api/v1/suggestions`)."

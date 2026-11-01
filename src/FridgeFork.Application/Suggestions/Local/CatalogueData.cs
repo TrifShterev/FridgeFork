@@ -17,6 +17,8 @@ public sealed class IndexedProduct
         Category = row.Category;
         IsPantryStaple = row.IsPantryStaple;
         Status = row.Status;
+        DietTraits = row.DietTraits;
+        IsDietClassified = row.IsDietClassified;
         UsageCount = usageCount;
         Names = row.Names
             .Where(n => !string.IsNullOrWhiteSpace(n.Name) && RecipeVisibility.IsShown(Origin.Catalogue, n.Status))
@@ -34,6 +36,12 @@ public sealed class IndexedProduct
     public bool IsPantryStaple { get; }
 
     public ProductStatus Status { get; }
+
+    /// <summary>Diet-relevant traits (trusted only when <see cref="IsDietClassified"/>).</summary>
+    public ProductDietTraits DietTraits { get; }
+
+    /// <summary>True when the product's diet traits have been classified.</summary>
+    public bool IsDietClassified { get; }
 
     /// <summary>Listed recipes whose ingredient lines reference this product (search relevance, quick-add order).</summary>
     public int UsageCount { get; }
@@ -56,7 +64,7 @@ public sealed class IndexedProduct
 /// <summary>A listed recipe in the index: the fields matching, menus and recipe cards need.</summary>
 public sealed class IndexedRecipe
 {
-    internal IndexedRecipe(CatalogueRecipeRow row)
+    internal IndexedRecipe(CatalogueRecipeRow row, IReadOnlyDictionary<Guid, CatalogueProductRow> products)
     {
         Id = row.Id;
         Slug = row.Slug;
@@ -77,6 +85,14 @@ public sealed class IndexedRecipe
         Required = required;
         Optional = row.Ingredients.Where(i => i.IsOptional).Select(i => i.ProductId).Distinct().Except(required).ToArray();
         AllProducts = required.Concat(Optional).ToFrozenSet();
+
+        // Diets judge every required product, pantry staples included (sugar, flour, butter matter for diets);
+        // optional ingredients are ignored. A product the snapshot does not have counts as unclassified.
+        Diets = DietRules.Compatible(
+            required.Select(id => products.TryGetValue(id, out var product)
+                ? (product.DietTraits, product.IsDietClassified)
+                : (ProductDietTraits.None, false)),
+            row.IsMediterranean);
     }
 
     public Guid Id { get; }
@@ -108,6 +124,12 @@ public sealed class IndexedRecipe
     public IReadOnlyList<Guid> Optional { get; }
 
     public IReadOnlySet<Guid> AllProducts { get; }
+
+    /// <summary>
+    /// The diets the recipe fits (<see cref="DietRules.Compatible"/> over its required products, computed once when
+    /// the index version is built).
+    /// </summary>
+    public Diet Diets { get; }
 
     /// <summary>The language the card is shown in for a request in <paramref name="language"/>.</summary>
     public Language ServedLanguage(Language language)
@@ -150,7 +172,7 @@ public sealed class CatalogueData
 
         var listed = recipeRows.Values
             .Where(IsListed)
-            .Select(r => new IndexedRecipe(r))
+            .Select(r => new IndexedRecipe(r, productRows))
             .Where(r => r.Required.Count > 0)
             .OrderBy(r => r.Id)
             .ToArray();

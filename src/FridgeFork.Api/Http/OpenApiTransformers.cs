@@ -1,4 +1,6 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using FridgeFork.Application.Common;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 
@@ -73,6 +75,47 @@ internal static class OpenApiTransformers
         document.Components ??= new OpenApiComponents();
         document.Components.Schemas ??= new Dictionary<string, IOpenApiSchema>(StringComparer.Ordinal);
         document.Components.Schemas.TryAdd(enumType.Name, schema);
+    }
+
+    /// <summary>Component name of the diet-code string enum.</summary>
+    public const string DietCodeSchemaName = "DietCode";
+
+    /// <summary>
+    /// (component schema, property) pairs whose value is a list of <see cref="DietCodes"/> carried as strings. They are
+    /// strings in C# so the validator, not the JSON binder, reports unknown codes as a 400 validation problem.
+    /// </summary>
+    private static readonly (string Schema, string Property)[] DietCodeLists =
+    [
+        ("SuggestionsRequest", "diets"),
+    ];
+
+    /// <summary>
+    /// Declares the <c>DietCode</c> string enum (<see cref="DietCodes.All"/>) and points the items of every diet-code
+    /// list at it, so the generated client types those lists as a union of the seven codes.
+    /// </summary>
+    public static Task DietCodeEnum(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        document.Components ??= new OpenApiComponents();
+        document.Components.Schemas ??= new Dictionary<string, IOpenApiSchema>(StringComparer.Ordinal);
+        document.Components.Schemas[DietCodeSchemaName] = new OpenApiSchema
+        {
+            Type = JsonSchemaType.String,
+            Description = "A diet code (case-sensitive).",
+            Enum = [.. DietCodes.All.Select(code => (JsonNode)JsonValue.Create(code))],
+        };
+
+        foreach (var (schemaName, propertyName) in DietCodeLists)
+        {
+            if (document.Components.Schemas.TryGetValue(schemaName, out var schema)
+                && schema.Properties?.TryGetValue(propertyName, out var property) == true
+                && property is OpenApiSchema list)
+            {
+                list.Items = new OpenApiSchemaReference(DietCodeSchemaName, document);
+            }
+        }
+
+        return Task.CompletedTask;
     }
 
     /// <summary>The scheme name of the access token in the document.</summary>

@@ -1,4 +1,5 @@
 using FridgeFork.Application.Common;
+using FridgeFork.Domain.Recipes;
 
 namespace FridgeFork.Application.Suggestions.Local;
 
@@ -75,9 +76,10 @@ public sealed class MatchingEngine(MatchingOptions options)
     /// <summary>
     /// Scores every listed recipe of <paramref name="data"/> against <paramref name="fridge"/>, best first. With a
     /// <paramref name="cookingTime"/> filter set, recipes outside it (and those with unknown time, 0 minutes) are left
-    /// out before scoring, so nothing built from the result (picks, menus) can contain them.
+    /// out before scoring, so nothing built from the result (picks, menus) can contain them. Likewise, with
+    /// <paramref name="diets"/> set, only recipes that fit every chosen diet (<see cref="IndexedRecipe.Diets"/>) are kept.
     /// </summary>
-    public IReadOnlyList<RecipeMatch> Rank(CatalogueData data, IReadOnlySet<Guid> fridge, CookingTimeRange cookingTime = default)
+    public IReadOnlyList<RecipeMatch> Rank(CatalogueData data, IReadOnlySet<Guid> fridge, CookingTimeRange cookingTime = default, Diet diets = Diet.None)
     {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(fridge);
@@ -85,7 +87,7 @@ public sealed class MatchingEngine(MatchingOptions options)
         var matches = new List<RecipeMatch>(data.Recipes.Count);
         foreach (var recipe in data.Recipes)
         {
-            if (cookingTime.Includes(recipe.Minutes))
+            if ((recipe.Diets & diets) == diets && cookingTime.Includes(recipe.Minutes))
             {
                 matches.Add(Score(recipe, data, fridge));
             }
