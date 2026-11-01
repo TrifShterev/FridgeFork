@@ -41,6 +41,9 @@ export function Header({ user, onLogout }: HeaderProps) {
           <NavLink to={paths.recipes(lang)} className={styles.navLink} data-cy="header-nav-recipes">
             {t('nav.recipes')}
           </NavLink>
+          <NavLink to={paths.diets(lang)} className={styles.navLink} data-cy="header-nav-diets">
+            {t('nav.diets')}
+          </NavLink>
           <NavLink to={paths.dashboard(lang)} className={styles.navLink} data-cy="header-nav-dashboard">
             {t('nav.dashboard')}
           </NavLink>

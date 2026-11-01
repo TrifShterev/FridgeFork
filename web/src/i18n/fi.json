@@ -11,17 +11,72 @@
   "cookingTime": {
     "label": "Valmistusaika",
     "option": {
-      "any": "Mikä tahansa aika",
       "15": "Enintään 15 min",
       "30": "Enintään 30 min",
       "60": "Enintään 1 tunti",
       "120": "Enintään 2 tuntia",
+      "any": "Mikä tahansa aika",
       "over120": "Yli 2 tuntia"
     },
     "emptyTitle": "Ei reseptejä valinnalla ”{{time}}”",
     "emptyBody": "Yksikään tuotteisiisi sopivista resepteistä ei valmistu tässä ajassa. Kokeile pidempää aikaa tai näytä kaikki ajat.",
     "widen": "Laajenna: ”{{time}}”",
     "clear": "Näytä kaikki ajat"
+  },
+  "dietFilter": {
+    "legend": "Ruokavaliot",
+    "info": "Mitä nämä tarkoittavat?"
+  },
+  "diets": {
+    "title": "Ruokavaliot",
+    "lead": "Seitsemän yleistä ruokavaliota selitettynä yksinkertaisesti. Valitse yksi tai useampi jääkaapissasi, niin näytämme vain reseptit, jotka sopivat kaikkiin.",
+    "eatLabel": "Syö",
+    "avoidLabel": "Vältä",
+    "cook": "Kokkaa tällä ruokavaliolla",
+    "disclaimer": "Yleistä tietoa, ei lääketieteellistä neuvontaa. Jos sinulla on allergia, keliakia tai jokin sairaus, keskustele lääkärin tai ravitsemusterapeutin kanssa.",
+    "sourcesTitle": "Lähteet",
+    "vegetarian": {
+      "title": "Kasvisruokavalio",
+      "body": "Ei lihaa, siipikarjaa eikä kalaa. Kananmunat ja maitotuotteet sopivat.",
+      "eat": "Vihannekset, hedelmät, viljat, palkokasvit, pähkinät, kananmunat ja maitotuotteet.",
+      "avoid": "Liha, siipikarja, kala ja merenelävät."
+    },
+    "vegan": {
+      "title": "Vegaaninen",
+      "body": "Vain kasveja: ei mitään eläimistä peräisin olevaa.",
+      "eat": "Vihannekset, hedelmät, viljat, palkokasvit, pähkinät ja siemenet.",
+      "avoid": "Liha, kala, maitotuotteet, kananmunat ja hunaja."
+    },
+    "pescatarian": {
+      "title": "Pescovegetaarinen",
+      "body": "Pääosin kasvipohjainen, lisäksi kala ja merenelävät. Maitotuotteet ja kananmunat kuuluvat yleensä mukaan.",
+      "eat": "Vihannekset, viljat, palkokasvit, kala, merenelävät, kananmunat ja maitotuotteet.",
+      "avoid": "Punainen liha ja siipikarja."
+    },
+    "glutenFree": {
+      "title": "Gluteeniton",
+      "body": "Ei gluteenia, jota on vehnässä, ohrassa ja rukiissa.",
+      "eat": "Riisi, maissi, tattari, kvinoa, peruna ja gluteenittomaksi merkitty kaura.",
+      "avoid": "Vehnä, ohra, ruis, speltti sekä niistä tehdyt leipä, pasta ja jauhot."
+    },
+    "lactoseFree": {
+      "title": "Laktoositon",
+      "body": "Ei maitosokeria (laktoosia) lehmän, lampaan tai vuohen maidosta.",
+      "eat": "Laktoositon maito, kasvijuomat (kaura, soija, manteli), maidottomat levitteet ja kovat juustot kuten cheddar, joissa on hyvin vähän laktoosia.",
+      "avoid": "Maito, kerma, voi, ghee, tavallinen jogurtti, heraproteiini ja maitojauhe."
+    },
+    "keto": {
+      "title": "Keto",
+      "body": "Hyvin vähän hiilihydraatteja (noin 20–50 g päivässä) ja paljon rasvaa.",
+      "eat": "Liha, rasvainen kala, kananmunat, juusto, pähkinät, öljyt, avokado ja vähähiilihydraattiset vihannekset.",
+      "avoid": "Sokeri, viljat, tärkkelys, palkokasvit ja useimmat hedelmät."
+    },
+    "mediterranean": {
+      "title": "Välimeren ruokavalio",
+      "body": "Kasvispainotteinen ruokavalio, jossa pääasiallinen rasva on oliiviöljy ja kalaa syödään säännöllisesti.",
+      "eat": "Vihannekset, hedelmät, pavut, linssit, pähkinät, täysjyväviljat, oliiviöljy ja kala; juusto, jogurtti, siipikarja ja kananmunat kohtuudella.",
+      "avoid": "Punainen ja prosessoitu liha, makeiset, voi ja jalostetut hiilihydraatit (harvoin)."
+    }
   },
   "time": {
     "minutes": "{{m}} min",
@@ -34,6 +89,7 @@
     "skipToContent": "Siirry sisältöön",
     "fridge": "Jääkaappini",
     "recipes": "Reseptit",
+    "diets": "Ruokavaliot",
     "dashboard": "Oma sivu",
     "login": "Kirjaudu",
     "signup": "Rekisteröidy",
@@ -46,6 +102,7 @@
     "home": "Etusivu",
     "fridge": "Jääkaappi",
     "recipes": "Reseptit",
+    "diets": "Ruokavaliot",
     "saved": "Tallennetut",
     "login": "Kirjaudu"
   },
@@ -59,6 +116,9 @@
     "title": "Kokkaa siitä, mitä jääkaapissasi <em>jo</em> on.",
     "subtitle": "Lisää tuotteesi ja saat hetkessä 3 reseptiä ja 3 kolmen ruokalajin menua. Luo ilmainen tili vasta, kun haluat tallentaa ne.",
     "cta": "Avaa jääkaappi",
+    "dietsTitle": "Syö niin kuin sinulle sopii",
+    "dietsBody": "Kasvis, vegaaninen, gluteeniton ja muut: valitse ruokavaliosi ja näe vain sopivat reseptit.",
+    "dietsLink": "Tutustu ruokavalioihin",
     "dishesEyebrow": "Jääkaapista pöytään",
     "dishesTitle": "Ruokia, jotka jo odottavat jääkaapissasi",
     "dishesSubtitle": "Esimerkkejä jääkaapista, jossa on kananmunia, perunoita, tomaatteja, pastaa ja juustoa.",

@@ -146,6 +146,21 @@ export function ForkIcon({ size = 22, className }: IconProps) {
   );
 }
 
+export function LeafIcon({ size = 22, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 22 22" className={className}>
+      <path
+        d="M4 18C4 9 9 4 18 4c0 9-5 14-12 14M4 18c2-4 5-7 9-9"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function ExternalLinkIcon({ size = 14, className }: IconProps) {
   return (
     <svg {...common} width={size} height={size} viewBox="0 0 16 16" className={className}>

@@ -12,7 +12,7 @@ import { ColdStartNotice } from './ColdStartNotice';
 import { ComingSoonPage } from './ComingSoonPage';
 
 /** Auth pages stay reachable while the site is closed, so staff can log in. */
-const OPEN_WHILE_CLOSED = /\/(login|signup|password|admin)(\/|$)/;
+const OPEN_WHILE_CLOSED = /\/(login|signup|password|admin|diets)(\/|$)/;
 
 /** Layout for every /:lang route: header, page outlet, mobile tab bar, toasts and cold-start notice. */
 export function AppShell() {

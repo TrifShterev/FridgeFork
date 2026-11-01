@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
-import { BookmarkIcon, ForkIcon, FridgeIcon, HomeIcon } from '../Icon/icons';
+import { BookmarkIcon, ForkIcon, FridgeIcon, HomeIcon, LeafIcon } from '../Icon/icons';
 import styles from './BottomTabBar.module.css';
 
 export interface BottomTabBarProps {
@@ -28,6 +28,10 @@ export function BottomTabBar({ signedIn }: BottomTabBarProps) {
       <NavLink to={paths.recipes(lang)} className={styles.tab} data-cy="tabbar-recipes">
         <ForkIcon />
         {t('tabs.recipes')}
+      </NavLink>
+      <NavLink to={paths.diets(lang)} className={styles.tab} data-cy="tabbar-diets">
+        <LeafIcon />
+        {t('tabs.diets')}
       </NavLink>
       <NavLink to={signedIn ? paths.dashboard(lang) : paths.login(lang)} className={styles.tab} data-cy="tabbar-saved">
         <BookmarkIcon size={22} />

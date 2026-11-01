@@ -11,17 +11,72 @@
   "cookingTime": {
     "label": "Cooking time",
     "option": {
-      "any": "Any time",
       "15": "Up to 15 min",
       "30": "Up to 30 min",
       "60": "Up to 1 hour",
       "120": "Up to 2 hours",
+      "any": "Any time",
       "over120": "More than 2 hours"
     },
     "emptyTitle": "No recipes fit “{{time}}”",
     "emptyBody": "None of the recipes that match your products take this long. Try a longer time or show any time.",
     "widen": "Widen to “{{time}}”",
     "clear": "Show any time"
+  },
+  "dietFilter": {
+    "legend": "Diets",
+    "info": "What do these mean?"
+  },
+  "diets": {
+    "title": "Diets",
+    "lead": "Seven common ways of eating, explained simply. Choose one or more on your fridge and we show only recipes that fit all of them.",
+    "eatLabel": "Eat",
+    "avoidLabel": "Avoid",
+    "cook": "Cook with this diet",
+    "disclaimer": "General information, not medical advice. If you have an allergy, coeliac disease or a medical condition, check with a doctor or dietitian.",
+    "sourcesTitle": "Sources",
+    "vegetarian": {
+      "title": "Vegetarian",
+      "body": "No meat, poultry or fish. Eggs and dairy are fine.",
+      "eat": "Vegetables, fruit, grains, pulses, nuts, eggs and dairy.",
+      "avoid": "Meat, poultry, fish and seafood."
+    },
+    "vegan": {
+      "title": "Vegan",
+      "body": "Plants only: nothing that comes from an animal.",
+      "eat": "Vegetables, fruit, grains, pulses, nuts and seeds.",
+      "avoid": "Meat, fish, dairy, eggs and honey."
+    },
+    "pescatarian": {
+      "title": "Pescatarian",
+      "body": "Mostly plant-based, plus fish and seafood. Dairy and eggs are usually included.",
+      "eat": "Vegetables, grains, pulses, fish, seafood, eggs and dairy.",
+      "avoid": "Red meat and poultry."
+    },
+    "glutenFree": {
+      "title": "Gluten free",
+      "body": "No gluten, the protein in wheat, barley and rye.",
+      "eat": "Rice, corn, buckwheat, quinoa, potatoes and certified gluten-free oats.",
+      "avoid": "Wheat, barley, rye, spelt, and bread, pasta and flour made from them."
+    },
+    "lactoseFree": {
+      "title": "Lactose free",
+      "body": "No milk sugar (lactose) from cow's, sheep's or goat's milk.",
+      "eat": "Lactose-free milk, plant milks (oat, soya, almond), dairy-free spreads and hard cheeses like cheddar, which are very low in lactose.",
+      "avoid": "Milk, cream, butter, ghee, regular yoghurt, whey and milk powder."
+    },
+    "keto": {
+      "title": "Keto",
+      "body": "Very low carb (about 20–50 g a day) and high fat.",
+      "eat": "Meat, fatty fish, eggs, cheese, nuts, oils, avocado and low-carb vegetables.",
+      "avoid": "Sugar, grains, starches, legumes and most fruit."
+    },
+    "mediterranean": {
+      "title": "Mediterranean",
+      "body": "Plant-forward eating with olive oil as the main fat and fish regularly.",
+      "eat": "Vegetables, fruit, beans, lentils, nuts, whole grains, olive oil and fish; cheese, yoghurt, poultry and eggs in moderation.",
+      "avoid": "Red and processed meat, sweets, butter and refined carbs (keep them rare)."
+    }
   },
   "time": {
     "minutes": "{{m}} min",
@@ -34,6 +89,7 @@
     "skipToContent": "Skip to content",
     "fridge": "My fridge",
     "recipes": "Recipes",
+    "diets": "Diets",
     "dashboard": "My dashboard",
     "login": "Log in",
     "signup": "Sign up",
@@ -46,6 +102,7 @@
     "home": "Home",
     "fridge": "Fridge",
     "recipes": "Recipes",
+    "diets": "Diets",
     "saved": "Saved",
     "login": "Log in"
   },
@@ -59,6 +116,9 @@
     "title": "Cook with what's <em>already</em> in your fridge.",
     "subtitle": "Add your products and get 3 recipes and 3 three-course menus in seconds. Create a free account only when you want to save them.",
     "cta": "Open my fridge",
+    "dietsTitle": "Eat the way you like",
+    "dietsBody": "Vegetarian, vegan, gluten free and more: pick your diets and see only the recipes that fit.",
+    "dietsLink": "Explore diets",
     "dishesEyebrow": "From your fridge to the table",
     "dishesTitle": "Dishes already waiting in your fridge",
     "dishesSubtitle": "Examples from a fridge with eggs, potatoes, tomatoes, pasta and cheese.",

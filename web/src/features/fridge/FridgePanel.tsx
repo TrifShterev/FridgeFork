@@ -7,10 +7,12 @@ import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { PRODUCT_CATEGORIES, type ProductCategory } from '../../ui/catalogue';
 import { CategoryDot } from '../../ui/CategoryDot/CategoryDot';
 import { CookingTimeFilter } from '../../ui/CookingTimeFilter/CookingTimeFilter';
+import { DietFilter } from '../../ui/DietFilter/DietFilter';
 import { CloseIcon, LockIcon } from '../../ui/Icon/icons';
 import { ProgressBar } from '../../ui/ProgressBar/ProgressBar';
 import { useSaveGate } from '../auth/saveGateContext';
 import { useCookingTime } from '../search/cookingTimeStore';
+import { useDiets } from '../search/dietStore';
 import styles from './FridgePanel.module.css';
 import { clearFridge, removeProduct, useFridge, type FridgeItem } from './fridgeStore';
 import { MENUS_AT, RECIPES_AT } from './gates';
@@ -35,6 +37,7 @@ export function FridgePanel() {
   const { requestSave } = useSaveGate();
   const { items } = useFridge();
   const [cookingTime, setCookingTime] = useCookingTime();
+  const [diets, setDiets] = useDiets();
   const count = items.length;
   const groups = groupByCategory(items);
 
@@ -115,6 +118,8 @@ export function FridgePanel() {
         </div>
 
         <CookingTimeFilter value={cookingTime} onChange={setCookingTime} data-cy="fridge-cooking-time" />
+
+        <DietFilter value={diets} onChange={setDiets} data-cy="fridge-diets" />
 
         {count > 0 ? (
           <ButtonLink to={paths.recipes(lang)} variant="primary" size="xl" block data-cy="fridge-find">

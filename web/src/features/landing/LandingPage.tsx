@@ -2,6 +2,8 @@ import type { ParseKeys } from 'i18next';
 import { Trans, useTranslation } from 'react-i18next';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
+import { DIETS } from '../../lib/diets';
+import { Tag } from '../../ui/Tag/Tag';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import type { Course, Difficulty } from '../../ui/catalogue';
 import { CookingTimeFilter } from '../../ui/CookingTimeFilter/CookingTimeFilter';
@@ -113,7 +115,30 @@ export function LandingPage() {
         </ol>
       </section>
 
-      <section className={styles.plans} aria-label={t('nav.account')}>
+      <section className={styles.section} aria-labelledby="landing-diets" data-cy="landing-diets">
+        <div className={styles.sectionHead}>
+          <h2 id="landing-diets" className={styles.h2}>
+            {t('landing.dietsTitle')}
+          </h2>
+          <p className={styles.sub}>{t('landing.dietsBody')}</p>
+        </div>
+        <ul className={styles.dietTags}>
+          {DIETS.map((diet) => (
+            <li key={diet}>
+              <Tag size="large" data-cy={`landing-diet-${diet}`}>
+                {t(`diets.${diet}.title`)}
+              </Tag>
+            </li>
+          ))}
+        </ul>
+        <div>
+          <ButtonLink to={paths.diets(lang)} variant="outline" size="lg" iconEnd={<ArrowRightIcon />} data-cy="landing-diets-link">
+            {t('landing.dietsLink')}
+          </ButtonLink>
+        </div>
+      </section>
+
+      <section className={styles.plans}aria-label={t('nav.account')}>
         <div className={styles.plan} data-cy="landing-guest">
           <h2 className={styles.planTitle}>{t('landing.guestTitle')}</h2>
           <ul className={styles.checks}>

@@ -10,6 +10,7 @@ import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { toCourse } from '../../ui/catalogue';
 import { CookingTimeFilter } from '../../ui/CookingTimeFilter/CookingTimeFilter';
+import { DietFilter } from '../../ui/DietFilter/DietFilter';
 import { ChevronLeftIcon, LockIcon } from '../../ui/Icon/icons';
 import { RecipeCard } from '../../ui/RecipeCard/RecipeCard';
 import { RecipeCardSkeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
@@ -17,6 +18,7 @@ import { useSaveGate } from '../auth/saveGateContext';
 import { useFridge } from '../fridge/fridgeStore';
 import { MENUS_AT, RECIPES_AT } from '../fridge/gates';
 import { useCookingTime } from '../search/cookingTimeStore';
+import { useDiets } from '../search/dietStore';
 import { MenuCard } from './MenuCard';
 import styles from './ResultsPage.module.css';
 import { useSuggestions } from './useSuggestions';
@@ -29,6 +31,8 @@ export function ResultsPage() {
   const { requestSave } = useSaveGate();
   const { items } = useFridge();
   const [cookingTime, setCookingTime] = useCookingTime();
+  // Diet filtering reaches the API call in a later wave; for now the choice is only stored and shown.
+  const [diets, setDiets] = useDiets();
   const suggestions = useSuggestions(items, lang, cookingTime);
   const names = new Map(items.map((item) => [item.productId, item.name]));
   const data = suggestions.data;
@@ -61,6 +65,8 @@ export function ResultsPage() {
         className={styles.timeFilter}
         data-cy="results-cooking-time"
       />
+
+      <DietFilter value={diets} onChange={setDiets} className={styles.timeFilter} data-cy="results-diets" />
 
       {!signedIn ? (
         <div className={styles.banner} data-cy="results-guest-banner">

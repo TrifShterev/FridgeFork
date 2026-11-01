@@ -6,6 +6,7 @@ export const paths = {
   fridge: (lang: Language) => `/${lang}/fridge`,
   recipes: (lang: Language) => `/${lang}/recipes`,
   recipe: (lang: Language, slug: string) => `/${lang}/recipes/${encodeURIComponent(slug)}`,
+  diets: (lang: Language) => `/${lang}/diets`,
   dashboard: (lang: Language) => `/${lang}/dashboard`,
   login: (lang: Language) => `/${lang}/login`,
   signup: (lang: Language) => `/${lang}/signup`,
