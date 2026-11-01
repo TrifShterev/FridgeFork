@@ -32,6 +32,21 @@ public class Recipe : Entity
     /// <summary>Where <see cref="Course"/> and <see cref="Cuisine"/> came from.</summary>
     public ClassificationStatus ClassificationStatus { get; set; } = ClassificationStatus.Unclassified;
 
+    /// <summary>Whether the recipe is Mediterranean (AI judgement). Null = not classified.</summary>
+    public bool? IsMediterranean { get; set; }
+
+    /// <summary>Records the AI's Mediterranean judgement unless an admin already confirmed this recipe's classification.</summary>
+    public bool SuggestMediterranean(bool value)
+    {
+        if (ClassificationStatus == ClassificationStatus.Confirmed && IsMediterranean is not null)
+        {
+            return false;
+        }
+
+        IsMediterranean = value;
+        return true;
+    }
+
     /// <summary>Storage key of the photo, or null for the no-photo card.</summary>
     public string? ImageKey { get; set; }
 

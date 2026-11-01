@@ -85,6 +85,19 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("DietStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)")
+                        .HasDefaultValue("Unclassified");
+
+                    b.Property<int>("DietTraits")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
                     b.Property<string>("ExternalId")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)")
@@ -377,6 +390,9 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.Property<string>("ImageKey")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool?>("IsMediterranean")
+                        .HasColumnType("bit");
 
                     b.Property<int>("Minutes")
                         .HasColumnType("int");
