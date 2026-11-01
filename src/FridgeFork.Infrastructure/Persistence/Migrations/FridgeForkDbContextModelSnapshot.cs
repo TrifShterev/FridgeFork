@@ -377,6 +377,14 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("DeletedBy")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("DietStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)")
+                        .HasDefaultValue("Unclassified");
+
                     b.Property<string>("Difficulty")
                         .HasMaxLength(16)
                         .IsUnicode(false)

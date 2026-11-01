@@ -33,7 +33,7 @@ internal sealed class DietStages(Staging staging, ICatalogueClassifier classifie
 {
     private const int SaveChunk = 200;
 
-    public async Task<DietRunSummary> RunAsync(FridgeForkDbContext db, bool all, int? limit, bool resetFailures, CancellationToken ct)
+    public async Task<DietRunSummary> RunAsync(FridgeForkDbContext db, bool all, int? limit, bool resetFailures, CancellationToken ct, bool doProducts = true, bool doRecipes = true)
     {
         var failures = staging.Failures();
         if (resetFailures)
@@ -44,6 +44,11 @@ internal sealed class DietStages(Staging staging, ICatalogueClassifier classifie
         // ---- products used by recipes
         var usedProductIds = db.RecipeIngredients.AsNoTracking().Select(i => i.ProductId).Distinct();
         var productQuery = db.Products.AsNoTracking().Where(p => usedProductIds.Contains(p.Id));
+        if (!doProducts)
+        {
+            productQuery = productQuery.Where(p => false);
+        }
+
         if (!all)
         {
             productQuery = productQuery.Where(p => p.DietStatus == ClassificationStatus.Unclassified);
@@ -70,8 +75,12 @@ internal sealed class DietStages(Staging staging, ICatalogueClassifier classifie
         // ---- recipes
         var recipeQuery = db.Recipes.AsNoTracking().Where(r => r.DeletedAt == null);
         recipeQuery = all
-            ? recipeQuery.Where(r => !(r.ClassificationStatus == ClassificationStatus.Confirmed && r.IsMediterranean != null))
-            : recipeQuery.Where(r => r.IsMediterranean == null);
+            ? recipeQuery.Where(r => r.DietStatus != ClassificationStatus.Confirmed)
+            : recipeQuery.Where(r => r.DietStatus == ClassificationStatus.Unclassified);
+        if (!doRecipes)
+        {
+            recipeQuery = recipeQuery.Where(r => false);
+        }
         var recipeHeads = await recipeQuery
             .Select(r => new
             {
@@ -249,7 +258,7 @@ internal sealed class DietStages(Staging staging, ICatalogueClassifier classifie
     {
         var used = db.RecipeIngredients.AsNoTracking().Select(i => i.ProductId).Distinct();
         var products = await db.Products.AsNoTracking().CountAsync(p => p.DietStatus == ClassificationStatus.Unclassified && used.Contains(p.Id), ct);
-        var recipes = await db.Recipes.AsNoTracking().CountAsync(r => r.DeletedAt == null && r.IsMediterranean == null, ct);
+        var recipes = await db.Recipes.AsNoTracking().CountAsync(r => r.DeletedAt == null && r.DietStatus == ClassificationStatus.Unclassified, ct);
         return (products, recipes);
     }
 

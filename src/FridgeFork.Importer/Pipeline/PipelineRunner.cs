@@ -66,8 +66,14 @@ internal sealed class PipelineRunner(ImporterSettings settings)
         return await Stages(provider).ClassifyAsync(catalogue, poolSize, limit, resetFailures, ct);
     }
 
-    public async Task<int> ClassifyDietsAsync(string? target, bool all, int? limit, bool resetFailures, CancellationToken ct)
+    public async Task<int> ClassifyDietsAsync(string? target, bool all, int? limit, bool resetFailures, string? only, CancellationToken ct)
     {
+        if (only is not null && !only.Equals("products", StringComparison.OrdinalIgnoreCase) && !only.Equals("recipes", StringComparison.OrdinalIgnoreCase))
+        {
+            await Console.Error.WriteLineAsync("--only must be 'products' or 'recipes'.");
+            return 2;
+        }
+
         await using var provider = BuildAi();
         await using var db = OpenTarget(target);
         if (await PendingMigrationsAsync(db, ct) is { } pendingError)
@@ -77,7 +83,10 @@ internal sealed class PipelineRunner(ImporterSettings settings)
         }
 
         var stages = new DietStages(_staging, provider.GetRequiredService<ICatalogueClassifier>(), Console.Out);
-        var summary = await stages.RunAsync(db, all, limit, resetFailures, ct);
+        var summary = await stages.RunAsync(
+            db, all, limit, resetFailures, ct,
+            doProducts: !string.Equals(only, "recipes", StringComparison.OrdinalIgnoreCase),
+            doRecipes: !string.Equals(only, "products", StringComparison.OrdinalIgnoreCase));
         DietStages.Print(summary, Console.Out);
         return summary.Stopped ? 1 : 0;
     }

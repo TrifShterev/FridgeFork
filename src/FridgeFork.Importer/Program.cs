@@ -132,14 +132,15 @@ var dietsTarget = new Option<string>("--target") { Description = "Target connect
 var dietsAll = new Option<bool>("--all") { Description = "Re-classify every Suggested row too (Confirmed rows are never touched)." };
 var dietsLimit = NewLimit();
 var dietsReset = NewReset();
-var classifyDiets = new Command("classify-diets", "AI-suggest diet traits for the products used by loaded recipes and the Mediterranean flag for recipes, read from and written to the FridgeFork database (Suggested, never over Confirmed). Resumable and idempotent.");
-foreach (var option in new Option[] { dietsTarget, dietsAll, dietsLimit, dietsReset })
+var dietsOnly = new Option<string>("--only") { Description = "Classify only 'products' or only 'recipes' (default: both)." };
+var classifyDiets = new Command("classify-diets", "AI-suggest diet traits for the products used by loaded recipes and the Mediterranean flag for recipes, read from and written to the FridgeFork database (Suggested, never over Confirmed; recipes track their own DietStatus, independent of course/cuisine review). Use --only products|recipes to run one half. Resumable and idempotent.");
+foreach (var option in new Option[] { dietsTarget, dietsAll, dietsLimit, dietsReset, dietsOnly })
 {
     classifyDiets.Options.Add(option);
 }
 
 classifyDiets.SetAction(async (parse, ct) =>
-    await new PipelineRunner(ImporterSettings.Load()).ClassifyDietsAsync(parse.GetValue(dietsTarget), parse.GetValue(dietsAll), parse.GetValue(dietsLimit), parse.GetValue(dietsReset), ct));
+    await new PipelineRunner(ImporterSettings.Load()).ClassifyDietsAsync(parse.GetValue(dietsTarget), parse.GetValue(dietsAll), parse.GetValue(dietsLimit), parse.GetValue(dietsReset), parse.GetValue(dietsOnly), ct));
 root.Subcommands.Add(classifyDiets);
 
 // status

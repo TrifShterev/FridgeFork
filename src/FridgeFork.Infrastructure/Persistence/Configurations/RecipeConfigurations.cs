@@ -17,6 +17,7 @@ internal sealed class RecipeConfiguration : IEntityTypeConfiguration<Recipe>
         builder.HasIndex(r => r.Slug).IsUnique();
 
         builder.Property(r => r.Cuisine).HasMaxLength(40);
+        builder.Property(r => r.DietStatus).HasDefaultValue(ClassificationStatus.Unclassified);
         builder.Property(r => r.ImageKey).HasMaxLength(200);
         builder.Property(r => r.ModerationNote).HasMaxLength(1000);
         builder.Property(r => r.SourceUrl).HasMaxLength(2048);

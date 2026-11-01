@@ -35,16 +35,27 @@ public class Recipe : Entity
     /// <summary>Whether the recipe is Mediterranean (AI judgement). Null = not classified.</summary>
     public bool? IsMediterranean { get; set; }
 
-    /// <summary>Records the AI's Mediterranean judgement unless an admin already confirmed this recipe's classification.</summary>
+    /// <summary>Where <see cref="IsMediterranean"/> came from; independent of <see cref="ClassificationStatus"/> (course/cuisine).</summary>
+    public ClassificationStatus DietStatus { get; set; } = ClassificationStatus.Unclassified;
+
+    /// <summary>Records the AI's Mediterranean judgement unless an admin already confirmed it.</summary>
     public bool SuggestMediterranean(bool value)
     {
-        if (ClassificationStatus == ClassificationStatus.Confirmed && IsMediterranean is not null)
+        if (DietStatus == ClassificationStatus.Confirmed)
         {
             return false;
         }
 
         IsMediterranean = value;
+        DietStatus = ClassificationStatus.Suggested;
         return true;
+    }
+
+    /// <summary>An admin confirms the Mediterranean flag; the AI never overwrites it afterwards.</summary>
+    public void ConfirmMediterranean(bool value)
+    {
+        IsMediterranean = value;
+        DietStatus = ClassificationStatus.Confirmed;
     }
 
     /// <summary>Storage key of the photo, or null for the no-photo card.</summary>
