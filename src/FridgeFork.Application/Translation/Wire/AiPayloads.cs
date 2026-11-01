@@ -60,3 +60,18 @@ public sealed record ProductClassificationItemPayload(string Key, string Name);
 public sealed record ProductClassificationOutputPayload(IReadOnlyList<ProductClassificationResultPayload> Products);
 
 public sealed record ProductClassificationResultPayload(string Key, string Category, bool IsPantryStaple);
+
+/// <summary>Answer for <see cref="Ai.AiTask.ClassifyProductDiets"/> (its input reuses <see cref="ProductClassificationInputPayload"/>).</summary>
+public sealed record ProductDietOutputPayload(IReadOnlyList<ProductDietResultPayload> Products);
+
+public sealed record ProductDietResultPayload(string Key, IReadOnlyList<string> Traits);
+
+/// <summary>User turn for <see cref="Ai.AiTask.ClassifyRecipeDiets"/>. An empty <c>Cuisine</c> means none.</summary>
+public sealed record RecipeDietInputPayload(IReadOnlyList<RecipeDietItemPayload> Recipes);
+
+public sealed record RecipeDietItemPayload(string Key, string Title, IReadOnlyList<string> Ingredients, string Cuisine);
+
+/// <summary>Answer for <see cref="Ai.AiTask.ClassifyRecipeDiets"/>.</summary>
+public sealed record RecipeDietOutputPayload(IReadOnlyList<RecipeDietResultPayload> Recipes);
+
+public sealed record RecipeDietResultPayload(string Key, bool IsMediterranean);

@@ -23,6 +23,8 @@ public enum AiTask
     TranslateProducts = 1,
     ClassifyRecipes = 2,
     ClassifyProducts = 3,
+    ClassifyProductDiets = 4,
+    ClassifyRecipeDiets = 5,
 }
 
 /// <summary>

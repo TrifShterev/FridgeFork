@@ -148,6 +148,7 @@ public sealed class CatalogueClassifier(IStructuredAiClient client, TranslationG
 
     private static readonly RecipeClassificationBatchValidator RecipeBatchValidator = new();
     private static readonly ProductClassificationBatchValidator ProductBatchValidator = new();
+    private static readonly RecipeDietBatchValidator RecipeDietBatchValidator = new();
 
     public async Task<AiBatchResult<RecipeClassification>> ClassifyRecipesAsync(
         IReadOnlyList<RecipeClassificationInput> recipes,
@@ -236,6 +237,98 @@ public sealed class CatalogueClassifier(IStructuredAiClient client, TranslationG
                 AiResponseSchemas.ProductClassification(chunk.Count),
                 ProductMaxOutputTokens),
             ClassificationOutputValidator.ValidateProducts,
+            cancellationToken);
+
+        return result with { Failures = [.. failures, .. result.Failures] };
+    }
+
+    public async Task<AiBatchResult<ProductDietClassification>> ClassifyProductDietsAsync(
+        IReadOnlyList<ProductClassificationInput> products,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(products);
+        await ProductBatchValidator.ValidateAndThrowAsync(products, cancellationToken);
+
+        var failures = new List<AiItemFailure>();
+        var accepted = new List<ProductClassificationInput>();
+        foreach (var product in products)
+        {
+            var normalized = AiInputRules.Normalize(product);
+            var error = AiInputRules.CheckProductForClassification(normalized);
+            if (error is null)
+            {
+                accepted.Add(normalized);
+            }
+            else
+            {
+                failures.Add(new AiItemFailure(product.Key, null, AiFailureReason.InputRejected, error));
+            }
+        }
+
+        if (accepted.Count == 0)
+        {
+            return new AiBatchResult<ProductDietClassification>([], failures, AiUsage.Zero);
+        }
+
+        var systemInstruction = ClassificationPrompts.ProductDietSystemInstruction();
+        var result = await AiBatchRunner.RunAsync<ProductClassificationInput, ProductDietOutputPayload, ProductDietClassification>(
+            client,
+            accepted,
+            product => product.Key,
+            language: null,
+            chunk => new AiJsonRequest(
+                AiTask.ClassifyProductDiets,
+                systemInstruction,
+                ClassificationPrompts.ProductUserContent(chunk),
+                AiResponseSchemas.ProductDiets(chunk.Count),
+                ProductMaxOutputTokens),
+            ClassificationOutputValidator.ValidateProductDiets,
+            cancellationToken);
+
+        return result with { Failures = [.. failures, .. result.Failures] };
+    }
+
+    public async Task<AiBatchResult<RecipeDietClassification>> ClassifyRecipeDietsAsync(
+        IReadOnlyList<RecipeDietInput> recipes,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(recipes);
+        await RecipeDietBatchValidator.ValidateAndThrowAsync(recipes, cancellationToken);
+
+        var failures = new List<AiItemFailure>();
+        var accepted = new List<RecipeDietInput>();
+        foreach (var recipe in recipes)
+        {
+            var normalized = AiInputRules.Normalize(recipe);
+            var error = AiInputRules.CheckRecipeForDiet(normalized);
+            if (error is null)
+            {
+                accepted.Add(normalized);
+            }
+            else
+            {
+                failures.Add(new AiItemFailure(recipe.Key, null, AiFailureReason.InputRejected, error));
+            }
+        }
+
+        if (accepted.Count == 0)
+        {
+            return new AiBatchResult<RecipeDietClassification>([], failures, AiUsage.Zero);
+        }
+
+        var systemInstruction = ClassificationPrompts.RecipeDietSystemInstruction();
+        var result = await AiBatchRunner.RunAsync<RecipeDietInput, RecipeDietOutputPayload, RecipeDietClassification>(
+            client,
+            accepted,
+            recipe => recipe.Key,
+            language: null,
+            chunk => new AiJsonRequest(
+                AiTask.ClassifyRecipeDiets,
+                systemInstruction,
+                ClassificationPrompts.RecipeDietUserContent(chunk),
+                AiResponseSchemas.RecipeDiets(chunk.Count),
+                RecipeMaxOutputTokens),
+            ClassificationOutputValidator.ValidateRecipeDiets,
             cancellationToken);
 
         return result with { Failures = [.. failures, .. result.Failures] };

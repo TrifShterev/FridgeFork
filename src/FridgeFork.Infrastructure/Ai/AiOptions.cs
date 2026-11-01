@@ -38,6 +38,29 @@ public sealed class AiOptions
 
     /// <summary><c>Ai:OpenRouter:*</c>.</summary>
     public OpenRouterOptions OpenRouter { get; set; } = new();
+
+    /// <summary><c>Ai:Fake:*</c>: switches for the offline fake client.</summary>
+    public FakeAiOptions Fake { get; set; } = new();
+}
+
+/// <summary>How the offline fake simulates a failing primary model, so the fallback path can be exercised without a network.</summary>
+public enum FakePrimaryFailure
+{
+    /// <summary>The primary model works. The default.</summary>
+    None = 0,
+
+    /// <summary>The primary model's call fails with a provider error (like HTTP 404 "model not available for this key").</summary>
+    ProviderError = 1,
+
+    /// <summary>The primary model answers with JSON that fails the response schema.</summary>
+    InvalidOutput = 2,
+}
+
+/// <summary>The <c>Ai:Fake</c> section.</summary>
+public sealed class FakeAiOptions
+{
+    /// <summary><c>Ai:Fake:PrimaryFailure</c>: None (default), ProviderError or InvalidOutput.</summary>
+    public FakePrimaryFailure PrimaryFailure { get; set; } = FakePrimaryFailure.None;
 }
 
 /// <summary>
@@ -55,10 +78,42 @@ public sealed class OpenRouterOptions
     /// The model for the initial bulk translation, run through the batch API. Sent exactly as configured: the batch
     /// endpoint requires the slug WITH the <c>:batch</c> suffix.
     /// </summary>
-    public string BulkModel { get; set; } = "openai/gpt-4o-mini:batch";
+    public string BulkModel { get; set; } = "openai/gpt-6-luna-pro:batch";
 
-    /// <summary>The model for later single-recipe translations and classification, run as synchronous chat completions.</summary>
+    /// <summary>
+    /// The model for instant (single-recipe) translation, run as synchronous chat completions. It is also the default
+    /// <see cref="FallbackModel"/>, so a translation task on it has no second model to fall back to.
+    /// </summary>
     public string InstantModel { get; set; } = "google/gemma-4-31b-it";
+
+    /// <summary>
+    /// The model for synchronous classification (categories, diet traits, Mediterranean flag): the primary model, with
+    /// <see cref="FallbackModel"/> as the one-shot fallback.
+    /// </summary>
+    public string ClassificationModel { get; set; } = "openai/gpt-6-luna-pro";
+
+    /// <summary>
+    /// The model for the Phase 4 web recipe engine, used with OpenRouter's <c>web</c> plugin. Option and validation only:
+    /// no engine reads it yet.
+    /// </summary>
+    public string WebSearchModel { get; set; } = "openai/gpt-6-luna-pro";
+
+    /// <summary>
+    /// The model a failed task is retried on, once. Used when the primary model fails after the normal retries with a
+    /// non-transient error (not available or not permitted for the key, unsupported response_format, HTTP 4xx/5xx), or when
+    /// its answer fails JSON-schema or length validation. Skipped when it equals the task's primary model.
+    /// </summary>
+    public string FallbackModel { get; set; } = "google/gemma-4-31b-it";
+
+    /// <summary>The primary model for a synchronous task: classification uses <see cref="ClassificationModel"/>, translation <see cref="InstantModel"/>.</summary>
+    public string ModelFor(FridgeFork.Application.Translation.Ai.AiTask task) => task switch
+    {
+        FridgeFork.Application.Translation.Ai.AiTask.ClassifyRecipes
+            or FridgeFork.Application.Translation.Ai.AiTask.ClassifyProducts
+            or FridgeFork.Application.Translation.Ai.AiTask.ClassifyProductDiets
+            or FridgeFork.Application.Translation.Ai.AiTask.ClassifyRecipeDiets => ClassificationModel,
+        _ => InstantModel,
+    };
 
     /// <summary>
     /// True (default) sends a strict <c>json_schema</c> response format. False falls back to plain JSON mode
@@ -69,10 +124,17 @@ public sealed class OpenRouterOptions
 
     public double Temperature { get; set; } = 0.2;
 
+    /// <summary>
+    /// Models whose slug starts with one of these get no <c>temperature</c> in the request. OpenRouter's model list gives
+    /// <c>openai/gpt-6-luna-pro</c> no temperature parameter, and with <c>provider.require_parameters</c> an unsupported
+    /// parameter leaves no routable endpoint. Verify against the model's page when changing models.
+    /// </summary>
+    public IList<string> OmitTemperatureForModelPrefixes { get; set; } = ["openai/gpt-6"];
+
     /// <summary>A hard cap on output tokens per synchronous call. Each request's own hint is capped by this value.</summary>
     public int MaxOutputTokens { get; set; } = 32_768;
 
-    /// <summary>A hard cap on output tokens per batch request (gpt-4o-mini allows 16384).</summary>
+    /// <summary>A hard cap on output tokens per batch request.</summary>
     public int BulkMaxOutputTokens { get; set; } = 16_384;
 
     /// <summary>Requests are paced to this rate. Every HTTP attempt counts, retries and polls included.</summary>
@@ -223,13 +285,13 @@ public sealed partial class AiOptionsValidator : IValidateOptions<AiOptions>
 
             if (string.IsNullOrWhiteSpace(router.BulkModel) || !OpenRouterModelPattern().IsMatch(router.EffectiveBulkModel))
             {
-                failures.Add("Ai:OpenRouter:BulkModel must be an OpenRouter model slug such as 'openai/gpt-4o-mini:batch'.");
+                failures.Add("Ai:OpenRouter:BulkModel must be an OpenRouter model slug such as 'openai/gpt-6-luna-pro:batch'.");
             }
 
-            if (string.IsNullOrWhiteSpace(router.InstantModel) || !OpenRouterModelPattern().IsMatch(router.InstantModel))
-            {
-                failures.Add("Ai:OpenRouter:InstantModel must be an OpenRouter model slug such as 'google/gemma-4-31b-it'.");
-            }
+            RequireModel(failures, "InstantModel", router.InstantModel, "google/gemma-4-31b-it");
+            RequireModel(failures, "ClassificationModel", router.ClassificationModel, "openai/gpt-6-luna-pro");
+            RequireModel(failures, "WebSearchModel", router.WebSearchModel, "openai/gpt-6-luna-pro");
+            RequireModel(failures, "FallbackModel", router.FallbackModel, "google/gemma-4-31b-it");
         }
 
         if (router.BaseUrl is null || !router.BaseUrl.IsAbsoluteUri || router.BaseUrl.Scheme != Uri.UriSchemeHttps)
@@ -247,6 +309,14 @@ public sealed partial class AiOptionsValidator : IValidateOptions<AiOptions>
         Duration(failures, "OpenRouter:MaxRetryDelay", router.MaxRetryDelay, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(10));
         Duration(failures, "OpenRouter:AttemptTimeout", router.AttemptTimeout, TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(30));
         Duration(failures, "OpenRouter:TotalTimeout", router.TotalTimeout, router.AttemptTimeout, TimeSpan.FromHours(2));
+    }
+
+    private static void RequireModel(List<string> failures, string name, string? value, string example)
+    {
+        if (string.IsNullOrWhiteSpace(value) || !OpenRouterModelPattern().IsMatch(value))
+        {
+            failures.Add($"Ai:OpenRouter:{name} must be an OpenRouter model slug such as '{example}'.");
+        }
     }
 
     private static void Range(List<string> failures, string name, double value, double min, double max)

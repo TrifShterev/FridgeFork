@@ -39,6 +39,12 @@ public static class AiBatchPlanner
         int maxBatchSize = ClassificationLimits.MaxBatchProducts) =>
         Plan(products, maxBatchSize);
 
+    /// <summary>Batches for <see cref="ICatalogueClassifier.ClassifyRecipeDietsAsync"/>. Product diets use <see cref="PlanProductClassification"/>.</summary>
+    public static IReadOnlyList<IReadOnlyList<RecipeDietInput>> PlanRecipeDiets(
+        IReadOnlyList<RecipeDietInput> recipes,
+        int maxBatchSize = ClassificationLimits.MaxBatchRecipes) =>
+        Plan(recipes, maxBatchSize);
+
     /// <summary>The general algorithm. Without <paramref name="sizeOf"/>, only the item count matters.</summary>
     public static IReadOnlyList<IReadOnlyList<T>> Plan<T>(
         IReadOnlyList<T> items,

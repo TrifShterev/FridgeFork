@@ -13,6 +13,13 @@ namespace FridgeFork.Infrastructure.Ai.Fake;
 public sealed class FakeAiBatchClient(FakeGeminiClient inner) : IAiBatchClient
 {
     private readonly ConcurrentDictionary<string, AiBatchResults> _batches = new(StringComparer.Ordinal);
+    private int _fallbackBatchCount;
+
+    /// <summary>
+    /// The number of batches answered on the fallback model because the primary batch path was simulated as failing
+    /// (<see cref="FakeGeminiClient.PrimaryFailure"/> is not None). For tests.
+    /// </summary>
+    public int FallbackBatchCount => Volatile.Read(ref _fallbackBatchCount);
 
     public async Task<string> SubmitAsync(IReadOnlyList<AiBatchRequestItem> requests, CancellationToken cancellationToken = default)
     {
@@ -22,11 +29,20 @@ public sealed class FakeAiBatchClient(FakeGeminiClient inner) : IAiBatchClient
             throw new ArgumentException("A batch needs at least one request.", nameof(requests));
         }
 
+        // A simulated primary failure takes the batch path down: every request is answered on the fallback model instead.
+        var primaryFailed = inner.PrimaryFailure != FakePrimaryFailure.None;
+        if (primaryFailed)
+        {
+            Interlocked.Increment(ref _fallbackBatchCount);
+        }
+
         var items = new List<AiBatchItemResult>(requests.Count);
         var usage = AiUsage.Zero;
         foreach (var item in requests)
         {
-            var response = await inner.GenerateJsonAsync(item.Request, cancellationToken);
+            var response = primaryFailed
+                ? await inner.GenerateOnFallbackAsync(item.Request, cancellationToken)
+                : await inner.GenerateJsonAsync(item.Request, cancellationToken);
             items.Add(new AiBatchItemResult(item.CustomId, response, null));
             usage += response.Usage;
         }

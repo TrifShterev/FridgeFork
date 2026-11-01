@@ -29,7 +29,7 @@ public static class OpenRouterRequestBuilder
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentException.ThrowIfNullOrWhiteSpace(model);
-        var body = BuildBody(request, options, options.MaxOutputTokens);
+        var body = BuildBody(request, options, options.MaxOutputTokens, model);
         body["model"] = model;
         if (options.StructuredOutputs)
         {
@@ -42,7 +42,7 @@ public static class OpenRouterRequestBuilder
 
     /// <summary>The body of one request inside a batch: the same as the synchronous body, without <c>model</c> (the batch holds it).</summary>
     public static JsonObject BuildBatchRequestBody(AiJsonRequest request, OpenRouterOptions options) =>
-        BuildBody(request, options, options.BulkMaxOutputTokens);
+        BuildBody(request, options, options.BulkMaxOutputTokens, options.EffectiveBulkModel);
 
     /// <summary>
     /// The body of <c>POST /batches</c>. <c>endpoint</c>, <c>model</c> and <c>completion_window</c> come before <c>requests</c>,
@@ -78,21 +78,29 @@ public static class OpenRouterRequestBuilder
         return JsonSerializer.SerializeToUtf8Bytes(body, SerializerOptions);
     }
 
-    private static JsonObject BuildBody(AiJsonRequest request, OpenRouterOptions options, int maxOutputTokens)
+    private static JsonObject BuildBody(AiJsonRequest request, OpenRouterOptions options, int maxOutputTokens, string model)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(options);
 
-        return new JsonObject
+        var body = new JsonObject
         {
             ["messages"] = new JsonArray(
                 new JsonObject { ["role"] = "system", ["content"] = request.SystemInstruction },
                 new JsonObject { ["role"] = "user", ["content"] = request.UserContent }),
             ["response_format"] = ResponseFormat(request.ResponseSchema, options.StructuredOutputs),
-            ["temperature"] = options.Temperature,
-            ["max_tokens"] = Math.Clamp(request.MaxOutputTokens, 1, maxOutputTokens),
-            ["stream"] = false,
         };
+
+        // OpenRouter lists no "temperature" parameter for the gpt-6 reasoning models. With provider.require_parameters it would
+        // route to no endpoint at all, so it is left out for the configured prefixes.
+        if (!options.OmitTemperatureForModelPrefixes.Any(prefix => model.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+        {
+            body["temperature"] = options.Temperature;
+        }
+
+        body["max_tokens"] = Math.Clamp(request.MaxOutputTokens, 1, maxOutputTokens);
+        body["stream"] = false;
+        return body;
     }
 
     private static JsonObject ResponseFormat(AiSchema schema, bool structuredOutputs) =>

@@ -11,7 +11,8 @@ namespace FridgeFork.Infrastructure.Ai.OpenRouter;
 /// The real synchronous client (OpenRouter <c>chat/completions</c>, strict structured output) for <see cref="IStructuredAiClient"/>.
 /// It is, with <see cref="OpenRouterBatchClient"/>, the only code in FridgeFork that calls OpenRouter.
 /// <list type="bullet">
-/// <item>The model id comes from <c>Ai:OpenRouter:InstantModel</c>; nothing is hard-coded.</item>
+/// <item>The model id comes from configuration (<c>ClassificationModel</c> or <c>InstantModel</c> by task; nothing is hard-coded).
+/// A failed or invalid answer is retried once on <c>FallbackModel</c> (see <see cref="AiModelFallback"/>).</item>
 /// <item>The key comes from <c>Ai:OpenRouter:ApiKey</c>. It is sent only in the <c>Authorization</c> header, which is
 /// redacted from HttpClient logs, and it is never logged or put in a URL.</item>
 /// <item>Resilience: a total timeout, then retry, then a per-attempt timeout, then the request gate (pacing plus the daily cap). See <c>AddAi</c>.</item>
@@ -34,11 +35,32 @@ public sealed partial class OpenRouterClient(
         OpenRouterHttp.EnsureConfigured(ai);
 
         var router = ai.OpenRouter;
+        return await AiModelFallback.RunAsync(
+            logger,
+            request.Task,
+            router.ModelFor(request.Task),
+            router.FallbackModel,
+            request.ResponseSchema,
+            (model, ct) => SendAsync(request, model, ct),
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// One synchronous call on exactly <paramref name="model"/>, with the normal retries and no model fallback. The batch
+    /// client uses it to run requests one by one on the fallback model.
+    /// </summary>
+    internal async Task<AiJsonResponse> SendAsync(AiJsonRequest request, string model, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var ai = options.Value;
+        OpenRouterHttp.EnsureConfigured(ai);
+
+        var router = ai.OpenRouter;
         using var message = OpenRouterHttp.CreateRequest(
             HttpMethod.Post,
             OpenRouterHttp.Resolve(router.BaseUrl, "chat/completions"),
             router.ApiKey!,
-            OpenRouterRequestBuilder.Serialize(OpenRouterRequestBuilder.BuildChat(request, router, router.InstantModel)));
+            OpenRouterRequestBuilder.Serialize(OpenRouterRequestBuilder.BuildChat(request, router, model)));
 
         var started = timeProvider.GetTimestamp();
         var http = httpClientFactory.CreateClient(HttpClientName);
@@ -70,7 +92,7 @@ public sealed partial class OpenRouterClient(
             LogCall(
                 logger,
                 request.Task,
-                router.InstantModel,
+                model,
                 parsed.Model ?? "unknown",
                 parsed.PromptTokens,
                 parsed.CompletionTokens,
