@@ -61,6 +61,7 @@ public sealed class CatalogueReader(FridgeForkDbContext db) : ICatalogueReader
                 r.Difficulty,
                 r.BaseServings,
                 r.ImageKey,
+                r.IsMediterranean,
             })
             .ToListAsync(cancellationToken);
 
@@ -93,7 +94,10 @@ public sealed class CatalogueReader(FridgeForkDbContext db) : ICatalogueReader
                 h.BaseServings,
                 h.ImageKey,
                 [.. linesByRecipe[h.Id]],
-                [.. titlesByRecipe[h.Id].OrderBy(t => t.Lang)]))
+                [.. titlesByRecipe[h.Id].OrderBy(t => t.Lang)])
+            {
+                IsMediterranean = h.IsMediterranean,
+            })
             .ToList();
 
         return (rows, lines.Select(l => l.ProductId).Distinct().ToList());
@@ -105,7 +109,7 @@ public sealed class CatalogueReader(FridgeForkDbContext db) : ICatalogueReader
     {
         var heads = await products
             .AsNoTracking()
-            .Select(p => new { p.Id, p.Category, p.IsPantryStaple, p.Status })
+            .Select(p => new { p.Id, p.Category, p.IsPantryStaple, p.Status, p.DietTraits, p.DietStatus })
             .ToListAsync(cancellationToken);
 
         var names = await products
@@ -124,7 +128,11 @@ public sealed class CatalogueReader(FridgeForkDbContext db) : ICatalogueReader
                 h.Category,
                 h.IsPantryStaple,
                 h.Status,
-                [.. namesByProduct[h.Id].OrderBy(n => n.Lang)]))
+                [.. namesByProduct[h.Id].OrderBy(n => n.Lang)])
+            {
+                DietTraits = h.DietTraits,
+                IsDietClassified = h.DietStatus != ClassificationStatus.Unclassified,
+            })
             .ToList();
     }
 }

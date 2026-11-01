@@ -15,6 +15,11 @@ internal sealed record ClassifiedProduct(string Key, string Name, string Categor
 // SourceHash: the MappedRecipe.SourceHash the draft was made from. Null (drafts made from rewritten text) counts as stale.
 internal sealed record TranslatedRecipeRecord(string Key, string Lang, string Title, string? Description, List<string> Notes, List<string> Steps, string? SourceHash = null);
 
+// Diet classification staging. Keys are "p"/"r" + the FridgeFork row id (32 hex digits); Traits are ProductDietTraits enum names.
+internal sealed record ClassifiedProductDiet(string Key, List<string> Traits);
+
+internal sealed record ClassifiedRecipeDiet(string Key, bool IsMediterranean);
+
 internal sealed record TranslatedProductRecord(string Key, string Lang, string Name, List<string> Synonyms);
 
 internal sealed record SelectionFile(int Count, List<string> Keys);
@@ -246,6 +251,10 @@ internal sealed class Staging(string directory)
     public JsonlStore<ClassifiedRecipe> ClassifiedRecipes => new(Path.Combine(Root, "classified-recipes.jsonl"), r => r.Key);
 
     public JsonlStore<ClassifiedProduct> ClassifiedProducts => new(Path.Combine(Root, "classified-products.jsonl"), p => p.Key);
+
+    public JsonlStore<ClassifiedProductDiet> ProductDiets => new(Path.Combine(Root, "classified-product-diets.jsonl"), p => p.Key);
+
+    public JsonlStore<ClassifiedRecipeDiet> RecipeDiets => new(Path.Combine(Root, "classified-recipe-diets.jsonl"), r => r.Key);
 
     public JsonlStore<TranslatedRecipeRecord> RecipeTranslations => new(Path.Combine(Root, "translated-recipes.jsonl"), r => r.Key + "|" + r.Lang);
 

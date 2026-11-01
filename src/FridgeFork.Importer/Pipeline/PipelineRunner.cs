@@ -31,7 +31,7 @@ internal sealed class PipelineRunner(ImporterSettings settings)
         Console.WriteLine(ai.Provider == AiProvider.Fake
             ? "AI provider: Fake (no real calls)."
             : ai.Provider == AiProvider.OpenRouter
-            ? $"AI provider: OpenRouter, bulk model {ai.OpenRouter.EffectiveBulkModel}, instant model {ai.OpenRouter.InstantModel}. REAL CALLS: cap {ai.OpenRouter.MaxRequestsPerDay:N0} billable requests per run, {ai.OpenRouter.RequestsPerMinute} per minute."
+            ? $"AI provider: OpenRouter, bulk model {ai.OpenRouter.EffectiveBulkModel}, instant model {ai.OpenRouter.InstantModel}, classification model {ai.OpenRouter.ClassificationModel}, fallback model {ai.OpenRouter.FallbackModel ?? "none"}. REAL CALLS: cap {ai.OpenRouter.MaxRequestsPerDay:N0} billable requests per run, {ai.OpenRouter.RequestsPerMinute} per minute."
             :$"AI provider: {ai.Provider}, model {ai.Model}. REAL CALLS: the daily cap is {ai.Gemini.MaxRequestsPerDay:N0} requests per run, {ai.Gemini.RequestsPerMinute} per minute.");
         Console.WriteLine($"Staging folder: {_staging.Root}");
         return provider;
@@ -64,6 +64,39 @@ internal sealed class PipelineRunner(ImporterSettings settings)
         var catalogue = await ReadAsync(ct);
         PrintUnmapped(catalogue);
         return await Stages(provider).ClassifyAsync(catalogue, poolSize, limit, resetFailures, ct);
+    }
+
+    public async Task<int> ClassifyDietsAsync(string? target, bool all, int? limit, bool resetFailures, CancellationToken ct)
+    {
+        await using var provider = BuildAi();
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var stages = new DietStages(_staging, provider.GetRequiredService<ICatalogueClassifier>(), Console.Out);
+        var summary = await stages.RunAsync(db, all, limit, resetFailures, ct);
+        DietStages.Print(summary, Console.Out);
+        return summary.Stopped ? 1 : 0;
+    }
+
+    private FridgeForkDbContext OpenTarget(string? target)
+    {
+        var options = new DbContextOptionsBuilder<FridgeForkDbContext>();
+        options.UseFridgeForkSqlServer(target ?? settings.TargetConnectionString);
+        var db = new FridgeForkDbContext(options.Options);
+        db.Database.SetCommandTimeout(TimeSpan.FromMinutes(5));
+        return db;
+    }
+
+    private static async Task<string?> PendingMigrationsAsync(FridgeForkDbContext db, CancellationToken ct)
+    {
+        var pending = (await db.Database.GetPendingMigrationsAsync(ct)).ToList();
+        return pending.Count > 0
+            ? $"The target database has pending migrations ({string.Join(", ", pending)}). Run 'dotnet ef database update' first."
+            : null;
     }
 
     public async Task<int> SelectAsync(int count, bool topUp, string? reportPath, CancellationToken ct)
@@ -115,7 +148,7 @@ internal sealed class PipelineRunner(ImporterSettings settings)
         return await stage.RunAsync(catalogue, selection, limit, resetFailures, ct);
     }
 
-    public async Task<int> LoadAsync(string? target, int? limit, bool dryRun, CancellationToken ct)
+    public async Task<int> LoadAsync(string? target, int? limit, bool dryRun, bool classifyDiets, CancellationToken ct)
     {
         if (RequireSelection() is not { } selection)
         {
@@ -141,16 +174,10 @@ internal sealed class PipelineRunner(ImporterSettings settings)
             return 0;
         }
 
-        var connectionString = target ?? settings.TargetConnectionString;
-        var options = new DbContextOptionsBuilder<FridgeForkDbContext>();
-        options.UseFridgeForkSqlServer(connectionString);
-        await using var db = new FridgeForkDbContext(options.Options);
-        db.Database.SetCommandTimeout(TimeSpan.FromMinutes(5));
-
-        var pending = (await db.Database.GetPendingMigrationsAsync(ct)).ToList();
-        if (pending.Count > 0)
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
         {
-            await Console.Error.WriteLineAsync($"The target database has pending migrations ({string.Join(", ", pending)}). Run 'dotnet ef database update' first.");
+            await Console.Error.WriteLineAsync(pendingError);
             return 2;
         }
 
@@ -159,6 +186,23 @@ internal sealed class PipelineRunner(ImporterSettings settings)
         Console.WriteLine(string.Create(Inv, $"Products: {result.ProductsInserted:N0} inserted, {result.ProductsUpdated:N0} updated, {result.ProductsUnchanged:N0} unchanged."));
         Console.WriteLine(string.Create(Inv, $"Recipes:  {result.RecipesInserted:N0} inserted, {result.RecipesUpdated:N0} updated, {result.RecipesFrozen:N0} frozen (reviewed, structure kept), {result.RecipesUnchanged:N0} unchanged."));
         Console.WriteLine(string.Create(Inv, $"Done in {stopwatch.Elapsed:mm\\:ss}."));
+
+        if (classifyDiets)
+        {
+            // Opt-in: the diet stage makes AI calls (paid with a real provider), so load never starts it unasked.
+            db.ChangeTracker.Clear();
+            await using var provider = BuildAi();
+            var summary = await new DietStages(_staging, provider.GetRequiredService<ICatalogueClassifier>(), Console.Out).RunAsync(db, all: false, limit: null, resetFailures: false, ct);
+            DietStages.Print(summary, Console.Out);
+            return summary.Stopped ? 1 : 0;
+        }
+
+        var (products, recipes) = await DietStages.CountUnclassifiedAsync(db, ct);
+        if (products > 0 || recipes > 0)
+        {
+            Console.WriteLine(string.Create(Inv, $"Diet classification pending: {products:N0} products, {recipes:N0} recipes. Run 'classify-diets' (or load with --classify-diets)."));
+        }
+
         return 0;
     }
 

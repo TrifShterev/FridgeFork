@@ -24,6 +24,8 @@ internal static class StageNames
 {
     public const string ClassifyRecipes = "classify-recipes";
     public const string ClassifyProducts = "classify-products";
+    public const string ClassifyProductDiets = "classify-product-diets";
+    public const string ClassifyRecipeDiets = "classify-recipe-diets";
     public const string TranslateRecipes = "translate-recipes";
     public const string TranslateProducts = "translate-products";
 }

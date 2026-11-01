@@ -11,6 +11,7 @@ using FridgeFork.Importer.Seeding;
 //   inventory       describe the restored MoiteRecepti database          -> db/inventory/report.md
 //   map             map the whole source in memory (dry run)             -> db/inventory/map-report.md
 //   classify        AI course/cuisine/difficulty for the Quality pool, category/staple for its products
+//   classify-diets  AI diet traits for products and Mediterranean flag for recipes, in the FridgeFork DB (--all to redo Suggested)
 //   select          pick ~2,000 recipes, balanced by course x cuisine    -> db/inventory/selection-report.md
 //   translate       EN and FI drafts from the original BG text of the selected recipes, plus product names
 //   load            upsert complete recipes into FridgeFork (original BG text as Source + SourceUrl), idempotent by ExternalId
@@ -120,9 +121,26 @@ var load = new Command("load", "Upsert the selected and translated recipes into 
 load.Options.Add(target);
 load.Options.Add(loadLimit);
 load.Options.Add(dryRun);
+var loadDiets = new Option<bool>("--classify-diets") { Description = "After loading, run the diet classification stage for rows that still lack it (AI calls; off by default)." };
+load.Options.Add(loadDiets);
 load.SetAction(async (parse, ct) =>
-    await new PipelineRunner(ImporterSettings.Load()).LoadAsync(parse.GetValue(target), parse.GetValue(loadLimit), parse.GetValue(dryRun), ct));
+    await new PipelineRunner(ImporterSettings.Load()).LoadAsync(parse.GetValue(target), parse.GetValue(loadLimit), parse.GetValue(dryRun), parse.GetValue(loadDiets), ct));
 root.Subcommands.Add(load);
+
+// classify-diets
+var dietsTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
+var dietsAll = new Option<bool>("--all") { Description = "Re-classify every Suggested row too (Confirmed rows are never touched)." };
+var dietsLimit = NewLimit();
+var dietsReset = NewReset();
+var classifyDiets = new Command("classify-diets", "AI-suggest diet traits for the products used by loaded recipes and the Mediterranean flag for recipes, read from and written to the FridgeFork database (Suggested, never over Confirmed). Resumable and idempotent.");
+foreach (var option in new Option[] { dietsTarget, dietsAll, dietsLimit, dietsReset })
+{
+    classifyDiets.Options.Add(option);
+}
+
+classifyDiets.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).ClassifyDietsAsync(parse.GetValue(dietsTarget), parse.GetValue(dietsAll), parse.GetValue(dietsLimit), parse.GetValue(dietsReset), ct));
+root.Subcommands.Add(classifyDiets);
 
 // status
 var statusReport = new Option<string>("--report") { Description = "Also write the status as markdown to this path (counts only)." };
