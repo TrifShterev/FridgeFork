@@ -59,7 +59,29 @@ public sealed record AdminRecipeSearchQuery(
     Language DisplayLang,
     AdminRecipeSort Sort,
     int Page,
-    int PageSize);
+    int PageSize)
+{
+    /// <summary>
+    /// Cooking time lower bound in minutes, <b>inclusive</b>, on <see cref="Recipe.Minutes"/> (total = prep + cook), or
+    /// null. Validated to 1..1440, and ≤ <see cref="MaxMinutes"/> when both are set.
+    /// <para>
+    /// Semantics (the same as the in-memory <see cref="FridgeFork.Application.Common.CookingTimeRange"/>): when <b>either</b> bound is set,
+    /// a recipe matches only if <c>Minutes &gt; 0</c> (0 = unknown time is excluded) and
+    /// <c>(MinMinutes is null || Minutes &gt;= MinMinutes) &amp;&amp; (MaxMinutes is null || Minutes &lt;= MaxMinutes)</c>.
+    /// With both null there is no time filter (Minutes = 0 included). EF Core LINQ, e.g.
+    /// <c>recipes.Where(r =&gt; r.Minutes &gt; 0 &amp;&amp; r.Minutes &gt;= min)</c>; the suggested
+    /// <c>IX_Recipes_DeletedAt_UpdatedAt</c> above already INCLUDEs <c>Minutes</c>, so no extra index is needed.
+    /// </para>
+    /// </summary>
+    public int? MinMinutes { get; init; }
+
+    /// <summary>
+    /// Cooking time upper bound in minutes, <b>inclusive</b>, on <see cref="Recipe.Minutes"/>, or null (validated
+    /// 1..1440, ≥ <see cref="MinMinutes"/> when both are set). See <see cref="MinMinutes"/> for the full semantics,
+    /// including the exclusion of <c>Minutes = 0</c> when any bound is set.
+    /// </summary>
+    public int? MaxMinutes { get; init; }
+}
 
 /// <summary>The state of one language a recipe must be in.</summary>
 public enum TranslationStateFilter

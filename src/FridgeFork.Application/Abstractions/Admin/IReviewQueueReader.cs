@@ -40,7 +40,31 @@ public sealed record ReviewQueueFilter(
     Course? Course = null,
     string? Cuisine = null,
     ClassificationStatus? Classification = null,
-    string? Search = null);
+    string? Search = null)
+{
+    /// <summary>
+    /// Cooking time lower bound in minutes, <b>inclusive</b>, on <see cref="Recipe.Minutes"/> (total = prep + cook);
+    /// null = any. Validated to 1..1440, and ≤ <see cref="MaxMinutes"/> when both are set.
+    /// <para>
+    /// Semantics (the same as the in-memory <see cref="FridgeFork.Application.Common.CookingTimeRange"/>): when <b>either</b> bound is set,
+    /// a recipe matches only if <c>Minutes &gt; 0</c> (0 = unknown time is excluded) and
+    /// <c>(MinMinutes is null || Minutes &gt;= MinMinutes) &amp;&amp; (MaxMinutes is null || Minutes &lt;= MaxMinutes)</c>.
+    /// With both null there is no time filter. Like every field here except <see cref="Status"/>, it applies to the
+    /// rows, the <see cref="ReviewQueuePage.CountsByStatus"/> <b>and</b> every bulk target built on this filter
+    /// (<see cref="ApprovalTarget.Filter"/>: preview count, approve, unapprove), so "approve all matching" respects it.
+    /// The filter is serialized with the rest into <c>ApprovalBatch.FilterJson</c> (camelCase <c>minMinutes</c>,
+    /// <c>maxMinutes</c>).
+    /// </para>
+    /// </summary>
+    public int? MinMinutes { get; init; }
+
+    /// <summary>
+    /// Cooking time upper bound in minutes, <b>inclusive</b>, on <see cref="Recipe.Minutes"/>; null = any (validated
+    /// 1..1440, ≥ <see cref="MinMinutes"/> when both are set). See <see cref="MinMinutes"/> for the full semantics,
+    /// including the exclusion of <c>Minutes = 0</c> when any bound is set.
+    /// </summary>
+    public int? MaxMinutes { get; init; }
+}
 
 /// <summary>One page of the queue.</summary>
 /// <param name="Filter">The filter.</param>

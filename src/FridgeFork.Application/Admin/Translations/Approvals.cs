@@ -2,6 +2,7 @@ using FluentValidation;
 using FridgeFork.Application.Abstractions.Admin;
 using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Admin.ReviewQueue;
+using FridgeFork.Application.Common;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Moderation;
 using FridgeFork.Domain.Recipes;
@@ -13,7 +14,15 @@ namespace FridgeFork.Application.Admin.Translations;
 /// <param name="Cuisine">Exact cuisine code.</param>
 /// <param name="Classification">Where course and cuisine came from.</param>
 /// <param name="Search">Text in any title or the slug (max 100 chars).</param>
-public sealed record ApprovalFilterDto(Course? Course, string? Cuisine, ClassificationStatus? Classification, string? Search)
+/// <param name="MinMinutes">Cooking time lower bound in minutes (inclusive, 1..1440), as in the review queue; with either bound set, recipes with unknown time (0) are excluded.</param>
+/// <param name="MaxMinutes">Cooking time upper bound in minutes (inclusive, 1..1440, not below <c>minMinutes</c>), as in the review queue.</param>
+public sealed record ApprovalFilterDto(
+    Course? Course,
+    string? Cuisine,
+    ClassificationStatus? Classification,
+    string? Search,
+    int? MinMinutes = null,
+    int? MaxMinutes = null)
 {
     public ReviewQueueFilter ToFilter() => new(
         null,
@@ -21,7 +30,11 @@ public sealed record ApprovalFilterDto(Course? Course, string? Cuisine, Classifi
         Course,
         string.IsNullOrWhiteSpace(Cuisine) ? null : Cuisine.Trim(),
         Classification,
-        string.IsNullOrWhiteSpace(Search) ? null : Search.Trim());
+        string.IsNullOrWhiteSpace(Search) ? null : Search.Trim())
+    {
+        MinMinutes = MinMinutes,
+        MaxMinutes = MaxMinutes,
+    };
 }
 
 /// <summary>
@@ -135,6 +148,7 @@ internal static class ApprovalTargetRules
             validator.RuleFor(r => filter(r)!.Classification).IsInEnum().When(r => filter(r)?.Classification is not null).OverridePropertyName("filter.classification");
             validator.RuleFor(r => filter(r)!.Cuisine!).CuisineCode().When(r => !string.IsNullOrWhiteSpace(filter(r)?.Cuisine)).OverridePropertyName("filter.cuisine");
             validator.RuleFor(r => filter(r)!.Search).MaximumLength(ReviewQueueRequestValidator.MaxSearchLength).When(r => filter(r) is not null).OverridePropertyName("filter.search");
+            validator.ApplyCookingTime(r => filter(r)?.MinMinutes, r => filter(r)?.MaxMinutes, "filter.minMinutes", "filter.maxMinutes", when: r => filter(r) is not null);
         });
 
         validator.When(r => scope(r) == ApprovalScope.All, () =>

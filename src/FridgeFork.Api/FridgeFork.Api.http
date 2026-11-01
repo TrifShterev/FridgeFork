@@ -48,6 +48,25 @@ Content-Type: application/json
 
 { "items": [ { "productId": "00000000-0000-0000-0000-000000000000" } ] }
 
+### Suggestions: cooking time up to 30 minutes (inclusive; unknown-time recipes left out; menus too)
+POST {{baseUrl}}/api/v1/suggestions?lang=en
+Content-Type: application/json
+
+{
+  "items": [
+    { "productId": "00000000-0000-0000-0000-000000000001" },
+    { "productId": "00000000-0000-0000-0000-000000000002" },
+    { "productId": "00000000-0000-0000-0000-000000000003" }
+  ],
+  "maxMinutes": 30
+}
+
+### Suggestions: cooking time bounds out of range / min > max -> 400 (minMinutes, maxMinutes)
+POST {{baseUrl}}/api/v1/suggestions
+Content-Type: application/json
+
+{ "items": [], "minMinutes": 121, "maxMinutes": 60 }
+
 ### Recipe page, scaled to 6 servings
 GET {{baseUrl}}/api/v1/recipes/shopska-salata?servings=6
 Accept-Language: en
@@ -114,6 +133,10 @@ Authorization: Bearer {{twoFactor.response.body.$.accessToken}}
 GET {{baseUrl}}/api/v1/admin/review-queue?reviewLang=en&status=draft&page=1&pageSize=25
 Authorization: Bearer {{adminToken}}
 
+### Review queue: EN drafts that take more than 2 hours
+GET {{baseUrl}}/api/v1/admin/review-queue?reviewLang=en&status=draft&minMinutes=121
+Authorization: Bearer {{adminToken}}
+
 ### Recipe review page
 GET {{baseUrl}}/api/v1/admin/recipes/{{queue.response.body.$.items[0].recipeId}}
 Authorization: Bearer {{adminToken}}
@@ -139,6 +162,13 @@ Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 { "action": "approve", "scope": "filter", "langs": ["en", "fi"], "filter": { "cuisine": "bulgarian" } }
+
+### The same, only recipes taking 15 minutes or less
+POST {{baseUrl}}/api/v1/admin/translations/preview
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "action": "approve", "scope": "filter", "langs": ["en", "fi"], "filter": { "cuisine": "bulgarian", "maxMinutes": 15 } }
 
 ### Approve a selection (expectedCount from the preview; a different count -> 409 count-mismatch)
 # @name approve
@@ -171,6 +201,10 @@ Authorization: Bearer {{adminToken}}
 ### List / search every recipe (any origin and visibility): text over titles in every language and product names
 # @name adminRecipes
 GET {{baseUrl}}/api/v1/admin/recipes?q=sirene&enStatus=draft&fiStatus=missing&sort=titleAsc&page=1&pageSize=25&lang=en
+Authorization: Bearer {{adminToken}}
+
+### Recipes taking 31..60 minutes, quickest first
+GET {{baseUrl}}/api/v1/admin/recipes?minMinutes=31&maxMinutes=60&sort=minutesAsc
 Authorization: Bearer {{adminToken}}
 
 ### Soft-deleted recipes only

@@ -74,7 +74,20 @@ public enum SuggestionGate
 /// <param name="Items">The fridge.</param>
 /// <param name="UserId">The signed-in user, or null for guests (the web engine's limits need it).</param>
 /// <param name="ClientId">The guest client id, or null (the web engine's guest limit needs it).</param>
-public sealed record SuggestionQuery(Language Language, IReadOnlyList<FridgeItemDto> Items, Guid? UserId = null, Guid? ClientId = null);
+public sealed record SuggestionQuery(Language Language, IReadOnlyList<FridgeItemDto> Items, Guid? UserId = null, Guid? ClientId = null)
+{
+    /// <summary>
+    /// Cooking time lower bound in minutes (inclusive), or null. With either bound set, only recipes whose total
+    /// <c>Minutes</c> is in range, and not 0 (unknown), may be suggested or put in a menu. See <see cref="CookingTimeRange"/>.
+    /// </summary>
+    public int? MinMinutes { get; init; }
+
+    /// <summary>Cooking time upper bound in minutes (inclusive), or null. See <see cref="MinMinutes"/>.</summary>
+    public int? MaxMinutes { get; init; }
+
+    /// <summary>The two bounds as a filter (off when both are null).</summary>
+    public CookingTimeRange CookingTime => new(MinMinutes, MaxMinutes);
+}
 
 /// <summary>One product in the fridge.</summary>
 /// <param name="ProductId">A catalogue product id (from product search).</param>

@@ -26,6 +26,8 @@ namespace FridgeFork.Application.Admin.Recipes;
 /// <param name="Sort">Order (default updatedDesc).</param>
 /// <param name="Page">1-based page (default 1).</param>
 /// <param name="PageSize">1..100 (default 25).</param>
+/// <param name="MinMinutes">Cooking time lower bound in minutes (inclusive, 1..1440) on the total time; with either bound set, recipes with unknown time (0) are excluded.</param>
+/// <param name="MaxMinutes">Cooking time upper bound in minutes (inclusive, 1..1440, not below <c>minMinutes</c>).</param>
 public sealed record AdminRecipeListRequest(
     string? Q,
     Origin? Origin,
@@ -40,7 +42,9 @@ public sealed record AdminRecipeListRequest(
     DeletedFilter? Deleted,
     AdminRecipeSort? Sort,
     int? Page,
-    int? PageSize)
+    int? PageSize,
+    int? MinMinutes = null,
+    int? MaxMinutes = null)
 {
     public const int DefaultPageSize = 25;
     public const int MaxPageSize = 100;
@@ -76,7 +80,11 @@ public sealed record AdminRecipeListRequest(
             displayLang,
             Sort ?? AdminRecipeSort.UpdatedDesc,
             Page ?? 1,
-            PageSize ?? DefaultPageSize);
+            PageSize ?? DefaultPageSize)
+        {
+            MinMinutes = MinMinutes,
+            MaxMinutes = MaxMinutes,
+        };
     }
 }
 
@@ -90,6 +98,7 @@ public sealed class AdminRecipeListRequestValidator : AbstractValidator<AdminRec
         RuleFor(r => r.Q).MaximumLength(MaxTextLength).PlainTextLine();
         RuleFor(r => r.Page).InclusiveBetween(1, 100_000).When(r => r.Page is not null);
         RuleFor(r => r.PageSize).InclusiveBetween(1, AdminRecipeListRequest.MaxPageSize).When(r => r.PageSize is not null);
+        this.ApplyCookingTime(r => r.MinMinutes, r => r.MaxMinutes, nameof(AdminRecipeListRequest.MinMinutes), nameof(AdminRecipeListRequest.MaxMinutes));
         RuleFor(r => r.Origin).IsInEnum().When(r => r.Origin is not null);
         RuleFor(r => r.Visibility).IsInEnum().When(r => r.Visibility is not null);
         RuleFor(r => r.Course).IsInEnum().When(r => r.Course is not null);

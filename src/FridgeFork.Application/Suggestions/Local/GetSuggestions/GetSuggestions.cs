@@ -10,6 +10,19 @@ public sealed record SuggestionsRequest
 {
     /// <summary>The products in the fridge, at most 100. Duplicates are merged.</summary>
     public required IReadOnlyList<FridgeItemDto> Items { get; init; }
+
+    /// <summary>
+    /// Cooking time lower bound in minutes (inclusive, 1..1440), or null: filters on the recipe's total time
+    /// (prep + cook). When <c>minMinutes</c> or <c>maxMinutes</c> is set, recipes with an unknown time (0 minutes) are
+    /// left out, and menus are built only from recipes in the range.
+    /// </summary>
+    public int? MinMinutes { get; init; }
+
+    /// <summary>
+    /// Cooking time upper bound in minutes (inclusive, 1..1440, not below <c>minMinutes</c>), or null. See
+    /// <c>minMinutes</c>.
+    /// </summary>
+    public int? MaxMinutes { get; init; }
 }
 
 /// <summary>Rules for <see cref="SuggestionsRequest"/>.</summary>
@@ -27,6 +40,7 @@ public sealed class SuggestionsRequestValidator : AbstractValidator<SuggestionsR
             item.RuleFor(i => i.ProductId).NotEmpty();
             item.RuleFor(i => i.Quantity!).SetValidator(new QuantityDtoValidator()).When(i => i.Quantity is not null);
         });
+        this.ApplyCookingTime(r => r.MinMinutes, r => r.MaxMinutes, nameof(SuggestionsRequest.MinMinutes), nameof(SuggestionsRequest.MaxMinutes));
     }
 }
 
@@ -36,6 +50,11 @@ public sealed class GetSuggestionsHandler([FromKeyedServices(SuggestionEngineKey
     public Task<SuggestionsResponse> HandleAsync(SuggestionsRequest request, Language language, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return engine.SuggestAsync(new SuggestionQuery(language, request.Items), cancellationToken);
+        var query = new SuggestionQuery(language, request.Items)
+        {
+            MinMinutes = request.MinMinutes,
+            MaxMinutes = request.MaxMinutes,
+        };
+        return engine.SuggestAsync(query, cancellationToken);
     }
 }

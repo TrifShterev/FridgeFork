@@ -19,6 +19,8 @@ namespace FridgeFork.Application.Admin.ReviewQueue;
 /// <param name="Cuisine">Exact lower-case cuisine code.</param>
 /// <param name="Classification">Where course and cuisine came from.</param>
 /// <param name="Search">Accent- and case-insensitive text in any title or the slug (max 100 chars).</param>
+/// <param name="MinMinutes">Cooking time lower bound in minutes (inclusive, 1..1440) on the total time; with either bound set, recipes with unknown time (0) are excluded.</param>
+/// <param name="MaxMinutes">Cooking time upper bound in minutes (inclusive, 1..1440, not below <c>minMinutes</c>).</param>
 public sealed record ReviewQueueRequest(
     int? Page,
     int? PageSize,
@@ -27,7 +29,9 @@ public sealed record ReviewQueueRequest(
     Course? Course,
     string? Cuisine,
     ClassificationStatus? Classification,
-    string? Search)
+    string? Search,
+    int? MinMinutes = null,
+    int? MaxMinutes = null)
 {
     public const int DefaultPageSize = 25;
     public const int MaxPageSize = 100;
@@ -39,7 +43,11 @@ public sealed record ReviewQueueRequest(
             Course,
             string.IsNullOrWhiteSpace(Cuisine) ? null : Cuisine.Trim(),
             Classification,
-            string.IsNullOrWhiteSpace(Search) ? null : Search.Trim()),
+            string.IsNullOrWhiteSpace(Search) ? null : Search.Trim())
+        {
+            MinMinutes = MinMinutes,
+            MaxMinutes = MaxMinutes,
+        },
         Page ?? 1,
         PageSize ?? DefaultPageSize);
 }
@@ -59,6 +67,7 @@ public sealed class ReviewQueueRequestValidator : AbstractValidator<ReviewQueueR
         RuleFor(r => r.Classification).IsInEnum().When(r => r.Classification is not null);
         RuleFor(r => r.Cuisine!).CuisineCode().When(r => !string.IsNullOrWhiteSpace(r.Cuisine));
         RuleFor(r => r.Search).MaximumLength(MaxSearchLength);
+        this.ApplyCookingTime(r => r.MinMinutes, r => r.MaxMinutes, nameof(ReviewQueueRequest.MinMinutes), nameof(ReviewQueueRequest.MaxMinutes));
     }
 }
 

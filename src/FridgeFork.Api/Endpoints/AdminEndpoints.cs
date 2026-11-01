@@ -59,7 +59,8 @@ internal static class AdminEndpoints
             .WithDescription(
                 "Paged (`page`, `pageSize` 1–100, default 25), ordered by Bulgarian title. Filters: `reviewLang` (en/fi; " +
                 "the language `status` applies to), `status`, `course`, `cuisine`, `classification`, `search` (any " +
-                "title or the slug, accent-insensitive). `counts` are translations per status over every filter except " +
+                "title or the slug, accent-insensitive), `minMinutes`/`maxMinutes` (inclusive total cooking time, " +
+                "1–1440; with either set, recipes with unknown time are left out). `counts` are translations per status over every filter except " +
                 "`status`: the tab numbers and the `expectedCount` for approving everything matching.");
 
         reviewers.MapGet("/recipes/{id:guid}", async Task<Results<Ok<AdminRecipeResponse>, ValidationProblem, ProblemHttpResult>> (
@@ -283,7 +284,9 @@ internal static class AdminEndpoints
                 "with `deleted=include|only`). `q` (max 100 chars) matches the slug, the title in any language, or the " +
                 "name of a product used by an ingredient line; accent- and case-insensitive. Filters: `origin`, " +
                 "`visibility`, `course`, `cuisine`, `difficulty`, `classification`, and per language `bgStatus`/" +
-                "`enStatus`/`fiStatus` (`source`, `draft`, `reviewed`, `machine`, or `missing` = no translation). `sort` " +
+                "`enStatus`/`fiStatus` (`source`, `draft`, `reviewed`, `machine`, or `missing` = no translation), " +
+                "`minMinutes`/`maxMinutes` (inclusive total cooking time, 1–1440; with either set, recipes with unknown " +
+                "time are left out). `sort` " +
                 "(default `updatedDesc`; title sorts use the request language). Paged: `page`, `pageSize` 1–100 " +
                 "(default 25). `title` is in the request language (`?lang=`), falling back to Bulgarian.");
 
@@ -421,7 +424,9 @@ internal static class AdminEndpoints
         [FromQuery(Name = "course"), EnumParameter(typeof(Course))] string? Course,
         [FromQuery(Name = "cuisine")] string? Cuisine,
         [FromQuery(Name = "classification"), EnumParameter(typeof(ClassificationStatus))] string? Classification,
-        [FromQuery(Name = "search")] string? Search)
+        [FromQuery(Name = "search")] string? Search,
+        [FromQuery(Name = "minMinutes")] int? MinMinutes,
+        [FromQuery(Name = "maxMinutes")] int? MaxMinutes)
     {
         public static readonly (string Name, Type EnumType)[] EnumParameters =
         [
@@ -440,7 +445,9 @@ internal static class AdminEndpoints
             EnumParameter.Parse<Course>(Course, "course", errors),
             Cuisine,
             EnumParameter.Parse<ClassificationStatus>(Classification, "classification", errors),
-            Search);
+            Search,
+            MinMinutes,
+            MaxMinutes);
     }
 
     /// <summary>Query string of <c>GET /admin/recipes</c>.</summary>
@@ -458,7 +465,9 @@ internal static class AdminEndpoints
         [FromQuery(Name = "deleted"), EnumParameter(typeof(DeletedFilter))] string? Deleted,
         [FromQuery(Name = "sort"), EnumParameter(typeof(AdminRecipeSort))] string? Sort,
         [FromQuery(Name = "page")] int? Page,
-        [FromQuery(Name = "pageSize")] int? PageSize)
+        [FromQuery(Name = "pageSize")] int? PageSize,
+        [FromQuery(Name = "minMinutes")] int? MinMinutes,
+        [FromQuery(Name = "maxMinutes")] int? MaxMinutes)
     {
         public static readonly (string Name, Type EnumType)[] EnumParameters =
         [
@@ -489,6 +498,8 @@ internal static class AdminEndpoints
             EnumParameter.Parse<DeletedFilter>(Deleted, "deleted", errors),
             EnumParameter.Parse<AdminRecipeSort>(Sort, "sort", errors),
             Page,
-            PageSize);
+            PageSize,
+            MinMinutes,
+            MaxMinutes);
     }
 }
