@@ -27,6 +27,14 @@
     "legend": "Diets",
     "info": "What do these mean?"
   },
+  "dietEmpty": {
+    "title": "No recipes for the chosen diets",
+    "titleWithTime": "No recipes for the chosen diets and time ({{time}})",
+    "body": "With what is in your fridge we could not find recipes that fit all the chosen diets. Try fewer diets or add more products.",
+    "clear": "Clear diets",
+    "clearTime": "Show any time",
+    "info": "What do the diets mean?"
+  },
   "diets": {
     "title": "Diets",
     "lead": "Seven common ways of eating, explained simply. Choose one or more on your fridge and we show only recipes that fit all of them.",

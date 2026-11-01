@@ -27,6 +27,14 @@
     "legend": "Ruokavaliot",
     "info": "Mitä nämä tarkoittavat?"
   },
+  "dietEmpty": {
+    "title": "Valituille ruokavalioille ei löytynyt reseptejä",
+    "titleWithTime": "Valituille ruokavalioille ei löytynyt reseptejä ajalla ({{time}})",
+    "body": "Jääkaappisi tuotteilla ei löytynyt reseptejä, jotka sopivat kaikkiin valittuihin ruokavalioihin. Kokeile vähemmän ruokavalioita tai lisää tuotteita.",
+    "clear": "Tyhjennä ruokavaliot",
+    "clearTime": "Näytä mikä tahansa aika",
+    "info": "Mitä ruokavaliot tarkoittavat?"
+  },
   "diets": {
     "title": "Ruokavaliot",
     "lead": "Seitsemän yleistä ruokavaliota selitettynä yksinkertaisesti. Valitse yksi tai useampi jääkaapissasi, niin näytämme vain reseptit, jotka sopivat kaikkiin.",

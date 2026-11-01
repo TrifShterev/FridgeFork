@@ -31,12 +31,12 @@ export function ResultsPage() {
   const { requestSave } = useSaveGate();
   const { items } = useFridge();
   const [cookingTime, setCookingTime] = useCookingTime();
-  // Diet filtering reaches the API call in a later wave; for now the choice is only stored and shown.
   const [diets, setDiets] = useDiets();
-  const suggestions = useSuggestions(items, lang, cookingTime);
+  const suggestions = useSuggestions(items, lang, cookingTime, diets);
   const names = new Map(items.map((item) => [item.productId, item.name]));
   const data = suggestions.data;
   const widerTime = widerCookingTime(cookingTime);
+  const dietEmpty = data !== undefined && diets.length > 0 && data.recipes.length === 0 && data.menus.length === 0;
   const widenTo = widerTime !== null && widerTime !== 'any' ? widerTime : null;
 
   if (suggestions.isError) {
@@ -102,7 +102,43 @@ export function ResultsPage() {
         </section>
       ) : (
         <>
-          {data.recipes.length === 0 && cookingTime !== 'any' ? (
+          {dietEmpty ? (
+            <section className={styles.notice} aria-live="polite" data-cy="results-diet-empty">
+              <h2 className={styles.noticeTitle}>
+                {cookingTime !== 'any'
+                  ? t('dietEmpty.titleWithTime', { time: t(`cookingTime.option.${cookingTime}`) })
+                  : t('dietEmpty.title')}
+              </h2>
+              <p className={styles.noticeBody}>{t('dietEmpty.body')}</p>
+              <div className={styles.noticeActions}>
+                <Button
+                  variant="primary"
+                  size="lg"
+                  onClick={() => {
+                    setDiets([]);
+                  }}
+                  data-cy="results-diet-clear"
+                >
+                  {t('dietEmpty.clear')}
+                </Button>
+                {cookingTime !== 'any' ? (
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    onClick={() => {
+                      setCookingTime('any');
+                    }}
+                    data-cy="results-time-clear"
+                  >
+                    {t('dietEmpty.clearTime')}
+                  </Button>
+                ) : null}
+                <ButtonLink to={paths.diets(lang)} variant="outline" size="lg" data-cy="results-diet-info">
+                  {t('dietEmpty.info')}
+                </ButtonLink>
+              </div>
+            </section>
+          ) : data.recipes.length === 0 && cookingTime !== 'any' ? (
             <section className={styles.notice} aria-live="polite" data-cy="results-time-empty">
               <h2 className={styles.noticeTitle}>
                 {t('cookingTime.emptyTitle', { time: t(`cookingTime.option.${cookingTime}`) })}
@@ -190,7 +226,7 @@ export function ResultsPage() {
                 ))}
               </ul>
             </section>
-          ) : data.gate === SuggestionGate.recipes ? (
+          ) : data.gate === SuggestionGate.recipes && !dietEmpty ? (
             <p className={styles.menusHint} data-cy="results-menus-hint">
               {t('results.menusHint', { count: Math.max(MENUS_AT - data.productCount, 1) })}
             </p>

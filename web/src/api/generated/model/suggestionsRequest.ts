@@ -5,6 +5,7 @@
  * FridgeFork REST API. All routes live under /api/v1. The response language comes from `?lang=bg|en|fi`, then `Accept-Language`, then `bg`, and is echoed in `Content-Language`. Errors are RFC 7807 Problem Details with a stable `type` URI under https://fridgefork.app/problems/ and a `traceId`.
  * OpenAPI spec version: v1
  */
+import type { DietCode } from './dietCode';
 import type { FridgeItemDto } from './fridgeItemDto';
 
 /**
@@ -26,4 +27,13 @@ export interface SuggestionsRequest {
      * @nullable
      */
   maxMinutes?: number | null;
+  /**
+     * Diets the suggestions must fit, or null/empty for none: `vegetarian`, `vegan`, `glutenFree`,
+     * `lactoseFree`, `keto`, `mediterranean`, `pescatarian` (case-sensitive, no duplicates, at most
+     * 7). Only recipes that fit every chosen diet are suggested or put in a menu; a recipe fits a diet only when
+     * every required ingredient (pantry staples included) is classified and allowed. The response is a normal 200 even
+     * when the filter leaves both lists empty.
+     * @nullable
+     */
+  diets?: DietCode[] | null;
 }
