@@ -24,7 +24,9 @@ export default defineConfig({
     defaultCommandTimeout: 8000,
     requestTimeout: 10000,
     retries: { runMode: 1, openMode: 0 },
-    setupNodeEvents(on) {
+    setupNodeEvents(on, config) {
+      // `cy.matchImage()` for the page-level baselines (cypress/e2e/visual-cooking-time.cy.ts).
+      initVisualRegressionPlugin(on, config);
       on('task', {
         // Prints accessibility violations (and other diagnostics) to the terminal.
         log(messages: string | string[]) {
@@ -34,21 +36,26 @@ export default defineConfig({
           return null;
         },
 
-        // A TOTP code for the seeded admin's base32 key. The API accepts each code once (replay guard, 2 minutes) and
-        // tolerates one step either side, so hand out the first code of {now, previous, next} not yet used in this
-        // run, and wait for the next step when all three are spent.
+        // A TOTP code for the seeded admin's base32 key. The API accepts each code once (replay guard, 2 minutes), so
+        // hand out the code of the CURRENT 30-second step only if this run has not used it yet; otherwise wait for the
+        // next step. The previous/next step codes are not used: they sit on the edge of the API's tolerance and are
+        // rejected when the step changes between this task and the submit. With the several admin logins of the suite
+        // a login may wait up to ~30 s. Also wait out the last seconds of a step (the submit would cross the boundary).
         async totp(secret: string): Promise<string> {
+          const STEP_SECONDS = 30;
+          const SAFETY_SECONDS = 3;
           for (;;) {
             const now = Math.floor(Date.now() / 1000);
-            for (const shift of [0, -30, 30]) {
-              const code = await generate({ secret, strategy: 'totp', epoch: now + shift });
+            const secondsLeft = STEP_SECONDS - (now % STEP_SECONDS);
+            if (secondsLeft > SAFETY_SECONDS) {
+              const code = await generate({ secret, strategy: 'totp', epoch: now });
               const key = `${secret}:${code}`;
               if (!usedTotpCodes.has(key)) {
                 usedTotpCodes.add(key);
                 return code;
               }
             }
-            await new Promise((resolve) => setTimeout(resolve, 1000 * (31 - (now % 30))));
+            await new Promise((resolve) => setTimeout(resolve, 1000 * (secondsLeft + 1)));
           }
         },
       });
@@ -56,7 +63,8 @@ export default defineConfig({
   },
   component: {
     devServer: { framework: 'react', bundler: 'vite' },
-    specPattern: 'src/**/*.cy.{ts,tsx}',
+    // Specs beside the components (src) and the ones qa-test owns (cypress/component).
+    specPattern: ['src/**/*.cy.{ts,tsx}', 'cypress/component/**/*.cy.{ts,tsx}'],
     supportFile: 'cypress/support/component.ts',
     indexHtmlFile: 'cypress/support/component-index.html',
     setupNodeEvents(on, config) {

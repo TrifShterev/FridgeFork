@@ -27,7 +27,8 @@ public static class CatalogueSeed
         TranslationStatus fi = TranslationStatus.Draft,
         string cuisine = "bulgarian",
         Course course = Course.Main,
-        bool draftProductName = true)
+        bool draftProductName = true,
+        int minutes = 30)
     {
         var now = DateTime.UtcNow;
         var productId = Guid.NewGuid();
@@ -62,7 +63,7 @@ public static class CatalogueSeed
         {
             Id = recipeId,
             Slug = slug,
-            Minutes = 30,
+            Minutes = minutes,
             BaseServings = 4,
             Difficulty = Difficulty.Easy,
             Course = course,
