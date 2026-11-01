@@ -4,10 +4,12 @@ import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import type { Course, Difficulty } from '../../ui/catalogue';
+import { CookingTimeFilter } from '../../ui/CookingTimeFilter/CookingTimeFilter';
 import { cx } from '../../ui/cx';
 import { ArrowRightIcon, CheckCircleIcon, LockIcon } from '../../ui/Icon/icons';
 import { LanguageSwitcher } from '../../ui/LanguageSwitcher/LanguageSwitcher';
 import { RecipeCard } from '../../ui/RecipeCard/RecipeCard';
+import { useCookingTime } from '../search/cookingTimeStore';
 import styles from './LandingPage.module.css';
 
 interface ExampleDish {
@@ -40,6 +42,7 @@ const MEMBER_ITEMS = ['landing.memberItem1', 'landing.memberItem2', 'landing.mem
 export function LandingPage() {
   const { t } = useTranslation();
   const lang = useLanguage();
+  const [cookingTime, setCookingTime] = useCookingTime();
 
   return (
     <div data-cy="landing">
@@ -52,6 +55,13 @@ export function LandingPage() {
               <Trans i18nKey="landing.title" components={{ em: <em /> }} />
             </h1>
             <p className={styles.lead}>{t('landing.subtitle')}</p>
+            <CookingTimeFilter
+              value={cookingTime}
+              onChange={setCookingTime}
+              onSurface
+              className={styles.timeFilter}
+              data-cy="landing-cooking-time"
+            />
             <div className={styles.heroActions}>
               <ButtonLink to={paths.fridge(lang)} variant="primary" size="xl" iconEnd={<ArrowRightIcon />} data-cy="landing-cta">
                 {t('landing.cta')}

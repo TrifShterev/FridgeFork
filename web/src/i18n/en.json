@@ -8,6 +8,21 @@
     "productCount_one": "{{count}} product",
     "productCount_other": "{{count}} products"
   },
+  "cookingTime": {
+    "label": "Cooking time",
+    "option": {
+      "any": "Any time",
+      "15": "Up to 15 min",
+      "30": "Up to 30 min",
+      "60": "Up to 1 hour",
+      "120": "Up to 2 hours",
+      "over120": "More than 2 hours"
+    },
+    "emptyTitle": "No recipes fit “{{time}}”",
+    "emptyBody": "None of the recipes that match your products take this long. Try a longer time or show any time.",
+    "widen": "Widen to “{{time}}”",
+    "clear": "Show any time"
+  },
   "time": {
     "minutes": "{{m}} min",
     "hours": "{{h}} h",

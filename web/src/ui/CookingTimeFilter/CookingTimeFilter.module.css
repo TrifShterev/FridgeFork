@@ -1,0 +1,76 @@
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  min-width: 0;
+}
+
+.label {
+  font-size: var(--ff-text-md);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-2);
+}
+
+.option {
+  position: relative;
+  display: inline-flex;
+}
+
+/* The native radio covers its pill: it stays clickable, focusable and arrow-key operable. */
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ff-control-sm);
+  padding: 0 var(--ff-space-3-5);
+  border: var(--ff-border-width) solid var(--ff-color-border-strong);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-surface-raised);
+  color: var(--ff-color-text);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-medium);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.onSurface .pill {
+  background: var(--ff-color-surface);
+}
+
+.input:hover + .pill {
+  border-color: var(--ff-color-text-muted);
+  background: var(--ff-color-surface);
+}
+
+.input:checked + .pill {
+  border-color: var(--ff-color-accent);
+  background: var(--ff-color-accent);
+  color: var(--ff-color-text-on-accent);
+  font-weight: var(--ff-weight-bold);
+}
+
+.input:focus-visible + .pill {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
+@media (width <= 768px) {
+  /* Touch targets: pills grow to the 44px control height. */
+  .pill {
+    min-height: var(--ff-control-md);
+  }
+}

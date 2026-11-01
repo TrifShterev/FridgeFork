@@ -5,14 +5,18 @@ import { SuggestionGate } from '../../api/generated/model/suggestionGate';
 import { paths } from '../../app/paths';
 import { QueryErrorView } from '../../app/QueryErrorView';
 import { useLanguage } from '../../i18n/useLanguage';
+import { widerCookingTime } from '../../lib/cookingTime';
+import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { toCourse } from '../../ui/catalogue';
+import { CookingTimeFilter } from '../../ui/CookingTimeFilter/CookingTimeFilter';
 import { ChevronLeftIcon, LockIcon } from '../../ui/Icon/icons';
 import { RecipeCard } from '../../ui/RecipeCard/RecipeCard';
 import { RecipeCardSkeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { useSaveGate } from '../auth/saveGateContext';
 import { useFridge } from '../fridge/fridgeStore';
 import { MENUS_AT, RECIPES_AT } from '../fridge/gates';
+import { useCookingTime } from '../search/cookingTimeStore';
 import { MenuCard } from './MenuCard';
 import styles from './ResultsPage.module.css';
 import { useSuggestions } from './useSuggestions';
@@ -24,9 +28,12 @@ export function ResultsPage() {
   const signedIn = useIsSignedIn();
   const { requestSave } = useSaveGate();
   const { items } = useFridge();
-  const suggestions = useSuggestions(items, lang);
+  const [cookingTime, setCookingTime] = useCookingTime();
+  const suggestions = useSuggestions(items, lang, cookingTime);
   const names = new Map(items.map((item) => [item.productId, item.name]));
   const data = suggestions.data;
+  const widerTime = widerCookingTime(cookingTime);
+  const widenTo = widerTime !== null && widerTime !== 'any' ? widerTime : null;
 
   if (suggestions.isError) {
     return <QueryErrorView error={suggestions.error} onRetry={() => void suggestions.refetch()} />;
@@ -47,6 +54,13 @@ export function ResultsPage() {
           {t('results.basedOn', { count: items.length })}
         </p>
       </header>
+
+      <CookingTimeFilter
+        value={cookingTime}
+        onChange={setCookingTime}
+        className={styles.timeFilter}
+        data-cy="results-cooking-time"
+      />
 
       {!signedIn ? (
         <div className={styles.banner} data-cy="results-guest-banner">
@@ -82,6 +96,38 @@ export function ResultsPage() {
         </section>
       ) : (
         <>
+          {data.recipes.length === 0 && cookingTime !== 'any' ? (
+            <section className={styles.notice} aria-live="polite" data-cy="results-time-empty">
+              <h2 className={styles.noticeTitle}>
+                {t('cookingTime.emptyTitle', { time: t(`cookingTime.option.${cookingTime}`) })}
+              </h2>
+              <p className={styles.noticeBody}>{t('cookingTime.emptyBody')}</p>
+              <div className={styles.noticeActions}>
+                {widenTo !== null ? (
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    onClick={() => {
+                      setCookingTime(widenTo);
+                    }}
+                    data-cy="results-time-widen"
+                  >
+                    {t('cookingTime.widen', { time: t(`cookingTime.option.${widenTo}`) })}
+                  </Button>
+                ) : null}
+                <Button
+                  variant={widenTo !== null ? 'outline' : 'primary'}
+                  size="lg"
+                  onClick={() => {
+                    setCookingTime('any');
+                  }}
+                  data-cy="results-time-clear"
+                >
+                  {t('cookingTime.clear')}
+                </Button>
+              </div>
+            </section>
+          ) : (
           <section className={styles.section} aria-labelledby="results-recipes-title" data-cy="results-recipes">
             <h2 id="results-recipes-title" className={styles.h2}>
               {t('results.recipesCount', { count: data.recipes.length })}
@@ -112,6 +158,7 @@ export function ResultsPage() {
               ))}
             </ul>
           </section>
+          )}
 
           {data.gate === SuggestionGate.recipesAndMenus && data.menus.length > 0 ? (
             <section className={styles.section} aria-labelledby="results-menus-title" data-cy="results-menus">

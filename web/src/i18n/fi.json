@@ -8,6 +8,21 @@
     "productCount_one": "{{count}} tuote",
     "productCount_other": "{{count}} tuotetta"
   },
+  "cookingTime": {
+    "label": "Valmistusaika",
+    "option": {
+      "any": "Mikä tahansa aika",
+      "15": "Enintään 15 min",
+      "30": "Enintään 30 min",
+      "60": "Enintään 1 tunti",
+      "120": "Enintään 2 tuntia",
+      "over120": "Yli 2 tuntia"
+    },
+    "emptyTitle": "Ei reseptejä valinnalla ”{{time}}”",
+    "emptyBody": "Yksikään tuotteisiisi sopivista resepteistä ei valmistu tässä ajassa. Kokeile pidempää aikaa tai näytä kaikki ajat.",
+    "widen": "Laajenna: ”{{time}}”",
+    "clear": "Näytä kaikki ajat"
+  },
   "time": {
     "minutes": "{{m}} min",
     "hours": "{{h}} h",

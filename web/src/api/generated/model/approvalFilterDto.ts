@@ -24,4 +24,14 @@ export interface ApprovalFilterDto {
      * @nullable
      */
   search: string | null;
+  /**
+     * Cooking time lower bound in minutes (inclusive, 1..1440), as in the review queue; with either bound set, recipes with unknown time (0) are excluded.
+     * @nullable
+     */
+  minMinutes?: number | null;
+  /**
+     * Cooking time upper bound in minutes (inclusive, 1..1440, not below `minMinutes`), as in the review queue.
+     * @nullable
+     */
+  maxMinutes?: number | null;
 }

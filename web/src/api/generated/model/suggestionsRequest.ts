@@ -13,4 +13,17 @@ import type { FridgeItemDto } from './fridgeItemDto';
 export interface SuggestionsRequest {
   /** The products in the fridge, at most 100. Duplicates are merged. */
   items: FridgeItemDto[];
+  /**
+     * Cooking time lower bound in minutes (inclusive, 1..1440), or null: filters on the recipe's total time
+     * (prep + cook). When `minMinutes` or `maxMinutes` is set, recipes with an unknown time (0 minutes) are
+     * left out, and menus are built only from recipes in the range.
+     * @nullable
+     */
+  minMinutes?: number | null;
+  /**
+     * Cooking time upper bound in minutes (inclusive, 1..1440, not below `minMinutes`), or null. See
+     * `minMinutes`.
+     * @nullable
+     */
+  maxMinutes?: number | null;
 }

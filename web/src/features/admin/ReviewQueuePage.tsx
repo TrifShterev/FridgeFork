@@ -12,9 +12,11 @@ import type { ReviewQueueItemDto } from '../../api/generated/model/reviewQueueIt
 import { paths } from '../../app/paths';
 import { QueryErrorView } from '../../app/QueryErrorView';
 import { useLanguage } from '../../i18n/useLanguage';
+import { parseCookingTime, timeBounds } from '../../lib/cookingTime';
 import { cuisineName } from '../../lib/cuisine';
 import { useDebouncedValue } from '../../lib/useDebouncedValue';
 import { Button } from '../../ui/Button/Button';
+import { CookingTimeFilter } from '../../ui/CookingTimeFilter/CookingTimeFilter';
 import { Input } from '../../ui/Input/Input';
 import { Select } from '../../ui/Select/Select';
 import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
@@ -65,6 +67,8 @@ export function ReviewQueuePage() {
   const classification = oneOf(CLASSIFICATIONS, searchParams.get('classification'));
   const cuisine = searchParams.get('cuisine')?.trim().toLowerCase() ?? '';
   const search = searchParams.get('q')?.trim() ?? '';
+  const time = parseCookingTime(searchParams.get('time'));
+  const bounds = timeBounds(time);
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
 
   // Text fields keep their own state so typing does not hit the API per key.
@@ -117,6 +121,7 @@ export function ReviewQueuePage() {
     ...(classification ? { classification } : {}),
     ...(cuisine ? { cuisine } : {}),
     ...(search ? { search } : {}),
+    ...bounds,
   };
   const queue = useGetReviewQueue(params, { query: { placeholderData: keepPreviousData, staleTime: 15_000 } });
 
@@ -145,6 +150,8 @@ export function ReviewQueuePage() {
     cuisine: cuisine || null,
     classification: classification ?? null,
     search: search || null,
+    minMinutes: bounds.minMinutes ?? null,
+    maxMinutes: bounds.maxMinutes ?? null,
   };
 
   const totalPages = queue.data ? Math.max(1, Math.ceil(queue.data.totalCount / queue.data.pageSize)) : 1;
@@ -247,6 +254,18 @@ export function ReviewQueuePage() {
       <p className={styles.lead}>{t('admin.queue.lead')}</p>
 
       <div className={styles.filters} role="search" data-cy="admin-queue-filters">
+        <Input
+          className={styles.filterSearch}
+          label={t('admin.queue.search')}
+          type="search"
+          value={searchText}
+          onChange={(event) => {
+            setSearchText(event.target.value);
+          }}
+          autoComplete="off"
+          maxLength={100}
+          data-cy="admin-queue-filter-search"
+        />
         <Select
           label={t('admin.queue.reviewLang')}
           value={reviewLang}
@@ -274,6 +293,14 @@ export function ReviewQueuePage() {
           }}
           data-cy="admin-queue-filter-classification"
         />
+        <CookingTimeFilter
+          variant="select"
+          value={time}
+          onChange={(next) => {
+            update({ time: next === 'any' ? null : next });
+          }}
+          data-cy="admin-queue-filter-time"
+        />
         <Input
           label={t('admin.queue.cuisine')}
           value={cuisineText}
@@ -282,17 +309,6 @@ export function ReviewQueuePage() {
           }}
           autoComplete="off"
           data-cy="admin-queue-filter-cuisine"
-        />
-        <Input
-          label={t('admin.queue.search')}
-          type="search"
-          value={searchText}
-          onChange={(event) => {
-            setSearchText(event.target.value);
-          }}
-          autoComplete="off"
-          maxLength={100}
-          data-cy="admin-queue-filter-search"
         />
       </div>
 
