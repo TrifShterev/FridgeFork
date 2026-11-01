@@ -46,7 +46,7 @@ export function LandingPage() {
 
   return (
     <div data-cy="landing">
-      <section className={styles.hero} aria-labelledby="landing-title">
+      <section className={styles.hero} aria-labelledby="landing-title" data-cy="landing-hero">
         <div className={styles.glow} aria-hidden="true" />
         <div className={styles.heroInner}>
           <div className={styles.heroText}>

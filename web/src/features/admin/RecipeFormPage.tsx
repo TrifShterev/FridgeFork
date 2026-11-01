@@ -65,8 +65,6 @@ interface Notice {
 
 interface LocationState {
   created?: boolean;
-  restored?: boolean;
-  saved?: boolean;
 }
 
 /** Moves one item to another index without mutating the list. */
@@ -81,16 +79,25 @@ function moveItem<T>(items: readonly T[], from: number, to: number): T[] {
 /** Create (`/admin/recipes/new`) and edit (`/admin/recipes/:id`) page for one recipe. */
 export function RecipeFormPage() {
   const { id } = useParams();
-  if (id === undefined) return <RecipeForm key="new" recipe={null} initialNotice={null} />;
-  return <EditRecipe id={id} />;
+  if (id === undefined) return <NewRecipe />;
+  return <EditRecipe key={id} id={id} />;
+}
+
+function NewRecipe() {
+  const [notice, setNotice] = useState<Notice | null>(null);
+  return <RecipeForm recipe={null} notice={notice} onNotice={setNotice} />;
 }
 
 function EditRecipe({ id }: { id: string }) {
   const { t } = useTranslation();
   const location = useLocation();
   const recipeQuery = useGetAdminRecipe(id, { query: { staleTime: 0 } });
-  const state = location.state as LocationState | null;
-  const noticeKind = state?.created ? 'created' : state?.restored ? 'restored' : state?.saved ? 'saved' : null;
+  // The notice lives here, above the form, because the form remounts whenever the etag changes (after a save,
+  // delete or restore). Only the arrival from the create form is read from the router; every later action sets
+  // the notice itself, so stale navigation state can never overwrite the message of the latest action.
+  const [notice, setNotice] = useState<Notice | null>(() =>
+    (location.state as LocationState | null)?.created ? { tone: 'success', text: t('admin.form.created') } : null,
+  );
 
   if (recipeQuery.isPending) {
     return (
@@ -116,32 +123,25 @@ function EditRecipe({ id }: { id: string }) {
       // A new etag means the server content changed: start the form again from it.
       key={recipeQuery.data.etag}
       recipe={recipeQuery.data}
-      initialNotice={
-        noticeKind === 'created'
-          ? { tone: 'success', text: t('admin.form.created') }
-          : noticeKind === 'restored'
-            ? { tone: 'success', text: t('admin.form.restored') }
-            : noticeKind === 'saved'
-              ? { tone: 'success', text: t('admin.form.saved') }
-              : null
-      }
+      notice={notice}
+      onNotice={setNotice}
     />
   );
 }
 
 interface RecipeFormProps {
   recipe: AdminRecipeResponse | null;
-  initialNotice: Notice | null;
+  notice: Notice | null;
+  onNotice: (notice: Notice | null) => void;
 }
 
-function RecipeForm({ recipe, initialNotice }: RecipeFormProps) {
+function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
   const { t, i18n } = useTranslation();
   const lang = useLanguage();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<RecipeFormState>(() => (recipe ? recipeToForm(recipe, lang) : emptyRecipeForm()));
   const [problems, setProblems] = useState<FormError[]>([]);
-  const [notice, setNotice] = useState<Notice | null>(initialNotice);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const etagHeader = { request: { headers: { 'If-Match': recipe?.etag ?? '' } } };
@@ -191,7 +191,6 @@ function RecipeForm({ recipe, initialNotice }: RecipeFormProps) {
         { id: recipe.id, data: built.request },
         {
           onSuccess: (saved) => {
-            void navigate(paths.adminRecipeEdit(lang, saved.id), { replace: true, state: { saved: true } });
             onSaved(saved, t('admin.form.saved'));
           },
           onError: onFailure,
@@ -237,7 +236,6 @@ function RecipeForm({ recipe, initialNotice }: RecipeFormProps) {
       { id: recipe.id },
       {
         onSuccess: (restored) => {
-          void navigate(paths.adminRecipeEdit(lang, restored.id), { replace: true, state: { restored: true } });
           onSaved(restored, t('admin.form.restored'));
         },
         onError: onFailure,
