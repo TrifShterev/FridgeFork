@@ -10,7 +10,7 @@ Product and architecture source of truth: `FridgeFork — App Architecture & Tec
 | Frontend | React 19, TypeScript (strict), Vite, React Router, CSS Modules + FridgeFork tokens as CSS variables, TanStack Query via an Orval-generated client, react-i18next (`bg`, `en`, `fi`) |
 | Backend | .NET 10 LTS / C# 14, ASP.NET Core Minimal APIs (a REST API under `/api/v1`), OpenAPI + Scalar, FluentValidation, EF Core 10 (SQL Server), ASP.NET Core Identity + JWT |
 | Database | SQL Server 2025 Developer on the native default instance `MSSQLSERVER` (Windows auth) for development; the `mcr.microsoft.com/mssql/server:2025-latest` container for Testcontainers and CI; Azure SQL free offer in production |
-| AI | Gemini API, Flash-Lite model: web recipe search (Grounding with Google Search). OpenRouter: bulk BG → EN/FI translation (`openai/gpt-4o-mini` via the batch API) and instant translation (`google/gemma-4-31b-it`) |
+| AI | OpenRouter. Primary model `openai/gpt-6-luna-pro`: web recipe search (OpenRouter web search plugin), bulk BG → EN/FI translation and catalogue classification (via the batch API). Instant translation: `google/gemma-4-31b-it`. On failure, a task is retried once on `google/gemma-4-31b-it` |
 | Tests | xUnit (unit + integration with Testcontainers SQL Server), Cypress (component tests, E2E **and** the production smoke test). Cypress is the only UI test tool: no Vitest, Jest, Testing Library or Playwright |
 
 **Overrides to the architecture doc:**
@@ -34,7 +34,7 @@ FridgeFork.sln
 │  ├─ FridgeFork.Infrastructure/
 │  │  ├─ Persistence/               DbContext, entity configs, migrations, repositories
 │  │  ├─ Auth/  Storage/  Email/    JWT + refresh tokens, R2 + ImageSharp, transactional email
-│  │  └─ Ai/                        Gemini client
+│  │  └─ Ai/                        OpenRouter client (and the legacy Gemini client)
 │  ├─ FridgeFork.Api/               Minimal API endpoints, auth, rate limits, OpenAPI (composition root)
 │  └─ FridgeFork.Importer/          console tool: restore → map → classify → translate → load
 ├─ tests/
@@ -83,13 +83,13 @@ Files nobody owns (CI workflows, root README, `.gitignore`) are changed only by 
 
 1. **Dependency rule:** Domain → nothing. Application → Domain. Infrastructure → Application + Domain. Api → Application + Infrastructure (composition root only). `FridgeFork.ArchitectureTests` enforces it.
 2. **One handler per use case** in Application, with a FluentValidation validator for every command or query that takes input.
-3. **Thin endpoints:** bind → validate → call one handler → map to a response DTO. No EF Core, business rules or Gemini calls in `Api`.
+3. **Thin endpoints:** bind → validate → call one handler → map to a response DTO. No EF Core, business rules or AI calls in `Api`.
 4. **API conventions:** everything under `/api/v1`. Errors are RFC 7807 Problem Details with no stack traces. Language comes from `?lang=bg|en|fi`, then `Accept-Language`. A guest calling `/me/*` gets 401. A web-search limit hit returns 429.
 5. **Authorization on the server:** every `/me` and `/admin` handler checks ownership or role. IDs in URLs are never trusted. Every admin action writes an `AuditLog` row.
 6. **Matching is in memory.** `CatalogueIndex` loads the catalogue once at start-up and reloads after import or web-engine inserts. No database query runs per search.
 7. **Content visibility:** a translation is shown only if its status is `Source` (BG), `Reviewed`, or `Machine` on a Web/User recipe.
 8. **Untrusted text:** recipe, user and AI text is stored and rendered as plain text. `dangerouslySetInnerHTML` is banned by a lint rule. AI source links must be `https` and use `rel="noopener noreferrer nofollow ugc"`.
-9. **Gemini isolation:** only the `Infrastructure/Ai` client calls Gemini. User text never goes into the system prompt. Responses must match a strict JSON schema and are length-checked. Tests and CI use a fake client and make zero real calls.
+9. **AI isolation:** only the `Infrastructure/Ai` clients call AI providers. User text never goes into the system prompt. Responses must match a strict JSON schema and are length-checked. Tests and CI use a fake client and make zero real calls.
 10. **Secrets:** none in the repo. Use `dotnet user-secrets` locally and environment variables or Container Apps secrets in deployed environments. Local Windows-auth connection strings hold no secret and may live in `appsettings.Development.json`.
 11. **SQL:** EF Core or parameterized Dapper only, never SQL built from strings.
 12. **Frontend data:** all API calls go through the Orval client and TanStack Query, with no hand-written `fetch`. The access token lives in memory and the refresh token in an HttpOnly cookie. The guest fridge and client id live in `localStorage`.
