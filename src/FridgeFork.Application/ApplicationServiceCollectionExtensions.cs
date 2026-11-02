@@ -5,13 +5,17 @@ using FridgeFork.Application.Admin.GoLive;
 using FridgeFork.Application.Admin.Recipes;
 using FridgeFork.Application.Admin.ReviewQueue;
 using FridgeFork.Application.Admin.Translations;
+using FridgeFork.Application.Admin.Users;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Products.SearchProducts;
 using FridgeFork.Application.Recipes.GetRecipe;
+using FridgeFork.Application.Recipes.SearchCatalogue;
+using FridgeFork.Application.Saved;
 using FridgeFork.Application.Site;
 using FridgeFork.Application.Suggestions;
 using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Application.Suggestions.Local.GetSuggestions;
+using FridgeFork.Application.Users;
 using FridgeFork.Application.Users.Auth;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -57,6 +61,13 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<LogoutHandler>();
         services.TryAddScoped<GetCurrentUserHandler>();
 
+        // Password reset. IPasswordResets comes from AddAuth(), IEmailSender from AddEmail(); AppOptions is bound by the
+        // API (App:PublicWebBaseUrl) and registered first, this is the fallback (no link, so no e-mail).
+        services.TryAddSingleton(new AppOptions());
+        services.TryAddSingleton<PasswordResetThrottle>();
+        services.TryAddScoped<ForgotPasswordHandler>();
+        services.TryAddScoped<ResetPasswordHandler>();
+
         // Admin review. Every handler checks the role itself (AdminAccess.RequireAdmin).
         services.TryAddScoped<CatalogueIndexUpdater>();
         services.TryAddScoped<GetReviewQueueHandler>();
@@ -75,6 +86,20 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<ReloadCatalogueHandler>();
         services.TryAddScoped<GetGoLiveStatusHandler>();
 
+        // Roles & Pro. Every handler checks the caller's level itself (UserAccess / AdminAccess.RequireSuperAdmin).
+        // SavesOptions: the API registers the configured value first (Saves:FreeRecipeLimit); this is the fallback.
+        services.TryAddSingleton(new SavesOptions());
+        services.TryAddScoped<SaveRecipeHandler>();
+        services.TryAddScoped<RemoveSavedRecipeHandler>();
+        services.TryAddScoped<SaveMenuHandler>();
+        services.TryAddScoped<RemoveSavedMenuHandler>();
+        services.TryAddScoped<GetDashboardHandler>();
+        services.TryAddScoped<SearchCatalogueHandler>();
+        services.TryAddScoped<ListUsersHandler>();
+        services.TryAddScoped<GetUserHandler>();
+        services.TryAddScoped<CreateUserHandler>();
+        services.TryAddScoped<ChangeUserRoleHandler>();
+
         // Validators for every input.
         services.TryAddSingleton<IValidator<SearchProductsQuery>, SearchProductsQueryValidator>();
         services.TryAddSingleton<IValidator<SuggestionsRequest>, SuggestionsRequestValidator>();
@@ -84,6 +109,8 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<TwoFactorCodeRequest>, TwoFactorCodeRequestValidator>();
         services.TryAddSingleton<IValidator<ChallengeRequest>, ChallengeRequestValidator>();
         services.TryAddSingleton<IValidator<RefreshSessionCommand>, RefreshSessionCommandValidator>();
+        services.TryAddSingleton<IValidator<ForgotPasswordRequest>, ForgotPasswordRequestValidator>();
+        services.TryAddSingleton<IValidator<ResetPasswordRequest>, ResetPasswordRequestValidator>();
         services.TryAddSingleton<IValidator<ReviewQueueRequest>, ReviewQueueRequestValidator>();
         services.TryAddSingleton<IValidator<AdminRecipeQuery>, AdminRecipeQueryValidator>();
         services.TryAddSingleton<IValidator<SaveTranslationCommand>, SaveTranslationCommandValidator>();
@@ -96,6 +123,14 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<ApprovalRequest>, ApproveRequestValidator>();
         services.TryAddSingleton<IValidator<UnapproveCommand>, UnapproveRequestValidator>();
         services.TryAddSingleton<IValidator<UndoBatchRequest>, UndoBatchRequestValidator>();
+        services.TryAddSingleton<IValidator<SavedRecipeCommand>, SavedRecipeCommandValidator>();
+        services.TryAddSingleton<IValidator<SaveMenuCommand>, SaveMenuCommandValidator>();
+        services.TryAddSingleton<IValidator<RemoveSavedMenuCommand>, RemoveSavedMenuCommandValidator>();
+        services.TryAddSingleton<IValidator<CatalogueSearchRequest>, CatalogueSearchRequestValidator>();
+        services.TryAddSingleton<IValidator<AdminUserListRequest>, AdminUserListRequestValidator>();
+        services.TryAddSingleton<IValidator<AdminUserQuery>, AdminUserQueryValidator>();
+        services.TryAddSingleton<IValidator<CreateUserRequest>, CreateUserRequestValidator>();
+        services.TryAddSingleton<IValidator<ChangeUserRoleCommand>, ChangeUserRoleCommandValidator>();
 
         return services;
     }

@@ -50,6 +50,7 @@ public static class AuditActions
     public const string TwoFactorEnrolled = "auth.2fa-enrolled";
     public const string PasswordChanged = "auth.password-changed";
     public const string RoleChanged = "auth.role-changed";
+    public const string UserCreated = "users.create";
 
     public const string TranslationEdit = "translations.edit";
     public const string TranslationsApprove = "translations.approve";

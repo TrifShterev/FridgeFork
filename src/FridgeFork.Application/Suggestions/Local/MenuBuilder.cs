@@ -54,12 +54,21 @@ public sealed class MenuBuilder
 
     /// <param name="ranked">Every listed recipe scored and ranked (<see cref="MatchingEngine.Rank"/>).</param>
     /// <param name="count">Maximum number of menus.</param>
-    public IReadOnlyList<Menu> Build(IReadOnlyList<RecipeMatch> ranked, int count)
+    /// <param name="exclude">
+    /// Recipes that may not be used (those in the menus of earlier rounds). They are removed before anything else, so
+    /// the cuisine ranking is computed over the remaining recipes. Null or empty: the round-0 menus.
+    /// </param>
+    public IReadOnlyList<Menu> Build(IReadOnlyList<RecipeMatch> ranked, int count, IReadOnlySet<Guid>? exclude = null)
     {
         ArgumentNullException.ThrowIfNull(ranked);
         if (count <= 0)
         {
             return [];
+        }
+
+        if (exclude is { Count: > 0 })
+        {
+            ranked = [.. ranked.Where(m => !exclude.Contains(m.Recipe.Id))];
         }
 
         var cuisines = ranked

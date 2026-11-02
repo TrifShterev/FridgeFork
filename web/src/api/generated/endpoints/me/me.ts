@@ -6,16 +6,20 @@
  * OpenAPI spec version: v1
  */
 import {
+  useMutation,
   useQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query';
@@ -25,11 +29,23 @@ import type {
 } from '../../model/currentUserDto';
 
 import type {
+  DashboardResponse
+} from '../../model/dashboardResponse';
+
+import type {
+  HttpValidationProblemDetails
+} from '../../model/httpValidationProblemDetails';
+
+import type {
   ProblemDetails
 } from '../../model/problemDetails';
 
+import type {
+  SaveMenuRequest
+} from '../../model/saveMenuRequest';
+
 import { apiFetch } from '../../../http';
-import type { ErrorType } from '../../../http';
+import type { ErrorType , BodyType } from '../../../http';
 
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
@@ -60,7 +76,7 @@ export const getGetCurrentUserUrl = () => {
 }
 
 /**
- * Id, e-mail, display name, roles and whether 2FA is on. Guests: 401.
+ * Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `admin` < `superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing roles; the server checks every one again). An expired Pro is a `user`. Guests: 401.
  * @summary The signed-in user
  */
 export const getCurrentUser = async ( options?: Parameters<typeof apiFetch>[1]): Promise<CurrentUserDto> => {
@@ -141,6 +157,418 @@ export function useGetCurrentUser<TData = Awaited<ReturnType<typeof getCurrentUs
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetCurrentUserQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getSaveRecipeUrl = (recipeId: string,) => {
+
+
+
+
+  return `/api/v1/me/saved-recipes/${recipeId}`
+}
+
+/**
+ * Idempotent: saving a recipe that is already saved changes nothing and is never refused. The recipe must be listed (404 otherwise). Free accounts (`user`) keep at most `capabilities.savedRecipeLimit` recipes (default 10): at the cap a new save answers 409 with `code` = `saved-limit-reached`. Pro and above have no cap. 204 on success.
+ * @summary Save a recipe
+ */
+export const saveRecipe = async (recipeId: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getSaveRecipeUrl(recipeId),
+  {
+    ...options,
+    method: 'PUT'
+
+
+  }
+);}
+
+
+
+
+
+export const getSaveRecipeMutationKey = () => ['saveRecipe'] as const;
+
+export const getSaveRecipeMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveRecipe>>, TError,SaveRecipeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveRecipe>>, TError,SaveRecipeMutationVariables, TContext> => {
+
+const mutationKey = getSaveRecipeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveRecipe>>, SaveRecipeMutationVariables> = (props) => {
+          const {recipeId} = props ?? {};
+
+          return  saveRecipe(recipeId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveRecipeMutationResult = NonNullable<Awaited<ReturnType<typeof saveRecipe>>>
+
+    export type SaveRecipeMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type SaveRecipeMutationVariables = {recipeId: string}
+
+    /**
+ * @summary Save a recipe
+ */
+export const useSaveRecipe = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveRecipe>>, TError,SaveRecipeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveRecipe>>,
+        TError,
+        SaveRecipeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveRecipeMutationOptions(options), queryClient);
+    }
+    export const getRemoveSavedRecipeUrl = (recipeId: string,) => {
+
+
+
+
+  return `/api/v1/me/saved-recipes/${recipeId}`
+}
+
+/**
+ * Idempotent (204 even when it was not saved). Works for every signed-in account, also after losing Pro, and for recipes that are no longer listed (`unavailableRecipeIds` on the dashboard).
+ * @summary Remove a saved recipe
+ */
+export const removeSavedRecipe = async (recipeId: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getRemoveSavedRecipeUrl(recipeId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveSavedRecipeMutationKey = () => ['removeSavedRecipe'] as const;
+
+export const getRemoveSavedRecipeMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeSavedRecipe>>, TError,RemoveSavedRecipeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeSavedRecipe>>, TError,RemoveSavedRecipeMutationVariables, TContext> => {
+
+const mutationKey = getRemoveSavedRecipeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeSavedRecipe>>, RemoveSavedRecipeMutationVariables> = (props) => {
+          const {recipeId} = props ?? {};
+
+          return  removeSavedRecipe(recipeId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveSavedRecipeMutationResult = NonNullable<Awaited<ReturnType<typeof removeSavedRecipe>>>
+
+    export type RemoveSavedRecipeMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RemoveSavedRecipeMutationVariables = {recipeId: string}
+
+    /**
+ * @summary Remove a saved recipe
+ */
+export const useRemoveSavedRecipe = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeSavedRecipe>>, TError,RemoveSavedRecipeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeSavedRecipe>>,
+        TError,
+        RemoveSavedRecipeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemoveSavedRecipeMutationOptions(options), queryClient);
+    }
+    export const getSaveMenuUrl = (menuId: string,) => {
+
+
+
+
+  return `/api/v1/me/saved-menus/${menuId}`
+}
+
+/**
+ * Pro and above (403 below). Send the menu card's `menuId` in the URL and its starter, main and dessert recipe ids (and its `cuisine` as `theme`) in the body; `menuId` must be the id of exactly those three recipes (400 otherwise). The three recipes must be listed (404 otherwise). Idempotent: saving it again changes nothing. 204 on success.
+ * @summary Save a menu (Pro)
+ */
+export const saveMenu = async (menuId: string,
+    saveMenuRequest: SaveMenuRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<void>(getSaveMenuUrl(menuId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(saveMenuRequest)
+  }
+);}
+
+
+
+
+
+export const getSaveMenuMutationKey = () => ['saveMenu'] as const;
+
+export const getSaveMenuMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveMenu>>, TError,SaveMenuMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveMenu>>, TError,SaveMenuMutationVariables, TContext> => {
+
+const mutationKey = getSaveMenuMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveMenu>>, SaveMenuMutationVariables> = (props) => {
+          const {menuId,data} = props ?? {};
+
+          return  saveMenu(menuId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveMenuMutationResult = NonNullable<Awaited<ReturnType<typeof saveMenu>>>
+    export type SaveMenuMutationBody = BodyType<SaveMenuRequest>
+    export type SaveMenuMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type SaveMenuMutationVariables = {menuId: string;data: BodyType<SaveMenuRequest>}
+
+    /**
+ * @summary Save a menu (Pro)
+ */
+export const useSaveMenu = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveMenu>>, TError,SaveMenuMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveMenu>>,
+        TError,
+        SaveMenuMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveMenuMutationOptions(options), queryClient);
+    }
+    export const getRemoveSavedMenuUrl = (menuId: string,) => {
+
+
+
+
+  return `/api/v1/me/saved-menus/${menuId}`
+}
+
+/**
+ * Idempotent (204 even when it was not saved). Any signed-in account, so menus saved while Pro can still be removed after a downgrade.
+ * @summary Remove a saved menu
+ */
+export const removeSavedMenu = async (menuId: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getRemoveSavedMenuUrl(menuId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveSavedMenuMutationKey = () => ['removeSavedMenu'] as const;
+
+export const getRemoveSavedMenuMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeSavedMenu>>, TError,RemoveSavedMenuMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeSavedMenu>>, TError,RemoveSavedMenuMutationVariables, TContext> => {
+
+const mutationKey = getRemoveSavedMenuMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeSavedMenu>>, RemoveSavedMenuMutationVariables> = (props) => {
+          const {menuId} = props ?? {};
+
+          return  removeSavedMenu(menuId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveSavedMenuMutationResult = NonNullable<Awaited<ReturnType<typeof removeSavedMenu>>>
+
+    export type RemoveSavedMenuMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RemoveSavedMenuMutationVariables = {menuId: string}
+
+    /**
+ * @summary Remove a saved menu
+ */
+export const useRemoveSavedMenu = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeSavedMenu>>, TError,RemoveSavedMenuMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeSavedMenu>>,
+        TError,
+        RemoveSavedMenuMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemoveSavedMenuMutationOptions(options), queryClient);
+    }
+    export const getGetDashboardUrl = () => {
+
+
+
+
+  return `/api/v1/me/dashboard`
+}
+
+/**
+ * Saved recipes (cards in the request language, newest first), saved recipes that are no longer listed (`unavailableRecipeIds`: offer to remove them), saved menus (a course that is no longer listed is null and `isComplete` is false), the number of saved recipes (what the cap counts) and the cap (`savedRecipeLimit`, null for Pro and above). Menus saved while Pro stay after a downgrade.
+ * @summary Everything the user saved
+ */
+export const getDashboard = async ( options?: Parameters<typeof apiFetch>[1]): Promise<DashboardResponse> => {
+
+  return apiFetch<DashboardResponse>(getGetDashboardUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDashboardQueryKey = () => {
+    return [
+    `/api/v1/me/dashboard`
+    ] as const;
+    }
+
+
+export const getGetDashboardQueryOptions = <TData = Awaited<ReturnType<typeof getDashboard>>, TError = ErrorType<ProblemDetails>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDashboard>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDashboardQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDashboard>>> = ({ signal }) => getDashboard({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDashboard>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDashboardQueryResult = NonNullable<Awaited<ReturnType<typeof getDashboard>>>
+export type GetDashboardQueryError = ErrorType<ProblemDetails>
+
+
+export function useGetDashboard<TData = Awaited<ReturnType<typeof getDashboard>>, TError = ErrorType<ProblemDetails>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDashboard>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDashboard>>,
+          TError,
+          Awaited<ReturnType<typeof getDashboard>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDashboard<TData = Awaited<ReturnType<typeof getDashboard>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDashboard>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDashboard>>,
+          TError,
+          Awaited<ReturnType<typeof getDashboard>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDashboard<TData = Awaited<ReturnType<typeof getDashboard>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDashboard>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Everything the user saved
+ */
+
+export function useGetDashboard<TData = Awaited<ReturnType<typeof getDashboard>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDashboard>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetDashboardQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

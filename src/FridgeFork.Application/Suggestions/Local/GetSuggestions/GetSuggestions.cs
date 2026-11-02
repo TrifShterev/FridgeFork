@@ -1,5 +1,7 @@
 using FluentValidation;
+using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Users;
 using FridgeFork.Domain.Common;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -32,6 +34,19 @@ public sealed record SuggestionsRequest
     /// when the filter leaves both lists empty.
     /// </summary>
     public IReadOnlyList<string>? Diets { get; init; }
+
+    /// <summary>
+    /// "Spin the fork!" on recipes, 0..20 (default 0 = the best set). Round k excludes every recipe shown in
+    /// rounds 0..k−1, so "Rewind" is round − 1 (same request, same answer). Above 0 needs Pro or higher: 401 for
+    /// guests, 403 below Pro.
+    /// </summary>
+    public int RecipeRound { get; init; }
+
+    /// <summary>
+    /// "Spin the fork!" on menus, 0..20 (default 0). Round k excludes every recipe used in the menus of rounds
+    /// 0..k−1; independent of <c>recipeRound</c>. Above 0 needs a signed-in user (401 for guests).
+    /// </summary>
+    public int MenuRound { get; init; }
 }
 
 /// <summary>Rules for <see cref="SuggestionsRequest"/>.</summary>
@@ -51,20 +66,40 @@ public sealed class SuggestionsRequestValidator : AbstractValidator<SuggestionsR
         });
         this.ApplyCookingTime(r => r.MinMinutes, r => r.MaxMinutes, nameof(SuggestionsRequest.MinMinutes), nameof(SuggestionsRequest.MaxMinutes));
         this.ApplyDietCodes(r => r.Diets, nameof(SuggestionsRequest.Diets));
+        RuleFor(r => r.RecipeRound).InclusiveBetween(0, SuggestionRules.MaxRound);
+        RuleFor(r => r.MenuRound).InclusiveBetween(0, SuggestionRules.MaxRound);
     }
 }
 
-/// <summary>Use case: suggest recipes and menus from the local catalogue.</summary>
-public sealed class GetSuggestionsHandler([FromKeyedServices(SuggestionEngineKeys.Local)] ISuggestionEngine engine)
+/// <summary>
+/// Use case: suggest recipes and menus from the local catalogue. Anonymous callers are welcome for round 0; further
+/// rounds check the caller's level from the access token: <c>menuRound</c> &gt; 0 needs a signed-in user,
+/// <c>recipeRound</c> &gt; 0 Pro or higher (<see cref="AccessDeniedException"/>: 401 guest, 403 below Pro).
+/// </summary>
+public sealed class GetSuggestionsHandler(
+    [FromKeyedServices(SuggestionEngineKeys.Local)] ISuggestionEngine engine,
+    ICurrentUser caller)
 {
     public Task<SuggestionsResponse> HandleAsync(SuggestionsRequest request, Language language, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var query = new SuggestionQuery(language, request.Items)
+        if (request.MenuRound > 0)
+        {
+            caller.RequireLevel(RoleLevel.User);
+        }
+
+        if (request.RecipeRound > 0)
+        {
+            caller.RequireLevel(RoleLevel.Pro);
+        }
+
+        var query = new SuggestionQuery(language, request.Items, caller.IsAuthenticated ? caller.UserId : null)
         {
             MinMinutes = request.MinMinutes,
             MaxMinutes = request.MaxMinutes,
             Diets = DietCodes.ToFlags(request.Diets),
+            RecipeRound = request.RecipeRound,
+            MenuRound = request.MenuRound,
         };
         return engine.SuggestAsync(query, cancellationToken);
     }

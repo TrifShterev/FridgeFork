@@ -1,6 +1,6 @@
 import { useCallback, useState, type SubmitEventHandler } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, useNavigate, useSearchParams } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useIsBootstrapping, useIsSignedIn } from '../../api/authToken';
 import { useLogin } from '../../api/generated/endpoints/auth/auth';
 import { LoginStatus } from '../../api/generated/model/loginStatus';
@@ -10,11 +10,11 @@ import { useLanguage } from '../../i18n/useLanguage';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { Input } from '../../ui/Input/Input';
-import { useToast } from '../../ui/Toast/toastContext';
 import { LockIcon } from '../../ui/Icon/icons';
 import styles from './Auth.module.css';
 import { describeAuthError } from './authErrors';
-import { takePendingSave } from './saveGateContext';
+import { readAuthNavState } from './navState';
+import { useSaveGate } from './saveGateContext';
 import { isAdminUser, useCompleteSignIn } from './session';
 import { NO_WIDGET_TOKEN, TurnstileWidget } from './TurnstileWidget';
 import { CodeStep, EnrolStep } from './TwoFactorSteps';
@@ -35,8 +35,9 @@ export function LoginPage() {
   const { t } = useTranslation();
   const lang = useLanguage();
   const navigate = useNavigate();
-  const toast = useToast();
+  const { replayPendingSave } = useSaveGate();
   const [searchParams] = useSearchParams();
+  const passwordReset = readAuthNavState(useLocation().state).passwordReset === true;
   const signedIn = useIsSignedIn();
   const bootstrapping = useIsBootstrapping();
   const completeSignIn = useCompleteSignIn();
@@ -56,13 +57,13 @@ export function LoginPage() {
     (session: SessionResponse) => {
       setFinished(true);
       completeSignIn(session);
-      // Phase 3 replays the remembered save here; until the save endpoints exist, say so.
-      if (takePendingSave()) toast.show({ message: t('gate.notYet'), tone: 'info', 'data-cy': 'gate-not-yet' });
+      // Perform the save the guest asked for before logging in (a toast says how it went).
+      replayPendingSave(session.user);
       void navigate(destination ?? (isAdminUser(session.user) ? paths.adminReview(lang) : paths.home(lang)), {
         replace: true,
       });
     },
-    [completeSignIn, destination, lang, navigate, t, toast],
+    [completeSignIn, destination, lang, navigate, replayPendingSave],
   );
 
   const restart = useCallback((message: string) => {
@@ -141,6 +142,12 @@ export function LoginPage() {
           </p>
         ) : null}
 
+        {passwordReset && step.name === 'credentials' ? (
+          <p className={styles.formSuccess} role="status" data-cy="auth-login-password-changed">
+            {t('auth.login.passwordChanged')}
+          </p>
+        ) : null}
+
         {step.name === 'credentials' ? (
           <form className={styles.form} onSubmit={submit} noValidate data-cy="auth-login-form">
             <p className={styles.lead}>{t('auth.login.lead')}</p>
@@ -165,6 +172,16 @@ export function LoginPage() {
               }}
               autoComplete="current-password"
               required
+              labelAside={
+                <Link
+                  to={paths.forgotPassword(lang)}
+                  state={{ email: email.trim() }}
+                  className={styles.inlineLink}
+                  data-cy="login-forgot-password"
+                >
+                  {t('auth.login.forgotPassword')}
+                </Link>
+              }
               error={fieldErrors.password}
               data-cy="auth-login-password"
             />

@@ -1,6 +1,7 @@
 using FridgeFork.Application.Abstractions.Admin;
 using FridgeFork.Application.Abstractions.Catalogue;
 using FridgeFork.Application.Abstractions.Recipes;
+using FridgeFork.Application.Abstractions.Saved;
 
 namespace FridgeFork.Api.Catalogue;
 
@@ -17,6 +18,7 @@ internal static class PersistencePorts
         typeof(IRecipeDetailReader),
         typeof(IAdminRecipeSearch),
         typeof(IAdminRecipeEditor),
+        typeof(ISavedItemsStore),
     ];
 
     public static bool AreRegistered(IServiceCollection services) => !Missing(services).Any();

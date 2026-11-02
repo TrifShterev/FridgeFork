@@ -14,6 +14,9 @@ public static class Slug
 
     private const string Fallback = "recipe";
 
+    // Literal segments of the recipe routes; a recipe with one of these slugs would be unreachable by slug.
+    private static readonly HashSet<string> Reserved = new(StringComparer.Ordinal) { "search" };
+
     private static readonly Dictionary<char, string> Cyrillic = new()
     {
         ['а'] = "a", ['б'] = "b", ['в'] = "v", ['г'] = "g", ['д'] = "d", ['е'] = "e", ['ж'] = "zh",
@@ -90,8 +93,19 @@ public static class Slug
             slug = slug.TrimEnd('-');
         }
 
-        return slug.Length == 0 ? Fallback : slug;
+        if (slug.Length == 0)
+        {
+            return Fallback;
+        }
+
+        return IsReserved(slug) ? slug + "-" + Fallback : slug;
     }
+
+    /// <summary>
+    /// True when <paramref name="slug"/> collides with a literal route segment under <c>/recipes/</c> (for example
+    /// <c>/api/v1/recipes/search</c>), so no recipe may own it. <see cref="FromTitle"/> never returns a reserved slug.
+    /// </summary>
+    public static bool IsReserved(string slug) => Reserved.Contains(slug);
 
     /// <summary>Appends "-<paramref name="suffix"/>" while keeping the result within <see cref="MaxLength"/>.</summary>
     public static string WithSuffix(string slug, string suffix)

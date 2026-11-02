@@ -2,10 +2,13 @@ using FridgeFork.Api.Http;
 using FridgeFork.Api.Localization;
 using FridgeFork.Application.Products.SearchProducts;
 using FridgeFork.Application.Recipes.GetRecipe;
+using FridgeFork.Application.Recipes.SearchCatalogue;
 using FridgeFork.Application.Site;
 using FridgeFork.Application.Suggestions;
 using FridgeFork.Application.Suggestions.Local.GetSuggestions;
 using FridgeFork.Domain.Catalogue;
+using FridgeFork.Domain.Recipes;
+using FridgeFork.Infrastructure.Auth;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
@@ -68,12 +71,50 @@ internal static class GuestEndpoints
                 return TypedResults.Ok(await handler.HandleAsync(request, context.GetRequestLanguage(), cancellationToken));
             })
             .WithValidation<SuggestionsRequest>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
             .WithName("GetSuggestions")
             .WithTags(SuggestionsTag)
             .WithSummary("Suggest recipes and menus for a fridge")
             .WithDescription(
                 "Matches the fridge against the catalogue in memory. Fewer than 3 products: `gate` = `hint` and no results; " +
-                "3–5: 3 recipes; 6 or more: 3 recipes and 3 menus. Pantry staples count as available. Sent with `Cache-Control: no-store`.");
+                "3–5: 3 recipes; 6 or more: 3 recipes and 3 menus. Pantry staples count as available. Open to guests; " +
+                "send the bearer token when signed in. \"Spin the fork!\": `menuRound` 1–20 needs a signed-in user (401 " +
+                "otherwise) and `recipeRound` 1–20 needs Pro or higher (401 guest, 403 below Pro). Round k excludes every " +
+                "recipe shown in rounds 0..k−1 of that section; \"Rewind\" is round − 1 (same answer). `hasMoreRecipes` / " +
+                "`hasMoreMenus` say whether the next round has anything new. Sent with `Cache-Control: no-store`.");
+
+        guest.MapGet("/recipes/search", async Task<Results<Ok<CatalogueSearchResponse>, ValidationProblem>> (
+                [AsParameters] CatalogueSearchParameters parameters,
+                SearchCatalogueHandler handler,
+                HttpContext context) =>
+            {
+                var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+                var request = parameters.ToRequest(errors);
+                if (EnumParameter.Problem(context, errors, ("course", typeof(Course))) is { } unknownValue)
+                {
+                    return unknownValue;
+                }
+
+                if (await ValidationFilter<CatalogueSearchRequest>.CheckAsync(context, request) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                context.Response.Headers.CacheControl = "private, no-store";
+                return TypedResults.Ok(handler.Handle(request, context.GetRequestLanguage()));
+            })
+            .RequireAuthorization(AuthPolicies.Pro)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .WithName("SearchCatalogue")
+            .WithTags(RecipesTag)
+            .WithSummary("Search the catalogue (Pro)")
+            .WithDescription(
+                "Pro, Admin and SuperAdmin (401 guests, 403 below Pro). In memory over the listed catalogue: only recipes " +
+                "guests may see, in shown languages. `q` (max 100 chars): every word must appear in the title or in a " +
+                "product name of the recipe, in the served language; accent- and case-insensitive. Filters: `course`, " +
+                "`cuisine` (lower-case code), `maxMinutes` (1–1440, inclusive total time; unknown times left out), `diets` " +
+                "(repeat the parameter; every diet must fit). Title matches come first, then ingredient matches, each by " +
+                "title. Paged: `page`, `pageSize` 1–50 (default 20). Cards carry no fridge match (`coverage` 0).");
 
         guest.MapGet("/recipes/{slug}", async Task<Results<Ok<RecipeDetailDto>, StatusCodeHttpResult, ProblemHttpResult>> (
                 [AsParameters] RecipeParameters parameters,
@@ -120,6 +161,27 @@ internal static class GuestEndpoints
             new(Search, EnumParameter.Parse<ProductCategory>(Category, "category", errors), Limit);
 
         public SearchProductsQuery ToQuery() => ToQuery(new Dictionary<string, string[]>());
+    }
+
+    /// <summary>Query string of <c>GET /recipes/search</c>.</summary>
+    internal readonly record struct CatalogueSearchParameters(
+        [FromQuery(Name = "q")] string? Q,
+        [FromQuery(Name = "course"), EnumParameter(typeof(Course))] string? Course,
+        [FromQuery(Name = "cuisine")] string? Cuisine,
+        [FromQuery(Name = "maxMinutes")] int? MaxMinutes,
+        [FromQuery(Name = "diets")] string[]? Diets,
+        [FromQuery(Name = "page")] int? Page,
+        [FromQuery(Name = "pageSize")] int? PageSize)
+    {
+        /// <summary>The request; an unknown <c>course</c> is recorded in <paramref name="errors"/>.</summary>
+        public CatalogueSearchRequest ToRequest(IDictionary<string, string[]> errors) => new(
+            Q,
+            EnumParameter.Parse<Course>(Course, "course", errors),
+            Cuisine,
+            MaxMinutes,
+            Diets is { Length: > 0 } ? Diets : null,
+            Page,
+            PageSize);
     }
 
     /// <summary>Route and query of <c>GET /recipes/{slug}</c>.</summary>

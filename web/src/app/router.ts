@@ -37,9 +37,19 @@ const routes: RouteObject[] = [
           { path: 'recipes', lazy: async () => ({ Component: (await import('../features/results/ResultsPage')).ResultsPage }) },
           { path: 'recipes/:slug', lazy: async () => ({ Component: (await import('../features/recipe/RecipePage')).RecipePage }) },
           { path: 'diets', lazy: async () => ({ Component: (await import('../features/diets/DietsPage')).DietsPage }) },
-          { path: 'dashboard/*', ...placeholder('nav.dashboard') },
+          { path: 'dashboard', lazy: async () => ({ Component: (await import('../features/dashboard/DashboardPage')).DashboardPage }) },
+          { path: 'search', lazy: async () => ({ Component: (await import('../features/search/SearchPage')).SearchPage }) },
+          { path: 'pro', lazy: async () => ({ Component: (await import('../features/pro/ProPage')).ProPage }) },
           { path: 'login', lazy: async () => ({ Component: (await import('../features/auth/LoginPage')).LoginPage }) },
           { path: 'signup', ...placeholder('nav.signup') },
+          {
+            path: 'forgot-password',
+            lazy: async () => ({ Component: (await import('../features/auth/ForgotPasswordPage')).ForgotPasswordPage }),
+          },
+          {
+            path: 'reset-password',
+            lazy: async () => ({ Component: (await import('../features/auth/ResetPasswordPage')).ResetPasswordPage }),
+          },
           {
             // The admin area is one lazy chunk group; AdminLayout is the route guard (login, 403, idle timeout).
             path: 'admin',
@@ -65,6 +75,10 @@ const routes: RouteObject[] = [
               {
                 path: 'recipes/:id',
                 lazy: async () => ({ Component: (await import('../features/admin/RecipeFormPage')).RecipeFormPage }),
+              },
+              {
+                path: 'users',
+                lazy: async () => ({ Component: (await import('../features/admin/UsersPage')).UsersPage }),
               },
               {
                 path: 'go-live',

@@ -5,7 +5,7 @@ namespace FridgeFork.Infrastructure.Persistence;
 
 /// <summary>
 /// The Identity user. Identity stays out of Domain: domain entities hold only a <c>UserId</c>.
-/// Roles ("User", "Admin") are Identity roles.
+/// Roles ("User", "Pro", "Admin", "SuperAdmin") are Identity roles; see <see cref="Roles"/>.
 /// </summary>
 public class ApplicationUser : IdentityUser<Guid>
 {
@@ -15,4 +15,10 @@ public class ApplicationUser : IdentityUser<Guid>
     public Language? PreferredLanguage { get; set; }
 
     public DateTime CreatedAt { get; set; }
+
+    /// <summary>
+    /// When Pro access ends (UTC). Applies only to Pro accounts; null means no expiry (Pro granted by hand).
+    /// A payment provider sets it later.
+    /// </summary>
+    public DateTime? ProExpiresAt { get; set; }
 }

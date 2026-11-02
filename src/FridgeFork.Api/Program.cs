@@ -6,10 +6,14 @@ using FridgeFork.Api.Endpoints;
 using FridgeFork.Api.Http;
 using FridgeFork.Api.Middleware;
 using FridgeFork.Application;
+using FridgeFork.Application.Common;
 using FridgeFork.Application.Site;
+using FridgeFork.Application.Users;
 using FridgeFork.Infrastructure.Ai;
 using FridgeFork.Infrastructure.Auth;
+using FridgeFork.Infrastructure.Email;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using FridgeFork.Infrastructure.Persistence;
 using Microsoft.OpenApi;
@@ -120,7 +124,24 @@ try
     builder.Services.AddPersistence(builder.Configuration);  // domain-data
     builder.Services.AddAi(builder.Configuration);           // ai-integration (Ai:Provider defaults to Fake)
 
-    builder.Services.AddApplication();                       // application-api: handlers, validators, catalogue index, local engine
+    // Saves:FreeRecipeLimit (default 10), read lazily so test hosts can override it. Registered before AddApplication(),
+    // whose default registration then stays out.
+    builder.Services.AddSingleton(provider =>
+        provider.GetRequiredService<IConfiguration>().GetSection(SavesOptions.SectionName).Get<SavesOptions>() ?? new SavesOptions());
+
+    // App:PublicWebBaseUrl: the web app's address, for links in e-mails (password reset). When set it must be an
+    // absolute http(s) URL; it is required whenever e-mail is actually sent (Email:Mode other than None). Checked at
+    // start-up; read lazily, so test hosts can override it.
+    builder.Services.AddOptions<AppOptions>()
+        .Bind(builder.Configuration.GetSection(AppOptions.SectionName))
+        .Validate(app => AppOptions.IsValidBaseUrl(app.PublicWebBaseUrl),
+            "App:PublicWebBaseUrl must be an absolute http(s) URL without query, fragment or user info.")
+        .Validate<IOptions<EmailOptions>>(
+            (app, email) => email.Value.Mode == EmailMode.None || !string.IsNullOrWhiteSpace(app.PublicWebBaseUrl),
+            "App:PublicWebBaseUrl is required when Email:Mode sends e-mail.")
+        .ValidateOnStart();
+    builder.Services.AddSingleton(provider => provider.GetRequiredService<IOptions<AppOptions>>().Value);
+    builder.Services.AddApplication();                      // application-api: handlers, validators, catalogue index, local engine
 
     // Validation messages name fields as the JSON does ("'productId' must not be empty"), in the request's language.
     FluentValidation.ValidatorOptions.Global.DisplayNameResolver = (_, member, _) =>
@@ -133,8 +154,12 @@ try
     builder.Services.AddFridgeForkRateLimits(builder.Configuration, builder.Environment);
     builder.Services.AddSingleton<OriginCheck>();
 
+    // ---------------------------------------------------------------- E-mail
+    // Email:Mode = None (default: log a warning, send nothing) | Pickup (Development: .eml files under .local/mail).
+    // The production provider is a Phase 3 decision.
+    builder.Services.AddEmail(builder.Configuration, builder.Environment);  // application-api: FridgeFork.Infrastructure.Email
+
     // application-api: builder.Services.AddStorage(builder.Configuration);      // FridgeFork.Infrastructure.Storage (Phase 3)
-    //                  builder.Services.AddEmail(builder.Configuration);        // FridgeFork.Infrastructure.Email   (Phase 3)
 
     // ---------------------------------------------------------------- Launch switch
     // Launch:Public (default false; the Testing environment defaults to true). Read lazily, so test hosts can override it.

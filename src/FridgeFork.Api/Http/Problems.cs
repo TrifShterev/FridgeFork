@@ -42,6 +42,9 @@ internal static class ProblemTypes
     public const string LockedOut = Base + "locked-out";
     public const string InvalidOrigin = Base + "invalid-origin";
 
+    // Password reset (POST /auth/password/reset).
+    public const string InvalidToken = Base + "invalid-token";
+
     /// <summary>The generic type and title key for a status code.</summary>
     public static (string Type, string TitleKey) ForStatus(int status) => status switch
     {

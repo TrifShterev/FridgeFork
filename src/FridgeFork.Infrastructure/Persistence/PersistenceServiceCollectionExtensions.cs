@@ -2,6 +2,7 @@ using FridgeFork.Application.Abstractions.Admin;
 using FridgeFork.Application.Abstractions.Auditing;
 using FridgeFork.Application.Abstractions.Catalogue;
 using FridgeFork.Application.Abstractions.Recipes;
+using FridgeFork.Application.Abstractions.Saved;
 using FridgeFork.Infrastructure.Persistence.Stores;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -46,6 +47,7 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<IAdminRecipeEditor, AdminRecipeEditor>();
         services.AddScoped<IGoLiveStatsReader, GoLiveStatsReader>();
         services.AddScoped<IAuditLogWriter, AuditLogWriter>();
+        services.AddScoped<ISavedItemsStore, SavedItemsStore>();
 
         return services;
     }

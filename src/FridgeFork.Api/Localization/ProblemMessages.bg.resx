@@ -105,4 +105,10 @@
   <data name="Detail.PreconditionRequired" xml:space="preserve">
     <value>Изпратете заглавката If-Match с ETag на превода.</value>
   </data>
+  <data name="Title.InvalidToken" xml:space="preserve">
+    <value>Връзката за нова парола е невалидна или е изтекла.</value>
+  </data>
+  <data name="Detail.InvalidToken" xml:space="preserve">
+    <value>Поискайте нова връзка и я използвайте до 1 час.</value>
+  </data>
 </root>

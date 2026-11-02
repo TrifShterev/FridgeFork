@@ -8,6 +8,8 @@ export interface ToastOptions {
   tone?: ToastTone;
   /** Auto-dismiss delay; 0 keeps the toast until dismissed. Default 5000 ms. */
   durationMs?: number;
+  /** An optional link shown after the message (e.g. "See Pro"); `to` is a router path. */
+  action?: { label: string; to: string };
   /** Selector for this toast (default "toast"). */
   'data-cy'?: string;
 }

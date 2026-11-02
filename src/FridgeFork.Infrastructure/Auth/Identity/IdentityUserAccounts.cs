@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using FridgeFork.Application.Abstractions.Auth;
+using FridgeFork.Domain.Common;
 using FridgeFork.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
@@ -18,6 +19,7 @@ public sealed class IdentityUserAccounts(
     UserManager<ApplicationUser> users,
     IPasswordHasher<ApplicationUser> hasher,
     TotpReplayGuard replayGuard,
+    TimeProvider timeProvider,
     IOptions<AuthOptions> options) : IUserAccounts
 {
     private static string? s_dummyHash;
@@ -140,10 +142,26 @@ public sealed class IdentityUserAccounts(
             user.Id,
             user.Email ?? user.UserName ?? string.Empty,
             user.DisplayName,
-            [.. roles.Order(StringComparer.Ordinal)],
+            EffectiveRoles(roles, user.ProExpiresAt, timeProvider.GetUtcNow().UtcDateTime),
             user.TwoFactorEnabled,
             !string.IsNullOrEmpty(key),
-            user.LockoutEnd);
+            user.LockoutEnd,
+            user.ProExpiresAt is { } expires ? new DateTimeOffset(DateTime.SpecifyKind(expires, DateTimeKind.Utc)) : null,
+            user.PreferredLanguage);
+    }
+
+    /// <summary>
+    /// The roles that go into the access token: the stored roles, ordered, without <c>Pro</c> once
+    /// <paramref name="proExpiresAt"/> has passed. Only the Pro role is affected: Admin and SuperAdmin keep every Pro
+    /// feature through the ladder, whatever the expiry says.
+    /// </summary>
+    public static IReadOnlyList<string> EffectiveRoles(IEnumerable<string> storedRoles, DateTime? proExpiresAt, DateTime nowUtc)
+    {
+        ArgumentNullException.ThrowIfNull(storedRoles);
+        var expired = proExpiresAt is { } expires && DateTime.SpecifyKind(expires, DateTimeKind.Utc) <= nowUtc;
+        return [.. storedRoles
+            .Where(role => !(expired && string.Equals(role, Roles.Pro, StringComparison.OrdinalIgnoreCase)))
+            .Order(StringComparer.Ordinal)];
     }
 
     private static string Group(string key)

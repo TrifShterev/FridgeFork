@@ -2,6 +2,7 @@ using FridgeFork.Application.Abstractions.Auditing;
 using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Suggestions.Local;
+using FridgeFork.Application.Users;
 using FridgeFork.Domain.Common;
 using Microsoft.Extensions.Logging;
 
@@ -24,6 +25,23 @@ public static class AdminAccess
         }
 
         if (!caller.IsInRole(Roles.Admin) || !caller.HasMultiFactor)
+        {
+            throw new AccessDeniedException(isAuthenticated: true);
+        }
+
+        return new ActorContext(userId, caller.IpAddress);
+    }
+
+    /// <summary>
+    /// The check every user-management handler runs itself, behind the <c>superadmin</c> policy: the SuperAdmin level
+    /// (<see cref="Roles.AtLeast"/>), signed in with TOTP. Returns the actor, or throws
+    /// <see cref="AccessDeniedException"/> (401 guest, 403 anyone else).
+    /// </summary>
+    public static ActorContext RequireSuperAdmin(this ICurrentUser caller)
+    {
+        ArgumentNullException.ThrowIfNull(caller);
+        var userId = caller.RequireSignedIn();
+        if (!caller.IsAtLeast(RoleLevel.SuperAdmin) || !caller.HasMultiFactor)
         {
             throw new AccessDeniedException(isAuthenticated: true);
         }

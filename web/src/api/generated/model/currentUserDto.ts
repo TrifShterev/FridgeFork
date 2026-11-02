@@ -5,6 +5,8 @@
  * FridgeFork REST API. All routes live under /api/v1. The response language comes from `?lang=bg|en|fi`, then `Accept-Language`, then `bg`, and is echoed in `Content-Language`. Errors are RFC 7807 Problem Details with a stable `type` URI under https://fridgefork.app/problems/ and a `traceId`.
  * OpenAPI spec version: v1
  */
+import type { CapabilitiesDto } from './capabilitiesDto';
+import type { RoleLevel } from './roleLevel';
 
 /**
  * The signed-in user, as the web app shows it.
@@ -19,8 +21,20 @@ export interface CurrentUserDto {
      * @nullable
      */
   displayName: string | null;
-  /** Role names ("User", "Admin"). */
+  /**
+     * Effective role names ("User", "Pro", "Admin", "SuperAdmin"). SuperAdmin accounts also hold "Admin", Pro accounts
+     * also "User"; an expired Pro is left out.
+     */
   roles: string[];
   /** An authenticator is enrolled. */
   twoFactorEnabled: boolean;
+  /** The highest level on the ladder (user &lt; pro &lt; admin &lt; superAdmin). */
+  roleLevel: RoleLevel;
+  /**
+     * When Pro access ends (UTC), or null (no expiry, or not a Pro account).
+     * @nullable
+     */
+  proExpiresAt: string | null;
+  /** What the user may do; use these instead of comparing roles. */
+  capabilities: CapabilitiesDto;
 }

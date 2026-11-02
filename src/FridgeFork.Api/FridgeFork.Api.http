@@ -144,6 +144,33 @@ Authorization: Bearer {{twoFactor.response.body.$.accessToken}}
 POST {{baseUrl}}/api/v1/auth/logout
 Authorization: Bearer {{twoFactor.response.body.$.accessToken}}
 
+### Forgot password -> always 202 (empty body), account or not. Development writes the e-mail as an .eml file to
+# <repo>/.local/mail (Email:Mode=Pickup). At most 1 e-mail per account per 2 minutes; 5 requests / 15 min per IP -> 429.
+POST {{baseUrl}}/api/v1/auth/password/forgot?lang=en
+Content-Type: application/json
+
+{ "email": "admin@e2e.fridgefork.test" }
+
+### Forgot password for an unknown e-mail -> 202 as well, and no e-mail
+POST {{baseUrl}}/api/v1/auth/password/forgot
+Content-Type: application/json
+Accept-Language: fi
+
+{ "email": "nobody@example.com" }
+
+### Forgot password: malformed e-mail -> 400 validation
+POST {{baseUrl}}/api/v1/auth/password/forgot
+Content-Type: application/json
+
+{ "email": "not-an-email" }
+
+### Reset password with the link's uid and token -> 204 (every session ends; 2FA stays on)
+# Bad, expired (1 hour) or used token -> 400 invalid-token; a password the policy rejects -> 400 validation on newPassword.
+POST {{baseUrl}}/api/v1/auth/password/reset
+Content-Type: application/json
+
+{ "userId": "00000000-0000-0000-0000-000000000001", "token": "paste-the-token-from-the-link", "newPassword": "New-Passw0rd-123!" }
+
 ### ---------------------------------------------------------------- Admin review (Admin role with TOTP)
 @adminToken = {{twoFactor.response.body.$.accessToken}}
 
@@ -305,3 +332,79 @@ If-Match: "paste-recipe-etag-here"
 ### Unknown recipe -> 404
 GET {{baseUrl}}/api/v1/admin/recipes/00000000-0000-0000-0000-000000000099
 Authorization: Bearer {{adminToken}}
+
+# ---------------------------------------------------------------- Roles & Pro
+# @userToken / @proToken / @superAdminToken: paste the accessToken of a session at that level.
+@userToken = paste-user-access-token
+@proToken = paste-pro-access-token
+@superAdminToken = paste-superadmin-access-token
+
+### "Spin the fork!" on menus, round 1 (a signed-in user; guests -> 401)
+POST {{baseUrl}}/api/v1/suggestions?lang=en
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "items": [ { "productId": "00000000-0000-0000-0000-000000000001" } ], "menuRound": 1 }
+
+### "Spin the fork!" on recipes as a User -> 403 (Pro and above only)
+POST {{baseUrl}}/api/v1/suggestions?lang=en
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "items": [ { "productId": "00000000-0000-0000-0000-000000000001" } ], "recipeRound": 1 }
+
+### Round out of range -> 400
+POST {{baseUrl}}/api/v1/suggestions
+Content-Type: application/json
+
+{ "items": [], "recipeRound": 21 }
+
+### Save a recipe -> 204 (409 saved-limit-reached for a free account at its cap; 404 unlisted recipe)
+PUT {{baseUrl}}/api/v1/me/saved-recipes/00000000-0000-0000-0000-000000000001
+Authorization: Bearer {{userToken}}
+
+### Remove a saved recipe -> 204 (idempotent)
+DELETE {{baseUrl}}/api/v1/me/saved-recipes/00000000-0000-0000-0000-000000000001
+Authorization: Bearer {{userToken}}
+
+### Save a menu (Pro) -> 204; a menuId that is not the key of the three ids -> 400; as a User -> 403
+PUT {{baseUrl}}/api/v1/me/saved-menus/00000000-0000-0000-0000-000000000002
+Authorization: Bearer {{proToken}}
+Content-Type: application/json
+
+{ "starterId": "00000000-0000-0000-0000-000000000003", "mainId": "00000000-0000-0000-0000-000000000004", "dessertId": "00000000-0000-0000-0000-000000000005", "theme": "bulgarian" }
+
+### Remove a saved menu -> 204 (any signed-in user)
+DELETE {{baseUrl}}/api/v1/me/saved-menus/00000000-0000-0000-0000-000000000002
+Authorization: Bearer {{userToken}}
+
+### Dashboard
+GET {{baseUrl}}/api/v1/me/dashboard?lang=fi
+Authorization: Bearer {{userToken}}
+
+### Catalogue search (Pro) -> 200; as a User -> 403; as a guest -> 401
+GET {{baseUrl}}/api/v1/recipes/search?q=salat&course=starter&maxMinutes=30&diets=vegetarian&page=1&pageSize=20&lang=bg
+Authorization: Bearer {{proToken}}
+
+### List users (SuperAdmin)
+GET {{baseUrl}}/api/v1/admin/users?q=example&role=pro&page=1&pageSize=25
+Authorization: Bearer {{superAdminToken}}
+
+### Create a Pro account -> 201 (409 email-taken; 400 password rejected)
+# @name newUser
+POST {{baseUrl}}/api/v1/admin/users
+Authorization: Bearer {{superAdminToken}}
+Content-Type: application/json
+
+{ "email": "pro.tester@example.com", "displayName": "Pro Tester", "role": "pro", "password": "paste-a-strong-password", "proExpiresAt": null }
+
+### One account
+GET {{baseUrl}}/api/v1/admin/users/{{newUser.response.body.$.id}}
+Authorization: Bearer {{superAdminToken}}
+
+### Change the role -> 200 (403 own account or a SuperAdmin; 404 unknown id)
+PUT {{baseUrl}}/api/v1/admin/users/{{newUser.response.body.$.id}}/role
+Authorization: Bearer {{superAdminToken}}
+Content-Type: application/json
+
+{ "role": "user", "proExpiresAt": null }

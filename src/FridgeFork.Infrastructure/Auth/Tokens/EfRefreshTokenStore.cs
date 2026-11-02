@@ -88,13 +88,20 @@ public sealed class EfRefreshTokenStore(DbContextOptions<FridgeForkDbContext> op
             .ExecuteUpdateAsync(set => set.SetProperty(t => t.RevokedAt, now), cancellationToken);
     }
 
-    public async Task RevokeAllForUserAsync(Guid userId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<Guid>> RevokeAllForUserAsync(Guid userId, CancellationToken cancellationToken)
     {
         var now = Now();
         await using var db = new FridgeForkDbContext(options);
+        var families = await db.RefreshTokens
+            .AsNoTracking()
+            .Where(t => t.UserId == userId && t.RevokedAt == null)
+            .Select(t => t.FamilyId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
         await db.RefreshTokens
             .Where(t => t.UserId == userId && t.RevokedAt == null)
             .ExecuteUpdateAsync(set => set.SetProperty(t => t.RevokedAt, now), cancellationToken);
+        return families;
     }
 
     /// <summary>Lower-case hex SHA-256 of the raw token (64 chars).</summary>

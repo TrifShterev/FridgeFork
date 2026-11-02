@@ -41,6 +41,9 @@ public static class SuggestionRules
     /// <summary>Upper bound on fridge items per request (validated).</summary>
     public const int MaxFridgeItems = 100;
 
+    /// <summary>Highest <c>recipeRound</c> / <c>menuRound</c> ("Spin the fork!" presses) a request may ask for.</summary>
+    public const int MaxRound = 20;
+
     public static SuggestionGate GateFor(int productCount) => productCount switch
     {
         < MinProductsForRecipes => SuggestionGate.Hint,
@@ -94,6 +97,18 @@ public sealed record SuggestionQuery(Language Language, IReadOnlyList<FridgeItem
     /// (Phase 4) must honour the same rule for what it returns. Mapped from wire codes by <see cref="DietCodes"/>.
     /// </summary>
     public Diet Diets { get; init; }
+
+    /// <summary>
+    /// Which set of recipes to return: 0 is the best set; round k is built like round 0 but excludes every
+    /// recipe returned in rounds 0..k−1 (deterministic, no server state). 0..<see cref="SuggestionRules.MaxRound"/>.
+    /// </summary>
+    public int RecipeRound { get; init; }
+
+    /// <summary>
+    /// Which set of menus to return: like <see cref="RecipeRound"/>, round k excludes every recipe used in the
+    /// menus of rounds 0..k−1. Independent of <see cref="RecipeRound"/>.
+    /// </summary>
+    public int MenuRound { get; init; }
 }
 
 /// <summary>One product in the fridge.</summary>
@@ -108,13 +123,17 @@ public sealed record FridgeItemDto(Guid ProductId, QuantityDto? Quantity = null)
 /// <param name="Recipes">Up to 3 recipe cards, best first, varied by cuisine and course.</param>
 /// <param name="Menus">Up to 3 menus (only with 6+ products).</param>
 /// <param name="IgnoredProductIds">Fridge product ids the catalogue does not know (stale local data); not counted.</param>
+/// <param name="HasMoreRecipes">True when the next <c>recipeRound</c> would return at least one recipe not shown yet.</param>
+/// <param name="HasMoreMenus">True when the next <c>menuRound</c> would return at least one menu (of recipes not used in a menu yet).</param>
 public sealed record SuggestionsResponse(
     SuggestionGate Gate,
     int ProductCount,
     SuggestionSource Source,
     IReadOnlyList<RecipeCardDto> Recipes,
     IReadOnlyList<MenuCardDto> Menus,
-    IReadOnlyList<Guid> IgnoredProductIds);
+    IReadOnlyList<Guid> IgnoredProductIds,
+    bool HasMoreRecipes,
+    bool HasMoreMenus);
 
 /// <summary>A recipe card with its match against the fridge.</summary>
 /// <param name="RecipeId">Recipe id (for saving).</param>

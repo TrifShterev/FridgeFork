@@ -12,6 +12,8 @@ export interface HeaderUser {
   displayName: string;
   /** Shows the Admin link. */
   isAdmin?: boolean;
+  /** Shows the Search link (catalogue search is Pro and above). */
+  canSearch?: boolean;
 }
 
 export interface HeaderProps {
@@ -44,9 +46,21 @@ export function Header({ user, onLogout }: HeaderProps) {
           <NavLink to={paths.diets(lang)} className={styles.navLink} data-cy="header-nav-diets">
             {t('nav.diets')}
           </NavLink>
-          <NavLink to={paths.dashboard(lang)} className={styles.navLink} data-cy="header-nav-dashboard">
-            {t('nav.dashboard')}
-          </NavLink>
+          {user?.canSearch ? (
+            <NavLink to={paths.search(lang)} className={styles.navLink} data-cy="header-nav-search">
+              {t('nav.search')}
+            </NavLink>
+          ) : null}
+          {user ? (
+            <NavLink to={paths.dashboard(lang)} className={styles.navLink} data-cy="header-nav-dashboard">
+              {t('nav.dashboard')}
+            </NavLink>
+          ) : null}
+          {user?.canSearch ? null : (
+            <NavLink to={paths.pro(lang)} className={styles.navLink} data-cy="header-nav-pro">
+              {t('nav.pro')}
+            </NavLink>
+          )}
           {user?.isAdmin ? (
             <NavLink to={paths.admin(lang)} className={styles.navLink} data-cy="header-nav-admin">
               {t('nav.admin')}

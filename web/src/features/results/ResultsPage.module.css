@@ -172,3 +172,38 @@
     padding: var(--ff-space-6);
   }
 }
+
+/* "Spin the fork!" / "Rewind": next to each section title. */
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ff-space-3) var(--ff-space-5);
+}
+
+.spinControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-3);
+}
+
+.spinFailed {
+  padding: var(--ff-space-3) var(--ff-space-4);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-missing-bg);
+  color: var(--ff-color-missing-text);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.section[aria-busy="true"] .grid {
+  opacity: 0.6;
+  transition: opacity var(--ff-duration-base) var(--ff-ease);
+}
+
+@media print {
+  .spinControls {
+    display: none;
+  }
+}

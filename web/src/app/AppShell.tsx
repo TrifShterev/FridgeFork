@@ -3,7 +3,7 @@ import { Outlet, ScrollRestoration, useLocation, useNavigation } from 'react-rou
 import { useIsBootstrapping, useIsSignedIn } from '../api/authToken';
 import { useGetSiteStatus } from '../api/generated/endpoints/site/site';
 import { SaveGateProvider } from '../features/auth/SaveGateProvider';
-import { isAdminUser, useCurrentUser, useSignOut } from '../features/auth/session';
+import { isAdminUser, useCapabilities, useCurrentUser, useSignOut } from '../features/auth/session';
 import { BottomTabBar } from '../ui/BottomTabBar/BottomTabBar';
 import { Header } from '../ui/Header/Header';
 import { ToastProvider } from '../ui/Toast/ToastProvider';
@@ -12,7 +12,7 @@ import { ColdStartNotice } from './ColdStartNotice';
 import { ComingSoonPage } from './ComingSoonPage';
 
 /** Auth pages stay reachable while the site is closed, so staff can log in. */
-const OPEN_WHILE_CLOSED = /\/(login|signup|password|admin|diets)(\/|$)/;
+const OPEN_WHILE_CLOSED = /\/(login|signup|password|forgot-password|reset-password|admin|diets)(\/|$)/;
 
 /** Layout for every /:lang route: header, page outlet, mobile tab bar, toasts and cold-start notice. */
 export function AppShell() {
@@ -25,6 +25,7 @@ export function AppShell() {
   const status = useGetSiteStatus({ query: { staleTime: 30_000 } });
   const bootstrapping = useIsBootstrapping();
   const user = useCurrentUser();
+  const { canSearchCatalogue } = useCapabilities();
   const signOut = useSignOut();
   const closed = status.data?.isPublic === false && !signedIn && !bootstrapping && !OPEN_WHILE_CLOSED.test(pathname);
 
@@ -39,7 +40,11 @@ export function AppShell() {
           <Header
             user={
               signedIn
-                ? { displayName: user?.displayName ?? user?.email ?? '', isAdmin: isAdminUser(user) }
+                ? {
+                    displayName: user?.displayName ?? user?.email ?? '',
+                    isAdmin: isAdminUser(user),
+                    canSearch: canSearchCatalogue,
+                  }
                 : null
             }
             onLogout={() => {
@@ -49,7 +54,7 @@ export function AppShell() {
           <main id="main" tabIndex={-1} className={styles.main} data-cy="main">
             {closed ? <ComingSoonPage /> : <Outlet />}
           </main>
-          <BottomTabBar signedIn={signedIn} />
+          <BottomTabBar signedIn={signedIn} canSearch={canSearchCatalogue} />
           <ColdStartNotice />
         </div>
         <ScrollRestoration />

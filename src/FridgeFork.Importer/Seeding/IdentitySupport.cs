@@ -27,14 +27,25 @@ internal static class IdentitySupport
         return services.BuildServiceProvider();
     }
 
-    /// <summary>Creates the User and Admin roles when missing.</summary>
+    /// <summary>
+    /// The fixed ids of the Identity roles. Pro and SuperAdmin are the same ids the 20261101_AddRoleHierarchy
+    /// migration inserts; User and Admin keep their deterministic ids.
+    /// </summary>
+    public static Guid RoleId(string name) => name switch
+    {
+        Roles.SuperAdmin => new Guid("fa504a2b-649d-4022-bba4-ea73dcb1e5b5"),
+        Roles.Pro => new Guid("c2183b3c-9af1-4f31-b2b0-acacf1bc83b0"),
+        _ => SeedIds.For("role:" + name),
+    };
+
+    /// <summary>Creates the User, Pro, Admin and SuperAdmin roles when missing.</summary>
     public static async Task EnsureRolesAsync(RoleManager<IdentityRole<Guid>> roles)
     {
-        foreach (var name in new[] { Roles.User, Roles.Admin })
+        foreach (var name in new[] { Roles.User, Roles.Pro, Roles.Admin, Roles.SuperAdmin })
         {
             if (!await roles.RoleExistsAsync(name))
             {
-                Throw(await roles.CreateAsync(new IdentityRole<Guid>(name) { Id = SeedIds.For("role:" + name) }), "create role " + name);
+                Throw(await roles.CreateAsync(new IdentityRole<Guid>(name) { Id = RoleId(name) }), "create role " + name);
             }
         }
     }

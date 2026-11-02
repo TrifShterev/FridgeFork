@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Domain.Common;
 using FridgeFork.Infrastructure.Auth;
@@ -6,8 +7,9 @@ using Microsoft.AspNetCore.Authorization;
 namespace FridgeFork.Api.Auth;
 
 /// <summary>
-/// Authorization policies. Endpoints use them as the first line; every <c>/me</c> and <c>/admin</c> handler checks
-/// again itself (<c>AdminAccess.RequireAdmin</c>, <c>ICurrentUser</c>).
+/// Authorization policies, built on the role ladder (SuperAdmin ⊃ Admin ⊃ Pro ⊃ User, <see cref="Roles.AtLeast"/>).
+/// Endpoints use them as the first line; every <c>/me</c> and <c>/admin</c> handler checks again itself
+/// (<c>AdminAccess.RequireAdmin</c> / <c>RequireSuperAdmin</c>, <c>UserAccess.RequireLevel</c>, <c>ICurrentUser</c>).
 /// </summary>
 internal static class AuthorizationSetup
 {
@@ -16,13 +18,24 @@ internal static class AuthorizationSetup
         services.AddSingleton<IAuthorizationHandler, AdminOrOpsKeyHandler>();
         services.AddAuthorizationBuilder()
             .AddPolicy(AuthPolicies.User, policy => policy.RequireAuthenticatedUser())
+            .AddPolicy(AuthPolicies.Pro, policy => policy
+                .RequireAuthenticatedUser()
+                .RequireAssertion(context => IsAtLeast(context.User, RoleLevel.Pro)))
             .AddPolicy(AuthPolicies.Admin, policy => policy
                 .RequireAuthenticatedUser()
-                .RequireRole(Roles.Admin)
+                .RequireAssertion(context => IsAtLeast(context.User, RoleLevel.Admin))
+                .RequireClaim(AuthClaims.AuthMethod, AuthMethods.MultiFactor))
+            .AddPolicy(AuthPolicies.SuperAdmin, policy => policy
+                .RequireAuthenticatedUser()
+                .RequireAssertion(context => IsAtLeast(context.User, RoleLevel.SuperAdmin))
                 .RequireClaim(AuthClaims.AuthMethod, AuthMethods.MultiFactor))
             .AddPolicy(AuthPolicies.AdminOrOpsKey, policy => policy.AddRequirements(new AdminOrOpsKeyRequirement()));
         return services;
     }
+
+    /// <summary>True when the principal's role claims reach <paramref name="level"/> on the ladder.</summary>
+    public static bool IsAtLeast(ClaimsPrincipal user, RoleLevel level) =>
+        user.Identity?.IsAuthenticated == true && Roles.AtLeast(AuthClaims.RolesOf(user), level);
 }
 
 /// <summary>An admin with TOTP, or a request with the deploy pipeline's ops key.</summary>
@@ -32,8 +45,7 @@ internal sealed class AdminOrOpsKeyHandler : AuthorizationHandler<AdminOrOpsKeyR
 {
     protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, AdminOrOpsKeyRequirement requirement)
     {
-        var isAdmin = context.User.Identity?.IsAuthenticated == true
-            && context.User.IsInRole(Roles.Admin)
+        var isAdmin = AuthorizationSetup.IsAtLeast(context.User, RoleLevel.Admin)
             && context.User.HasClaim(AuthClaims.AuthMethod, AuthMethods.MultiFactor);
 
         var hasOpsKey = context.Resource is HttpContext http

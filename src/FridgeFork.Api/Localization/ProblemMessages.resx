@@ -105,4 +105,10 @@
   <data name="Detail.PreconditionRequired" xml:space="preserve">
     <value>Send the If-Match header with the translation's ETag.</value>
   </data>
+  <data name="Title.InvalidToken" xml:space="preserve">
+    <value>The password reset link is invalid or has expired.</value>
+  </data>
+  <data name="Detail.InvalidToken" xml:space="preserve">
+    <value>Ask for a new link and use it within 1 hour.</value>
+  </data>
 </root>

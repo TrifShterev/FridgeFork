@@ -48,7 +48,7 @@ export const getGetSuggestionsUrl = () => {
 }
 
 /**
- * Matches the fridge against the catalogue in memory. Fewer than 3 products: `gate` = `hint` and no results; 3–5: 3 recipes; 6 or more: 3 recipes and 3 menus. Pantry staples count as available. Sent with `Cache-Control: no-store`.
+ * Matches the fridge against the catalogue in memory. Fewer than 3 products: `gate` = `hint` and no results; 3–5: 3 recipes; 6 or more: 3 recipes and 3 menus. Pantry staples count as available. Open to guests; send the bearer token when signed in. "Spin the fork!": `menuRound` 1–20 needs a signed-in user (401 otherwise) and `recipeRound` 1–20 needs Pro or higher (401 guest, 403 below Pro). Round k excludes every recipe shown in rounds 0..k−1 of that section; "Rewind" is round − 1 (same answer). `hasMoreRecipes` / `hasMoreMenus` say whether the next round has anything new. Sent with `Cache-Control: no-store`.
  * @summary Suggest recipes and menus for a fridge
  */
 export const getSuggestions = async (suggestionsRequest: SuggestionsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<SuggestionsResponse> => {

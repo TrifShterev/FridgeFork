@@ -35,6 +35,8 @@ internal sealed class ProblemMessages
     public const string TitleLockedOut = "Title.LockedOut";
     public const string DetailLockedOut = "Detail.LockedOut";
     public const string TitleInvalidOrigin = "Title.InvalidOrigin";
+    public const string TitleInvalidToken = "Title.InvalidToken";
+    public const string DetailInvalidToken = "Detail.InvalidToken";
     public const string TitlePreconditionRequired = "Title.PreconditionRequired";
     public const string DetailPreconditionRequired = "Detail.PreconditionRequired";
 }

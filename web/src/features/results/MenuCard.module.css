@@ -139,3 +139,9 @@
     grid-column: 1 / -1;
   }
 }
+
+.save[aria-pressed="true"] {
+  border-color: var(--ff-color-accent);
+  background: var(--ff-color-surface-highlight);
+  color: var(--ff-color-accent);
+}

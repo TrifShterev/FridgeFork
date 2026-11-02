@@ -26,4 +26,8 @@ export interface SuggestionsResponse {
   menus: MenuCardDto[];
   /** Fridge product ids the catalogue does not know (stale local data); not counted. */
   ignoredProductIds: string[];
+  /** True when the next `recipeRound` would return at least one recipe not shown yet. */
+  hasMoreRecipes: boolean;
+  /** True when the next `menuRound` would return at least one menu (of recipes not used in a menu yet). */
+  hasMoreMenus: boolean;
 }

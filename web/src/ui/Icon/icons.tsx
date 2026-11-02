@@ -175,3 +175,29 @@ export function ExternalLinkIcon({ size = 14, className }: IconProps) {
     </svg>
   );
 }
+
+/** Two arrows chasing each other: "Spin the fork!". */
+export function SpinIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 16 16" className={className}>
+      <path
+        d="M13 6.5A5 5 0 0 0 4 5M3 2.5V5h2.5M3 9.5A5 5 0 0 0 12 11M13 13.5V11h-2.5"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** Search magnifier. */
+export function SearchIcon({ size = 22, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 22 22" className={className}>
+      <circle cx="9.5" cy="9.5" r="6" stroke="currentColor" strokeWidth="1.8" fill="none" />
+      <path d="M14 14l5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}

@@ -21,6 +21,10 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  CatalogueSearchResponse
+} from '../../model/catalogueSearchResponse';
+
+import type {
   GetRecipeParams
 } from '../../model/getRecipeParams';
 
@@ -35,6 +39,10 @@ import type {
 import type {
   RecipeDetailDto
 } from '../../model/recipeDetailDto';
+
+import type {
+  SearchCatalogueParams
+} from '../../model/searchCatalogueParams';
 
 import { apiFetch } from '../../../http';
 import type { ErrorType } from '../../../http';
@@ -58,6 +66,122 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getSearchCatalogueUrl = (params?: SearchCatalogueParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["diets"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/recipes/search?${stringifiedParams}` : `/api/v1/recipes/search`
+}
+
+/**
+ * Pro, Admin and SuperAdmin (401 guests, 403 below Pro). In memory over the listed catalogue: only recipes guests may see, in shown languages. `q` (max 100 chars): every word must appear in the title or in a product name of the recipe, in the served language; accent- and case-insensitive. Filters: `course`, `cuisine` (lower-case code), `maxMinutes` (1–1440, inclusive total time; unknown times left out), `diets` (repeat the parameter; every diet must fit). Title matches come first, then ingredient matches, each by title. Paged: `page`, `pageSize` 1–50 (default 20). Cards carry no fridge match (`coverage` 0).
+ * @summary Search the catalogue (Pro)
+ */
+export const searchCatalogue = async (params?: SearchCatalogueParams, options?: Parameters<typeof apiFetch>[1]): Promise<CatalogueSearchResponse> => {
+
+  return apiFetch<CatalogueSearchResponse>(getSearchCatalogueUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSearchCatalogueQueryKey = (params?: SearchCatalogueParams,) => {
+    return [
+    `/api/v1/recipes/search`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSearchCatalogueQueryOptions = <TData = Awaited<ReturnType<typeof searchCatalogue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: SearchCatalogueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchCatalogue>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSearchCatalogueQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof searchCatalogue>>> = ({ signal }) => searchCatalogue(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchCatalogue>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SearchCatalogueQueryResult = NonNullable<Awaited<ReturnType<typeof searchCatalogue>>>
+export type SearchCatalogueQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useSearchCatalogue<TData = Awaited<ReturnType<typeof searchCatalogue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  SearchCatalogueParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchCatalogue>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof searchCatalogue>>,
+          TError,
+          Awaited<ReturnType<typeof searchCatalogue>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSearchCatalogue<TData = Awaited<ReturnType<typeof searchCatalogue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: SearchCatalogueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchCatalogue>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof searchCatalogue>>,
+          TError,
+          Awaited<ReturnType<typeof searchCatalogue>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSearchCatalogue<TData = Awaited<ReturnType<typeof searchCatalogue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: SearchCatalogueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchCatalogue>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Search the catalogue (Pro)
+ */
+
+export function useSearchCatalogue<TData = Awaited<ReturnType<typeof searchCatalogue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: SearchCatalogueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchCatalogue>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSearchCatalogueQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
 
 export const getGetRecipeUrl = (slug: string,
     params?: GetRecipeParams,) => {

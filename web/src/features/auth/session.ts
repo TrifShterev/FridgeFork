@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { clearSession, setAccessToken, setIdleTimeoutMinutes, useIsSignedIn } from '../../api/authToken';
 import { useLogout } from '../../api/generated/endpoints/auth/auth';
 import { getGetCurrentUserQueryKey, useGetCurrentUser } from '../../api/generated/endpoints/me/me';
+import type { CapabilitiesDto } from '../../api/generated/model/capabilitiesDto';
 import type { CurrentUserDto } from '../../api/generated/model/currentUserDto';
 import type { SessionResponse } from '../../api/generated/model/sessionResponse';
 
@@ -30,6 +31,25 @@ export function useCompleteSignIn(): (session: SessionResponse) => void {
     },
     [queryClient],
   );
+}
+
+/** What a guest may do: nothing that needs an account. */
+export const GUEST_CAPABILITIES: CapabilitiesDto = {
+  canSpinMenus: false,
+  canSpinRecipes: false,
+  canSaveRecipes: false,
+  savedRecipeLimit: null,
+  canSaveMenus: false,
+  canPrint: false,
+  canSearchCatalogue: false,
+  canWebSearch: false,
+  canManageRecipes: false,
+  canManageUsers: false,
+};
+
+/** The signed-in user's capabilities from GET /me (guest defaults while signed out or loading). Never compare role strings for features. */
+export function useCapabilities(): CapabilitiesDto {
+  return useCurrentUser()?.capabilities ?? GUEST_CAPABILITIES;
 }
 
 /** Ends the session on the server (best effort), then forgets it here and drops every cached account query. */

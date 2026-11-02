@@ -1,4 +1,6 @@
+using FridgeFork.Application.Abstractions.Admin;
 using FridgeFork.Application.Abstractions.Auth;
+using FridgeFork.Application.Users.Auth;
 using FridgeFork.Infrastructure.Auth.Identity;
 using FridgeFork.Infrastructure.Auth.Sessions;
 using FridgeFork.Infrastructure.Auth.Tokens;
@@ -21,7 +23,7 @@ public static class AuthServiceCollectionExtensions
 {
     /// <summary>
     /// Registers ASP.NET Core Identity (core, over <see cref="FridgeForkDbContext"/>: lockout 5 → 15 min, passwords of
-    /// 10+ chars, authenticator tokens), JWT bearer authentication (15-minute HS256 tokens, session checks), Data
+    /// 10+ chars, authenticator tokens, 1-hour password-reset tokens), JWT bearer authentication (15-minute HS256 tokens, session checks), Data
     /// Protection (sign-in challenge tokens), the Turnstile verifier and the auth ports of
     /// <c>Application/Abstractions/Auth</c>. Touches no database and no secret while registering: the signing key and
     /// the Turnstile secret are read when first used, and <see cref="AuthStartupCheck"/> fails start-up when they are
@@ -54,6 +56,10 @@ public static class AuthServiceCollectionExtensions
             .AddEntityFrameworkStores<FridgeForkDbContext>()
             .AddDefaultTokenProviders();
 
+        // Only the Data Protection token provider ("Default": password reset, and e-mail confirmation/change once they
+        // exist) reads this lifespan. The authenticator (TOTP) provider and the sign-in challenge tokens are unaffected.
+        services.Configure<DataProtectionTokenProviderOptions>(tokens => tokens.TokenLifespan = PasswordResetPolicy.TokenLifetime);
+
         // Ports.
         services.TryAddSingleton<JwtSigningKey>();
         services.TryAddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
@@ -63,6 +69,8 @@ public static class AuthServiceCollectionExtensions
         services.TryAddScoped<ICurrentUser, HttpCurrentUser>();
         services.TryAddScoped<IUserAccounts, IdentityUserAccounts>();
         services.TryAddScoped<IRefreshTokenStore, EfRefreshTokenStore>();
+        services.TryAddScoped<IUserAdministration, IdentityUserAdministration>();
+        services.TryAddScoped<IPasswordResets, IdentityPasswordResets>();
 
         // Turnstile: Fake by default in Development and Testing, Cloudflare elsewhere.
         var turnstile = configuration.GetSection(TurnstileOptions.SectionName).Get<TurnstileOptions>() ?? new TurnstileOptions();

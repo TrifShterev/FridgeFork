@@ -401,6 +401,113 @@ All routes are under `/api/v1`, except `/health`, which stays at the root as in 
 
 From here on, the review runs alongside Phases 3 and 4.
 
+## Roles & Pro (pulled forward from Phase 3)
+
+**Role ladder.** SuperAdmin ⊃ Admin ⊃ Pro ⊃ User. Each level inherits everything below it, and every check is "at least level X" (`Roles.AtLeast`, `RoleLevel`). An account stores these Identity roles:
+- SuperAdmin: `SuperAdmin` + `Admin`;
+- Admin: `Admin`;
+- Pro: `Pro` + `User`;
+- User: `User`.
+
+| Capability | Guest | User | Pro | Admin | SuperAdmin |
+|---|---|---|---|---|---|
+| Fridge suggestions | ✓ | ✓ | ✓ | ✓ | ✓ |
+| "Spin the fork!" / "Rewind" on menus | – | ✓ | ✓ | ✓ | ✓ |
+| "Spin the fork!" / "Rewind" on recipes | – | – | ✓ | ✓ | ✓ |
+| Save / remove recipes | – | ✓ (max 10, `Saves:FreeRecipeLimit`) | ✓ | ✓ | ✓ |
+| Save menus, full dashboard | – | – | ✓ | ✓ | ✓ |
+| Print (recipe, dashboard) | – | ✓ | ✓ | ✓ | ✓ |
+| Catalogue search (`GET /recipes/search`) | – | – | ✓ | ✓ | ✓ |
+| AI web search (Phase 4) | – | – | ✓ | ✓ | ✓ |
+| Recipe CRUD, review | – | – | – | ✓ | ✓ |
+| User management (`/admin/users`) | – | – | – | – | ✓ |
+
+- **SuperAdmin** is created only with the importer, never through the API: `create-admin --role SuperAdmin [--rename-from <oldEmail>]`, with the password read from stdin. SuperAdmin creates Admin, Pro and User accounts and changes roles. A role change revokes the target's refresh tokens and writes an `AuditLog` row.
+- **Pro (€2.99)** is granted by hand by SuperAdmin for now. `ApplicationUser.ProExpiresAt`: null means no expiry. The `Pro` role claim is put in the token only while it has not expired.
+- **Iteration ("rounds").** `SuggestionsRequest.RecipeRound` and `MenuRound` (0–20). Round *k* excludes every recipe shown in earlier rounds; it is deterministic and in memory. The response says `HasMoreRecipes` / `HasMoreMenus`. "Spin the fork!" sends round+1, and "Rewind" sends round−1, which comes from the query cache.
+- **Follow-up:** Stripe Checkout (€2.99) and a webhook that sets `Pro` and `ProExpiresAt`.
+
+**Test backlog (deferred: no tests were written in this slice)**
+- **Roles (unit tests):**
+  - `LevelOf`: empty, unknown, mixed-case and multi-role input.
+  - `AtLeast`: boundaries.
+  - `StoredRolesFor`: every level, including None.
+  - Round trip: `LevelOf(StoredRolesFor(x)) == x`.
+  - `Capabilities.For` for every level: Admin has every Pro capability, and SuperAdmin has everything.
+  - `UserAccess.Level` / `IsAtLeast`.
+- **Migration `20261101_AddRoleHierarchy`:**
+  - Applies on a clean database and on one that already has User/Admin.
+  - Inserting the roles again creates no duplicates.
+  - Down removes the column, the roles and their assignments.
+  - `EnsureRolesAsync` is idempotent.
+- **`create-admin`:**
+  - `--role SuperAdmin` grants SuperAdmin and Admin; the default grants Admin; an invalid role exits 1.
+  - `--rename-from` keeps the password hash, TOTP key, 2FA flag and id.
+  - `--rename-from` fails on an email taken by another account, and when the old account is missing.
+- **Policies and tokens:**
+  - `pro` passes for Pro, Admin and SuperAdmin.
+  - `superadmin` rejects Admin and a SuperAdmin without mfa.
+  - `admin` behaves as before.
+  - An expired Pro loses the `Pro` claim and gets `canSpinRecipes = false` in `/me`.
+  - `/me` returns `roleLevel`, `proExpiresAt` and `capabilities`.
+- **Rounds:**
+  - Round 0 is identical to before.
+  - Round k contains no recipe from earlier rounds, with recipes and menus tracked separately.
+  - Results are deterministic.
+  - `hasMore*` is true exactly when round k+1 is non-empty.
+  - 3–5 products give no menus and `hasMoreMenus = false`.
+  - The validator enforces 0–20.
+  - `menuRound > 0`: a guest gets 401.
+  - `recipeRound > 0`: guest 401, User 403, Pro/Admin/SuperAdmin 200, expired Pro 403.
+- **Saves:**
+  - The 11th save for a User returns 409 `saved-limit-reached`; re-PUT at the cap returns 204; Pro has no cap.
+  - The cap is atomic under concurrent saves.
+  - An unlisted recipe returns 404.
+  - DELETE is idempotent.
+  - Menu PUT returns 403 for a User, 400 for a mismatched `menuId` or duplicate ids, and 404 for an unlisted course.
+  - A downgraded user can DELETE a menu.
+  - Dashboard `unavailableRecipeIds` and `isComplete`.
+  - IDOR across users.
+- **Catalogue search:**
+  - Guest 401, User 403.
+  - Rule 7 visibility.
+  - Matching is accent- and case-insensitive over titles and ingredients.
+  - Filters, paging, and title matches first.
+  - Unknown course or diet returns 400.
+- **User management:**
+  - Admin and SuperAdmin-without-mfa get 403.
+  - Create User/Pro/Admin works; the `superAdmin` role returns 400; `email-taken` returns 409; a weak password returns 400.
+  - `proExpiresAt` with a non-Pro role or in the past returns 400.
+  - Changing your own role or a SuperAdmin target returns 403.
+  - A role change revokes refresh tokens, and the old access token gets 401 at once.
+  - Audit rows contain no email or password.
+- **Contract:** no drift between the API, `openapi/v1.json` and `web/src/api/generated`.
+- **Forgot password** (`POST /auth/password/forgot`):
+  - Unknown and known emails get the same 202.
+  - No email for an unknown or disabled account; a failed-login lockout still gets one.
+  - At most 1 email per account per 2 minutes.
+  - The 6th request in 15 minutes from one IP gets 429 with `Retry-After`.
+  - Language order: `?lang`, then `Accept-Language`, then `PreferredLanguage`, then `bg`.
+  - A throwing `IEmailSender` still gives 202.
+  - No address or token in the logs.
+- **Reset password** (`POST /auth/password/reset`):
+  - Success gives 204 and the old password fails at login.
+  - Invalid tokens give `invalid-token`: reused, expired after 1 hour (fake `TimeProvider`), malformed, or for the wrong user.
+  - A weak password gives 400 on `newPassword`, and the link still works afterwards.
+  - Lockout is cleared and all sessions are revoked.
+  - The audit row contains no secrets.
+  - 2FA is still required for admins.
+- **Email and startup:**
+  - `MimeMessageWriter`: CRLF line endings, base64 line length, RFC 2047 subjects, header injection rejected, multipart output.
+  - The pickup sender creates its folder.
+  - Startup fails on an invalid `App:PublicWebBaseUrl`.
+- **Frontend:** the forgot and reset pages (neutral message, invalid link, password rules, token removed from the URL), reachable before launch.
+
+**Deployment notes (forgot password)**
+- Set `App__PublicWebBaseUrl`.
+- Persist ASP.NET Core Data Protection keys. Without that, reset links and 2FA challenge tokens stop working after a container restart.
+- The production email provider (Phase 3) should send from a background queue, so response time can't reveal whether an account exists.
+- Backlog: the breached-password `IPasswordValidator` from the security rules does not exist yet.
 ## Phase 3 — Accounts · gate: account flows pass Cypress E2E and integration tests
 
 **Agents:** application-api, domain-data, frontend, qa-test, plus ai-integration for translating user recipes.
@@ -480,22 +587,21 @@ From here on, the review runs alongside Phases 3 and 4.
 **ai-integration: the web engine**
 - `AiRecipeEngine` implements `ISuggestionEngine`; its handler follows `ai-integration.md`.
 - **Reuse:** a `WebSearchLog` answer under 30 days old for the same product-set hash and language means no AI call.
-- **Limits:** 5 a day per guest client id, 20 a day per user, and a monthly cap below 5,000, set in config.
+- **Who can use it:** Pro and above only (see Roles & Pro).
+- **Limits:** a daily limit per Pro user, to be set in Phase 4, and a monthly cap below 5,000, both in config.
 - **The call:** `openai/gpt-6-luna-pro` through OpenRouter with the web search plugin (`Ai:OpenRouter:WebSearchModel`), at most 3 recipes, and a strict JSON schema; one retry on `google/gemma-4-31b-it` if it fails.
 - **Diets:** the selected diets (`SuggestionQuery.Diets`) go into the prompt and into the `WebSearchLog` reuse key.
 - **Validation:** unknown ingredients become PendingReview products.
 - **Storage:** results are stored with `Origin = Web`, machine-translated, published, and added to the index.
 
 **application-api**
-- `POST /suggestions/web` with rate-limit policies per IP and per client or user.
+- `POST /suggestions/web` behind the `pro` policy, with a rate-limit policy per user.
 - A 429 with `Retry-After` when a limit is hit.
-- Turnstile for guests.
 - The real AI provider in production config only.
 
 **frontend: web search**
-- "Search the web for more" appears when the API sets `offerWebSearch`, with a loading state and a friendly message on 429.
+- "Search the web for more" appears when the API sets `offerWebSearch` and the user is Pro or above (everyone else sees the Pro upsell), with a loading state and a friendly message on 429.
 - Web recipe cards carry the "Found on the web" and "Automatically translated" tags, and an https source link with `rel="noopener noreferrer nofollow ugc"`.
-- The Turnstile widget on guest web search.
 - A mobile audit of every screen at 390 px.
 
 **qa-test**

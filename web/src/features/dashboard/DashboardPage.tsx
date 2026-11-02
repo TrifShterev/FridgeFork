@@ -1,0 +1,283 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { Link, Navigate, useLocation } from 'react-router';
+import { useIsBootstrapping, useIsSignedIn } from '../../api/authToken';
+import {
+  getGetDashboardQueryKey,
+  useRemoveSavedMenu,
+  useRemoveSavedRecipe,
+} from '../../api/generated/endpoints/me/me';
+import { paths } from '../../app/paths';
+import { QueryErrorView } from '../../app/QueryErrorView';
+import { useLanguage } from '../../i18n/useLanguage';
+import { Button } from '../../ui/Button/Button';
+import { ButtonLink } from '../../ui/Button/ButtonLink';
+import { toCourse } from '../../ui/catalogue';
+import { cx } from '../../ui/cx';
+import { formatDate } from '../../ui/format';
+import { RecipeCard } from '../../ui/RecipeCard/RecipeCard';
+import { RecipeCardSkeleton, Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
+import { useToast } from '../../ui/Toast/toastContext';
+import { useCapabilities } from '../auth/session';
+import styles from './Dashboard.module.css';
+import { SavedMenuCard } from './SavedMenuCard';
+import { useDashboard } from './useDashboard';
+
+function DashboardSkeleton({ label }: { label: string }) {
+  return (
+    <SkeletonGroup label={label} className={styles.page} data-cy="dashboard-loading">
+      <Skeleton shape="heading" width="md" />
+      <div className={styles.grid}>
+        <RecipeCardSkeleton />
+        <RecipeCardSkeleton />
+        <RecipeCardSkeleton />
+      </div>
+    </SkeletonGroup>
+  );
+}
+
+/**
+ * The signed-in user's saved recipes and menus, with remove and print. Guests are sent to the login
+ * page and come back here. The count shows the free limit; saved menus need Pro (and stay removable
+ * after a downgrade); recipes that were taken off the site are listed so they can be removed.
+ */
+export function DashboardPage() {
+  const { t } = useTranslation();
+  const lang = useLanguage();
+  const location = useLocation();
+  const signedIn = useIsSignedIn();
+  const bootstrapping = useIsBootstrapping();
+  const capabilities = useCapabilities();
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const query = useDashboard(signedIn);
+  const removeRecipe = useRemoveSavedRecipe();
+  const removeMenu = useRemoveSavedMenu();
+
+  if (bootstrapping) return <DashboardSkeleton label={t('common.loading')} />;
+  if (!signedIn) {
+    const next = encodeURIComponent(`${location.pathname}${location.search}`);
+    return <Navigate to={`${paths.login(lang)}?next=${next}`} replace />;
+  }
+  if (query.isError) {
+    return (
+      <QueryErrorView
+        error={query.error}
+        onRetry={() => {
+          void query.refetch();
+        }}
+      />
+    );
+  }
+  if (!query.data) return <DashboardSkeleton label={t('common.loading')} />;
+
+  const data = query.data;
+  const recipeRemovingId = removeRecipe.isPending ? removeRecipe.variables.recipeId : null;
+  const menuRemovingId = removeMenu.isPending ? removeMenu.variables.menuId : null;
+  const limit = data.savedRecipeLimit;
+  const atLimit = limit !== null && data.savedRecipeCount >= limit;
+  const nothingSaved = data.recipes.length === 0 && data.unavailableRecipeIds.length === 0 && data.menus.length === 0;
+  const showMenus = capabilities.canSaveMenus || data.menus.length > 0;
+
+  const removed = (message: string) => {
+    toast.show({ message, tone: 'success', 'data-cy': 'dashboard-removed-toast' });
+    void queryClient.invalidateQueries({ queryKey: getGetDashboardQueryKey() });
+  };
+  const failed = () => {
+    toast.show({ message: t('errors.generic'), tone: 'error', 'data-cy': 'dashboard-error-toast' });
+  };
+  const onRemoveRecipe = (recipeId: string) => {
+    removeRecipe.mutate(
+      { recipeId },
+      {
+        onSuccess: () => {
+          removed(t('saved.recipeRemoved'));
+        },
+        onError: failed,
+      },
+    );
+  };
+  const onRemoveMenu = (menuId: string) => {
+    removeMenu.mutate(
+      { menuId },
+      {
+        onSuccess: () => {
+          removed(t('saved.menuRemoved'));
+        },
+        onError: failed,
+      },
+    );
+  };
+
+  return (
+    <div className={styles.page} data-cy="dashboard-page">
+      <header className={styles.head}>
+        <div className={styles.headText}>
+          <h1 className={styles.title} data-cy="dashboard-title">
+            {t('dashboard.title')}
+          </h1>
+          <p className={styles.lead}>{t('dashboard.lead')}</p>
+          <p className={styles.count} data-cy="dashboard-count">
+            {limit === null
+              ? t('dashboard.count', { count: data.savedRecipeCount })
+              : t('dashboard.countLimit', { count: data.savedRecipeCount, limit })}
+          </p>
+        </div>
+        {capabilities.canPrint && !nothingSaved ? (
+          <Button
+            variant="outline"
+            size="lg"
+            className={styles.noPrint}
+            onClick={() => {
+              window.print();
+            }}
+            data-cy="dashboard-print"
+          >
+            {t('dashboard.print')}
+          </Button>
+        ) : null}
+      </header>
+
+      {atLimit ? (
+        <p className={styles.banner} data-cy="dashboard-limit">
+          {t('dashboard.limitFull', { limit })}{' '}
+          <Link to={paths.pro(lang)} className={styles.bannerLink} data-cy="dashboard-limit-pro">
+            {t('dashboard.limitCta')}
+          </Link>
+        </p>
+      ) : null}
+
+      {nothingSaved ? (
+        <section className={styles.empty} aria-live="polite" data-cy="dashboard-empty">
+          <h2 className={styles.emptyTitle}>{t('dashboard.emptyTitle')}</h2>
+          <p className={styles.emptyBody}>{t('dashboard.emptyBody')}</p>
+          <ButtonLink to={paths.fridge(lang)} variant="primary" size="lg" data-cy="dashboard-empty-cta">
+            {t('dashboard.emptyCta')}
+          </ButtonLink>
+        </section>
+      ) : null}
+
+      {data.recipes.length > 0 ? (
+        <section className={styles.section} aria-labelledby="dashboard-recipes-title" data-cy="dashboard-recipes">
+          <h2 id="dashboard-recipes-title" className={styles.h2}>
+            {t('dashboard.recipesTitle')}
+          </h2>
+          <ul className={styles.grid}>
+            {data.recipes.map(({ recipe, savedAt }) => (
+              <li key={recipe.recipeId} className={styles.item}>
+                <RecipeCard
+                  title={recipe.title}
+                  href={paths.recipe(lang, recipe.slug)}
+                  course={toCourse(recipe.course)}
+                  totalMinutes={recipe.minutes}
+                  {...(recipe.difficulty ? { difficulty: recipe.difficulty } : {})}
+                  isWebRecipe={recipe.origin === 'web'}
+                  isMachineTranslated={recipe.origin === 'web' && recipe.language !== lang}
+                  data-cy="dashboard-recipe"
+                />
+                <div className={styles.itemFoot}>
+                  <span className={styles.savedOn}>{t('dashboard.savedOn', { date: formatDate(lang, savedAt) })}</span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className={styles.noPrint}
+                    loading={recipeRemovingId === recipe.recipeId}
+                    aria-label={t('dashboard.removeRecipe', { title: recipe.title })}
+                    onClick={() => {
+                      onRemoveRecipe(recipe.recipeId);
+                    }}
+                    data-cy="dashboard-recipe-remove"
+                  >
+                    {t('dashboard.remove')}
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {data.unavailableRecipeIds.length > 0 ? (
+        <section
+          className={cx(styles.section, styles.noPrint)}
+          aria-labelledby="dashboard-unavailable-title"
+          data-cy="dashboard-unavailable"
+        >
+          <h2 id="dashboard-unavailable-title" className={styles.h2}>
+            {t('dashboard.unavailableTitle')}
+          </h2>
+          <p className={styles.sectionLead}>{t('dashboard.unavailableBody')}</p>
+          <ul className={styles.rows}>
+            {data.unavailableRecipeIds.map((recipeId) => (
+              <li key={recipeId} className={styles.row} data-cy="dashboard-unavailable-item">
+                <span>{t('dashboard.unavailableItem')}</span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  loading={recipeRemovingId === recipeId}
+                  onClick={() => {
+                    onRemoveRecipe(recipeId);
+                  }}
+                  data-cy="dashboard-unavailable-remove"
+                >
+                  {t('dashboard.remove')}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {showMenus ? (
+        <section className={styles.section} aria-labelledby="dashboard-menus-title" data-cy="dashboard-menus">
+          <h2 id="dashboard-menus-title" className={styles.h2}>
+            {t('dashboard.menusTitle')}
+          </h2>
+          {data.menus.length === 0 ? (
+            <p className={styles.sectionLead} data-cy="dashboard-menus-empty">
+              {t('dashboard.menusEmpty')}
+            </p>
+          ) : (
+            <ul className={styles.grid}>
+              {data.menus.map((menu) => (
+                <li key={menu.menuId} className={styles.item}>
+                  <SavedMenuCard
+                    menu={menu}
+                    removing={menuRemovingId === menu.menuId}
+                    onRemove={() => {
+                      onRemoveMenu(menu.menuId);
+                    }}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+          {!capabilities.canSaveMenus ? (
+            <p className={cx(styles.banner, styles.noPrint)} data-cy="dashboard-menus-upsell">
+              {t('dashboard.menusDowngraded')}{' '}
+              <Link to={paths.pro(lang)} className={styles.bannerLink} data-cy="dashboard-menus-upsell-pro">
+                {t('dashboard.limitCta')}
+              </Link>
+            </p>
+          ) : null}
+        </section>
+      ) : (
+        <section
+          className={cx(styles.banner, styles.noPrint)}
+          aria-labelledby="dashboard-menus-upsell-title"
+          data-cy="dashboard-menus-upsell"
+        >
+          <h2 id="dashboard-menus-upsell-title" className={styles.bannerTitle}>
+            {t('dashboard.menusUpsellTitle')}
+          </h2>
+          <p>
+            {t('dashboard.menusUpsellBody')}{' '}
+            <Link to={paths.pro(lang)} className={styles.bannerLink} data-cy="dashboard-menus-upsell-pro">
+              {t('dashboard.limitCta')}
+            </Link>
+          </p>
+        </section>
+      )}
+    </div>
+  );
+}

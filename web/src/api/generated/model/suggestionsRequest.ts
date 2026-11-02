@@ -36,4 +36,15 @@ export interface SuggestionsRequest {
      * @nullable
      */
   diets?: DietCode[] | null;
+  /**
+     * "Spin the fork!" on recipes, 0..20 (default 0 = the best set). Round k excludes every recipe shown in
+     * rounds 0..k−1, so "Rewind" is round − 1 (same request, same answer). Above 0 needs Pro or higher: 401 for
+     * guests, 403 below Pro.
+     */
+  recipeRound?: number;
+  /**
+     * "Spin the fork!" on menus, 0..20 (default 0). Round k excludes every recipe used in the menus of rounds
+     * 0..k−1; independent of `recipeRound`. Above 0 needs a signed-in user (401 for guests).
+     */
+  menuRound?: number;
 }

@@ -160,6 +160,7 @@ public sealed class IndexedRecipe
 public sealed class CatalogueData
 {
     private readonly FrozenDictionary<Language, ProductSearchIndex> _search;
+    private readonly FrozenDictionary<Language, Lazy<RecipeTextIndex>> _recipeText;
 
     internal CatalogueData(
         IReadOnlyDictionary<Guid, CatalogueRecipeRow> recipeRows,
@@ -194,6 +195,9 @@ public sealed class CatalogueData
             .Select(p => new IndexedProduct(p, usage.GetValueOrDefault(p.Id)))
             .ToFrozenDictionary(p => p.Id);
         _search = LanguageCodes.All.ToFrozenDictionary(lang => lang, lang => new ProductSearchIndex(lang, Products.Values));
+        _recipeText = LanguageCodes.All.ToFrozenDictionary(
+            lang => lang,
+            lang => new Lazy<RecipeTextIndex>(() => new RecipeTextIndex(lang, Recipes, Products), LazyThreadSafetyMode.ExecutionAndPublication));
     }
 
     public DateTimeOffset LoadedAt { get; }
@@ -213,6 +217,12 @@ public sealed class CatalogueData
     internal IReadOnlyDictionary<Guid, CatalogueProductRow> ProductRows { get; }
 
     public ProductSearchIndex SearchIn(Language language) => _search[language];
+
+    /// <summary>
+    /// Folded recipe titles and ingredient names for catalogue search in <paramref name="language"/>; built on first use
+    /// for this index version (a search never folds the whole catalogue again).
+    /// </summary>
+    public RecipeTextIndex RecipeTextIn(Language language) => _recipeText[language].Value;
 
     private static bool IsListed(CatalogueRecipeRow row)
     {

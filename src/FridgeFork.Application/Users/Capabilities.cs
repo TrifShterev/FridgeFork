@@ -1,0 +1,82 @@
+using FridgeFork.Domain.Common;
+
+namespace FridgeFork.Application.Users;
+
+/// <summary>
+/// The <c>Saves</c> configuration section. Registered as a singleton by the API (bound from configuration), with
+/// these defaults when the section is missing.
+/// </summary>
+public sealed record SavesOptions
+{
+    public const string SectionName = "Saves";
+
+    /// <summary>The default saved-recipe cap of a free (User-level) account.</summary>
+    public const int DefaultFreeRecipeLimit = 10;
+
+    /// <summary>
+    /// How many recipes a User-level account may keep saved (<c>Saves:FreeRecipeLimit</c>, default 10). Pro and above
+    /// have no cap. Negative values count as 0.
+    /// </summary>
+    public int FreeRecipeLimit { get; init; } = DefaultFreeRecipeLimit;
+}
+
+/// <summary>
+/// What the signed-in user may do. Computed on the server from the role level (<c>Capabilities.For</c>), so the
+/// web app never re-derives the rules; the server checks them again on every request.
+/// </summary>
+/// <param name="CanSpinMenus">"Spin the fork!" / "Rewind" on menus (<c>menuRound</c> &gt; 0). User and above.</param>
+/// <param name="CanSpinRecipes">"Spin the fork!" / "Rewind" on recipes (<c>recipeRound</c> &gt; 0). Pro and above.</param>
+/// <param name="CanSaveRecipes">Save and remove recipes. User and above.</param>
+/// <param name="SavedRecipeLimit">The saved-recipe cap: a number for User-level accounts, null (no cap) for Pro and above.</param>
+/// <param name="CanSaveMenus">Save menus (and the full dashboard). Pro and above.</param>
+/// <param name="CanPrint">Print a recipe or the dashboard. User and above.</param>
+/// <param name="CanSearchCatalogue">Catalogue search (<c>GET /recipes/search</c>). Pro and above.</param>
+/// <param name="CanWebSearch">AI web search (Phase 4). Pro and above.</param>
+/// <param name="CanManageRecipes">Recipe management and translation review (<c>/admin</c>). Admin and above.</param>
+/// <param name="CanManageUsers">User management (<c>/admin/users</c>). SuperAdmin only.</param>
+public sealed record CapabilitiesDto(
+    bool CanSpinMenus,
+    bool CanSpinRecipes,
+    bool CanSaveRecipes,
+    int? SavedRecipeLimit,
+    bool CanSaveMenus,
+    bool CanPrint,
+    bool CanSearchCatalogue,
+    bool CanWebSearch,
+    bool CanManageRecipes,
+    bool CanManageUsers);
+
+/// <summary>
+/// The capability matrix, the single source of truth (docs/implementation-plan.md, "Roles &amp; Pro"). Each level
+/// inherits everything below it: every rule is "at least level X".
+/// </summary>
+public static class Capabilities
+{
+    /// <summary>The capabilities of <paramref name="level"/>, with <paramref name="freeRecipeLimit"/> as the User-level cap.</summary>
+    public static CapabilitiesDto For(RoleLevel level, int freeRecipeLimit = SavesOptions.DefaultFreeRecipeLimit) => new(
+        CanSpinMenus: level >= RoleLevel.User,
+        CanSpinRecipes: level >= RoleLevel.Pro,
+        CanSaveRecipes: level >= RoleLevel.User,
+        SavedRecipeLimit: SavedRecipeLimitFor(level, freeRecipeLimit),
+        CanSaveMenus: level >= RoleLevel.Pro,
+        CanPrint: level >= RoleLevel.User,
+        CanSearchCatalogue: level >= RoleLevel.Pro,
+        CanWebSearch: level >= RoleLevel.Pro,
+        CanManageRecipes: level >= RoleLevel.Admin,
+        CanManageUsers: level >= RoleLevel.SuperAdmin);
+
+    /// <summary>The capabilities of <paramref name="level"/> with the configured cap.</summary>
+    public static CapabilitiesDto For(RoleLevel level, SavesOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return For(level, options.FreeRecipeLimit);
+    }
+
+    /// <summary>The saved-recipe cap: null (none) from Pro up, the free limit for User, 0 below (guests cannot save).</summary>
+    public static int? SavedRecipeLimitFor(RoleLevel level, int freeRecipeLimit) => level switch
+    {
+        >= RoleLevel.Pro => null,
+        RoleLevel.User => Math.Max(0, freeRecipeLimit),
+        _ => 0,
+    };
+}

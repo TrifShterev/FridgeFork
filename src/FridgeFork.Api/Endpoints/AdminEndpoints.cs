@@ -6,6 +6,7 @@ using FridgeFork.Application.Admin.GoLive;
 using FridgeFork.Application.Admin.Recipes;
 using FridgeFork.Application.Admin.ReviewQueue;
 using FridgeFork.Application.Admin.Translations;
+using FridgeFork.Application.Admin.Users;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Recipes;
 using FridgeFork.Infrastructure.Auth;
@@ -237,7 +238,9 @@ internal static class AdminEndpoints
             .WithSummary("Reload the in-memory catalogue index")
             .WithDescription("Re-reads every recipe and product (after an importer run). Approvals update the index on their own.");
 
-        admin.MapGet("/go-live-status", async (GetGoLiveStatusHandler handler, CancellationToken cancellationToken) =>
+        MapUserManagement(admin.MapGroup("/users").RequireAuthorization(AuthPolicies.SuperAdmin));
+
+        admin.MapGet("/go-live-status",async (GetGoLiveStatusHandler handler, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await handler.HandleAsync(cancellationToken)))
             .RequireAuthorization(AuthPolicies.AdminOrOpsKey)
             .WithName("GetGoLiveStatus")
@@ -409,6 +412,110 @@ internal static class AdminEndpoints
                 "Audited. Returns the recipe and its new `ETag`.");
     }
 
+    /// <summary>
+    /// User management, SuperAdmin only (the <c>superadmin</c> policy: SuperAdmin signed in with TOTP; every handler
+    /// checks again). SuperAdmin accounts are never created or changed here (importer only). Audited.
+    /// </summary>
+    private static void MapUserManagement(RouteGroupBuilder users)
+    {
+        users.MapGet(string.Empty, async Task<Results<Ok<AdminUserListResponse>, ValidationProblem>> (
+                [AsParameters] AdminUserListParameters parameters,
+                ListUsersHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+                var request = parameters.ToRequest(errors);
+                if (EnumParameter.Problem(context, errors, ("role", typeof(RoleLevel))) is { } unknownValue)
+                {
+                    return unknownValue;
+                }
+
+                if (await ValidationFilter<AdminUserListRequest>.CheckAsync(context, request) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(request, cancellationToken));
+            })
+            .WithName("ListUsers")
+            .WithSummary("List accounts (SuperAdmin)")
+            .WithDescription(
+                "Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). " +
+                "`role` = `user`, `pro`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. " +
+                "Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` whose " +
+                "`proExpiresAt` has passed gets User features until renewed.");
+
+        users.MapGet("/{id:guid}", async Task<Results<Ok<AdminUserDto>, ValidationProblem, ProblemHttpResult>> (
+                Guid id,
+                GetUserHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var query = new AdminUserQuery(id);
+                if (await ValidationFilter<AdminUserQuery>.CheckAsync(context, query) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return await handler.HandleAsync(query, cancellationToken) is { } user
+                    ? TypedResults.Ok(user)
+                    : Problems.NotFound(context);
+            })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("GetUser")
+            .WithSummary("One account (SuperAdmin)")
+            .WithDescription("The same fields as the list. 404 for an unknown id.");
+
+        users.MapPost(string.Empty, async Task<Results<Created<AdminUserDto>, ValidationProblem>> (
+                CreateUserRequest body,
+                CreateUserHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                if (await ValidationFilter<CreateUserRequest>.CheckAsync(context, body) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                var user = await handler.HandleAsync(body, cancellationToken);
+                return TypedResults.Created($"{ApiV1Endpoints.Prefix}/admin/users/{user.Id}", user);
+            })
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("CreateUser")
+            .WithSummary("Create a User, Pro or Admin account (SuperAdmin)")
+            .WithDescription(
+                "`role`: `user`, `pro` or `admin` (SuperAdmin accounts are created only with the importer). The e-mail is " +
+                "the sign-in name and counts as confirmed. `password` (10–128 characters, the password policy applies; " +
+                "400 on `password` when it is rejected) is never echoed, logged or audited. `proExpiresAt` only with " +
+                "`pro` (in the future; null = no expiry). New admins enrol an authenticator at their first sign-in. " +
+                "409 `email-taken`. Audited (`users.create`). Returns 201 with `Location` and the account.");
+
+        users.MapPut("/{id:guid}/role", async Task<Results<Ok<AdminUserDto>, ValidationProblem>> (
+                Guid id,
+                ChangeUserRoleRequest body,
+                ChangeUserRoleHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var command = new ChangeUserRoleCommand(id, body);
+                if (await ValidationFilter<ChangeUserRoleCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(command, cancellationToken));
+            })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("ChangeUserRole")
+            .WithSummary("Change an account's role (SuperAdmin)")
+            .WithDescription(
+                "`role`: `user`, `pro` or `admin`; `proExpiresAt` only with `pro` (in the future; null = no expiry; any " +
+                "other role clears it). 403 for your own account and for SuperAdmin accounts; 404 unknown id. Every " +
+                "session of the account ends at once (it signs in again with the new role). Audited " +
+                "(`auth.role-changed`, levels before and after). Returns the account.");
+    }
+
     private static async ValueTask<object?> NoStore(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         context.HttpContext.Response.Headers.CacheControl = "no-store";
@@ -448,6 +555,18 @@ internal static class AdminEndpoints
             Search,
             MinMinutes,
             MaxMinutes);
+    }
+
+    /// <summary>Query string of <c>GET /admin/users</c>.</summary>
+    internal readonly record struct AdminUserListParameters(
+        [FromQuery(Name = "q")] string? Q,
+        [FromQuery(Name = "role"), EnumParameter(typeof(RoleLevel))] string? Role,
+        [FromQuery(Name = "page")] int? Page,
+        [FromQuery(Name = "pageSize")] int? PageSize)
+    {
+        /// <summary>The request; an unknown <c>role</c> is recorded in <paramref name="errors"/>.</summary>
+        public AdminUserListRequest ToRequest(IDictionary<string, string[]> errors) =>
+            new(Q, EnumParameter.Parse<RoleLevel>(Role, "role", errors), Page, PageSize);
     }
 
     /// <summary>Query string of <c>GET /admin/recipes</c>.</summary>

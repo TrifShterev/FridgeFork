@@ -136,6 +136,47 @@ internal static class AuthEndpoints
                 "Revokes the session of the bearer token (its access tokens stop working at once) and clears the refresh " +
                 "cookie. Idempotent: without a valid token it only clears the cookie.");
 
+        auth.MapPost("/password/forgot", async (
+                ForgotPasswordRequest request,
+                ForgotPasswordHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                await handler.HandleAsync(new ForgotPasswordCommand(request.Email, context.GetExplicitRequestLanguage()), cancellationToken);
+                return TypedResults.Accepted((string?)null);
+            })
+            .WithValidation<ForgotPasswordRequest>()
+            .RequireRateLimiting(RateLimits.PasswordReset)
+            .WithName("ForgotPassword")
+            .WithSummary("E-mail a password reset link")
+            .WithDescription(
+                "Always 202 with an empty body, whether or not an account uses the e-mail (no account enumeration). When it " +
+                "does, and the account is not disabled, a link `{web}/{lang}/reset-password?uid={userId}&token={token}` is " +
+                "e-mailed; it works for 1 hour and once. The e-mail's language is `?lang`, then `Accept-Language`, then the " +
+                "account's preferred language, then `bg`. At most one e-mail per account per 2 minutes (extra requests are " +
+                "ignored quietly). 5 requests per 15 minutes per IP, then 429 `too-many-requests` with `Retry-After`. Works " +
+                "before launch too.");
+
+        auth.MapPost("/password/reset", async Task<Results<NoContent, ProblemHttpResult>> (
+                ResetPasswordRequest request,
+                ResetPasswordHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var failure = await handler.HandleAsync(request, cancellationToken);
+                return failure is { } value ? Fail(context, value, null) : TypedResults.NoContent();
+            })
+            .WithValidation<ResetPasswordRequest>()
+            .RequireRateLimiting(RateLimits.Auth)
+            .WithName("ResetPassword")
+            .WithSummary("Set a new password with a reset link")
+            .WithDescription(
+                "Send the link's `uid` as `userId` and its `token` as is. Success: 204; every session of the account ends " +
+                "(sign in again), a lockout is cleared, and two-factor stays on (admins still need their TOTP code). Invalid, " +
+                "expired or used link: 400 `invalid-token`. A password the policy rejects (10–128 characters; upper- and " +
+                "lower-case letters, a digit and a symbol): 400 `validation` with errors on `newPassword`; the link still " +
+                "works.");
+
         v1.MapGet("/me", async (GetCurrentUserHandler handler, HttpContext context, CancellationToken cancellationToken) =>
             {
                 context.Response.Headers.CacheControl = "no-store";
@@ -146,7 +187,10 @@ internal static class AuthEndpoints
             .WithName("GetCurrentUser")
             .WithTags(MeTag)
             .WithSummary("The signed-in user")
-            .WithDescription("Id, e-mail, display name, roles and whether 2FA is on. Guests: 401.");
+            .WithDescription(
+                "Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `admin` < " +
+                "`superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing " +
+                "roles; the server checks every one again). An expired Pro is a `user`. Guests: 401.");
 
         return v1;
     }
@@ -190,6 +234,9 @@ internal static class AuthEndpoints
                 return Problems.Create(context, StatusCodes.Status401Unauthorized, ProblemTypes.InvalidCode, ProblemMessages.TitleInvalidCode);
             case AuthFailure.InvalidChallenge:
                 return Problems.Create(context, StatusCodes.Status401Unauthorized, ProblemTypes.InvalidChallenge, ProblemMessages.TitleInvalidChallenge);
+            case AuthFailure.InvalidToken:
+                return Problems.Create(context, StatusCodes.Status400BadRequest, ProblemTypes.InvalidToken,
+                    ProblemMessages.TitleInvalidToken, ProblemMessages.DetailInvalidToken);
             case AuthFailure.SessionExpired:
                 RefreshCookies.Clear(context.Response);
                 return Problems.Create(context, StatusCodes.Status401Unauthorized, ProblemTypes.SessionExpired, ProblemMessages.TitleSessionExpired);

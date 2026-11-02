@@ -51,10 +51,15 @@ public interface IUserAccounts
 /// <param name="Id">User id.</param>
 /// <param name="Email">E-mail (also the user name).</param>
 /// <param name="DisplayName">Display name, or null.</param>
-/// <param name="Roles">Identity role names ("User", "Admin").</param>
+/// <param name="Roles">
+/// The account's <b>effective</b> Identity role names ("User", "Pro", "Admin", "SuperAdmin"): the stored roles, minus
+/// <c>Pro</c> once <paramref name="ProExpiresAt"/> has passed. These go into the access token.
+/// </param>
 /// <param name="TwoFactorEnabled">An authenticator is enrolled and required at sign-in.</param>
 /// <param name="HasAuthenticatorKey">An authenticator key exists (possibly not confirmed yet).</param>
 /// <param name="LockoutEnd">When the current lockout ends (UTC), or null when not locked out.</param>
+/// <param name="ProExpiresAt">When Pro access ends (UTC), or null (no expiry, or not a Pro account).</param>
+/// <param name="PreferredLanguage">The remembered UI language (e-mails fall back to it), or null.</param>
 public sealed record UserAccount(
     Guid Id,
     string Email,
@@ -62,9 +67,14 @@ public sealed record UserAccount(
     IReadOnlyList<string> Roles,
     bool TwoFactorEnabled,
     bool HasAuthenticatorKey,
-    DateTimeOffset? LockoutEnd)
+    DateTimeOffset? LockoutEnd,
+    DateTimeOffset? ProExpiresAt = null,
+    Domain.Common.Language? PreferredLanguage = null)
 {
     public bool IsInRole(string role) => Roles.Contains(role, StringComparer.Ordinal);
+
+    /// <summary>The highest level of the effective roles.</summary>
+    public Domain.Common.RoleLevel Level => Domain.Common.Roles.LevelOf(Roles);
 }
 
 /// <summary>The outcome of a password or code check.</summary>

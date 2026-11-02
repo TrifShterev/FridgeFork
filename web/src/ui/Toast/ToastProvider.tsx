@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { cx } from '../cx';
 import { CloseIcon } from '../Icon/icons';
 import styles from './Toast.module.css';
@@ -10,6 +11,7 @@ interface ToastEntry {
   message: string;
   tone: ToastTone;
   durationMs: number;
+  action: ToastOptions['action'];
   dataCy: string;
 }
 
@@ -30,6 +32,18 @@ function ToastItem({ entry, onDismiss }: { entry: ToastEntry; onDismiss: (id: st
   return (
     <div className={cx(styles.toast, styles[entry.tone])} role={entry.tone === 'error' ? 'alert' : undefined} data-cy={entry.dataCy}>
       <p className={styles.message}>{entry.message}</p>
+      {entry.action ? (
+        <Link
+          to={entry.action.to}
+          className={styles.action}
+          onClick={() => {
+            onDismiss(id);
+          }}
+          data-cy={`${entry.dataCy}-action`}
+        >
+          {entry.action.label}
+        </Link>
+      ) : null}
       <button
         type="button"
         className={styles.dismiss}
@@ -63,6 +77,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       message: options.message,
       tone: options.tone ?? 'info',
       durationMs: options.durationMs ?? 5000,
+      action: options.action,
       dataCy: options['data-cy'] ?? 'toast',
     };
     setToasts((current) => [...current.slice(-2), entry]); // at most three on screen

@@ -140,12 +140,13 @@ public sealed class MatchingEngine(MatchingOptions options)
     /// Picks up to <paramref name="count"/> recipes that use the fridge, varied by cuisine and course: among the
     /// top candidates within <see cref="MatchingOptions.DiversityWindow"/> of the best, each pick maximises
     /// score − <see cref="MatchingOptions.DiversityPenalty"/> × (picked with the same cuisine + picked with the same
-    /// course). Remaining slots are filled in rank order.
+    /// course). Remaining slots are filled in rank order. Recipes in <paramref name="exclude"/> (shown in earlier
+    /// rounds) are never candidates; with no exclusions the result is the round-0 pick.
     /// </summary>
-    public IReadOnlyList<RecipeMatch> PickDiverse(IReadOnlyList<RecipeMatch> ranked, int count)
+    public IReadOnlyList<RecipeMatch> PickDiverse(IReadOnlyList<RecipeMatch> ranked, int count, IReadOnlySet<Guid>? exclude = null)
     {
         ArgumentNullException.ThrowIfNull(ranked);
-        var candidates = ranked.Where(m => m.UsesFridge).ToList();
+        var candidates = ranked.Where(m => m.UsesFridge && (exclude is null || !exclude.Contains(m.Recipe.Id))).ToList();
         if (count <= 0 || candidates.Count == 0)
         {
             return [];

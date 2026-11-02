@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useIsSignedIn } from '../../api/authToken';
@@ -15,26 +16,71 @@ import { ChevronLeftIcon, LockIcon } from '../../ui/Icon/icons';
 import { RecipeCard } from '../../ui/RecipeCard/RecipeCard';
 import { RecipeCardSkeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { useSaveGate } from '../auth/saveGateContext';
+import { useCapabilities, useCurrentUser } from '../auth/session';
+import { useSavedIds } from '../auth/useSavedIds';
 import { useFridge } from '../fridge/fridgeStore';
 import { MENUS_AT, RECIPES_AT } from '../fridge/gates';
 import { useCookingTime } from '../search/cookingTimeStore';
 import { useDiets } from '../search/dietStore';
 import { MenuCard } from './MenuCard';
 import styles from './ResultsPage.module.css';
-import { useSuggestions } from './useSuggestions';
+import { SpinControls, SpinFailed, type SpinSection } from './SpinControls';
+import { suggestionsScope, useSuggestions } from './useSuggestions';
+
+/** The server accepts rounds 0 to 20. */
+const MAX_ROUND = 20;
 
 /** Screen 3 — Recipes & menus: up to 3 recipe cards and 3 three-course menus for the guest fridge. */
 export function ResultsPage() {
   const { t } = useTranslation();
   const lang = useLanguage();
   const signedIn = useIsSignedIn();
-  const { requestSave } = useSaveGate();
+  const { requestSave, requestUnsave, requestLogin, requestUpsell } = useSaveGate();
+  const user = useCurrentUser();
+  const capabilities = useCapabilities();
+  const saved = useSavedIds();
   const { items } = useFridge();
   const [cookingTime, setCookingTime] = useCookingTime();
   const [diets, setDiets] = useDiets();
+
+  // Each section has its own round. Rounds belong to one fridge, cooking time and diet choice and
+  // start over from 0 when any of them change (derived during render, no effect).
+  const scope = suggestionsScope(items, cookingTime, diets);
+  const [rounds, setRounds] = useState({ scope, recipes: 0, menus: 0 });
+  const recipeRound = rounds.scope === scope ? rounds.recipes : 0;
+  const menuRound = rounds.scope === scope ? rounds.menus : 0;
+
+  // The first set drives the page (gate, empty states). Each section reads its own round, so spinning
+  // one never changes the other, and a round shown before comes back from the cache.
   const suggestions = useSuggestions(items, lang, cookingTime, diets);
+  const recipeQuery = useSuggestions(items, lang, cookingTime, diets, recipeRound, 0);
+  const menuQuery = useSuggestions(items, lang, cookingTime, diets, 0, menuRound);
   const names = new Map(items.map((item) => [item.productId, item.name]));
   const data = suggestions.data;
+  const recipesData = recipeQuery.data ?? data;
+  const menusData = menuQuery.data ?? data;
+  const recipesBusy = recipeQuery.isPlaceholderData;
+  const menusBusy = menuQuery.isPlaceholderData;
+
+  const setRound = (section: SpinSection, round: number) => {
+    setRounds({ scope, recipes: recipeRound, menus: menuRound, [section]: round });
+  };
+  const spin = (section: SpinSection) => {
+    if (!signedIn) {
+      requestLogin('spin');
+      return;
+    }
+    if (user === null) return; // signed in, account still loading
+    const allowed = section === 'menus' ? capabilities.canSpinMenus : capabilities.canSpinRecipes;
+    if (!allowed) {
+      requestUpsell('spinRecipes');
+      return;
+    }
+    setRound(section, (section === 'menus' ? menuRound : recipeRound) + 1);
+  };
+  const rewind = (section: SpinSection) => {
+    setRound(section, Math.max(0, (section === 'menus' ? menuRound : recipeRound) - 1));
+  };
   const widerTime = widerCookingTime(cookingTime);
   const dietEmpty = data !== undefined && diets.length > 0 && data.recipes.length === 0 && data.menus.length === 0;
   const widenTo = widerTime !== null && widerTime !== 'any' ? widerTime : null;
@@ -170,13 +216,41 @@ export function ResultsPage() {
               </div>
             </section>
           ) : (
-          <section className={styles.section} aria-labelledby="results-recipes-title" data-cy="results-recipes">
-            <h2 id="results-recipes-title" className={styles.h2}>
-              {t('results.recipesCount', { count: data.recipes.length })}
-              <span className={styles.h2Sub}>{t('results.recipesSub')}</span>
-            </h2>
-            <ul className={styles.grid}>
-              {data.recipes.map((recipe) => (
+          <section
+            className={styles.section}
+            aria-labelledby="results-recipes-title"
+            aria-busy={recipesBusy}
+            data-cy="results-recipes"
+          >
+            <div className={styles.sectionHead}>
+              <h2 id="results-recipes-title" className={styles.h2}>
+                {t('results.recipesCount', { count: recipesData?.recipes.length ?? 0 })}
+                <span className={styles.h2Sub}>{t('results.recipesSub')}</span>
+              </h2>
+              <SpinControls
+                section="recipes"
+                round={recipeRound}
+                allowed={capabilities.canSpinRecipes}
+                hasMore={(recipesData?.hasMoreRecipes ?? false) && recipeRound < MAX_ROUND}
+                busy={recipesBusy}
+                onSpin={() => {
+                  spin('recipes');
+                }}
+                onRewind={() => {
+                  rewind('recipes');
+                }}
+              />
+            </div>
+            {recipeQuery.isError ? (
+              <SpinFailed
+                section="recipes"
+                onRewind={() => {
+                  rewind('recipes');
+                }}
+              />
+            ) : null}
+            <ul className={styles.grid} aria-busy={recipesBusy}>
+              {(recipesData?.recipes ?? []).map((recipe) => (
                 <li key={recipe.recipeId}>
                   <RecipeCard
                     title={recipe.title}
@@ -191,8 +265,10 @@ export function ResultsPage() {
                     missingProducts={recipe.missing.map((product) => product.name)}
                     isWebRecipe={recipe.origin === 'web'}
                     isMachineTranslated={recipe.origin === 'web' && recipe.language !== lang}
+                    saved={saved.recipes.has(recipe.recipeId)}
                     onToggleSave={() => {
-                      requestSave({ kind: 'recipe', recipeId: recipe.recipeId, slug: recipe.slug });
+                      if (saved.recipes.has(recipe.recipeId)) requestUnsave({ kind: 'recipe', recipeId: recipe.recipeId });
+                      else requestSave({ kind: 'recipe', recipeId: recipe.recipeId, slug: recipe.slug });
                     }}
                     data-cy="results-recipe"
                   />
@@ -203,22 +279,56 @@ export function ResultsPage() {
           )}
 
           {data.gate === SuggestionGate.recipesAndMenus && data.menus.length > 0 ? (
-            <section className={styles.section} aria-labelledby="results-menus-title" data-cy="results-menus">
-              <h2 id="results-menus-title" className={styles.h2}>
-                {t('results.menusCount', { count: data.menus.length })}
-                <span className={styles.h2Sub}>{t('results.menusSub')}</span>
-              </h2>
-              <ul className={styles.grid}>
-                {data.menus.map((menu, index) => (
+            <section
+              className={styles.section}
+              aria-labelledby="results-menus-title"
+              aria-busy={menusBusy}
+              data-cy="results-menus"
+            >
+              <div className={styles.sectionHead}>
+                <h2 id="results-menus-title" className={styles.h2}>
+                  {t('results.menusCount', { count: menusData?.menus.length ?? 0 })}
+                  <span className={styles.h2Sub}>{t('results.menusSub')}</span>
+                </h2>
+                <SpinControls
+                  section="menus"
+                  round={menuRound}
+                  allowed={capabilities.canSpinMenus}
+                  hasMore={(menusData?.hasMoreMenus ?? false) && menuRound < MAX_ROUND}
+                  busy={menusBusy}
+                  onSpin={() => {
+                    spin('menus');
+                  }}
+                  onRewind={() => {
+                    rewind('menus');
+                  }}
+                />
+              </div>
+              {menuQuery.isError ? (
+                <SpinFailed
+                  section="menus"
+                  onRewind={() => {
+                    rewind('menus');
+                  }}
+                />
+              ) : null}
+              <ul className={styles.grid} aria-busy={menusBusy}>
+                {(menusData?.menus ?? []).map((menu, index) => (
                   <li key={menu.menuId}>
                     <MenuCard
                       menu={menu}
                       index={index + 1}
+                      saved={saved.menus.has(menu.menuId)}
                       onSave={() => {
+                        if (saved.menus.has(menu.menuId)) {
+                          requestUnsave({ kind: 'menu', menuId: menu.menuId });
+                          return;
+                        }
                         requestSave({
                           kind: 'menu',
                           menuId: menu.menuId,
                           recipeIds: [menu.starter.recipeId, menu.main.recipeId, menu.dessert.recipeId],
+                          theme: menu.cuisine,
                         });
                       }}
                     />

@@ -16,7 +16,7 @@ using FridgeFork.Importer.Seeding;
 //   translate       EN and FI drafts from the original BG text of the selected recipes, plus product names
 //   load            upsert complete recipes into FridgeFork (original BG text as Source + SourceUrl), idempotent by ExternalId
 //   seed            idempotent e2e test data (--profile e2e): recipes, products, test admin + user
-//   create-admin    create or promote an Admin (no TOTP enrolled; password from stdin or a prompt)
+//   create-admin    create or promote an Admin/SuperAdmin (--role), or rename an account (--rename-from); password from stdin or a prompt
 //   status          progress, failures, unmapped ingredients
 // Pipeline state lives in .local/importer/ (JSON lines, resumable; open translate batches in translate-batches.json).
 // Every AI stage stops cleanly on a provider error and resumes on the next run; translate exits 0 while batches are pending. Ai:Provider defaults to Fake (no real calls).
@@ -192,8 +192,10 @@ var caEmail = new Option<string>("--email") { Description = "Admin e-mail.", Req
 var caName = new Option<string>("--display-name") { Description = "Display name." };
 var caTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
 var caReset = new Option<bool>("--reset-password") { Description = "Also set a new password for an existing user." };
-var createAdmin = new Command("create-admin", "Create an Admin, or promote an existing user. No TOTP is enrolled (done at first login). The password is read from stdin or a prompt, never from an argument.");
-foreach (var option in new Option[] { caEmail, caName, caTarget, caReset })
+var caRole = new Option<string>("--role") { Description = "Role level to grant: Admin (default) or SuperAdmin (SuperAdmin grants both SuperAdmin and Admin).", DefaultValueFactory = _ => "Admin" };
+var caRenameFrom = new Option<string>("--rename-from") { Description = "Existing account e-mail to rename to --email (e-mail and user name). Keeps its password (unless --reset-password), authenticator key and 2FA. Fails if --email belongs to another account or the old e-mail is not found." };
+var createAdmin = new Command("create-admin", "Create an Admin or SuperAdmin, or promote an existing user (--role Admin|SuperAdmin), optionally renaming an account (--rename-from <oldEmail>). No TOTP is enrolled for a new account (done at first login). The password is read from stdin or a masked prompt, never from an argument.");
+foreach (var option in new Option[] { caEmail, caName, caTarget, caReset, caRole, caRenameFrom })
 {
     createAdmin.Options.Add(option);
 }
@@ -204,6 +206,8 @@ createAdmin.SetAction(async (parse, ct) =>
         parse.GetValue(caEmail)!,
         parse.GetValue(caName),
         parse.GetValue(caReset),
+        parse.GetValue(caRole),
+        parse.GetValue(caRenameFrom),
         Console.Out,
         ct));
 root.Subcommands.Add(createAdmin);

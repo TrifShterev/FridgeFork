@@ -7,14 +7,38 @@ namespace FridgeFork.Application.Users.Auth;
 /// <param name="Id">User id.</param>
 /// <param name="Email">E-mail.</param>
 /// <param name="DisplayName">Display name, or null.</param>
-/// <param name="Roles">Role names ("User", "Admin").</param>
+/// <param name="Roles">
+/// Effective role names ("User", "Pro", "Admin", "SuperAdmin"). SuperAdmin accounts also hold "Admin", Pro accounts
+/// also "User"; an expired Pro is left out.
+/// </param>
 /// <param name="TwoFactorEnabled">An authenticator is enrolled.</param>
-public sealed record CurrentUserDto(Guid Id, string Email, string? DisplayName, IReadOnlyList<string> Roles, bool TwoFactorEnabled)
+/// <param name="RoleLevel">The highest level on the ladder (user &lt; pro &lt; admin &lt; superAdmin).</param>
+/// <param name="ProExpiresAt">When Pro access ends (UTC), or null (no expiry, or not a Pro account).</param>
+/// <param name="Capabilities">What the user may do; use these instead of comparing roles.</param>
+public sealed record CurrentUserDto(
+    Guid Id,
+    string Email,
+    string? DisplayName,
+    IReadOnlyList<string> Roles,
+    bool TwoFactorEnabled,
+    RoleLevel RoleLevel,
+    DateTimeOffset? ProExpiresAt,
+    CapabilitiesDto Capabilities)
 {
-    public static CurrentUserDto From(UserAccount account)
+    public static CurrentUserDto From(UserAccount account, SavesOptions saves)
     {
         ArgumentNullException.ThrowIfNull(account);
-        return new CurrentUserDto(account.Id, account.Email, account.DisplayName, account.Roles, account.TwoFactorEnabled);
+        ArgumentNullException.ThrowIfNull(saves);
+        var level = account.Level;
+        return new CurrentUserDto(
+            account.Id,
+            account.Email,
+            account.DisplayName,
+            account.Roles,
+            account.TwoFactorEnabled,
+            level,
+            account.ProExpiresAt,
+            Users.Capabilities.For(level, saves));
     }
 }
 
@@ -72,6 +96,9 @@ public enum AuthFailure
 
     /// <summary>401 <c>session-expired</c>: no, invalid, reused or expired refresh token, or an admin session idle for 30 minutes.</summary>
     SessionExpired = 5,
+
+    /// <summary>400 <c>invalid-token</c>: the password-reset link is invalid, expired (1 hour) or already used.</summary>
+    InvalidToken = 6,
 }
 
 /// <summary>The refresh cookie to set: the raw token and its expiry.</summary>
@@ -97,6 +124,7 @@ public sealed class AuthSessionIssuer(
     IRefreshTokenStore refreshTokens,
     ISessionActivity activity,
     AuthSettings settings,
+    SavesOptions saves,
     TimeProvider timeProvider)
 {
     /// <summary>The <c>amr</c> values for an account: admins and 2FA users only ever sign in with a TOTP code.</summary>
@@ -144,7 +172,7 @@ public sealed class AuthSessionIssuer(
             access.Token,
             new DateTimeOffset(access.ExpiresAt, TimeSpan.Zero),
             isAdmin ? (int)settings.AdminIdleTimeout.TotalMinutes : null,
-            CurrentUserDto.From(user));
+            CurrentUserDto.From(user, saves));
         return AuthResult<SessionResponse>.Ok(session, new RefreshCookie(issued.Token, new DateTimeOffset(issued.ExpiresAt, TimeSpan.Zero)));
     }
 }

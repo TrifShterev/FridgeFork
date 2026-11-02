@@ -1,0 +1,215 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-8);
+  max-width: var(--ff-content-max);
+  margin: 0 auto;
+  padding: var(--ff-space-8) var(--ff-gutter) var(--ff-space-16);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--ff-space-4);
+}
+
+.headText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+}
+
+.title {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-display-md);
+  font-weight: var(--ff-weight-medium);
+  line-height: var(--ff-leading-tight);
+  letter-spacing: var(--ff-tracking-display);
+  text-wrap: balance;
+}
+
+.lead {
+  color: var(--ff-color-text-soft);
+  font-size: var(--ff-text-lead);
+}
+
+.count {
+  align-self: flex-start;
+  padding: var(--ff-space-1) var(--ff-space-3);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-surface-highlight);
+  font-weight: var(--ff-weight-bold);
+}
+
+.banner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  padding: var(--ff-space-4) var(--ff-space-5);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface-notice);
+}
+
+.bannerTitle {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-2xl);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.bannerLink {
+  color: var(--ff-color-link);
+  font-weight: var(--ff-weight-bold);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-5);
+}
+
+.h2 {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-5xl);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.sectionLead {
+  color: var(--ff-color-text-soft);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ff-space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  min-width: 0;
+}
+
+.item > article:first-child {
+  flex: 1;
+}
+
+.itemFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ff-space-2);
+}
+
+.savedOn {
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+}
+
+.unavailableDish {
+  color: var(--ff-color-text-muted);
+  font-style: italic;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ff-space-3);
+  padding: var(--ff-space-3) var(--ff-space-4);
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-surface);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ff-space-3);
+  max-width: 640px;
+  padding: var(--ff-space-8);
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-3xl);
+  background: var(--ff-color-surface);
+  box-shadow: var(--ff-shadow-card);
+}
+
+.emptyTitle {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-4xl);
+  font-weight: var(--ff-weight-semibold);
+  line-height: var(--ff-leading-snug);
+}
+
+.emptyBody {
+  color: var(--ff-color-text-soft);
+}
+
+@media (width <= 1024px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width <= 768px) {
+  .page {
+    gap: var(--ff-space-6);
+    padding-top: var(--ff-space-5);
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .h2 {
+    font-size: var(--ff-text-4xl);
+  }
+
+  .empty {
+    padding: var(--ff-space-6);
+  }
+}
+
+/* Print: "Print my saved recipes" prints the saved recipes and menus, without buttons or notices. */
+@media print {
+  .page {
+    gap: var(--ff-space-4);
+    max-width: none;
+    padding: 0;
+  }
+
+  .noPrint,
+  .banner,
+  .count {
+    display: none;
+  }
+
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ff-space-3);
+  }
+
+  .item {
+    break-inside: avoid;
+  }
+
+  .item > article:first-child,
+  .empty {
+    box-shadow: none;
+  }
+}

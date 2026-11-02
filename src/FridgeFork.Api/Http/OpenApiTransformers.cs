@@ -80,6 +80,9 @@ internal static class OpenApiTransformers
     /// <summary>Component name of the diet-code string enum.</summary>
     public const string DietCodeSchemaName = "DietCode";
 
+    /// <summary>Name of query parameters that are lists of diet codes.</summary>
+    public const string DietCodeQueryParameter = "diets";
+
     /// <summary>
     /// (component schema, property) pairs whose value is a list of <see cref="DietCodes"/> carried as strings. They are
     /// strings in C# so the validator, not the JSON binder, reports unknown codes as a 400 validation problem.
@@ -112,6 +115,22 @@ internal static class OpenApiTransformers
                 && property is OpenApiSchema list)
             {
                 list.Items = new OpenApiSchemaReference(DietCodeSchemaName, document);
+            }
+        }
+
+        // Query parameters that carry diet codes (repeated `diets=`), e.g. GET /recipes/search.
+        var operations = document.Paths is null
+            ? []
+            : document.Paths.Values.SelectMany(path => path.Operations?.Values ?? Enumerable.Empty<OpenApiOperation>()).ToList();
+        foreach (var operation in operations)
+        {
+            foreach (var parameter in operation.Parameters ?? Enumerable.Empty<IOpenApiParameter>())
+            {
+                if (parameter is OpenApiParameter { In: ParameterLocation.Query, Name: DietCodeQueryParameter, Schema: OpenApiSchema list }
+                    && list.Type?.HasFlag(JsonSchemaType.Array) == true)
+                {
+                    list.Items = new OpenApiSchemaReference(DietCodeSchemaName, document);
+                }
             }
         }
 

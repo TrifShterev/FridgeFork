@@ -6,7 +6,8 @@
     "remove": "Poista {{name}}",
     "copyright": "© FridgeFork",
     "productCount_one": "{{count}} tuote",
-    "productCount_other": "{{count}} tuotetta"
+    "productCount_other": "{{count}} tuotetta",
+    "cancel": "Peruuta"
   },
   "cookingTime": {
     "label": "Valmistusaika",
@@ -104,7 +105,9 @@
     "account": "Tili",
     "admin": "Ylläpito",
     "logout": "Kirjaudu ulos",
-    "language": "Kieli"
+    "language": "Kieli",
+    "search": "Haku",
+    "pro": "Pro"
   },
   "tabs": {
     "home": "Etusivu",
@@ -112,7 +115,8 @@
     "recipes": "Reseptit",
     "diets": "Ruokavaliot",
     "saved": "Tallennetut",
-    "login": "Kirjaudu"
+    "login": "Kirjaudu",
+    "search": "Haku"
   },
   "language": {
     "en": "English",
@@ -225,7 +229,9 @@
     "createAccount": "Luo ilmainen tili",
     "login": "Kirjaudu",
     "notNow": "Ei nyt",
-    "notYet": "Tallentaminen tulee tilien myötä. Se ei ole vielä käytettävissä."
+    "notYet": "Tuotelistojen tallentaminen ei ole vielä käytettävissä.",
+    "spinTitle": "Kirjaudu pyöräyttääksesi haarukkaa",
+    "spinBody": "Ilmaisella tilillä voit pyöräyttää haarukkaa menuille ja saada uusia ideoita, kun illallinen takkuaa."
   },
   "errors": {
     "retry": "Yritä uudelleen",
@@ -299,7 +305,14 @@
     "menuTitle": "{{cuisine}} menu",
     "saveMenu": "Tallenna {{title}}",
     "borrowed": "Toisesta keittiöstä",
-    "total": "Yhteensä {{time}}"
+    "total": "Yhteensä {{time}}",
+    "spin": "Pyöräytä haarukkaa!",
+    "spinHint": "Jotain muuta kokattavaa",
+    "rewind": "Takaisin",
+    "rewindHint": "Takaisin edelliseen ruokaan",
+    "spinExhausted": "Ideat loppuivat ja haarukka on tyhjä. Vaihda jääkaapin sisältöä, niin saat lisää.",
+    "spinFailed": "Haarukka jäi jumiin. Yritä uudelleen tai palaa takaisin.",
+    "savedMenu": "Tallennettu: {{title}}"
   },
   "recipe": {
     "back": "Kaikki ehdotukset",
@@ -370,7 +383,9 @@
       "passwordRequired": "Anna salasanasi.",
       "submit": "Kirjaudu sisään",
       "noAccount": "Eikö sinulla ole vielä tiliä?",
-      "noTurnstile": "Ihmisyyden tarkistusta ei ole määritetty tässä ympäristössä."
+      "noTurnstile": "Ihmisyyden tarkistusta ei ole määritetty tässä ympäristössä.",
+      "forgotPassword": "Unohtuiko salasana?",
+      "passwordChanged": "Salasana vaihdettu. Kirjaudu sisään."
     },
     "code": {
       "title": "Anna koodisi",
@@ -400,6 +415,50 @@
       "tooManyRequests": "Liian monta pyyntöä. Odota hetki ja yritä uudelleen.",
       "invalidOrigin": "Pyyntö tuli odottamattomasta osoitteesta ja estettiin.",
       "validation": "Tarkista sähköposti ja salasana ja yritä uudelleen."
+    },
+    "forgot": {
+      "title": "Unohtuiko salasana?",
+      "lead": "Anna sähköpostiosoite, jolla rekisteröidyit, niin lähetämme linkin uuden salasanan asettamiseen.",
+      "submit": "Lähetä palautuslinkki",
+      "sentTitle": "Tarkista sähköpostisi",
+      "sent": "Jos tällä sähköpostiosoitteella on tili, olemme lähettäneet palautuslinkin. Se on voimassa 1 tunnin.",
+      "backToLogin": "Takaisin kirjautumiseen",
+      "tooManyRequests_one": "Liian monta pyyntöä. Yritä uudelleen {{count}} minuutin kuluttua.",
+      "tooManyRequests_other": "Liian monta pyyntöä. Yritä uudelleen {{count}} minuutin kuluttua.",
+      "error": "Linkin lähettäminen ei onnistunut. Yritä uudelleen."
+    },
+    "reset": {
+      "title": "Aseta uusi salasana",
+      "lead": "Valitse uusi salasana FridgeFork-tilillesi.",
+      "newPassword": "Uusi salasana",
+      "confirmPassword": "Vahvista uusi salasana",
+      "mismatch": "Salasanat eivät täsmää.",
+      "rulesNotMet": "Salasana ei täytä kaikkia alla olevia sääntöjä.",
+      "rulesTitle": "Salasanan säännöt",
+      "rules": {
+        "length": "10–128 merkkiä",
+        "upper": "Iso kirjain",
+        "lower": "Pieni kirjain",
+        "digit": "Numero",
+        "symbol": "Erikoismerkki, esimerkiksi ! tai ?"
+      },
+      "show": "Näytä",
+      "hide": "Piilota",
+      "submit": "Vaihda salasana",
+      "invalidTitle": "Tämä linkki ei toimi",
+      "invalid": "Linkki on virheellinen tai vanhentunut. Pyydä uusi.",
+      "requestNew": "Pyydä uusi linkki",
+      "error": "Salasanan vaihtaminen ei onnistunut. Yritä uudelleen."
+    },
+    "passwordErrors": {
+      "length": "Salasanan pituuden on oltava 10–128 merkkiä.",
+      "tooLong": "Salasanan pituuden on oltava 10–128 merkkiä.",
+      "upper": "Salasanassa on oltava iso kirjain.",
+      "lower": "Salasanassa on oltava pieni kirjain.",
+      "digit": "Salasanassa on oltava numero.",
+      "symbol": "Salasanassa on oltava erikoismerkki, esimerkiksi ! tai ?.",
+      "unique": "Salasanassa on oltava enemmän erilaisia merkkejä.",
+      "generic": "Salasanaa ei hyväksytä. Kokeile pidempää ja monipuolisempaa."
     }
   },
   "admin": {
@@ -410,7 +469,8 @@
       "label": "Ylläpidon osiot",
       "review": "Tarkistusjono",
       "goLive": "Julkaisun edistyminen",
-      "recipes": "Kaikki reseptit"
+      "recipes": "Kaikki reseptit",
+      "users": "Käyttäjät"
     },
     "forbidden": {
       "eyebrow": "Virhe 403",
@@ -664,11 +724,156 @@
       "deleteTitle": "Poistetaanko tämä resepti?",
       "deleteBody": "Resepti piilotetaan sivustolta mutta säilytetään, joten voit palauttaa sen myöhemmin.",
       "deleteConfirm": "Poista resepti"
+    },
+    "users": {
+      "title": "Käyttäjät",
+      "lead": "Luo tilejä ja vaihda rooleja. Vain pääylläpitäjät näkevät tämän sivun.",
+      "forbiddenBody": "Tämä alue on pääylläpitäjille.",
+      "forbiddenBack": "Takaisin tarkistusjonoon",
+      "search": "Hae sähköpostilla tai nimellä",
+      "roleLabel": "Rooli",
+      "anyRole": "Kaikki roolit",
+      "role": {
+        "user": "Käyttäjä",
+        "pro": "Pro",
+        "admin": "Ylläpitäjä",
+        "superAdmin": "Pääylläpitäjä"
+      },
+      "count_one": "{{count}} tili",
+      "count_other": "{{count}} tiliä",
+      "empty": "Ei tilejä näillä rajauksilla.",
+      "noName": "Ei näyttönimeä",
+      "createdOn": "Luotu {{date}}",
+      "proUntil": "Pro {{date}} asti",
+      "proNoEnd": "Ei päättymispäivää",
+      "proExpired": "Pro päättyi {{date}}",
+      "twoFactorOn": "2FA käytössä",
+      "twoFactorOff": "Ei vielä 2FA:ta",
+      "lockedOut": "Lukittu",
+      "changeRole": "Vaihda rooli",
+      "changeRoleFor": "Vaihda käyttäjän {{email}} rooli",
+      "changeRoleLead": "{{email}} joutuu kirjautumaan uudelleen uudella roolilla.",
+      "disabledSelf": "Et voi vaihtaa omaa rooliasi.",
+      "disabledSuper": "Pääylläpitäjien tilejä ei voi muuttaa täältä.",
+      "newRole": "Uusi rooli",
+      "roleSubmit": "Tallenna rooli",
+      "roleChanged": "Käyttäjän {{email}} rooli vaihdettu.",
+      "create": "Luo käyttäjä",
+      "createTitle": "Luo käyttäjä",
+      "createLead": "Valitset ensimmäisen salasanan ja välität sen itse. Sitä ei näytetä uudelleen.",
+      "email": "Sähköposti",
+      "displayName": "Näyttönimi (valinnainen)",
+      "password": "Salasana",
+      "passwordHint": "Vähintään 10 merkkiä.",
+      "expires": "Pro päättyy (valinnainen)",
+      "expiresHint": "Jätä tyhjäksi, jos päättymispäivää ei ole. Valitse tuleva päivä.",
+      "createSubmit": "Luo tili",
+      "created": "Tili luotu osoitteelle {{email}}.",
+      "errors": {
+        "emailTaken": "Tällä sähköpostilla on jo tili.",
+        "emailInvalid": "Anna kelvollinen sähköpostiosoite.",
+        "passwordRequired": "Anna salasana.",
+        "passwordWeak": "Salasana on liian heikko. Käytä vähintään 10 merkkiä, joissa on kirjaimia ja numeroita.",
+        "displayNameInvalid": "Näyttönimi ei kelpaa.",
+        "expiryPast": "Valitse päivä tulevaisuudesta.",
+        "forbiddenRole": "Et voi vaihtaa omaa rooliasi etkä pääylläpitäjän roolia."
+      }
     }
   },
   "placeholder": {
     "title": "Tulossa pian",
     "body": "Tätä näkymää valmistellaan vielä. Se tulee myöhemmässä versiossa.",
     "home": "Takaisin etusivulle"
+  },
+  "hint": {
+    "show": "Näytä vihje"
+  },
+  "upsell": {
+    "cta": "Katso, mitä Pro tuo",
+    "saveMenuTitle": "Menujen tallennus kuuluu Prohon",
+    "saveMenuBody": "Pro pitää suosikkimenusi kolmen ruokalajin kokonaisuuksina omalla sivullasi. Yksittäisten reseptien tallennus pysyy ilmaisena.",
+    "spinRecipesTitle": "Lisää reseptiideoita Prolla",
+    "spinRecipesBody": "Voit jo pyöräyttää haarukkaa menuille. Prolla pyöräytät sitä myös yksittäisille resepteille, joten kokattavaa riittää aina."
+  },
+  "saved": {
+    "recipeSaved": "Resepti tallennettu.",
+    "recipeRemoved": "Poistettu tallennetuista resepteistä.",
+    "menuSaved": "Menu tallennettu.",
+    "menuRemoved": "Menu poistettu.",
+    "limitReached": "Ilmaiset tallennuspaikkasi ovat täynnä. Poista yksi tai siirry Proon rajattomaan tallennukseen.",
+    "limitAction": "Katso Pro",
+    "notListed": "Tämä resepti ei ole enää saatavilla."
+  },
+  "dashboard": {
+    "title": "Tallentamasi ruoat",
+    "lead": "Reseptit ja menut, jotka tallensit: valmiina kokattaviksi tai tulostettaviksi.",
+    "count": "Tallennettuja reseptejä: {{count}}",
+    "countLimit": "Tallennettuja reseptejä: {{count}} / {{limit}}",
+    "print": "Tulosta tallennetut reseptit",
+    "limitFull": "Kaikki {{limit}} ilmaista paikkaa ovat käytössä. Poista resepti, niin voit tallentaa uuden.",
+    "limitCta": "Katso Pro",
+    "emptyTitle": "Ei vielä mitään tallennettuna",
+    "emptyBody": "Napauta reseptin kirjanmerkkiä, niin se säilyy täällä.",
+    "emptyCta": "Löydä kokattavaa",
+    "recipesTitle": "Tallennetut reseptit",
+    "savedOn": "Tallennettu {{date}}",
+    "remove": "Poista",
+    "removeRecipe": "Poista {{title}} tallennetuista resepteistä",
+    "removeMenu": "Poista {{title}} tallennetuista menuista",
+    "unavailableTitle": "Ei enää saatavilla",
+    "unavailableBody": "Nämä tallennetut reseptit on poistettu FridgeForkista. Voit poistaa ne omasta listastasi.",
+    "unavailableItem": "Resepti, joka ei ole enää saatavilla",
+    "menusTitle": "Tallennetut menut",
+    "menusEmpty": "Ei vielä tallennettuja menuja. Tallenna kolmen ruokalajin menu tuloksista.",
+    "menusDowngraded": "Tallennetut menusi pysyvät tässä ja voit poistaa ne. Uusien menujen tallentaminen vaatii Pron.",
+    "menusUpsellTitle": "Tallennetut menut kuuluvat Prohon",
+    "menusUpsellBody": "Pro pitää suosikkimenusi kolmen ruokalajin kokonaisuuksina tällä sivulla.",
+    "menuUntitled": "Tallennettu menu",
+    "menuDishGone": "Ei enää saatavilla",
+    "menuIncomplete": "Osa tämän menun ruoista ei ole enää saatavilla."
+  },
+  "search": {
+    "title": "Reseptihaku",
+    "lead": "Löydä mikä tahansa ruoka valikoimasta nimen tai ainesosan perusteella.",
+    "query": "Nimi tai ainesosa",
+    "course": "Ruokalaji",
+    "anyCourse": "Kaikki ruokalajit",
+    "cuisine": "Keittiö",
+    "anyCuisine": "Kaikki keittiöt",
+    "count_one": "{{count}} resepti löytyi",
+    "count_other": "{{count}} reseptiä löytyi",
+    "emptyTitle": "Ei hakua vastaavia reseptejä",
+    "emptyBody": "Kokeile vähemmän sanoja tai poista jokin rajaus.",
+    "upsellTitle": "Reseptihaku kuuluu Prohon",
+    "upsellBody": "Pro hakee koko valikoimasta nimen, ainesosan, keittiön, ajan ja ruokavalion mukaan."
+  },
+  "pager": {
+    "label": "Sivut",
+    "prev": "Edellinen",
+    "next": "Seuraava",
+    "pageOf": "Sivu {{page}} / {{total}}"
+  },
+  "pro": {
+    "eyebrow": "FridgeFork Pro",
+    "title": "Enemmän haarukoita, enemmän illallisia",
+    "lead": "Kaikki ilmaisen version ominaisuudet sekä uusia ideoita jokaiseen ruokaan ja täysi oma sivu.",
+    "price": "€2.99",
+    "benefitsTitle": "Mitä Pro tuo",
+    "benefit": {
+      "spinRecipes": "Pyöräytä haarukkaa yksittäisille resepteille menujen lisäksi",
+      "saveRecipes": "Tallenna reseptejä rajattomasti",
+      "saveMenus": "Tallenna kolmen ruokalajin menuja omalle sivullesi",
+      "print": "Tulosta tallennetut reseptit ja menut",
+      "search": "Hae koko valikoimasta nimen, ainesosan, keittiön, ajan ja ruokavalion mukaan",
+      "web": "Reseptihaku verkosta (tulossa pian)"
+    },
+    "freeNote": "Ilmaisella tilillä voit jo pyöräyttää haarukkaa menuille, tallentaa rajallisen määrän reseptejä ja tulostaa ne.",
+    "youArePro": "Käytössäsi on Pro",
+    "staff": "Roolisi sisältää jo kaikki Pro-ominaisuudet.",
+    "until": "Pro on voimassa {{date}} asti.",
+    "noEnd": "Prollasi ei ole päättymispäivää.",
+    "trySearch": "Hae reseptejä",
+    "soonTitle": "Maksut tulevat pian",
+    "comingSoon": "Maksut tulevat pian. Pyydä toistaiseksi ylläpitäjää päivittämään tilisi."
   }
 }

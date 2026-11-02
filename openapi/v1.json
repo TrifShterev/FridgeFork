@@ -34,7 +34,7 @@
           "Me"
         ],
         "summary": "The signed-in user",
-        "description": "Id, e-mail, display name, roles and whether 2FA is on. Guests: 401.",
+        "description": "Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `admin` < `superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing roles; the server checks every one again). An expired Pro is a `user`. Guests: 401.",
         "operationId": "GetCurrentUser",
         "responses": {
           "200": {
@@ -147,7 +147,7 @@
           "Suggestions"
         ],
         "summary": "Suggest recipes and menus for a fridge",
-        "description": "Matches the fridge against the catalogue in memory. Fewer than 3 products: `gate` = `hint` and no results; 3–5: 3 recipes; 6 or more: 3 recipes and 3 menus. Pantry staples count as available. Sent with `Cache-Control: no-store`.",
+        "description": "Matches the fridge against the catalogue in memory. Fewer than 3 products: `gate` = `hint` and no results; 3–5: 3 recipes; 6 or more: 3 recipes and 3 menus. Pantry staples count as available. Open to guests; send the bearer token when signed in. \"Spin the fork!\": `menuRound` 1–20 needs a signed-in user (401 otherwise) and `recipeRound` 1–20 needs Pro or higher (401 guest, 403 below Pro). Round k excludes every recipe shown in rounds 0..k−1 of that section; \"Rewind\" is round − 1 (same answer). `hasMoreRecipes` / `hasMoreMenus` say whether the next round has anything new. Sent with `Cache-Control: no-store`.",
         "operationId": "GetSuggestions",
         "requestBody": {
           "content": {
@@ -199,8 +199,142 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
+      }
+    },
+    "/api/v1/recipes/search": {
+      "get": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Search the catalogue (Pro)",
+        "description": "Pro, Admin and SuperAdmin (401 guests, 403 below Pro). In memory over the listed catalogue: only recipes guests may see, in shown languages. `q` (max 100 chars): every word must appear in the title or in a product name of the recipe, in the served language; accent- and case-insensitive. Filters: `course`, `cuisine` (lower-case code), `maxMinutes` (1–1440, inclusive total time; unknown times left out), `diets` (repeat the parameter; every diet must fit). Title matches come first, then ingredient matches, each by title. Paged: `page`, `pageSize` 1–50 (default 20). Cards carry no fridge match (`coverage` 0).",
+        "operationId": "SearchCatalogue",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "course",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Course"
+            }
+          },
+          {
+            "name": "cuisine",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "maxMinutes",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "diets",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/DietCode"
+              }
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueSearchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
       }
     },
     "/api/v1/recipes/{slug}": {
@@ -607,6 +741,96 @@
           },
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/password/forgot": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "E-mail a password reset link",
+        "description": "Always 202 with an empty body, whether or not an account uses the e-mail (no account enumeration). When it does, and the account is not disabled, a link `{web}/{lang}/reset-password?uid={userId}&token={token}` is e-mailed; it works for 1 hour and once. The e-mail's language is `?lang`, then `Accept-Language`, then the account's preferred language, then `bg`. At most one e-mail per account per 2 minutes (extra requests are ignored quietly). 5 requests per 15 minutes per IP, then 429 `too-many-requests` with `Retry-After`. Works before launch too.",
+        "operationId": "ForgotPassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/password/reset": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Set a new password with a reset link",
+        "description": "Send the link's `uid` as `userId` and its `token` as is. Success: 204; every session of the account ends (sign in again), a lockout is cleared, and two-factor stays on (admins still need their TOTP code). Invalid, expired or used link: 400 `invalid-token`. A password the policy rejects (10–128 characters; upper- and lower-case letters, a digit and a symbol): 400 `validation` with errors on `newPassword`; the link still works.",
+        "operationId": "ResetPassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -1981,6 +2205,336 @@
         ]
       }
     },
+    "/api/v1/admin/users": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "List accounts (SuperAdmin)",
+        "description": "Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` whose `proExpiresAt` has passed gets User features until renewed.",
+        "operationId": "ListUsers",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/RoleLevel"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Create a User, Pro or Admin account (SuperAdmin)",
+        "description": "`role`: `user`, `pro` or `admin` (SuperAdmin accounts are created only with the importer). The e-mail is the sign-in name and counts as confirmed. `password` (10–128 characters, the password policy applies; 400 on `password` when it is rejected) is never echoed, logged or audited. `proExpiresAt` only with `pro` (in the future; null = no expiry). New admins enrol an authenticator at their first sign-in. 409 `email-taken`. Audited (`users.create`). Returns 201 with `Location` and the account.",
+        "operationId": "CreateUser",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUserRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "One account (SuperAdmin)",
+        "description": "The same fields as the list. 404 for an unknown id.",
+        "operationId": "GetUser",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/role": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Change an account's role (SuperAdmin)",
+        "description": "`role`: `user`, `pro` or `admin`; `proExpiresAt` only with `pro` (in the future; null = no expiry; any other role clears it). 403 for your own account and for SuperAdmin accounts; 404 unknown id. Every session of the account ends at once (it signs in again with the new role). Audited (`auth.role-changed`, levels before and after). Returns the account.",
+        "operationId": "ChangeUserRole",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeUserRoleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/admin/go-live-status": {
       "get": {
         "tags": [
@@ -2016,6 +2570,333 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GoLiveStatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/saved-recipes/{recipeId}": {
+      "put": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Save a recipe",
+        "description": "Idempotent: saving a recipe that is already saved changes nothing and is never refused. The recipe must be listed (404 otherwise). Free accounts (`user`) keep at most `capabilities.savedRecipeLimit` recipes (default 10): at the cap a new save answers 409 with `code` = `saved-limit-reached`. Pro and above have no cap. 204 on success.",
+        "operationId": "SaveRecipe",
+        "parameters": [
+          {
+            "name": "recipeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Remove a saved recipe",
+        "description": "Idempotent (204 even when it was not saved). Works for every signed-in account, also after losing Pro, and for recipes that are no longer listed (`unavailableRecipeIds` on the dashboard).",
+        "operationId": "RemoveSavedRecipe",
+        "parameters": [
+          {
+            "name": "recipeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/saved-menus/{menuId}": {
+      "put": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Save a menu (Pro)",
+        "description": "Pro and above (403 below). Send the menu card's `menuId` in the URL and its starter, main and dessert recipe ids (and its `cuisine` as `theme`) in the body; `menuId` must be the id of exactly those three recipes (400 otherwise). The three recipes must be listed (404 otherwise). Idempotent: saving it again changes nothing. 204 on success.",
+        "operationId": "SaveMenu",
+        "parameters": [
+          {
+            "name": "menuId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveMenuRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Remove a saved menu",
+        "description": "Idempotent (204 even when it was not saved). Any signed-in account, so menus saved while Pro can still be removed after a downgrade.",
+        "operationId": "RemoveSavedMenu",
+        "parameters": [
+          {
+            "name": "menuId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/dashboard": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Everything the user saved",
+        "description": "Saved recipes (cards in the request language, newest first), saved recipes that are no longer listed (`unavailableRecipeIds`: offer to remove them), saved menus (a course that is no longer listed is null and `isComplete` is false), the number of saved recipes (what the cap counts) and the cap (`savedRecipeLimit`, null for Pro and above). Menus saved while Pro stay after a downgrade.",
+        "operationId": "GetDashboard",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -2803,6 +3684,97 @@
         },
         "description": "One language of the recipe."
       },
+      "AdminUserDto": {
+        "required": [
+          "id",
+          "email",
+          "displayName",
+          "roleLevel",
+          "proExpiresAt",
+          "twoFactorEnabled",
+          "createdAt",
+          "lockedOut"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "User id.",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "description": "E-mail."
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Display name, or null."
+          },
+          "roleLevel": {
+            "description": "The stored level. A Pro whose `proExpiresAt` has passed is still `pro` here but gets User features.",
+            "$ref": "#/components/schemas/RoleLevel"
+          },
+          "proExpiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When Pro ends (UTC), or null (no expiry, or not Pro).",
+            "format": "date-time"
+          },
+          "twoFactorEnabled": {
+            "type": "boolean",
+            "description": "An authenticator is enrolled (Admins enrol at their first sign-in)."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Created (UTC).",
+            "format": "date-time"
+          },
+          "lockedOut": {
+            "type": "boolean",
+            "description": "Locked out right now (too many failed sign-ins)."
+          }
+        },
+        "description": "An account in user management."
+      },
+      "AdminUserListResponse": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminUserDto"
+            },
+            "description": "The page, ordered by e-mail."
+          },
+          "page": {
+            "type": "integer",
+            "description": "Page number.",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "Page size.",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "Accounts matching the query.",
+            "format": "int32"
+          }
+        },
+        "description": "A page of accounts."
+      },
       "ApprovalAction": {
         "enum": [
           "approve",
@@ -3032,6 +4004,68 @@
         ],
         "type": "string"
       },
+      "CapabilitiesDto": {
+        "required": [
+          "canSpinMenus",
+          "canSpinRecipes",
+          "canSaveRecipes",
+          "savedRecipeLimit",
+          "canSaveMenus",
+          "canPrint",
+          "canSearchCatalogue",
+          "canWebSearch",
+          "canManageRecipes",
+          "canManageUsers"
+        ],
+        "type": "object",
+        "properties": {
+          "canSpinMenus": {
+            "type": "boolean",
+            "description": "\"Spin the fork!\" / \"Rewind\" on menus (`menuRound` &gt; 0). User and above."
+          },
+          "canSpinRecipes": {
+            "type": "boolean",
+            "description": "\"Spin the fork!\" / \"Rewind\" on recipes (`recipeRound` &gt; 0). Pro and above."
+          },
+          "canSaveRecipes": {
+            "type": "boolean",
+            "description": "Save and remove recipes. User and above."
+          },
+          "savedRecipeLimit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The saved-recipe cap: a number for User-level accounts, null (no cap) for Pro and above.",
+            "format": "int32"
+          },
+          "canSaveMenus": {
+            "type": "boolean",
+            "description": "Save menus (and the full dashboard). Pro and above."
+          },
+          "canPrint": {
+            "type": "boolean",
+            "description": "Print a recipe or the dashboard. User and above."
+          },
+          "canSearchCatalogue": {
+            "type": "boolean",
+            "description": "Catalogue search (`GET /recipes/search`). Pro and above."
+          },
+          "canWebSearch": {
+            "type": "boolean",
+            "description": "AI web search (Phase 4). Pro and above."
+          },
+          "canManageRecipes": {
+            "type": "boolean",
+            "description": "Recipe management and translation review (`/admin`). Admin and above."
+          },
+          "canManageUsers": {
+            "type": "boolean",
+            "description": "User management (`/admin/users`). SuperAdmin only."
+          }
+        },
+        "description": "What the signed-in user may do. Computed on the server from the role level (`Capabilities.For`), so the\r\nweb app never re-derives the rules; the server checks them again on every request."
+      },
       "CatalogueReloadResponse": {
         "required": [
           "recipes",
@@ -3057,6 +4091,40 @@
           }
         },
         "description": "The reloaded catalogue index."
+      },
+      "CatalogueSearchResponse": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeCardDto"
+            },
+            "description": "The page's recipe cards (no fridge match: `coverage` 0, no used or missing products)."
+          },
+          "page": {
+            "type": "integer",
+            "description": "Page number.",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "Page size.",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "Recipes matching the whole query.",
+            "format": "int32"
+          }
+        },
+        "description": "A page of catalogue search results."
       },
       "ChallengeDto": {
         "required": [
@@ -3089,6 +4157,28 @@
           }
         },
         "description": "Enrolment start input (`POST /api/v1/auth/2fa/enrol/start`)."
+      },
+      "ChangeUserRoleRequest": {
+        "required": [
+          "role",
+          "proExpiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "role": {
+            "description": "user, pro or admin.",
+            "$ref": "#/components/schemas/ManagedRole"
+          },
+          "proExpiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "For `pro` only: when Pro ends (UTC, in the future), or null for no expiry.",
+            "format": "date-time"
+          }
+        },
+        "description": "A role change (`PUT /api/v1/admin/users/{id}/role`)."
       },
       "ClassificationStatus": {
         "enum": [
@@ -3127,13 +4217,56 @@
         ],
         "type": "string"
       },
+      "CreateUserRequest": {
+        "required": [
+          "email",
+          "displayName",
+          "role",
+          "password",
+          "proExpiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "E-mail, also the sign-in name (max 256)."
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Display name (max 80, plain text), or null."
+          },
+          "role": {
+            "description": "user, pro or admin. New admins enrol an authenticator at their first sign-in.",
+            "$ref": "#/components/schemas/ManagedRole"
+          },
+          "password": {
+            "type": "string",
+            "description": "The first password: 10–128 characters, checked against the password policy. It is never echoed back, logged or\r\naudited; hand it to the person over a secure channel."
+          },
+          "proExpiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "For `pro` only: when Pro ends (UTC, in the future), or null for no expiry.",
+            "format": "date-time"
+          }
+        },
+        "description": "A new account (`POST /api/v1/admin/users`)."
+      },
       "CurrentUserDto": {
         "required": [
           "id",
           "email",
           "displayName",
           "roles",
-          "twoFactorEnabled"
+          "twoFactorEnabled",
+          "roleLevel",
+          "proExpiresAt",
+          "capabilities"
         ],
         "type": "object",
         "properties": {
@@ -3158,14 +4291,78 @@
             "items": {
               "type": "string"
             },
-            "description": "Role names (\"User\", \"Admin\")."
+            "description": "Effective role names (\"User\", \"Pro\", \"Admin\", \"SuperAdmin\"). SuperAdmin accounts also hold \"Admin\", Pro accounts\r\nalso \"User\"; an expired Pro is left out."
           },
           "twoFactorEnabled": {
             "type": "boolean",
             "description": "An authenticator is enrolled."
+          },
+          "roleLevel": {
+            "description": "The highest level on the ladder (user &lt; pro &lt; admin &lt; superAdmin).",
+            "$ref": "#/components/schemas/RoleLevel"
+          },
+          "proExpiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When Pro access ends (UTC), or null (no expiry, or not a Pro account).",
+            "format": "date-time"
+          },
+          "capabilities": {
+            "description": "What the user may do; use these instead of comparing roles.",
+            "$ref": "#/components/schemas/CapabilitiesDto"
           }
         },
         "description": "The signed-in user, as the web app shows it."
+      },
+      "DashboardResponse": {
+        "required": [
+          "recipes",
+          "unavailableRecipeIds",
+          "menus",
+          "savedRecipeCount",
+          "savedRecipeLimit"
+        ],
+        "type": "object",
+        "properties": {
+          "recipes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedRecipeDto"
+            },
+            "description": "Saved recipes that are still listed, newest first, in the request language."
+          },
+          "unavailableRecipeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Saved recipes that are no longer listed (hidden or deleted since): offer to remove them."
+          },
+          "menus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedMenuDto"
+            },
+            "description": "Saved menus, newest first (kept after a downgrade from Pro, and removable)."
+          },
+          "savedRecipeCount": {
+            "type": "integer",
+            "description": "Every saved recipe, unavailable ones included (what the cap counts).",
+            "format": "int32"
+          },
+          "savedRecipeLimit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The cap for this account, or null (no cap: Pro and above).",
+            "format": "int32"
+          }
+        },
+        "description": "The dashboard: everything the user saved (`GET /api/v1/me/dashboard`)."
       },
       "DeletedFilter": {
         "enum": [
@@ -3226,6 +4423,19 @@
           }
         },
         "description": "What the enrolment screen shows."
+      },
+      "ForgotPasswordRequest": {
+        "required": [
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "The account's e-mail. The answer is the same whether or not an account uses it."
+          }
+        },
+        "description": "\"Forgot password\" input (`POST /api/v1/auth/password/forgot`)."
       },
       "FridgeItemDto": {
         "required": [
@@ -3516,6 +4726,15 @@
         ],
         "type": "string",
         "description": "The step a sign-in reached."
+      },
+      "ManagedRole": {
+        "enum": [
+          "user",
+          "pro",
+          "admin"
+        ],
+        "type": "string",
+        "description": "A role the SuperAdmin can give through the API. SuperAdmin is not one of them: it is created only with the\r\nimporter (`create-admin --role SuperAdmin`)."
       },
       "MenuCardDto": {
         "required": [
@@ -4079,6 +5298,30 @@
         },
         "description": "One step of the method."
       },
+      "ResetPasswordRequest": {
+        "required": [
+          "userId",
+          "token",
+          "newPassword"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "The link's `uid`.",
+            "format": "uuid"
+          },
+          "token": {
+            "type": "string",
+            "description": "The link's `token`, as it is (base64url)."
+          },
+          "newPassword": {
+            "type": "string",
+            "description": "The new password: 10–128 characters, checked against the password policy. Never logged."
+          }
+        },
+        "description": "A new password from a reset link (`POST /api/v1/auth/password/reset`)."
+      },
       "ReviewQueueItemDto": {
         "required": [
           "recipeId",
@@ -4212,6 +5455,145 @@
           }
         },
         "description": "An EN/FI translation in the queue."
+      },
+      "RoleLevel": {
+        "enum": [
+          "none",
+          "user",
+          "pro",
+          "admin",
+          "superAdmin"
+        ],
+        "type": "string",
+        "description": "The role levels, ordered: each level inherits everything below it (SuperAdmin ⊃ Admin ⊃ Pro ⊃ User).\r\nRoleLevel.None is a caller with no recognised role (a guest)."
+      },
+      "SavedMenuDto": {
+        "required": [
+          "menuId",
+          "theme",
+          "savedAt",
+          "starter",
+          "main",
+          "dessert",
+          "totalMinutes",
+          "isComplete"
+        ],
+        "type": "object",
+        "properties": {
+          "menuId": {
+            "type": "string",
+            "description": "The menu id (remove it with `DELETE /me/saved-menus/{menuId}`).",
+            "format": "uuid"
+          },
+          "theme": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The theme it was saved with (usually a cuisine code), or null."
+          },
+          "savedAt": {
+            "type": "string",
+            "description": "When it was saved (UTC).",
+            "format": "date-time"
+          },
+          "starter": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The starter, or null when that recipe is no longer listed.",
+                "$ref": "#/components/schemas/RecipeCardDto"
+              }
+            ]
+          },
+          "main": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The main course, or null when that recipe is no longer listed.",
+                "$ref": "#/components/schemas/RecipeCardDto"
+              }
+            ]
+          },
+          "dessert": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The dessert, or null when that recipe is no longer listed.",
+                "$ref": "#/components/schemas/RecipeCardDto"
+              }
+            ]
+          },
+          "totalMinutes": {
+            "type": "integer",
+            "description": "Sum of the listed courses' minutes.",
+            "format": "int32"
+          },
+          "isComplete": {
+            "type": "boolean",
+            "description": "True when all three recipes are still listed."
+          }
+        },
+        "description": "A saved menu on the dashboard."
+      },
+      "SavedRecipeDto": {
+        "required": [
+          "recipe",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "recipe": {
+            "description": "The recipe card (no fridge match: `coverage` 0, no used or missing products).",
+            "$ref": "#/components/schemas/RecipeCardDto"
+          },
+          "savedAt": {
+            "type": "string",
+            "description": "When it was saved (UTC).",
+            "format": "date-time"
+          }
+        },
+        "description": "A saved recipe on the dashboard."
+      },
+      "SaveMenuRequest": {
+        "required": [
+          "starterId",
+          "mainId",
+          "dessertId",
+          "theme"
+        ],
+        "type": "object",
+        "properties": {
+          "starterId": {
+            "type": "string",
+            "description": "The starter's recipe id.",
+            "format": "uuid"
+          },
+          "mainId": {
+            "type": "string",
+            "description": "The main course's recipe id.",
+            "format": "uuid"
+          },
+          "dessertId": {
+            "type": "string",
+            "description": "The dessert's recipe id.",
+            "format": "uuid"
+          },
+          "theme": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The menu's theme (send the menu card's `cuisine`), at most 60 characters of plain text, or null."
+          }
+        },
+        "description": "The body of `PUT /api/v1/me/saved-menus/{menuId}`: the menu's three recipes, as the menu card has them."
       },
       "SaveTranslationRequest": {
         "required": [
@@ -4429,6 +5811,16 @@
               "$ref": "#/components/schemas/DietCode"
             },
             "description": "Diets the suggestions must fit, or null/empty for none: `vegetarian`, `vegan`, `glutenFree`,\r\n`lactoseFree`, `keto`, `mediterranean`, `pescatarian` (case-sensitive, no duplicates, at most\r\n7). Only recipes that fit every chosen diet are suggested or put in a menu; a recipe fits a diet only when\r\nevery required ingredient (pantry staples included) is classified and allowed. The response is a normal 200 even\r\nwhen the filter leaves both lists empty."
+          },
+          "recipeRound": {
+            "type": "integer",
+            "description": "\"Spin the fork!\" on recipes, 0..20 (default 0 = the best set). Round k excludes every recipe shown in\r\nrounds 0..k−1, so \"Rewind\" is round − 1 (same request, same answer). Above 0 needs Pro or higher: 401 for\r\nguests, 403 below Pro.",
+            "format": "int32"
+          },
+          "menuRound": {
+            "type": "integer",
+            "description": "\"Spin the fork!\" on menus, 0..20 (default 0). Round k excludes every recipe used in the menus of rounds\r\n0..k−1; independent of `recipeRound`. Above 0 needs a signed-in user (401 for guests).",
+            "format": "int32"
           }
         },
         "description": "A fridge to match against the catalogue (`POST /api/v1/suggestions`)."
@@ -4440,7 +5832,9 @@
           "source",
           "recipes",
           "menus",
-          "ignoredProductIds"
+          "ignoredProductIds",
+          "hasMoreRecipes",
+          "hasMoreMenus"
         ],
         "type": "object",
         "properties": {
@@ -4478,6 +5872,14 @@
               "format": "uuid"
             },
             "description": "Fridge product ids the catalogue does not know (stale local data); not counted."
+          },
+          "hasMoreRecipes": {
+            "type": "boolean",
+            "description": "True when the next `recipeRound` would return at least one recipe not shown yet."
+          },
+          "hasMoreMenus": {
+            "type": "boolean",
+            "description": "True when the next `menuRound` would return at least one menu (of recipes not used in a menu yet)."
           }
         },
         "description": "Suggestions for a fridge."

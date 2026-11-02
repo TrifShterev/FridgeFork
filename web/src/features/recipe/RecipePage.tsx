@@ -18,6 +18,8 @@ import { SourceLink } from '../../ui/SourceLink/SourceLink';
 import { Stepper } from '../../ui/Stepper/Stepper';
 import { Tag } from '../../ui/Tag/Tag';
 import { useSaveGate } from '../auth/saveGateContext';
+import { useCapabilities } from '../auth/session';
+import { useSavedIds } from '../auth/useSavedIds';
 import { useFridge } from '../fridge/fridgeStore';
 import { IngredientRow } from './IngredientRow';
 import styles from './RecipePage.module.css';
@@ -50,7 +52,9 @@ export function RecipePage() {
   const { t } = useTranslation();
   const lang = useLanguage();
   const { slug = '' } = useParams();
-  const { requestSave } = useSaveGate();
+  const { requestSave, requestUnsave } = useSaveGate();
+  const { canPrint } = useCapabilities();
+  const savedIds = useSavedIds();
   const { items } = useFridge();
   // null = the recipe's own servings. The stepper updates at once; the request waits for a pause.
   const [requested, setRequested] = useState<number | null>(null);
@@ -84,6 +88,7 @@ export function RecipePage() {
   const isWeb = recipe.origin === Origin.web;
   const course = toCourse(recipe.course);
   const shownServings = requested ?? recipe.servings;
+  const isSaved = savedIds.recipes.has(recipe.id);
 
   return (
     <article className={styles.page} aria-labelledby="recipe-title" data-cy="recipe-page">
@@ -144,24 +149,28 @@ export function RecipePage() {
             <Button
               variant="primary"
               size="lg"
-              iconStart={<BookmarkIcon size={18} />}
+              iconStart={<BookmarkIcon size={18} filled={isSaved} />}
+              aria-pressed={isSaved}
               onClick={() => {
-                requestSave({ kind: 'recipe', recipeId: recipe.id, slug: recipe.slug });
+                if (isSaved) requestUnsave({ kind: 'recipe', recipeId: recipe.id });
+                else requestSave({ kind: 'recipe', recipeId: recipe.id, slug: recipe.slug });
               }}
               data-cy="recipe-save"
             >
-              {t('recipeCard.save')}
+              {isSaved ? t('recipeCard.saved') : t('recipeCard.save')}
             </Button>
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={() => {
-                window.print();
-              }}
-              data-cy="recipe-print"
-            >
-              {t('recipe.print')}
-            </Button>
+            {canPrint ? (
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={() => {
+                  window.print();
+                }}
+                data-cy="recipe-print"
+              >
+                {t('recipe.print')}
+              </Button>
+            ) : null}
           </div>
           <SourceLink
             href={recipe.sourceUrl}

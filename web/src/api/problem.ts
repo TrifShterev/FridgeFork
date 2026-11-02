@@ -32,6 +32,7 @@ export type ProblemKind =
   | 'locked-out'
   | 'too-many-requests'
   | 'invalid-origin'
+  | 'invalid-token'
   | 'count-mismatch'
   | 'precondition-failed'
   | 'precondition-required'
@@ -55,6 +56,7 @@ const KNOWN_KINDS: ReadonlySet<string> = new Set<ProblemKind>([
   'locked-out',
   'too-many-requests',
   'invalid-origin',
+  'invalid-token',
   'count-mismatch',
   'precondition-failed',
   'precondition-required',

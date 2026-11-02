@@ -6,7 +6,8 @@
     "remove": "Remove {{name}}",
     "copyright": "© FridgeFork",
     "productCount_one": "{{count}} product",
-    "productCount_other": "{{count}} products"
+    "productCount_other": "{{count}} products",
+    "cancel": "Cancel"
   },
   "cookingTime": {
     "label": "Cooking time",
@@ -104,7 +105,9 @@
     "account": "Account",
     "admin": "Admin",
     "logout": "Log out",
-    "language": "Language"
+    "language": "Language",
+    "search": "Search",
+    "pro": "Pro"
   },
   "tabs": {
     "home": "Home",
@@ -112,7 +115,8 @@
     "recipes": "Recipes",
     "diets": "Diets",
     "saved": "Saved",
-    "login": "Log in"
+    "login": "Log in",
+    "search": "Search"
   },
   "language": {
     "en": "English",
@@ -225,7 +229,9 @@
     "createAccount": "Create free account",
     "login": "Log in",
     "notNow": "Not now",
-    "notYet": "Saving arrives with accounts. It isn't available yet."
+    "notYet": "Saving product lists isn't available yet.",
+    "spinTitle": "Log in to spin the fork",
+    "spinBody": "Free accounts can spin the fork on menus and see fresh ideas whenever dinner feels stuck."
   },
   "errors": {
     "retry": "Try again",
@@ -299,7 +305,14 @@
     "menuTitle": "{{cuisine}} menu",
     "saveMenu": "Save {{title}}",
     "borrowed": "From another cuisine",
-    "total": "Total {{time}}"
+    "total": "Total {{time}}",
+    "spin": "Spin the fork!",
+    "spinHint": "Something else for cooking",
+    "rewind": "Rewind",
+    "rewindHint": "Back to the last dish",
+    "spinExhausted": "Nothing new left to cook. The fork has run out of ideas. Change what's in your fridge for more.",
+    "spinFailed": "The fork got stuck. Try again or rewind.",
+    "savedMenu": "Saved: {{title}}"
   },
   "recipe": {
     "back": "All suggestions",
@@ -370,7 +383,9 @@
       "passwordRequired": "Enter your password.",
       "submit": "Log in",
       "noAccount": "No account yet?",
-      "noTurnstile": "Human verification is not configured in this environment."
+      "noTurnstile": "Human verification is not configured in this environment.",
+      "forgotPassword": "Forgot password?",
+      "passwordChanged": "Password changed. Please sign in."
     },
     "code": {
       "title": "Enter your code",
@@ -400,6 +415,50 @@
       "tooManyRequests": "Too many requests. Please wait a moment and try again.",
       "invalidOrigin": "This request came from an unexpected address and was blocked.",
       "validation": "Check your email and password and try again."
+    },
+    "forgot": {
+      "title": "Forgot your password?",
+      "lead": "Enter the email you signed up with and we'll send you a link to set a new password.",
+      "submit": "Send reset link",
+      "sentTitle": "Check your email",
+      "sent": "If an account exists for this email, we've sent a reset link. It's valid for 1 hour.",
+      "backToLogin": "Back to log in",
+      "tooManyRequests_one": "Too many requests. Please try again in {{count}} minute.",
+      "tooManyRequests_other": "Too many requests. Please try again in {{count}} minutes.",
+      "error": "We couldn't send the link. Please try again."
+    },
+    "reset": {
+      "title": "Set a new password",
+      "lead": "Choose a new password for your FridgeFork account.",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm new password",
+      "mismatch": "The two passwords don't match.",
+      "rulesNotMet": "The password doesn't meet all the rules below.",
+      "rulesTitle": "Password rules",
+      "rules": {
+        "length": "10 to 128 characters",
+        "upper": "An uppercase letter",
+        "lower": "A lowercase letter",
+        "digit": "A digit",
+        "symbol": "A symbol, like ! or ?"
+      },
+      "show": "Show",
+      "hide": "Hide",
+      "submit": "Change password",
+      "invalidTitle": "This link doesn't work",
+      "invalid": "This link is invalid or has expired. Request a new one.",
+      "requestNew": "Request a new link",
+      "error": "We couldn't change your password. Please try again."
+    },
+    "passwordErrors": {
+      "length": "The password must be 10 to 128 characters long.",
+      "tooLong": "The password must be 10 to 128 characters long.",
+      "upper": "The password needs an uppercase letter.",
+      "lower": "The password needs a lowercase letter.",
+      "digit": "The password needs a digit.",
+      "symbol": "The password needs a symbol, like ! or ?.",
+      "unique": "The password needs more different characters.",
+      "generic": "This password isn't accepted. Try a longer, more varied one."
     }
   },
   "admin": {
@@ -410,7 +469,8 @@
       "label": "Admin sections",
       "review": "Review queue",
       "goLive": "Go-live progress",
-      "recipes": "All recipes"
+      "recipes": "All recipes",
+      "users": "Users"
     },
     "forbidden": {
       "eyebrow": "Error 403",
@@ -664,11 +724,156 @@
       "deleteTitle": "Delete this recipe?",
       "deleteBody": "The recipe is hidden from the site but kept, so you can restore it later.",
       "deleteConfirm": "Delete recipe"
+    },
+    "users": {
+      "title": "Users",
+      "lead": "Create accounts and change roles. Only SuperAdmins can see this page.",
+      "forbiddenBody": "This area is for SuperAdmins.",
+      "forbiddenBack": "Back to the review queue",
+      "search": "Search by e-mail or name",
+      "roleLabel": "Role",
+      "anyRole": "Any role",
+      "role": {
+        "user": "User",
+        "pro": "Pro",
+        "admin": "Admin",
+        "superAdmin": "SuperAdmin"
+      },
+      "count_one": "{{count}} account",
+      "count_other": "{{count}} accounts",
+      "empty": "No accounts match these filters.",
+      "noName": "No display name",
+      "createdOn": "Created {{date}}",
+      "proUntil": "Pro until {{date}}",
+      "proNoEnd": "No end date",
+      "proExpired": "Pro expired {{date}}",
+      "twoFactorOn": "2FA on",
+      "twoFactorOff": "No 2FA yet",
+      "lockedOut": "Locked out",
+      "changeRole": "Change role",
+      "changeRoleFor": "Change role for {{email}}",
+      "changeRoleLead": "{{email}} will have to sign in again with the new role.",
+      "disabledSelf": "You can't change your own role.",
+      "disabledSuper": "SuperAdmin accounts can't be changed here.",
+      "newRole": "New role",
+      "roleSubmit": "Save role",
+      "roleChanged": "Role changed for {{email}}.",
+      "create": "Create user",
+      "createTitle": "Create user",
+      "createLead": "You choose the first password and share it yourself. It is never shown again.",
+      "email": "E-mail",
+      "displayName": "Display name (optional)",
+      "password": "Password",
+      "passwordHint": "At least 10 characters.",
+      "expires": "Pro ends on (optional)",
+      "expiresHint": "Leave empty for no end date. Pick a future day.",
+      "createSubmit": "Create account",
+      "created": "Account created for {{email}}.",
+      "errors": {
+        "emailTaken": "That e-mail already has an account.",
+        "emailInvalid": "Enter a valid e-mail address.",
+        "passwordRequired": "Enter a password.",
+        "passwordWeak": "That password is too weak. Use at least 10 characters with letters and numbers.",
+        "displayNameInvalid": "That display name is not valid.",
+        "expiryPast": "Pick a day in the future.",
+        "forbiddenRole": "You can't change your own role or a SuperAdmin's role."
+      }
     }
   },
   "placeholder": {
     "title": "Coming soon",
     "body": "We're still cooking this screen. It arrives in a later release.",
     "home": "Back to home"
+  },
+  "hint": {
+    "show": "Show hint"
+  },
+  "upsell": {
+    "cta": "See what Pro adds",
+    "saveMenuTitle": "Saving menus is a Pro treat",
+    "saveMenuBody": "Pro keeps your favourite three-course menus on your dashboard. Saving single recipes stays free.",
+    "spinRecipesTitle": "More recipe ideas come with Pro",
+    "spinRecipesBody": "You can already spin the fork on menus. Pro spins it on single recipes too, so there is always something else to cook."
+  },
+  "saved": {
+    "recipeSaved": "Recipe saved.",
+    "recipeRemoved": "Removed from your saved recipes.",
+    "menuSaved": "Menu saved.",
+    "menuRemoved": "Menu removed.",
+    "limitReached": "Your free saved recipes are full. Remove one, or go Pro for unlimited saves.",
+    "limitAction": "See Pro",
+    "notListed": "That recipe is no longer available."
+  },
+  "dashboard": {
+    "title": "Your saved dishes",
+    "lead": "Recipes and menus you kept, ready to cook or print.",
+    "count": "Saved recipes: {{count}}",
+    "countLimit": "Saved recipes: {{count}} / {{limit}}",
+    "print": "Print my saved recipes",
+    "limitFull": "You've used all {{limit}} free spots. Remove a recipe to save another.",
+    "limitCta": "See Pro",
+    "emptyTitle": "Nothing saved yet",
+    "emptyBody": "Tap the bookmark on a recipe to keep it here.",
+    "emptyCta": "Find something to cook",
+    "recipesTitle": "Saved recipes",
+    "savedOn": "Saved {{date}}",
+    "remove": "Remove",
+    "removeRecipe": "Remove {{title}} from saved recipes",
+    "removeMenu": "Remove {{title}} from saved menus",
+    "unavailableTitle": "No longer available",
+    "unavailableBody": "These saved recipes were taken off FridgeFork. You can remove them.",
+    "unavailableItem": "A recipe that is no longer available",
+    "menusTitle": "Saved menus",
+    "menusEmpty": "No saved menus yet. Save a three-course menu from your results.",
+    "menusDowngraded": "Your saved menus stay here and you can remove them. Saving new menus needs Pro.",
+    "menusUpsellTitle": "Saved menus are a Pro treat",
+    "menusUpsellBody": "Pro keeps your favourite three-course menus on this page.",
+    "menuUntitled": "Saved menu",
+    "menuDishGone": "No longer available",
+    "menuIncomplete": "Some dishes in this menu are no longer available."
+  },
+  "search": {
+    "title": "Search recipes",
+    "lead": "Find any dish in the catalogue by name or ingredient.",
+    "query": "Name or ingredient",
+    "course": "Course",
+    "anyCourse": "Any course",
+    "cuisine": "Cuisine",
+    "anyCuisine": "Any cuisine",
+    "count_one": "{{count}} recipe found",
+    "count_other": "{{count}} recipes found",
+    "emptyTitle": "No recipes match",
+    "emptyBody": "Try fewer words or clear a filter.",
+    "upsellTitle": "Catalogue search is a Pro feature",
+    "upsellBody": "Pro searches the whole catalogue by name, ingredient, cuisine, time and diet."
+  },
+  "pager": {
+    "label": "Pages",
+    "prev": "Previous",
+    "next": "Next",
+    "pageOf": "Page {{page}} of {{total}}"
+  },
+  "pro": {
+    "eyebrow": "FridgeFork Pro",
+    "title": "More forks, more dinners",
+    "lead": "Everything free does, plus fresh ideas on every dish and a full dashboard.",
+    "price": "€2.99",
+    "benefitsTitle": "What Pro adds",
+    "benefit": {
+      "spinRecipes": "Spin the fork on single recipes as well as menus",
+      "saveRecipes": "Save as many recipes as you like",
+      "saveMenus": "Save three-course menus to your dashboard",
+      "print": "Print your saved recipes and menus",
+      "search": "Search the whole catalogue by name, ingredient, cuisine, time and diet",
+      "web": "Recipe search on the web (coming soon)"
+    },
+    "freeNote": "Free accounts can already spin the fork on menus, save a limited number of recipes and print them.",
+    "youArePro": "You're on Pro",
+    "staff": "Your role already includes every Pro feature.",
+    "until": "Pro is active until {{date}}.",
+    "noEnd": "Your Pro has no end date.",
+    "trySearch": "Search recipes",
+    "soonTitle": "Payments are coming soon",
+    "comingSoon": "Payments are coming soon. For now, ask an admin to upgrade you."
   }
 }

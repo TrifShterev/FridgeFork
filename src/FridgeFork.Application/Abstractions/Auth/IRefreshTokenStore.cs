@@ -23,8 +23,12 @@ public interface IRefreshTokenStore
     /// <summary>Revokes every still-active token of the family (sign-out, reuse detection, idle expiry).</summary>
     Task RevokeFamilyAsync(Guid familyId, CancellationToken cancellationToken);
 
-    /// <summary>Revokes every still-active token of the user (password or role change, Phase 3).</summary>
-    Task RevokeAllForUserAsync(Guid userId, CancellationToken cancellationToken);
+    /// <summary>
+    /// Revokes every still-active token of the user (password or role change). Returns the families (sessions) that
+    /// had an active token, so the caller can also end them in <see cref="ISessionActivity"/> and their access tokens
+    /// stop working at once.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> RevokeAllForUserAsync(Guid userId, CancellationToken cancellationToken);
 }
 
 /// <summary>A token that was just issued.</summary>

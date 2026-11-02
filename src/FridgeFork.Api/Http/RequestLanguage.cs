@@ -6,9 +6,12 @@ using Microsoft.Net.Http.Headers;
 namespace FridgeFork.Api.Http;
 
 /// <summary>The language of the current request, and the one the response is actually in.</summary>
-internal sealed class RequestLanguageFeature(Language requested)
+internal sealed class RequestLanguageFeature(Language requested, bool isExplicit = false)
 {
     public Language Requested { get; } = requested;
+
+    /// <summary>True when <c>?lang=</c> or <c>Accept-Language</c> named a supported language (not the <c>bg</c> fallback).</summary>
+    public bool IsExplicit { get; } = isExplicit;
 
     /// <summary>Written to <c>Content-Language</c>. Defaults to <see cref="Requested"/>.</summary>
     public Language Served { get; set; } = requested;
@@ -27,7 +30,8 @@ internal sealed class RequestLanguageMiddleware(RequestDelegate next)
 
     public Task InvokeAsync(HttpContext context)
     {
-        var feature = new RequestLanguageFeature(Resolve(context.Request));
+        var isExplicit = TryResolveExplicit(context.Request, out var requested);
+        var feature = new RequestLanguageFeature(requested, isExplicit);
         context.Features.Set(feature);
 
         var culture = CultureInfo.GetCultureInfo(feature.Requested.ToCode());
@@ -47,10 +51,21 @@ internal sealed class RequestLanguageMiddleware(RequestDelegate next)
 
     public static Language Resolve(HttpRequest request)
     {
+        TryResolveExplicit(request, out var language);
+        return language;
+    }
+
+    /// <summary>
+    /// The language <c>?lang=</c> or <c>Accept-Language</c> names; false (and <c>bg</c>) when neither names a supported one.
+    /// </summary>
+    public static bool TryResolveExplicit(HttpRequest request, out Language language)
+    {
         ArgumentNullException.ThrowIfNull(request);
+        language = LanguageCodes.Default;
         if (LanguageCodes.TryParse(request.Query[QueryKey].ToString(), out var fromQuery))
         {
-            return fromQuery;
+            language = fromQuery;
+            return true;
         }
 
         var acceptLanguage = request.GetTypedHeaders().AcceptLanguage;
@@ -62,12 +77,13 @@ internal sealed class RequestLanguageMiddleware(RequestDelegate next)
             {
                 if (LanguageCodes.TryParse(entry.Value.Value, out var fromHeader))
                 {
-                    return fromHeader;
+                    language = fromHeader;
+                    return true;
                 }
             }
         }
 
-        return LanguageCodes.Default;
+        return false;
     }
 }
 
@@ -76,6 +92,13 @@ internal static class RequestLanguageExtensions
     /// <summary>The resolved request language (bg when the middleware did not run).</summary>
     public static Language GetRequestLanguage(this HttpContext context) =>
         context.Features.Get<RequestLanguageFeature>()?.Requested ?? LanguageCodes.Default;
+
+    /// <summary>
+    /// The language the request named (<c>?lang=</c>, then <c>Accept-Language</c>), or null when it named none and the
+    /// <c>bg</c> fallback applies (e.g. so an e-mail can use the account's preferred language instead).
+    /// </summary>
+    public static Language? GetExplicitRequestLanguage(this HttpContext context) =>
+        context.Features.Get<RequestLanguageFeature>() is { IsExplicit: true } feature ? feature.Requested : null;
 
     /// <summary>Overrides <c>Content-Language</c>, e.g. when a recipe falls back to its source language.</summary>
     public static void SetServedLanguage(this HttpContext context, Language language)

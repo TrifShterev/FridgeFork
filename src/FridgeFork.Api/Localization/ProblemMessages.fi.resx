@@ -105,4 +105,10 @@
   <data name="Detail.PreconditionRequired" xml:space="preserve">
     <value>Lähetä If-Match-otsake käännöksen ETagilla.</value>
   </data>
+  <data name="Title.InvalidToken" xml:space="preserve">
+    <value>Salasanan vaihtolinkki on virheellinen tai vanhentunut.</value>
+  </data>
+  <data name="Detail.InvalidToken" xml:space="preserve">
+    <value>Pyydä uusi linkki ja käytä sitä tunnin kuluessa.</value>
+  </data>
 </root>

@@ -20,3 +20,9 @@ export function safeHttpsUrl(value: string | null | undefined): string | null {
     return null;
   }
 }
+
+/** "2026-11-01T10:00:00Z" → "1 Nov 2026" in the UI language (empty text for an unparsable value). */
+export function formatDate(locale: string, iso: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(date);
+}

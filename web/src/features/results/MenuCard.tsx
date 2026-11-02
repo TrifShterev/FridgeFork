@@ -15,6 +15,8 @@ export interface MenuCardProps {
   menu: MenuCardDto;
   /** 1-based position, shown as "MENU 1". */
   index: number;
+  /** The signed-in user has saved this menu (the button then removes it). */
+  saved?: boolean;
   onSave: () => void;
 }
 
@@ -24,7 +26,7 @@ interface Row {
 }
 
 /** A three-course menu: starter, main and dessert, with total time and the missing products. */
-export function MenuCard({ menu, index, onSave }: MenuCardProps) {
+export function MenuCard({ menu, index, saved = false, onSave }: MenuCardProps) {
   const { t, i18n } = useTranslation();
   const lang = useLanguage();
   const titleId = useId();
@@ -49,11 +51,12 @@ export function MenuCard({ menu, index, onSave }: MenuCardProps) {
         <button
           type="button"
           className={styles.save}
-          aria-label={t('results.saveMenu', { title })}
+          aria-label={saved ? t('results.savedMenu', { title }) : t('results.saveMenu', { title })}
+          aria-pressed={saved}
           onClick={onSave}
           data-cy="menu-card-save"
         >
-          <BookmarkIcon size={18} />
+          <BookmarkIcon size={18} filled={saved} />
         </button>
       </header>
 

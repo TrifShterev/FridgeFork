@@ -111,6 +111,11 @@ export function AdminLayout() {
           <NavLink to={paths.adminGoLive(lang)} className={styles.subNavLink} data-cy="admin-nav-go-live">
             {t('admin.nav.goLive')}
           </NavLink>
+          {me.data.capabilities.canManageUsers ? (
+            <NavLink to={paths.adminUsers(lang)} className={styles.subNavLink} data-cy="admin-nav-users">
+              {t('admin.nav.users')}
+            </NavLink>
+          ) : null}
         </nav>
         <Button variant="outline" size="sm" onClick={logout} data-cy="admin-logout">
           {t('admin.logout')}
