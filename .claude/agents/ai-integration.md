@@ -1,6 +1,6 @@
 ---
 name: ai-integration
-description: Use for everything that talks to an AI model in FridgeFork (OpenRouter — openai/gpt-6-luna-pro, falling back to google/gemma-4-31b-it) — the AI web recipe engine (OpenRouter web search plugin, prompt, JSON schema, result validation, WebSearchLog reuse, per-client and monthly cost caps), the ITranslationService used for bulk BG→EN/FI catalogue drafts and automatic translation of web and user recipes, catalogue and diet classification, the glossary, and the OpenRouter clients and their fakes.
+description: Use for everything that talks to an AI model in FridgeFork (OpenRouter — google/gemma-4-31b-it, falling back to openai/gpt-6-luna-pro) — the AI web recipe engine (OpenRouter web search plugin, prompt, JSON schema, result validation, WebSearchLog reuse, per-client and monthly cost caps), the ITranslationService used for bulk BG→EN/FI catalogue drafts and automatic translation of web and user recipes, catalogue and diet classification, the glossary, and the OpenRouter clients and their fakes.
 tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell
 model: sonnet
 skills:
@@ -27,7 +27,7 @@ Domain, Persistence, Importer (→ `domain-data`); endpoints, rate-limit middlew
 - **Web engine flow:**
   1. Hash the sorted product ids + language, and reuse a `WebSearchLog` answer under 30 days old with no AI call.
   2. Enforce limits of 5 a day per guest client id, 20 a day per user, and a global monthly cap set below 5,000.
-  3. Call `openai/gpt-6-luna-pro` with OpenRouter's web search plugin, asking for at most 3 recipes.
+  3. Call `google/gemma-4-31b-it` with OpenRouter's web search plugin, asking for at most 3 recipes.
   4. Validate the result.
   5. Store it with `Origin = Web`, machine-translate it to the other two languages (`Machine`), and publish immediately.
   6. Return the recipes with their source URLs.
@@ -35,7 +35,7 @@ Domain, Persistence, Importer (→ `domain-data`); endpoints, rate-limit middlew
 - **Prompt safety:** the model gets no tools and no data access. User text never enters the system prompt, and product names go only in the user turn. Output must parse against the strict schema. Everything is stored as plain text.
 - **Translation:** batches of 20–50 recipes, fixed glossary, JSON in and out. Catalogue output is stored as `Draft` by the importer, and web and user recipes as `Machine`.
 - **Cost:** a hard monthly cap in code. Every real call is logged with token counts. Tests, CI and default local dev use the fake clients. A real key is required only when explicitly configured.
-- **Models:** `openai/gpt-6-luna-pro` is the primary model for web search, bulk translation and classification; `google/gemma-4-31b-it` handles instant translation. If a task fails on the primary model (a non-transient error after retries, or output that fails schema or length validation), retry it once on `google/gemma-4-31b-it` and log a warning.
+- **Models:** `google/gemma-4-31b-it` is the primary model for every task: web search, bulk and instant translation, and classification. If a task fails on it (a non-transient error after retries, or output that fails schema or length validation), retry it once on `openai/gpt-6-luna-pro` and log a warning. GPT is never called first.
 - AI provider keys come from configuration or user-secrets only.
 
 ## Inputs you expect

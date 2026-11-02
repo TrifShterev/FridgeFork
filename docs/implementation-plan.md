@@ -243,7 +243,7 @@ All routes are under `/api/v1`, except `/health`, which stays at the root as in 
    - `translate` makes EN and FI from the original BG text, stored as `Draft`.
    - `load` stores the original BG title, description and steps as the BG `Source` text.
    - Every stage is resumable and persists after each batch.
-3. **Run** with the real OpenRouter key (`Ai:Provider=OpenRouter`, `Ai:OpenRouter:ApiKey`), explicitly configured in user-secrets. Bulk translation uses `openai/gpt-6-luna-pro` through OpenRouter's batch API (resumable, 24h window; the first catalogue run used `openai/gpt-4o-mini`); instant translations later use `google/gemma-4-31b-it`, which is also the one-retry fallback when the primary model fails. Then `load` into the local `FridgeFork` database, and run `load` a second time to prove it adds nothing.
+3. **Run** with the real OpenRouter key (`Ai:Provider=OpenRouter`, `Ai:OpenRouter:ApiKey`), explicitly configured in user-secrets. Bulk translation uses `google/gemma-4-31b-it` through OpenRouter's batch API (resumable, 24h window; the first catalogue run used `openai/gpt-4o-mini`), as do instant translations; `openai/gpt-6-luna-pro` is the one-retry fallback when Gemma fails. Then `load` into the local `FridgeFork` database, and run `load` a second time to prove it adds nothing.
 4. **Review burden:** the BG `Source` text is the original and needs no review. The admin review page shows it beside the EN/FI drafts.
 
 **Status (25 Oct 2026).** The pipeline is built and tested on the fake client (50-recipe smoke run, second `load` adds 0 rows). You decided:
@@ -589,7 +589,7 @@ From here on, the review runs alongside Phases 3 and 4.
 - **Reuse:** a `WebSearchLog` answer under 30 days old for the same product-set hash and language means no AI call.
 - **Who can use it:** Pro and above only (see Roles & Pro).
 - **Limits:** a daily limit per Pro user, to be set in Phase 4, and a monthly cap below 5,000, both in config.
-- **The call:** `openai/gpt-6-luna-pro` through OpenRouter with the web search plugin (`Ai:OpenRouter:WebSearchModel`), at most 3 recipes, and a strict JSON schema; one retry on `google/gemma-4-31b-it` if it fails.
+- **The call:** `google/gemma-4-31b-it` through OpenRouter with the web search plugin (`Ai:OpenRouter:WebSearchModel`), at most 3 recipes, and a strict JSON schema; one retry on `openai/gpt-6-luna-pro` if it fails.
 - **Diets:** the selected diets (`SuggestionQuery.Diets`) go into the prompt and into the `WebSearchLog` reuse key.
 - **Validation:** unknown ingredients become PendingReview products.
 - **Storage:** results are stored with `Origin = Web`, machine-translated, published, and added to the index.
@@ -628,9 +628,9 @@ From here on, the review runs alongside Phases 3 and 4.
 - **Catalogue size:** decided at the Phase 1 checkpoint: ~2,000 curated recipes, which fit comfortably in memory. Adding more later means another `select` → `translate` → `load` run and its own review.
 - **Source content rights:** the backup is a 2020 scrape of recepti.gotvach.bg. Its terms ([gotvach.bg/agb](https://gotvach.bg/agb), checked 26 Oct 2026) allow use of materials with the source named by a direct link (§2(4)), so the text is loaded as it is and every recipe page links to its original. Open points for the launch rights sign-off: §2(1) also speaks of use "for personal information", the "GOTVACH" name is a registered trademark (§2(3)), photos need explicit consent (§2(2), none are imported), and the terms can change. Written confirmation from Град.бг ООД would close these. This is not legal advice.
 - **OpenRouter web search with structured output:**
-  - Verify that `openai/gpt-6-luna-pro` accepts a JSON response schema together with the web plugin. If it doesn't, use two calls: a web-search call, then a conversion into the schema.
+  - Verify that `google/gemma-4-31b-it` (and the `openai/gpt-6-luna-pro` fallback) accepts a JSON response schema together with the web plugin. If it doesn't, use two calls: a web-search call, then a conversion into the schema.
   - Accept a recipe's `sourceUrl` only if it matches one of the plugin's returned citations.
-  - OpenRouter lists `gpt-6-luna-pro` only with EU in-region (Azure) pricing behind a Business/Enterprise plan. If our key can't use it, every task runs on the Gemma 4 fallback.
+  - OpenRouter lists `gpt-6-luna-pro` only with EU in-region (Azure) pricing behind a Business/Enterprise plan. If our key can't use it, failed tasks have no fallback and simply fail.
 - **OpenAPI 3.1:** .NET 10 emits OpenAPI 3.1 by default. If Orval generates the client wrongly, emit 3.0 instead.
 - **ImageSharp licence:** it uses the Six Labors Split License, which is free under a revenue threshold. Confirm this applies.
 - **Docker:** integration tests and the local E2E script need Docker Desktop running.

@@ -91,8 +91,9 @@ public static class OpenRouterRequestBuilder
             ["response_format"] = ResponseFormat(request.ResponseSchema, options.StructuredOutputs),
         };
 
-        // OpenRouter lists no "temperature" parameter for the gpt-6 reasoning models. With provider.require_parameters it would
-        // route to no endpoint at all, so it is left out for the configured prefixes.
+        // OpenRouter lists no "temperature" parameter for the gpt-6 reasoning models (the fallback model). With
+        // provider.require_parameters it would route to no endpoint at all, so it is left out for the configured prefixes.
+        // Decided per request on the model used: Gemma (the primary) keeps the temperature.
         if (!options.OmitTemperatureForModelPrefixes.Any(prefix => model.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
         {
             body["temperature"] = options.Temperature;

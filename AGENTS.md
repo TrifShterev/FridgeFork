@@ -10,7 +10,7 @@ Product and architecture source of truth: `FridgeFork — App Architecture & Tec
 | Frontend | React 19, TypeScript (strict), Vite, React Router, CSS Modules + FridgeFork tokens as CSS variables, TanStack Query via an Orval-generated client, react-i18next (`bg`, `en`, `fi`) |
 | Backend | .NET 10 LTS / C# 14, ASP.NET Core Minimal APIs (a REST API under `/api/v1`), OpenAPI + Scalar, FluentValidation, EF Core 10 (SQL Server), ASP.NET Core Identity + JWT |
 | Database | SQL Server 2025 Developer on the native default instance `MSSQLSERVER` (Windows auth) for development; the `mcr.microsoft.com/mssql/server:2025-latest` container for Testcontainers and CI; Azure SQL free offer in production |
-| AI | OpenRouter. Primary model `openai/gpt-6-luna-pro`: web recipe search (OpenRouter web search plugin), bulk BG → EN/FI translation and catalogue classification (via the batch API). Instant translation: `google/gemma-4-31b-it`. On failure, a task is retried once on `google/gemma-4-31b-it` |
+| AI | OpenRouter. Primary model `google/gemma-4-31b-it` for every task: web recipe search (OpenRouter web search plugin), bulk BG → EN/FI translation and catalogue classification (via the batch API), and instant translation. On failure, a task is retried once on `openai/gpt-6-luna-pro` |
 | Tests | xUnit (unit + integration with Testcontainers SQL Server), Cypress (component tests, E2E **and** the production smoke test). Cypress is the only UI test tool: no Vitest, Jest, Testing Library or Playwright |
 
 **Overrides to the architecture doc:**

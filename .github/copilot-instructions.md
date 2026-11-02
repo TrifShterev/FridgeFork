@@ -14,7 +14,7 @@ Important seams:
 
 - `Api/Program.cs` composes `AddPersistence()`, `AddAi()`, `AddApplication()`, and authentication/authorization services. Keep endpoints thin: bind, validate, call one handler, map the response.
 - Domain entities and EF persistence/migrations are owned by `src/FridgeFork.Domain` and `src/FridgeFork.Infrastructure/Persistence`. Schema changes require the domain-data owner.
-- AI provider calls are isolated in `src/FridgeFork.Infrastructure/Ai`. Development and tests use fakes unless OpenRouter is explicitly configured. Primary model `openai/gpt-6-luna-pro`, with a one-retry fallback to `google/gemma-4-31b-it`. Never put secrets in tracked files.
+- AI provider calls are isolated in `src/FridgeFork.Infrastructure/Ai`. Development and tests use fakes unless OpenRouter is explicitly configured. Primary model `google/gemma-4-31b-it`, with a one-retry fallback to `openai/gpt-6-luna-pro`. Never put secrets in tracked files.
 - The importer uses staged JSONL state under `.local/importer`; translation and classification are resumable. `translate --instant` uses synchronous OpenRouter chat completions; plain `translate` uses the provider batch flow.
 - Frontend API calls go through the Orval-generated client and `web/src/api/http.ts`; that mutator is the only handwritten `fetch` location. Generated files under `web/src/api/generated` must be regenerated, not hand-edited.
 - API changes must keep the implementation, `openapi/v1.json`, and generated frontend client synchronized.

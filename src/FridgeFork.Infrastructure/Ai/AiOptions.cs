@@ -76,13 +76,16 @@ public sealed class OpenRouterOptions
 
     /// <summary>
     /// The model for the initial bulk translation, run through the batch API. Sent exactly as configured: the batch
-    /// endpoint requires the slug WITH the <c>:batch</c> suffix.
+    /// endpoint requires the slug WITH the <c>:batch</c> suffix. Gemma is the primary model for every task, so the default
+    /// is its batch slug. Whether OpenRouter's batch API accepts a Gemma 4 batch slug is not confirmed: if a submit is
+    /// rejected, the requests run one by one on <see cref="FallbackModel"/> (with a warning), and this setting can be
+    /// pointed at another batch-capable slug.
     /// </summary>
-    public string BulkModel { get; set; } = "openai/gpt-6-luna-pro:batch";
+    public string BulkModel { get; set; } = "google/gemma-4-31b-it:batch";
 
     /// <summary>
-    /// The model for instant (single-recipe) translation, run as synchronous chat completions. It is also the default
-    /// <see cref="FallbackModel"/>, so a translation task on it has no second model to fall back to.
+    /// The model for instant (single-recipe) translation, run as synchronous chat completions: the primary model, with
+    /// <see cref="FallbackModel"/> as the one-shot fallback.
     /// </summary>
     public string InstantModel { get; set; } = "google/gemma-4-31b-it";
 
@@ -90,20 +93,21 @@ public sealed class OpenRouterOptions
     /// The model for synchronous classification (categories, diet traits, Mediterranean flag): the primary model, with
     /// <see cref="FallbackModel"/> as the one-shot fallback.
     /// </summary>
-    public string ClassificationModel { get; set; } = "openai/gpt-6-luna-pro";
+    public string ClassificationModel { get; set; } = "google/gemma-4-31b-it";
 
     /// <summary>
-    /// The model for the Phase 4 web recipe engine, used with OpenRouter's <c>web</c> plugin. Option and validation only:
+    /// The model for the Phase 4 web recipe engine, used with OpenRouter's <c>web</c> plugin (a plugin applies to any
+    /// model). The primary model, with <see cref="FallbackModel"/> as the one-shot fallback. Option and validation only:
     /// no engine reads it yet.
     /// </summary>
-    public string WebSearchModel { get; set; } = "openai/gpt-6-luna-pro";
+    public string WebSearchModel { get; set; } = "google/gemma-4-31b-it";
 
     /// <summary>
-    /// The model a failed task is retried on, once. Used when the primary model fails after the normal retries with a
-    /// non-transient error (not available or not permitted for the key, unsupported response_format, HTTP 4xx/5xx), or when
-    /// its answer fails JSON-schema or length validation. Skipped when it equals the task's primary model.
+    /// The model a failed task is retried on, once. Used when the primary model (Gemma, for every task) fails after the
+    /// normal retries with a non-transient error (not available or not permitted for the key, unsupported response_format,
+    /// HTTP 4xx/5xx), or when its answer fails JSON-schema or length validation. Skipped when it equals the task's primary model.
     /// </summary>
-    public string FallbackModel { get; set; } = "google/gemma-4-31b-it";
+    public string FallbackModel { get; set; } = "openai/gpt-6-luna-pro";
 
     /// <summary>The primary model for a synchronous task: classification uses <see cref="ClassificationModel"/>, translation <see cref="InstantModel"/>.</summary>
     public string ModelFor(FridgeFork.Application.Translation.Ai.AiTask task) => task switch
@@ -125,9 +129,11 @@ public sealed class OpenRouterOptions
     public double Temperature { get; set; } = 0.2;
 
     /// <summary>
-    /// Models whose slug starts with one of these get no <c>temperature</c> in the request. OpenRouter's model list gives
-    /// <c>openai/gpt-6-luna-pro</c> no temperature parameter, and with <c>provider.require_parameters</c> an unsupported
-    /// parameter leaves no routable endpoint. Verify against the model's page when changing models.
+    /// Models whose slug starts with one of these get no <c>temperature</c> in the request. The check runs per request on
+    /// the model actually used, so Gemma (the primary) gets <see cref="Temperature"/> while <c>openai/gpt-6-luna-pro</c>
+    /// (the fallback) does not: OpenRouter's model list gives it no temperature parameter, and with
+    /// <c>provider.require_parameters</c> an unsupported parameter leaves no routable endpoint. Verify against the
+    /// model's page when changing models.
     /// </summary>
     public IList<string> OmitTemperatureForModelPrefixes { get; set; } = ["openai/gpt-6"];
 
@@ -285,13 +291,13 @@ public sealed partial class AiOptionsValidator : IValidateOptions<AiOptions>
 
             if (string.IsNullOrWhiteSpace(router.BulkModel) || !OpenRouterModelPattern().IsMatch(router.EffectiveBulkModel))
             {
-                failures.Add("Ai:OpenRouter:BulkModel must be an OpenRouter model slug such as 'openai/gpt-6-luna-pro:batch'.");
+                failures.Add("Ai:OpenRouter:BulkModel must be an OpenRouter model slug such as 'google/gemma-4-31b-it:batch'.");
             }
 
             RequireModel(failures, "InstantModel", router.InstantModel, "google/gemma-4-31b-it");
-            RequireModel(failures, "ClassificationModel", router.ClassificationModel, "openai/gpt-6-luna-pro");
-            RequireModel(failures, "WebSearchModel", router.WebSearchModel, "openai/gpt-6-luna-pro");
-            RequireModel(failures, "FallbackModel", router.FallbackModel, "google/gemma-4-31b-it");
+            RequireModel(failures, "ClassificationModel", router.ClassificationModel, "google/gemma-4-31b-it");
+            RequireModel(failures, "WebSearchModel", router.WebSearchModel, "google/gemma-4-31b-it");
+            RequireModel(failures, "FallbackModel", router.FallbackModel, "openai/gpt-6-luna-pro");
         }
 
         if (router.BaseUrl is null || !router.BaseUrl.IsAbsoluteUri || router.BaseUrl.Scheme != Uri.UriSchemeHttps)
