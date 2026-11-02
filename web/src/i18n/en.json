@@ -368,6 +368,13 @@
     "british": "British",
     "german": "German",
     "mediterranean": "Mediterranean",
+    "balkan": "Balkan",
+    "centraleuropean": "Central European",
+    "easterneuropean": "Eastern European",
+    "nordic": "Nordic",
+    "middleeastern": "Middle Eastern",
+    "eastasian": "East Asian",
+    "southeastasian": "Southeast Asian",
     "international": "International"
   },
   "auth": {

@@ -368,6 +368,13 @@
     "british": "Brittiläinen",
     "german": "Saksalainen",
     "mediterranean": "Välimerellinen",
+    "balkan": "Balkanilainen",
+    "centraleuropean": "Keskieurooppalainen",
+    "easterneuropean": "Itäeurooppalainen",
+    "nordic": "Pohjoismaat",
+    "middleeastern": "Lähi-itäinen",
+    "eastasian": "Itäaasialainen",
+    "southeastasian": "Kaakkoisaasialainen",
     "international": "Kansainvälinen"
   },
   "auth": {

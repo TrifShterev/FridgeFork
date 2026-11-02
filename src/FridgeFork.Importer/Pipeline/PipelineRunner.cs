@@ -215,6 +215,133 @@ internal sealed class PipelineRunner(ImporterSettings settings)
         return 0;
     }
 
+    /// <summary>
+    /// Targeted import: brings the named source recipes through classify, (optional cuisine override), translate and load,
+    /// in one run. Instant translation (a handful of recipes does not need the provider batch flow). Idempotent: staged
+    /// results are reused, the loader upserts by ExternalId. The ids are also added to the selection file (append only).
+    /// </summary>
+    public async Task<int> ImportIdsAsync(IReadOnlyList<string> ids, string? cuisineOption, string? target, bool dryRun, bool resetFailures, bool classifyDiets, CancellationToken ct)
+    {
+        if (ids.Count == 0)
+        {
+            await Console.Error.WriteLineAsync("Give at least one source recipe id with --ids.");
+            return 2;
+        }
+
+        string? cuisine = null;
+        if (cuisineOption is not null)
+        {
+            cuisine = TargetedImport.ParseCuisine(cuisineOption);
+            if (cuisine is null)
+            {
+                await Console.Error.WriteLineAsync($"Unknown cuisine '{cuisineOption}'. Known: {string.Join(", ", ClassificationVocabulary.Cuisine.All)}.");
+                return 2;
+            }
+        }
+
+        var catalogue = await ReadAsync(ct);
+        var resolution = TargetedImport.Resolve(catalogue, ids);
+        Console.WriteLine(string.Create(Inv, $"Requested {ids.Count:N0} ids; importable {resolution.Recipes.Count:N0}; skipped {resolution.Skipped.Count:N0}."));
+        foreach (var (id, reason) in resolution.Skipped)
+        {
+            Console.WriteLine($"  skipped {id}: {reason}");
+        }
+
+        var selection = new SelectionFile(resolution.Recipes.Count, resolution.Recipes.Select(r => r.ExternalId).ToList());
+        var classifiedNow = _staging.ClassifiedRecipes.LoadAll();
+        var translatedNow = _staging.RecipeTranslations.LoadAll();
+        Console.WriteLine(string.Create(Inv,
+            $"Already classified: {resolution.Recipes.Count(r => classifiedNow.ContainsKey(r.ExternalId)):N0}; with EN and FI drafts: {resolution.Recipes.Count(r => translatedNow.ContainsKey(r.ExternalId + "|en") && translatedNow.ContainsKey(r.ExternalId + "|fi")):N0}."));
+        if (dryRun)
+        {
+            Console.WriteLine($"Dry run: would classify, translate and load these recipes{(cuisine is null ? string.Empty : $" with cuisine {cuisine}")}. No AI calls, nothing written.");
+            return 0;
+        }
+
+        if (resolution.Recipes.Count == 0)
+        {
+            return 2;
+        }
+
+        _staging.SaveSelection(TargetedImport.AddToSelection(_staging.LoadSelection(), selection.Keys));
+
+        await using (var provider = BuildAi())
+        {
+            var stages = Stages(provider);
+            if (await stages.ClassifyRecipesAsync(resolution.Recipes, resetFailures, ct) != 0)
+            {
+                return 1;
+            }
+
+            if (cuisine is not null)
+            {
+                var changed = TargetedImport.ApplyCuisine(_staging, resolution.Recipes, cuisine);
+                Console.WriteLine($"Cuisine {cuisine}: set on {changed:N0} recipes (appended to the classification staging file; the AI result before it is kept).");
+            }
+
+            if (await stages.TranslateAsync(catalogue, selection, limit: null, resetFailures, ct) != 0)
+            {
+                return 1;
+            }
+        }
+
+        var plan = LoadPlanner.Build(catalogue, _staging, selection, limit: null);
+        var loadable = plan.Recipes.Select(r => r.Mapped.ExternalId).ToHashSet(StringComparer.Ordinal);
+        Console.WriteLine(string.Create(Inv, $"Complete and loadable: {plan.Recipes.Count:N0} of {resolution.Recipes.Count:N0}."));
+        foreach (var (reason, n) in plan.NotLoaded)
+        {
+            Console.WriteLine(string.Create(Inv, $"  not loaded, {reason}: {n:N0}"));
+        }
+
+        var failures = _staging.Failures();
+        foreach (var recipe in resolution.Recipes.Where(r => !loadable.Contains(r.ExternalId)))
+        {
+            var why = failures.All.Where(f => f.Unit.Split('|')[0] == recipe.ExternalId).Select(f => $"{f.Stage}/{f.Unit}: {f.Reason} - {f.Detail}").ToList();
+            Console.WriteLine($"  not loaded {recipe.ExternalId}: {(why.Count == 0 ? "see reasons above" : string.Join(" | ", why))}");
+        }
+
+        if (plan.Recipes.Count == 0)
+        {
+            return 1;
+        }
+
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var result = await new CatalogueLoader(db, Console.Out).LoadAsync(plan.Products, plan.Recipes, ct);
+        Console.WriteLine(string.Create(Inv, $"Products: {result.ProductsInserted:N0} inserted, {result.ProductsUpdated:N0} updated, {result.ProductsUnchanged:N0} unchanged."));
+        Console.WriteLine(string.Create(Inv, $"Recipes:  {result.RecipesInserted:N0} inserted, {result.RecipesUpdated:N0} updated, {result.RecipesFrozen:N0} frozen (reviewed, structure kept), {result.RecipesUnchanged:N0} unchanged."));
+
+        if (cuisine is not null)
+        {
+            // The loader keeps an admin-Confirmed cuisine; an explicit --cuisine is an operator decision and wins.
+            db.ChangeTracker.Clear();
+            var forced = await CuisineOverride.ApplyAsync(db, loadable, ClassificationCodes.StoredCuisine(cuisine), ct);
+            Console.WriteLine(string.Create(Inv, $"Cuisine override {cuisine}: {forced:N0} loaded recipes changed after the load (e.g. admin-confirmed ones)."));
+        }
+
+        if (classifyDiets)
+        {
+            db.ChangeTracker.Clear();
+            await using var provider = BuildAi();
+            var summary = await new DietStages(_staging, provider.GetRequiredService<ICatalogueClassifier>(), Console.Out).RunAsync(db, all: false, limit: null, resetFailures: false, ct);
+            DietStages.Print(summary, Console.Out);
+            return summary.Stopped ? 1 : 0;
+        }
+
+        var (products, recipes) = await DietStages.CountUnclassifiedAsync(db, ct);
+        if (products > 0 || recipes > 0)
+        {
+            Console.WriteLine(string.Create(Inv, $"Diet classification pending: {products:N0} products, {recipes:N0} recipes. Run 'classify-diets' (or import-ids with --classify-diets)."));
+        }
+
+        return plan.Recipes.Count == resolution.Recipes.Count && resolution.Skipped.Count == 0 ? 0 : 1;
+    }
+
     public async Task<int> StatusAsync(string? reportPath, CancellationToken ct)
     {
         var catalogue = await ReadAsync(ct);

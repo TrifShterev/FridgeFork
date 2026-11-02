@@ -15,5 +15,12 @@ export const CUISINE_CODES: readonly string[] = [
   'british',
   'german',
   'mediterranean',
+  'balkan',
+  'centraleuropean',
+  'easterneuropean',
+  'nordic',
+  'middleeastern',
+  'eastasian',
+  'southeastasian',
   'international',
 ];

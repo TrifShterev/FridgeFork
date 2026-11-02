@@ -368,6 +368,13 @@
     "british": "Британско",
     "german": "Немско",
     "mediterranean": "Средиземноморско",
+    "balkan": "Балканско",
+    "centraleuropean": "Централноевропейско",
+    "easterneuropean": "Източноевропейско",
+    "nordic": "Скандинавско",
+    "middleeastern": "Близкоизточно",
+    "eastasian": "Източноазиатско",
+    "southeastasian": "Югоизточноазиатско",
     "international": "Международно"
   },
   "auth": {

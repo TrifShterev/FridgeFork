@@ -15,6 +15,7 @@ using FridgeFork.Importer.Seeding;
 //   select          pick ~2,000 recipes, balanced by course x cuisine    -> db/inventory/selection-report.md
 //   translate       EN and FI drafts from the original BG text of the selected recipes, plus product names
 //   load            upsert complete recipes into FridgeFork (original BG text as Source + SourceUrl), idempotent by ExternalId
+//   import-ids      targeted import of named source recipe ids (classify, optional --cuisine override, translate, load)
 //   seed            idempotent e2e test data (--profile e2e): recipes, products, test admin + user
 //   create-admin    create or promote an Admin/SuperAdmin (--role), or rename an account (--rename-from); password from stdin or a prompt
 //   status          progress, failures, unmapped ingredients
@@ -126,6 +127,37 @@ load.Options.Add(loadDiets);
 load.SetAction(async (parse, ct) =>
     await new PipelineRunner(ImporterSettings.Load()).LoadAsync(parse.GetValue(target), parse.GetValue(loadLimit), parse.GetValue(dryRun), parse.GetValue(loadDiets), ct));
 root.Subcommands.Add(load);
+
+// import-ids
+var idsOption = new Option<string[]>("--ids") { Description = "Source recipe ids (Recipes.Id), comma or space separated.", Required = true, AllowMultipleArgumentsPerToken = true };
+var idsCuisine = new Option<string>("--cuisine") { Description = "Force this cuisine (e.g. Nordic) instead of the AI's, for the named recipes. Default: keep the AI cuisine." };
+var idsTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
+var idsDryRun = new Option<bool>("--dry-run") { Description = "Resolve the ids and report; make no AI call and write nothing to a database." };
+var idsReset = NewReset();
+var idsDiets = new Option<bool>("--classify-diets") { Description = "After loading, run the diet classification stage for rows that still lack it (AI calls; off by default)." };
+var importIds = new Command("import-ids", "Bring the named source recipes through classify (if needed), cuisine override (--cuisine), instant EN/FI translation and load in one run, plus the products they need. Staged results are reused (append only); idempotent by ExternalId. Recipes already loaded are updated in place (frozen if reviewed). The ids are added to the selection file.");
+foreach (var option in new Option[] { idsOption, idsCuisine, idsTarget, idsDryRun, idsReset, idsDiets })
+{
+    importIds.Options.Add(option);
+}
+
+importIds.SetAction(async (parse, ct) =>
+{
+    IReadOnlyList<string> ids;
+    try
+    {
+        ids = TargetedImport.ParseIds(parse.GetValue(idsOption));
+    }
+    catch (ArgumentException ex)
+    {
+        Console.Error.WriteLine(ex.Message);
+        return 2;
+    }
+
+    return await new PipelineRunner(ImporterSettings.Load()).ImportIdsAsync(
+        ids, parse.GetValue(idsCuisine), parse.GetValue(idsTarget), parse.GetValue(idsDryRun), parse.GetValue(idsReset), parse.GetValue(idsDiets), ct);
+});
+root.Subcommands.Add(importIds);
 
 // classify-diets
 var dietsTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };

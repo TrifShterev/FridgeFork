@@ -27,7 +27,26 @@ internal sealed class AiStages(
         var pool = Pool.Build(catalogue, poolSize);
         var scoped = limit is { } max ? pool.Take(max).ToList() : pool.ToList();
         await log.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"Pool: {pool.Count:N0} Quality dishes; classifying {scoped.Count:N0}."));
+        return await ClassifyScopedAsync(scoped, failures, ct);
+    }
 
+    /// <summary>
+    /// Classifies exactly these recipes (those not classified yet), then the products they use (those not classified yet).
+    /// Used by the targeted import, which names its recipes instead of drawing them from the pool.
+    /// </summary>
+    public async Task<int> ClassifyRecipesAsync(IReadOnlyList<MappedRecipe> recipes, bool resetFailures, CancellationToken ct)
+    {
+        var failures = staging.Failures();
+        if (resetFailures)
+        {
+            await log.WriteLineAsync($"Reset {failures.ResetRetryable(StageNames.ClassifyRecipes) + failures.ResetRetryable(StageNames.ClassifyProducts)} retryable failures.");
+        }
+
+        return await ClassifyScopedAsync(recipes, failures, ct);
+    }
+
+    private async Task<int> ClassifyScopedAsync(IReadOnlyList<MappedRecipe> scoped, FailureStore failures, CancellationToken ct)
+    {
         var recipeStore = staging.ClassifiedRecipes;
         var done = recipeStore.LoadAll();
         var todo = scoped
