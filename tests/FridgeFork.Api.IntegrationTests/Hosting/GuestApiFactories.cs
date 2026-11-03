@@ -18,6 +18,9 @@ namespace FridgeFork.Api.IntegrationTests.Hosting;
 /// </summary>
 public abstract class GuestApiFactory(string environment, string? launchPublic) : ApiFactory(environment)
 {
+    /// <summary>When true the index is loaded with classified products (diets are computed). Default: unclassified.</summary>
+    protected virtual bool ClassifyDiets => false;
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
@@ -32,7 +35,7 @@ public abstract class GuestApiFactory(string environment, string? launchPublic) 
             services.AddSingleton(_ =>
             {
                 var index = new CatalogueIndex(TimeProvider.System);
-                index.Load(GuestCatalogue.Snapshot());
+                index.Load(GuestCatalogue.Snapshot(ClassifyDiets));
                 return index;
             });
             services.RemoveAll<ICatalogueReader>();
@@ -45,6 +48,12 @@ public abstract class GuestApiFactory(string environment, string? launchPublic) 
 
 /// <summary>Testing environment, no <c>Launch:Public</c> set: the Testing default is "launched".</summary>
 public sealed class GuestTestingApiFactory() : GuestApiFactory(ApiEnvironments.Testing, null);
+
+/// <summary>Testing environment whose index has classified products, so recipes carry diets (soup: see <see cref="GuestCatalogue.SoupDiets"/>).</summary>
+public sealed class DietedTestingApiFactory() : GuestApiFactory(ApiEnvironments.Testing, null)
+{
+    protected override bool ClassifyDiets => true;
+}
 
 /// <summary>Testing environment with <c>Launch:Public=false</c>.</summary>
 public sealed class PrelaunchTestingApiFactory() : GuestApiFactory(ApiEnvironments.Testing, "false");
@@ -110,12 +119,19 @@ public static class GuestCatalogue
         new(Language.Fi, fi, TranslationStatus.Reviewed),
     ];
 
-    public static CatalogueSnapshot Snapshot() => new(
+    /// <summary>
+    /// The diets of the soup when products are classified (Egg is the only trait; the soup is flagged Mediterranean),
+    /// in <c>DietCodes.All</c> order. Vegan is out because of the egg.
+    /// </summary>
+    public static readonly string[] SoupDiets = ["vegetarian", "glutenFree", "lactoseFree", "keto", "mediterranean", "pescatarian"];
+
+    /// <param name="classifyDiets">Mark every product diet-classified (Egg has the Egg trait) and the soup Mediterranean.</param>
+    public static CatalogueSnapshot Snapshot(bool classifyDiets = false) => new(
         [
             new CatalogueRecipeRow(
                 SoupId, SoupSlug, Origin.Catalogue, Visibility.Public, Course.Main, "italian", 30, Difficulty.Easy, 4, null,
                 [new(Tomato, false), new(Egg, false), new(Salt, false), new(Basil, true)],
-                Titles("Доматена супа", "Tomato soup", "Tomaattikeitto")),
+                Titles("Доматена супа", "Tomato soup", "Tomaattikeitto")) { IsMediterranean = classifyDiets ? true : null },
             new CatalogueRecipeRow(
                 WebPastaId, WebPastaSlug, Origin.Web, Visibility.Public, Course.Main, "italian", 40, Difficulty.Easy, 2, null,
                 [new(Tomato, false), new(Cheese, false)],
@@ -129,7 +145,9 @@ public static class GuestCatalogue
                 [new(Garlic, false)],
                 Titles("Чакащо", "Pending", "Odottaa")),
         ],
-        [.. ProductNames.Select(p => Product(p.Key, p.Value))]);
+        [.. ProductNames.Select(p => classifyDiets
+            ? Product(p.Key, p.Value) with { IsDietClassified = true, DietTraits = p.Key == Egg ? ProductDietTraits.Egg : ProductDietTraits.None }
+            : Product(p.Key, p.Value))]);
 
     /// <summary>Stands in for the database reader; returns <see cref="Snapshot"/>.</summary>
     public sealed class Reader : ICatalogueReader

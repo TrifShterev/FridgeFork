@@ -6,6 +6,7 @@
  * OpenAPI spec version: v1
  */
 import type { Course } from './course';
+import type { DietCode } from './dietCode';
 import type { Difficulty } from './difficulty';
 import type { Language } from './language';
 import type { Origin } from './origin';
@@ -59,6 +60,8 @@ export interface RecipeDetailDto {
      * @nullable
      */
   sourceUrl: string | null;
+  /** Diet codes the recipe fits (DietCode values), in DietCodes.All order; empty when none or unknown. */
+  diets: DietCode[];
   /** Languages the recipe can be read in. */
   languages: Language[];
   /** Ingredient lines in display order. */

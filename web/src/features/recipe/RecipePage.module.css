@@ -130,6 +130,15 @@
   gap: var(--ff-space-3);
 }
 
+/* Diet labels: small, quiet pills under the actions. Not interactive. */
+.diets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-1-5) var(--ff-space-2);
+  padding: 0;
+  list-style: none;
+}
+
 /* ---------- Ingredients and method ---------- */
 
 /* The ingredients and the recipe's shopping list sit side by side; the method runs full width below them. */

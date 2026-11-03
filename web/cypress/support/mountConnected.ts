@@ -5,7 +5,7 @@
 // cy.intercept, so a spec never reaches a server. Owner: qa-test.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createElement, type ReactElement } from 'react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { setAccessToken } from '../../src/api/authToken';
 import type { CurrentUserDto } from '../../src/api/generated/model/currentUserDto';
 import type { ShoppingListResponse } from '../../src/api/generated/model/shoppingListResponse';
@@ -40,6 +40,10 @@ export const USER: CurrentUserDto = {
 export interface ConnectedOptions {
   /** The shopping list GET /me/shopping-list answers with. Omit for a guest (no session, no requests). */
   list?: ShoppingListResponse;
+  /** The account GET /me answers with. Giving it signs the session in (the list is stubbed only when `list` is given too). */
+  user?: CurrentUserDto;
+  /** Mounts the element at a route, for pages that read `useParams`: `path` like `/:lang/recipes/:slug`, `entry` the URL. */
+  route?: { path: string; entry: string };
 }
 
 /** Stub callbacks of the save gate, aliased so a spec can assert on them. */
@@ -60,14 +64,18 @@ export function endSession(): void {
 }
 
 export function mountConnected(lang: Lang, element: ReactElement, options: ConnectedOptions = {}): Cypress.Chainable {
-  const { list } = options;
+  const { list, user, route } = options;
+  const signedIn = list !== undefined || user !== undefined;
+  if (signedIn) {
+    cy.intercept({ method: 'GET', pathname: '/api/v1/me' }, { body: user ?? USER }).as('getMe');
+  }
   if (list) {
-    cy.intercept({ method: 'GET', pathname: '/api/v1/me' }, { body: USER }).as('getMe');
     cy.intercept({ method: 'GET', pathname: '/api/v1/me/shopping-list' }, { body: list }).as('getList');
   }
+  const page = route ? createElement(Routes, null, createElement(Route, { path: route.path, element })) : element;
   return cy
     .then(() => {
-      setAccessToken(list ? 'component-test-token' : null);
+      setAccessToken(signedIn ? 'component-test-token' : null);
       return activateLanguage(lang);
     })
     .then(() => {
@@ -79,7 +87,7 @@ export function mountConnected(lang: Lang, element: ReactElement, options: Conne
           createElement(
             SaveGateContext.Provider,
             { value: stubSaveGate() },
-            createElement(ToastProvider, null, createElement(MemoryRouter, null, element)),
+            createElement(ToastProvider, null, createElement(MemoryRouter, route ? { initialEntries: [route.entry] } : null, page)),
           ),
         ),
       );

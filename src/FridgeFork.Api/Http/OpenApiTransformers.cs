@@ -90,6 +90,7 @@ internal static class OpenApiTransformers
     private static readonly (string Schema, string Property)[] DietCodeLists =
     [
         ("SuggestionsRequest", "diets"),
+        ("RecipeDetailDto", "diets"),
     ];
 
     /// <summary>

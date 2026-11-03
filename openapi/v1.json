@@ -5599,6 +5599,7 @@
           "baseServings",
           "servings",
           "sourceUrl",
+          "diets",
           "languages",
           "ingredients",
           "steps"
@@ -5699,6 +5700,13 @@
               "string"
             ],
             "description": "Attribution link (https), or null."
+          },
+          "diets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DietCode"
+            },
+            "description": "Diet codes the recipe fits (DietCode values), in DietCodes.All order; empty when none or unknown."
           },
           "languages": {
             "type": "array",

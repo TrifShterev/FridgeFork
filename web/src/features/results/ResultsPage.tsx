@@ -257,20 +257,20 @@ export function ResultsPage() {
                 {t('results.recipesCount', { count: recipesData?.recipes.length ?? 0 })}
                 <span className={styles.h2Sub}>{t('results.recipesSub')}</span>
               </h2>
-              <SpinControls
-                section="recipes"
-                round={recipeRound}
-                allowed={capabilities.canSpinRecipes}
-                hasMore={(recipesData?.hasMoreRecipes ?? false) && recipeRound < MAX_ROUND}
-                busy={recipesBusy}
-                onSpin={() => {
-                  spin('recipes');
-                }}
-                onRewind={() => {
-                  rewind('recipes');
-                }}
-              />
             </div>
+            <SpinControls
+              section="recipes"
+              round={recipeRound}
+              allowed={capabilities.canSpinRecipes}
+              hasMore={(recipesData?.hasMoreRecipes ?? false) && recipeRound < MAX_ROUND}
+              busy={recipesBusy}
+              onSpin={() => {
+                spin('recipes');
+              }}
+              onRewind={() => {
+                rewind('recipes');
+              }}
+            />
             {recipeQuery.isError ? (
               <SpinFailed
                 section="recipes"
@@ -339,20 +339,20 @@ export function ResultsPage() {
                   {t('results.menusCount', { count: menusData?.menus.length ?? 0 })}
                   <span className={styles.h2Sub}>{t('results.menusSub')}</span>
                 </h2>
-                <SpinControls
-                  section="menus"
-                  round={menuRound}
-                  allowed={capabilities.canSpinMenus}
-                  hasMore={(menusData?.hasMoreMenus ?? false) && menuRound < MAX_ROUND}
-                  busy={menusBusy}
-                  onSpin={() => {
-                    spin('menus');
-                  }}
-                  onRewind={() => {
-                    rewind('menus');
-                  }}
-                />
               </div>
+              <SpinControls
+                section="menus"
+                round={menuRound}
+                allowed={capabilities.canSpinMenus}
+                hasMore={(menusData?.hasMoreMenus ?? false) && menuRound < MAX_ROUND}
+                busy={menusBusy}
+                onSpin={() => {
+                  spin('menus');
+                }}
+                onRewind={() => {
+                  rewind('menus');
+                }}
+              />
               {menuQuery.isError ? (
                 <SpinFailed
                   section="menus"

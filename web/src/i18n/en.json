@@ -99,7 +99,7 @@
     "fridge": "My fridge",
     "recipes": "Recipes",
     "diets": "Diets",
-    "dashboard": "My dashboard",
+    "dashboard": "My kitchen",
     "login": "Log in",
     "signup": "Sign up",
     "account": "Account",
@@ -114,7 +114,7 @@
     "fridge": "Fridge",
     "recipes": "Recipes",
     "diets": "Diets",
-    "saved": "Saved",
+    "saved": "Kitchen",
     "login": "Log in",
     "search": "Search"
   },
@@ -140,7 +140,7 @@
     "step2Title": "Get recipes and menus",
     "step2Body": "With 3+ products you get 3 recipes. With 6+ you also get 3 menus: starter, main and dessert.",
     "step3Title": "Save what you love",
-    "step3Body": "Log in to keep recipes, menus and product lists in your dashboard.",
+    "step3Body": "Log in to keep recipes, menus and product lists in your kitchen.",
     "guestTitle": "As a guest",
     "guestItem1": "Add products to your fridge",
     "guestItem2": "Get 3 recipes and 3 three-course menus",
@@ -306,7 +306,8 @@
     "saveMenu": "Save {{title}}",
     "borrowed": "From another cuisine",
     "total": "Total {{time}}",
-    "spin": "Spin the fork!",
+    "spinRecipes": "Spin the Fork! Recipes",
+    "spinMenus": "Spin the Fork! Menus",
     "spinHint": "Something else for cooking",
     "rewind": "Rewind",
     "rewindHint": "Back to the last dish",
@@ -315,6 +316,7 @@
     "savedMenu": "Saved: {{title}}"
   },
   "recipe": {
+    "dietsLabel": "Fits these diets",
     "back": "All suggestions",
     "time": "Time",
     "level": "Level",
@@ -803,7 +805,7 @@
   "upsell": {
     "cta": "See what Pro adds",
     "saveMenuTitle": "Saving menus is a Pro treat",
-    "saveMenuBody": "Pro keeps your favourite three-course menus on your dashboard. Saving single recipes stays free.",
+    "saveMenuBody": "Pro keeps your favourite three-course menus in your kitchen. Saving single recipes stays free.",
     "spinRecipesTitle": "More recipe ideas come with Pro",
     "spinRecipesBody": "You can already spin the fork on menus. Pro spins it on single recipes too, so there is always something else to cook."
   },
@@ -817,7 +819,8 @@
     "notListed": "That recipe is no longer available."
   },
   "dashboard": {
-    "title": "Your saved dishes",
+    "title": "Welcome to your kitchen, {{name}}",
+    "titleNoName": "Welcome to your kitchen",
     "lead": "Recipes and menus you kept, ready to cook or print.",
     "count": "Saved recipes: {{count}}",
     "countLimit": "Saved recipes: {{count}} / {{limit}}",
@@ -839,7 +842,7 @@
     "menusEmpty": "No saved menus yet. Save a three-course menu from your results.",
     "menusDowngraded": "Your saved menus stay here and you can remove them. Saving new menus needs Pro.",
     "menusUpsellTitle": "Saved menus are a Pro treat",
-    "menusUpsellBody": "Pro keeps your favourite three-course menus on this page.",
+    "menusUpsellBody": "Pro keeps your favourite three-course menus in your kitchen.",
     "menuUntitled": "Saved menu",
     "menuDishGone": "No longer available",
     "menuIncomplete": "Some dishes in this menu are no longer available."
@@ -937,13 +940,13 @@
   "pro": {
     "eyebrow": "FridgeFork Pro",
     "title": "More forks, more dinners",
-    "lead": "Everything free does, plus fresh ideas on every dish and a full dashboard.",
+    "lead": "Everything free does, plus fresh ideas on every dish and a full kitchen.",
     "price": "€2.99",
     "benefitsTitle": "What Pro adds",
     "benefit": {
       "spinRecipes": "Spin the fork on single recipes as well as menus",
       "saveRecipes": "Save as many recipes as you like",
-      "saveMenus": "Save three-course menus to your dashboard",
+      "saveMenus": "Save three-course menus to your kitchen",
       "print": "Print your saved recipes and menus",
       "search": "Search the whole catalogue by name, ingredient, cuisine, time and diet",
       "web": "Recipe search on the web (coming soon)"

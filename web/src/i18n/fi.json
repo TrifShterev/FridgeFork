@@ -99,7 +99,7 @@
     "fridge": "Jääkaappini",
     "recipes": "Reseptit",
     "diets": "Ruokavaliot",
-    "dashboard": "Oma sivu",
+    "dashboard": "Oma keittiö",
     "login": "Kirjaudu",
     "signup": "Rekisteröidy",
     "account": "Tili",
@@ -114,7 +114,7 @@
     "fridge": "Jääkaappi",
     "recipes": "Reseptit",
     "diets": "Ruokavaliot",
-    "saved": "Tallennetut",
+    "saved": "Keittiö",
     "login": "Kirjaudu",
     "search": "Haku"
   },
@@ -140,7 +140,7 @@
     "step2Title": "Saat reseptit ja menut",
     "step2Body": "Kolmella tuotteella saat 3 reseptiä. Kuudella saat myös 3 menua: alku-, pää- ja jälkiruoan.",
     "step3Title": "Tallenna suosikkisi",
-    "step3Body": "Kirjaudu, niin reseptit, menut ja tuotelistat säilyvät omalla sivullasi.",
+    "step3Body": "Kirjaudu, niin reseptit, menut ja tuotelistat säilyvät keittiössäsi.",
     "guestTitle": "Vieraana",
     "guestItem1": "Lisää tuotteita jääkaappiin",
     "guestItem2": "Saat 3 reseptiä ja 3 kolmen ruokalajin menua",
@@ -306,7 +306,8 @@
     "saveMenu": "Tallenna {{title}}",
     "borrowed": "Toisesta keittiöstä",
     "total": "Yhteensä {{time}}",
-    "spin": "Pyöräytä haarukkaa!",
+    "spinRecipes": "Pyöräytä haarukkaa! Reseptit",
+    "spinMenus": "Pyöräytä haarukkaa! Menut",
     "spinHint": "Jotain muuta kokattavaa",
     "rewind": "Takaisin",
     "rewindHint": "Takaisin edelliseen ruokaan",
@@ -315,6 +316,7 @@
     "savedMenu": "Tallennettu: {{title}}"
   },
   "recipe": {
+    "dietsLabel": "Sopii ruokavalioihin",
     "back": "Kaikki ehdotukset",
     "time": "Aika",
     "level": "Taso",
@@ -803,7 +805,7 @@
   "upsell": {
     "cta": "Katso, mitä Pro tuo",
     "saveMenuTitle": "Menujen tallennus kuuluu Prohon",
-    "saveMenuBody": "Pro pitää suosikkimenusi kolmen ruokalajin kokonaisuuksina omalla sivullasi. Yksittäisten reseptien tallennus pysyy ilmaisena.",
+    "saveMenuBody": "Pro pitää suosikkimenusi kolmen ruokalajin kokonaisuuksina keittiössäsi. Yksittäisten reseptien tallennus pysyy ilmaisena.",
     "spinRecipesTitle": "Lisää reseptiideoita Prolla",
     "spinRecipesBody": "Voit jo pyöräyttää haarukkaa menuille. Prolla pyöräytät sitä myös yksittäisille resepteille, joten kokattavaa riittää aina."
   },
@@ -817,7 +819,8 @@
     "notListed": "Tämä resepti ei ole enää saatavilla."
   },
   "dashboard": {
-    "title": "Tallentamasi ruoat",
+    "title": "Tervetuloa keittiöösi, {{name}}",
+    "titleNoName": "Tervetuloa keittiöösi",
     "lead": "Reseptit ja menut, jotka tallensit: valmiina kokattaviksi tai tulostettaviksi.",
     "count": "Tallennettuja reseptejä: {{count}}",
     "countLimit": "Tallennettuja reseptejä: {{count}} / {{limit}}",
@@ -839,7 +842,7 @@
     "menusEmpty": "Ei vielä tallennettuja menuja. Tallenna kolmen ruokalajin menu tuloksista.",
     "menusDowngraded": "Tallennetut menusi pysyvät tässä ja voit poistaa ne. Uusien menujen tallentaminen vaatii Pron.",
     "menusUpsellTitle": "Tallennetut menut kuuluvat Prohon",
-    "menusUpsellBody": "Pro pitää suosikkimenusi kolmen ruokalajin kokonaisuuksina tällä sivulla.",
+    "menusUpsellBody": "Pro pitää suosikkimenusi kolmen ruokalajin kokonaisuuksina keittiössäsi.",
     "menuUntitled": "Tallennettu menu",
     "menuDishGone": "Ei enää saatavilla",
     "menuIncomplete": "Osa tämän menun ruoista ei ole enää saatavilla."
@@ -937,13 +940,13 @@
   "pro": {
     "eyebrow": "FridgeFork Pro",
     "title": "Enemmän haarukoita, enemmän illallisia",
-    "lead": "Kaikki ilmaisen version ominaisuudet sekä uusia ideoita jokaiseen ruokaan ja täysi oma sivu.",
+    "lead": "Kaikki ilmaisen version ominaisuudet sekä uusia ideoita jokaiseen ruokaan ja täysi keittiö.",
     "price": "€2.99",
     "benefitsTitle": "Mitä Pro tuo",
     "benefit": {
       "spinRecipes": "Pyöräytä haarukkaa yksittäisille resepteille menujen lisäksi",
       "saveRecipes": "Tallenna reseptejä rajattomasti",
-      "saveMenus": "Tallenna kolmen ruokalajin menuja omalle sivullesi",
+      "saveMenus": "Tallenna kolmen ruokalajin menuja keittiöösi",
       "print": "Tulosta tallennetut reseptit ja menut",
       "search": "Hae koko valikoimasta nimen, ainesosan, keittiön, ajan ja ruokavalion mukaan",
       "web": "Reseptihaku verkosta (tulossa pian)"

@@ -55,19 +55,16 @@ describe('Guest recipe page', () => {
     cy.dataCy('recipe-method').find('script, iframe, img, a').should('not.exist');
   });
 
-  it('catalogue recipe source link (origin = catalogue) → https, followable (no nofollow/ugc), when the source URL is known', () => {
+  it('the page has no source link; diets are an array from the API, and no pills show for a recipe that fits none', () => {
+    cy.request<{ diets: unknown }>('/api/v1/recipes/' + POTATO_EGG_RECIPE.slug).then(({ body }) => {
+      expect(body.diets, 'diets in the API response').to.be.an('array');
+    });
     cy.visit(RECIPE_PATH('en'));
     cy.dataCy('recipe-title').should('be.visible');
 
-    // Seeded data may or may not carry a source URL; whenever the link renders it must be the catalogue variant.
-    cy.get('body').then(($body) => {
-      const link = $body.find('[data-cy="recipe-source"]');
-      if (link.length > 0) {
-        expect(link.attr('href'), 'href').to.match(/^https:\/\//);
-        expect(link.attr('rel'), 'rel').to.eq('noopener noreferrer');
-        expect(link.text(), 'text').to.contain(t('en', 'tags.sourceSite', { site: new URL(link.attr('href') ?? '').hostname.replace(/^www\./, '') }));
-      }
-    });
+    // The source link was replaced by the diet pills: it must never come back, and an empty list renders nothing.
+    cy.dataCy('recipe-source').should('not.exist');
+    cy.dataCy('recipe-diets').should('not.exist');
   });
 
   it('an unknown recipe → an error page with a way back, not a blank screen', () => {
@@ -76,6 +73,58 @@ describe('Guest recipe page', () => {
     cy.dataCy('not-found').should('be.visible');
     cy.dataCy('not-found-title').should('have.text', t('en', 'notFound.title'));
     cy.dataCy('not-found-home').should('have.attr', 'href', '/en');
+  });
+});
+
+describe('Recipe diet pills', () => {
+  // The e2e seed does not classify products, so the real API sends `diets: []`. The response is passed through the real
+  // API and only its `diets` is replaced, to see the pills on the real page in every language.
+  const DIETS = ['vegetarian', 'glutenFree', 'mediterranean'] as const;
+
+  function withDiets(diets: readonly string[]) {
+    cy.intercept({ method: 'GET', pathname: `/api/v1/recipes/${POTATO_EGG_RECIPE.slug}` }, (req) => {
+      // The API sends an ETag: without this a repeat visit is answered 304 with no body to edit, and the page hangs.
+      delete req.headers['if-none-match'];
+      delete req.headers['if-modified-since'];
+      req.continue((res) => {
+        (res.body as { diets: string[] }).diets = [...diets];
+      });
+    }).as('recipe');
+  }
+
+  LANGS.forEach((lang) => {
+    it(`/${lang}: a pill per diet, in the API's order, labelled in the page language`, () => {
+      withDiets(DIETS);
+      cy.visit(RECIPE_PATH(lang));
+
+      cy.dataCy('recipe-diets').should('be.visible');
+      cy.dataCy('recipe-diets').find('li').should('have.length', DIETS.length);
+      DIETS.forEach((diet, index) => {
+        cy.dataCy('recipe-diets').find('li').eq(index).should('have.attr', 'data-cy', `recipe-diet-${diet}`);
+        cy.dataCy(`recipe-diet-${diet}`).should('contain.text', t(lang, `diets.${diet}.title`));
+      });
+      cy.dataCy('recipe-diet-vegan').should('not.exist');
+      cy.dataCy('recipe-source').should('not.exist');
+    });
+  });
+
+  it('the pills are not interactive: no link, button or tab stop, and a click changes nothing', () => {
+    withDiets(DIETS);
+    cy.visit(RECIPE_PATH('en'));
+    cy.dataCy('recipe-diets').should('be.visible');
+
+    cy.dataCy('recipe-diets').find('a, button, input, [tabindex], [role="button"], [role="link"]').should('not.exist');
+    cy.dataCy('recipe-diet-vegetarian').click();
+    cy.location('pathname').should('eq', RECIPE_PATH('en'));
+    cy.dataCy('recipe-diets').find('li').should('have.length', DIETS.length);
+  });
+
+  it('a recipe the API sends without diets shows no pills', () => {
+    withDiets([]);
+    cy.visit(RECIPE_PATH('en'));
+
+    cy.dataCy('recipe-title').should('be.visible');
+    cy.dataCy('recipe-diets').should('not.exist');
   });
 });
 

@@ -1,6 +1,7 @@
 using FluentValidation;
 using FridgeFork.Application.Abstractions.Recipes;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Domain.Catalogue;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Recipes;
@@ -40,6 +41,7 @@ public sealed class GetRecipeQueryValidator : AbstractValidator<GetRecipeQuery>
 /// <param name="BaseServings">The servings the recipe is written for.</param>
 /// <param name="Servings">The servings the amounts below are for.</param>
 /// <param name="SourceUrl">Attribution link (https), or null.</param>
+/// <param name="Diets">Diet codes the recipe fits (DietCode values), in DietCodes.All order; empty when none or unknown.</param>
 /// <param name="Languages">Languages the recipe can be read in.</param>
 /// <param name="Ingredients">Ingredient lines in display order.</param>
 /// <param name="Steps">The numbered method.</param>
@@ -59,6 +61,7 @@ public sealed record RecipeDetailDto(
     int BaseServings,
     int Servings,
     string? SourceUrl,
+    IReadOnlyList<string> Diets,
     IReadOnlyList<Language> Languages,
     IReadOnlyList<RecipeIngredientDto> Ingredients,
     IReadOnlyList<RecipeStepDto> Steps);
@@ -90,9 +93,10 @@ public sealed record RecipeStepDto(int Number, string Text);
 /// <summary>
 /// Use case: the recipe page. Hidden recipes (not Public, or a catalogue recipe whose EN or FI translation is not
 /// Reviewed) are not found. Web and user recipes fall back to their source language when the requested one is not
-/// shown.
+/// shown. Diets come from the in-memory <see cref="CatalogueIndex"/> (no extra query); they are empty when the
+/// recipe is not indexed or the index is not loaded yet.
 /// </summary>
-public sealed class GetRecipeHandler(IRecipeDetailReader reader)
+public sealed class GetRecipeHandler(IRecipeDetailReader reader, CatalogueIndex index)
 {
     /// <summary>Returns the page, or null when the recipe does not exist or is hidden.</summary>
     public async Task<RecipeDetailDto?> HandleAsync(GetRecipeQuery query, Language language, CancellationToken cancellationToken)
@@ -143,10 +147,17 @@ public sealed class GetRecipeHandler(IRecipeDetailReader reader)
             baseServings,
             servings,
             record.SourceUrl,
+            DietsOf(record.Id),
             languages,
             [.. text.Ingredients.OrderBy(i => i.Position).Select(i => ToDto(i, baseServings, servings))],
             [.. text.Steps.OrderBy(s => s.Order).Select((s, index) => new RecipeStepDto(index + 1, s.Text))]);
     }
+
+    /// <summary>The recipe's diet codes from the index snapshot; empty when not indexed or not loaded (never throws).</summary>
+    private IReadOnlyList<string> DietsOf(Guid recipeId) =>
+        index.Snapshot?.RecipesById.TryGetValue(recipeId, out var indexed) == true
+            ? DietCodes.ToCodes(indexed.Diets)
+            : [];
 
     private static RecipeIngredientDto ToDto(RecipeDetailIngredient ingredient, int baseServings, int servings)
     {

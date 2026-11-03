@@ -20,7 +20,7 @@ export interface SpinControlsProps {
   onRewind: () => void;
 }
 
-/** "Spin the fork!" and "Rewind" for one section, each with a hint (tooltip, or the "!" icon on touch). */
+/** "Spin the Fork!" (big CTA, labelled per section) and a small "Rewind" for one section, each with a hint (tooltip, or the "!" icon on touch). */
 export function SpinControls({ section, round, allowed, hasMore, busy, onSpin, onRewind }: SpinControlsProps) {
   const { t } = useTranslation();
   const exhausted = allowed && !hasMore;
@@ -33,6 +33,7 @@ export function SpinControls({ section, round, allowed, hasMore, busy, onSpin, o
           size="sm"
           iconStart={<ChevronLeftIcon />}
           hint={t('results.rewindHint')}
+          wrapperClassName={styles.rewindWrap}
           hintDataCy="results-rewind-hint"
           disabled={busy}
           onClick={onRewind}
@@ -42,16 +43,23 @@ export function SpinControls({ section, round, allowed, hasMore, busy, onSpin, o
         </HintButton>
       ) : null}
       <HintButton
-        variant="dark"
-        size="sm"
-        iconStart={<SpinIcon />}
+        variant="primary"
+        size="xl"
+        className={styles.spinButton}
+        wrapperClassName={styles.spinWrap}
+        iconStart={
+          <span className={styles.spinIcon} aria-hidden="true">
+            <SpinIcon size={24} />
+          </span>
+        }
+        data-busy={busy ? "true" : undefined}
         hint={exhausted ? t('results.spinExhausted') : t('results.spinHint')}
         hintDataCy="results-spin-hint"
         disabled={allowed && (exhausted || busy)}
         onClick={onSpin}
         data-cy={`results-spin-${section}`}
       >
-        {t('results.spin')}
+        {t(section === 'menus' ? 'results.spinMenus' : 'results.spinRecipes')}
       </HintButton>
     </div>
   );

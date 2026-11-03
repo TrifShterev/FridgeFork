@@ -8,6 +8,7 @@ import {
   useRemoveSavedMenu,
   useRemoveSavedRecipe,
 } from '../../api/generated/endpoints/me/me';
+import type { CurrentUserDto } from '../../api/generated/model/currentUserDto';
 import { paths } from '../../app/paths';
 import { QueryErrorView } from '../../app/QueryErrorView';
 import { useLanguage } from '../../i18n/useLanguage';
@@ -19,12 +20,19 @@ import { formatDate } from '../../ui/format';
 import { RecipeCard } from '../../ui/RecipeCard/RecipeCard';
 import { RecipeCardSkeleton, Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { useToast } from '../../ui/Toast/toastContext';
-import { useCapabilities } from '../auth/session';
+import { useCapabilities, useCurrentUser } from '../auth/session';
 import { ShoppingList } from '../shoppingList/ShoppingList';
 import { ShoppingListFloat } from '../shoppingList/ShoppingListFloat';
 import styles from './Dashboard.module.css';
 import { SavedMenuCard } from './SavedMenuCard';
 import { useDashboard } from './useDashboard';
+
+/** The name in the greeting: the display name, else the part of the email before the @. */
+function greetingName(user: CurrentUserDto | null): string {
+  if (user === null) return '';
+  const display = user.displayName?.trim() ?? '';
+  return display !== '' ? display : (user.email.split('@')[0] ?? '');
+}
 
 function DashboardSkeleton({ label }: { label: string }) {
   return (
@@ -51,6 +59,7 @@ export function DashboardPage() {
   const signedIn = useIsSignedIn();
   const bootstrapping = useIsBootstrapping();
   const capabilities = useCapabilities();
+  const user = useCurrentUser();
   const toast = useToast();
   const queryClient = useQueryClient();
   const query = useDashboard(signedIn);
@@ -76,6 +85,7 @@ export function DashboardPage() {
   if (!query.data) return <DashboardSkeleton label={t('common.loading')} />;
 
   const data = query.data;
+  const name = greetingName(user);
   const recipeRemovingId = removeRecipe.isPending ? removeRecipe.variables.recipeId : null;
   const menuRemovingId = removeMenu.isPending ? removeMenu.variables.menuId : null;
   const limit = data.savedRecipeLimit;
@@ -118,7 +128,7 @@ export function DashboardPage() {
       <header className={styles.head}>
         <div className={styles.headText}>
           <h1 className={styles.title} data-cy="dashboard-title">
-            {t('dashboard.title')}
+            {name === '' ? t('dashboard.titleNoName') : t('dashboard.title', { name })}
           </h1>
           <p className={styles.lead}>{t('dashboard.lead')}</p>
           <p className={styles.count} data-cy="dashboard-count">

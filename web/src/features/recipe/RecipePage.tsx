@@ -13,8 +13,7 @@ import { Button } from '../../ui/Button/Button';
 import { toCourse, type Course } from '../../ui/catalogue';
 import { cx } from '../../ui/cx';
 import { formatDuration } from '../../ui/format';
-import { BookmarkIcon, ChevronLeftIcon } from '../../ui/Icon/icons';
-import { SourceLink } from '../../ui/SourceLink/SourceLink';
+import { BookmarkIcon, ChevronLeftIcon, LeafIcon } from '../../ui/Icon/icons';
 import { Stepper } from '../../ui/Stepper/Stepper';
 import { Tag } from '../../ui/Tag/Tag';
 import { useSaveGate } from '../auth/saveGateContext';
@@ -197,11 +196,17 @@ export function RecipePage() {
               </Button>
             ) : null}
           </div>
-          <SourceLink
-            href={recipe.sourceUrl}
-            kind={recipe.origin === 'catalogue' ? 'catalogue' : 'web'}
-            data-cy="recipe-source"
-          />
+          {recipe.diets.length > 0 ? (
+            <ul className={styles.diets} aria-label={t('recipe.dietsLabel')} data-cy="recipe-diets">
+              {recipe.diets.map((diet) => (
+                <li key={diet} data-cy={`recipe-diet-${diet}`}>
+                  <Tag tone="diet" icon={<LeafIcon size={12} />}>
+                    {t(`diets.${diet}.title`)}
+                  </Tag>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
       </header>
 
