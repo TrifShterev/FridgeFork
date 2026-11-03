@@ -28,9 +28,21 @@ public sealed partial class GeminiClient(
     public const string HttpClientName = "FridgeFork.Gemini";
     public const string ApiKeyHeader = "x-goog-api-key";
 
-    public async Task<AiJsonResponse> GenerateJsonAsync(AiJsonRequest request, CancellationToken cancellationToken = default)
+    /// <summary>The same pipeline with the tighter user-recipe timeouts (see <see cref="UserRecipeTimeoutOptions"/>).</summary>
+    public const string UserRecipeHttpClientName = "FridgeFork.Gemini.UserRecipe";
+
+    public Task<AiJsonResponse> GenerateJsonAsync(AiJsonRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
+
+        // The instant user-recipe path runs inside the user's HTTP request, so it gets the tighter deadline.
+        return AiCallBudget.IsUserFacing(request.Task)
+            ? AiCallBudget.RunAsync(options.Value.Gemini.UserRecipe.TotalTimeout, "Gemini", cancellationToken, ct => SendAsync(request, ct))
+            : SendAsync(request, cancellationToken);
+    }
+
+    private async Task<AiJsonResponse> SendAsync(AiJsonRequest request, CancellationToken cancellationToken)
+    {
         var ai = options.Value;
         if (ai.Provider != AiProvider.Gemini || string.IsNullOrWhiteSpace(ai.Model) || string.IsNullOrWhiteSpace(ai.Gemini.ApiKey))
         {
@@ -46,7 +58,7 @@ public sealed partial class GeminiClient(
         message.Headers.TryAddWithoutValidation(ApiKeyHeader, ai.Gemini.ApiKey);
 
         var started = timeProvider.GetTimestamp();
-        var http = httpClientFactory.CreateClient(HttpClientName);
+        var http = httpClientFactory.CreateClient(AiCallBudget.IsUserFacing(request.Task) ? UserRecipeHttpClientName : HttpClientName);
         HttpResponseMessage response;
         try
         {

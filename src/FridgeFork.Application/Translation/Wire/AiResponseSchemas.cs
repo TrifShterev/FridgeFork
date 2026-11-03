@@ -27,6 +27,29 @@ public static class AiResponseSchemas
                 maxItems: recipeCount,
                 minItems: recipeCount)));
 
+    /// <summary>
+    /// The user-recipe answer: a two-letter language code, and 0-2 translations (one per supported language other than the
+    /// detected one). Each translation must have exactly <paramref name="noteCount"/> notes and <paramref name="stepCount"/>
+    /// steps, so a short or empty list fails the schema check and takes the one-shot model fallback (the validator still checks it).
+    /// </summary>
+    public static AiSchema UserRecipeTranslation(int noteCount, int stepCount) =>
+        AiSchema.ObjectOf(
+            new AiSchemaProperty("detectedLanguage", AiSchema.Text(TranslationLimits.DetectedLanguageLength, minLength: TranslationLimits.DetectedLanguageLength)),
+            new AiSchemaProperty(
+                "translations",
+                AiSchema.ListOf(
+                    AiSchema.ObjectOf(
+                        new AiSchemaProperty("language", AiSchema.OneOf(TranslationLanguages.All.Select(language => language.ToIsoCode()).ToArray())),
+                        new AiSchemaProperty("title", AiSchema.Text(TranslationLimits.MaxOutputTitleLength, minLength: 1)),
+                        new AiSchemaProperty("description", AiSchema.Text(TranslationLimits.MaxOutputDescriptionLength)),
+                        new AiSchemaProperty(
+                            "ingredientNotes",
+                            AiSchema.ListOf(AiSchema.Text(TranslationLimits.MaxOutputIngredientNoteLength, minLength: 1), noteCount, minItems: noteCount)),
+                        new AiSchemaProperty(
+                            "steps",
+                            AiSchema.ListOf(AiSchema.Text(TranslationLimits.MaxOutputStepLength, minLength: 1), stepCount, minItems: stepCount))),
+                    maxItems: TranslationLanguages.All.Count - 1)));
+
     public static AiSchema ProductTranslation(int productCount) =>
         AiSchema.ObjectOf(new AiSchemaProperty(
             "products",

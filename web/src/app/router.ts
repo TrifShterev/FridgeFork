@@ -42,6 +42,18 @@ const routes: RouteObject[] = [
             path: 'shopping-list/print',
             lazy: async () => ({ Component: (await import('../features/shoppingList/ShoppingListPrintPage')).ShoppingListPrintPage }),
           },
+          {
+            path: 'my-recipes',
+            lazy: async () => ({ Component: (await import('../features/userRecipes/MyRecipesPage')).MyRecipesPage }),
+          },
+          {
+            path: 'my-recipes/new',
+            lazy: async () => ({ Component: (await import('../features/userRecipes/UserRecipeFormPage')).UserRecipeFormPage }),
+          },
+          {
+            path: 'my-recipes/:id/edit',
+            lazy: async () => ({ Component: (await import('../features/userRecipes/UserRecipeFormPage')).UserRecipeFormPage }),
+          },
           { path: 'search', lazy: async () => ({ Component: (await import('../features/search/SearchPage')).SearchPage }) },
           { path: 'pro', lazy: async () => ({ Component: (await import('../features/pro/ProPage')).ProPage }) },
           { path: 'login', lazy: async () => ({ Component: (await import('../features/auth/LoginPage')).LoginPage }) },
@@ -67,6 +79,10 @@ const routes: RouteObject[] = [
               {
                 path: 'review/:id',
                 lazy: async () => ({ Component: (await import('../features/admin/RecipeReviewPage')).RecipeReviewPage }),
+              },
+              {
+                path: 'review/submissions/:id',
+                lazy: async () => ({ Component: (await import('../features/admin/SubmissionReviewPage')).SubmissionReviewPage }),
               },
               {
                 path: 'recipes',

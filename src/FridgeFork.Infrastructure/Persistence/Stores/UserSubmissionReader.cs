@@ -1,0 +1,71 @@
+using FridgeFork.Application.Abstractions.UserRecipes;
+using FridgeFork.Domain.Common;
+using FridgeFork.Domain.Recipes;
+using Microsoft.EntityFrameworkCore;
+
+namespace FridgeFork.Infrastructure.Persistence.Stores;
+
+/// <summary>The admin queue of pending user recipes: one no-tracking projection per page, plus a count.</summary>
+public sealed class UserSubmissionReader(FridgeForkDbContext db) : IUserSubmissionReader
+{
+    private static readonly TranslationStatus[] ShownStatuses = [TranslationStatus.Source, TranslationStatus.Reviewed, TranslationStatus.Machine];
+
+    public async Task<UserSubmissionPage> ListPendingAsync(int page, int pageSize, CancellationToken cancellationToken)
+    {
+        page = Math.Max(page, 1);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+
+        var pending = Pending();
+        var total = await pending.CountAsync(cancellationToken);
+
+        var rows = await pending
+            .OrderBy(r => r.UpdatedAt)
+            .ThenBy(r => r.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(r => new
+            {
+                r.Id,
+                r.Slug,
+                r.AuthorId,
+                r.UpdatedAt,
+                r.Minutes,
+                r.Course,
+                AuthorName = db.Users.Where(u => u.Id == r.AuthorId).Select(u => u.DisplayName).FirstOrDefault(),
+                Translations = r.Translations.Select(t => new { t.Lang, t.Title, t.Status }).ToList(),
+            })
+            .ToListAsync(cancellationToken);
+
+        var items = rows
+            .Select(r =>
+            {
+                var source = r.Translations.FirstOrDefault(t => t.Status == TranslationStatus.Source) ?? r.Translations.FirstOrDefault();
+                var shown = r.Translations
+                    .Where(t => ShownStatuses.Contains(t.Status))
+                    .Select(t => t.Lang)
+                    .Distinct()
+                    .OrderBy(l => l)
+                    .ToList();
+                return new UserSubmissionItem(
+                    r.Id,
+                    r.Slug,
+                    source?.Title ?? string.Empty,
+                    source?.Lang ?? Language.Bg,
+                    r.AuthorId ?? Guid.Empty,
+                    r.AuthorName,
+                    r.UpdatedAt,
+                    shown,
+                    shown.Count < Enum.GetValues<Language>().Length,
+                    r.Minutes,
+                    r.Course);
+            })
+            .ToList();
+
+        return new UserSubmissionPage(items, page, pageSize, total);
+    }
+
+    public Task<int> CountPendingAsync(CancellationToken cancellationToken) => Pending().CountAsync(cancellationToken);
+
+    private IQueryable<Recipe> Pending() =>
+        db.Recipes.AsNoTracking().Where(r => r.Origin == Origin.User && r.Visibility == Visibility.Pending && r.DeletedAt == null);
+}

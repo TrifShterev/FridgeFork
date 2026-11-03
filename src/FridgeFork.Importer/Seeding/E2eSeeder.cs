@@ -19,7 +19,12 @@ internal sealed record SeedOptions(
     string AdminTotpKey = "FRIDGEFORKE2ETESTKEY234567ABCDEF",
     string UserEmail = "user@e2e.fridgefork.test",
     string UserPassword = "E2e-User-Passw0rd!",
-    bool Reset = false);
+    bool Reset = false,
+    string User2Email = "user2@e2e.fridgefork.test",
+    string User2Password = "E2e-User2-Passw0rd!",
+    string SuperAdminEmail = "superadmin@e2e.fridgefork.test",
+    string SuperAdminPassword = "E2e-SuperAdmin-Passw0rd!",
+    string SuperAdminTotpKey = "FRIDGEFORKE2ESUPERKEY234567ABCDE");
 
 internal sealed record SeedResult(
     int ProductsInserted, int ProductsUpdated, int ProductsUnchanged,
@@ -61,11 +66,13 @@ internal static class E2eSeeder
             // The reset replaces every seeded recipe, which drops their shopping-list source lines (cascade) and would
             // leave their items without a source. Clear the seeded users' lists instead, back to the seed state.
             var userId = SeedIds.User(options.UserEmail);
+            var user2Id = SeedIds.User(options.User2Email);
+            var superAdminId = SeedIds.User(options.SuperAdminEmail);
             var cleared = await db.ShoppingListItems
-                .Where(i => i.UserId == adminId || i.UserId == userId)
+                .Where(i => i.UserId == adminId || i.UserId == userId || i.UserId == user2Id || i.UserId == superAdminId)
                 .ExecuteDeleteAsync(ct);
             await db.ShoppingListRecipes
-                .Where(r => r.UserId == adminId || r.UserId == userId)
+                .Where(r => r.UserId == adminId || r.UserId == userId || r.UserId == user2Id || r.UserId == superAdminId)
                 .ExecuteDeleteAsync(ct);
             if (cleared > 0)
             {
@@ -92,13 +99,15 @@ internal static class E2eSeeder
 
         var keyStore = (IUserAuthenticatorKeyStore<ApplicationUser>)sp.GetRequiredService<IUserStore<ApplicationUser>>();
         var changed = 0;
-        changed += await EnsureUserAsync(users, keyStore, options.AdminEmail, options.AdminPassword, "E2E Admin", Roles.Admin, options.AdminTotpKey, ct);
-        changed += await EnsureUserAsync(users, keyStore, options.UserEmail, options.UserPassword, "E2E User", Roles.User, null, ct);
+        changed += await EnsureUserAsync(users, keyStore, options.AdminEmail, options.AdminPassword, "E2E Admin", Roles.StoredRolesFor(RoleLevel.Admin), options.AdminTotpKey, ct);
+        changed += await EnsureUserAsync(users, keyStore, options.SuperAdminEmail, options.SuperAdminPassword, "E2E Super Admin", Roles.StoredRolesFor(RoleLevel.SuperAdmin), options.SuperAdminTotpKey, ct);
+        changed += await EnsureUserAsync(users, keyStore, options.UserEmail, options.UserPassword, "E2E User", Roles.StoredRolesFor(RoleLevel.User), null, ct);
+        changed += await EnsureUserAsync(users, keyStore, options.User2Email, options.User2Password, "E2E User Two", Roles.StoredRolesFor(RoleLevel.User), null, ct);
         return changed;
     }
 
     private static async Task<int> EnsureUserAsync(
-        UserManager<ApplicationUser> users, IUserAuthenticatorKeyStore<ApplicationUser> store, string email, string password, string displayName, string role, string? totpKey, CancellationToken ct)
+        UserManager<ApplicationUser> users, IUserAuthenticatorKeyStore<ApplicationUser> store, string email, string password, string displayName, IReadOnlyList<string> roleNames, string? totpKey, CancellationToken ct)
     {
         var changed = false;
         var user = await users.FindByEmailAsync(email);
@@ -141,10 +150,13 @@ internal static class E2eSeeder
             }
         }
 
-        if (!await users.IsInRoleAsync(user, role))
+        foreach (var role in roleNames)
         {
-            IdentitySupport.Throw(await users.AddToRoleAsync(user, role), "add role " + role);
-            changed = true;
+            if (!await users.IsInRoleAsync(user, role))
+            {
+                IdentitySupport.Throw(await users.AddToRoleAsync(user, role), "add role " + role);
+                changed = true;
+            }
         }
 
         if (totpKey is not null)

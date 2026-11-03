@@ -5,6 +5,7 @@ import { Link, Navigate, useLocation } from 'react-router';
 import { useIsBootstrapping, useIsSignedIn } from '../../api/authToken';
 import {
   getGetDashboardQueryKey,
+  useListMyRecipes,
   useRemoveSavedMenu,
   useRemoveSavedRecipe,
 } from '../../api/generated/endpoints/me/me';
@@ -14,6 +15,7 @@ import { QueryErrorView } from '../../app/QueryErrorView';
 import { useLanguage } from '../../i18n/useLanguage';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
+import { PlusIcon } from '../../ui/Icon/icons';
 import { toCourse } from '../../ui/catalogue';
 import { cx } from '../../ui/cx';
 import { formatDate } from '../../ui/format';
@@ -66,6 +68,7 @@ export function DashboardPage() {
   const removeRecipe = useRemoveSavedRecipe();
   const removeMenu = useRemoveSavedMenu();
   const listRef = useRef<HTMLDivElement>(null);
+  const myRecipes = useListMyRecipes({ query: { enabled: signedIn && capabilities.canSubmitRecipes, staleTime: 30_000 } });
 
   if (bootstrapping) return <DashboardSkeleton label={t('common.loading')} />;
   if (!signedIn) {
@@ -157,6 +160,34 @@ export function DashboardPage() {
         <ShoppingList variant="section" {...(location.hash === '#shopping-list' ? { focusToken: location.key } : {})} />
       </div>
       <ShoppingListFloat anchorRef={listRef} />
+
+      {capabilities.canSubmitRecipes ? (
+        <section
+          className={cx(styles.myRecipes, styles.noPrint)}
+          aria-labelledby="dashboard-my-recipes-title"
+          data-cy="dashboard-my-recipes"
+        >
+          <div className={styles.myRecipesText}>
+            <h2 id="dashboard-my-recipes-title" className={styles.myRecipesTitle}>
+              {t('dashboard.myRecipesTitle')}
+            </h2>
+            <p className={styles.sectionLead}>{t('dashboard.myRecipesBody')}</p>
+            {myRecipes.data ? (
+              <p className={styles.savedOn} data-cy="dashboard-my-recipes-count">
+                {t('dashboard.myRecipesCount', { count: myRecipes.data.items.length })}
+              </p>
+            ) : null}
+          </div>
+          <div className={styles.myRecipesActions}>
+            <ButtonLink to={paths.myRecipeNew(lang)} variant="primary" size="lg" iconStart={<PlusIcon />} data-cy="dashboard-add-recipe">
+              {t('dashboard.addRecipe')}
+            </ButtonLink>
+            <ButtonLink to={paths.myRecipes(lang)} variant="outline" size="lg" data-cy="dashboard-my-recipes-link">
+              {t('dashboard.myRecipesLink')}
+            </ButtonLink>
+          </div>
+        </section>
+      ) : null}
 
       {atLimit ? (
         <p className={styles.banner} data-cy="dashboard-limit">

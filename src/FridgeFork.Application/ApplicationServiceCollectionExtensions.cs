@@ -6,6 +6,7 @@ using FridgeFork.Application.Admin.Recipes;
 using FridgeFork.Application.Admin.ReviewQueue;
 using FridgeFork.Application.Admin.Translations;
 using FridgeFork.Application.Admin.Users;
+using FridgeFork.Application.Admin.UserSubmissions;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Products.SearchProducts;
 using FridgeFork.Application.Recipes.GetRecipe;
@@ -18,6 +19,7 @@ using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Application.Suggestions.Local.GetSuggestions;
 using FridgeFork.Application.Users;
 using FridgeFork.Application.Users.Auth;
+using FridgeFork.Application.UserRecipes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -112,6 +114,21 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<RemoveShoppingListItemsHandler>();
         services.TryAddScoped<DeleteShoppingListHandler>();
 
+        // User-submitted recipes. UserRecipesOptions: the API registers the configured value first (UserRecipes:DailyLimit);
+        // this is the fallback. IUserRecipeStore / IUserSubmissionReader come from AddPersistence(), IUserRecipeTranslator
+        // from AddAi().
+        services.TryAddSingleton(new UserRecipesOptions());
+        services.TryAddScoped<SubmitUserRecipeHandler>();
+        services.TryAddScoped<UpdateUserRecipeHandler>();
+        services.TryAddScoped<DeleteUserRecipeHandler>();
+        services.TryAddScoped<ListMyRecipesHandler>();
+        services.TryAddScoped<GetMyRecipeHandler>();
+        services.TryAddScoped<RetryMyRecipeTranslationHandler>();
+        services.TryAddScoped<ListPendingSubmissionsHandler>();
+        services.TryAddScoped<ApproveUserRecipeHandler>();
+        services.TryAddScoped<RejectUserRecipeHandler>();
+        services.TryAddScoped<RetrySubmissionTranslationHandler>();
+
         // Validators for every input.
         services.TryAddSingleton<IValidator<SearchProductsQuery>, SearchProductsQueryValidator>();
         services.TryAddSingleton<IValidator<SuggestionsRequest>, SuggestionsRequestValidator>();
@@ -148,6 +165,13 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<SetShoppingListRecipeServingsCommand>, SetShoppingListRecipeServingsCommandValidator>();
         services.TryAddSingleton<IValidator<ShoppingListItemCommand>, ShoppingListItemCommandValidator>();
         services.TryAddSingleton<IValidator<RemoveShoppingListItemsRequest>, RemoveShoppingListItemsRequestValidator>();
+        services.TryAddSingleton<IValidator<UserRecipeWriteRequest>, UserRecipeWriteRequestValidator>();
+        services.TryAddSingleton<IValidator<UpdateUserRecipeCommand>, UpdateUserRecipeCommandValidator>();
+        services.TryAddSingleton<IValidator<DeleteUserRecipeCommand>, DeleteUserRecipeCommandValidator>();
+        services.TryAddSingleton<IValidator<UserRecipeIdCommand>, UserRecipeIdCommandValidator>();
+        services.TryAddSingleton<IValidator<SubmissionListRequest>, SubmissionListRequestValidator>();
+        services.TryAddSingleton<IValidator<ApproveUserRecipeCommand>, ApproveUserRecipeCommandValidator>();
+        services.TryAddSingleton<IValidator<RejectUserRecipeCommand>, RejectUserRecipeCommandValidator>();
 
         return services;
     }

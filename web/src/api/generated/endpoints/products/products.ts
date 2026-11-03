@@ -75,7 +75,7 @@ export const getSearchProductsUrl = (params?: SearchProductsParams,) => {
 }
 
 /**
- * Accent- and case-insensitive prefix search over product names and synonyms in the request language. Without `search` it lists the most used products (optionally of one `category`), for the quick-add chips.
+ * Accent- and case-insensitive prefix search over product names and synonyms in the request language. Without `search` it lists the most used products (optionally of one `category`), for the quick-add chips. Before launch every signed-in account may call it (send the bearer token; the recipe form's product picker needs it); guests get 403 `prelaunch` until launch.
  * @summary Search products
  */
 export const searchProducts = async (params?: SearchProductsParams, options?: Parameters<typeof apiFetch>[1]): Promise<ProductListResponse> => {

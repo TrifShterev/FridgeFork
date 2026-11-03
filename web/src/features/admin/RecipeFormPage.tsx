@@ -30,11 +30,11 @@ import { Select } from '../../ui/Select/Select';
 import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { Tag } from '../../ui/Tag/Tag';
 import { Textarea } from '../../ui/Textarea/Textarea';
+import { ProductPicker } from '../products/ProductPicker';
 import styles from './Admin.module.css';
 import recipeStyles from './AdminRecipes.module.css';
 import { describeAdminError } from './adminErrors';
 import { CUISINE_CODES } from './cuisines';
-import { ProductPicker } from './ProductPicker';
 import {
   AMOUNTLESS_UNITS,
   emptyIngredient,
@@ -765,6 +765,7 @@ function IngredientRow({ line, index, total, languages, onChange, onMove, onRemo
         />
       </div>
       <ProductPicker
+        dataCyPrefix={`admin-form-ingredient-${position}`}
         position={position}
         productName={line.productName}
         onPick={(product) => {

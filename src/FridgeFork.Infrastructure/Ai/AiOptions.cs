@@ -61,6 +61,34 @@ public sealed class FakeAiOptions
 {
     /// <summary><c>Ai:Fake:PrimaryFailure</c>: None (default), ProviderError or InvalidOutput.</summary>
     public FakePrimaryFailure PrimaryFailure { get; set; } = FakePrimaryFailure.None;
+
+    /// <summary>The default for <see cref="FailTitlesContaining"/>.</summary>
+    public const string DefaultFailTitlesContaining = "[fail-translation]";
+
+    /// <summary>
+    /// <c>Ai:Fake:FailTitlesContaining</c>: a user-recipe translation call whose recipe title contains this text (ordinal,
+    /// ignoring case) fails with a provider error on every model, so the translator returns Failed. It lets an E2E test
+    /// exercise the "translation missing" and retry path without a network. Empty or blank turns the switch off.
+    /// </summary>
+    public string? FailTitlesContaining { get; set; } = DefaultFailTitlesContaining;
+}
+
+/// <summary>
+/// The tighter time budget of the user-facing instant path (<c>AiTask.TranslateUserRecipe</c>), which runs inside the
+/// user's own HTTP request (<c>POST/PUT /me/recipes</c>, retry). It must end well before an ingress limit (about 240 s on
+/// Azure Container Apps). Batch, importer, classification and web-search calls keep the normal timeouts.
+/// </summary>
+public sealed class UserRecipeTimeoutOptions
+{
+    /// <summary>One HTTP attempt. Real calls take 5 to 17 s.</summary>
+    public TimeSpan AttemptTimeout { get; set; } = TimeSpan.FromSeconds(45);
+
+    /// <summary>
+    /// The whole user-recipe call: the primary model, its retries and the fallback model together. The primary model
+    /// (with its retries) may use at most half of it, so a hung primary still leaves the fallback model time to answer.
+    /// On expiry the call fails (the recipe is saved with its translation missing), and a cancelled caller token still propagates.
+    /// </summary>
+    public TimeSpan TotalTimeout { get; set; } = TimeSpan.FromSeconds(100);
 }
 
 /// <summary>
@@ -165,6 +193,9 @@ public sealed class OpenRouterOptions
     /// <summary>All attempts of one call, including retry delays.</summary>
     public TimeSpan TotalTimeout { get; set; } = TimeSpan.FromMinutes(10);
 
+    /// <summary><c>Ai:OpenRouter:UserRecipe:*</c>: the tighter budget of the instant user-recipe translation (primary plus fallback).</summary>
+    public UserRecipeTimeoutOptions UserRecipe { get; set; } = new();
+
     /// <summary><see cref="BulkModel"/> exactly as configured (the batch endpoint needs the <c>:batch</c> suffix).</summary>
     public string EffectiveBulkModel => BulkModel;
 }
@@ -213,6 +244,9 @@ public sealed class GeminiOptions
 
     /// <summary>All attempts of one call, including retry delays.</summary>
     public TimeSpan TotalTimeout { get; set; } = TimeSpan.FromMinutes(10);
+
+    /// <summary><c>Ai:Gemini:UserRecipe:*</c>: the tighter budget of the instant user-recipe translation (Gemini has no fallback model).</summary>
+    public UserRecipeTimeoutOptions UserRecipe { get; set; } = new();
 }
 
 /// <summary>Checks <see cref="AiOptions"/> at start-up. With the default Fake provider, only the numeric ranges are checked.</summary>
@@ -269,6 +303,7 @@ public sealed partial class AiOptionsValidator : IValidateOptions<AiOptions>
         Duration(failures, "MaxRetryDelay", gemini.MaxRetryDelay, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(10));
         Duration(failures, "AttemptTimeout", gemini.AttemptTimeout, TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(30));
         Duration(failures, "TotalTimeout", gemini.TotalTimeout, gemini.AttemptTimeout, TimeSpan.FromHours(2));
+        ValidateUserRecipe(failures, "Gemini:UserRecipe", gemini.UserRecipe);
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
@@ -315,6 +350,20 @@ public sealed partial class AiOptionsValidator : IValidateOptions<AiOptions>
         Duration(failures, "OpenRouter:MaxRetryDelay", router.MaxRetryDelay, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(10));
         Duration(failures, "OpenRouter:AttemptTimeout", router.AttemptTimeout, TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(30));
         Duration(failures, "OpenRouter:TotalTimeout", router.TotalTimeout, router.AttemptTimeout, TimeSpan.FromHours(2));
+        ValidateUserRecipe(failures, "OpenRouter:UserRecipe", router.UserRecipe);
+    }
+
+    private static void ValidateUserRecipe(List<string> failures, string prefix, UserRecipeTimeoutOptions? budget)
+    {
+        if (budget is null)
+        {
+            failures.Add($"Ai:{prefix} is missing.");
+            return;
+        }
+
+        // Capped at 4 minutes: the budget exists to end before an ingress limit (about 240 s).
+        Duration(failures, prefix + ":AttemptTimeout", budget.AttemptTimeout, TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(4));
+        Duration(failures, prefix + ":TotalTimeout", budget.TotalTimeout, budget.AttemptTimeout, TimeSpan.FromMinutes(4));
     }
 
     private static void RequireModel(List<string> failures, string name, string? value, string example)

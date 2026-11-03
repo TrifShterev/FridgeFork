@@ -111,4 +111,22 @@
   <data name="Detail.InvalidToken" xml:space="preserve">
     <value>Поискайте нова връзка и я използвайте до 1 час.</value>
   </data>
+  <data name="Title.UnsupportedLanguage" xml:space="preserve">
+    <value>Този език все още не се поддържа.</value>
+  </data>
+  <data name="Detail.UnsupportedLanguage" xml:space="preserve">
+    <value>Моля, напишете рецептата си на български, английски или фински.</value>
+  </data>
+  <data name="Title.UserRecipeLimit" xml:space="preserve">
+    <value>Достигнахте дневния лимит за рецепти.</value>
+  </data>
+  <data name="Detail.UserRecipeLimit" xml:space="preserve">
+    <value>Можете да изпратите още рецепти утре.</value>
+  </data>
+  <data name="Title.TranslationFailed" xml:space="preserve">
+    <value>Преводът не успя този път.</value>
+  </data>
+  <data name="Detail.TranslationFailed" xml:space="preserve">
+    <value>Опитайте отново след няколко минути.</value>
+  </data>
 </root>

@@ -28,6 +28,8 @@ export interface CapabilitiesDto {
   canPrint: boolean;
   /** The shopping list (`/me/shopping-list`): add missing products, tick them off, remove them. User and above. */
   canUseShoppingList: boolean;
+  /** Write recipes for the catalogue (`/me/recipes`); each one waits for an admin's approval. User and above. */
+  canSubmitRecipes: boolean;
   /** Catalogue search (`GET /recipes/search`). Pro and above. */
   canSearchCatalogue: boolean;
   /** AI web search (Phase 4). Pro and above. */

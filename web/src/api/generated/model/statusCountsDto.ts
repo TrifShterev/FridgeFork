@@ -18,4 +18,6 @@ export interface StatusCountsDto {
   reviewed: number;
   /** Machine translations (normally 0 for the catalogue). */
   machine: number;
+  /** User-submitted recipes waiting for approval (the "User recipes" tab; not affected by the filters; list them with `GET /admin/submissions`). */
+  submissions: number;
 }

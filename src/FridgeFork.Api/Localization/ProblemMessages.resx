@@ -111,4 +111,22 @@
   <data name="Detail.InvalidToken" xml:space="preserve">
     <value>Ask for a new link and use it within 1 hour.</value>
   </data>
+  <data name="Title.UnsupportedLanguage" xml:space="preserve">
+    <value>This language is not supported yet.</value>
+  </data>
+  <data name="Detail.UnsupportedLanguage" xml:space="preserve">
+    <value>Please write your recipe in Bulgarian, English or Finnish.</value>
+  </data>
+  <data name="Title.UserRecipeLimit" xml:space="preserve">
+    <value>You have reached today's recipe limit.</value>
+  </data>
+  <data name="Detail.UserRecipeLimit" xml:space="preserve">
+    <value>You can send more recipes tomorrow.</value>
+  </data>
+  <data name="Title.TranslationFailed" xml:space="preserve">
+    <value>The translation did not work this time.</value>
+  </data>
+  <data name="Detail.TranslationFailed" xml:space="preserve">
+    <value>Try again in a few minutes.</value>
+  </data>
 </root>

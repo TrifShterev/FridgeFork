@@ -1,6 +1,7 @@
 using FluentValidation;
 using FridgeFork.Application.Abstractions.Admin;
 using FridgeFork.Application.Abstractions.Auth;
+using FridgeFork.Application.Abstractions.UserRecipes;
 using FridgeFork.Application.Common;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Recipes;
@@ -85,7 +86,8 @@ public static class CuisineRules
 /// <param name="Draft">Waiting for review.</param>
 /// <param name="Reviewed">Approved.</param>
 /// <param name="Machine">Machine translations (normally 0 for the catalogue).</param>
-public sealed record StatusCountsDto(int Source, int Draft, int Reviewed, int Machine);
+/// <param name="Submissions">User-submitted recipes waiting for approval (the "User recipes" tab; not affected by the filters; list them with <c>GET /admin/submissions</c>).</param>
+public sealed record StatusCountsDto(int Source, int Draft, int Reviewed, int Machine, int Submissions);
 
 /// <summary>An EN/FI translation in the queue.</summary>
 /// <param name="Lang">en or fi.</param>
@@ -130,7 +132,7 @@ public sealed record ReviewQueueResponse(
     StatusCountsDto Counts);
 
 /// <summary>Use case: the admin review queue (paged, filtered, with counts per status).</summary>
-public sealed class GetReviewQueueHandler(IReviewQueueReader reader, ICurrentUser caller)
+public sealed class GetReviewQueueHandler(IReviewQueueReader reader, IUserSubmissionReader submissions, ICurrentUser caller)
 {
     public async Task<ReviewQueueResponse> HandleAsync(ReviewQueueRequest request, CancellationToken cancellationToken)
     {
@@ -153,6 +155,11 @@ public sealed class GetReviewQueueHandler(IReviewQueueReader reader, ICurrentUse
             page.Page,
             page.PageSize,
             page.TotalCount,
-            new StatusCountsDto(Count(TranslationStatus.Source), Count(TranslationStatus.Draft), Count(TranslationStatus.Reviewed), Count(TranslationStatus.Machine)));
+            new StatusCountsDto(
+                Count(TranslationStatus.Source),
+                Count(TranslationStatus.Draft),
+                Count(TranslationStatus.Reviewed),
+                Count(TranslationStatus.Machine),
+                await submissions.CountPendingAsync(cancellationToken)));
     }
 }

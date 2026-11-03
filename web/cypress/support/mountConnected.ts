@@ -34,6 +34,7 @@ export const USER: CurrentUserDto = {
     canWebSearch: false,
     canManageRecipes: false,
     canManageUsers: false,
+    canSubmitRecipes: true,
   },
 };
 

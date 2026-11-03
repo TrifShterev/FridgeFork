@@ -31,6 +31,7 @@ public sealed record SavesOptions
 /// <param name="CanSaveMenus">Save menus (and the full dashboard). Pro and above.</param>
 /// <param name="CanPrint">Print a recipe or the dashboard. User and above.</param>
 /// <param name="CanUseShoppingList">The shopping list (<c>/me/shopping-list</c>): add missing products, tick them off, remove them. User and above.</param>
+/// <param name="CanSubmitRecipes">Write recipes for the catalogue (<c>/me/recipes</c>); each one waits for an admin's approval. User and above.</param>
 /// <param name="CanSearchCatalogue">Catalogue search (<c>GET /recipes/search</c>). Pro and above.</param>
 /// <param name="CanWebSearch">AI web search (Phase 4). Pro and above.</param>
 /// <param name="CanManageRecipes">Recipe management and translation review (<c>/admin</c>). Admin and above.</param>
@@ -43,6 +44,7 @@ public sealed record CapabilitiesDto(
     bool CanSaveMenus,
     bool CanPrint,
     bool CanUseShoppingList,
+    bool CanSubmitRecipes,
     bool CanSearchCatalogue,
     bool CanWebSearch,
     bool CanManageRecipes,
@@ -63,6 +65,7 @@ public static class Capabilities
         CanSaveMenus: level >= RoleLevel.Pro,
         CanPrint: level >= RoleLevel.User,
         CanUseShoppingList: level >= RoleLevel.User,
+        CanSubmitRecipes: level >= RoleLevel.User,
         CanSearchCatalogue: level >= RoleLevel.Pro,
         CanWebSearch: level >= RoleLevel.Pro,
         CanManageRecipes: level >= RoleLevel.Admin,

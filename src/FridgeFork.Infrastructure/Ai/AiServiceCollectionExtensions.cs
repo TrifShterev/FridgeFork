@@ -18,7 +18,8 @@ namespace FridgeFork.Infrastructure.Ai;
 public static partial class AiServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the AI layer: <see cref="ITranslationService"/>, <see cref="ICatalogueClassifier"/>, and the
+    /// Registers the AI layer: <see cref="ITranslationService"/>, <see cref="ICatalogueClassifier"/>,
+    /// <see cref="IUserRecipeTranslator"/> (language check plus instant translation of user recipes), and the
     /// <see cref="IStructuredAiClient"/> chosen by <c>Ai:Provider</c>. Fake is the default; Gemini is used only when
     /// configured explicitly.
     /// <para>
@@ -60,6 +61,19 @@ public static partial class AiServiceCollectionExtensions
         });
         gemini.AddHttpMessageHandler<GeminiQuotaHandler>();
 
+        // The instant user-recipe path runs inside the user's HTTP request, so it has its own client with tighter timeouts
+        // (Ai:Gemini:UserRecipe:*). Same pipeline and gate as above; Gemini has no fallback model, so the whole budget is one call's.
+        var geminiUserRecipe = services.AddHttpClient(GeminiClient.UserRecipeHttpClientName, http => http.Timeout = Timeout.InfiniteTimeSpan)
+            .RedactLoggedHeaders([GeminiClient.ApiKeyHeader]);
+        geminiUserRecipe.AddResilienceHandler("gemini-user-recipe", static (pipeline, context) =>
+        {
+            var options = context.ServiceProvider.GetRequiredService<IOptions<AiOptions>>().Value.Gemini;
+            pipeline.AddTimeout(options.UserRecipe.TotalTimeout);
+            pipeline.AddRetry(GeminiRetryPolicy.CreateOptions(options));
+            pipeline.AddTimeout(options.UserRecipe.AttemptTimeout);
+        });
+        geminiUserRecipe.AddHttpMessageHandler<GeminiQuotaHandler>();
+
         // OpenRouter. Same pipeline order as Gemini. Chat completions and batch reads share the normal transient retry.
         // Batch submit has its own named client that retries only 429, so a lost response cannot create a second billed batch.
         services.TryAddSingleton<OpenRouterRequestGate>();
@@ -82,6 +96,22 @@ public static partial class AiServiceCollectionExtensions
             });
             openRouter.AddHttpMessageHandler<OpenRouterQuotaHandler>();
         }
+
+        // The instant user-recipe path runs inside the user's HTTP request, so it has its own client with tighter timeouts
+        // (Ai:OpenRouter:UserRecipe:*). One model call (retries included) may use at most half of the overall budget, so a
+        // hung primary model still leaves the fallback model time; AiCallBudget bounds primary plus fallback together.
+        var openRouterUserRecipe = services.AddHttpClient(OpenRouterClient.UserRecipeHttpClientName, http => http.Timeout = Timeout.InfiniteTimeSpan)
+            .RedactLoggedHeaders([OpenRouterHttp.AuthorizationHeader]);
+        openRouterUserRecipe.AddResilienceHandler(OpenRouterClient.UserRecipeHttpClientName, static (pipeline, context) =>
+        {
+            var options = context.ServiceProvider.GetRequiredService<IOptions<AiOptions>>().Value.OpenRouter;
+            var budget = options.UserRecipe;
+            var perModelCall = TimeSpan.FromTicks(Math.Min(budget.TotalTimeout.Ticks, Math.Max(budget.TotalTimeout.Ticks / 2, budget.AttemptTimeout.Ticks)));
+            pipeline.AddTimeout(perModelCall);
+            pipeline.AddRetry(OpenRouterRetryPolicy.CreateTransientOptions(options));
+            pipeline.AddTimeout(budget.AttemptTimeout);
+        });
+        openRouterUserRecipe.AddHttpMessageHandler<OpenRouterQuotaHandler>();
 
         services.TryAddSingleton<IStructuredAiClient>(static provider =>
         {
@@ -122,6 +152,7 @@ public static partial class AiServiceCollectionExtensions
         });
 
         services.TryAddSingleton<ITranslationService, TranslationService>();
+        services.TryAddSingleton<IUserRecipeTranslator, UserRecipeTranslator>();
         services.TryAddSingleton<IBatchTranslationService, BatchTranslationService>();
         services.TryAddSingleton<ICatalogueClassifier, CatalogueClassifier>();
 

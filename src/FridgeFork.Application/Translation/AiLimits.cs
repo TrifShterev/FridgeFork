@@ -25,6 +25,14 @@ public static class TranslationLimits
     public const int MaxStepLength = 1_500;
     public const int MaxRecipeSourceCharacters = 12_000;
 
+    /// <summary>The longest ingredient note on a user recipe (the stored limit). Longer than an ingredient name, so it has its own limits.</summary>
+    public const int MaxIngredientNoteLength = 400;
+
+    public const int MaxOutputIngredientNoteLength = MaxIngredientNoteLength * 3 / 2;
+
+    /// <summary>The longest language code a user-recipe answer may name as the detected language (ISO 639-1: exactly 2 letters).</summary>
+    public const int DetectedLanguageLength = 2;
+
     public const int MaxBatchProducts = 200;
     public const int MaxProductNameLength = 120;
     public const int MaxSynonyms = 10;

@@ -6,6 +6,8 @@ export interface TabItem<TId extends string> {
   id: TId;
   label: string;
   content: ReactNode;
+  /** Marks the tab as still loading its data: sets `aria-busy` and `data-loading="true"`. */
+  loading?: boolean;
 }
 
 export interface TabsProps<TId extends string> {
@@ -15,12 +17,14 @@ export interface TabsProps<TId extends string> {
   /** Accessible name of the tab list. */
   label: string;
   className?: string;
-  /** Base selector. Tab: `${data-cy}-tab-${id}`, panel: `${data-cy}-panel`. */
+  /** Base selector. Tab: `${data-cy}-tab-${id}` (or `${tabDataCy}-${id}`), panel: `${data-cy}-panel`. */
   'data-cy'?: string;
+  /** Overrides the tab selector prefix: each tab gets `${tabDataCy}-${id}`. */
+  tabDataCy?: string;
 }
 
 /** Segmented tabs (WAI-ARIA tabs, automatic activation, roving tabindex, arrow/Home/End keys). */
-export function Tabs<TId extends string>({ items, value, onChange, label, className, 'data-cy': dataCy }: TabsProps<TId>) {
+export function Tabs<TId extends string>({ items, value, onChange, label, className, tabDataCy, 'data-cy': dataCy }: TabsProps<TId>) {
   const baseId = useId();
   const tabRefs = useRef(new Map<TId, HTMLButtonElement>());
   const tabId = (id: TId) => `${baseId}-tab-${id}`;
@@ -60,6 +64,8 @@ export function Tabs<TId extends string>({ items, value, onChange, label, classN
               aria-selected={selected}
               aria-controls={panelId}
               tabIndex={selected ? 0 : -1}
+              aria-busy={item.loading ? true : undefined}
+              data-loading={item.loading ? 'true' : undefined}
               className={styles.tab}
               onClick={() => {
                 onChange(item.id);
@@ -67,7 +73,7 @@ export function Tabs<TId extends string>({ items, value, onChange, label, classN
               onKeyDown={(event) => {
                 onKeyDown(event, index);
               }}
-              data-cy={dataCy ? `${dataCy}-tab-${item.id}` : undefined}
+              data-cy={tabDataCy ? `${tabDataCy}-${item.id}` : dataCy ? `${dataCy}-tab-${item.id}` : undefined}
             >
               {item.label}
             </button>

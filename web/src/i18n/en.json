@@ -107,7 +107,8 @@
     "logout": "Log out",
     "language": "Language",
     "search": "Search",
-    "pro": "Pro"
+    "pro": "Pro",
+    "myRecipes": "My recipes"
   },
   "tabs": {
     "home": "Home",
@@ -535,7 +536,11 @@
       "statusTabs": "Review status",
       "tab": {
         "draft": "Drafts ({{count}})",
-        "reviewed": "Reviewed ({{count}})"
+        "reviewed": "Reviewed ({{count}})",
+        "submissions": "User recipes ({{count}})",
+        "draftPlain": "Drafts",
+        "reviewedPlain": "Reviewed",
+        "submissionsPlain": "User recipes"
       },
       "counts": "{{draft}} drafts and {{reviewed}} reviewed translations. {{total}} recipes match.",
       "empty": "No recipes match these filters.",
@@ -701,8 +706,6 @@
       "staysReviewed": "This translation is reviewed. If you change its text it stays Reviewed and is re-stamped with your name.",
       "addIngredient": "Add ingredient",
       "addStep": "Add step",
-      "changeProduct": "Change product",
-      "productSearch": "Ingredient {{position}}: search for a product",
       "ingredientLabel": "ingredient {{position}}",
       "stepLabel": "step {{position}}",
       "unit": "Unit",
@@ -792,6 +795,34 @@
         "expiryPast": "Pick a day in the future.",
         "forbiddenRole": "You can't change your own role or a SuperAdmin's role."
       }
+    },
+    "submissions": {
+      "empty": "No user recipes are waiting for approval.",
+      "unknownAuthor": "Unknown author",
+      "writtenIn": "Written in {{language}}",
+      "translationMissing": "Translation missing",
+      "back": "Back to user recipes",
+      "submittedOn": "Submitted {{date}}",
+      "servings": "Servings",
+      "time": "Total time",
+      "notUserRecipe": "This is not a user recipe. Review it from the review queue.",
+      "notPending": "This recipe is not waiting for approval any more.",
+      "approveBlocked": "A translation is missing, so the recipe cannot be approved. Retry the translation first.",
+      "approve": "Approve",
+      "reject": "Reject",
+      "retry": "Retry translation",
+      "approved": "Recipe approved and published.",
+      "rejected": "Recipe rejected. The author can see your note.",
+      "retried": "The translation is done.",
+      "rejectTitle": "Reject this recipe?",
+      "rejectBody": "The author sees your note and can edit the recipe and send it again.",
+      "noteLabel": "Note for the author",
+      "noteHint": "Say what to change. Up to {{max}} characters.",
+      "noteRequired": "Write a note for the author.",
+      "rejectConfirm": "Reject recipe",
+      "optional": "optional",
+      "missingLanguage": "Missing",
+      "missingLanguageBody": "This language has no translation yet."
     }
   },
   "placeholder": {
@@ -845,7 +876,13 @@
     "menusUpsellBody": "Pro keeps your favourite three-course menus in your kitchen.",
     "menuUntitled": "Saved menu",
     "menuDishGone": "No longer available",
-    "menuIncomplete": "Some dishes in this menu are no longer available."
+    "menuIncomplete": "Some dishes in this menu are no longer available.",
+    "myRecipesTitle": "My recipes",
+    "myRecipesBody": "Write your own recipes. Once a reviewer approves one, it joins the FridgeFork catalogue.",
+    "myRecipesCount_one": "{{count}} recipe of yours",
+    "myRecipesCount_other": "{{count}} recipes of yours",
+    "myRecipesLink": "My recipes",
+    "addRecipe": "Add recipe"
   },
   "shoppingList": {
     "title": "Shopping list",
@@ -959,5 +996,120 @@
     "trySearch": "Search recipes",
     "soonTitle": "Payments are coming soon",
     "comingSoon": "Payments are coming soon. For now, ask an admin to upgrade you."
+  },
+  "productPicker": {
+    "change": "Change product",
+    "search": "Ingredient {{position}}: search for a product"
+  },
+  "userRecipes": {
+    "usage": "{{used}} of {{limit}} recipe submissions used in the last 24 hours",
+    "page": {
+      "title": "My recipes",
+      "lead": "The recipes you wrote, and where each one stands in review.",
+      "add": "Add recipe",
+      "emptyTitle": "You have not added a recipe yet",
+      "emptyBody": "Write one in your own words. We translate it into the other two languages and a reviewer approves it before it is published."
+    },
+    "status": {
+      "pending": "Waiting for approval",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "hidden": "Hidden"
+    },
+    "card": {
+      "updated": "Updated {{date}}",
+      "pendingHint": "A reviewer will look at it soon. You can still edit or delete it.",
+      "noteLabel": "Note from the reviewer",
+      "translationMissing": "Translation missing. The automatic translation did not finish, so the recipe cannot be approved yet.",
+      "retry": "Retry translation",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteLabel": "Delete {{title}}"
+    },
+    "delete": {
+      "title": "Delete this recipe?",
+      "body": "\"{{title}}\" will be removed. This cannot be undone.",
+      "confirm": "Delete recipe"
+    },
+    "toast": {
+      "submitted": "Submitted. Your recipe is waiting for approval.",
+      "updated": "Saved. Your recipe is waiting for approval again.",
+      "savedTranslationMissing": "Saved, but the automatic translation did not finish. Use \"Retry translation\" on My recipes.",
+      "retried": "The translation is done.",
+      "deleted": "Recipe deleted."
+    },
+    "form": {
+      "back": "Back to my recipes",
+      "newTitle": "Add a recipe",
+      "editTitle": "Edit your recipe",
+      "writingIn": "Recipe language: {{language}}.",
+      "reviewHint": "We translate the recipe into the other two languages, and a reviewer approves it before it is published. Every edit sends it for approval again.",
+      "readonly": "This recipe is already published or hidden, so it can no longer be edited.",
+      "details": "Details",
+      "fieldTitle": "Title",
+      "fieldDescription": "Description",
+      "optional": "Optional",
+      "servings": "Servings",
+      "minutes": "Total minutes",
+      "prepMinutes": "Prep minutes (optional)",
+      "cookMinutes": "Cook minutes (optional)",
+      "difficulty": "Difficulty",
+      "course": "Course",
+      "cuisine": "Cuisine",
+      "choose": "Choose…",
+      "ingredients": "Ingredients",
+      "addIngredient": "Add ingredient",
+      "ingredientLabel": "ingredient {{position}}",
+      "unit": "Unit",
+      "amount": "Amount",
+      "amountMax": "Up to (optional)",
+      "optionalIngredient": "Optional ingredient",
+      "note": "Note (optional)",
+      "steps": "Method",
+      "addStep": "Add step",
+      "stepLabel": "step {{position}}",
+      "stepText": "Step {{position}}",
+      "moveUp": "Move {{label}} up",
+      "moveDown": "Move {{label}} down",
+      "up": "Up",
+      "down": "Down",
+      "remove": "Remove {{label}}",
+      "removeShort": "Remove",
+      "problemsTitle": "Fix these before sending:",
+      "problem": {
+        "title": "Enter a title on one line (up to 120 characters).",
+        "description": "The description is too long (up to 500 characters).",
+        "servings": "Servings must be a whole number from 1 to 100.",
+        "minutes": "Total minutes must be a whole number from 1 to 10,080.",
+        "optionalMinutes": "Prep and cook minutes must be whole numbers from 1 to 10,080, or empty.",
+        "prepCookTooLong": "Prep and cook minutes cannot be more than the total minutes.",
+        "ingredientsCount": "Add between 1 and {{max}} ingredients.",
+        "ingredientProduct": "Ingredient {{line}}: choose a product.",
+        "ingredientAmount": "Ingredient {{line}}: enter a valid amount (the upper amount cannot be lower).",
+        "note": "Ingredient {{line}}: the note is too long (up to 200 characters).",
+        "stepsCount": "Add between 1 and {{max}} steps.",
+        "stepText": "Step {{line}}: write the step (up to 1,000 characters).",
+        "totalText": "The recipe text is too long. Keep it under {{total}} characters in total."
+      },
+      "submit": "Submit for approval",
+      "saveEdit": "Save and send for approval"
+    },
+    "errors": {
+      "unsupportedLanguage": "We don't support {{language}} yet. Please write your recipe in Bulgarian, English or Finnish.",
+      "unsupportedLanguageUnknown": "We couldn't recognise the language of your recipe, and we only support Bulgarian, English and Finnish. Please write it in one of them.",
+      "limit": "You can submit {{limit}} recipes in 24 hours. Try again later.",
+      "translationFailed": "The automatic translation did not work this time. Try again in a few minutes.",
+      "stale": "This recipe changed since you opened it. The latest version was loaded. Please try again.",
+      "preconditionRequired": "The version of this recipe is missing. Reload the page and try again.",
+      "notFound": "That recipe no longer exists.",
+      "forbidden": "You don't have permission to do that.",
+      "validation": "Some values are not valid. Check the fields and try again.",
+      "notEditable": "This recipe can no longer be changed, because it is already published.",
+      "notPending": "This recipe is not waiting for approval any more. Reload the page.",
+      "translationMissing": "The translation is not finished. Retry the translation before approving.",
+      "translationNotMissing": "This recipe is already translated.",
+      "sourceLanguageMismatch": "The recipe was written in a different language. Edit the recipe so the language matches.",
+      "conflict": "This change conflicts with the current state. Reload the page and try again."
+    }
   }
 }

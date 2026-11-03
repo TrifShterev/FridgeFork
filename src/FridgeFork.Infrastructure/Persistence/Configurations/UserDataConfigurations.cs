@@ -77,7 +77,27 @@ internal sealed class ShoppingListRecipeConfiguration : IEntityTypeConfiguration
     }
 }
 
-internal sealed class ProductListConfiguration: IEntityTypeConfiguration<ProductList>
+internal sealed class UserRecipeSubmissionConfiguration : IEntityTypeConfiguration<UserRecipeSubmission>
+{
+    public void Configure(EntityTypeBuilder<UserRecipeSubmission> builder)
+    {
+        builder.ToTable("UserRecipeSubmissions");
+        builder.HasKey(s => s.Id);
+        builder.Property(s => s.At).HasColumnType("datetime2");
+
+        // The daily limit counts a user's rows since a point in time.
+        builder.HasIndex(s => new { s.UserId, s.At });
+        builder.HasIndex(s => s.RecipeId);
+
+        builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
+
+        // SET NULL: a recipe deleted for good leaves the row, so the attempt still counts toward the limit.
+        // The two parents are unrelated tables (Recipes does not cascade from Users), so there is no cascade cycle.
+        builder.HasOne<Recipe>().WithMany().HasForeignKey(s => s.RecipeId).OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+internal sealed class ProductListConfiguration:IEntityTypeConfiguration<ProductList>
 {
     public void Configure(EntityTypeBuilder<ProductList> builder)
     {

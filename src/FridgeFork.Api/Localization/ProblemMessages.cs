@@ -39,4 +39,10 @@ internal sealed class ProblemMessages
     public const string DetailInvalidToken = "Detail.InvalidToken";
     public const string TitlePreconditionRequired = "Title.PreconditionRequired";
     public const string DetailPreconditionRequired = "Detail.PreconditionRequired";
+    public const string TitleUnsupportedLanguage = "Title.UnsupportedLanguage";
+    public const string DetailUnsupportedLanguage = "Detail.UnsupportedLanguage";
+    public const string TitleUserRecipeLimit = "Title.UserRecipeLimit";
+    public const string DetailUserRecipeLimit = "Detail.UserRecipeLimit";
+    public const string TitleTranslationFailed = "Title.TranslationFailed";
+    public const string DetailTranslationFailed = "Detail.TranslationFailed";
 }

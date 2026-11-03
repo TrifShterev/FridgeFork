@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FridgeFork.Application.Translation;
 using FridgeFork.Application.Translation.Ai;
 using FridgeFork.Application.Translation.Glossary;
@@ -102,6 +103,7 @@ public sealed partial class FakeGeminiClient(
         var json = request.Task switch
         {
             AiTask.TranslateRecipes => TranslateRecipes(request.UserContent),
+            AiTask.TranslateUserRecipe => TranslateUserRecipe(request.UserContent),
             AiTask.TranslateProducts => TranslateProducts(request.UserContent),
             AiTask.ClassifyRecipes => ClassifyRecipes(request.UserContent),
             AiTask.ClassifyProducts => ClassifyProducts(request.UserContent),
@@ -135,6 +137,43 @@ public sealed partial class FakeGeminiClient(
                 recipe.Ingredients.Select(name => Tag(target, name)).ToArray(),
                 recipe.Steps.Select(step => Tag(target, step)).ToArray())).ToArray()));
     }
+
+    /// <summary>
+    /// Language detection plus translation of one user recipe, offline. The detected language is the code in a
+    /// <c>[lang:xx]</c> marker in the title (two letters, any case), otherwise the UI language of the request. For bg, en
+    /// and fi, the answer holds a tagged translation (see <see cref="Tag"/>) for each of the two other languages; for
+    /// any other code it holds none. A title containing <c>Ai:Fake:FailTitlesContaining</c> (default
+    /// <c>[fail-translation]</c>) fails with a provider error, on every model, so the fallback cannot rescue it.
+    /// </summary>
+    private string TranslateUserRecipe(string userContent)
+    {
+        var input = AiJson.Deserialize<UserRecipeInputPayload>(userContent);
+
+        var failMarker = options?.Value.Fake?.FailTitlesContaining;
+        if (!string.IsNullOrWhiteSpace(failMarker) && input.Title.Contains(failMarker, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new AiClientException($"Simulated failure: the recipe title contains '{failMarker}'.") { StatusCode = 500 };
+        }
+
+        var marker = LanguageMarker().Match(input.Title);
+        var detected = marker.Success ? marker.Groups[1].Value.ToLowerInvariant() : input.UiLanguage;
+        var translations = TranslationLanguages.TryParseIsoCode(detected, out var source)
+            ? source.OtherLanguages().Select(target =>
+            {
+                var code = target.ToIsoCode();
+                return new UserRecipeLanguagePayload(
+                    code,
+                    Tag(code, input.Title),
+                    Tag(code, input.Description),
+                    input.IngredientNotes.Select(note => Tag(code, note.Note)).ToArray(),
+                    input.Steps.Select(step => Tag(code, step)).ToArray());
+            }).ToArray()
+            : [];
+        return AiJson.Serialize(new UserRecipeOutputPayload(detected, translations));
+    }
+
+    [GeneratedRegex(@"\[lang:([A-Za-z]{2})\]", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    private static partial Regex LanguageMarker();
 
     private static string TranslateProducts(string userContent)
     {

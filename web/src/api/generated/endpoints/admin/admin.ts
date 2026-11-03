@@ -97,6 +97,10 @@ import type {
 } from '../../model/listAdminRecipesParams';
 
 import type {
+  ListUserSubmissionsParams
+} from '../../model/listUserSubmissionsParams';
+
+import type {
   ListUsersParams
 } from '../../model/listUsersParams';
 
@@ -105,12 +109,20 @@ import type {
 } from '../../model/problemDetails';
 
 import type {
+  RejectUserRecipeRequest
+} from '../../model/rejectUserRecipeRequest';
+
+import type {
   ReviewQueueResponse
 } from '../../model/reviewQueueResponse';
 
 import type {
   SaveTranslationRequest
 } from '../../model/saveTranslationRequest';
+
+import type {
+  SubmissionListResponse
+} from '../../model/submissionListResponse';
 
 import { apiFetch } from '../../../http';
 import type { ErrorType , BodyType } from '../../../http';
@@ -1856,3 +1868,348 @@ export function useGetGoLiveStatus<TData = Awaited<ReturnType<typeof getGoLiveSt
 
 
 
+export const getListUserSubmissionsUrl = (params?: ListUserSubmissionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/submissions?${stringifiedParams}` : `/api/v1/admin/submissions`
+}
+
+/**
+ * Pending user recipes, oldest submission first, with the author, the languages they can be shown in and `translationMissing` (approve is refused until a retry succeeds). Paged: `page`, `pageSize` 1–100 (default 25); `totalCount` is the tab number (also `counts.submissions` on the review queue). Open one with `GET /admin/recipes/{id}` (every language, plus the recipe `etag` for approve and reject).
+ * @summary User recipes waiting for approval
+ */
+export const listUserSubmissions = async (params?: ListUserSubmissionsParams, options?: Parameters<typeof apiFetch>[1]): Promise<SubmissionListResponse> => {
+
+  return apiFetch<SubmissionListResponse>(getListUserSubmissionsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListUserSubmissionsQueryKey = (params?: ListUserSubmissionsParams,) => {
+    return [
+    `/api/v1/admin/submissions`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListUserSubmissionsQueryOptions = <TData = Awaited<ReturnType<typeof listUserSubmissions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: ListUserSubmissionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUserSubmissions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListUserSubmissionsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listUserSubmissions>>> = ({ signal }) => listUserSubmissions(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listUserSubmissions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListUserSubmissionsQueryResult = NonNullable<Awaited<ReturnType<typeof listUserSubmissions>>>
+export type ListUserSubmissionsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useListUserSubmissions<TData = Awaited<ReturnType<typeof listUserSubmissions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  ListUserSubmissionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUserSubmissions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUserSubmissions>>,
+          TError,
+          Awaited<ReturnType<typeof listUserSubmissions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListUserSubmissions<TData = Awaited<ReturnType<typeof listUserSubmissions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListUserSubmissionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUserSubmissions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUserSubmissions>>,
+          TError,
+          Awaited<ReturnType<typeof listUserSubmissions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListUserSubmissions<TData = Awaited<ReturnType<typeof listUserSubmissions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListUserSubmissionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUserSubmissions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary User recipes waiting for approval
+ */
+
+export function useListUserSubmissions<TData = Awaited<ReturnType<typeof listUserSubmissions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListUserSubmissionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUserSubmissions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListUserSubmissionsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getApproveUserSubmissionUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/submissions/${id}/approve`
+}
+
+/**
+ * Requires `If-Match` with the recipe `etag` from `GET /admin/recipes/{id}` (missing: 428; stale: 412). The recipe becomes public at once, shown with its machine translations. 409 `recipe-not-pending` when it is not waiting; 409 `translation-missing` while a language is missing. 404 for an unknown, deleted or non-user recipe. Audited (`user-recipes.approve`). Returns the recipe and its new `ETag`.
+ * @summary Approve a user recipe
+ */
+export const approveUserSubmission = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
+
+  return apiFetch<AdminRecipeResponse>(getApproveUserSubmissionUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getApproveUserSubmissionMutationKey = () => ['approveUserSubmission'] as const;
+
+export const getApproveUserSubmissionMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveUserSubmission>>, TError,ApproveUserSubmissionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof approveUserSubmission>>, TError,ApproveUserSubmissionMutationVariables, TContext> => {
+
+const mutationKey = getApproveUserSubmissionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approveUserSubmission>>, ApproveUserSubmissionMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  approveUserSubmission(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApproveUserSubmissionMutationResult = NonNullable<Awaited<ReturnType<typeof approveUserSubmission>>>
+
+    export type ApproveUserSubmissionMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type ApproveUserSubmissionMutationVariables = {id: string}
+
+    /**
+ * @summary Approve a user recipe
+ */
+export const useApproveUserSubmission = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveUserSubmission>>, TError,ApproveUserSubmissionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof approveUserSubmission>>,
+        TError,
+        ApproveUserSubmissionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getApproveUserSubmissionMutationOptions(options), queryClient);
+    }
+    export const getRejectUserSubmissionUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/submissions/${id}/reject`
+}
+
+/**
+ * `note` (1–1,000 characters of plain text) is shown to the author, who may then edit the recipe (it comes back to the queue) or delete it. Requires `If-Match` with the recipe `etag` (428 / 412). 409 `recipe-not-pending` when it is not waiting. Audited (`user-recipes.reject`). Returns the recipe and its new `ETag`.
+ * @summary Reject a user recipe with a note
+ */
+export const rejectUserSubmission = async (id: string,
+    rejectUserRecipeRequest: RejectUserRecipeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<AdminRecipeResponse>(getRejectUserSubmissionUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(rejectUserRecipeRequest)
+  }
+);}
+
+
+
+
+
+export const getRejectUserSubmissionMutationKey = () => ['rejectUserSubmission'] as const;
+
+export const getRejectUserSubmissionMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectUserSubmission>>, TError,RejectUserSubmissionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof rejectUserSubmission>>, TError,RejectUserSubmissionMutationVariables, TContext> => {
+
+const mutationKey = getRejectUserSubmissionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rejectUserSubmission>>, RejectUserSubmissionMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  rejectUserSubmission(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RejectUserSubmissionMutationResult = NonNullable<Awaited<ReturnType<typeof rejectUserSubmission>>>
+    export type RejectUserSubmissionMutationBody = BodyType<RejectUserRecipeRequest>
+    export type RejectUserSubmissionMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RejectUserSubmissionMutationVariables = {id: string;data: BodyType<RejectUserRecipeRequest>}
+
+    /**
+ * @summary Reject a user recipe with a note
+ */
+export const useRejectUserSubmission = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectUserSubmission>>, TError,RejectUserSubmissionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof rejectUserSubmission>>,
+        TError,
+        RejectUserSubmissionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRejectUserSubmissionMutationOptions(options), queryClient);
+    }
+    export const getRetryUserSubmissionTranslationUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/submissions/${id}/retry-translation`
+}
+
+/**
+ * For a `pending` or `rejected` recipe whose translation is missing (409 `recipe-not-editable` / `translation-not-missing` otherwise). Runs the language check and the translation again from the stored source text: success stores the missing machine translations (the status does not change and no submission is counted); 422 `unsupported-language` (`detectedLanguage`) and 409 `source-language-mismatch` (written in another supported language than stored: edit the recipe) change nothing; 503 `translation-failed` (with `Retry-After`) when the AI gave no usable answer. Rate limited per user (`RateLimits:TranslationRetry:PermitLimit`, default 10 an hour; 429 `too-many-requests`). 404 for an unknown, deleted or non-user recipe. Audited (`user-recipes.retry-translation`). Returns the recipe and its new `ETag`.
+ * @summary Translate a user recipe again
+ */
+export const retryUserSubmissionTranslation = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
+
+  return apiFetch<AdminRecipeResponse>(getRetryUserSubmissionTranslationUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRetryUserSubmissionTranslationMutationKey = () => ['retryUserSubmissionTranslation'] as const;
+
+export const getRetryUserSubmissionTranslationMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryUserSubmissionTranslation>>, TError,RetryUserSubmissionTranslationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof retryUserSubmissionTranslation>>, TError,RetryUserSubmissionTranslationMutationVariables, TContext> => {
+
+const mutationKey = getRetryUserSubmissionTranslationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof retryUserSubmissionTranslation>>, RetryUserSubmissionTranslationMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  retryUserSubmissionTranslation(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RetryUserSubmissionTranslationMutationResult = NonNullable<Awaited<ReturnType<typeof retryUserSubmissionTranslation>>>
+
+    export type RetryUserSubmissionTranslationMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RetryUserSubmissionTranslationMutationVariables = {id: string}
+
+    /**
+ * @summary Translate a user recipe again
+ */
+export const useRetryUserSubmissionTranslation = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryUserSubmissionTranslation>>, TError,RetryUserSubmissionTranslationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof retryUserSubmissionTranslation>>,
+        TError,
+        RetryUserSubmissionTranslationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRetryUserSubmissionTranslationMutationOptions(options), queryClient);
+    }

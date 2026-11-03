@@ -3,6 +3,7 @@ using FridgeFork.Application.Abstractions.Catalogue;
 using FridgeFork.Application.Abstractions.Recipes;
 using FridgeFork.Application.Abstractions.Saved;
 using FridgeFork.Application.Abstractions.ShoppingList;
+using FridgeFork.Application.Abstractions.UserRecipes;
 
 namespace FridgeFork.Api.Catalogue;
 
@@ -22,6 +23,8 @@ internal static class PersistencePorts
         typeof(ISavedItemsStore),
         typeof(IShoppingListStore),
         typeof(IRecipeIngredientReader),
+        typeof(IUserRecipeStore),
+        typeof(IUserSubmissionReader),
     ];
 
     public static bool AreRegistered(IServiceCollection services) => !Missing(services).Any();

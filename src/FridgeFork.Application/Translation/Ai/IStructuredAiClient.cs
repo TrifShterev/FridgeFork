@@ -25,6 +25,9 @@ public enum AiTask
     ClassifyProducts = 3,
     ClassifyProductDiets = 4,
     ClassifyRecipeDiets = 5,
+
+    /// <summary>Language detection plus translation of one user recipe into the two other languages, in one call (synchronous, instant model).</summary>
+    TranslateUserRecipe = 6,
 }
 
 /// <summary>

@@ -18,7 +18,7 @@ public sealed class AdminRecipeEditor(
     DbContextOptions<FridgeForkDbContext> options,
     TimeProvider time) : IAdminRecipeEditor
 {
-    private const int MaxSlugAttempts = 5;
+    internal const int MaxSlugAttempts = 5;
     private const int UniqueIndexViolation = 2601;
     private const int UniqueConstraintViolation = 2627;
 
@@ -229,7 +229,7 @@ public sealed class AdminRecipeEditor(
         return recipe;
     }
 
-    private static void ApplyNeutralFields(Recipe recipe, AdminRecipeContent content)
+    internal static void ApplyNeutralFields(Recipe recipe, AdminRecipeContent content)
     {
         recipe.BaseServings = content.BaseServings;
         recipe.Minutes = content.Minutes;
@@ -255,7 +255,7 @@ public sealed class AdminRecipeEditor(
             UpdatedAt = now,
         };
 
-    private static void AddChildren(Recipe recipe, AdminRecipeContent content)
+    internal static void AddChildren(Recipe recipe, AdminRecipeContent content)
     {
         var position = 1;
         foreach (var ingredient in content.Ingredients)
@@ -291,7 +291,7 @@ public sealed class AdminRecipeEditor(
         }
     }
 
-    private static async Task<string> FreeSlugAsync(FridgeForkDbContext tx, string baseSlug, CancellationToken cancellationToken)
+    internal static async Task<string> FreeSlugAsync(FridgeForkDbContext tx, string baseSlug, CancellationToken cancellationToken)
     {
         var candidate = baseSlug;
         for (var suffix = 2; await tx.Recipes.AnyAsync(r => r.Slug == candidate, cancellationToken); suffix++)
@@ -302,6 +302,6 @@ public sealed class AdminRecipeEditor(
         return candidate;
     }
 
-    private static bool IsUniqueViolation(DbUpdateException ex) =>
+    internal static bool IsUniqueViolation(DbUpdateException ex) =>
         ex.InnerException is SqlException { Number: UniqueIndexViolation or UniqueConstraintViolation };
 }
