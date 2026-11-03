@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { ProductCategory } from '../../api/generated/model/productCategory';
 import type { ProductDto } from '../../api/generated/model/productDto';
 import type { QuantityDto } from '../../api/generated/model/quantityDto';
+import { addQuantities } from '../../lib/quantity';
 import { readVersioned, removeKey, writeVersioned } from '../../lib/storage';
 import { PRODUCT_CATEGORIES } from '../../ui/catalogue';
 
@@ -111,6 +112,43 @@ export function addProduct(product: ProductDto, quantity?: QuantityDto): boolean
     : [...current.items, item];
   commit({ ...current, items });
   return true;
+}
+
+export interface BoughtProductsResult {
+  /** Product ids now in the fridge (added, or merged into what was there). */
+  moved: string[];
+  /** Product ids left out because the fridge is full. */
+  skipped: string[];
+}
+
+/**
+ * Puts bought shopping-list products into the fridge in one write. Products already there keep their place;
+ * the amounts are added only when the units match, otherwise the fridge amount stays. Respects MAX_FRIDGE_ITEMS.
+ */
+export function addBoughtProducts(bought: readonly FridgeItem[]): BoughtProductsResult {
+  const current = getFridge();
+  const items = [...current.items];
+  const positions = new Map(items.map((item, position) => [item.productId, position]));
+  const moved: string[] = [];
+  const skipped: string[] = [];
+  for (const incoming of bought) {
+    const position = positions.get(incoming.productId);
+    const existing = position === undefined ? undefined : items[position];
+    if (position !== undefined && existing) {
+      const sum = existing.quantity && incoming.quantity ? addQuantities(existing.quantity, incoming.quantity) : undefined;
+      const quantity = sum ?? existing.quantity ?? incoming.quantity;
+      items[position] = quantity ? { ...existing, quantity } : existing;
+      moved.push(incoming.productId);
+    } else if (items.length >= MAX_FRIDGE_ITEMS) {
+      skipped.push(incoming.productId);
+    } else {
+      positions.set(incoming.productId, items.length);
+      items.push(incoming);
+      moved.push(incoming.productId);
+    }
+  }
+  if (moved.length > 0) commit({ ...current, items });
+  return { moved, skipped };
 }
 
 export function removeProduct(productId: string): void {

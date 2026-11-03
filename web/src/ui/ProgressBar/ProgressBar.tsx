@@ -7,7 +7,7 @@ export interface ProgressBarProps {
   max: number;
   /** Visible label, e.g. "Recipes". Also the accessible name. */
   label: string;
-  /** Visible value text, e.g. "3/3". Defaults to `${value}/${max}`. */
+  /** Visible value text, e.g. "3/3". Defaults to `${value}/${max}`; an empty string hides it (the label then says it all). */
   valueText?: string;
   /** Status line under the bar, e.g. "Enough for 3 recipes". */
   hint?: string;
@@ -29,14 +29,14 @@ export function ProgressBar({ value, max, label, valueText, hint, tone = 'succes
     <div className={cx(styles.root, styles[tone], className)} data-cy={dataCy}>
       <div className={styles.header}>
         <span id={labelId}>{label}</span>
-        <span aria-hidden="true">{text}</span>
+        {text ? <span aria-hidden="true">{text}</span> : null}
       </div>
       <progress
         className={styles.bar}
         value={clamped}
         max={max}
         aria-labelledby={labelId}
-        aria-valuetext={text}
+        aria-valuetext={text || label}
         aria-describedby={hint ? hintId : undefined}
         data-cy={sel('bar')}
       />

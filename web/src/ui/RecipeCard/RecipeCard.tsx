@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ButtonLink } from '../Button/ButtonLink';
@@ -38,12 +38,17 @@ export interface RecipeCardProps {
   /** Shows the Save toggle on the media when provided. */
   onToggleSave?: () => void;
   saved?: boolean;
+  /**
+   * Optional extra action (e.g. "Add missing to list"), shown in the actions area above "View recipe".
+   * The feature that owns the action supplies it, so ui/ stays free of feature code. Full variant only.
+   */
+  footerAction?: ReactNode;
   /** full = results card with details and "View recipe"; compact = small clickable idea card. */
   variant?: 'full' | 'compact';
   className?: string;
   /**
    * Root selector (default "recipe-card"). Children: `-title`, `-meta`, `-no-photo`, `-save`, `-uses`,
-   * `-used-product`, `-missing`, `-tag-web`, `-tag-translated`, `-source`, `-view`.
+   * `-used-product`, `-missing`, `-tag-web`, `-tag-translated`, `-source`, `-footer-action`, `-view`.
    */
   'data-cy'?: string;
 }
@@ -75,6 +80,7 @@ export function RecipeCard({
   sourceKind = 'web',
   onToggleSave,
   saved = false,
+  footerAction,
   variant = 'full',
   className,
   'data-cy': dataCy = 'recipe-card',
@@ -185,6 +191,11 @@ export function RecipeCard({
 
         {!compact ? (
           <div className={styles.actions}>
+            {footerAction ? (
+              <div className={styles.footerAction} data-cy={sel('footer-action')}>
+                {footerAction}
+              </div>
+            ) : null}
             <ButtonLink to={href} variant="dark" size="lg" block aria-describedby={titleId} data-cy={sel('view')}>
               {t('recipeCard.viewRecipe')}
             </ButtonLink>

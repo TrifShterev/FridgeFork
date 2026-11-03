@@ -10,6 +10,7 @@ import {
   useSaveMenu,
   useSaveRecipe,
 } from '../../api/generated/endpoints/me/me';
+import type { AddShoppingListItemsResponse } from '../../api/generated/model/addShoppingListItemsResponse';
 import type { CapabilitiesDto } from '../../api/generated/model/capabilitiesDto';
 import type { CurrentUserDto } from '../../api/generated/model/currentUserDto';
 import { isApiError } from '../../api/problem';
@@ -20,6 +21,9 @@ import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { BookmarkIcon, SpinIcon } from '../../ui/Icon/icons';
 import { Modal } from '../../ui/Modal/Modal';
 import { useToast } from '../../ui/Toast/toastContext';
+import { MAX_ADD_PRODUCTS } from '../shoppingList/shoppingListModel';
+import { addSummary } from '../shoppingList/shoppingListText';
+import { useAddToShoppingList, useShoppingListFailure } from '../shoppingList/useShoppingList';
 import styles from './SaveGate.module.css';
 import {
   rememberPendingSave,
@@ -28,6 +32,7 @@ import {
   type LoginReason,
   type PendingSave,
   type SaveGateApi,
+  type ShoppingListTarget,
   type UnsaveTarget,
   type UpsellFeature,
 } from './saveGateContext';
@@ -51,6 +56,8 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
   const { mutateAsync: removeRecipe } = useRemoveSavedRecipe();
   const { mutateAsync: saveMenu } = useSaveMenu();
   const { mutateAsync: removeMenu } = useRemoveSavedMenu();
+  const { mutateAsync: addItems } = useAddToShoppingList();
+  const listFailure = useShoppingListFailure();
 
   const failed = useCallback(
     (error: unknown, pending: PendingSave | null) => {
@@ -93,13 +100,65 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
     void queryClient.invalidateQueries({ queryKey: getGetDashboardQueryKey() });
   }, [queryClient]);
 
+  /** Summary toast for an add that went through, with the way to the list (and the save message when it came with one). */
+  const listAdded = useCallback(
+    (result: AddShoppingListItemsResponse, options: { saved?: string; trimmedTo?: number }) => {
+      const summary = addSummary(t, result, options.trimmedTo);
+      toast.show({
+        message: options.saved === undefined ? summary : t('shoppingList.toastSavedAndAdded', { saved: options.saved, added: summary }),
+        tone: 'success',
+        durationMs: 8000,
+        action: { label: t('shoppingList.viewList'), to: paths.shoppingList(lang) },
+        'data-cy': 'shopping-list-added-toast',
+      });
+    },
+    [lang, t, toast],
+  );
+
+  const listFailed = useCallback(
+    (error: unknown, pending: PendingSave) => {
+      if (isApiError(error) && error.status === 401) {
+        rememberPendingSave(pending);
+        setDialog({ type: 'login', reason: 'save' });
+        return;
+      }
+      listFailure(error, 'add');
+    },
+    [listFailure],
+  );
+
+  const addProducts = useCallback(
+    (recipeIds: readonly string[], productIds: readonly string[]) =>
+      addItems({ data: { recipeIds: [...recipeIds], productIds: [...productIds] } }),
+    [addItems],
+  );
+
+  const addToList = useCallback(
+    async (target: ShoppingListTarget): Promise<boolean> => {
+      try {
+        const result = await addProducts(target.recipeIds, target.productIds);
+        listAdded(result, target.trimmed ? { trimmedTo: target.productIds.length } : {});
+        return true;
+      } catch (error) {
+        listFailed(error, { kind: 'shoppingList', ...target });
+        return false;
+      }
+    },
+    [addProducts, listAdded, listFailed],
+  );
+
   const save = useCallback(
     async (pending: PendingSave, can: CapabilitiesDto) => {
       try {
+        let message: string;
+        let dataCy: string;
+        let listRecipeIds: readonly string[];
         switch (pending.kind) {
           case 'recipe':
             await saveRecipe({ recipeId: pending.recipeId });
-            toast.show({ message: t('saved.recipeSaved'), tone: 'success', 'data-cy': 'saved-recipe-toast' });
+            message = t('saved.recipeSaved');
+            dataCy = 'saved-recipe-toast';
+            listRecipeIds = [pending.recipeId];
             break;
           case 'menu': {
             if (!can.canSaveMenus) {
@@ -108,20 +167,39 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
             }
             const [starterId, mainId, dessertId] = pending.recipeIds;
             await saveMenu({ menuId: pending.menuId, data: { starterId, mainId, dessertId, theme: pending.theme } });
-            toast.show({ message: t('saved.menuSaved'), tone: 'success', 'data-cy': 'saved-menu-toast' });
+            message = t('saved.menuSaved');
+            dataCy = 'saved-menu-toast';
+            listRecipeIds = pending.recipeIds;
             break;
           }
+          case 'shoppingList':
+            await addToList(pending);
+            return;
           case 'fridgeList':
             // The product-list endpoints are not part of this release.
             toast.show({ message: t('gate.notYet'), tone: 'info', 'data-cy': 'gate-not-yet' });
             return;
         }
         refreshDashboard();
+
+        // The products the card said were missing go onto the shopping list in the same breath: one toast for both.
+        const missing = (pending.missingProductIds ?? []).slice(0, MAX_ADD_PRODUCTS);
+        if (missing.length === 0 || !can.canUseShoppingList) {
+          toast.show({ message, tone: 'success', 'data-cy': dataCy });
+          return;
+        }
+        try {
+          listAdded(await addProducts(listRecipeIds, missing), { saved: message });
+        } catch (error) {
+          // The save went through: keep its toast and report the list part on its own.
+          toast.show({ message, tone: 'success', 'data-cy': dataCy });
+          listFailed(error, pending);
+        }
       } catch (error) {
         failed(error, pending);
       }
     },
-    [failed, refreshDashboard, saveMenu, saveRecipe, t, toast],
+    [addProducts, addToList, failed, listAdded, listFailed, refreshDashboard, saveMenu, saveRecipe, t, toast],
   );
 
   const requestSave = useCallback(
@@ -154,6 +232,18 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
     [failed, refreshDashboard, removeMenu, removeRecipe, t, toast],
   );
 
+  const requestAddToList = useCallback(
+    async (target: ShoppingListTarget): Promise<boolean> => {
+      if (!signedIn) {
+        rememberPendingSave({ kind: 'shoppingList', ...target });
+        setDialog({ type: 'login', reason: 'save' });
+        return false;
+      }
+      return addToList(target);
+    },
+    [addToList, signedIn],
+  );
+
   const requestLogin = useCallback((reason: LoginReason) => {
     setDialog({ type: 'login', reason });
   }, []);
@@ -173,6 +263,7 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
   const api = useMemo<SaveGateApi>(
     () => ({
       requestSave,
+      requestAddToList,
       requestUnsave: (target) => {
         void unsave(target);
       },
@@ -180,7 +271,7 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
       requestUpsell,
       replayPendingSave,
     }),
-    [replayPendingSave, requestLogin, requestSave, requestUpsell, unsave],
+    [replayPendingSave, requestAddToList, requestLogin, requestSave, requestUpsell, unsave],
   );
   const close = () => {
     setDialog(null);

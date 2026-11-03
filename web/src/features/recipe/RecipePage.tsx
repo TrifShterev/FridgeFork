@@ -21,6 +21,8 @@ import { useSaveGate } from '../auth/saveGateContext';
 import { useCapabilities } from '../auth/session';
 import { useSavedIds } from '../auth/useSavedIds';
 import { useFridge } from '../fridge/fridgeStore';
+import { AddToListButton } from '../shoppingList/AddToListButton';
+import { missingFromIngredients } from '../shoppingList/shoppingListModel';
 import { IngredientRow } from './IngredientRow';
 import styles from './RecipePage.module.css';
 import { RecipeSkeleton } from './RecipeSkeleton';
@@ -89,6 +91,8 @@ export function RecipePage() {
   const course = toCourse(recipe.course);
   const shownServings = requested ?? recipe.servings;
   const isSaved = savedIds.recipes.has(recipe.id);
+  // The lines IngredientRow tags "Missing": they go on the shopping list, also when the recipe is saved.
+  const missingIds = missingFromIngredients(recipe.ingredients, fridgeIds);
 
   return (
     <article className={styles.page} aria-labelledby="recipe-title" data-cy="recipe-page">
@@ -153,7 +157,14 @@ export function RecipePage() {
               aria-pressed={isSaved}
               onClick={() => {
                 if (isSaved) requestUnsave({ kind: 'recipe', recipeId: recipe.id });
-                else requestSave({ kind: 'recipe', recipeId: recipe.id, slug: recipe.slug });
+                else {
+                  requestSave({
+                    kind: 'recipe',
+                    recipeId: recipe.id,
+                    slug: recipe.slug,
+                    ...(missingIds.length > 0 ? { missingProductIds: missingIds } : {}),
+                  });
+                }
               }}
               data-cy="recipe-save"
             >
@@ -195,6 +206,17 @@ export function RecipePage() {
             onChange={setRequested}
             data-cy="recipe-servings"
           />
+          {missingIds.length > 0 ? (
+            <div className={styles.addToList}>
+              <AddToListButton
+                recipeIds={[recipe.id]}
+                productIds={missingIds}
+                title={recipe.title}
+                block={false}
+                data-cy="recipe-add-to-list"
+              />
+            </div>
+          ) : null}
           <ul className={styles.ingredientList} aria-busy={query.isPlaceholderData}>
             {ingredientKeys(recipe.ingredients).map(([key, ingredient]) => (
               <IngredientRow key={key} ingredient={ingredient} inFridge={fridgeIds.has(ingredient.productId)} />

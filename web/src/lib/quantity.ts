@@ -73,3 +73,19 @@ export function formatQuantity(t: TFunction, lang: string, quantity: QuantityDto
       : formatAmount(lang, amount);
   return BARE_UNITS.has(quantity.unit) ? range : `${range} ${t(`unit.${quantity.unit}`)}`;
 }
+
+/** True when the quantity carries a number (not "to taste" or "as needed"). */
+export function hasAmount(quantity: QuantityDto | null | undefined): quantity is QuantityDto & { amount: number } {
+  return quantity !== null && quantity !== undefined && typeof quantity.amount === 'number';
+}
+
+/**
+ * Adds two amounts of the same unit (ranges add their bounds). Returns `undefined` when they cannot be added:
+ * different units (spoons and cups are never converted here) or an amount missing on either side.
+ */
+export function addQuantities(a: QuantityDto, b: QuantityDto): QuantityDto | undefined {
+  if (a.unit !== b.unit || !hasAmount(a) || !hasAmount(b)) return undefined;
+  const low = a.amount + b.amount;
+  const high = (a.amountMax ?? a.amount) + (b.amountMax ?? b.amount);
+  return high > low ? { unit: a.unit, amount: low, amountMax: high } : { unit: a.unit, amount: low };
+}

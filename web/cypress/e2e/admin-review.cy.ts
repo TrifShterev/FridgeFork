@@ -5,6 +5,7 @@
 // into a code. The API accepts each code once, so the admin logs in ONCE per run and the flow is one ordered story:
 // `testIsolation: false` keeps the page (and the in-memory access token) between the tests of the describe block.
 // Assertions are relative (counts before vs after), so a re-run against a database that already holds approvals works.
+import { enterCredentials } from '../support/auth';
 import { E2E_ADMIN, E2E_USER } from '../support/e2eData';
 import { t } from '../support/i18n';
 
@@ -38,12 +39,6 @@ function expectGoLiveEnReviewed(expected: number) {
   cy.dataCy('admin-golive-en-progress-bar').should(($bar) => {
     expect(Number(($bar[0] as HTMLProgressElement).value), 'EN reviewed on the go-live bar').to.equal(expected);
   });
-}
-
-function enterCredentials(email: string, password: string) {
-  cy.dataCy('auth-login-email').type(email);
-  cy.dataCy('auth-login-password').type(password);
-  cy.dataCy('auth-login-submit').click();
 }
 
 function expectNoSideScroll(width: number) {

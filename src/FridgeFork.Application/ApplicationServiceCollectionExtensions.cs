@@ -11,6 +11,7 @@ using FridgeFork.Application.Products.SearchProducts;
 using FridgeFork.Application.Recipes.GetRecipe;
 using FridgeFork.Application.Recipes.SearchCatalogue;
 using FridgeFork.Application.Saved;
+using FridgeFork.Application.ShoppingList;
 using FridgeFork.Application.Site;
 using FridgeFork.Application.Suggestions;
 using FridgeFork.Application.Suggestions.Local;
@@ -100,6 +101,16 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<CreateUserHandler>();
         services.TryAddScoped<ChangeUserRoleHandler>();
 
+        // Shopping list. ShoppingListOptions: the API registers the configured value first (ShoppingList:MaxItems);
+        // this is the fallback. IShoppingListStore and IRecipeIngredientReader come from AddPersistence().
+        services.TryAddSingleton(new ShoppingListOptions());
+        services.TryAddScoped<GetShoppingListHandler>();
+        services.TryAddScoped<AddShoppingListItemsHandler>();
+        services.TryAddScoped<SetShoppingListItemCheckedHandler>();
+        services.TryAddScoped<RemoveShoppingListItemHandler>();
+        services.TryAddScoped<RemoveShoppingListItemsHandler>();
+        services.TryAddScoped<DeleteShoppingListHandler>();
+
         // Validators for every input.
         services.TryAddSingleton<IValidator<SearchProductsQuery>, SearchProductsQueryValidator>();
         services.TryAddSingleton<IValidator<SuggestionsRequest>, SuggestionsRequestValidator>();
@@ -131,6 +142,10 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<AdminUserQuery>, AdminUserQueryValidator>();
         services.TryAddSingleton<IValidator<CreateUserRequest>, CreateUserRequestValidator>();
         services.TryAddSingleton<IValidator<ChangeUserRoleCommand>, ChangeUserRoleCommandValidator>();
+        services.TryAddSingleton<IValidator<AddShoppingListItemsRequest>, AddShoppingListItemsRequestValidator>();
+        services.TryAddSingleton<IValidator<SetShoppingListItemCheckedCommand>, SetShoppingListItemCheckedCommandValidator>();
+        services.TryAddSingleton<IValidator<ShoppingListItemCommand>, ShoppingListItemCommandValidator>();
+        services.TryAddSingleton<IValidator<RemoveShoppingListItemsRequest>, RemoveShoppingListItemsRequestValidator>();
 
         return services;
     }

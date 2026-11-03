@@ -1,7 +1,6 @@
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Abstractions.Saved;
 using FridgeFork.Domain.Users;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace FridgeFork.Infrastructure.Persistence.Stores;
@@ -18,9 +17,9 @@ namespace FridgeFork.Infrastructure.Persistence.Stores;
 /// </summary>
 public sealed class SavedItemsStore(DbContextOptions<FridgeForkDbContext> options, TimeProvider time) : ISavedItemsStore
 {
-    private const int UniqueIndexViolation = 2601;
-    private const int UniqueConstraintViolation = 2627;
-    private const int ForeignKeyViolation = 547;
+    private const int UniqueIndexViolation = SqlErrors.UniqueIndexViolation;
+    private const int UniqueConstraintViolation = SqlErrors.UniqueConstraintViolation;
+    private const int ForeignKeyViolation = SqlErrors.ForeignKeyViolation;
 
     public async Task<SaveRecipeOutcome> SaveRecipeAsync(Guid userId, Guid recipeId, int? limit, CancellationToken cancellationToken)
     {
@@ -153,12 +152,7 @@ public sealed class SavedItemsStore(DbContextOptions<FridgeForkDbContext> option
         return new SavedItems(recipes, menus);
     }
 
-    private static int? SqlNumber(Exception ex) =>
-        ex switch
-        {
-            SqlException sql => sql.Number,
-            _ => ex.InnerException is SqlException inner ? inner.Number : null,
-        };
+    private static int? SqlNumber(Exception ex) => SqlErrors.Number(ex);
 
     // A foreign-key violation means the user or a recipe no longer exists; the constraint name tells which.
     private static EntityNotFoundException ForeignKeyNotFound(Exception ex, Guid recipeId)

@@ -41,6 +41,7 @@ export const GUEST_CAPABILITIES: CapabilitiesDto = {
   savedRecipeLimit: null,
   canSaveMenus: false,
   canPrint: false,
+  canUseShoppingList: false,
   canSearchCatalogue: false,
   canWebSearch: false,
   canManageRecipes: false,

@@ -1,0 +1,77 @@
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ff-space-1);
+  border-bottom: var(--ff-border-width) solid var(--ff-color-divider);
+}
+
+.check {
+  flex: 1;
+  min-width: 0;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ff-space-0-5) var(--ff-space-3);
+}
+
+.name {
+  font-weight: var(--ff-weight-semibold);
+}
+
+.amount {
+  color: var(--ff-color-text-muted);
+  white-space: nowrap;
+}
+
+/* Bought: struck through and quieter, so what is left stands out. */
+.row[data-checked="true"] .name,
+.row[data-checked="true"] .amount {
+  color: var(--ff-color-text-muted);
+  text-decoration: line-through;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-1) var(--ff-space-2);
+}
+
+.sources {
+  min-width: 0;
+}
+
+.sourceLink {
+  color: var(--ff-color-link);
+  font-weight: var(--ff-weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.remove {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--ff-control-md);
+  height: var(--ff-control-md);
+  border: 0;
+  border-radius: var(--ff-radius-pill);
+  background: transparent;
+  color: var(--ff-color-text-soft);
+  cursor: pointer;
+}
+
+.remove:hover {
+  background: var(--ff-color-surface-track);
+  color: var(--ff-color-text);
+}
+
+@media print {
+  .remove {
+    display: none;
+  }
+}

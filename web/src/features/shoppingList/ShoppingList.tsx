@@ -1,0 +1,139 @@
+import { useTranslation } from 'react-i18next';
+import { useIsSignedIn } from '../../api/authToken';
+import { useLanguage } from '../../i18n/useLanguage';
+import { Button } from '../../ui/Button/Button';
+import { cx } from '../../ui/cx';
+import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
+import { useToast } from '../../ui/Toast/toastContext';
+import { useCapabilities } from '../auth/session';
+import { addBoughtProducts, useFridge } from '../fridge/fridgeStore';
+import { toFridgeItem } from './shoppingListModel';
+import { formatShoppingListText } from './shoppingListText';
+import styles from './ShoppingList.module.css';
+import { ShoppingListAddProduct } from './ShoppingListAddProduct';
+import { ShoppingListView } from './ShoppingListView';
+import { useShoppingList, useShoppingListActions } from './useShoppingList';
+
+export interface ShoppingListProps {
+  /** section = wide block on the dashboard; card = narrow card beside the fridge. */
+  variant: 'section' | 'card';
+  /** See ShoppingListView: scroll to the list and focus its heading when this is set or changes. */
+  focusToken?: string;
+}
+
+function ShoppingListSkeleton({ label, variant }: { label: string; variant: 'section' | 'card' }) {
+  return (
+    <SkeletonGroup
+      label={label}
+      className={cx(styles.root, variant === 'card' ? styles.card : styles.section)}
+      data-cy="shopping-list-loading"
+    >
+      <Skeleton shape="heading" width="md" />
+      <Skeleton width="lg" />
+      <Skeleton width="full" />
+      <Skeleton width="full" />
+      <Skeleton width="md" />
+    </SkeletonGroup>
+  );
+}
+
+/**
+ * The signed-in user's shopping list (My Dashboard and My Fridge). Loads GET /me/shopping-list and wires the view's
+ * actions: ticks and removes are optimistic, copy goes to the clipboard, "move to fridge" fills the browser
+ * fridge and then drops those products from the list. Render it for signed-in users only.
+ */
+export function ShoppingList({ variant, focusToken }: ShoppingListProps) {
+  const { t } = useTranslation();
+  const lang = useLanguage();
+  const toast = useToast();
+  const signedIn = useIsSignedIn();
+  const { canPrint } = useCapabilities();
+  const { items: fridgeItems } = useFridge();
+  const query = useShoppingList(signedIn);
+  const actions = useShoppingListActions();
+  const list = query.data;
+
+  if (query.isError && !list) {
+    return (
+      <section className={cx(styles.root, variant === 'card' ? styles.card : styles.section)} data-cy="shopping-list-error">
+        <h2 className={styles.title}>{t('shoppingList.title')}</h2>
+        <p role="alert">{t('shoppingList.error')}</p>
+        <div className={styles.toolbar}>
+          <Button
+            variant="primary"
+            size="md"
+            onClick={() => {
+              void query.refetch();
+            }}
+            data-cy="shopping-list-retry"
+          >
+            {t('errors.retry')}
+          </Button>
+        </div>
+      </section>
+    );
+  }
+  if (!list) return <ShoppingListSkeleton label={t('common.loading')} variant={variant} />;
+
+  const copy = async () => {
+    const text = formatShoppingListText(t, lang, list.items);
+    if (text === '') {
+      toast.show({ message: t('shoppingList.copyNothing'), tone: 'info', 'data-cy': 'shopping-list-copied-toast' });
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.show({ message: t('shoppingList.copied'), tone: 'success', 'data-cy': 'shopping-list-copied-toast' });
+    } catch {
+      // No clipboard (insecure page, permission denied): say so instead of failing silently.
+      toast.show({ message: t('shoppingList.copyFailed'), tone: 'error', 'data-cy': 'shopping-list-error-toast' });
+    }
+  };
+
+  const moveToFridge = () => {
+    const bought = list.items.filter((item) => item.isChecked);
+    if (bought.length === 0) return;
+    const { moved, skipped } = addBoughtProducts(bought.map(toFridgeItem));
+    if (moved.length > 0) actions.removeMany(moved);
+    const movedText = moved.length > 0 ? t('shoppingList.moved', { count: moved.length }) : '';
+    const fullText = skipped.length > 0 ? t('shoppingList.movedSomeFull', { count: skipped.length }) : '';
+    toast.show({
+      message: [movedText, fullText].filter((text) => text !== '').join(' '),
+      tone: skipped.length > 0 ? 'error' : 'success',
+      'data-cy': 'shopping-list-moved-toast',
+    });
+  };
+
+  const clearChecked = () => {
+    const ids = list.items.filter((item) => item.isChecked).map((item) => item.productId);
+    if (ids.length === 0) return;
+    actions.removeMany(ids, (removedCount) => {
+      toast.show({ message: t('shoppingList.cleared', { count: removedCount }), tone: 'success', 'data-cy': 'shopping-list-cleared-toast' });
+    });
+  };
+
+  const deleteList = () => {
+    actions.deleteList(() => {
+      toast.show({ message: t('shoppingList.deleted'), tone: 'success', 'data-cy': 'shopping-list-deleted-toast' });
+    });
+  };
+
+  return (
+    <ShoppingListView
+      list={list}
+      variant={variant}
+      canPrint={canPrint}
+      fridgeEmpty={fridgeItems.length === 0}
+      addProduct={<ShoppingListAddProduct />}
+      {...(focusToken === undefined ? {} : { focusToken })}
+      onToggle={actions.setChecked}
+      onRemove={actions.remove}
+      onMoveToFridge={moveToFridge}
+      onClearChecked={clearChecked}
+      onCopy={() => {
+        void copy();
+      }}
+      onDeleteList={deleteList}
+    />
+  );
+}

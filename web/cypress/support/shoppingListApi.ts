@@ -1,0 +1,124 @@
+// API set-up and clean-up for the shopping-list specs. Owner: qa-test.
+//
+// A spec resets the account through the API (never through the UI) so every test starts from a known state, then fills
+// the list the same way when the list is not what the test is about. Recipe and product ids always come from the API.
+import type { Credentials } from './auth';
+import { apiLogin } from './auth';
+import { E2E_USER } from './e2eData';
+
+export const LIST_URL = '/api/v1/me/shopping-list';
+
+interface RecipeBody {
+  id: string;
+  ingredients: { productId: string; name: string }[];
+}
+
+interface DashboardBody {
+  recipes: { recipe: { recipeId: string } }[];
+  unavailableRecipeIds: string[];
+  menus: { menuId: string }[];
+}
+
+export interface ListEntry {
+  /** Slug of a seeded recipe. */
+  recipe: string;
+  /** English names of the products that recipe needs and the user is missing. */
+  products: readonly string[];
+}
+
+/**
+ * The reference list: five products from four seeded recipes. English names, amounts at base servings. The add sends all
+ * four recipes with all five products, and the server sums the lines of EVERY given recipe that requires a product:
+ * Olives 50 g (greek salad), Milk 300 + 300 + 300 ml = 900 ml (sweet pancakes, crepes, salmon soup), Butter 50 + 50 g =
+ * 100 g (crepes, salmon soup), Salmon 300 g, Carrot 1.
+ * Groups: dairy and eggs (Milk, Butter), vegetables (Olives, Carrot), meat and fish (Salmon).
+ */
+export const REFERENCE_LIST: readonly ListEntry[] = [
+  { recipe: 'greek-salad', products: ['Olives'] },
+  { recipe: 'sweet-pancakes', products: ['Milk'] },
+  { recipe: 'crepes', products: ['Milk', 'Butter'] },
+  { recipe: 'salmon-soup', products: ['Salmon', 'Carrot', 'Butter'] },
+];
+
+export const REFERENCE_PRODUCTS = ['Olives', 'Milk', 'Butter', 'Salmon', 'Carrot'] as const;
+
+function authorize(token: string) {
+  return { Authorization: `Bearer ${token}` };
+}
+
+/** Empties the shopping list and removes the saved recipes and menus of the account behind `token`. */
+export function resetAccount(token: string): void {
+  cy.request({ method: 'DELETE', url: LIST_URL, headers: authorize(token) })
+    .its('status')
+    .should('eq', 204);
+  cy.request<DashboardBody>({ url: '/api/v1/me/dashboard', headers: authorize(token) }).then(({ body }) => {
+    [...body.recipes.map((saved) => saved.recipe.recipeId), ...body.unavailableRecipeIds].forEach((recipeId) => {
+      cy.request({ method: 'DELETE', url: `/api/v1/me/saved-recipes/${recipeId}`, headers: authorize(token) });
+    });
+    body.menus.forEach((menu) => {
+      cy.request({ method: 'DELETE', url: `/api/v1/me/saved-menus/${menu.menuId}`, headers: authorize(token) });
+    });
+  });
+}
+
+/** Signs in through the API and resets the account; yields the access token for further set-up calls. */
+export function freshAccount(account: Credentials = E2E_USER): Cypress.Chainable<string> {
+  return apiLogin(account).then((token) => {
+    resetAccount(token);
+    return cy.wrap(token, { log: false });
+  });
+}
+
+/** The recipe page data (id and ingredient ids) of a seeded recipe, in English. */
+function recipeOf(slug: string): Cypress.Chainable<RecipeBody> {
+  return cy.request<RecipeBody>({ url: `/api/v1/recipes/${slug}`, qs: { lang: 'en' } }).its('body');
+}
+
+/**
+ * Adds products to the list through the API, the way the "Add to list" buttons do: one request naming the recipes and
+ * the products they are missing. Yields the product ids by English name.
+ */
+export function fillList(token: string, entries: readonly ListEntry[] = REFERENCE_LIST): Cypress.Chainable<Record<string, string>> {
+  const recipeIds: string[] = [];
+  const productIds: Record<string, string> = {};
+  entries.forEach((entry) => {
+    recipeOf(entry.recipe).then((recipe) => {
+      recipeIds.push(recipe.id);
+      entry.products.forEach((name) => {
+        const ingredient = recipe.ingredients.find((candidate) => candidate.name === name);
+        expect(ingredient, `"${name}" in ${entry.recipe}`).to.exist;
+        productIds[name] = (ingredient as { productId: string }).productId;
+      });
+    });
+  });
+  return cy.then(() => {
+    cy.request({
+      method: 'POST',
+      url: `${LIST_URL}/items`,
+      headers: authorize(token),
+      body: { recipeIds, productIds: Object.values(productIds) },
+    })
+      .its('status')
+      .should('eq', 200);
+    return cy.wrap(productIds, { log: false });
+  });
+}
+
+/** Ticks the product off as bought through the API. */
+export function checkProduct(token: string, productId: string, isChecked = true): void {
+  cy.request({ method: 'PATCH', url: `${LIST_URL}/items/${productId}`, headers: authorize(token), body: { isChecked } })
+    .its('status')
+    .should('eq', 204);
+}
+
+/** The list as the API returns it (English). */
+export function readList(token: string): Cypress.Chainable<{
+  items: { productId: string; name: string; isChecked: boolean; isManual: boolean; total: { unit: string; amount: number } | null; sources: { title: string | null }[] }[];
+  totalCount: number;
+  checkedCount: number;
+  limit: number;
+}> {
+  return cy.request({ url: LIST_URL, qs: { lang: 'en' }, headers: authorize(token) }).its('body');
+}
+
+export {};

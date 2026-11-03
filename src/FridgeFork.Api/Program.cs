@@ -7,6 +7,7 @@ using FridgeFork.Api.Http;
 using FridgeFork.Api.Middleware;
 using FridgeFork.Application;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.ShoppingList;
 using FridgeFork.Application.Site;
 using FridgeFork.Application.Users;
 using FridgeFork.Infrastructure.Ai;
@@ -128,6 +129,11 @@ try
     // whose default registration then stays out.
     builder.Services.AddSingleton(provider =>
         provider.GetRequiredService<IConfiguration>().GetSection(SavesOptions.SectionName).Get<SavesOptions>() ?? new SavesOptions());
+
+    // ShoppingList:MaxItems (default 200), read lazily so test hosts can override it (integration tests use 3).
+    builder.Services.AddSingleton(provider =>
+        provider.GetRequiredService<IConfiguration>().GetSection(ShoppingListOptions.SectionName).Get<ShoppingListOptions>()
+        ?? new ShoppingListOptions());
 
     // App:PublicWebBaseUrl: the web app's address, for links in e-mails (password reset). When set it must be an
     // absolute http(s) URL; it is required whenever e-mail is actually sent (Email:Mode other than None). Checked at

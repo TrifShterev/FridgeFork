@@ -8,6 +8,9 @@ export const paths = {
   recipe: (lang: Language, slug: string) => `/${lang}/recipes/${encodeURIComponent(slug)}`,
   diets: (lang: Language) => `/${lang}/diets`,
   dashboard: (lang: Language) => `/${lang}/dashboard`,
+  /** The shopping list section of My Dashboard (the dashboard scrolls to the hash). */
+  shoppingList: (lang: Language) => `/${lang}/dashboard#shopping-list`,
+  shoppingListPrint: (lang: Language) => `/${lang}/shopping-list/print`,
   search: (lang: Language) => `/${lang}/search`,
   pro: (lang: Language) => `/${lang}/pro`,
   login: (lang: Language) => `/${lang}/login`,

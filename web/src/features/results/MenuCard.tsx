@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { Course } from '../../api/generated/model/course';
@@ -18,6 +18,8 @@ export interface MenuCardProps {
   /** The signed-in user has saved this menu (the button then removes it). */
   saved?: boolean;
   onSave: () => void;
+  /** Optional "Add missing to list" action, shown in the footer under the missing line. */
+  addToList?: ReactNode;
 }
 
 interface Row {
@@ -26,7 +28,7 @@ interface Row {
 }
 
 /** A three-course menu: starter, main and dessert, with total time and the missing products. */
-export function MenuCard({ menu, index, saved = false, onSave }: MenuCardProps) {
+export function MenuCard({ menu, index, saved = false, onSave, addToList }: MenuCardProps) {
   const { t, i18n } = useTranslation();
   const lang = useLanguage();
   const titleId = useId();
@@ -86,6 +88,11 @@ export function MenuCard({ menu, index, saved = false, onSave }: MenuCardProps) 
         <p className={styles.missing} data-cy="menu-card-missing">
           {missing.length > 0 ? t('recipeCard.missing', { items: missing.join(', ') }) : t('recipeCard.nothingMissing')}
         </p>
+        {addToList ? (
+          <div className={styles.addToList} data-cy="menu-card-footer-action">
+            {addToList}
+          </div>
+        ) : null}
       </footer>
     </article>
   );

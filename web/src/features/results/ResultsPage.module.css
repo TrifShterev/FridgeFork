@@ -46,6 +46,12 @@
   margin-top: calc(-1 * var(--ff-space-3));
 }
 
+/* "Add all missing to list": a quiet action row above the cards. */
+.addAll {
+  display: flex;
+  margin-top: calc(-1 * var(--ff-space-4));
+}
+
 .banner {
   display: flex;
   align-items: center;
@@ -203,7 +209,8 @@
 }
 
 @media print {
-  .spinControls {
+  .spinControls,
+  .addAll {
     display: none;
   }
 }

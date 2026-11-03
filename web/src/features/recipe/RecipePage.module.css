@@ -160,6 +160,12 @@
   align-self: flex-start;
 }
 
+/* "Add N missing to list", under the servings stepper. */
+.addToList {
+  display: flex;
+  align-self: flex-start;
+}
+
 .ingredientList {
   padding: 0;
   list-style: none;
@@ -253,7 +259,8 @@
 
   .back,
   .actions,
-  .stepper {
+  .stepper,
+  .addToList {
     display: none;
   }
 

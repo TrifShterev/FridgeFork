@@ -26,6 +26,8 @@ export interface CapabilitiesDto {
   canSaveMenus: boolean;
   /** Print a recipe or the dashboard. User and above. */
   canPrint: boolean;
+  /** The shopping list (`/me/shopping-list`): add missing products, tick them off, remove them. User and above. */
+  canUseShoppingList: boolean;
   /** Catalogue search (`GET /recipes/search`). Pro and above. */
   canSearchCatalogue: boolean;
   /** AI web search (Phase 4). Pro and above. */

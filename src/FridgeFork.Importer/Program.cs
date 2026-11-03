@@ -186,7 +186,7 @@ root.Subcommands.Add(status);
 // ------------------------------------------------------------------ seed (e2e profile)
 var seedProfile = new Option<string>("--profile") { Description = "Seed profile. Only 'e2e' exists.", DefaultValueFactory = _ => "e2e" };
 var seedTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:E2E (FridgeFork_E2E on the local instance)." };
-var seedReset = new Option<bool>("--reset") { Description = "Restore every seeded recipe to its seed state (undo review actions)." };
+var seedReset = new Option<bool>("--reset") { Description = "Restore every seeded recipe to its seed state (undo review actions) and empty the seeded users' shopping lists." };
 var adminEmailOpt = new Option<string>("--admin-email") { Description = "Test admin e-mail.", DefaultValueFactory = _ => new SeedOptions("").AdminEmail };
 var adminPasswordOpt = new Option<string>("--admin-password") { Description = "Test admin password (test value, not a secret).", DefaultValueFactory = _ => new SeedOptions("").AdminPassword };
 var adminTotpOpt = new Option<string>("--admin-totp-key") { Description = "Test admin authenticator key (base32).", DefaultValueFactory = _ => new SeedOptions("").AdminTotpKey };

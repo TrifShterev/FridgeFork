@@ -19,6 +19,7 @@ import { RecipeCard } from '../../ui/RecipeCard/RecipeCard';
 import { RecipeCardSkeleton, Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { useToast } from '../../ui/Toast/toastContext';
 import { useCapabilities } from '../auth/session';
+import { ShoppingList } from '../shoppingList/ShoppingList';
 import styles from './Dashboard.module.css';
 import { SavedMenuCard } from './SavedMenuCard';
 import { useDashboard } from './useDashboard';
@@ -137,6 +138,11 @@ export function DashboardPage() {
           </Button>
         ) : null}
       </header>
+
+      {/* The shopping list, first: the "View list" toast and the fridge link land here (#shopping-list). */}
+      <div id="shopping-list" className={styles.noPrint} data-cy="dashboard-shopping-list">
+        <ShoppingList variant="section" {...(location.hash === '#shopping-list' ? { focusToken: location.key } : {})} />
+      </div>
 
       {atLimit ? (
         <p className={styles.banner} data-cy="dashboard-limit">

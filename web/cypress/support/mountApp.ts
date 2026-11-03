@@ -7,9 +7,13 @@ import { MemoryRouter } from 'react-router';
 import { activateLanguage } from '../../src/i18n/i18n';
 import type { Lang } from './i18n';
 
-/** Loads the language bundle, makes it active, then mounts `element` inside a MemoryRouter. */
+/**
+ * Loads the language bundle, makes it active, then mounts `element` inside a MemoryRouter. The language switch runs
+ * as a queued command (not when `mountApp` is called), so a test that mounts twice in two languages sees each mount
+ * in its own language.
+ */
 export function mountApp(lang: Lang, element: ReactElement): Cypress.Chainable {
   return cy
-    .wrap(activateLanguage(lang), { log: false })
+    .then(() => activateLanguage(lang))
     .then(() => cy.mount(createElement(MemoryRouter, null, element)));
 }

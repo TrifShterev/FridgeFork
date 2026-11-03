@@ -25,6 +25,14 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AddShoppingListItemsRequest
+} from '../../model/addShoppingListItemsRequest';
+
+import type {
+  AddShoppingListItemsResponse
+} from '../../model/addShoppingListItemsResponse';
+
+import type {
   CurrentUserDto
 } from '../../model/currentUserDto';
 
@@ -41,8 +49,24 @@ import type {
 } from '../../model/problemDetails';
 
 import type {
+  RemoveShoppingListItemsRequest
+} from '../../model/removeShoppingListItemsRequest';
+
+import type {
+  RemoveShoppingListItemsResponse
+} from '../../model/removeShoppingListItemsResponse';
+
+import type {
   SaveMenuRequest
 } from '../../model/saveMenuRequest';
+
+import type {
+  SetShoppingListItemCheckedRequest
+} from '../../model/setShoppingListItemCheckedRequest';
+
+import type {
+  ShoppingListResponse
+} from '../../model/shoppingListResponse';
 
 import { apiFetch } from '../../../http';
 import type { ErrorType , BodyType } from '../../../http';
@@ -580,3 +604,517 @@ export function useGetDashboard<TData = Awaited<ReturnType<typeof getDashboard>>
 
 
 
+export const getGetShoppingListUrl = () => {
+
+
+
+
+  return `/api/v1/me/shopping-list`
+}
+
+/**
+ * Every item, oldest first, with the product name and category in the request language, whether it is checked or was added by hand, and the recipes it is for (`sources`; `slug` and `title` are null when a recipe is no longer listed). Amounts are the recipes' base-servings amounts: `total` is their sum when the units add up (grams and kilograms, millilitres and litres; 1000 g or more reads in kg), otherwise null, and each source's `quantities` lists that recipe's amounts. `totalCount`, `checkedCount` and `limit` (the cap, default 200) come along. Any signed-in account.
+ * @summary The shopping list
+ */
+export const getShoppingList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<ShoppingListResponse> => {
+
+  return apiFetch<ShoppingListResponse>(getGetShoppingListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetShoppingListQueryKey = () => {
+    return [
+    `/api/v1/me/shopping-list`
+    ] as const;
+    }
+
+
+export const getGetShoppingListQueryOptions = <TData = Awaited<ReturnType<typeof getShoppingList>>, TError = ErrorType<ProblemDetails>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShoppingList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetShoppingListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getShoppingList>>> = ({ signal }) => getShoppingList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getShoppingList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetShoppingListQueryResult = NonNullable<Awaited<ReturnType<typeof getShoppingList>>>
+export type GetShoppingListQueryError = ErrorType<ProblemDetails>
+
+
+export function useGetShoppingList<TData = Awaited<ReturnType<typeof getShoppingList>>, TError = ErrorType<ProblemDetails>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShoppingList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getShoppingList>>,
+          TError,
+          Awaited<ReturnType<typeof getShoppingList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetShoppingList<TData = Awaited<ReturnType<typeof getShoppingList>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShoppingList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getShoppingList>>,
+          TError,
+          Awaited<ReturnType<typeof getShoppingList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetShoppingList<TData = Awaited<ReturnType<typeof getShoppingList>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShoppingList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The shopping list
+ */
+
+export function useGetShoppingList<TData = Awaited<ReturnType<typeof getShoppingList>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShoppingList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetShoppingListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getDeleteShoppingListUrl = () => {
+
+
+
+
+  return `/api/v1/me/shopping-list`
+}
+
+/**
+ * Removes every item. Idempotent (204 also when the list is empty). Any signed-in account.
+ * @summary Delete the shopping list
+ */
+export const deleteShoppingList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getDeleteShoppingListUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteShoppingListMutationKey = () => ['deleteShoppingList'] as const;
+
+export const getDeleteShoppingListMutationOptions = <TError = ErrorType<ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteShoppingList>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteShoppingList>>, TError,void, TContext> => {
+
+const mutationKey = getDeleteShoppingListMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteShoppingList>>, void> = () => {
+
+
+          return  deleteShoppingList(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteShoppingListMutationResult = NonNullable<Awaited<ReturnType<typeof deleteShoppingList>>>
+
+    export type DeleteShoppingListMutationError = ErrorType<ProblemDetails>
+
+
+    /**
+ * @summary Delete the shopping list
+ */
+export const useDeleteShoppingList = <TError = ErrorType<ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteShoppingList>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteShoppingList>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getDeleteShoppingListMutationOptions(options), queryClient);
+    }
+    export const getAddShoppingListItemsUrl = () => {
+
+
+
+
+  return `/api/v1/me/shopping-list/items`
+}
+
+/**
+ * User level and above (403 below). With `recipeIds` (1–12 listed recipes, 404 otherwise) every product must be a required, not optional, ingredient of at least one of them (400 on `productIds[i]` otherwise; pantry staples are fine): the item remembers each of those recipes with its base-servings amount. With an empty `recipeIds` it is a manual add, and every product must be an active catalogue product (404 otherwise). `productIds`: 1–100, no duplicates. Products already on the list are merged: a new recipe or the manual mark un-checks them (`updated`); anything else changes nothing (`alreadyOnList`). When the new products would take the list over its cap (`limit`, default 200) the answer is 409 with `code` = `shopping-list-full` and nothing is added.
+ * @summary Add products to the shopping list
+ */
+export const addShoppingListItems = async (addShoppingListItemsRequest: AddShoppingListItemsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AddShoppingListItemsResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<AddShoppingListItemsResponse>(getAddShoppingListItemsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(addShoppingListItemsRequest)
+  }
+);}
+
+
+
+
+
+export const getAddShoppingListItemsMutationKey = () => ['addShoppingListItems'] as const;
+
+export const getAddShoppingListItemsMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addShoppingListItems>>, TError,AddShoppingListItemsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addShoppingListItems>>, TError,AddShoppingListItemsMutationVariables, TContext> => {
+
+const mutationKey = getAddShoppingListItemsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addShoppingListItems>>, AddShoppingListItemsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  addShoppingListItems(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddShoppingListItemsMutationResult = NonNullable<Awaited<ReturnType<typeof addShoppingListItems>>>
+    export type AddShoppingListItemsMutationBody = BodyType<AddShoppingListItemsRequest>
+    export type AddShoppingListItemsMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type AddShoppingListItemsMutationVariables = {data: BodyType<AddShoppingListItemsRequest>}
+
+    /**
+ * @summary Add products to the shopping list
+ */
+export const useAddShoppingListItems = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addShoppingListItems>>, TError,AddShoppingListItemsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof addShoppingListItems>>,
+        TError,
+        AddShoppingListItemsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAddShoppingListItemsMutationOptions(options), queryClient);
+    }
+    export const getSetShoppingListItemCheckedUrl = (productId: string,) => {
+
+
+
+
+  return `/api/v1/me/shopping-list/items/${productId}`
+}
+
+/**
+ * Ticks the product off as bought (`isChecked` = true) or un-ticks it. 204 on success, also when it already had that state; 404 when the product is not on the caller's list.
+ * @summary Check or un-check an item
+ */
+export const setShoppingListItemChecked = async (productId: string,
+    setShoppingListItemCheckedRequest: SetShoppingListItemCheckedRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<void>(getSetShoppingListItemCheckedUrl(productId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setShoppingListItemCheckedRequest)
+  }
+);}
+
+
+
+
+
+export const getSetShoppingListItemCheckedMutationKey = () => ['setShoppingListItemChecked'] as const;
+
+export const getSetShoppingListItemCheckedMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setShoppingListItemChecked>>, TError,SetShoppingListItemCheckedMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setShoppingListItemChecked>>, TError,SetShoppingListItemCheckedMutationVariables, TContext> => {
+
+const mutationKey = getSetShoppingListItemCheckedMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setShoppingListItemChecked>>, SetShoppingListItemCheckedMutationVariables> = (props) => {
+          const {productId,data} = props ?? {};
+
+          return  setShoppingListItemChecked(productId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetShoppingListItemCheckedMutationResult = NonNullable<Awaited<ReturnType<typeof setShoppingListItemChecked>>>
+    export type SetShoppingListItemCheckedMutationBody = BodyType<SetShoppingListItemCheckedRequest>
+    export type SetShoppingListItemCheckedMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type SetShoppingListItemCheckedMutationVariables = {productId: string;data: BodyType<SetShoppingListItemCheckedRequest>}
+
+    /**
+ * @summary Check or un-check an item
+ */
+export const useSetShoppingListItemChecked = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setShoppingListItemChecked>>, TError,SetShoppingListItemCheckedMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setShoppingListItemChecked>>,
+        TError,
+        SetShoppingListItemCheckedMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetShoppingListItemCheckedMutationOptions(options), queryClient);
+    }
+    export const getRemoveShoppingListItemUrl = (productId: string,) => {
+
+
+
+
+  return `/api/v1/me/shopping-list/items/${productId}`
+}
+
+/**
+ * Idempotent (204 even when the product was not on the list). Any signed-in account.
+ * @summary Remove an item
+ */
+export const removeShoppingListItem = async (productId: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getRemoveShoppingListItemUrl(productId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveShoppingListItemMutationKey = () => ['removeShoppingListItem'] as const;
+
+export const getRemoveShoppingListItemMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeShoppingListItem>>, TError,RemoveShoppingListItemMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeShoppingListItem>>, TError,RemoveShoppingListItemMutationVariables, TContext> => {
+
+const mutationKey = getRemoveShoppingListItemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeShoppingListItem>>, RemoveShoppingListItemMutationVariables> = (props) => {
+          const {productId} = props ?? {};
+
+          return  removeShoppingListItem(productId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveShoppingListItemMutationResult = NonNullable<Awaited<ReturnType<typeof removeShoppingListItem>>>
+
+    export type RemoveShoppingListItemMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RemoveShoppingListItemMutationVariables = {productId: string}
+
+    /**
+ * @summary Remove an item
+ */
+export const useRemoveShoppingListItem = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeShoppingListItem>>, TError,RemoveShoppingListItemMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeShoppingListItem>>,
+        TError,
+        RemoveShoppingListItemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemoveShoppingListItemMutationOptions(options), queryClient);
+    }
+    export const getRemoveShoppingListItemsUrl = () => {
+
+
+
+
+  return `/api/v1/me/shopping-list/items/remove`
+}
+
+/**
+ * Removes exactly the given products (1–200 ids, no duplicates), e.g. the checked items the user saw for "Clear bought" or "Move to my fridge". Ids that are not on the list are ignored; `removedCount` says how many were. Any signed-in account.
+ * @summary Remove several items
+ */
+export const removeShoppingListItems = async (removeShoppingListItemsRequest: RemoveShoppingListItemsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<RemoveShoppingListItemsResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<RemoveShoppingListItemsResponse>(getRemoveShoppingListItemsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(removeShoppingListItemsRequest)
+  }
+);}
+
+
+
+
+
+export const getRemoveShoppingListItemsMutationKey = () => ['removeShoppingListItems'] as const;
+
+export const getRemoveShoppingListItemsMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeShoppingListItems>>, TError,RemoveShoppingListItemsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeShoppingListItems>>, TError,RemoveShoppingListItemsMutationVariables, TContext> => {
+
+const mutationKey = getRemoveShoppingListItemsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeShoppingListItems>>, RemoveShoppingListItemsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  removeShoppingListItems(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveShoppingListItemsMutationResult = NonNullable<Awaited<ReturnType<typeof removeShoppingListItems>>>
+    export type RemoveShoppingListItemsMutationBody = BodyType<RemoveShoppingListItemsRequest>
+    export type RemoveShoppingListItemsMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RemoveShoppingListItemsMutationVariables = {data: BodyType<RemoveShoppingListItemsRequest>}
+
+    /**
+ * @summary Remove several items
+ */
+export const useRemoveShoppingListItems = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeShoppingListItems>>, TError,RemoveShoppingListItemsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeShoppingListItems>>,
+        TError,
+        RemoveShoppingListItemsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemoveShoppingListItemsMutationOptions(options), queryClient);
+    }

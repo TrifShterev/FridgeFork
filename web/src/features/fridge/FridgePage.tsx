@@ -1,11 +1,16 @@
 import { useTranslation } from 'react-i18next';
+import { useIsBootstrapping, useIsSignedIn } from '../../api/authToken';
+import { ShoppingList } from '../shoppingList/ShoppingList';
+import { ShoppingListTeaser } from '../shoppingList/ShoppingListTeaser';
 import { AddProductForm } from './AddProductForm';
 import styles from './FridgePage.module.css';
 import { FridgePanel } from './FridgePanel';
 
-/** Screen 2 — My fridge: add products (autocomplete + quick add) and review what is in the fridge. */
+/** Screen 2 — My fridge: add products (autocomplete + quick add), review what is in the fridge, and the shopping list. */
 export function FridgePage() {
   const { t } = useTranslation();
+  const signedIn = useIsSignedIn();
+  const bootstrapping = useIsBootstrapping();
 
   return (
     <div className={styles.page} data-cy="fridge-page">
@@ -18,8 +23,16 @@ export function FridgePage() {
         </header>
         <AddProductForm />
       </div>
-      <div className={styles.side}>
+      <div className={styles.side} data-cy="fridge-side">
         <FridgePanel />
+        {/* Nothing until the silent refresh settles, so a signed-in user never sees the guest teaser flash by. */}
+        {bootstrapping ? null : signedIn ? (
+          <div className={styles.list} data-cy="fridge-shopping-list">
+            <ShoppingList variant="card" />
+          </div>
+        ) : (
+          <ShoppingListTeaser />
+        )}
       </div>
     </div>
   );

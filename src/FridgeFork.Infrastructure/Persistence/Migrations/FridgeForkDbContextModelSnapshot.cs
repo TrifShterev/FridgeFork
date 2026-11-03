@@ -817,6 +817,76 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.ToTable("SavedRecipes", (string)null);
                 });
 
+            modelBuilder.Entity("FridgeFork.Domain.Users.ShoppingListItem", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsChecked")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsManual")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("UserId", "ProductId");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("ShoppingListItems", (string)null);
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Users.ShoppingListItemSource", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("RecipeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Quantity", "FridgeFork.Domain.Users.ShoppingListItemSource.Quantity#Quantity", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<decimal?>("Amount")
+                                .HasPrecision(10, 3)
+                                .HasColumnType("decimal(10,3)")
+                                .HasColumnName("Amount");
+
+                            b1.Property<decimal?>("AmountMax")
+                                .HasPrecision(10, 3)
+                                .HasColumnType("decimal(10,3)")
+                                .HasColumnName("AmountMax");
+
+                            b1.Property<string>("Unit")
+                                .IsRequired()
+                                .HasMaxLength(16)
+                                .IsUnicode(false)
+                                .HasColumnType("varchar(16)")
+                                .HasColumnName("Unit");
+                        });
+
+                    b.HasKey("UserId", "ProductId", "RecipeId", "Position");
+
+                    b.HasIndex("RecipeId");
+
+                    b.ToTable("ShoppingListItemSources", (string)null);
+                });
+
             modelBuilder.Entity("FridgeFork.Domain.Users.UserFridgeItem", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -1264,6 +1334,36 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("FridgeFork.Domain.Users.ShoppingListItem", b =>
+                {
+                    b.HasOne("FridgeFork.Domain.Catalogue.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FridgeFork.Infrastructure.Persistence.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Users.ShoppingListItemSource", b =>
+                {
+                    b.HasOne("FridgeFork.Domain.Recipes.Recipe", null)
+                        .WithMany()
+                        .HasForeignKey("RecipeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FridgeFork.Domain.Users.ShoppingListItem", null)
+                        .WithMany("Sources")
+                        .HasForeignKey("UserId", "ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("FridgeFork.Domain.Users.UserFridgeItem", b =>
                 {
                     b.HasOne("FridgeFork.Domain.Catalogue.Product", null)
@@ -1357,6 +1457,11 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("FridgeFork.Domain.Users.ProductList", b =>
                 {
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Users.ShoppingListItem", b =>
+                {
+                    b.Navigation("Sources");
                 });
 #pragma warning restore 612, 618
         }

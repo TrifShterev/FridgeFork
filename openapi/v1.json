@@ -2908,10 +2908,423 @@
           }
         ]
       }
+    },
+    "/api/v1/me/shopping-list": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "The shopping list",
+        "description": "Every item, oldest first, with the product name and category in the request language, whether it is checked or was added by hand, and the recipes it is for (`sources`; `slug` and `title` are null when a recipe is no longer listed). Amounts are the recipes' base-servings amounts: `total` is their sum when the units add up (grams and kilograms, millilitres and litres; 1000 g or more reads in kg), otherwise null, and each source's `quantities` lists that recipe's amounts. `totalCount`, `checkedCount` and `limit` (the cap, default 200) come along. Any signed-in account.",
+        "operationId": "GetShoppingList",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Delete the shopping list",
+        "description": "Removes every item. Idempotent (204 also when the list is empty). Any signed-in account.",
+        "operationId": "DeleteShoppingList",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/shopping-list/items": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Add products to the shopping list",
+        "description": "User level and above (403 below). With `recipeIds` (1–12 listed recipes, 404 otherwise) every product must be a required, not optional, ingredient of at least one of them (400 on `productIds[i]` otherwise; pantry staples are fine): the item remembers each of those recipes with its base-servings amount. With an empty `recipeIds` it is a manual add, and every product must be an active catalogue product (404 otherwise). `productIds`: 1–100, no duplicates. Products already on the list are merged: a new recipe or the manual mark un-checks them (`updated`); anything else changes nothing (`alreadyOnList`). When the new products would take the list over its cap (`limit`, default 200) the answer is 409 with `code` = `shopping-list-full` and nothing is added.",
+        "operationId": "AddShoppingListItems",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddShoppingListItemsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddShoppingListItemsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/shopping-list/items/{productId}": {
+      "patch": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Check or un-check an item",
+        "description": "Ticks the product off as bought (`isChecked` = true) or un-ticks it. 204 on success, also when it already had that state; 404 when the product is not on the caller's list.",
+        "operationId": "SetShoppingListItemChecked",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetShoppingListItemCheckedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Remove an item",
+        "description": "Idempotent (204 even when the product was not on the list). Any signed-in account.",
+        "operationId": "RemoveShoppingListItem",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/shopping-list/items/remove": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Remove several items",
+        "description": "Removes exactly the given products (1–200 ids, no duplicates), e.g. the checked items the user saw for \"Clear bought\" or \"Move to my fridge\". Ids that are not on the list are ignored; `removedCount` says how many were. Any signed-in account.",
+        "operationId": "RemoveShoppingListItems",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoveShoppingListItemsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoveShoppingListItemsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "AddShoppingListItemsRequest": {
+        "required": [
+          "recipeIds",
+          "productIds"
+        ],
+        "type": "object",
+        "properties": {
+          "recipeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The recipes the products are missing from (0–12, no duplicates). Each must be listed. Empty for a manual add: then\r\nevery product must be an active catalogue product."
+          },
+          "productIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The products to add (1–100, no duplicates). With recipes, each must be a required (not optional) ingredient of at\r\nleast one of them; pantry staples are accepted."
+          }
+        },
+        "description": "The body of `POST /api/v1/me/shopping-list/items`."
+      },
+      "AddShoppingListItemsResponse": {
+        "required": [
+          "added",
+          "updated",
+          "alreadyOnList",
+          "totalCount",
+          "limit"
+        ],
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "integer",
+            "description": "Products that were not on the list and now are.",
+            "format": "int32"
+          },
+          "updated": {
+            "type": "integer",
+            "description": "Products already on the list that gained a recipe or the \"added by you\" mark; they are un-checked again.",
+            "format": "int32"
+          },
+          "alreadyOnList": {
+            "type": "integer",
+            "description": "Products already on the list that the add did not change.",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "The number of items on the list now.",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "The most items the list may hold.",
+            "format": "int32"
+          }
+        },
+        "description": "What an add did (`POST /api/v1/me/shopping-list/items`)."
+      },
       "AdminIngredientDto": {
         "required": [
           "ingredientId",
@@ -4012,6 +4425,7 @@
           "savedRecipeLimit",
           "canSaveMenus",
           "canPrint",
+          "canUseShoppingList",
           "canSearchCatalogue",
           "canWebSearch",
           "canManageRecipes",
@@ -4046,6 +4460,10 @@
           "canPrint": {
             "type": "boolean",
             "description": "Print a recipe or the dashboard. User and above."
+          },
+          "canUseShoppingList": {
+            "type": "boolean",
+            "description": "The shopping list (`/me/shopping-list`): add missing products, tick them off, remove them. User and above."
           },
           "canSearchCatalogue": {
             "type": "boolean",
@@ -5298,6 +5716,37 @@
         },
         "description": "One step of the method."
       },
+      "RemoveShoppingListItemsRequest": {
+        "required": [
+          "productIds"
+        ],
+        "type": "object",
+        "properties": {
+          "productIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The items to remove (1–200 product ids, no duplicates). Ids that are not on the list are ignored."
+          }
+        },
+        "description": "The body of `POST /api/v1/me/shopping-list/items/remove`."
+      },
+      "RemoveShoppingListItemsResponse": {
+        "required": [
+          "removedCount"
+        ],
+        "type": "object",
+        "properties": {
+          "removedCount": {
+            "type": "integer",
+            "description": "How many items were on the list and are now removed.",
+            "format": "int32"
+          }
+        },
+        "description": "What a bulk remove did."
+      },
       "ResetPasswordRequest": {
         "required": [
           "userId",
@@ -5686,6 +6135,156 @@
           }
         },
         "description": "A signed-in session. The access token goes in the `Authorization: Bearer` header and is kept in memory only;\r\nthe refresh token travels in the HttpOnly `ff_refresh` cookie (path `/api/v1/auth/refresh`), never in JSON."
+      },
+      "SetShoppingListItemCheckedRequest": {
+        "required": [
+          "isChecked"
+        ],
+        "type": "object",
+        "properties": {
+          "isChecked": {
+            "type": "boolean",
+            "description": "True to tick the item off as bought, false to un-tick it."
+          }
+        },
+        "description": "The body of `PATCH /api/v1/me/shopping-list/items/{productId}`."
+      },
+      "ShoppingListItemDto": {
+        "required": [
+          "productId",
+          "name",
+          "category",
+          "isPantryStaple",
+          "isChecked",
+          "isManual",
+          "addedAt",
+          "total",
+          "sources"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "The product (the id to check or remove it with).",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The product name in the request language (the Bulgarian name when it has none there)."
+          },
+          "category": {
+            "description": "The product group (for grouping and the category dot).",
+            "$ref": "#/components/schemas/ProductCategory"
+          },
+          "isPantryStaple": {
+            "type": "boolean",
+            "description": "A pantry staple (salt, oil, ...): matching counts it as available, but it can still be bought."
+          },
+          "isChecked": {
+            "type": "boolean",
+            "description": "Ticked off as bought."
+          },
+          "isManual": {
+            "type": "boolean",
+            "description": "The user added it by hand (at least once), not only from a recipe."
+          },
+          "addedAt": {
+            "type": "string",
+            "description": "When it was first added (UTC).",
+            "format": "date-time"
+          },
+          "total": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The amount to buy, summed over every source line at the recipes' base servings, or null when the lines have no\r\namounts or their units cannot be added up (then show each source's `quantities`).",
+                "$ref": "#/components/schemas/QuantityDto"
+              }
+            ]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShoppingListSourceDto"
+            },
+            "description": "The recipes it is on the list for, listed recipes first (by title in the request language), then recipes that are\r\nno longer listed. Empty for an item added only by hand."
+          }
+        },
+        "description": "One product on the shopping list."
+      },
+      "ShoppingListResponse": {
+        "required": [
+          "items",
+          "totalCount",
+          "checkedCount",
+          "limit"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShoppingListItemDto"
+            },
+            "description": "The items, oldest first (`addedAt`, then `productId`), names in the request language."
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "The number of items in `items`.",
+            "format": "int32"
+          },
+          "checkedCount": {
+            "type": "integer",
+            "description": "How many of them are ticked off as bought.",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "The most items the list may hold; adding more answers 409 `shopping-list-full`.",
+            "format": "int32"
+          }
+        },
+        "description": "The caller's shopping list (`GET /api/v1/me/shopping-list`)."
+      },
+      "ShoppingListSourceDto": {
+        "required": [
+          "recipeId",
+          "slug",
+          "title",
+          "quantities"
+        ],
+        "type": "object",
+        "properties": {
+          "recipeId": {
+            "type": "string",
+            "description": "The recipe id.",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The recipe page slug, or null when the recipe is no longer listed (hidden or deleted since)."
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The recipe title in the request language, or null when the recipe is no longer listed."
+          },
+          "quantities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuantityDto"
+            },
+            "description": "What this recipe needs of the product at its base servings: one amount per unit (grams and kilograms, millilitres and\r\nlitres are added up); empty when its lines carry no amount (\"to taste\")."
+          }
+        },
+        "description": "A recipe a shopping-list item was added for."
       },
       "SiteStatusResponse": {
         "required": [

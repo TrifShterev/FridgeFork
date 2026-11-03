@@ -28,6 +28,41 @@ internal sealed class UserFridgeItemConfiguration : IEntityTypeConfiguration<Use
     }
 }
 
+internal sealed class ShoppingListItemConfiguration : IEntityTypeConfiguration<ShoppingListItem>
+{
+    public void Configure(EntityTypeBuilder<ShoppingListItem> builder)
+    {
+        builder.ToTable("ShoppingListItems");
+        builder.HasKey(i => new { i.UserId, i.ProductId });
+
+        builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(i => i.UserId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Product>().WithMany().HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Restrict);
+
+        // The source lines have no foreign key to the user of their own: the only cascade path from the user
+        // is User -> Item -> Source.
+        builder.HasMany(i => i.Sources)
+            .WithOne()
+            .HasForeignKey(s => new { s.UserId, s.ProductId })
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class ShoppingListItemSourceConfiguration : IEntityTypeConfiguration<ShoppingListItemSource>
+{
+    public void Configure(EntityTypeBuilder<ShoppingListItemSource> builder)
+    {
+        builder.ToTable("ShoppingListItemSources");
+        builder.HasKey(s => new { s.UserId, s.ProductId, s.RecipeId, s.Position });
+        builder.ComplexProperty(s => s.Quantity, QuantityMapping.Configure);
+
+        // CASCADE: deleting a recipe removes the lines that came from it. The importer's e2e reset hard-deletes
+        // recipes, so NO ACTION would break it. SQL Server accepts both paths because they start at different
+        // tables (Users -> Items -> Sources and Recipes -> Sources) and Recipes does not cascade from Users
+        // (Recipe.AuthorId is NO ACTION). The foreign-key index on RecipeId makes that delete a seek.
+        builder.HasOne<Recipe>().WithMany().HasForeignKey(s => s.RecipeId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 internal sealed class ProductListConfiguration : IEntityTypeConfiguration<ProductList>
 {
     public void Configure(EntityTypeBuilder<ProductList> builder)

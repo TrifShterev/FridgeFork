@@ -6,7 +6,8 @@ using Microsoft.AspNetCore.Http.HttpResults;
 namespace FridgeFork.Api.Endpoints;
 
 /// <summary>
-/// The signed-in user's saved recipes, saved menus and dashboard (<c>/me/*</c>). Guests get 401. The owner is always
+/// The signed-in user's saved recipes, saved menus, dashboard and shopping list (<c>/me/*</c>; the shopping list is in
+/// <see cref="ShoppingListEndpoints"/>). Guests get 401. The owner is always
 /// the caller from the access token; ids in the URL only name the recipe or menu. Every response is <c>no-store</c>.
 /// Not behind the launch switch (like <c>GET /me</c>).
 /// </summary>
@@ -127,6 +128,8 @@ internal static class MeEndpoints
                 "(`unavailableRecipeIds`: offer to remove them), saved menus (a course that is no longer listed is null and " +
                 "`isComplete` is false), the number of saved recipes (what the cap counts) and the cap (`savedRecipeLimit`, " +
                 "null for Pro and above). Menus saved while Pro stay after a downgrade.");
+
+        me.MapShoppingList();
 
         return v1;
     }

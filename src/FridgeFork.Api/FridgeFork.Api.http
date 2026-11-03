@@ -382,6 +382,62 @@ Authorization: Bearer {{userToken}}
 GET {{baseUrl}}/api/v1/me/dashboard?lang=fi
 Authorization: Bearer {{userToken}}
 
+### ---------------------------------------------------------------- Shopping list (any signed-in user; guests -> 401)
+### The list: items oldest first, names and recipe titles in the request language, summed amounts
+GET {{baseUrl}}/api/v1/me/shopping-list?lang=en
+Authorization: Bearer {{userToken}}
+
+### Add a recipe's missing products -> 200 { added, updated, alreadyOnList, totalCount, limit }
+# Each product must be a required ingredient of one of the recipes (400 on productIds[i]); unlisted recipe -> 404;
+# over the cap (ShoppingList:MaxItems, default 200) -> 409 shopping-list-full and nothing is added.
+POST {{baseUrl}}/api/v1/me/shopping-list/items
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "recipeIds": ["00000000-0000-0000-0000-000000000001"],
+  "productIds": ["00000000-0000-0000-0000-000000000011", "00000000-0000-0000-0000-000000000012"]
+}
+
+### Add a product by hand (empty recipeIds; the product must be active)
+POST {{baseUrl}}/api/v1/me/shopping-list/items
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "recipeIds": [], "productIds": ["00000000-0000-0000-0000-000000000013"] }
+
+### Invalid add: no products, duplicate recipe ids -> 400 (productIds, recipeIds)
+POST {{baseUrl}}/api/v1/me/shopping-list/items
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "recipeIds": ["00000000-0000-0000-0000-000000000001", "00000000-0000-0000-0000-000000000001"], "productIds": [] }
+
+### Check an item off -> 204 (404 when it is not on the caller's list)
+PATCH {{baseUrl}}/api/v1/me/shopping-list/items/00000000-0000-0000-0000-000000000011
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "isChecked": true }
+
+### Remove one item -> 204 (idempotent)
+DELETE {{baseUrl}}/api/v1/me/shopping-list/items/00000000-0000-0000-0000-000000000012
+Authorization: Bearer {{userToken}}
+
+### Remove the checked items the user saw ("Clear bought" / "Move to my fridge") -> 200 { removedCount }
+POST {{baseUrl}}/api/v1/me/shopping-list/items/remove
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "productIds": ["00000000-0000-0000-0000-000000000011", "00000000-0000-0000-0000-000000000013"] }
+
+### Delete the whole list -> 204 (idempotent)
+DELETE {{baseUrl}}/api/v1/me/shopping-list
+Authorization: Bearer {{userToken}}
+
+### Shopping list as a guest -> 401
+GET {{baseUrl}}/api/v1/me/shopping-list
+
 ### Catalogue search (Pro) -> 200; as a User -> 403; as a guest -> 401
 GET {{baseUrl}}/api/v1/recipes/search?q=salat&course=starter&maxMinutes=30&diets=vegetarian&page=1&pageSize=20&lang=bg
 Authorization: Bearer {{proToken}}

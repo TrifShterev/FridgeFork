@@ -7,6 +7,7 @@ import { paths } from '../../app/paths';
 import { QueryErrorView } from '../../app/QueryErrorView';
 import { useLanguage } from '../../i18n/useLanguage';
 import { widerCookingTime } from '../../lib/cookingTime';
+import { cuisineName } from '../../lib/cuisine';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { toCourse } from '../../ui/catalogue';
@@ -22,6 +23,8 @@ import { useFridge } from '../fridge/fridgeStore';
 import { MENUS_AT, RECIPES_AT } from '../fridge/gates';
 import { useCookingTime } from '../search/cookingTimeStore';
 import { useDiets } from '../search/dietStore';
+import { AddToListButton } from '../shoppingList/AddToListButton';
+import { collectMissing, type MissingEntry } from '../shoppingList/shoppingListModel';
 import { MenuCard } from './MenuCard';
 import styles from './ResultsPage.module.css';
 import { SpinControls, SpinFailed, type SpinSection } from './SpinControls';
@@ -32,7 +35,7 @@ const MAX_ROUND = 20;
 
 /** Screen 3 — Recipes & menus: up to 3 recipe cards and 3 three-course menus for the guest fridge. */
 export function ResultsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const lang = useLanguage();
   const signedIn = useIsSignedIn();
   const { requestSave, requestUnsave, requestLogin, requestUpsell } = useSaveGate();
@@ -84,6 +87,21 @@ export function ResultsPage() {
   const widerTime = widerCookingTime(cookingTime);
   const dietEmpty = data !== undefined && diets.length > 0 && data.recipes.length === 0 && data.menus.length === 0;
   const widenTo = widerTime !== null && widerTime !== 'any' ? widerTime : null;
+
+  // "Add all missing": the missing products of every recipe and menu card on screen, in one request.
+  const recipesShown = data !== undefined && !dietEmpty && !(data.recipes.length === 0 && cookingTime !== 'any');
+  const menusShown = data?.gate === SuggestionGate.recipesAndMenus && data.menus.length > 0;
+  const shownEntries: MissingEntry[] = [
+    ...(recipesShown ? (recipesData?.recipes ?? []) : []).map((recipe) => ({
+      recipeIds: [recipe.recipeId],
+      productIds: recipe.missing.map((product) => product.productId),
+    })),
+    ...(menusShown ? (menusData?.menus ?? []) : []).map((menu) => ({
+      recipeIds: [menu.starter.recipeId, menu.main.recipeId, menu.dessert.recipeId],
+      productIds: menu.missing.map((product) => product.productId),
+    })),
+  ];
+  const allMissing = data !== undefined && data.gate !== SuggestionGate.hint ? collectMissing(shownEntries) : null;
 
   if (suggestions.isError) {
     return <QueryErrorView error={suggestions.error} onRetry={() => void suggestions.refetch()} />;
@@ -148,6 +166,18 @@ export function ResultsPage() {
         </section>
       ) : (
         <>
+          {allMissing !== null && allMissing.productIds.length > 0 ? (
+            <div className={styles.addAll} data-cy="results-add-all">
+              <AddToListButton
+                recipeIds={allMissing.recipeIds}
+                productIds={allMissing.productIds}
+                trimmed={allMissing.trimmed}
+                label="all"
+                block={false}
+                data-cy="results-add-all-missing"
+              />
+            </div>
+          ) : null}
           {dietEmpty ? (
             <section className={styles.notice} aria-live="polite" data-cy="results-diet-empty">
               <h2 className={styles.noticeTitle}>
@@ -268,8 +298,27 @@ export function ResultsPage() {
                     saved={saved.recipes.has(recipe.recipeId)}
                     onToggleSave={() => {
                       if (saved.recipes.has(recipe.recipeId)) requestUnsave({ kind: 'recipe', recipeId: recipe.recipeId });
-                      else requestSave({ kind: 'recipe', recipeId: recipe.recipeId, slug: recipe.slug });
+                      else {
+                        requestSave({
+                          kind: 'recipe',
+                          recipeId: recipe.recipeId,
+                          slug: recipe.slug,
+                          ...(recipe.missing.length > 0 ? { missingProductIds: recipe.missing.map((product) => product.productId) } : {}),
+                        });
+                      }
                     }}
+                    {...(recipe.missing.length > 0
+                      ? {
+                          footerAction: (
+                            <AddToListButton
+                              recipeIds={[recipe.recipeId]}
+                              productIds={recipe.missing.map((product) => product.productId)}
+                              title={recipe.title}
+                              data-cy="results-recipe-add-to-list"
+                            />
+                          ),
+                        }
+                      : {})}
                     data-cy="results-recipe"
                   />
                 </li>
@@ -329,8 +378,21 @@ export function ResultsPage() {
                           menuId: menu.menuId,
                           recipeIds: [menu.starter.recipeId, menu.main.recipeId, menu.dessert.recipeId],
                           theme: menu.cuisine,
+                          ...(menu.missing.length > 0 ? { missingProductIds: menu.missing.map((product) => product.productId) } : {}),
                         });
                       }}
+                      {...(menu.missing.length > 0
+                        ? {
+                            addToList: (
+                              <AddToListButton
+                                recipeIds={[menu.starter.recipeId, menu.main.recipeId, menu.dessert.recipeId]}
+                                productIds={menu.missing.map((product) => product.productId)}
+                                title={t('results.menuTitle', { cuisine: cuisineName(i18n, t, menu.cuisine) })}
+                                data-cy="menu-card-add-to-list"
+                              />
+                            ),
+                          }
+                        : {})}
                     />
                   </li>
                 ))}

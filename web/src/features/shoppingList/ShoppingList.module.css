@@ -1,0 +1,171 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+  min-width: 0;
+  padding: var(--ff-space-6);
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-3xl);
+  background: var(--ff-color-surface);
+  box-shadow: var(--ff-shadow-card);
+
+  /* Jumping here from a link must not hide the title under the sticky header. */
+  scroll-margin-top: calc(var(--ff-header-height) + var(--ff-space-4));
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+}
+
+.headRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ff-space-1) var(--ff-space-3);
+}
+
+.title {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-4xl);
+  font-weight: var(--ff-weight-semibold);
+  line-height: var(--ff-leading-snug);
+}
+
+.count {
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-md);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.lead {
+  color: var(--ff-color-text-soft);
+}
+
+.full {
+  padding: var(--ff-space-3) var(--ff-space-4);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-surface-notice);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ff-space-2);
+  padding: var(--ff-space-4) 0;
+}
+
+.emptyTitle {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-2xl);
+  font-weight: var(--ff-weight-semibold);
+  line-height: var(--ff-leading-snug);
+}
+
+.emptyBody {
+  margin-bottom: var(--ff-space-2);
+  color: var(--ff-color-text-soft);
+}
+
+.add {
+  min-width: 0;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-2);
+}
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+}
+
+/* Beside the fridge the card stays short: the products scroll inside it. */
+.card .groups {
+  max-height: min(60vh, 520px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-inline-end: var(--ff-space-1);
+}
+
+/* On the dashboard there is room: the categories sit side by side. */
+.section .groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  align-items: start;
+  gap: var(--ff-space-4) var(--ff-space-8);
+}
+
+.group {
+  min-width: 0;
+}
+
+.groupTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-2);
+  margin-bottom: var(--ff-space-1);
+  color: var(--ff-color-text-soft);
+  font-family: var(--ff-font-body);
+  font-size: var(--ff-text-xs);
+  font-weight: var(--ff-weight-bold);
+  letter-spacing: var(--ff-tracking-eyebrow);
+  text-transform: uppercase;
+}
+
+.items {
+  padding: 0;
+  list-style: none;
+}
+
+.modalActions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  margin-top: var(--ff-space-5);
+}
+
+@media (width <= 768px) {
+  .root {
+    gap: var(--ff-space-3);
+    padding: var(--ff-space-5);
+    border-radius: var(--ff-radius-2xl);
+  }
+
+  .title {
+    font-size: var(--ff-text-3xl);
+  }
+
+  /* Touch: the buttons share the width instead of leaving small islands. */
+  .toolbar > * {
+    flex: 1 1 calc(50% - var(--ff-space-2));
+  }
+
+  .card .groups {
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .section .groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media print {
+  .root {
+    border: 0;
+    box-shadow: none;
+  }
+
+  .toolbar,
+  .add {
+    display: none;
+  }
+}

@@ -33,7 +33,8 @@ internal sealed record SeedResult(
 /// Writes the e2e profile into a FridgeFork database: products, ~40 catalogue recipes, and the test admin and user.
 /// Idempotent: products and recipes are keyed by ExternalId ("e2e:&lt;key&gt;"), recipes carry a content stamp in
 /// <c>SourceHash</c>, and a second run changes nothing. Reviewer actions on seeded recipes are kept unless
-/// <see cref="SeedOptions.Reset"/> is set, which restores every seeded recipe to its seed state.
+/// <see cref="SeedOptions.Reset"/> is set, which restores every seeded recipe to its seed state and empties the seeded
+/// users' shopping lists.
 /// </summary>
 internal static class E2eSeeder
 {
@@ -54,6 +55,20 @@ internal static class E2eSeeder
 
         var usersChanged = await SeedUsersAsync(scope.ServiceProvider, options, ct);
         var adminId = SeedIds.User(options.AdminEmail);
+
+        if (options.Reset)
+        {
+            // The reset replaces every seeded recipe, which drops their shopping-list source lines (cascade) and would
+            // leave their items without a source. Clear the seeded users' lists instead, back to the seed state.
+            var userId = SeedIds.User(options.UserEmail);
+            var cleared = await db.ShoppingListItems
+                .Where(i => i.UserId == adminId || i.UserId == userId)
+                .ExecuteDeleteAsync(ct);
+            if (cleared > 0)
+            {
+                log.WriteLine($"shopping lists: {cleared} item(s) cleared");
+            }
+        }
 
         var (pIns, pUpd, pSame, productIds) = await SeedProductsAsync(db, ct);
         var (rIns, rUpd, rSame) = await SeedRecipesAsync(db, productIds, adminId, options.Reset, ct);

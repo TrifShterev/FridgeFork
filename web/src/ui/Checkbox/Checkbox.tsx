@@ -1,0 +1,71 @@
+import { useId, type ReactNode } from 'react';
+import { cx } from '../cx';
+import { CheckIcon } from '../Icon/icons';
+import styles from './Checkbox.module.css';
+
+export interface CheckboxProps {
+  checked: boolean;
+  /** Called with the new state when the user toggles the box (click on the box or the label, or Space). */
+  onChange: (checked: boolean) => void;
+  /** Visible label. It is the accessible name, and clicking it toggles the box. */
+  label: ReactNode;
+  /**
+   * Secondary text under the label (amounts, sources). It sits outside the `<label>`, so it is
+   * announced as the description and may hold links without nesting them in the label.
+   */
+  description?: ReactNode;
+  disabled?: boolean;
+  id?: string;
+  /** Extra ids to describe the checkbox; the description id is added to them. */
+  'aria-describedby'?: string;
+  className?: string;
+  /** Selector for the native input; the label gets `${data-cy}-label`, the description `${data-cy}-description`. */
+  'data-cy'?: string;
+}
+
+/** A native checkbox in a 44px hit target, with a styled box, a tick and a visible focus ring. */
+export function Checkbox({
+  checked,
+  onChange,
+  label,
+  description,
+  disabled = false,
+  id,
+  'aria-describedby': ariaDescribedBy,
+  className,
+  'data-cy': dataCy,
+}: CheckboxProps) {
+  const autoId = useId();
+  const inputId = id ?? autoId;
+  const descriptionId = description ? `${inputId}-description` : undefined;
+  const describedBy = cx(ariaDescribedBy, descriptionId) || undefined;
+
+  return (
+    <div className={cx(styles.root, className)}>
+      <label className={cx(styles.row, disabled && styles.disabled)} data-cy={dataCy ? `${dataCy}-label` : undefined}>
+        {/* The native input sits over the box: it stays clickable, focusable and Space-operable. */}
+        <input
+          type="checkbox"
+          id={inputId}
+          className={styles.input}
+          checked={checked}
+          disabled={disabled}
+          aria-describedby={describedBy}
+          onChange={(event) => {
+            onChange(event.target.checked);
+          }}
+          data-cy={dataCy}
+        />
+        <span className={styles.box} aria-hidden="true">
+          <CheckIcon size={16} className={styles.tick} />
+        </span>
+        <span className={styles.label}>{label}</span>
+      </label>
+      {description ? (
+        <div id={descriptionId} className={styles.description} data-cy={dataCy ? `${dataCy}-description` : undefined}>
+          {description}
+        </div>
+      ) : null}
+    </div>
+  );
+}

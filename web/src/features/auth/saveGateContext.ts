@@ -1,9 +1,26 @@
 import { createContext, useContext } from 'react';
 import type { CurrentUserDto } from '../../api/generated/model/currentUserDto';
 
+/**
+ * What to add to the shopping list. `recipeIds` are the recipes the products are missing from (0 to 12; empty for a
+ * product added by hand), `productIds` the products (1 to 100).
+ */
+export interface ShoppingListTarget {
+  recipeIds: readonly string[];
+  productIds: readonly string[];
+  /** The ids were cut to the API limits: the toast says so. */
+  trimmed?: boolean;
+}
+
 /** What the user was trying to save when the "Log in to save" modal opened (replayed after login). */
 export type PendingSave =
-  | { kind: 'recipe'; recipeId: string; slug: string }
+  | {
+      kind: 'recipe';
+      recipeId: string;
+      slug: string;
+      /** Products the recipe is missing at click time: they are added to the shopping list after the save. */
+      missingProductIds?: readonly string[];
+    }
   | {
       kind: 'menu';
       menuId: string;
@@ -11,8 +28,11 @@ export type PendingSave =
       recipeIds: readonly [string, string, string];
       /** The menu card's cuisine, sent as the saved menu's theme. */
       theme: string | null;
+      /** Products the menu is missing at click time: they are added to the shopping list after the save. */
+      missingProductIds?: readonly string[];
     }
-  | { kind: 'fridgeList' };
+  | { kind: 'fridgeList' }
+  | ({ kind: 'shoppingList' } & ShoppingListTarget);
 
 export type UnsaveTarget = { kind: 'recipe'; recipeId: string } | { kind: 'menu'; menuId: string };
 
@@ -28,6 +48,12 @@ export interface SaveGateApi {
    * remembered in memory; a signed-in user gets the save (idempotent on the server).
    */
   requestSave: (pending: PendingSave) => void;
+  /**
+   * Call when the user taps an "Add to shopping list" control. A guest sees the "Log in to save" modal and the add is
+   * replayed after login (resolves false). A signed-in user gets the add and a summary toast; resolves true when it
+   * went through, false when it was refused (the reason is already shown).
+   */
+  requestAddToList: (target: ShoppingListTarget) => Promise<boolean>;
   /** Removes a saved recipe or menu (the Saved toggle on a card that is already saved). */
   requestUnsave: (target: UnsaveTarget) => void;
   /** Opens the login modal for an action that needs an account but is not a save (e.g. "Spin the fork!"). */
