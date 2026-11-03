@@ -21,8 +21,9 @@ import { useSaveGate } from '../auth/saveGateContext';
 import { useCapabilities } from '../auth/session';
 import { useSavedIds } from '../auth/useSavedIds';
 import { useFridge } from '../fridge/fridgeStore';
-import { AddToListButton } from '../shoppingList/AddToListButton';
+import { RecipeShoppingList } from '../shoppingList/RecipeShoppingList';
 import { missingFromIngredients } from '../shoppingList/shoppingListModel';
+import { useListedServings, useSetRecipeListServings } from '../shoppingList/useShoppingList';
 import { IngredientRow } from './IngredientRow';
 import styles from './RecipePage.module.css';
 import { RecipeSkeleton } from './RecipeSkeleton';
@@ -60,7 +61,10 @@ export function RecipePage() {
   const { items } = useFridge();
   // null = the recipe's own servings. The stepper updates at once; the request waits for a pause.
   const [requested, setRequested] = useState<number | null>(null);
-  const servings = useDebouncedValue(requested, SERVINGS_DELAY_MS);
+  // A recipe that is on the user's list opens at the list's servings, unless the stepper was moved.
+  const listedServings = useListedServings(slug);
+  const wanted = requested ?? listedServings ?? null;
+  const servings = useDebouncedValue(wanted, SERVINGS_DELAY_MS);
   const params = servings === null ? undefined : { servings };
 
   const query = useGetRecipe(encodeURIComponent(slug), params, {
@@ -82,6 +86,15 @@ export function RecipePage() {
     };
   }, [recipe, t]);
 
+  // The recipe is on the user's list at some servings: the stepper starts there, and moving it updates the list.
+  const recipeId = recipe?.id;
+  const { mutate: setListServings } = useSetRecipeListServings();
+
+  useEffect(() => {
+    if (requested === null || servings === null || recipeId === undefined || listedServings === undefined) return;
+    if (servings !== listedServings) setListServings({ recipeId, data: { servings } });
+  }, [requested, servings, listedServings, recipeId, setListServings]);
+
   if (query.isError) return <QueryErrorView error={query.error} onRetry={() => void query.refetch()} />;
   if (!recipe) return <RecipeSkeleton />;
 
@@ -89,7 +102,8 @@ export function RecipePage() {
   const usedCount = recipe.ingredients.filter((ingredient) => !ingredient.isPantryStaple && fridgeIds.has(ingredient.productId)).length;
   const isWeb = recipe.origin === Origin.web;
   const course = toCourse(recipe.course);
-  const shownServings = requested ?? recipe.servings;
+  // recipe.servings is the scaled count the API returned; baseServings is what the recipe is written for.
+  const shownServings = wanted ?? recipe.baseServings;
   const isSaved = savedIds.recipes.has(recipe.id);
   // The lines IngredientRow tags "Missing": they go on the shopping list, also when the recipe is saved.
   const missingIds = missingFromIngredients(recipe.ingredients, fridgeIds);
@@ -206,23 +220,23 @@ export function RecipePage() {
             onChange={setRequested}
             data-cy="recipe-servings"
           />
-          {missingIds.length > 0 ? (
-            <div className={styles.addToList}>
-              <AddToListButton
-                recipeIds={[recipe.id]}
-                productIds={missingIds}
-                title={recipe.title}
-                block={false}
-                data-cy="recipe-add-to-list"
-              />
-            </div>
-          ) : null}
           <ul className={styles.ingredientList} aria-busy={query.isPlaceholderData}>
             {ingredientKeys(recipe.ingredients).map(([key, ingredient]) => (
               <IngredientRow key={key} ingredient={ingredient} inFridge={fridgeIds.has(ingredient.productId)} />
             ))}
           </ul>
         </section>
+
+        <RecipeShoppingList
+          className={styles.shopping}
+          recipeId={recipe.id}
+          title={recipe.title}
+          defaultServings={recipe.baseServings}
+          shownServings={shownServings}
+          ingredients={recipe.ingredients}
+          fridgeIds={fridgeIds}
+          busy={query.isPlaceholderData}
+        />
 
         <section className={styles.method} aria-labelledby="recipe-method-title" data-cy="recipe-method">
           <h2 id="recipe-method-title" className={styles.h2}>

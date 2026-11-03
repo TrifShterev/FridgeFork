@@ -321,7 +321,12 @@
     "servings": "Annokset",
     "print": "Tulosta",
     "ingredients": "Ainekset",
-    "method": "Valmistus"
+    "method": "Valmistus",
+    "listTitle": "Tämän reseptin puuttuvat tuotteet",
+    "listAdd": "Lisää ne ostoslistaan",
+    "listLead": "Mitä sinun vielä pitää ostaa näytetyille annoksille.",
+    "listNothing": "Sinulla on jo kaikki tähän reseptiin.",
+    "listOnList": "Listallasi"
   },
   "unit": {
     "unspecified": "tarvittaessa",
@@ -855,6 +860,7 @@
     "recipeGone": "resepti, joka ei ole enää saatavilla",
     "manual": "Lisäsit itse",
     "amountFor": "{{amount}} reseptiin {{recipe}}",
+    "sourceServings": "{{recipe}} · {{servings}}",
     "remove": "Poista {{name}} listalta",
     "removed": "{{name}} poistettu listalta.",
     "copy": "Kopioi tekstinä",
@@ -901,7 +907,11 @@
     "teaserCta": "Kirjaudu",
     "error": "Ostoslistaasi ei voitu päivittää.",
     "announceChecked": "{{name}} merkitty ostetuksi.",
-    "announceUnchecked": "{{name}} merkitty ostamattomaksi."
+    "announceUnchecked": "{{name}} merkitty ostamattomaksi.",
+    "floatShow": "Näytä ostoslista",
+    "floatHide": "Piilota ostoslista",
+    "floatLeft_one": "{{count}} tuote ostettavana",
+    "floatLeft_other": "{{count}} tuotetta ostettavana"
   },
   "search": {
     "title": "Reseptihaku",

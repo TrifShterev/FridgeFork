@@ -57,6 +57,7 @@ public sealed class E2eSeederShoppingListTests(ImporterDatabaseFixture database)
                 UpdatedAt = now,
                 Sources = [new ShoppingListItemSource { UserId = userId, ProductId = line.ProductId, RecipeId = recipe.Id, Position = line.Position, Quantity = Quantity.Of(100, Unit.Gram) }],
             });
+            db.ShoppingListRecipes.Add(new ShoppingListRecipe { UserId = userId, RecipeId = recipe.Id, Servings = 6, UpdatedAt = now });
         }
 
         await db.SaveChangesAsync(Token);
@@ -76,6 +77,8 @@ public sealed class E2eSeederShoppingListTests(ImporterDatabaseFixture database)
         (await db.ShoppingListItems.CountAsync(i => i.UserId == UserId, Token)).ShouldBe(0);
         (await db.ShoppingListItemSources.CountAsync(s => s.UserId == AdminId || s.UserId == UserId, Token)).ShouldBe(0);
         (await db.ShoppingListItems.CountAsync(i => i.UserId == otherId, Token)).ShouldBe(1);
+        (await db.ShoppingListRecipes.CountAsync(r => r.UserId == AdminId || r.UserId == UserId, Token)).ShouldBe(0);
+        // The other account's row is not cleared by the seeder; it goes with the replaced seeded recipe (cascade), like its source lines.
     }
 
     [Fact]
@@ -89,6 +92,7 @@ public sealed class E2eSeederShoppingListTests(ImporterDatabaseFixture database)
         await using var db = database.CreateDbContext();
         (await db.ShoppingListItems.CountAsync(Token)).ShouldBe(3);
         (await db.ShoppingListItemSources.CountAsync(Token)).ShouldBe(3);
+        (await db.ShoppingListRecipes.CountAsync(Token)).ShouldBe(3);
     }
 
     [Fact]

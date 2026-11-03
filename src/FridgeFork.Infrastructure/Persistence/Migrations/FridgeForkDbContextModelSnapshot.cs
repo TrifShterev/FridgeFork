@@ -887,6 +887,27 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.ToTable("ShoppingListItemSources", (string)null);
                 });
 
+            modelBuilder.Entity("FridgeFork.Domain.Users.ShoppingListRecipe", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("RecipeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Servings")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("UserId", "RecipeId");
+
+                    b.HasIndex("RecipeId");
+
+                    b.ToTable("ShoppingListRecipes", (string)null);
+                });
+
             modelBuilder.Entity("FridgeFork.Domain.Users.UserFridgeItem", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -1360,6 +1381,21 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.HasOne("FridgeFork.Domain.Users.ShoppingListItem", null)
                         .WithMany("Sources")
                         .HasForeignKey("UserId", "ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Users.ShoppingListRecipe", b =>
+                {
+                    b.HasOne("FridgeFork.Domain.Recipes.Recipe", null)
+                        .WithMany()
+                        .HasForeignKey("RecipeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FridgeFork.Infrastructure.Persistence.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useLocation } from 'react-router';
 import { useIsBootstrapping, useIsSignedIn } from '../../api/authToken';
@@ -20,6 +21,7 @@ import { RecipeCardSkeleton, Skeleton, SkeletonGroup } from '../../ui/Skeleton/S
 import { useToast } from '../../ui/Toast/toastContext';
 import { useCapabilities } from '../auth/session';
 import { ShoppingList } from '../shoppingList/ShoppingList';
+import { ShoppingListFloat } from '../shoppingList/ShoppingListFloat';
 import styles from './Dashboard.module.css';
 import { SavedMenuCard } from './SavedMenuCard';
 import { useDashboard } from './useDashboard';
@@ -54,6 +56,7 @@ export function DashboardPage() {
   const query = useDashboard(signedIn);
   const removeRecipe = useRemoveSavedRecipe();
   const removeMenu = useRemoveSavedMenu();
+  const listRef = useRef<HTMLDivElement>(null);
 
   if (bootstrapping) return <DashboardSkeleton label={t('common.loading')} />;
   if (!signedIn) {
@@ -140,9 +143,10 @@ export function DashboardPage() {
       </header>
 
       {/* The shopping list, first: the "View list" toast and the fridge link land here (#shopping-list). */}
-      <div id="shopping-list" className={styles.noPrint} data-cy="dashboard-shopping-list">
+      <div id="shopping-list" ref={listRef} className={styles.noPrint} data-cy="dashboard-shopping-list">
         <ShoppingList variant="section" {...(location.hash === '#shopping-list' ? { focusToken: location.key } : {})} />
       </div>
+      <ShoppingListFloat anchorRef={listRef} />
 
       {atLimit ? (
         <p className={styles.banner} data-cy="dashboard-limit">

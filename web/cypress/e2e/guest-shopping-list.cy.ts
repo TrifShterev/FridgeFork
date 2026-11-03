@@ -168,18 +168,28 @@ describe('Shopping list for guests', () => {
           cy.dataCy('results-recipe-add-to-list').should('have.attr', 'aria-label', `${addOne}: ${title.trim()}`);
         });
       expectNamedAfterTitle('menu-card-add-to-list', 'menu-card-title');
+      // Results and menus keep the COUNTED wording; only the recipe-page panel uses the count-free recipe.listAdd.
+      cy.dataCy('results-recipe-add-to-list').should('not.contain.text', t(lang, 'recipe.listAdd'));
+      cy.dataCy('menu-card-add-to-list').each(($button) => {
+        const text = $button.text().trim();
+        expect(text, 'menu button has a count').to.match(/\d/);
+        expect(text, 'menu button is not the recipe wording').to.not.equal(t(lang, 'recipe.listAdd'));
+      });
       // The add-all button has no title, so no aria-label: its accessible name is its visible text.
       cy.dataCy('results-add-all-missing').should('contain.text', t(lang, 'shoppingList.addAllMissing'));
       cy.dataCy('results-add-all-missing').should('not.have.attr', 'aria-label');
 
       cy.visitWithFridge(`/${lang}/recipes/greek-salad`, lang, SIX_PRODUCTS);
       cy.dataCy('recipe-add-to-list').should('be.visible');
+      cy.dataCy('recipe-list-title').should('have.text', t(lang, 'recipe.listTitle'));
+      cy.dataCy('recipe-add-to-list').invoke('text').should('not.match', /\d/);
       cy.injectAxe();
       cy.checkA11y('[data-cy="recipe-page"]', { runOnly: ['label-content-name-mismatch'] });
       cy.dataCy('recipe-title')
         .invoke('text')
         .then((title) => {
-          cy.dataCy('recipe-add-to-list').should('have.attr', 'aria-label', `${addOne}: ${title.trim()}`);
+          cy.dataCy('recipe-add-to-list').should('have.text', t(lang, 'recipe.listAdd'));
+          cy.dataCy('recipe-add-to-list').should('have.attr', 'aria-label', `${t(lang, 'recipe.listAdd')}: ${title.trim()}`);
         });
     });
   });
@@ -196,5 +206,19 @@ describe('Shopping list for guests', () => {
       expect(doc.documentElement.scrollWidth, 'page width').to.be.at.most(MOBILE[0]);
     });
     cy.checkPageA11y();
+  });
+
+  it('at 1440 px the guest teaser sits in the list column, right of the fridge panel, in the slot the list takes after login', () => {
+    cy.viewport(1440, 900);
+    cy.visitWithFridge('/en/fridge', 'en', SIX_PRODUCTS);
+
+    cy.dataCy('fridge-list-column').find('[data-cy="fridge-shopping-list-teaser"]').should('be.visible');
+    cy.dataCy('fridge-panel').then(($panel) => {
+      cy.dataCy('fridge-list-column').then(($column) => {
+        expect(($panel[0] as HTMLElement).getBoundingClientRect().right, 'fridge panel is left of the teaser column').to.be.at.most(
+          ($column[0] as HTMLElement).getBoundingClientRect().left + 1,
+        );
+      });
+    });
   });
 });

@@ -20,6 +20,8 @@ import {
   SPICE,
   TOMATO,
   goneSource,
+  millilitres,
+  scaledSource,
   grams,
   item,
   listOf,
@@ -148,11 +150,15 @@ describe('ShoppingListView: groups and order', () => {
     });
   });
 
-  it('a checked item is struck through, an open one is not', () => {
+  it('a checked item is struck through in ink (a gradient line over the name, line-through on the amount), an open one is not', () => {
     mountView(listOf([MILK, BUTTER]));
 
-    rowOf('Butter').find('[data-cy="shopping-list-item-name"]').should('have.css', 'text-decoration-line', 'line-through');
-    rowOf('Milk').find('[data-cy="shopping-list-item-name"]').should('have.css', 'text-decoration-line', 'none');
+    // Parchment design: the name is struck by a full-width ink gradient (0% wide while open), the amount by a text line.
+    rowOf('Butter').find('[data-cy="shopping-list-item-name"]').should('have.css', 'background-size').and('match', /^100%/);
+    rowOf('Milk').find('[data-cy="shopping-list-item-name"]').should('have.css', 'background-size').and('match', /^0(%|px)/);
+    rowOf('Butter').find('[data-cy="shopping-list-item-name"]').should('have.css', 'text-decoration-line', 'none');
+    rowOf('Butter').find('[data-cy="shopping-list-item-amount"]').should('have.css', 'text-decoration-line', 'line-through');
+    rowOf('Milk').find('[data-cy="shopping-list-item-amount"]').should('have.css', 'text-decoration-line', 'none');
     rowOf('Butter').find('[data-cy="shopping-list-item-checkbox"]').should('be.checked');
     rowOf('Milk').find('[data-cy="shopping-list-item-checkbox"]').should('not.be.checked');
   });
@@ -609,3 +615,49 @@ describe('ShoppingListView: accessibility', () => {
   });
 });
 
+
+describe('ShoppingListView: per-recipe servings', () => {
+  const SCALED = item('p-cream', 'Cream', 'dairyAndEggs', {
+    total: millilitres(300),
+    sources: [scaledSource('r-soup', 'Tomato soup', 6, 4, millilitres(300)), source('r-pasta', 'Creamy pasta')],
+  });
+
+  it('a recipe bought for other servings than its own gets a note; one at its own servings gets none', () => {
+    mountView(listOf([SCALED, MILK]));
+
+    rowOf('Cream')
+      .find('[data-cy="shopping-list-source-servings"]')
+      .should('have.length', 1)
+      .and('have.text', t('en', 'shoppingList.sourceServings', { recipe: 'Tomato soup', servings: t('en', 'recipeCard.servings', { count: 6 }) }));
+    rowOf('Milk').find('[data-cy="shopping-list-source-servings"]').should('not.exist');
+  });
+
+  it('a vanished recipe never gets a servings note (it has no title to name)', () => {
+    const gone = item('p-gone', 'Pepper', 'vegetables', { sources: [{ ...goneSource('r-gone', grams(10)), servings: 8, baseServings: 4 }] });
+    mountView(listOf([gone]));
+
+    dc('shopping-list-source-servings').should('not.exist');
+  });
+
+  LANGS.forEach((lang) => {
+    it(`${lang}: the servings note is localized`, () => {
+      mountView(listOf([SCALED]), lang);
+
+      dc('shopping-list-source-servings').should(
+        'have.text',
+        t(lang, 'shoppingList.sourceServings', { recipe: 'Tomato soup', servings: t(lang, 'recipeCard.servings', { count: 6 }) }),
+      );
+    });
+  });
+
+  it('the parchment list passes axe (serious and critical) with bought and scaled rows, on a desktop and on a phone', () => {
+    mountView(listOf([SCALED, MILK, BUTTER, OLIVES]));
+    cy.injectAxe();
+    cy.checkA11y('[data-cy="shopping-list"]', { includedImpacts: ['serious', 'critical'] });
+
+    cy.viewport(390, 844);
+    mountView(listOf([SCALED, MILK, BUTTER, OLIVES]), 'fi', { variant: 'card' });
+    cy.injectAxe();
+    cy.checkA11y('[data-cy="shopping-list"]', { includedImpacts: ['serious', 'critical'] });
+  });
+});

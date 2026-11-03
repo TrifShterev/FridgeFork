@@ -15,12 +15,23 @@ export const toTaste: QuantityDto = { unit: Unit.toTaste };
 
 /** A recipe a product is on the list for. */
 export function source(recipeId: string, title: string, ...quantities: QuantityDto[]): ShoppingListSourceDto {
-  return { recipeId, slug: title.toLowerCase().replace(/\s+/g, '-'), title, quantities };
+  return { recipeId, slug: title.toLowerCase().replace(/\s+/g, '-'), title, quantities, servings: 4, baseServings: 4 };
+}
+
+/** The same, bought for other portions than the recipe is written for (`servings` differs from `baseServings`). */
+export function scaledSource(
+  recipeId: string,
+  title: string,
+  servings: number,
+  baseServings: number,
+  ...quantities: QuantityDto[]
+): ShoppingListSourceDto {
+  return { ...source(recipeId, title, ...quantities), servings, baseServings };
 }
 
 /** A recipe that is no longer listed: no slug, no title, but the copied amount. */
 export function goneSource(recipeId: string, ...quantities: QuantityDto[]): ShoppingListSourceDto {
-  return { recipeId, slug: null, title: null, quantities };
+  return { recipeId, slug: null, title: null, quantities, servings: 4, baseServings: 4 };
 }
 
 export function item(

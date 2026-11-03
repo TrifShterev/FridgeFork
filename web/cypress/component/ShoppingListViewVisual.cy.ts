@@ -8,8 +8,12 @@ import { createElement, type ReactElement } from 'react';
 import { ShoppingListView, type ShoppingListViewProps } from '../../src/features/shoppingList/ShoppingListView';
 import type { ShoppingListResponse } from '../../src/api/generated/model/shoppingListResponse';
 import type { Lang } from '../support/i18n';
+import { freezeAnimations } from '../support/freezeAnimations';
 import { mountApp } from '../support/mountApp';
-import { RICH_ITEMS, listOf, MILK, BUTTER, TOMATO, OLIVES } from '../support/shoppingListFixtures';
+import { endSession, mountConnected } from '../support/mountConnected';
+import { ShoppingListItemRow } from '../../src/features/shoppingList/ShoppingListItemRow';
+import { ShoppingListTeaser } from '../../src/features/shoppingList/ShoppingListTeaser';
+import { RICH_ITEMS, listOf, millilitres, scaledSource, item, MILK, BUTTER, TOMATO, OLIVES } from '../support/shoppingListFixtures';
 
 const GROUP = 'shopping-list-visual';
 
@@ -35,7 +39,7 @@ function mountFrame(list: ShoppingListResponse, width: number, lang: Lang = 'en'
     onDeleteList: noop,
     ...options,
   });
-  return mountApp(
+  mountApp(
     lang,
     createElement(
       'div',
@@ -46,6 +50,7 @@ function mountFrame(list: ShoppingListResponse, width: number, lang: Lang = 'en'
       view,
     ) as ReactElement,
   );
+  freezeAnimations();
 }
 
 describe('ShoppingList visual baselines', () => {
@@ -104,6 +109,7 @@ describe('ShoppingList visual baselines', () => {
     cy.get('[data-cy="shopping-list-delete"]').click();
     cy.get('[data-cy="shopping-list-delete-modal"]').should('be.visible');
 
+    freezeAnimations();
     cy.get('[data-cy="shopping-list-delete-modal"]').matchImage(MATCH);
   });
 
@@ -119,6 +125,56 @@ describe('ShoppingList visual baselines', () => {
     cy.viewport(1100, 900);
     mountFrame(listOf(RICH_ITEMS), 1000, 'bg');
     cy.get('[data-cy="shopping-list-item"]').should('have.length', 8);
+
+    cy.get(`[data-cy="${GROUP}"]`).matchImage(MATCH);
+  });
+
+});
+
+describe('ShoppingList visual baselines: the parchment pieces', () => {
+  afterEach(endSession);
+
+  const frame = (child: ReactElement, width = 420): ReactElement =>
+    createElement(
+      'div',
+      { 'data-cy': GROUP, style: { padding: 16, width, boxSizing: 'border-box', background: 'var(--ff-color-surface-page)' } },
+      child,
+    );
+
+  it('an item row: unchecked, checked (ink strike), checked with an amount, and a row bought for 6 servings', () => {
+    cy.viewport(520, 520);
+    const noop = () => undefined;
+    const row = (entry: ReturnType<typeof item>) => createElement(ShoppingListItemRow, { item: entry, onToggle: noop, onRemove: noop });
+    const scaled = item('p-cream', 'Cream', 'dairyAndEggs', {
+      total: millilitres(300),
+      sources: [scaledSource('r-soup', 'Tomato soup', 6, 4, millilitres(300))],
+    });
+    mountApp(
+      'en',
+      frame(
+        createElement(
+          'ul',
+          { style: { margin: 0, padding: 12, listStyle: 'none', background: 'var(--ff-parchment-paper)' } },
+          row({ ...MILK }),
+          row({ ...BUTTER, isChecked: false }),
+          row({ ...BUTTER, productId: 'p-butter-2', isChecked: true }),
+          row({ ...scaled, isChecked: true }),
+          row(scaled),
+        ),
+        480,
+      ),
+    );
+    cy.get('[data-cy="shopping-list-item"]').should('have.length', 5);
+    freezeAnimations();
+
+    cy.get(`[data-cy="${GROUP}"]`).matchImage(MATCH);
+  });
+
+  it('the guest teaser: a blank sheet with a dashed border', () => {
+    cy.viewport(520, 420);
+    mountConnected('en', frame(createElement(ShoppingListTeaser), 480));
+    cy.get('[data-cy="fridge-shopping-list-teaser"]').should('be.visible');
+    freezeAnimations();
 
     cy.get(`[data-cy="${GROUP}"]`).matchImage(MATCH);
   });

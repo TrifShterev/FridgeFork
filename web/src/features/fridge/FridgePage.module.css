@@ -1,9 +1,15 @@
+/*
+ * Three columns on a wide screen: add products | the fridge | the shopping list. Between 901 and 1279 px the
+ * add form runs across the top and the fridge and the list sit side by side below it. At 900 px and below
+ * everything stacks.
+ */
 .page {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(340px, 440px);
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 380px) minmax(320px, 400px);
+  grid-template-areas: "main side list";
   gap: var(--ff-space-8);
   align-items: start;
-  max-width: var(--ff-content-max);
+  max-width: calc(var(--ff-content-max) + 280px);
   margin: 0 auto;
   padding: var(--ff-space-10) var(--ff-gutter) var(--ff-space-16);
 }
@@ -11,6 +17,7 @@
 .main {
   display: flex;
   flex-direction: column;
+  grid-area: main;
   gap: var(--ff-space-6);
   min-width: 0;
 }
@@ -37,26 +44,61 @@
   text-wrap: pretty;
 }
 
-/* Two cards stacked (the fridge, then the shopping list) are taller than a laptop screen: no sticky column, or the lower card could not be reached. */
+/* The fridge panel column: it scrolls away with the page. */
 .side {
   display: flex;
   flex-direction: column;
+  grid-area: side;
   gap: var(--ff-space-6);
   min-width: 0;
 }
 
+/*
+ * The list column stays in view while the page scrolls, and scrolls inside itself when it is taller than the
+ * screen, so no product is ever out of reach. On a short screen it is a normal block instead.
+ */
 .list {
+  grid-area: list;
   min-width: 0;
+}
+
+@media (height >= 700px) and (width > 900px) {
+  .list {
+    position: sticky;
+    top: calc(var(--ff-header-height) + var(--ff-space-4));
+    max-height: calc(100dvh - var(--ff-header-height) - var(--ff-space-8));
+    padding: var(--ff-space-1);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+@media (width <= 1279px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "main main"
+      "side list";
+    gap: var(--ff-space-6) var(--ff-space-6);
+  }
+
+  .main {
+    max-width: 720px;
+  }
 }
 
 @media (width <= 900px) {
   .page {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--ff-space-6);
+    grid-template-areas:
+      "main"
+      "side"
+      "list";
+    gap: var(--ff-space-5);
     padding-top: var(--ff-space-6);
   }
 
-  .side {
-    gap: var(--ff-space-5);
+  .main {
+    max-width: none;
   }
 }

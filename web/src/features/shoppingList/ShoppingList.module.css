@@ -1,16 +1,48 @@
+/*
+ * The shopping list is a sheet of aged parchment: layered paper gradients, a fine double rule, ink-coloured type.
+ * Every colour comes from the parchment tokens; contrast of the ink on the paper is at least 4.9:1.
+ */
 .root {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--ff-space-4);
   min-width: 0;
-  padding: var(--ff-space-6);
-  border: var(--ff-border-width) solid var(--ff-color-border);
-  border-radius: var(--ff-radius-3xl);
-  background: var(--ff-color-surface);
-  box-shadow: var(--ff-shadow-card);
+  padding: var(--ff-space-7) var(--ff-space-7) var(--ff-space-6);
+  border: var(--ff-border-width) solid var(--ff-parchment-border);
+  border-radius: var(--ff-radius-md);
+  background: var(--ff-parchment-paper);
+  box-shadow: var(--ff-shadow-parchment);
+  color: var(--ff-ink-base);
 
   /* Jumping here from a link must not hide the title under the sticky header. */
   scroll-margin-top: calc(var(--ff-header-height) + var(--ff-space-4));
+}
+
+/* The fine inner rule of a certificate: a second hairline just inside the edge. */
+.root::before {
+  position: absolute;
+  inset: var(--ff-space-1-5);
+  border: var(--ff-border-width) solid var(--ff-parchment-rule);
+  border-radius: var(--ff-radius-xs);
+  content: "";
+  pointer-events: none;
+}
+
+/* A soft fold of the paper along the top edge. */
+.root::after {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--ff-space-8);
+  border-radius: var(--ff-radius-md) var(--ff-radius-md) 0 0;
+  background: linear-gradient(180deg, var(--ff-parchment-fold), transparent);
+  content: "";
+  pointer-events: none;
+}
+
+.root > :not(dialog) {
+  position: relative;
+  z-index: 1;
 }
 
 .head {
@@ -22,32 +54,45 @@
 .headRow {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--ff-space-1) var(--ff-space-3);
+  gap: var(--ff-space-2) var(--ff-space-3);
 }
 
 .title {
+  color: var(--ff-ink-base);
   font-family: var(--ff-font-display);
   font-size: var(--ff-text-4xl);
+  font-style: italic;
   font-weight: var(--ff-weight-semibold);
   line-height: var(--ff-leading-snug);
+  letter-spacing: var(--ff-tracking-display);
 }
 
+/* The count is a small wax-red ribbon with a swallow-tail. */
 .count {
-  color: var(--ff-color-text-muted);
-  font-size: var(--ff-text-md);
-  font-weight: var(--ff-weight-semibold);
+  padding: var(--ff-space-1) var(--ff-space-5) var(--ff-space-1) var(--ff-space-3);
+  background: var(--ff-wax-base);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%);
+  color: var(--ff-wax-text);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-bold);
+  letter-spacing: var(--ff-tracking-label);
+  white-space: nowrap;
 }
 
 .lead {
-  color: var(--ff-color-text-soft);
+  color: var(--ff-ink-soft);
+  font-family: var(--ff-font-display);
+  font-style: italic;
 }
 
 .full {
   padding: var(--ff-space-3) var(--ff-space-4);
-  border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-surface-notice);
+  border: var(--ff-border-width) dashed var(--ff-parchment-border);
+  border-radius: var(--ff-radius-sm);
+  background: var(--ff-parchment-deep);
+  color: var(--ff-ink-base);
   font-weight: var(--ff-weight-semibold);
 }
 
@@ -60,15 +105,17 @@
 }
 
 .emptyTitle {
+  color: var(--ff-ink-base);
   font-family: var(--ff-font-display);
   font-size: var(--ff-text-2xl);
+  font-style: italic;
   font-weight: var(--ff-weight-semibold);
   line-height: var(--ff-leading-snug);
 }
 
 .emptyBody {
   margin-bottom: var(--ff-space-2);
-  color: var(--ff-color-text-soft);
+  color: var(--ff-ink-soft);
 }
 
 .add {
@@ -79,6 +126,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--ff-space-2);
+  padding-block: var(--ff-space-2);
+  border-block: var(--ff-border-width) solid var(--ff-parchment-rule);
 }
 
 .groups {
@@ -87,7 +136,7 @@
   gap: var(--ff-space-4);
 }
 
-/* Beside the fridge the card stays short: the products scroll inside it. */
+/* Beside the fridge the sheet stays within the screen: the products scroll inside it. */
 .card .groups {
   max-height: min(60vh, 520px);
   overflow-y: auto;
@@ -112,7 +161,7 @@
   align-items: center;
   gap: var(--ff-space-2);
   margin-bottom: var(--ff-space-1);
-  color: var(--ff-color-text-soft);
+  color: var(--ff-ink-soft);
   font-family: var(--ff-font-body);
   font-size: var(--ff-text-xs);
   font-weight: var(--ff-weight-bold);
@@ -132,11 +181,22 @@
   margin-top: var(--ff-space-5);
 }
 
+/* Inside a fixed-height host (the floating panel) the products fill what is left and scroll. */
+.fill {
+  max-height: 100%;
+}
+
+.fill .groups {
+  min-height: calc(var(--ff-control-md) * 3);
+  max-height: none;
+  flex: 1 1 auto;
+  overflow-y: auto;
+}
+
 @media (width <= 768px) {
   .root {
     gap: var(--ff-space-3);
-    padding: var(--ff-space-5);
-    border-radius: var(--ff-radius-2xl);
+    padding: var(--ff-space-6) var(--ff-space-5) var(--ff-space-5);
   }
 
   .title {
@@ -153,15 +213,34 @@
     overflow-y: visible;
   }
 
+  .fill .groups {
+    overflow-y: auto;
+  }
+
   .section .groups {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
+/* Print stays plain: white paper, black ink, no ribbon. */
 @media print {
   .root {
     border: 0;
+    background: none;
     box-shadow: none;
+    color: var(--ff-color-text);
+  }
+
+  .root::before,
+  .root::after {
+    display: none;
+  }
+
+  .count {
+    padding: 0;
+    background: none;
+    clip-path: none;
+    color: var(--ff-color-text);
   }
 
   .toolbar,

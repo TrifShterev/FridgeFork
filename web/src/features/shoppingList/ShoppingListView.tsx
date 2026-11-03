@@ -20,6 +20,8 @@ export interface ShoppingListViewProps {
   list: ShoppingListResponse;
   /** section = wide block on the dashboard (groups side by side); card = narrow card beside the fridge (scrolls inside). */
   variant: 'section' | 'card';
+  /** The host has a fixed height (the floating panel): the products fill it and scroll inside. */
+  fill?: boolean;
   /** Shows the Print button (the capability from GET /me). */
   canPrint: boolean;
   /** The browser fridge has no products: the empty state then points at the fridge instead of at recipes. */
@@ -93,6 +95,7 @@ function useRefocus(root: RefObject<HTMLElement | null>, title: RefObject<HTMLEl
 export function ShoppingListView({
   list,
   variant,
+  fill = false,
   canPrint,
   fridgeEmpty,
   addProduct,
@@ -159,7 +162,7 @@ export function ShoppingListView({
   return (
     <section
       ref={rootRef}
-      className={cx(styles.root, variant === 'card' ? styles.card : styles.section)}
+      className={cx(styles.root, variant === 'card' ? styles.card : styles.section, fill && styles.fill)}
       aria-labelledby={titleId}
       data-cy="shopping-list"
       data-variant={variant}

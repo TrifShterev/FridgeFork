@@ -55,6 +55,8 @@ public class FridgeForkDbContext(DbContextOptions<FridgeForkDbContext> options)
 
     public DbSet<ShoppingListItemSource> ShoppingListItemSources => Set<ShoppingListItemSource>();
 
+    public DbSet<ShoppingListRecipe> ShoppingListRecipes => Set<ShoppingListRecipe>();
+
     public DbSet<WebSearchLog> WebSearchLogs => Set<WebSearchLog>();
 
     public DbSet<ApprovalBatch> ApprovalBatches => Set<ApprovalBatch>();

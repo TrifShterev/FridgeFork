@@ -1,0 +1,129 @@
+/* The recipe's own sheet of parchment, beside the ingredients. */
+.root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+  min-width: 0;
+  padding: var(--ff-space-7) var(--ff-space-6) var(--ff-space-6);
+  border: var(--ff-border-width) solid var(--ff-parchment-border);
+  border-radius: var(--ff-radius-md);
+  background: var(--ff-parchment-paper);
+  box-shadow: var(--ff-shadow-parchment);
+  color: var(--ff-ink-base);
+}
+
+.root::before {
+  position: absolute;
+  inset: var(--ff-space-1-5);
+  border: var(--ff-border-width) solid var(--ff-parchment-rule);
+  border-radius: var(--ff-radius-xs);
+  content: "";
+  pointer-events: none;
+}
+
+.root > * {
+  position: relative;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ff-space-2) var(--ff-space-3);
+}
+
+.title {
+  color: var(--ff-ink-base);
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-4xl);
+  font-style: italic;
+  font-weight: var(--ff-weight-semibold);
+  line-height: var(--ff-leading-snug);
+}
+
+.seal {
+  padding: var(--ff-space-1) var(--ff-space-3);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-wax-base);
+  color: var(--ff-wax-text);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-bold);
+  white-space: nowrap;
+}
+
+.lead,
+.nothing {
+  color: var(--ff-ink-soft);
+  font-family: var(--ff-font-display);
+  font-style: italic;
+}
+
+.items {
+  padding: 0;
+  list-style: none;
+  transition: opacity var(--ff-duration-base) var(--ff-ease);
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ff-space-0-5) var(--ff-space-3);
+  padding: var(--ff-space-2-5) 0;
+  border-bottom: var(--ff-border-width) solid var(--ff-parchment-rule);
+}
+
+.name {
+  font-weight: var(--ff-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.amount {
+  color: var(--ff-ink-soft);
+  font-family: var(--ff-font-display);
+  font-style: italic;
+  white-space: nowrap;
+}
+
+.onList {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ff-space-1);
+  margin-inline-start: auto;
+  color: var(--ff-ink-tick);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-bold);
+}
+
+.action {
+  display: flex;
+}
+
+.root[aria-busy="true"] .items {
+  opacity: 0.6;
+}
+
+@media (width <= 768px) {
+  .root {
+    padding: var(--ff-space-6) var(--ff-space-5) var(--ff-space-5);
+  }
+
+  .title {
+    font-size: var(--ff-text-3xl);
+  }
+}
+
+@media print {
+  .root {
+    border-color: var(--ff-color-border-strong);
+    background: none;
+    box-shadow: none;
+  }
+
+  .root::before,
+  .action {
+    display: none;
+  }
+}

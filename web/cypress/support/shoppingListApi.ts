@@ -113,12 +113,75 @@ export function checkProduct(token: string, productId: string, isChecked = true)
 
 /** The list as the API returns it (English). */
 export function readList(token: string): Cypress.Chainable<{
-  items: { productId: string; name: string; isChecked: boolean; isManual: boolean; total: { unit: string; amount: number } | null; sources: { title: string | null }[] }[];
+  items: {
+    productId: string;
+    name: string;
+    isChecked: boolean;
+    isManual: boolean;
+    total: { unit: string; amount: number } | null;
+    sources: { recipeId: string; title: string | null; servings: number; baseServings: number; quantities: { unit: string; amount: number }[] }[];
+  }[];
   totalCount: number;
   checkedCount: number;
   limit: number;
 }> {
   return cy.request({ url: LIST_URL, qs: { lang: 'en' }, headers: authorize(token) }).its('body');
+}
+
+
+/** A recipe page body as far as the servings specs need it. */
+export interface RecipeAt {
+  id: string;
+  title: string;
+  servings: number;
+  ingredients: { productId: string; name: string; isPantryStaple: boolean; isOptional: boolean; quantity: { unit: string; amount: number | null } }[];
+}
+
+/** The recipe at `servings` (its own when omitted) in `lang`, exactly as the recipe page's stepper loads it. */
+export function recipeAt(slug: string, servings?: number, lang = 'en'): Cypress.Chainable<RecipeAt> {
+  return cy.request<RecipeAt>({ url: `/api/v1/recipes/${slug}`, qs: { lang, ...(servings === undefined ? {} : { servings }) } }).its('body');
+}
+
+/** The products an empty fridge lacks for the recipe: required (not optional) and not a pantry staple. */
+export function missingProducts(recipe: RecipeAt): RecipeAt['ingredients'] {
+  return recipe.ingredients.filter((line) => !line.isPantryStaple && !line.isOptional);
+}
+
+/**
+ * Puts the recipe's missing products on the list through the API, the way the recipe page's button does, optionally for
+ * other servings. `only` limits the products (English names). Yields the recipe id.
+ */
+export function addRecipeToList(
+  token: string,
+  slug: string,
+  options: { servings?: number; only?: readonly string[] } = {},
+): Cypress.Chainable<string> {
+  return recipeAt(slug).then((recipe) => {
+    const lines = missingProducts(recipe).filter((line) => options.only === undefined || options.only.includes(line.name));
+    return cy
+      .request({
+        method: 'POST',
+        url: `${LIST_URL}/items`,
+        headers: authorize(token),
+        body: {
+          recipeIds: [recipe.id],
+          productIds: lines.map((line) => line.productId),
+          ...(options.servings === undefined ? {} : { servings: options.servings }),
+        },
+      })
+      .its('status')
+      .should('eq', 200)
+      .then(() => cy.wrap(recipe.id, { log: false }));
+  });
+}
+
+/** Saves the recipes (by slug) through the API: a longer dashboard to scroll. */
+export function saveRecipes(token: string, slugs: readonly string[]): void {
+  slugs.forEach((slug) => {
+    recipeAt(slug).then((recipe) => {
+      cy.request({ method: 'PUT', url: `/api/v1/me/saved-recipes/${recipe.id}`, headers: authorize(token) }).its('status').should('eq', 204);
+    });
+  });
 }
 
 export {};

@@ -99,6 +99,9 @@ export function ShoppingListItemRow({ item, onToggle, onRemove }: ShoppingListIt
     }
   }
 
+  // Only recipes bought for other portions than they are written for get a note ("Moussaka · 6 servings").
+  const scaled = item.sources.filter((source) => source.title !== null && source.servings !== source.baseServings);
+
   const description =
     sources !== null || item.isManual ? (
       <span className={styles.meta}>
@@ -107,6 +110,14 @@ export function ShoppingListItemRow({ item, onToggle, onRemove }: ShoppingListIt
             {sources}
           </span>
         ) : null}
+        {scaled.map((source) => (
+          <span key={source.recipeId} className={styles.servingsNote} data-cy="shopping-list-source-servings">
+            {t('shoppingList.sourceServings', {
+              recipe: source.title,
+              servings: t('recipeCard.servings', { count: source.servings }),
+            })}
+          </span>
+        ))}
         {item.isManual ? (
           <Tag tone="neutral" data-cy="shopping-list-item-manual">
             {t('shoppingList.manual')}

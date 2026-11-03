@@ -163,6 +163,72 @@ export function withoutProducts(list: ShoppingListResponse, productIds: readonly
   );
 }
 
+/** The list with one recipe's servings changed. Amounts stay as they are: the refetch brings the rescaled ones. */
+export function withRecipeServings(list: ShoppingListResponse, recipeId: string, servings: number): ShoppingListResponse {
+  return {
+    ...list,
+    items: list.items.map((item) =>
+      item.sources.some((source) => source.recipeId === recipeId)
+        ? { ...item, sources: item.sources.map((source) => (source.recipeId === recipeId ? { ...source, servings } : source)) }
+        : item,
+    ),
+  };
+}
+
+/** The servings the list holds for the recipe (found by its slug), or undefined when it is not on the list. */
+export function listedServings(list: ShoppingListResponse | undefined, slug: string): number | undefined {
+  if (!list) return undefined;
+  for (const item of list.items) {
+    const source = item.sources.find((candidate) => candidate.slug === slug);
+    if (source) return source.servings;
+  }
+  return undefined;
+}
+
 export function emptied(list: ShoppingListResponse): ShoppingListResponse {
   return recount([], list.limit);
+}
+
+// --- The recipe page's own list: the missing products of one recipe, at the servings on screen ---
+
+/** One missing product of a recipe, with the amounts its lines add up to (per unit; units are never converted). */
+export interface RecipeListLine {
+  productId: string;
+  name: string;
+  amounts: QuantityDto[];
+}
+
+/**
+ * The lines the recipe page lists as missing: not in the fridge, not a pantry staple, not optional. The ingredients
+ * are the ones GET /recipes/{slug} already scaled to the servings on screen, so the amounts follow the stepper.
+ * A product on several lines appears once, with its amounts added up.
+ */
+export function recipeListLines(
+  ingredients: readonly Pick<RecipeIngredientDto, 'productId' | 'name' | 'isPantryStaple' | 'isOptional' | 'quantity'>[],
+  fridgeIds: ReadonlySet<string>,
+): RecipeListLine[] {
+  const lines = new Map<string, RecipeListLine>();
+  for (const ingredient of ingredients) {
+    if (fridgeIds.has(ingredient.productId) || ingredient.isPantryStaple || ingredient.isOptional) continue;
+    const line = lines.get(ingredient.productId) ?? { productId: ingredient.productId, name: ingredient.name, amounts: [] };
+    if (hasAmount(ingredient.quantity)) {
+      const at = line.amounts.findIndex((amount) => amount.unit === ingredient.quantity.unit);
+      const current = line.amounts[at];
+      const sum = current ? addQuantities(current, ingredient.quantity) : undefined;
+      if (at >= 0 && sum) line.amounts[at] = sum;
+      else line.amounts.push(ingredient.quantity);
+    }
+    lines.set(ingredient.productId, line);
+  }
+  return [...lines.values()];
+}
+
+/** The product ids on the list that were added for this recipe (the list item has the recipe among its sources). */
+export function listedForRecipe(list: ShoppingListResponse | undefined, recipeId: string): ReadonlySet<string> {
+  const ids = new Set<string>();
+  if (!list) return ids;
+  for (const item of list.items) {
+    if (item.sources.some((source) => source.recipeId === recipeId)) ids.add(item.productId);
+  }
+  return ids;
 }

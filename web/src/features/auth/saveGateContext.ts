@@ -10,6 +10,8 @@ export interface ShoppingListTarget {
   productIds: readonly string[];
   /** The ids were cut to the API limits: the toast says so. */
   trimmed?: boolean;
+  /** The portions to buy for (1 to 50): only with exactly one recipe, and only when they differ from the recipe's own. */
+  servings?: number;
 }
 
 /** What the user was trying to save when the "Log in to save" modal opened (replayed after login). */

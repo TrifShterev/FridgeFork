@@ -10,7 +10,7 @@ namespace FridgeFork.Infrastructure.Persistence.Stores;
 /// A user's shopping list. Every statement is scoped to the owner's id and commits on its own, on a private context,
 /// so pending changes of the request's shared context are never saved as a side effect.
 /// <para>
-/// <see cref="AddAsync"/> is the only multi-statement write. It runs in one transaction whose first statement reads the
+/// <c>AddAsync</c> is the only multi-statement write. It runs in one transaction whose first statement reads the
 /// user's items with <c>UPDLOCK, HOLDLOCK</c>: that range lock on the user's key range (also taken when the user has no
 /// rows yet) is a lock two concurrent adds of the same user cannot hold together, so they queue instead of both passing
 /// the cap check, and unlike a read-then-insert on a serializable transaction they do not deadlock on a lock upgrade.
@@ -44,10 +44,24 @@ public sealed class ShoppingListStore(DbContextOptions<FridgeForkDbContext> opti
             .ToListAsync(cancellationToken);
     }
 
+    public Task<AddShoppingListOutcome> AddAsync(
+        Guid userId,
+        IReadOnlyList<ShoppingListAddition> additions,
+        int limit,
+        CancellationToken cancellationToken) =>
+        AddAsync(userId, additions, limit, servingsByRecipe: null, cancellationToken);
+
+    /// <summary>
+    /// <see cref="AddAsync(Guid, IReadOnlyList{ShoppingListAddition}, int, CancellationToken)"/> that also records the
+    /// servings per recipe in the same transaction. For every recipe named by a line of the additions: with an entry in
+    /// <paramref name="servingsByRecipe"/> the <c>ShoppingListRecipe</c> row is created or its servings overwritten;
+    /// without one it is created at the recipe's base servings, and an existing row keeps its value.
+    /// </summary>
     public async Task<AddShoppingListOutcome> AddAsync(
         Guid userId,
         IReadOnlyList<ShoppingListAddition> additions,
         int limit,
+        IReadOnlyDictionary<Guid, int>? servingsByRecipe,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(additions);
@@ -61,7 +75,7 @@ public sealed class ShoppingListStore(DbContextOptions<FridgeForkDbContext> opti
         {
             var strategy = db.Database.CreateExecutionStrategy();
             return await strategy.ExecuteAsync(
-                ct => AddOnceAsync(db, userId, additions, limit, now, ct),
+                ct => AddOnceAsync(db, userId, additions, limit, servingsByRecipe, now, ct),
                 cancellationToken);
         }
         catch (Exception ex) when (SqlErrors.Number(ex) is SqlErrors.ForeignKeyViolation)
@@ -90,10 +104,21 @@ public sealed class ShoppingListStore(DbContextOptions<FridgeForkDbContext> opti
     public async Task<bool> RemoveAsync(Guid userId, Guid productId, CancellationToken cancellationToken)
     {
         await using var db = new FridgeForkDbContext(options);
-        var removed = await db.ShoppingListItems
-            .Where(i => i.UserId == userId && i.ProductId == productId)
-            .ExecuteDeleteAsync(cancellationToken);
-        return removed > 0;
+        return await InTransactionAsync(
+            db,
+            async ct =>
+            {
+                var removed = await db.ShoppingListItems
+                    .Where(i => i.UserId == userId && i.ProductId == productId)
+                    .ExecuteDeleteAsync(ct);
+                if (removed > 0)
+                {
+                    await DeleteOrphanRecipesAsync(db, userId, ct);
+                }
+
+                return removed > 0;
+            },
+            cancellationToken);
     }
 
     public async Task<int> RemoveManyAsync(Guid userId, IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken)
@@ -106,17 +131,142 @@ public sealed class ShoppingListStore(DbContextOptions<FridgeForkDbContext> opti
 
         var ids = productIds.ToArray();
         await using var db = new FridgeForkDbContext(options);
-        return await db.ShoppingListItems
-            .Where(i => i.UserId == userId && ids.Contains(i.ProductId))
-            .ExecuteDeleteAsync(cancellationToken);
+        return await InTransactionAsync(
+            db,
+            async ct =>
+            {
+                var removed = await db.ShoppingListItems
+                    .Where(i => i.UserId == userId && ids.Contains(i.ProductId))
+                    .ExecuteDeleteAsync(ct);
+                if (removed > 0)
+                {
+                    await DeleteOrphanRecipesAsync(db, userId, ct);
+                }
+
+                return removed;
+            },
+            cancellationToken);
     }
 
     public async Task<int> ClearAsync(Guid userId, CancellationToken cancellationToken)
     {
         await using var db = new FridgeForkDbContext(options);
-        return await db.ShoppingListItems
-            .Where(i => i.UserId == userId)
-            .ExecuteDeleteAsync(cancellationToken);
+        return await InTransactionAsync(
+            db,
+            async ct =>
+            {
+                var removed = await db.ShoppingListItems
+                    .Where(i => i.UserId == userId)
+                    .ExecuteDeleteAsync(ct);
+                await db.ShoppingListRecipes.Where(r => r.UserId == userId).ExecuteDeleteAsync(ct);
+                return removed;
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Sets the servings the user wants of a recipe on the list. Returns false (nothing written) when the recipe is not
+    /// on that user's list. The caller validates the range (1 to 50).
+    /// </summary>
+    public async Task<bool> SetServingsAsync(Guid userId, Guid recipeId, int servings, CancellationToken cancellationToken)
+    {
+        var now = time.GetUtcNow().UtcDateTime;
+        await using var db = new FridgeForkDbContext(options);
+        var matched = await db.ShoppingListRecipes
+            .Where(r => r.UserId == userId && r.RecipeId == recipeId)
+            .ExecuteUpdateAsync(
+                s => s
+                    .SetProperty(r => r.UpdatedAt, r => r.Servings == servings ? r.UpdatedAt : now)
+                    .SetProperty(r => r.Servings, servings),
+                cancellationToken);
+        return matched > 0;
+    }
+
+    /// <summary>The servings the user wants and the base servings of every recipe on the user's list.</summary>
+    public async Task<IReadOnlyList<(Guid RecipeId, int Servings, int BaseServings)>> ListRecipeServingsAsync(
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        await using var db = new FridgeForkDbContext(options);
+        var rows = await db.ShoppingListRecipes
+            .AsNoTracking()
+            .Where(r => r.UserId == userId)
+            .Join(db.Recipes, r => r.RecipeId, rc => rc.Id, (r, rc) => new { r.RecipeId, r.Servings, rc.BaseServings })
+            .ToListAsync(cancellationToken);
+        return rows.Select(r => (r.RecipeId, r.Servings, r.BaseServings)).ToList();
+    }
+
+    // Runs a unit in one transaction through the execution strategy (a retry repeats it whole).
+    private static async Task<T> InTransactionAsync<T>(
+        FridgeForkDbContext db,
+        Func<CancellationToken, Task<T>> unit,
+        CancellationToken cancellationToken)
+    {
+        var strategy = db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(
+            async ct =>
+            {
+                await using var transaction = await db.Database.BeginTransactionAsync(ct);
+                var result = await unit(ct);
+                await transaction.CommitAsync(ct);
+                return result;
+            },
+            cancellationToken);
+    }
+
+    // A recipe row lives only while the user has a source line for it.
+    private static Task<int> DeleteOrphanRecipesAsync(FridgeForkDbContext db, Guid userId, CancellationToken ct) =>
+        db.ShoppingListRecipes
+            .Where(r => r.UserId == userId
+                && !db.ShoppingListItemSources.Any(s => s.UserId == userId && s.RecipeId == r.RecipeId))
+            .ExecuteDeleteAsync(ct);
+
+    private static async Task UpsertRecipeServingsAsync(
+        FridgeForkDbContext db,
+        Guid userId,
+        IReadOnlyList<ShoppingListAddition> additions,
+        IReadOnlyDictionary<Guid, int>? servingsByRecipe,
+        DateTime now,
+        CancellationToken ct)
+    {
+        var recipeIds = additions.SelectMany(a => a.Lines).Select(l => l.RecipeId).Distinct().ToArray();
+        if (recipeIds.Length == 0)
+        {
+            return;
+        }
+
+        var rows = await db.ShoppingListRecipes
+            .Where(r => r.UserId == userId && recipeIds.Contains(r.RecipeId))
+            .ToDictionaryAsync(r => r.RecipeId, ct);
+        var bases = await db.Recipes
+            .AsNoTracking()
+            .Where(r => recipeIds.Contains(r.Id))
+            .ToDictionaryAsync(r => r.Id, r => r.BaseServings, ct);
+
+        foreach (var recipeId in recipeIds)
+        {
+            int? given = servingsByRecipe is not null && servingsByRecipe.TryGetValue(recipeId, out var g) ? g : null;
+            if (rows.TryGetValue(recipeId, out var row))
+            {
+                if (given is { } value && row.Servings != value)
+                {
+                    row.Servings = value;
+                    row.UpdatedAt = now;
+                }
+
+                continue;
+            }
+
+            db.ShoppingListRecipes.Add(new ShoppingListRecipe
+            {
+                UserId = userId,
+                RecipeId = recipeId,
+                Servings = given ?? (bases.TryGetValue(recipeId, out var b) ? b : 1),
+                UpdatedAt = now,
+            });
+        }
+
+        await db.SaveChangesAsync(ct);
     }
 
     // One attempt of AddAsync. The execution strategy may call it again after a transient failure, so it starts from
@@ -126,6 +276,7 @@ public sealed class ShoppingListStore(DbContextOptions<FridgeForkDbContext> opti
         Guid userId,
         IReadOnlyList<ShoppingListAddition> additions,
         int limit,
+        IReadOnlyDictionary<Guid, int>? servingsByRecipe,
         DateTime now,
         CancellationToken cancellationToken)
     {
@@ -206,6 +357,7 @@ public sealed class ShoppingListStore(DbContextOptions<FridgeForkDbContext> opti
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        await UpsertRecipeServingsAsync(db, userId, additions, servingsByRecipe, now, cancellationToken);
 
         // Changed items have something new to buy: un-check them. The two groups are disjoint, so each row is written once.
         if (gainedSources.Count > 0)

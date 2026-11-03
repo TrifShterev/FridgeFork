@@ -64,6 +64,9 @@ internal static class E2eSeeder
             var cleared = await db.ShoppingListItems
                 .Where(i => i.UserId == adminId || i.UserId == userId)
                 .ExecuteDeleteAsync(ct);
+            await db.ShoppingListRecipes
+                .Where(r => r.UserId == adminId || r.UserId == userId)
+                .ExecuteDeleteAsync(ct);
             if (cleared > 0)
             {
                 log.WriteLine($"shopping lists: {cleared} item(s) cleared");

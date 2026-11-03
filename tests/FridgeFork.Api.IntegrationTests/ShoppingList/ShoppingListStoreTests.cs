@@ -37,7 +37,16 @@ public sealed class ShoppingListStoreTests(SqlServerFixture database) : Shopping
         new(productId, IsManual: false, [new ShoppingListSourceLine(recipeId, position, quantity)]);
 
     private Task<AddShoppingListOutcome> StoreAddAsync(Guid user, int limit, params ShoppingListAddition[] additions) =>
-        WithStoreAsync(store => store.AddAsync(user, additions, limit, Token));
+        WithStoreAsync(store => store.AddAsync(user, additions, limit, null, Token));
+
+    private Task<AddShoppingListOutcome> StoreAddWithServingsAsync(
+        Guid user,
+        IReadOnlyDictionary<Guid, int>? servingsByRecipe,
+        params ShoppingListAddition[] additions) =>
+        WithStoreAsync(store => store.AddAsync(user, additions, 10, servingsByRecipe, Token));
+
+    private Task<IReadOnlyList<(Guid RecipeId, int Servings, int BaseServings)>> ServingsFor(Guid user) =>
+        WithStoreAsync(store => store.ListRecipeServingsAsync(user, Token));
 
     private Task<IReadOnlyList<ShoppingListItemRecord>> ListFor(Guid user) => WithStoreAsync(store => store.ListAsync(user, Token));
 
@@ -344,5 +353,160 @@ public sealed class ShoppingListStoreTests(SqlServerFixture database) : Shopping
         (await WithStoreAsync(s => s.RemoveManyAsync(_user, [ShoppingSeed.Salt, ShoppingSeed.Milk], Token))).ShouldBe(1);
         (await WithStoreAsync(s => s.ClearAsync(_user, Token))).ShouldBe(2);
         (await WithStoreAsync(s => s.ClearAsync(_user, Token))).ShouldBe(0);
+    }
+
+    // ---------------------------------------------------------------- servings
+
+    private static readonly Quantity Grams = Quantity.Of(200, Unit.Gram);
+
+    private static IReadOnlyDictionary<Guid, int> Servings(Guid recipeId, int servings) => new Dictionary<Guid, int> { [recipeId] = servings };
+
+    private async Task<int> ServingsRowsAsync(Guid user) =>
+        await WithDbAsync(db => db.ShoppingListRecipes.CountAsync(r => r.UserId == user, Token));
+
+    [Fact]
+    public async Task AddAsync_WithoutServings_CreatesTheRowAtTheBaseServings()
+    {
+        await StartWithUsersAsync();
+
+        await StoreAddAsync(_user, 10, FromRecipe(ShoppingSeed.Tomato, ShoppingSeed.Soup, 1, Grams));
+
+        (await ServingsFor(_user)).ShouldBe([(ShoppingSeed.Soup, 4, 4)]);
+    }
+
+    [Fact]
+    public async Task AddAsync_WithServings_CreatesTheRowAtThatValue()
+    {
+        await StartWithUsersAsync();
+
+        await StoreAddWithServingsAsync(_user, Servings(ShoppingSeed.Soup, 6), FromRecipe(ShoppingSeed.Tomato, ShoppingSeed.Soup, 1, Grams));
+
+        (await ServingsFor(_user)).ShouldBe([(ShoppingSeed.Soup, 6, 4)]);
+    }
+
+    [Fact]
+    public async Task AddAsync_WithoutServings_KeepsAnExistingRowsValue()
+    {
+        await StartWithUsersAsync();
+        await StoreAddWithServingsAsync(_user, Servings(ShoppingSeed.Soup, 6), FromRecipe(ShoppingSeed.Tomato, ShoppingSeed.Soup, 1, Grams));
+
+        await StoreAddAsync(_user, 10, FromRecipe(ShoppingSeed.Salt, ShoppingSeed.Soup, 2, Quantity.ToTaste));
+
+        (await ServingsFor(_user)).ShouldBe([(ShoppingSeed.Soup, 6, 4)]);
+    }
+
+    [Fact]
+    public async Task AddAsync_WithServings_OverwritesAnExistingRow_EvenWhenNothingElseChanged()
+    {
+        await StartWithUsersAsync();
+        await StoreAddWithServingsAsync(_user, Servings(ShoppingSeed.Soup, 6), FromRecipe(ShoppingSeed.Tomato, ShoppingSeed.Soup, 1, Grams));
+
+        await StoreAddWithServingsAsync(_user, Servings(ShoppingSeed.Soup, 2), FromRecipe(ShoppingSeed.Tomato, ShoppingSeed.Soup, 1, Grams));
+
+        (await ServingsFor(_user)).ShouldBe([(ShoppingSeed.Soup, 2, 4)]);
+    }
+
+    [Fact]
+    public async Task AddAsync_OverTheLimit_WritesNoServingsRow()
+    {
+        await StartWithUsersAsync();
+
+        var capped = await WithStoreAsync(s => s.AddAsync(_user, [Manual(ShoppingSeed.Tomato)], 0, Servings(ShoppingSeed.Soup, 6), Token));
+
+        capped.LimitReached.ShouldBeTrue();
+        (await ServingsRowsAsync(_user)).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task SetServingsAsync_TrueForARecipeOnTheList_AndChangesOnlyTheCallersRow()
+    {
+        await StartWithUsersAsync();
+        await StoreAddAsync(_user, 10, FromRecipe(ShoppingSeed.Tomato, ShoppingSeed.Soup, 1, Grams));
+        await StoreAddAsync(_other, 10, FromRecipe(ShoppingSeed.Tomato, ShoppingSeed.Soup, 1, Grams));
+
+        (await WithStoreAsync(s => s.SetServingsAsync(_user, ShoppingSeed.Soup, 9, Token))).ShouldBeTrue();
+        (await WithStoreAsync(s => s.SetServingsAsync(_user, ShoppingSeed.Soup, 9, Token))).ShouldBeTrue("also with an unchanged value");
+
+        (await ServingsFor(_user)).ShouldBe([(ShoppingSeed.Soup, 9, 4)]);
+        (await ServingsFor(_other)).ShouldBe([(ShoppingSeed.Soup, 4, 4)]);
+    }
+
+    [Fact]
+    public async Task SetServingsAsync_False_ForARecipeNotOnTheList_OrOnlyOnAnotherUsersList()
+    {
+        await StartWithUsersAsync();
+        await StoreAddAsync(_other, 10, FromRecipe(ShoppingSeed.Tomato, ShoppingSeed.Soup, 1, Grams));
+
+        (await WithStoreAsync(s => s.SetServingsAsync(_user, ShoppingSeed.Soup, 9, Token))).ShouldBeFalse();
+        (await WithStoreAsync(s => s.SetServingsAsync(_user, ShoppingSeed.Pasta, 9, Token))).ShouldBeFalse();
+
+        (await ServingsFor(_user)).ShouldBeEmpty();
+        (await ServingsFor(_other)).ShouldBe([(ShoppingSeed.Soup, 4, 4)]);
+    }
+
+    /// <summary>The list holds tomato (soup, pasta) and salt (soup): the soup is sourced by two items.</summary>
+    private async Task SeedTwoItemsAsync()
+    {
+        await StartWithUsersAsync();
+        await StoreAddAsync(
+            _user,
+            10,
+            new ShoppingListAddition(
+                ShoppingSeed.Tomato,
+                false,
+                [new ShoppingListSourceLine(ShoppingSeed.Soup, 1, Grams), new ShoppingListSourceLine(ShoppingSeed.Pasta, 1, Quantity.Of(150, Unit.Gram))]),
+            FromRecipe(ShoppingSeed.Salt, ShoppingSeed.Soup, 2, Quantity.ToTaste));
+    }
+
+    [Fact]
+    public async Task RemoveAsync_DropsTheServingsRow_WhenTheLastSourceGoes_AndKeepsItWhileAnotherItemSourcesIt()
+    {
+        await SeedTwoItemsAsync();
+
+        await WithStoreAsync(s => s.RemoveAsync(_user, ShoppingSeed.Tomato, Token));
+
+        // The pasta was only on the tomato; the soup is still sourced by the salt.
+        (await ServingsFor(_user)).Select(r => r.RecipeId).ShouldBe([ShoppingSeed.Soup]);
+
+        await WithStoreAsync(s => s.RemoveAsync(_user, ShoppingSeed.Salt, Token));
+        (await ServingsRowsAsync(_user)).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task RemoveManyAsync_DropsTheServingsRow_WhenTheLastSourceGoes_AndKeepsItWhileAnotherItemSourcesIt()
+    {
+        await SeedTwoItemsAsync();
+
+        await WithStoreAsync(s => s.RemoveManyAsync(_user, [ShoppingSeed.Tomato], Token));
+        (await ServingsFor(_user)).Select(r => r.RecipeId).ShouldBe([ShoppingSeed.Soup]);
+
+        await WithStoreAsync(s => s.RemoveManyAsync(_user, [ShoppingSeed.Salt], Token));
+        (await ServingsRowsAsync(_user)).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task ClearAsync_DropsEveryServingsRow_OfTheCallerOnly()
+    {
+        await SeedTwoItemsAsync();
+        await StoreAddAsync(_other, 10, FromRecipe(ShoppingSeed.Tomato, ShoppingSeed.Soup, 1, Grams));
+
+        await WithStoreAsync(s => s.ClearAsync(_user, Token));
+
+        (await ServingsRowsAsync(_user)).ShouldBe(0);
+        (await ServingsRowsAsync(_other)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task ServingsRows_CascadeAway_WithTheRecipe_AndWithTheUser()
+    {
+        await SeedTwoItemsAsync();
+        await StoreAddAsync(_other, 10, FromRecipe(ShoppingSeed.Tomato, ShoppingSeed.Soup, 1, Grams));
+
+        await WithDbAsync(async db => await db.Recipes.Where(r => r.Id == ShoppingSeed.Pasta).ExecuteDeleteAsync(Token));
+        (await ServingsFor(_user)).Select(r => r.RecipeId).ShouldBe([ShoppingSeed.Soup]);
+
+        await WithDbAsync(async db => await db.Users.Where(u => u.Id == _user).ExecuteDeleteAsync(Token));
+        (await ServingsRowsAsync(_user)).ShouldBe(0);
+        (await ServingsRowsAsync(_other)).ShouldBe(1);
     }
 }

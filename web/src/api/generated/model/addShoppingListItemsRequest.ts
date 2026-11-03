@@ -20,4 +20,11 @@ export interface AddShoppingListItemsRequest {
      * least one of them; pantry staples are accepted.
      */
   productIds: string[];
+  /**
+     * Optional: the servings to buy for (1–50). Only with exactly one recipe in `recipeIds` (400 on `servings`
+     * otherwise, also for a manual add). Given, it sets that recipe's servings on the list (also when the recipe was
+     * already there); omitted, a recipe new to the list starts at its base servings and one already there keeps its value.
+     * @nullable
+     */
+  servings?: number | null;
 }

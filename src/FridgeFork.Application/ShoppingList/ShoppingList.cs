@@ -6,6 +6,7 @@ using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Abstractions.Recipes;
 using FridgeFork.Application.Abstractions.ShoppingList;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Recipes;
 using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Application.Users;
 using FridgeFork.Domain.Catalogue;
@@ -60,8 +61,8 @@ public sealed record ShoppingListResponse(
 /// <param name="IsManual">The user added it by hand (at least once), not only from a recipe.</param>
 /// <param name="AddedAt">When it was first added (UTC).</param>
 /// <param name="Total">
-/// The amount to buy, summed over every source line at the recipes' base servings, or null when the lines have no
-/// amounts or their units cannot be added up (then show each source's <c>quantities</c>).
+/// The amount to buy, summed over every source line scaled to its recipe's chosen <c>servings</c>, or null when the
+/// lines have no amounts or their units cannot be added up (then show each source's <c>quantities</c>).
 /// </param>
 /// <param name="Sources">
 /// The recipes it is on the list for, listed recipes first (by title in the request language), then recipes that are
@@ -83,10 +84,19 @@ public sealed record ShoppingListItemDto(
 /// <param name="Slug">The recipe page slug, or null when the recipe is no longer listed (hidden or deleted since).</param>
 /// <param name="Title">The recipe title in the request language, or null when the recipe is no longer listed.</param>
 /// <param name="Quantities">
-/// What this recipe needs of the product at its base servings: one amount per unit (grams and kilograms, millilitres and
-/// litres are added up); empty when its lines carry no amount ("to taste").
+/// What this recipe needs of the product at <c>servings</c>: each line scaled exactly like the recipe page's
+/// <c>?servings=</c> (linear, rounded per unit; "to taste" unscaled), then one amount per unit (grams and kilograms,
+/// millilitres and litres are added up); empty when its lines carry no amount ("to taste").
 /// </param>
-public sealed record ShoppingListSourceDto(Guid RecipeId, string? Slug, string? Title, IReadOnlyList<QuantityDto> Quantities);
+/// <param name="Servings">The servings the user wants of this recipe (1–50; change it with <c>PUT .../recipes/{recipeId}/servings</c>).</param>
+/// <param name="BaseServings">The servings the recipe is written for (equal to <c>servings</c> when the amounts are unscaled).</param>
+public sealed record ShoppingListSourceDto(
+    Guid RecipeId,
+    string? Slug,
+    string? Title,
+    IReadOnlyList<QuantityDto> Quantities,
+    int Servings,
+    int BaseServings);
 
 /// <summary>The body of <c>POST /api/v1/me/shopping-list/items</c>.</summary>
 /// <param name="RecipeIds">
@@ -97,7 +107,12 @@ public sealed record ShoppingListSourceDto(Guid RecipeId, string? Slug, string? 
 /// The products to add (1–100, no duplicates). With recipes, each must be a required (not optional) ingredient of at
 /// least one of them; pantry staples are accepted.
 /// </param>
-public sealed record AddShoppingListItemsRequest(IReadOnlyList<Guid> RecipeIds, IReadOnlyList<Guid> ProductIds);
+/// <param name="Servings">
+/// Optional: the servings to buy for (1–50). Only with exactly one recipe in <c>recipeIds</c> (400 on <c>servings</c>
+/// otherwise, also for a manual add). Given, it sets that recipe's servings on the list (also when the recipe was
+/// already there); omitted, a recipe new to the list starts at its base servings and one already there keeps its value.
+/// </param>
+public sealed record AddShoppingListItemsRequest(IReadOnlyList<Guid> RecipeIds, IReadOnlyList<Guid> ProductIds, int? Servings = null);
 
 /// <summary>What an add did (<c>POST /api/v1/me/shopping-list/items</c>).</summary>
 /// <param name="Added">Products that were not on the list and now are.</param>
@@ -124,6 +139,15 @@ public sealed record RemoveShoppingListItemsResponse(int RemovedCount);
 /// <param name="Body">The body.</param>
 public sealed record SetShoppingListItemCheckedCommand(Guid ProductId, SetShoppingListItemCheckedRequest Body);
 
+/// <summary>The body of <c>PUT /api/v1/me/shopping-list/recipes/{recipeId}/servings</c>.</summary>
+/// <param name="Servings">The servings to buy this recipe's products for (1–50).</param>
+public sealed record SetShoppingListRecipeServingsRequest(int Servings);
+
+/// <summary>Set a recipe's servings on the list: the route's <c>recipeId</c> and the body.</summary>
+/// <param name="RecipeId">The recipe id from the route.</param>
+/// <param name="Body">The body.</param>
+public sealed record SetShoppingListRecipeServingsCommand(Guid RecipeId, SetShoppingListRecipeServingsRequest Body);
+
 /// <summary>An item to remove (<c>DELETE /api/v1/me/shopping-list/items/{productId}</c>).</summary>
 /// <param name="ProductId">The product id from the route.</param>
 public sealed record ShoppingListItemCommand(Guid ProductId);
@@ -132,7 +156,8 @@ public sealed record ShoppingListItemCommand(Guid ProductId);
 
 /// <summary>
 /// Rules for <see cref="AddShoppingListItemsRequest"/>: both lists present; at most <see cref="MaxRecipes"/> recipe ids
-/// and 1 to <see cref="MaxProducts"/> product ids; no empty ids; no duplicates.
+/// and 1 to <see cref="MaxProducts"/> product ids; no empty ids; no duplicates; <c>servings</c>, when given, 1 to 50
+/// and only with exactly one recipe id.
 /// </summary>
 public sealed class AddShoppingListItemsRequestValidator : AbstractValidator<AddShoppingListItemsRequest>
 {
@@ -163,6 +188,28 @@ public sealed class AddShoppingListItemsRequestValidator : AbstractValidator<Add
         RuleFor(r => r.ProductIds).Must(ShoppingListRules.BeDistinct)
             .WithMessage(ShoppingListRules.DuplicatesMessage)
             .When(r => r.ProductIds is not null);
+
+        RuleFor(r => r.Servings)
+            .InclusiveBetween(ServingsScaler.MinServings, ServingsScaler.MaxServings)
+            .When(r => r.Servings is not null);
+        RuleFor(r => r.Servings)
+            .Must((request, _) => request.RecipeIds is { Count: 1 })
+            .WithMessage("'{PropertyName}' can only be given with exactly one recipe id.")
+            .When(r => r.Servings is not null);
+    }
+}
+
+/// <summary>Rules for <see cref="SetShoppingListRecipeServingsCommand"/>: a recipe id and 1 to 50 servings.</summary>
+public sealed class SetShoppingListRecipeServingsCommandValidator : AbstractValidator<SetShoppingListRecipeServingsCommand>
+{
+    public SetShoppingListRecipeServingsCommandValidator()
+    {
+        RuleFor(c => c.RecipeId).NotEmpty();
+        RuleFor(c => c.Body).NotNull();
+        RuleFor(c => c.Body.Servings)
+            .InclusiveBetween(ServingsScaler.MinServings, ServingsScaler.MaxServings)
+            .OverridePropertyName("servings")
+            .When(c => c.Body is not null);
     }
 }
 
@@ -217,7 +264,9 @@ internal static class ShoppingListRules
 /// <summary>
 /// Use case: the caller's shopping list. Any signed-in user, whatever the level, so a downgraded account still sees
 /// it. Only the list rows are read from the database; product names, categories and recipe titles and slugs come
-/// live from the in-memory catalogue index. Amounts are summed with <see cref="ShoppingQuantities"/>.
+/// live from the in-memory catalogue index. Every source line is scaled to its recipe's chosen servings with
+/// <see cref="ServingsScaler"/> (the same rule as the recipe page's <c>?servings=</c>), then summed with
+/// <see cref="ShoppingQuantities"/>.
 /// </summary>
 public sealed class GetShoppingListHandler(
     IShoppingListStore store,
@@ -230,7 +279,29 @@ public sealed class GetShoppingListHandler(
         var userId = caller.RequireSignedIn();
         var data = index.Current;
         var records = await store.ListAsync(userId, cancellationToken);
+        IReadOnlyList<(Guid RecipeId, int Servings, int BaseServings)> servingRows = records.Count == 0
+            ? []
+            : await store.ListRecipeServingsAsync(userId, cancellationToken);
+        var servingsByRecipe = servingRows.ToDictionary(row => row.RecipeId, row => (row.Servings, row.BaseServings));
         var titleOrder = StringComparer.Create(CultureInfo.GetCultureInfo(language.ToCode()), ignoreCase: true);
+
+        // A recipe without a servings row (not expected: every add writes one) reads at its base servings, unscaled.
+        (int Servings, int BaseServings) ServingsOf(Guid recipeId)
+        {
+            if (servingsByRecipe.TryGetValue(recipeId, out var row))
+            {
+                return row;
+            }
+
+            var baseServings = data.RecipesById.TryGetValue(recipeId, out var recipe) ? recipe.BaseServings : 1;
+            return (baseServings, baseServings);
+        }
+
+        Quantity Scaled(ShoppingListSourceLine line)
+        {
+            var (servings, baseServings) = ServingsOf(line.RecipeId);
+            return ServingsScaler.Scale(line.Quantity, baseServings, servings);
+        }
 
         var items = new List<ShoppingListItemDto>(records.Count);
         foreach (var record in records.OrderBy(r => r.AddedAt).ThenBy(r => r.ProductId))
@@ -245,17 +316,18 @@ public sealed class GetShoppingListHandler(
                 .GroupBy(line => line.RecipeId)
                 .Select(lines =>
                 {
-                    var quantities = ShoppingQuantities.Combine(lines.Select(line => line.Quantity)).Select(QuantityDto.From).ToList();
+                    var quantities = ShoppingQuantities.Combine(lines.Select(Scaled)).Select(QuantityDto.From).ToList();
+                    var (servings, baseServings) = ServingsOf(lines.Key);
                     return data.RecipesById.TryGetValue(lines.Key, out var recipe)
-                        ? new ShoppingListSourceDto(lines.Key, recipe.Slug, recipe.TitleIn(language), quantities)
-                        : new ShoppingListSourceDto(lines.Key, null, null, quantities);
+                        ? new ShoppingListSourceDto(lines.Key, recipe.Slug, recipe.TitleIn(language), quantities, servings, baseServings)
+                        : new ShoppingListSourceDto(lines.Key, null, null, quantities, servings, baseServings);
                 })
                 .OrderBy(source => source.Title is null)
                 .ThenBy(source => source.Title, titleOrder)
                 .ThenBy(source => source.RecipeId)
                 .ToList();
 
-            var total = ShoppingQuantities.Total(record.Lines.Select(line => line.Quantity));
+            var total = ShoppingQuantities.Total(record.Lines.Select(Scaled));
             items.Add(new ShoppingListItemDto(
                 record.ProductId,
                 product.NameIn(language),
@@ -279,7 +351,10 @@ public sealed class GetShoppingListHandler(
 /// <item>Every product must be in the index (404 otherwise); a manual add (no recipes) needs active products.</item>
 /// <item>With recipes, each product must be a required (not optional) line of at least one of them, read from the
 /// database at write time (400 on <c>productIds[i]</c> otherwise). Pantry staples are accepted. The item gets the
-/// lines of every given recipe that requires it, with their base-servings quantities.</item>
+/// lines of every given recipe that requires it, with their base-servings quantities (stored unscaled; the list is
+/// scaled when read).</item>
+/// <item>The optional <c>servings</c> (validated: one recipe only) is passed to the store for that recipe; without it a
+/// recipe new to the list starts at its base servings and one already there keeps its value.</item>
 /// <item>The store merges with the list atomically; going over <see cref="ShoppingListOptions.MaxItems"/> answers 409
 /// <c>shopping-list-full</c> and adds nothing.</item>
 /// </list>
@@ -319,7 +394,13 @@ public sealed class AddShoppingListItemsHandler(
             ? [.. request.ProductIds.Distinct().Select(productId => new ShoppingListAddition(productId, IsManual: true, []))]
             : await FromRecipesAsync(request, cancellationToken);
 
-        var outcome = await store.AddAsync(userId, additions, options.Limit, cancellationToken);
+        // The validator allows servings with exactly one recipe only; re-checked here so a bypassed validator cannot
+        // set the servings of an arbitrary recipe.
+        Dictionary<Guid, int>? servingsByRecipe = request.Servings is { } servings && request.RecipeIds.Count == 1
+            ? new Dictionary<Guid, int> { [request.RecipeIds[0]] = servings }
+            : null;
+
+        var outcome = await store.AddAsync(userId, additions, options.Limit, servingsByRecipe, cancellationToken);
         if (outcome.LimitReached)
         {
             throw new StateConflictException(ShoppingListProblemCodes.ShoppingListFull, "The shopping list is full.");
@@ -381,6 +462,24 @@ public sealed class SetShoppingListItemCheckedHandler(IShoppingListStore store, 
         if (!await store.SetCheckedAsync(userId, command.ProductId, command.Body.IsChecked, cancellationToken))
         {
             throw new EntityNotFoundException("ShoppingListItem", command.ProductId.ToString());
+        }
+    }
+}
+
+/// <summary>
+/// Use case: set the servings the caller wants of a recipe on the list; the list's amounts for that recipe are scaled
+/// to it when read. Any signed-in user (like checking an item). 404 when the recipe is not on the caller's own list
+/// (another user's list is never touched). The owner is the caller from the token, never an id from the request.
+/// </summary>
+public sealed class SetShoppingListRecipeServingsHandler(IShoppingListStore store, ICurrentUser caller)
+{
+    public async Task HandleAsync(SetShoppingListRecipeServingsCommand command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var userId = caller.RequireSignedIn();
+        if (!await store.SetServingsAsync(userId, command.RecipeId, command.Body.Servings, cancellationToken))
+        {
+            throw new EntityNotFoundException("ShoppingListRecipe", command.RecipeId.ToString());
         }
     }
 }

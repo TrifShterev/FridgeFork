@@ -63,7 +63,21 @@ internal sealed class ShoppingListItemSourceConfiguration : IEntityTypeConfigura
     }
 }
 
-internal sealed class ProductListConfiguration : IEntityTypeConfiguration<ProductList>
+internal sealed class ShoppingListRecipeConfiguration : IEntityTypeConfiguration<ShoppingListRecipe>
+{
+    public void Configure(EntityTypeBuilder<ShoppingListRecipe> builder)
+    {
+        builder.ToTable("ShoppingListRecipes");
+        builder.HasKey(r => new { r.UserId, r.RecipeId });
+        builder.Property(r => r.UpdatedAt).HasColumnType("datetime2");
+
+        // Two independent cascade paths to different parents (User, Recipe), as for the source lines.
+        builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Recipe>().WithMany().HasForeignKey(r => r.RecipeId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class ProductListConfiguration: IEntityTypeConfiguration<ProductList>
 {
     public void Configure(EntityTypeBuilder<ProductList> builder)
     {

@@ -10,13 +10,14 @@ import {
   useRemoveShoppingListItem,
   useRemoveShoppingListItems,
   useSetShoppingListItemChecked,
+  useSetShoppingListRecipeServings,
 } from '../../api/generated/endpoints/me/me';
 import type { ShoppingListResponse } from '../../api/generated/model/shoppingListResponse';
 import { isApiError } from '../../api/problem';
 import { useLanguage } from '../../i18n/useLanguage';
 import { useToast } from '../../ui/Toast/toastContext';
 import { useCapabilities } from '../auth/session';
-import { emptied, withChecked, withoutProducts } from './shoppingListModel';
+import { emptied, listedServings, withChecked, withoutProducts, withRecipeServings } from './shoppingListModel';
 
 /** Every shopping-list write shares this scope, so TanStack Query runs them one after the other, in click order. */
 export const SHOPPING_LIST_SCOPE = { id: 'shopping-list' } as const;
@@ -138,6 +139,39 @@ function useOptimisticWrite<TVariables>(edit: (list: ShoppingListResponse, varia
       settle(queryClient);
     },
   };
+}
+
+/**
+ * PUT /me/shopping-list/recipes/{recipeId}/servings: optimistic, queued with the other writes. A 404 means the recipe
+ * left the list meanwhile: nothing to tell, the refetch that follows shows the list as it is.
+ */
+export function useSetRecipeListServings() {
+  const write = useOptimisticWrite((list, variables: { recipeId: string; data: { servings: number } }) =>
+    withRecipeServings(list, variables.recipeId, variables.data.servings),
+  );
+  const { onError } = write;
+  return useSetShoppingListRecipeServings({
+    mutation: {
+      ...write,
+      onError: (error, variables, snapshot) => {
+        if (isApiError(error) && error.status === 404) return;
+        onError(error, variables, snapshot);
+      },
+    },
+  });
+}
+
+/** The servings the user's list holds for a recipe (undefined: not on the list, a guest, or still loading). */
+export function useListedServings(slug: string): number | undefined {
+  const lang = useLanguage();
+  const signedIn = useIsSignedIn();
+  const { canUseShoppingList } = useCapabilities();
+  const enabled = signedIn && canUseShoppingList && slug !== '';
+  const select = useCallback((list: ShoppingListResponse) => listedServings(list, slug), [slug]);
+  const query = useGetShoppingList({
+    query: { queryKey: [...getGetShoppingListQueryKey(), lang], enabled, staleTime: 60_000, select },
+  });
+  return enabled ? query.data : undefined;
 }
 
 export interface ShoppingListActions {

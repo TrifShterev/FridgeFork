@@ -65,6 +65,32 @@
   --ff-glow-gold: radial-gradient(closest-side, rgb(242 169 59 / 35%), rgb(242 169 59 / 0%));
   --ff-glow-gold-strong: radial-gradient(closest-side, rgb(242 169 59 / 45%), rgb(242 169 59 / 0%));
 
+  /* ---------- Parchment (shopping list paper; ink contrast on the paper is at least 4.9:1) ---------- */
+  --ff-parchment-light: #fcf6e6;
+  --ff-parchment-base: #f7edd4;
+  --ff-parchment-deep: #efdfba;
+  --ff-parchment-border: #c9b085;
+  --ff-parchment-rule: rgb(120 84 44 / 22%);
+  --ff-parchment-rule-faint: rgb(120 84 44 / 12%);
+  --ff-parchment-speck: rgb(110 76 40 / 7%);
+  --ff-parchment-stain: rgb(196 150 84 / 24%);
+  --ff-parchment-glow: rgb(255 252 240 / 75%);
+  --ff-parchment-fold: rgb(90 58 28 / 9%);
+  --ff-ink-base: #2f1d12;
+  --ff-ink-soft: #5a4130;
+  --ff-ink-faded: #7a604b;
+  --ff-ink-tick: #8a2e14;
+  --ff-wax-base: #9a2e12;
+  --ff-wax-deep: #741f0a;
+  --ff-wax-text: #fff;
+  --ff-parchment-paper:
+    radial-gradient(var(--ff-parchment-speck) 0.6px, transparent 0.7px) 0 0 / 5px 5px,
+    radial-gradient(120% 70% at 0% 0%, var(--ff-parchment-glow), transparent 62%),
+    radial-gradient(90% 60% at 100% 100%, var(--ff-parchment-stain), transparent 68%),
+    linear-gradient(180deg, var(--ff-parchment-light), var(--ff-parchment-base));
+  --ff-shadow-parchment: 0 1px 0 var(--ff-parchment-glow) inset, 0 14px 32px rgb(120 70 20 / 14%), 0 2px 5px rgb(90 58 28 / 12%);
+  --ff-shadow-parchment-float: 0 24px 56px rgb(58 31 20 / 30%), 0 4px 10px rgb(90 58 28 / 18%);
+
   /* ---------- Product categories (dot + tint) ---------- */
   --ff-cat-dairy: #e0a21f;
   --ff-cat-dairy-tint: #fdebc8;
@@ -180,6 +206,7 @@
   --ff-z-header: 5;
   --ff-z-tabbar: 5;
   --ff-z-toast: 30;
+  --ff-z-float: 20;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -131,9 +131,11 @@
 }
 
 /* ---------- Ingredients and method ---------- */
+
+/* The ingredients and the recipe's shopping list sit side by side; the method runs full width below them. */
 .body {
   display: grid;
-  grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--ff-space-8);
   align-items: start;
 }
@@ -160,18 +162,17 @@
   align-self: flex-start;
 }
 
-/* "Add N missing to list", under the servings stepper. */
-.addToList {
-  display: flex;
-  align-self: flex-start;
-}
-
 .ingredientList {
   padding: 0;
   list-style: none;
 }
 
+.shopping {
+  align-self: start;
+}
+
 .method {
+  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
   gap: var(--ff-space-4);
@@ -259,8 +260,7 @@
 
   .back,
   .actions,
-  .stepper,
-  .addToList {
+  .stepper {
     display: none;
   }
 

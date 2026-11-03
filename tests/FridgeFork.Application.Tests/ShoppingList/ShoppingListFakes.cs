@@ -67,10 +67,40 @@ internal sealed class FakeShoppingListStore : IShoppingListStore
         return Task.FromResult<IReadOnlyList<ShoppingListItemRecord>>([.. Records]);
     }
 
-    public Task<AddShoppingListOutcome> AddAsync(Guid userId, IReadOnlyList<ShoppingListAddition> additions, int limit, CancellationToken cancellationToken)
+    /// <summary>What <see cref="SetServingsAsync"/> answers.</summary>
+    public bool SetServingsResult { get; set; } = true;
+
+    /// <summary>What <see cref="ListRecipeServingsAsync"/> answers.</summary>
+    public List<(Guid RecipeId, int Servings, int BaseServings)> RecipeServingRows { get; } = [];
+
+    public List<(Guid UserId, IReadOnlyDictionary<Guid, int>? ServingsByRecipe)> AddServingsCalls { get; } = [];
+
+    public List<(Guid UserId, Guid RecipeId, int Servings)> SetServingsCalls { get; } = [];
+
+    public List<Guid> ListServingsCalls { get; } = [];
+
+    public Task<AddShoppingListOutcome> AddAsync(
+        Guid userId,
+        IReadOnlyList<ShoppingListAddition> additions,
+        int limit,
+        IReadOnlyDictionary<Guid, int>? servingsByRecipe,
+        CancellationToken cancellationToken)
     {
         AddCalls.Add((userId, additions, limit));
+        AddServingsCalls.Add((userId, servingsByRecipe));
         return Task.FromResult(AddOutcome ?? new AddShoppingListOutcome(false, additions.Count, 0, 0, additions.Count));
+    }
+
+    public Task<bool> SetServingsAsync(Guid userId, Guid recipeId, int servings, CancellationToken cancellationToken)
+    {
+        SetServingsCalls.Add((userId, recipeId, servings));
+        return Task.FromResult(SetServingsResult);
+    }
+
+    public Task<IReadOnlyList<(Guid RecipeId, int Servings, int BaseServings)>> ListRecipeServingsAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        ListServingsCalls.Add(userId);
+        return Task.FromResult<IReadOnlyList<(Guid RecipeId, int Servings, int BaseServings)>>([.. RecipeServingRows]);
     }
 
     public Task<bool> SetCheckedAsync(Guid userId, Guid productId, bool isChecked, CancellationToken cancellationToken)

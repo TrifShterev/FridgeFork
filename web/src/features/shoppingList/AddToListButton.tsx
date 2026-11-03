@@ -17,10 +17,12 @@ export interface AddToListButtonProps {
   productIds: readonly string[];
   /** The ids were cut to the API limits: the toast says so. */
   trimmed?: boolean;
+  /** Portions to buy for; only for a single recipe, and only when they differ from the recipe's own. */
+  servings?: number | undefined;
   /** Names the recipe or menu for screen readers (the accessible name says whose products these are). */
   title?: string;
-  /** "count" = "Add N missing products to list"; "all" = "Add all missing to list". */
-  label?: 'count' | 'all';
+  /** "count" = "Add N missing products to list"; "all" = "Add all missing to list"; "recipe" = "Add those to the shopping list". */
+  label?: 'count' | 'all' | 'recipe';
   variant?: ButtonVariant;
   size?: ButtonSize;
   block?: boolean;
@@ -37,6 +39,7 @@ export function AddToListButton({
   recipeIds,
   productIds,
   trimmed = false,
+  servings,
   title,
   label = 'count',
   variant = 'outline',
@@ -72,7 +75,12 @@ export function AddToListButton({
   const add = async () => {
     setBusy(true);
     try {
-      await requestAddToList({ recipeIds, productIds, ...(trimmed ? { trimmed } : {}) });
+      await requestAddToList({
+        recipeIds,
+        productIds,
+        ...(trimmed ? { trimmed } : {}),
+        ...(servings !== undefined && recipeIds.length === 1 ? { servings } : {}),
+      });
     } finally {
       setBusy(false);
     }
@@ -80,7 +88,11 @@ export function AddToListButton({
 
   // The visible text. The accessible name must start with exactly this (WCAG 2.5.3 Label in Name), then add the context.
   const visibleLabel =
-    label === 'all' ? t('shoppingList.addAllMissing') : t('shoppingList.addMissing', { count: productIds.length });
+    label === 'recipe'
+      ? t('recipe.listAdd')
+      : label === 'all'
+        ? t('shoppingList.addAllMissing')
+        : t('shoppingList.addMissing', { count: productIds.length });
 
   return (
     <Button

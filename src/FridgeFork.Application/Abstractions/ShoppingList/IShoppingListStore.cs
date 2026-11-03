@@ -63,15 +63,38 @@ public interface IShoppingListStore
     /// go over <paramref name="limit"/> together and never fail with a primary-key violation (on items or on source
     /// lines). Run it through the execution strategy, so a transient retry repeats the whole unit.
     /// </para>
+    /// <para>
+    /// <b>Servings</b> (<c>ShoppingListRecipe</c> rows keyed by (<c>UserId</c>, <c>RecipeId</c>)), in the same
+    /// transaction: for every recipe named by a line of the additions, an entry in <paramref name="servingsByRecipe"/>
+    /// creates the row at that value or overwrites an existing one; without an entry a missing row is created at the
+    /// recipe's base servings and an existing row keeps its value. Nothing is written when the cap is hit.
+    /// </para>
     /// </summary>
     /// <param name="userId">The owner.</param>
     /// <param name="additions">The products to add, each with its source lines (empty for a manual add).</param>
     /// <param name="limit">The most items the list may hold (the configured <c>ShoppingList:MaxItems</c>, at least 0).</param>
+    /// <param name="servingsByRecipe">The servings the user chose per recipe (1–50, validated by the caller), or null.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     Task<AddShoppingListOutcome> AddAsync(
         Guid userId,
         IReadOnlyList<ShoppingListAddition> additions,
         int limit,
+        IReadOnlyDictionary<Guid, int>? servingsByRecipe,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Sets the servings the user wants of a recipe on the list (and its <c>UpdatedAt</c> = now when the value changes).
+    /// Returns true when the recipe is on the user's list (also when it already had that value), false when it is not
+    /// (including a recipe that is only on another user's list); nothing changes then. The caller validates the range.
+    /// </summary>
+    Task<bool> SetServingsAsync(Guid userId, Guid recipeId, int servings, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The servings the user wants and the recipe's base servings, for every recipe on the user's list (one row per
+    /// recipe, no order). Read-only, no tracking. Empty when the user has no list.
+    /// </summary>
+    Task<IReadOnlyList<(Guid RecipeId, int Servings, int BaseServings)>> ListRecipeServingsAsync(
+        Guid userId,
         CancellationToken cancellationToken);
 
     /// <summary>
@@ -82,8 +105,8 @@ public interface IShoppingListStore
     Task<bool> SetCheckedAsync(Guid userId, Guid productId, bool isChecked, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Removes the user's item for <paramref name="productId"/> with its source lines. Idempotent: returns false when it
-    /// was not on the list.
+    /// Removes the user's item for <paramref name="productId"/> with its source lines (and the servings rows of recipes
+    /// no item is on the list for any more). Idempotent: returns false when it was not on the list.
     /// </summary>
     Task<bool> RemoveAsync(Guid userId, Guid productId, CancellationToken cancellationToken);
 

@@ -107,6 +107,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<GetShoppingListHandler>();
         services.TryAddScoped<AddShoppingListItemsHandler>();
         services.TryAddScoped<SetShoppingListItemCheckedHandler>();
+        services.TryAddScoped<SetShoppingListRecipeServingsHandler>();
         services.TryAddScoped<RemoveShoppingListItemHandler>();
         services.TryAddScoped<RemoveShoppingListItemsHandler>();
         services.TryAddScoped<DeleteShoppingListHandler>();
@@ -144,6 +145,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<ChangeUserRoleCommand>, ChangeUserRoleCommandValidator>();
         services.TryAddSingleton<IValidator<AddShoppingListItemsRequest>, AddShoppingListItemsRequestValidator>();
         services.TryAddSingleton<IValidator<SetShoppingListItemCheckedCommand>, SetShoppingListItemCheckedCommandValidator>();
+        services.TryAddSingleton<IValidator<SetShoppingListRecipeServingsCommand>, SetShoppingListRecipeServingsCommandValidator>();
         services.TryAddSingleton<IValidator<ShoppingListItemCommand>, ShoppingListItemCommandValidator>();
         services.TryAddSingleton<IValidator<RemoveShoppingListItemsRequest>, RemoveShoppingListItemsRequestValidator>();
 

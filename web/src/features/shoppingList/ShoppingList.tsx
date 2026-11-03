@@ -17,6 +17,8 @@ import { useShoppingList, useShoppingListActions } from './useShoppingList';
 export interface ShoppingListProps {
   /** section = wide block on the dashboard; card = narrow card beside the fridge. */
   variant: 'section' | 'card';
+  /** See ShoppingListView: the host has a fixed height and the products scroll inside. */
+  fill?: boolean;
   /** See ShoppingListView: scroll to the list and focus its heading when this is set or changes. */
   focusToken?: string;
 }
@@ -42,7 +44,7 @@ function ShoppingListSkeleton({ label, variant }: { label: string; variant: 'sec
  * actions: ticks and removes are optimistic, copy goes to the clipboard, "move to fridge" fills the browser
  * fridge and then drops those products from the list. Render it for signed-in users only.
  */
-export function ShoppingList({ variant, focusToken }: ShoppingListProps) {
+export function ShoppingList({ variant, fill = false, focusToken }: ShoppingListProps) {
   const { t } = useTranslation();
   const lang = useLanguage();
   const toast = useToast();
@@ -122,6 +124,7 @@ export function ShoppingList({ variant, focusToken }: ShoppingListProps) {
     <ShoppingListView
       list={list}
       variant={variant}
+      fill={fill}
       canPrint={canPrint}
       fridgeEmpty={fridgeItems.length === 0}
       addProduct={<ShoppingListAddProduct />}

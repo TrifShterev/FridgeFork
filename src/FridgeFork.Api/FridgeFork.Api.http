@@ -383,9 +383,54 @@ GET {{baseUrl}}/api/v1/me/dashboard?lang=fi
 Authorization: Bearer {{userToken}}
 
 ### ---------------------------------------------------------------- Shopping list (any signed-in user; guests -> 401)
-### The list: items oldest first, names and recipe titles in the request language, summed amounts
+### The list: items oldest first, names and recipe titles in the request language, amounts scaled to each source's
+### servings (sources[].servings / baseServings) and summed
 GET {{baseUrl}}/api/v1/me/shopping-list?lang=en
 Authorization: Bearer {{userToken}}
+
+### Add a recipe's missing products at 6 servings (recipe page with ?servings=6) -> 200
+# servings (1-50) only with exactly one recipe id; it also overwrites the recipe's servings if it was already on the list.
+POST {{baseUrl}}/api/v1/me/shopping-list/items
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "recipeIds": ["00000000-0000-0000-0000-000000000001"],
+  "productIds": ["00000000-0000-0000-0000-000000000011"],
+  "servings": 6
+}
+
+### Invalid add: servings with two recipes (or with a manual add), or out of 1-50 -> 400 (servings)
+POST {{baseUrl}}/api/v1/me/shopping-list/items
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "recipeIds": ["00000000-0000-0000-0000-000000000001", "00000000-0000-0000-0000-000000000002"],
+  "productIds": ["00000000-0000-0000-0000-000000000011"],
+  "servings": 4
+}
+
+### Change a recipe's servings on the list -> 204 (404 when the recipe is not on the caller's list)
+PUT {{baseUrl}}/api/v1/me/shopping-list/recipes/00000000-0000-0000-0000-000000000001/servings
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "servings": 8 }
+
+### Invalid servings -> 400 (servings)
+PUT {{baseUrl}}/api/v1/me/shopping-list/recipes/00000000-0000-0000-0000-000000000001/servings
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "servings": 0 }
+
+### Servings of a recipe that is not on the list -> 404
+PUT {{baseUrl}}/api/v1/me/shopping-list/recipes/00000000-0000-0000-0000-0000000000ff/servings
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "servings": 4 }
 
 ### Add a recipe's missing products -> 200 { added, updated, alreadyOnList, totalCount, limit }
 # Each product must be a required ingredient of one of the recipes (400 on productIds[i]); unlisted recipe -> 404;

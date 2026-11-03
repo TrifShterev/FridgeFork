@@ -24,8 +24,13 @@ export interface ShoppingListSourceDto {
      */
   title: string | null;
   /**
-     * What this recipe needs of the product at its base servings: one amount per unit (grams and kilograms, millilitres and
-     * litres are added up); empty when its lines carry no amount ("to taste").
+     * What this recipe needs of the product at `servings`: each line scaled exactly like the recipe page's
+     * `?servings=` (linear, rounded per unit; "to taste" unscaled), then one amount per unit (grams and kilograms,
+     * millilitres and litres are added up); empty when its lines carry no amount ("to taste").
      */
   quantities: QuantityDto[];
+  /** The servings the user wants of this recipe (1–50; change it with `PUT .../recipes/{recipeId}/servings`). */
+  servings: number;
+  /** The servings the recipe is written for (equal to `servings` when the amounts are unscaled). */
+  baseServings: number;
 }

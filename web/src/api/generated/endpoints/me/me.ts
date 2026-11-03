@@ -65,6 +65,10 @@ import type {
 } from '../../model/setShoppingListItemCheckedRequest';
 
 import type {
+  SetShoppingListRecipeServingsRequest
+} from '../../model/setShoppingListRecipeServingsRequest';
+
+import type {
   ShoppingListResponse
 } from '../../model/shoppingListResponse';
 
@@ -613,7 +617,7 @@ export const getGetShoppingListUrl = () => {
 }
 
 /**
- * Every item, oldest first, with the product name and category in the request language, whether it is checked or was added by hand, and the recipes it is for (`sources`; `slug` and `title` are null when a recipe is no longer listed). Amounts are the recipes' base-servings amounts: `total` is their sum when the units add up (grams and kilograms, millilitres and litres; 1000 g or more reads in kg), otherwise null, and each source's `quantities` lists that recipe's amounts. `totalCount`, `checkedCount` and `limit` (the cap, default 200) come along. Any signed-in account.
+ * Every item, oldest first, with the product name and category in the request language, whether it is checked or was added by hand, and the recipes it is for (`sources`; `slug` and `title` are null when a recipe is no longer listed). Each source carries the `servings` the user wants of that recipe and its `baseServings`; its amounts are scaled from base to chosen servings exactly like the recipe page's `?servings=` (linear, rounded per unit, "to taste" unscaled). `total` is the sum of the scaled amounts when the units add up (grams and kilograms, millilitres and litres; 1000 g or more reads in kg), otherwise null, and each source's `quantities` lists that recipe's scaled amounts. `totalCount`, `checkedCount` and `limit` (the cap, default 200) come along. Any signed-in account.
  * @summary The shopping list
  */
 export const getShoppingList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<ShoppingListResponse> => {
@@ -788,7 +792,7 @@ export const useDeleteShoppingList = <TError = ErrorType<ProblemDetails>,
 }
 
 /**
- * User level and above (403 below). With `recipeIds` (1–12 listed recipes, 404 otherwise) every product must be a required, not optional, ingredient of at least one of them (400 on `productIds[i]` otherwise; pantry staples are fine): the item remembers each of those recipes with its base-servings amount. With an empty `recipeIds` it is a manual add, and every product must be an active catalogue product (404 otherwise). `productIds`: 1–100, no duplicates. Products already on the list are merged: a new recipe or the manual mark un-checks them (`updated`); anything else changes nothing (`alreadyOnList`). When the new products would take the list over its cap (`limit`, default 200) the answer is 409 with `code` = `shopping-list-full` and nothing is added.
+ * User level and above (403 below). With `recipeIds` (1–12 listed recipes, 404 otherwise) every product must be a required, not optional, ingredient of at least one of them (400 on `productIds[i]` otherwise; pantry staples are fine): the item remembers each of those recipes with its amount. Optional `servings` (1–50) is allowed only with exactly one recipe (400 on `servings` otherwise, also for a manual add) and sets that recipe's servings on the list, also when it was already there; without it a recipe new to the list starts at its base servings and one already there keeps its servings. With an empty `recipeIds` it is a manual add, and every product must be an active catalogue product (404 otherwise). `productIds`: 1–100, no duplicates. Products already on the list are merged: a new recipe or the manual mark un-checks them (`updated`); anything else changes nothing (`alreadyOnList`). When the new products would take the list over its cap (`limit`, default 200) the answer is 409 with `code` = `shopping-list-full` and nothing is added.
  * @summary Add products to the shopping list
  */
 export const addShoppingListItems = async (addShoppingListItemsRequest: AddShoppingListItemsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AddShoppingListItemsResponse> => {
@@ -1029,6 +1033,95 @@ export const useRemoveShoppingListItem = <TError = ErrorType<HttpValidationProbl
         TContext
       > => {
       return useMutation(getRemoveShoppingListItemMutationOptions(options), queryClient);
+    }
+    export const getSetShoppingListRecipeServingsUrl = (recipeId: string,) => {
+
+
+
+
+  return `/api/v1/me/shopping-list/recipes/${recipeId}/servings`
+}
+
+/**
+ * Sets how many servings (`servings`, 1–50; 400 otherwise) the caller is buying a recipe's products for. The list's amounts for that recipe (its source `quantities` and the items' `total`) are then scaled from the recipe's base servings when the list is read; nothing else changes (checked items stay checked). 204 on success, also when it already had that value; 404 when the recipe is not on the caller's list. Any signed-in account.
+ * @summary Set a recipe's servings on the list
+ */
+export const setShoppingListRecipeServings = async (recipeId: string,
+    setShoppingListRecipeServingsRequest: SetShoppingListRecipeServingsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<void>(getSetShoppingListRecipeServingsUrl(recipeId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setShoppingListRecipeServingsRequest)
+  }
+);}
+
+
+
+
+
+export const getSetShoppingListRecipeServingsMutationKey = () => ['setShoppingListRecipeServings'] as const;
+
+export const getSetShoppingListRecipeServingsMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setShoppingListRecipeServings>>, TError,SetShoppingListRecipeServingsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setShoppingListRecipeServings>>, TError,SetShoppingListRecipeServingsMutationVariables, TContext> => {
+
+const mutationKey = getSetShoppingListRecipeServingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setShoppingListRecipeServings>>, SetShoppingListRecipeServingsMutationVariables> = (props) => {
+          const {recipeId,data} = props ?? {};
+
+          return  setShoppingListRecipeServings(recipeId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetShoppingListRecipeServingsMutationResult = NonNullable<Awaited<ReturnType<typeof setShoppingListRecipeServings>>>
+    export type SetShoppingListRecipeServingsMutationBody = BodyType<SetShoppingListRecipeServingsRequest>
+    export type SetShoppingListRecipeServingsMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type SetShoppingListRecipeServingsMutationVariables = {recipeId: string;data: BodyType<SetShoppingListRecipeServingsRequest>}
+
+    /**
+ * @summary Set a recipe's servings on the list
+ */
+export const useSetShoppingListRecipeServings = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setShoppingListRecipeServings>>, TError,SetShoppingListRecipeServingsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setShoppingListRecipeServings>>,
+        TError,
+        SetShoppingListRecipeServingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetShoppingListRecipeServingsMutationOptions(options), queryClient);
     }
     export const getRemoveShoppingListItemsUrl = () => {
 

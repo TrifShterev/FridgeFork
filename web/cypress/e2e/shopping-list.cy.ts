@@ -419,7 +419,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
     signInThroughForm('en');
     cy.visitWithFridge('/en/recipes/greek-salad', 'en', SIX_PRODUCTS);
 
-    cy.dataCy('recipe-add-to-list').should('contain.text', t('en', 'shoppingList.addMissing', { count: 1 })).click();
+    cy.dataCy('recipe-add-to-list').should('contain.text', t('en', 'recipe.listAdd')).click();
 
     cy.dataCy('shopping-list-added-toast').should('contain.text', t('en', 'shoppingList.toastAdded', { count: 1 }));
     cy.dataCy('recipe-add-to-list-on-list').should('have.text', t('en', 'shoppingList.onList'));
@@ -498,20 +498,83 @@ describe('Shopping list (signed in as the e2e user)', () => {
     itemOf('Salmon').should('have.attr', 'data-checked', 'true');
   });
 
-  it('My Fridge: the side column is not sticky, so the list card below the fridge panel can be scrolled to on a short screen', () => {
+  /** The box of a region on screen. */
+  function boxOf(name: string) {
+    return cy.dataCy(name).then(($element) => {
+      const { left, right, top, bottom } = ($element[0] as HTMLElement).getBoundingClientRect();
+      return { left, right, top, bottom };
+    });
+  }
+
+  const LAYOUTS = [
+    { width: 1440, height: 900, name: 'at 1440 px: the add form | the fridge panel | the shopping list, side by side' },
+    { width: 1100, height: 800, name: 'at 1100 px: the add form across the top, the fridge panel and the list side by side below it' },
+    { width: 800, height: 900, name: 'at 800 px: everything stacks (add form, fridge panel, list)' },
+  ] as const;
+
+  LAYOUTS.forEach(({ width, height, name }) => {
+    it(`My Fridge ${name}`, () => {
+      fillList(token);
+      cy.viewport(width, height);
+      signInThroughForm('en');
+      cy.visitWithFridge('/en/fridge', 'en', SIX_PRODUCTS);
+      cy.dataCy('fridge-list-column').find('[data-cy="shopping-list-item"]').should('have.length', 5);
+
+      boxOf('fridge-add').then((add) => {
+        boxOf('fridge-panel').then((panel) => {
+          boxOf('fridge-list-column').then((list) => {
+            if (width >= 1280) {
+              expect(add.right, 'add form is left of the fridge panel').to.be.at.most(panel.left + 1);
+              expect(panel.right, 'fridge panel is left of the list').to.be.at.most(list.left + 1);
+              expect(Math.abs(panel.top - list.top), 'fridge panel and list start on one line').to.be.at.most(2);
+            } else if (width > 900) {
+              expect(add.bottom, 'add form is above the fridge panel').to.be.at.most(panel.top + 1);
+              expect(panel.right, 'fridge panel is left of the list').to.be.at.most(list.left + 1);
+              expect(Math.abs(panel.top - list.top), 'fridge panel and list start on one line').to.be.at.most(2);
+            } else {
+              expect(add.bottom, 'add form is above the fridge panel').to.be.at.most(panel.top + 1);
+              expect(panel.bottom, 'fridge panel is above the list').to.be.at.most(list.top + 1);
+              expect(Math.abs(list.left - panel.left), 'one column').to.be.at.most(2);
+            }
+          });
+        });
+      });
+      cy.dataCy('fridge-list-column').should('have.css', 'position', width > 900 ? 'sticky' : 'static');
+      expectNoSideScroll(width);
+    });
+  });
+
+  it('My Fridge: the list column stays in view while the page scrolls and scrolls inside itself', () => {
+    fillList(token);
+    cy.viewport(1440, 720);
+    signInThroughForm('en');
+    cy.visitWithFridge('/en/fridge', 'en', SIX_PRODUCTS);
+    cy.dataCy('fridge-list-column').find('[data-cy="shopping-list-item"]').should('have.length', 5);
+
+    cy.dataCy('fridge-list-column').should('have.css', 'position', 'sticky').and('have.css', 'overflow-y', 'auto');
+    cy.scrollTo('bottom');
+    boxOf('fridge-list-column').then((list) => {
+      expect(list.top, 'top of the list column after scrolling').to.be.at.least(0);
+      expect(list.bottom, 'bottom of the list column after scrolling').to.be.at.most(720);
+    });
+    cy.dataCy('shopping-list-copy').should('be.visible');
+  });
+
+  it('My Fridge on a short screen: the list column is a normal block beside the fridge panel, and every product can be scrolled to', () => {
     fillList(token);
     cy.viewport(1280, 500);
     signInThroughForm('en');
     cy.visitWithFridge('/en/fridge', 'en', SIX_PRODUCTS);
-    cy.dataCy('fridge-shopping-list').find('[data-cy="shopping-list-item"]').should('have.length', 5);
+    cy.dataCy('fridge-list-column').find('[data-cy="shopping-list-item"]').should('have.length', 5);
 
+    cy.dataCy('fridge-list-column').should('have.css', 'position', 'static');
     cy.dataCy('fridge-side').should('have.css', 'position', 'static');
-    cy.dataCy('fridge-side').should('have.css', 'display', 'flex').and('have.css', 'flex-direction', 'column');
-    cy.scrollTo('bottom');
-    // A sticky column would stay pinned to the top of the screen; a normal one has scrolled away with the page.
-    cy.dataCy('fridge-side').then(($side) => {
-      expect($side[0]?.getBoundingClientRect().top, 'top of the side column after scrolling down').to.be.lessThan(0);
+    boxOf('fridge-panel').then((panel) => {
+      boxOf('fridge-list-column').then((list) => {
+        expect(panel.right, 'fridge panel is left of the list').to.be.at.most(list.left + 1);
+      });
     });
+    cy.scrollTo('bottom');
     cy.dataCy('shopping-list-item').last().scrollIntoView().should('be.visible');
     cy.dataCy('shopping-list-copy').scrollIntoView().should('be.visible');
   });

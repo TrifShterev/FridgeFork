@@ -321,7 +321,12 @@
     "servings": "Servings",
     "print": "Print",
     "ingredients": "Ingredients",
-    "method": "Method"
+    "method": "Method",
+    "listTitle": "Missing products for this recipe",
+    "listAdd": "Add those to the shopping list",
+    "listLead": "What you still need to buy, for the servings shown.",
+    "listNothing": "You already have everything for this recipe.",
+    "listOnList": "On your list"
   },
   "unit": {
     "unspecified": "as needed",
@@ -855,6 +860,7 @@
     "recipeGone": "a recipe that is no longer available",
     "manual": "Added by you",
     "amountFor": "{{amount}} for {{recipe}}",
+    "sourceServings": "{{recipe}} · {{servings}}",
     "remove": "Remove {{name}} from the list",
     "removed": "{{name}} removed from the list.",
     "copy": "Copy as text",
@@ -901,7 +907,11 @@
     "teaserCta": "Log in",
     "error": "Couldn't update your shopping list.",
     "announceChecked": "{{name}} marked as bought.",
-    "announceUnchecked": "{{name}} marked as not bought."
+    "announceUnchecked": "{{name}} marked as not bought.",
+    "floatShow": "Show shopping list",
+    "floatHide": "Hide shopping list",
+    "floatLeft_one": "{{count}} product left to buy",
+    "floatLeft_other": "{{count}} products left to buy"
   },
   "search": {
     "title": "Search recipes",

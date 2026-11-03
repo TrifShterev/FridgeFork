@@ -128,15 +128,22 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
   );
 
   const addProducts = useCallback(
-    (recipeIds: readonly string[], productIds: readonly string[]) =>
-      addItems({ data: { recipeIds: [...recipeIds], productIds: [...productIds] } }),
+    (recipeIds: readonly string[], productIds: readonly string[], servings?: number) =>
+      addItems({
+        data: {
+          recipeIds: [...recipeIds],
+          productIds: [...productIds],
+          // The API accepts servings only for exactly one recipe.
+          ...(servings !== undefined && recipeIds.length === 1 ? { servings } : {}),
+        },
+      }),
     [addItems],
   );
 
   const addToList = useCallback(
     async (target: ShoppingListTarget): Promise<boolean> => {
       try {
-        const result = await addProducts(target.recipeIds, target.productIds);
+        const result = await addProducts(target.recipeIds, target.productIds, target.servings);
         listAdded(result, target.trimmed ? { trimmedTo: target.productIds.length } : {});
         return true;
       } catch (error) {

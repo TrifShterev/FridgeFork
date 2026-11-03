@@ -25,10 +25,12 @@ internal static class ShoppingListEndpoints
             .WithDescription(
                 "Every item, oldest first, with the product name and category in the request language, whether it is " +
                 "checked or was added by hand, and the recipes it is for (`sources`; `slug` and `title` are null when a " +
-                "recipe is no longer listed). Amounts are the recipes' base-servings amounts: `total` is their sum when " +
-                "the units add up (grams and kilograms, millilitres and litres; 1000 g or more reads in kg), otherwise " +
-                "null, and each source's `quantities` lists that recipe's amounts. `totalCount`, `checkedCount` and " +
-                "`limit` (the cap, default 200) come along. Any signed-in account.");
+                "recipe is no longer listed). Each source carries the `servings` the user wants of that recipe and its " +
+                "`baseServings`; its amounts are scaled from base to chosen servings exactly like the recipe page's " +
+                "`?servings=` (linear, rounded per unit, \"to taste\" unscaled). `total` is the sum of the scaled amounts " +
+                "when the units add up (grams and kilograms, millilitres and litres; 1000 g or more reads in kg), " +
+                "otherwise null, and each source's `quantities` lists that recipe's scaled amounts. `totalCount`, " +
+                "`checkedCount` and `limit` (the cap, default 200) come along. Any signed-in account.");
 
         list.MapPost("/items", async Task<Results<Ok<AddShoppingListItemsResponse>, ValidationProblem>> (
                 AddShoppingListItemsRequest body,
@@ -52,8 +54,11 @@ internal static class ShoppingListEndpoints
             .WithDescription(
                 "User level and above (403 below). With `recipeIds` (1–12 listed recipes, 404 otherwise) every product " +
                 "must be a required, not optional, ingredient of at least one of them (400 on `productIds[i]` " +
-                "otherwise; pantry staples are fine): the item remembers each of those recipes with its base-servings " +
-                "amount. With an empty `recipeIds` it is a manual add, and every product must be an active catalogue " +
+                "otherwise; pantry staples are fine): the item remembers each of those recipes with its amount. " +
+                "Optional `servings` (1–50) is allowed only with exactly one recipe (400 on `servings` otherwise, also " +
+                "for a manual add) and sets that recipe's servings on the list, also when it was already there; " +
+                "without it a recipe new to the list starts at its base servings and one already there keeps its " +
+                "servings. With an empty `recipeIds` it is a manual add, and every product must be an active catalogue " +
                 "product (404 otherwise). `productIds`: 1–100, no duplicates. Products already on the list are merged: " +
                 "a new recipe or the manual mark un-checks them (`updated`); anything else changes nothing " +
                 "(`alreadyOnList`). When the new products would take the list over its cap (`limit`, default 200) the " +
@@ -81,6 +86,32 @@ internal static class ShoppingListEndpoints
             .WithDescription(
                 "Ticks the product off as bought (`isChecked` = true) or un-ticks it. 204 on success, also when it " +
                 "already had that state; 404 when the product is not on the caller's list.");
+
+        list.MapPut("/recipes/{recipeId:guid}/servings", async Task<Results<NoContent, ValidationProblem>> (
+                Guid recipeId,
+                SetShoppingListRecipeServingsRequest body,
+                SetShoppingListRecipeServingsHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var command = new SetShoppingListRecipeServingsCommand(recipeId, body);
+                if (await ValidationFilter<SetShoppingListRecipeServingsCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                await handler.HandleAsync(command, cancellationToken);
+                return TypedResults.NoContent();
+            })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("SetShoppingListRecipeServings")
+            .WithSummary("Set a recipe's servings on the list")
+            .WithDescription(
+                "Sets how many servings (`servings`, 1–50; 400 otherwise) the caller is buying a recipe's products for. " +
+                "The list's amounts for that recipe (its source `quantities` and the items' `total`) are then scaled " +
+                "from the recipe's base servings when the list is read; nothing else changes (checked items stay " +
+                "checked). 204 on success, also when it already had that value; 404 when the recipe is not on the " +
+                "caller's list. Any signed-in account.");
 
         list.MapDelete("/items/{productId:guid}", async Task<Results<NoContent, ValidationProblem>> (
                 Guid productId,
