@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
 import { LANGUAGES, switchLanguageInPath } from '../../i18n/languages';
 import { useLanguage } from '../../i18n/useLanguage';
+import { VisuallyHidden } from '../VisuallyHidden/VisuallyHidden';
 import { cx } from '../cx';
 import styles from './LanguageSwitcher.module.css';
 
@@ -40,11 +41,17 @@ export function LanguageSwitcher({ variant = 'short', onSurface = false, classNa
             lang={lang}
             hrefLang={lang}
             aria-current={lang === current ? 'true' : undefined}
-            aria-label={variant === 'short' ? name : undefined}
             className={styles.option}
             data-cy={`${dataCy}-${lang}`}
           >
-            {variant === 'short' ? lang.toUpperCase() : name}
+            {variant === 'short' ? (
+              <>
+                <span aria-hidden="true">{lang.toUpperCase()}</span>
+                <VisuallyHidden>{`${lang.toUpperCase()} ${name}`}</VisuallyHidden>
+              </>
+            ) : (
+              name
+            )}
           </Link>
         );
       })}

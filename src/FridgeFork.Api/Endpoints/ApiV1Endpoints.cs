@@ -11,9 +11,19 @@ internal static class ApiV1Endpoints
     {
         var v1 = app.MapGroup(Prefix);
 
-        // Phase 2 (guest): v1.MapProducts(); v1.MapSuggestions(); v1.MapRecipes(); v1.MapSiteStatus();
-        // Phase 2 (auth core + admin): v1.MapAuth(); v1.MapAdminReview();
-        // Phase 3: v1.MapMe(); v1.MapUserRecipes(); v1.MapModeration();
+        // Phase 2 (guest)
+        v1.MapSiteStatus();
+        v1.MapGuestCatalogue();
+
+        // Phase 2 (auth core + admin review)
+        v1.MapAuth();
+        v1.MapAdminReview();
+
+        // Roles & Pro: saved recipes and menus, the dashboard (catalogue search and user management live in the
+        // guest and admin maps).
+        v1.MapMe();
+
+        // Phase 3: v1.MapUserRecipes(); v1.MapModeration();
         // Phase 4: v1.MapWebSuggestions();
         // Every endpoint needs a stable .WithName(): Orval names its hooks from it.
         return v1;

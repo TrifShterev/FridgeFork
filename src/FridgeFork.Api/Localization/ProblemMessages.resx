@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title.BadRequest" xml:space="preserve">
+    <value>The request is not valid.</value>
+  </data>
+  <data name="Title.Validation" xml:space="preserve">
+    <value>Some fields are not valid.</value>
+  </data>
+  <data name="Title.Unauthorized" xml:space="preserve">
+    <value>Please sign in to continue.</value>
+  </data>
+  <data name="Title.Forbidden" xml:space="preserve">
+    <value>You do not have access to this.</value>
+  </data>
+  <data name="Title.NotFound" xml:space="preserve">
+    <value>Not found.</value>
+  </data>
+  <data name="Title.MethodNotAllowed" xml:space="preserve">
+    <value>This action is not supported here.</value>
+  </data>
+  <data name="Title.Conflict" xml:space="preserve">
+    <value>This conflicts with the current state.</value>
+  </data>
+  <data name="Title.PreconditionFailed" xml:space="preserve">
+    <value>Someone else changed this. Reload and try again.</value>
+  </data>
+  <data name="Title.PayloadTooLarge" xml:space="preserve">
+    <value>The request is too large.</value>
+  </data>
+  <data name="Title.UnsupportedMediaType" xml:space="preserve">
+    <value>This file type is not supported.</value>
+  </data>
+  <data name="Title.TooManyRequests" xml:space="preserve">
+    <value>Too many requests. Please wait and try again.</value>
+  </data>
+  <data name="Title.ServerError" xml:space="preserve">
+    <value>Something went wrong on our side.</value>
+  </data>
+  <data name="Title.ServiceUnavailable" xml:space="preserve">
+    <value>The service is temporarily unavailable.</value>
+  </data>
+  <data name="Title.Prelaunch" xml:space="preserve">
+    <value>FridgeFork is coming soon.</value>
+  </data>
+  <data name="Detail.Prelaunch" xml:space="preserve">
+    <value>The site is not open to the public yet.</value>
+  </data>
+  <data name="Title.CatalogueNotReady" xml:space="preserve">
+    <value>Recipes are still loading.</value>
+  </data>
+  <data name="Detail.CatalogueNotReady" xml:space="preserve">
+    <value>Please try again in a few seconds.</value>
+  </data>
+  <data name="Title.RecipeNotFound" xml:space="preserve">
+    <value>Recipe not found.</value>
+  </data>
+  <data name="Title.CountMismatch" xml:space="preserve">
+    <value>The number of items has changed.</value>
+  </data>
+  <data name="Detail.CountMismatch" xml:space="preserve">
+    <value>Check the new count and confirm again.</value>
+  </data>
+  <data name="Validation.UnsupportedValue" xml:space="preserve">
+    <value>'{0}' must be one of: {1}.</value>
+  </data>
+  <data name="Title.InvalidCredentials" xml:space="preserve">
+    <value>The e-mail or password is incorrect.</value>
+  </data>
+  <data name="Title.InvalidCode" xml:space="preserve">
+    <value>The code is incorrect or was already used.</value>
+  </data>
+  <data name="Title.InvalidChallenge" xml:space="preserve">
+    <value>The sign-in step has expired. Sign in again.</value>
+  </data>
+  <data name="Title.TurnstileFailed" xml:space="preserve">
+    <value>The security check failed. Try again.</value>
+  </data>
+  <data name="Title.SessionExpired" xml:space="preserve">
+    <value>Your session has expired. Sign in again.</value>
+  </data>
+  <data name="Title.LockedOut" xml:space="preserve">
+    <value>Too many failed attempts.</value>
+  </data>
+  <data name="Detail.LockedOut" xml:space="preserve">
+    <value>Sign-in is blocked for a while. Try again later.</value>
+  </data>
+  <data name="Title.InvalidOrigin" xml:space="preserve">
+    <value>The request came from an origin that is not allowed.</value>
+  </data>
+  <data name="Title.PreconditionRequired" xml:space="preserve">
+    <value>This change needs the version you edited.</value>
+  </data>
+  <data name="Detail.PreconditionRequired" xml:space="preserve">
+    <value>Send the If-Match header with the translation's ETag.</value>
+  </data>
+  <data name="Title.InvalidToken" xml:space="preserve">
+    <value>The password reset link is invalid or has expired.</value>
+  </data>
+  <data name="Detail.InvalidToken" xml:space="preserve">
+    <value>Ask for a new link and use it within 1 hour.</value>
+  </data>
+</root>

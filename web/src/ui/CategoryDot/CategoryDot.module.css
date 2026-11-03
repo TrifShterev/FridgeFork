@@ -21,3 +21,7 @@
 .pantry {
   background: var(--ff-cat-pantry);
 }
+
+.unclassified {
+  background: var(--ff-color-text-muted);
+}

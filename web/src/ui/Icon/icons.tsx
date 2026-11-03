@@ -146,6 +146,21 @@ export function ForkIcon({ size = 22, className }: IconProps) {
   );
 }
 
+export function LeafIcon({ size = 22, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 22 22" className={className}>
+      <path
+        d="M4 18C4 9 9 4 18 4c0 9-5 14-12 14M4 18c2-4 5-7 9-9"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function ExternalLinkIcon({ size = 14, className }: IconProps) {
   return (
     <svg {...common} width={size} height={size} viewBox="0 0 16 16" className={className}>
@@ -157,6 +172,91 @@ export function ExternalLinkIcon({ size = 14, className }: IconProps) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+    </svg>
+  );
+}
+
+/** Two arrows chasing each other: "Spin the fork!". */
+export function SpinIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 16 16" className={className}>
+      <path
+        d="M13 6.5A5 5 0 0 0 4 5M3 2.5V5h2.5M3 9.5A5 5 0 0 0 12 11M13 13.5V11h-2.5"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** Search magnifier. */
+export function SearchIcon({ size = 22, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 22 22" className={className}>
+      <circle cx="9.5" cy="9.5" r="6" stroke="currentColor" strokeWidth="1.8" fill="none" />
+      <path d="M14 14l5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** A plain tick, drawn inside the Checkbox box. */
+export function CheckIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 16 16" className={className}>
+      <path d="M3.5 8.5l3 3 6-7" stroke="currentColor" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** A checklist: three ticked rows. The shopping list. */
+export function ListIcon({ size = 18, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 18 18" className={className}>
+      <path
+        d="M2.5 4l1.3 1.3 2.4-2.6M2.5 9l1.3 1.3 2.4-2.6M2.5 14l1.3 1.3 2.4-2.6M9.5 4h6M9.5 9h6M9.5 14h6"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** Two overlapping sheets: copy to the clipboard. */
+export function CopyIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 16 16" className={className}>
+      <rect x="5.5" y="5.5" width="8" height="8" rx="1.8" stroke="currentColor" strokeWidth="1.5" fill="none" />
+      <path
+        d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** A printer. */
+export function PrintIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 16 16" className={className}>
+      <path
+        d="M4.5 6V2.5h7V6M4.5 9.5h7v4h-7z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <rect x="2" y="6" width="12" height="5.5" rx="1.5" stroke="currentColor" strokeWidth="1.5" fill="none" />
     </svg>
   );
 }

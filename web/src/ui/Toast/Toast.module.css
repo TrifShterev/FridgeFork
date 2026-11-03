@@ -65,3 +65,14 @@
     transform: translateY(8px);
   }
 }
+
+.action {
+  flex: none;
+  color: var(--ff-color-gold);
+  font-weight: var(--ff-weight-bold);
+  text-decoration: underline;
+}
+
+.action:hover {
+  color: var(--ff-color-gold-hover);
+}

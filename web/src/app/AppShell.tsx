@@ -1,34 +1,64 @@
 import { useTranslation } from 'react-i18next';
-import { Outlet, ScrollRestoration, useNavigation } from 'react-router';
-import { useIsSignedIn } from '../api/authToken';
+import { Outlet, ScrollRestoration, useLocation, useNavigation } from 'react-router';
+import { useIsBootstrapping, useIsSignedIn } from '../api/authToken';
+import { useGetSiteStatus } from '../api/generated/endpoints/site/site';
+import { SaveGateProvider } from '../features/auth/SaveGateProvider';
+import { isAdminUser, useCapabilities, useCurrentUser, useSignOut } from '../features/auth/session';
 import { BottomTabBar } from '../ui/BottomTabBar/BottomTabBar';
 import { Header } from '../ui/Header/Header';
 import { ToastProvider } from '../ui/Toast/ToastProvider';
 import styles from './AppShell.module.css';
 import { ColdStartNotice } from './ColdStartNotice';
+import { ComingSoonPage } from './ComingSoonPage';
+
+/** Auth pages stay reachable while the site is closed, so staff can log in. */
+const OPEN_WHILE_CLOSED = /\/(login|signup|password|forgot-password|reset-password|admin|diets)(\/|$)/;
 
 /** Layout for every /:lang route: header, page outlet, mobile tab bar, toasts and cold-start notice. */
 export function AppShell() {
   const { t } = useTranslation();
   const signedIn = useIsSignedIn();
   const navigating = useNavigation().state === 'loading';
+  const { pathname } = useLocation();
+  // Not behind the launch switch. Until it answers (or if it fails) the page renders as normal:
+  // an API error on the page itself is still handled there (a `prelaunch` Problem Details).
+  const status = useGetSiteStatus({ query: { staleTime: 30_000 } });
+  const bootstrapping = useIsBootstrapping();
+  const user = useCurrentUser();
+  const { canSearchCatalogue } = useCapabilities();
+  const signOut = useSignOut();
+  const closed = status.data?.isPublic === false && !signedIn && !bootstrapping && !OPEN_WHILE_CLOSED.test(pathname);
 
   return (
     <ToastProvider>
-      <div className={styles.shell}>
-        <a href="#main" className={styles.skip} data-cy="skip-to-content">
-          {t('nav.skipToContent')}
-        </a>
-        {navigating ? <div className={styles.navProgress} aria-hidden="true" data-cy="nav-progress" /> : null}
-        {/* The profile (display name) arrives with /me in Phase 3; until then the avatar has no initial. */}
-        <Header user={signedIn ? { displayName: '' } : null} />
-        <main id="main" tabIndex={-1} className={styles.main} data-cy="main">
-          <Outlet />
-        </main>
-        <BottomTabBar signedIn={signedIn} />
-        <ColdStartNotice />
-      </div>
-      <ScrollRestoration />
+      <SaveGateProvider>
+        <div className={styles.shell}>
+          <a href="#main" className={styles.skip} data-cy="skip-to-content">
+            {t('nav.skipToContent')}
+          </a>
+          {navigating ? <div className={styles.navProgress} aria-hidden="true" data-cy="nav-progress" /> : null}
+          <Header
+            user={
+              signedIn
+                ? {
+                    displayName: user?.displayName ?? user?.email ?? '',
+                    isAdmin: isAdminUser(user),
+                    canSearch: canSearchCatalogue,
+                  }
+                : null
+            }
+            onLogout={() => {
+              void signOut();
+            }}
+          />
+          <main id="main" tabIndex={-1} className={styles.main} data-cy="main">
+            {closed ? <ComingSoonPage /> : <Outlet />}
+          </main>
+          <BottomTabBar signedIn={signedIn} canSearch={canSearchCatalogue} />
+          <ColdStartNotice />
+        </div>
+        <ScrollRestoration />
+      </SaveGateProvider>
     </ToastProvider>
   );
 }

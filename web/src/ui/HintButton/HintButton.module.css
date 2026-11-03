@@ -1,0 +1,76 @@
+.wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ff-space-1-5);
+}
+
+.info {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--ff-icon-lg);
+  height: var(--ff-icon-lg);
+  padding: 0;
+  border: var(--ff-border-width-strong) solid var(--ff-color-border-strong);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-surface);
+  color: var(--ff-color-text-soft);
+  font-size: var(--ff-text-xs);
+  font-weight: var(--ff-weight-black);
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* The visible icon is small; the tap target is not. */
+.info::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--ff-space-2));
+}
+
+.info:hover,
+.info[aria-expanded="true"] {
+  border-color: var(--ff-color-accent);
+  color: var(--ff-color-accent);
+}
+
+.tooltip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--ff-space-2));
+  z-index: 1;
+  width: max-content;
+  max-width: min(260px, 80vw);
+  padding: var(--ff-space-2) var(--ff-space-3);
+  border-radius: var(--ff-radius-sm);
+  background: var(--ff-color-dark);
+  color: var(--ff-color-text-on-dark);
+  box-shadow: var(--ff-shadow-toast);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-medium);
+  line-height: var(--ff-leading-body);
+  text-align: start;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--ff-duration-fast) var(--ff-ease),
+    visibility var(--ff-duration-fast) var(--ff-ease);
+}
+
+.wrap:hover .tooltip,
+.wrap:has(:focus-visible) .tooltip,
+.pinned {
+  visibility: visible;
+  opacity: 1;
+}
+
+@media print {
+  .info,
+  .tooltip {
+    display: none;
+  }
+}

@@ -1,7 +1,21 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
+using FridgeFork.Api.Auth;
+using FridgeFork.Api.Catalogue;
 using FridgeFork.Api.Endpoints;
+using FridgeFork.Api.Http;
 using FridgeFork.Api.Middleware;
+using FridgeFork.Application;
+using FridgeFork.Application.Common;
+using FridgeFork.Application.ShoppingList;
+using FridgeFork.Application.Site;
+using FridgeFork.Application.Users;
 using FridgeFork.Infrastructure.Ai;
+using FridgeFork.Infrastructure.Auth;
+using FridgeFork.Infrastructure.Email;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using FridgeFork.Infrastructure.Persistence;
 using Microsoft.OpenApi;
 using Scalar.AspNetCore;
@@ -37,14 +51,21 @@ try
     });
 
     // ---------------------------------------------------------------- Errors
-    // RFC 7807 Problem Details for every error, with a traceId and no stack traces.
-    builder.Services.AddProblemDetails();
+    // RFC 7807 Problem Details for every error, with a traceId, a stable `type` URI, a localized title and no
+    // stack traces. Application exceptions map to fixed codes in ApiExceptionHandler.
+    builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = Problems.Customize);
+    builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+
+    // ---------------------------------------------------------------- Localization
+    // Problem Details titles from Localization/ProblemMessages{,.bg,.fi}.resx, in the culture RequestLanguageMiddleware sets.
+    builder.Services.AddLocalization();
 
     // ---------------------------------------------------------------- JSON
     builder.Services.ConfigureHttpJsonOptions(options =>
     {
         var json = options.SerializerOptions;
-        json.Converters.Add(new JsonStringEnumConverter());
+        // Enums are camelCase strings on the wire: "bg", "dairyAndEggs", "toTaste", "recipesAndMenus".
+        json.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
         json.NumberHandling = JsonNumberHandling.Strict;
         json.PropertyNameCaseInsensitive = false;
         json.AllowDuplicateProperties = false;
@@ -68,21 +89,34 @@ try
     });
 
     // ---------------------------------------------------------------- Health
-    // Phase 2: add a database check from AddPersistence(), e.g. .AddDbContextCheck<...>().
-    builder.Services.AddHealthChecks();
+    // /health: liveness (200 while Healthy or Degraded). /health/ready: 503 until the catalogue index has loaded.
+    builder.Services.AddHealthChecks()
+        .AddCheck<CatalogueIndexHealthCheck>(CatalogueIndexHealthCheck.Name, tags: [CatalogueIndexHealthCheck.ReadyTag]);
 
     // ---------------------------------------------------------------- OpenAPI
     // Built at `dotnet build` into <repo>/openapi/v1.json (see FridgeFork.Api.csproj).
-    builder.Services.AddOpenApi("v1", options => options.AddDocumentTransformer((document, _, _) =>
+    // OpenAPI 3.1 (the generator's default): Orval 8 reads 3.1, including `type: [..., "null"]` and `oneOf` with null.
+    builder.Services.AddOpenApi("v1", options =>
     {
-        document.Info = new OpenApiInfo
+        options.AddDocumentTransformer((document, _, _) =>
         {
-            Title = "FridgeFork API",
-            Version = "v1",
-            Description = "FridgeFork REST API. All routes live under /api/v1.",
-        };
-        return Task.CompletedTask;
-    }));
+            document.Info = new OpenApiInfo
+            {
+                Title = "FridgeFork API",
+                Version = "v1",
+                Description =
+                    "FridgeFork REST API. All routes live under /api/v1. The response language comes from `?lang=bg|en|fi`, " +
+                    "then `Accept-Language`, then `bg`, and is echoed in `Content-Language`. Errors are RFC 7807 Problem " +
+                    "Details with a stable `type` URI under https://fridgefork.app/problems/ and a `traceId`.",
+            };
+            return Task.CompletedTask;
+        });
+        options.AddSchemaTransformer(OpenApiTransformers.StringEnums);
+        options.AddDocumentTransformer(OpenApiTransformers.BearerSecurityScheme);
+        options.AddDocumentTransformer(OpenApiTransformers.DietCodeEnum);
+        options.AddOperationTransformer(OpenApiTransformers.BearerRequirement);
+        options.AddOperationTransformer(OpenApiTransformers.EnumParameters);
+    });
 
     // ---------------------------------------------------------------- Modules
     // Each owner exposes one extension from its own folder. Start-up must make NO database
@@ -91,14 +125,85 @@ try
     builder.Services.AddPersistence(builder.Configuration);  // domain-data
     builder.Services.AddAi(builder.Configuration);           // ai-integration (Ai:Provider defaults to Fake)
 
-    // application-api: builder.Services.AddApplication();                       // handlers + validators            (Phase 2)
-    //                  builder.Services.AddAuth(builder.Configuration);         // FridgeFork.Infrastructure.Auth    (Phase 2)
-    //                  builder.Services.AddStorage(builder.Configuration);      // FridgeFork.Infrastructure.Storage (Phase 3)
-    //                  builder.Services.AddEmail(builder.Configuration);        // FridgeFork.Infrastructure.Email   (Phase 3)
+    // Saves:FreeRecipeLimit (default 10), read lazily so test hosts can override it. Registered before AddApplication(),
+    // whose default registration then stays out.
+    builder.Services.AddSingleton(provider =>
+        provider.GetRequiredService<IConfiguration>().GetSection(SavesOptions.SectionName).Get<SavesOptions>() ?? new SavesOptions());
+
+    // ShoppingList:MaxItems (default 200), read lazily so test hosts can override it (integration tests use 3).
+    builder.Services.AddSingleton(provider =>
+        provider.GetRequiredService<IConfiguration>().GetSection(ShoppingListOptions.SectionName).Get<ShoppingListOptions>()
+        ?? new ShoppingListOptions());
+
+    // App:PublicWebBaseUrl: the web app's address, for links in e-mails (password reset). When set it must be an
+    // absolute http(s) URL; it is required whenever e-mail is actually sent (Email:Mode other than None). Checked at
+    // start-up; read lazily, so test hosts can override it.
+    builder.Services.AddOptions<AppOptions>()
+        .Bind(builder.Configuration.GetSection(AppOptions.SectionName))
+        .Validate(app => AppOptions.IsValidBaseUrl(app.PublicWebBaseUrl),
+            "App:PublicWebBaseUrl must be an absolute http(s) URL without query, fragment or user info.")
+        .Validate<IOptions<EmailOptions>>(
+            (app, email) => email.Value.Mode == EmailMode.None || !string.IsNullOrWhiteSpace(app.PublicWebBaseUrl),
+            "App:PublicWebBaseUrl is required when Email:Mode sends e-mail.")
+        .ValidateOnStart();
+    builder.Services.AddSingleton(provider => provider.GetRequiredService<IOptions<AppOptions>>().Value);
+    builder.Services.AddApplication();                      // application-api: handlers, validators, catalogue index, local engine
+
+    // Validation messages name fields as the JSON does ("'productId' must not be empty"), in the request's language.
+    FluentValidation.ValidatorOptions.Global.DisplayNameResolver = (_, member, _) =>
+        member is null ? null : JsonNames.CamelCasePath(member.Name);
+    // ---------------------------------------------------------------- Auth
+    // Identity + 15-minute JWTs + rotating refresh cookie + admin TOTP (Infrastructure/Auth), the policies every
+    // protected endpoint names, rate limits on /auth/*, and the Origin check of the refresh endpoint.
+    builder.Services.AddAuth(builder.Configuration, builder.Environment);  // application-api: FridgeFork.Infrastructure.Auth
+    builder.Services.AddFridgeForkAuthorization();
+    builder.Services.AddFridgeForkRateLimits(builder.Configuration, builder.Environment);
+    builder.Services.AddSingleton<OriginCheck>();
+
+    // ---------------------------------------------------------------- E-mail
+    // Email:Mode = None (default: log a warning, send nothing) | Pickup (Development: .eml files under .local/mail).
+    // The production provider is a Phase 3 decision.
+    builder.Services.AddEmail(builder.Configuration, builder.Environment);  // application-api: FridgeFork.Infrastructure.Email
+
+    // application-api: builder.Services.AddStorage(builder.Configuration);      // FridgeFork.Infrastructure.Storage (Phase 3)
+
+    // ---------------------------------------------------------------- Launch switch
+    // Launch:Public (default false; the Testing environment defaults to true). Read lazily, so test hosts can override it.
+    builder.Services.AddSingleton(provider => new LaunchSettings(
+        provider.GetRequiredService<IConfiguration>().GetValue<bool?>("Launch:Public")
+        ?? provider.GetRequiredService<IHostEnvironment>().IsEnvironment("Testing")));
+
+    // ---------------------------------------------------------------- Catalogue index
+    // Loaded by a hosted service after start-up (never during it): build-time OpenAPI generation makes no DB call.
+    builder.Services.AddHostedService<CatalogueIndexWarmup>();
+
+    // ---------------------------------------------------------------- DI validation
+    // Development validates the container on build. Until AddPersistence() registers the persistence ports, the
+    // handlers that need them cannot be resolved, so build-time validation is skipped (and a warning logged).
+    var persistencePortsRegistered = PersistencePorts.AreRegistered(builder.Services);
+    builder.Host.UseDefaultServiceProvider((context, options) =>
+    {
+        options.ValidateScopes = context.HostingEnvironment.IsDevelopment();
+        options.ValidateOnBuild = context.HostingEnvironment.IsDevelopment() && persistencePortsRegistered;
+    });
 
     var app = builder.Build();
 
+    if (!persistencePortsRegistered)
+    {
+        app.Logger.LogWarning(
+            "Persistence ports are not registered yet ({Ports}); catalogue and recipe endpoints answer 503/500 until AddPersistence() provides them",
+            string.Join(", ", PersistencePorts.Missing(builder.Services)));
+    }
+
     // ---------------------------------------------------------------- Pipeline
+    // Request logging outermost, outside the exception handler: it sees the final status code, so problems that
+    // ApiExceptionHandler maps (400, 401, 403, 404, 409, 412, 428, 503) log at their real status, at Information
+    // below 500, and only true unhandled exceptions (500) log as errors. The exception itself is logged once, by the
+    // exception handler middleware, and only when no IExceptionHandler handled it.
+    app.UseSerilogRequestLogging();
+    // Language next: it sets the UI culture, so every Problem Details below is localized.
+    app.UseRequestLanguage();
     app.UseExceptionHandler();
     app.UseStatusCodePages();
 
@@ -108,12 +213,23 @@ try
     }
 
     app.UseSecurityHeaders();
-    app.UseSerilogRequestLogging();
     app.UseCors();
 
-    // Phase 2: app.UseAuthentication(); app.UseAuthorization(); app.UseRateLimiter();
+    app.UseAuthentication();
+    app.UseAuthorization();
+    app.UseRateLimiter();
 
     app.MapHealthChecks("/health");
+    app.MapHealthChecks("/health/ready", new HealthCheckOptions
+    {
+        Predicate = check => check.Tags.Contains(CatalogueIndexHealthCheck.ReadyTag),
+        ResultStatusCodes =
+        {
+            [HealthStatus.Healthy] = StatusCodes.Status200OK,
+            [HealthStatus.Degraded] = StatusCodes.Status503ServiceUnavailable,
+            [HealthStatus.Unhealthy] = StatusCodes.Status503ServiceUnavailable,
+        },
+    });
 
     if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
     {

@@ -1,0 +1,78 @@
+using System.Globalization;
+using System.Threading.RateLimiting;
+using FridgeFork.Api.Localization;
+using Microsoft.AspNetCore.RateLimiting;
+
+namespace FridgeFork.Api.Http;
+
+/// <summary>
+/// Request rate limits (<c>Microsoft.AspNetCore.RateLimiting</c>), per client IP, fixed windows (one minute unless
+/// noted). Over the limit: 429 <c>too-many-requests</c> Problem Details with <c>Retry-After</c>. Limits come from
+/// <c>RateLimits:{Policy}:PermitLimit</c>; the defaults below apply except in Testing, where they default to 1,000 so
+/// integration tests don't trip them (a test that checks a limit sets it explicitly).
+/// <para>
+/// Behind Cloudflare / Container Apps the client IP comes from forwarded headers, which the deployment wave
+/// configures (<c>UseForwardedHeaders</c> with the known proxies). Until then every caller shares the proxy's bucket.
+/// </para>
+/// </summary>
+internal static class RateLimits
+{
+    /// <summary>Sign-in steps: login, the TOTP step and enrolment. Default 10 a minute per IP.</summary>
+    public const string Auth = "auth";
+
+    /// <summary>Refresh and logout. Default 30 a minute per IP.</summary>
+    public const string AuthSession = "auth-session";
+
+    /// <summary>
+    /// Forgot password (the e-mail sender). Default 5 per 15 minutes per IP (<c>RateLimits:PasswordReset:PermitLimit</c>);
+    /// each account also gets at most one e-mail per 2 minutes, enforced quietly by the use case.
+    /// </summary>
+    public const string PasswordReset = "password-reset";
+
+    private static readonly TimeSpan OneMinute = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan PasswordResetWindow = TimeSpan.FromMinutes(15);
+
+    private const int TestingPermitLimit = 1000;
+
+    public static IServiceCollection AddFridgeForkRateLimits(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
+    {
+        var isTesting = environment.IsEnvironment("Testing");
+        int Limit(string policy, int fallback) =>
+            configuration.GetValue<int?>($"RateLimits:{policy}:PermitLimit") ?? (isTesting ? TestingPermitLimit : fallback);
+
+        var authLimit = Limit("Auth", 10);
+        var sessionLimit = Limit("AuthSession", 30);
+        var passwordResetLimit = Limit("PasswordReset", 5);
+
+        services.AddRateLimiter(limiter =>
+        {
+            limiter.AddPolicy(Auth, context => PerIp(context, Auth, authLimit, OneMinute));
+            limiter.AddPolicy(AuthSession, context => PerIp(context, AuthSession, sessionLimit, OneMinute));
+            limiter.AddPolicy(PasswordReset, context => PerIp(context, PasswordReset, passwordResetLimit, PasswordResetWindow));
+            limiter.OnRejected = OnRejectedAsync;
+        });
+        return services;
+    }
+
+    private static RateLimitPartition<string> PerIp(HttpContext context, string policy, int permitLimit, TimeSpan window) =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            policy + ":" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = permitLimit,
+                Window = window,
+                QueueLimit = 0,
+                AutoReplenishment = true,
+            });
+
+    private static async ValueTask OnRejectedAsync(OnRejectedContext context, CancellationToken cancellationToken)
+    {
+        var http = context.HttpContext;
+        var retryAfter = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var wait) ? wait : TimeSpan.FromMinutes(1);
+        http.Response.Headers.RetryAfter = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+        http.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+
+        var problem = Problems.Create(http, StatusCodes.Status429TooManyRequests, ProblemTypes.TooManyRequests, ProblemMessages.TitleTooManyRequests);
+        await problem.ExecuteAsync(http);
+    }
+}

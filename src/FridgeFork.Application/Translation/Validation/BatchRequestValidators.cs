@@ -91,6 +91,22 @@ public sealed class ProductClassificationBatchValidator : AbstractValidator<IRea
     }
 }
 
+public sealed class RecipeDietBatchValidator : AbstractValidator<IReadOnlyList<RecipeDietInput>>
+{
+    public RecipeDietBatchValidator()
+    {
+        RuleFor(recipes => recipes).Cascade(CascadeMode.Stop)
+            .NotNull()
+            .Must(recipes => recipes.Count is >= 1 and <= ClassificationLimits.MaxBatchRecipes)
+            .WithMessage($"A batch holds 1 to {ClassificationLimits.MaxBatchRecipes} recipes.")
+            .Must(recipes => recipes.All(recipe => recipe is not null))
+            .WithMessage("A recipe is null.")
+            .Must(recipes => AiInputRules.AreValidUniqueKeys(recipes.Select(recipe => recipe.Key)))
+            .WithMessage("Every recipe key must be unique and 1-64 characters of A-Z a-z 0-9 _ . : -")
+            .OverridePropertyName("Recipes");
+    }
+}
+
 internal static class TargetRules
 {
     public const string Message = "Targets must hold 1 or 2 distinct supported languages.";

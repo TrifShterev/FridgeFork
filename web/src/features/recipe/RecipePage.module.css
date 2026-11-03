@@ -1,0 +1,297 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-8);
+  max-width: var(--ff-content-max);
+  margin: 0 auto;
+  padding: var(--ff-space-8) var(--ff-gutter) var(--ff-space-16);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ff-space-1);
+  align-self: flex-start;
+  color: var(--ff-color-link);
+  font-weight: var(--ff-weight-bold);
+  text-decoration: none;
+}
+
+.back:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Hero ---------- */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: var(--ff-space-10);
+  align-items: center;
+}
+
+/* No-photo cover: a panel tinted by course, with the course label. */
+.cover {
+  display: flex;
+  align-items: flex-end;
+  min-height: 320px;
+  padding: var(--ff-space-8);
+  border-radius: var(--ff-radius-3xl);
+  box-shadow: var(--ff-shadow-photo);
+}
+
+.courseLabel {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-display-sm);
+  font-style: italic;
+  font-weight: var(--ff-weight-medium);
+  line-height: 1;
+}
+
+.courseStarter {
+  background: var(--ff-course-starter-bg);
+  color: var(--ff-course-starter-text);
+}
+
+.courseMain {
+  background: var(--ff-course-main-bg);
+  color: var(--ff-course-main-text);
+}
+
+.courseDessert {
+  background: var(--ff-course-dessert-bg);
+  color: var(--ff-course-dessert-text);
+}
+
+.courseOther {
+  background: var(--ff-course-other-bg);
+  color: var(--ff-course-other-text);
+}
+
+.heroText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-2);
+}
+
+.title {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-display-md);
+  font-weight: var(--ff-weight-semibold);
+  line-height: var(--ff-leading-tight);
+  letter-spacing: var(--ff-tracking-display);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.description {
+  color: var(--ff-color-text-soft);
+  font-size: var(--ff-text-lead);
+  text-wrap: pretty;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-3);
+  margin: 0;
+}
+
+.fact {
+  min-width: 112px;
+  padding: var(--ff-space-3) var(--ff-space-4);
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-surface);
+}
+
+.fact dt {
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-xs);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.fact dd {
+  margin: 0;
+  font-size: var(--ff-text-xl);
+  font-weight: var(--ff-weight-bold);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-3);
+}
+
+/* Diet labels: small, quiet pills under the actions. Not interactive. */
+.diets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-1-5) var(--ff-space-2);
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- Ingredients and method ---------- */
+
+/* The ingredients and the recipe's shopping list sit side by side; the method runs full width below them. */
+.body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ff-space-8);
+  align-items: start;
+}
+
+.ingredients {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+  padding: var(--ff-space-6);
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-3xl);
+  background: var(--ff-color-surface);
+  box-shadow: var(--ff-shadow-card);
+}
+
+.h2 {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-4xl);
+  font-weight: var(--ff-weight-semibold);
+  line-height: var(--ff-leading-snug);
+}
+
+.stepper {
+  align-self: flex-start;
+}
+
+.ingredientList {
+  padding: 0;
+  list-style: none;
+}
+
+.shopping {
+  align-self: start;
+}
+
+.method {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+  min-width: 0;
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  gap: var(--ff-space-4);
+  align-items: center;
+  padding: var(--ff-space-4) var(--ff-space-5);
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface);
+  break-inside: avoid;
+}
+
+.stepNumber {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--ff-control-md);
+  height: var(--ff-control-md);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-accent);
+  color: var(--ff-color-text-on-accent);
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-xl);
+  font-weight: var(--ff-weight-bold);
+}
+
+.stepText {
+  min-width: 0;
+  font-size: var(--ff-text-lg);
+  overflow-wrap: anywhere;
+}
+
+@media (width <= 900px) {
+  .hero,
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero {
+    gap: var(--ff-space-5);
+  }
+
+  .cover {
+    min-height: 180px;
+    padding: var(--ff-space-5);
+  }
+}
+
+@media (width <= 768px) {
+  .page {
+    gap: var(--ff-space-6);
+    padding-top: var(--ff-space-5);
+  }
+
+  .ingredients {
+    padding: var(--ff-space-5);
+  }
+
+  .step {
+    align-items: flex-start;
+    padding: var(--ff-space-4);
+  }
+}
+
+/* ---------- Print: just the recipe, black on white ---------- */
+@media print {
+  .page {
+    max-width: none;
+    padding: 0;
+  }
+
+  .back,
+  .actions,
+  .stepper {
+    display: none;
+  }
+
+  .hero,
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ff-space-4);
+  }
+
+  .cover {
+    min-height: 0;
+    padding: var(--ff-space-3) var(--ff-space-4);
+    box-shadow: none;
+  }
+
+  .courseLabel {
+    font-size: var(--ff-text-2xl);
+  }
+
+  .ingredients,
+  .step {
+    border-color: var(--ff-color-border-strong);
+    box-shadow: none;
+  }
+}

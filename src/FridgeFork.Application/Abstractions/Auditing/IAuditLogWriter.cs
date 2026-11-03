@@ -1,0 +1,65 @@
+using FridgeFork.Domain.Moderation;
+
+namespace FridgeFork.Application.Abstractions.Auditing;
+
+/// <summary>
+/// Appends <see cref="AuditLog"/> rows. Implemented by domain-data, registered <b>scoped</b> by
+/// <c>AddPersistence()</c>.
+/// <para>
+/// <see cref="WriteAsync"/> commits the row immediately in its own unit of work: it must save <b>only</b> the new
+/// audit row, never other pending changes of a shared DbContext (use a separate context instance or a direct
+/// insert). <see cref="AuditLog.At"/> is set from the injected <see cref="TimeProvider"/> (UTC).
+/// Commands that change data <i>and</i> audit (approvals, undo) write their audit row inside their own
+/// transaction instead; see <see cref="Admin.ITranslationApprovalStore"/>.
+/// </para>
+/// </summary>
+public interface IAuditLogWriter
+{
+    Task WriteAsync(AuditEntry entry, CancellationToken cancellationToken);
+}
+
+/// <summary>One audit event. Never put passwords, tokens or e-mail addresses in any field.</summary>
+/// <param name="ActorId">The acting user, or null for anonymous events (e.g. a failed login for an unknown name).</param>
+/// <param name="Action">A stable action code from <see cref="AuditActions"/> (max 64 chars).</param>
+/// <param name="TargetType">The target kind, e.g. "Recipe", "ApprovalBatch", "User" (max 64 chars).</param>
+/// <param name="TargetId">The target id as text (max 64 chars).</param>
+/// <param name="Ip">The caller's IP address (IPv4/IPv6 text, max 45 chars).</param>
+/// <param name="DetailsJson">Optional structured details as JSON (max 4,000 chars).</param>
+public sealed record AuditEntry(
+    Guid? ActorId,
+    string Action,
+    string? TargetType = null,
+    string? TargetId = null,
+    string? Ip = null,
+    string? DetailsJson = null);
+
+/// <summary>The acting admin or user of a command, for auditing.</summary>
+/// <param name="ActorId">The user id from the access token (never from the request body or URL).</param>
+/// <param name="Ip">The caller's IP address, or null.</param>
+public sealed record ActorContext(Guid ActorId, string? Ip);
+
+/// <summary>Stable <see cref="AuditLog.Action"/> codes.</summary>
+public static class AuditActions
+{
+    public const string Login = "auth.login";
+    public const string LoginFailed = "auth.login-failed";
+    public const string Lockout = "auth.lockout";
+    public const string Logout = "auth.logout";
+    public const string RefreshReuse = "auth.refresh-reuse";
+    public const string SessionIdleExpired = "auth.session-idle-expired";
+    public const string TwoFactorEnrolled = "auth.2fa-enrolled";
+    public const string PasswordChanged = "auth.password-changed";
+    public const string RoleChanged = "auth.role-changed";
+    public const string UserCreated = "users.create";
+
+    public const string TranslationEdit = "translations.edit";
+    public const string TranslationsApprove = "translations.approve";
+    public const string TranslationsUnapprove = "translations.unapprove";
+    public const string ApprovalBatchUndo = "translations.undo-batch";
+    public const string RecipeClassify = "recipes.classify";
+    public const string RecipeCreate = "recipes.create";
+    public const string RecipeUpdate = "recipes.update";
+    public const string RecipeDelete = "recipes.delete";
+    public const string RecipeRestore = "recipes.restore";
+    public const string CatalogueReload = "catalogue.reload";
+}

@@ -30,6 +30,22 @@ public sealed record ProductClassificationInput(string Key, string Name);
 public sealed record ProductClassification(string Key, string Category, bool IsPantryStaple);
 
 /// <summary>
+/// The diet traits of a product. <c>Traits</c> holds <see cref="ClassificationVocabulary.DietTrait"/> codes, each at
+/// most once; an empty list means the product has none of them (for example a tomato). The codes match the names of the
+/// Domain <c>ProductDietTraits</c> flags exactly, so the importer maps them 1:1.
+/// </summary>
+public sealed record ProductDietClassification(string Key, IReadOnlyList<string> Traits);
+
+/// <summary>
+/// A recipe to judge for the Mediterranean diet, from its title and ingredient names (Bulgarian from the catalogue).
+/// <c>Cuisine</c> is the stored cuisine code, if known; it is only a hint.
+/// </summary>
+public sealed record RecipeDietInput(string Key, string Title, IReadOnlyList<string> IngredientNames, string? Cuisine);
+
+/// <summary>A suggested Mediterranean flag for one recipe. The importer stores it as a suggestion; an admin confirms it.</summary>
+public sealed record RecipeDietClassification(string Key, bool IsMediterranean);
+
+/// <summary>
 /// The fixed codes the classifier may return. They are stable PascalCase strings (enum-like) so they survive
 /// JSON round trips. The importer maps them to the Domain enums with a 1:1 name match; the UI translates them
 /// through i18n keys. Only ai-integration changes this list, and it hands every change off to domain-data.
@@ -69,6 +85,24 @@ public static class ClassificationVocabulary
     }
 
     /// <summary>
+    /// Product diet trait codes. They are the exact names of the Domain <c>ProductDietTraits</c> flags (without None).
+    /// Lactose implies Dairy.
+    /// </summary>
+    public static class DietTrait
+    {
+        public const string Meat = "Meat";
+        public const string Fish = "Fish";
+        public const string Dairy = "Dairy";
+        public const string Lactose = "Lactose";
+        public const string Egg = "Egg";
+        public const string Gluten = "Gluten";
+        public const string AnimalByproduct = "AnimalByproduct";
+        public const string HighCarb = "HighCarb";
+
+        public static IReadOnlyList<string> All { get; } = [Meat, Fish, Dairy, Lactose, Egg, Gluten, AnimalByproduct, HighCarb];
+    }
+
+    /// <summary>
     /// Cuisine codes. Menus are named after the cuisine ("Italian evening"), so the list is short and fixed.
     /// International is the fallback when nothing else fits.
     /// </summary>
@@ -97,5 +131,15 @@ public static class ClassificationVocabulary
             Bulgarian, Balkan, Greek, Turkish, Italian, French, Spanish, CentralEuropean, EasternEuropean,
             Nordic, MiddleEastern, Indian, EastAsian, SoutheastAsian, Mexican, American, International,
         ];
+
+        /// <summary>
+        /// The value stored in <c>Recipe.Cuisine</c> (a free lower-case string, max 40 characters; there is no Domain enum):
+        /// the code lower-cased, e.g. "CentralEuropean" is stored as "centraleuropean".
+        /// </summary>
+        public static string ToStoredCode(string code)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(code);
+            return code.ToLowerInvariant();
+        }
     }
 }

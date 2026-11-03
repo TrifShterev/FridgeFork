@@ -3,6 +3,7 @@ using FridgeFork.Application.Translation.Ai;
 using FridgeFork.Application.Translation.Glossary;
 using FridgeFork.Application.Translation.Wire;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace FridgeFork.Infrastructure.Ai.Fake;
 
@@ -18,24 +19,94 @@ namespace FridgeFork.Infrastructure.Ai.Fake;
 /// </list>
 /// This lets the importer dry-run map, classify, translate and load end to end, and lets tests and CI run with zero real calls.
 /// </summary>
-public sealed partial class FakeGeminiClient(TranslationGlossary glossary, ILogger<FakeGeminiClient> logger) : IStructuredAiClient
+public sealed partial class FakeGeminiClient(
+    TranslationGlossary glossary,
+    ILogger<FakeGeminiClient> logger,
+    IOptions<AiOptions>? options = null) : IStructuredAiClient
 {
     private int _callCount;
+    private int _fallbackCallCount;
+    private string? _lastServedModel;
+    private FakePrimaryFailure? _primaryFailure;
 
     /// <summary>The number of calls served so far (for tests).</summary>
     public int CallCount => Volatile.Read(ref _callCount);
 
-    public Task<AiJsonResponse> GenerateJsonAsync(AiJsonRequest request, CancellationToken cancellationToken = default)
+    /// <summary>The number of calls answered by the fallback model after a simulated primary failure (for tests).</summary>
+    public int FallbackCallCount => Volatile.Read(ref _fallbackCallCount);
+
+    /// <summary>The model name the last call was "served" by (for tests).</summary>
+    public string? LastServedModel => Volatile.Read(ref _lastServedModel);
+
+    /// <summary>
+    /// Simulates a failing primary model, so the one-shot fallback path runs offline. Starts from <c>Ai:Fake:PrimaryFailure</c>
+    /// (None by default) and can be changed at run time. It only has an effect for a task whose primary and fallback models differ.
+    /// </summary>
+    public FakePrimaryFailure PrimaryFailure
+    {
+        get => _primaryFailure ?? options?.Value.Fake?.PrimaryFailure ?? FakePrimaryFailure.None;
+        set => _primaryFailure = value;
+    }
+
+    public async Task<AiJsonResponse> GenerateJsonAsync(AiJsonRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
 
+        var router = options?.Value.OpenRouter ?? new OpenRouterOptions();
+        var primary = router.ModelFor(request.Task);
+        return await AiModelFallback.RunAsync(
+            logger,
+            request.Task,
+            primary,
+            router.FallbackModel,
+            request.ResponseSchema,
+            (model, _) => Task.FromResult(Serve(request, model, primary, AiModelFallback.HasFallback(primary, router.FallbackModel))),
+            cancellationToken);
+    }
+
+    /// <summary>Answers a request as the fallback model would, without trying the primary model (the fake batch client uses it after a simulated batch failure).</summary>
+    public Task<AiJsonResponse> GenerateOnFallbackAsync(AiJsonRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        cancellationToken.ThrowIfCancellationRequested();
+        var router = options?.Value.OpenRouter ?? new OpenRouterOptions();
+        return Task.FromResult(Serve(request, router.FallbackModel, router.ModelFor(request.Task), hasFallback: true));
+    }
+
+    private AiJsonResponse Serve(AiJsonRequest request, string model, string primary, bool hasFallback)
+    {
+        Volatile.Write(ref _lastServedModel, model);
+        var isPrimary = string.Equals(model, primary, StringComparison.OrdinalIgnoreCase);
+        if (!isPrimary)
+        {
+            Interlocked.Increment(ref _fallbackCallCount);
+        }
+
+        if (isPrimary && hasFallback)
+        {
+            switch (PrimaryFailure)
+            {
+                case FakePrimaryFailure.ProviderError:
+                    throw new AiClientException($"Simulated failure of primary model {primary}.") { StatusCode = 404 };
+                case FakePrimaryFailure.InvalidOutput:
+                    return new AiJsonResponse("{}", AiFinishReason.Completed, new AiUsage(1, EstimateTokens(request.UserContent), 1));
+            }
+        }
+
+        return Answer(request);
+    }
+
+    private AiJsonResponse Answer(AiJsonRequest request)
+    {
         var json = request.Task switch
         {
             AiTask.TranslateRecipes => TranslateRecipes(request.UserContent),
             AiTask.TranslateProducts => TranslateProducts(request.UserContent),
             AiTask.ClassifyRecipes => ClassifyRecipes(request.UserContent),
             AiTask.ClassifyProducts => ClassifyProducts(request.UserContent),
+            AiTask.ClassifyProductDiets => ClassifyProductDiets(request.UserContent),
+            AiTask.ClassifyRecipeDiets => ClassifyRecipeDiets(request.UserContent),
             _ => throw new NotSupportedException($"The fake AI client does not support {request.Task}."),
         };
 
@@ -45,7 +116,7 @@ public sealed partial class FakeGeminiClient(TranslationGlossary glossary, ILogg
             EstimateTokens(request.SystemInstruction) + EstimateTokens(request.UserContent),
             EstimateTokens(json));
         LogFakeCall(logger, request.Task, usage.InputTokens, usage.OutputTokens);
-        return Task.FromResult(new AiJsonResponse(json, AiFinishReason.Completed, usage));
+        return new AiJsonResponse(json, AiFinishReason.Completed, usage);
     }
 
     /// <summary>The fake translation of one field: <c>[xx] text</c>, or the text unchanged when it is empty.</summary>
@@ -96,6 +167,22 @@ public sealed partial class FakeGeminiClient(TranslationGlossary glossary, ILogg
                 var (category, staple) = FakeClassificationRules.Product(product.Name, glossary);
                 return new ProductClassificationResultPayload(product.Key, category, staple);
             }).ToArray()));
+    }
+
+    private static string ClassifyProductDiets(string userContent)
+    {
+        var input = AiJson.Deserialize<ProductClassificationInputPayload>(userContent);
+        return AiJson.Serialize(new ProductDietOutputPayload(
+            input.Products.Select(product =>
+                new ProductDietResultPayload(product.Key, FakeClassificationRules.ProductDietTraits(product.Name))).ToArray()));
+    }
+
+    private static string ClassifyRecipeDiets(string userContent)
+    {
+        var input = AiJson.Deserialize<RecipeDietInputPayload>(userContent);
+        return AiJson.Serialize(new RecipeDietOutputPayload(
+            input.Recipes.Select(recipe =>
+                new RecipeDietResultPayload(recipe.Key, FakeClassificationRules.IsMediterranean(recipe.Title, recipe.Ingredients))).ToArray()));
     }
 
     private static long EstimateTokens(string text) => (text.Length + 3) / 4;

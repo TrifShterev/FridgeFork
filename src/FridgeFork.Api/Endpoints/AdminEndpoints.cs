@@ -1,0 +1,624 @@
+using FridgeFork.Api.Http;
+using FridgeFork.Api.Localization;
+using FridgeFork.Application.Abstractions.Admin;
+using FridgeFork.Application.Admin.Catalogue;
+using FridgeFork.Application.Admin.GoLive;
+using FridgeFork.Application.Admin.Recipes;
+using FridgeFork.Application.Admin.ReviewQueue;
+using FridgeFork.Application.Admin.Translations;
+using FridgeFork.Application.Admin.Users;
+using FridgeFork.Domain.Common;
+using FridgeFork.Domain.Recipes;
+using FridgeFork.Infrastructure.Auth;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
+
+namespace FridgeFork.Api.Endpoints;
+
+/// <summary>
+/// Admin: the review queue, recipe management (list/search, read, create, full update, soft delete, restore), translation
+/// edits (with <c>If-Match</c>), course and cuisine confirmation, bulk approve / unapprove with a confirmed count, undo
+/// of a batch, the catalogue reload and the go-live status. The <c>admin</c> policy (Admin role signed in with TOTP) guards the group and every handler
+/// checks the role again. Admin actions are audited. Responses are <c>no-store</c>. Not behind the launch switch.
+/// </summary>
+internal static class AdminEndpoints
+{
+    public const string AdminTag = "Admin";
+
+    public static RouteGroupBuilder MapAdminReview(this RouteGroupBuilder v1)
+    {
+        var admin = v1.MapGroup("/admin")
+            .WithTags(AdminTag)
+            .AddEndpointFilter(NoStore)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        var reviewers = admin.MapGroup(string.Empty).RequireAuthorization(AuthPolicies.Admin);
+
+        reviewers.MapGet("/review-queue", async Task<Results<Ok<ReviewQueueResponse>, ValidationProblem>> (
+                [AsParameters] ReviewQueueParameters parameters,
+                GetReviewQueueHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+                var request = parameters.ToRequest(errors);
+                if (EnumParameter.Problem(context, errors, ReviewQueueParameters.EnumParameters) is { } unknownValue)
+                {
+                    return unknownValue;
+                }
+
+                if (await ValidationFilter<ReviewQueueRequest>.CheckAsync(context, request) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(request, cancellationToken));
+            })
+            .WithName("GetReviewQueue")
+            .WithSummary("The review queue of catalogue translations")
+            .WithDescription(
+                "Paged (`page`, `pageSize` 1–100, default 25), ordered by Bulgarian title. Filters: `reviewLang` (en/fi; " +
+                "the language `status` applies to), `status`, `course`, `cuisine`, `classification`, `search` (any " +
+                "title or the slug, accent-insensitive), `minMinutes`/`maxMinutes` (inclusive total cooking time, " +
+                "1–1440; with either set, recipes with unknown time are left out). `counts` are translations per status over every filter except " +
+                "`status`: the tab numbers and the `expectedCount` for approving everything matching.");
+
+        reviewers.MapGet("/recipes/{id:guid}", async Task<Results<Ok<AdminRecipeResponse>, ValidationProblem, ProblemHttpResult>> (
+                Guid id,
+                GetAdminRecipeHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var query = new AdminRecipeQuery(id);
+                if (await ValidationFilter<AdminRecipeQuery>.CheckAsync(context, query) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                var recipe = await handler.HandleAsync(query, cancellationToken);
+                if (recipe is null)
+                {
+                    return Problems.NotFound(context, ProblemMessages.TitleRecipeNotFound);
+                }
+
+                context.Response.Headers.ETag = recipe.Etag;
+                return TypedResults.Ok(recipe);
+            })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("GetAdminRecipe")
+            .WithSummary("A recipe with everything needed to edit it")
+            .WithDescription(
+                "Any origin, soft-deleted recipes included (`deletedAt`). Every field, the Bulgarian source beside the " +
+                "EN/FI translations (status, reviewer), ingredient lines (product names per language and their status), " +
+                "notes and steps in every language. Two kinds of entity tags: the recipe `etag` (also the `ETag` " +
+                "header) is the `If-Match` for `PUT`, `DELETE` and restore; each translation's `etag` is the `If-Match` " +
+                "for `PUT /admin/recipes/{id}/translations/{lang}`.");
+
+        MapRecipeManagement(reviewers);
+
+        reviewers.MapPut("/recipes/{id:guid}/translations/{lang}", async Task<Results<Ok<AdminRecipeResponse>, ValidationProblem>> (
+                Guid id,
+                [EnumParameter(typeof(Language))] string lang,
+                [FromHeader(Name = "If-Match")] string? ifMatch,
+                SaveTranslationRequest body,
+                SaveTranslationHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+                var language = EnumParameter.Parse<Language>(lang, "lang", errors);
+                if (EnumParameter.Problem(context, errors, ("lang", typeof(Language))) is { } unknownValue)
+                {
+                    return unknownValue;
+                }
+
+                var command = new SaveTranslationCommand(id, language ?? Language.Bg, ifMatch, body);
+                if (await ValidationFilter<SaveTranslationCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                var recipe = await handler.HandleAsync(command, cancellationToken);
+                if (recipe.Translations.FirstOrDefault(t => t.Lang == command.Lang) is { } saved)
+                {
+                    context.Response.Headers.ETag = saved.Etag;
+                }
+
+                return TypedResults.Ok(recipe);
+            })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status412PreconditionFailed)
+            .ProducesProblem(StatusCodes.Status428PreconditionRequired)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("SaveRecipeTranslation")
+            .WithSummary("Edit (and optionally approve) an EN or FI translation, at any time")
+            .WithDescription(
+                "Requires `If-Match` with the translation's `etag` (missing: 428; stale: 412 — reload and redo the edit). " +
+                "Replaces title and description; `steps`, `ingredientNotes` and `productNames` change only the entries " +
+                "listed (a blank note deletes it). With `approve: true` the translation becomes reviewed, its draft " +
+                "product names are approved and the course and cuisine are confirmed. A **reviewed** translation can be " +
+                "corrected too: it stays reviewed, `reviewedBy`/`reviewedAt` become this admin and now, and it leaves its " +
+                "approval batch (undoing the batch no longer reverts it). Audited with the status before and after. " +
+                "409 `recipe-deleted` for a soft-deleted recipe. Returns the recipe; the new `ETag` header is the saved " +
+                "translation's (the recipe `etag` in the body changes too).");
+
+        reviewers.MapPatch("/recipes/{id:guid}", async Task<Results<Ok<AdminRecipeResponse>, ValidationProblem>> (
+                Guid id,
+                ConfirmClassificationRequest body,
+                ConfirmClassificationHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var command = new ConfirmClassificationCommand(id, body);
+                if (await ValidationFilter<ConfirmClassificationCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(command, cancellationToken));
+            })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("ConfirmRecipeClassification")
+            .WithSummary("Set and confirm a recipe's course and cuisine")
+            .WithDescription("Sets `course` and `cuisine` (a lower-case code such as `bulgarian`) and marks them confirmed. Returns the recipe.");
+
+        reviewers.MapPost("/translations/preview", async (
+                ApprovalPreviewRequest request,
+                PreviewApprovalHandler handler,
+                CancellationToken cancellationToken) =>
+                TypedResults.Ok(await handler.HandleAsync(request, cancellationToken)))
+            .WithValidation<ApprovalPreviewRequest>()
+            .WithName("PreviewTranslationApproval")
+            .WithSummary("Count what a bulk approve or unapprove would change")
+            .WithDescription("The number to show in the confirmation dialog and to send back as `expectedCount`. Read-only.");
+
+        reviewers.MapPost("/translations/approve", async (
+                ApprovalRequest request,
+                ApproveTranslationsHandler handler,
+                CancellationToken cancellationToken) =>
+                TypedResults.Ok(await handler.HandleAsync(request, cancellationToken)))
+            .WithValidation<ApprovalRequest>()
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("ApproveTranslations")
+            .WithSummary("Approve draft translations in bulk (one undoable batch)")
+            .WithDescription(
+                "`scope`: `selection` (`recipeIds`, up to 500), `filter` (everything matching `filter`) or `all`; `langs`: " +
+                "en, fi or both. `expectedCount` is the count the admin confirmed: when the server counts differently " +
+                "nothing changes and the answer is 409 `count-mismatch` with `expectedCount` and `actualCount`. Draft " +
+                "product names of the approved recipes are approved too, and their course and cuisine confirmed. The " +
+                "public catalogue updates at once. Undo with `POST /admin/approval-batches/{batchId}/undo`.");
+
+        reviewers.MapPost("/translations/unapprove", async Task<Results<Ok<ApprovalResultResponse>, ValidationProblem>> (
+                ApprovalRequest request,
+                UnapproveTranslationsHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var command = new UnapproveCommand(request);
+                if (await ValidationFilter<UnapproveCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(command, cancellationToken));
+            })
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("UnapproveTranslations")
+            .WithSummary("Put reviewed translations back to draft")
+            .WithDescription(
+                "Same body as approve (selection up to 90 recipes). Their recipes leave the public catalogue at once. " +
+                "409 `count-mismatch` when the count differs from `expectedCount`.");
+
+        reviewers.MapPost("/approval-batches/{batchId:guid}/undo", async Task<Results<Ok<ApprovalResultResponse>, ValidationProblem>> (
+                Guid batchId,
+                UndoApprovalBatchHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var request = new UndoBatchRequest(batchId);
+                if (await ValidationFilter<UndoBatchRequest>.CheckAsync(context, request) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(request, cancellationToken));
+            })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("UndoApprovalBatch")
+            .WithSummary("Undo a bulk approval")
+            .WithDescription(
+                "Translations still in the batch go back to draft (`count` may be lower than the batch's when some were " +
+                "edited since). 404 unknown batch; 409 with `code` = `batch-already-undone`.");
+
+        reviewers.MapPost("/catalogue/reload", async (ReloadCatalogueHandler handler, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await handler.HandleAsync(cancellationToken)))
+            .WithName("ReloadCatalogue")
+            .WithSummary("Reload the in-memory catalogue index")
+            .WithDescription("Re-reads every recipe and product (after an importer run). Approvals update the index on their own.");
+
+        MapUserManagement(admin.MapGroup("/users").RequireAuthorization(AuthPolicies.SuperAdmin));
+
+        admin.MapGet("/go-live-status",async (GetGoLiveStatusHandler handler, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await handler.HandleAsync(cancellationToken)))
+            .RequireAuthorization(AuthPolicies.AdminOrOpsKey)
+            .WithName("GetGoLiveStatus")
+            .WithSummary("Review progress and the launch gate")
+            .WithDescription(
+                "Reviewed vs total per language, approvals per week (last 8 weeks), the 4-week pace and the estimated " +
+                "finish date. `launchGateMet` is true when every EN and FI translation is reviewed. Admins, or the deploy " +
+                "pipeline with the `X-Ops-Key` header.");
+
+        return v1;
+    }
+
+    /// <summary>
+    /// Recipe management over every recipe in the database: list/search, create, full update, soft delete and
+    /// restore. Writes need the recipe <c>etag</c> as <c>If-Match</c> (428 missing, 412 stale) and refresh the
+    /// catalogue index; each is audited by its store.
+    /// </summary>
+    private static void MapRecipeManagement(RouteGroupBuilder reviewers)
+    {
+        reviewers.MapGet("/recipes", async Task<Results<Ok<AdminRecipeListResponse>, ValidationProblem>> (
+                [AsParameters] AdminRecipeListParameters parameters,
+                SearchAdminRecipesHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+                var request = parameters.ToRequest(errors);
+                if (EnumParameter.Problem(context, errors, AdminRecipeListParameters.EnumParameters) is { } unknownValue)
+                {
+                    return unknownValue;
+                }
+
+                if (await ValidationFilter<AdminRecipeListRequest>.CheckAsync(context, request) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(request, context.GetRequestLanguage(), cancellationToken));
+            })
+            .WithName("ListAdminRecipes")
+            .WithSummary("Search and page every recipe")
+            .WithDescription(
+                "Every recipe in the database, whatever its origin, visibility or translation statuses (soft-deleted ones " +
+                "with `deleted=include|only`). `q` (max 100 chars) matches the slug, the title in any language, or the " +
+                "name of a product used by an ingredient line; accent- and case-insensitive. Filters: `origin`, " +
+                "`visibility`, `course`, `cuisine`, `difficulty`, `classification`, and per language `bgStatus`/" +
+                "`enStatus`/`fiStatus` (`source`, `draft`, `reviewed`, `machine`, or `missing` = no translation), " +
+                "`minMinutes`/`maxMinutes` (inclusive total cooking time, 1–1440; with either set, recipes with unknown " +
+                "time are left out). `sort` " +
+                "(default `updatedDesc`; title sorts use the request language). Paged: `page`, `pageSize` 1–100 " +
+                "(default 25). `title` is in the request language (`?lang=`), falling back to Bulgarian.");
+
+        reviewers.MapPost("/recipes", async Task<Results<Created<AdminRecipeResponse>, ValidationProblem>> (
+                AdminRecipeWriteRequest body,
+                CreateAdminRecipeHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                if (await ValidationFilter<AdminRecipeWriteRequest>.CheckAsync(context, body) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                var recipe = await handler.HandleAsync(body, cancellationToken);
+                context.Response.Headers.ETag = recipe.Etag;
+                return TypedResults.Created($"{ApiV1Endpoints.Prefix}/admin/recipes/{recipe.Id}", recipe);
+            })
+            .WithName("CreateAdminRecipe")
+            .WithSummary("Create a recipe")
+            .WithDescription(
+                "An admin-authored recipe (origin `catalogue` without an import id, so imports never touch it). Needs the " +
+                "`bg` translation (the source); `en`/`fi` are drafts unless `approve: true` (then reviewed by you). Every " +
+                "step has a text for exactly the languages in `translations`. Products must exist (pick them with " +
+                "`GET /products`). `visibility` defaults to `public`. The slug is built from the Bulgarian title and made " +
+                "unique. Plain text only. Returns 201 with `Location`, the recipe and its `ETag`.");
+
+        reviewers.MapPut("/recipes/{id:guid}", async Task<Results<Ok<AdminRecipeResponse>, ValidationProblem>> (
+                Guid id,
+                [FromHeader(Name = "If-Match")] string? ifMatch,
+                AdminRecipeWriteRequest body,
+                UpdateAdminRecipeHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                if (await ValidationFilter<AdminRecipeWriteRequest>.CheckAsync(context, body) is { } invalidBody)
+                {
+                    return invalidBody;
+                }
+
+                var command = new UpdateAdminRecipeCommand(id, ifMatch, body);
+                if (await ValidationFilter<UpdateAdminRecipeCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                var recipe = await handler.HandleAsync(command, cancellationToken);
+                context.Response.Headers.ETag = recipe.Etag;
+                return TypedResults.Ok(recipe);
+            })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status412PreconditionFailed)
+            .ProducesProblem(StatusCodes.Status428PreconditionRequired)
+            .WithName("UpdateAdminRecipe")
+            .WithSummary("Replace a recipe's content")
+            .WithDescription(
+                "Any origin. Requires `If-Match` with the recipe `etag` (missing: 428; stale: 412 — reload; it changes " +
+                "whenever the recipe or any translation changes). Same body as create; ingredient lines and steps are " +
+                "replaced as a whole (new ingredient ids). Every existing language must be sent (translations cannot be " +
+                "removed). Statuses after the edit: `source` stays; `reviewed` stays reviewed and is re-stamped with you " +
+                "when its text changed; `draft`/`machine` stay unless `approve`; a new language is a draft unless " +
+                "`approve`. Changing course or cuisine confirms the classification; `visibility` null keeps it. Slug and " +
+                "photo are kept. 409 `recipe-deleted` for a soft-deleted recipe. Audited with the changed fields and " +
+                "statuses before/after. Returns the recipe and its new `ETag`.");
+
+        reviewers.MapDelete("/recipes/{id:guid}", async Task<Results<NoContent, ValidationProblem>> (
+                Guid id,
+                [FromHeader(Name = "If-Match")] string? ifMatch,
+                DeleteAdminRecipeHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var command = new AdminRecipeStateCommand(id, ifMatch);
+                if (await ValidationFilter<AdminRecipeStateCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                await handler.HandleAsync(command, cancellationToken);
+                return TypedResults.NoContent();
+            })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status412PreconditionFailed)
+            .ProducesProblem(StatusCodes.Status428PreconditionRequired)
+            .WithName("DeleteAdminRecipe")
+            .WithSummary("Soft-delete a recipe")
+            .WithDescription(
+                "Requires `If-Match` with the recipe `etag`. The recipe disappears from suggestions, menus, the recipe page, " +
+                "the review queue and the go-live counts at once, but nothing is erased: saved recipes and saved menus " +
+                "keep their rows (hidden while deleted), imports never bring it back, and `POST " +
+                "/admin/recipes/{id}/restore` undoes it. 409 `recipe-already-deleted`. Audited. 204 on success.");
+
+        reviewers.MapPost("/recipes/{id:guid}/restore", async Task<Results<Ok<AdminRecipeResponse>, ValidationProblem>> (
+                Guid id,
+                [FromHeader(Name = "If-Match")] string? ifMatch,
+                RestoreAdminRecipeHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var command = new AdminRecipeStateCommand(id, ifMatch);
+                if (await ValidationFilter<AdminRecipeStateCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                var recipe = await handler.HandleAsync(command, cancellationToken);
+                context.Response.Headers.ETag = recipe.Etag;
+                return TypedResults.Ok(recipe);
+            })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status412PreconditionFailed)
+            .ProducesProblem(StatusCodes.Status428PreconditionRequired)
+            .WithName("RestoreAdminRecipe")
+            .WithSummary("Restore a soft-deleted recipe")
+            .WithDescription(
+                "Requires `If-Match` with the recipe `etag` (from `GET /admin/recipes/{id}`). 409 `recipe-not-deleted`. " +
+                "Audited. Returns the recipe and its new `ETag`.");
+    }
+
+    /// <summary>
+    /// User management, SuperAdmin only (the <c>superadmin</c> policy: SuperAdmin signed in with TOTP; every handler
+    /// checks again). SuperAdmin accounts are never created or changed here (importer only). Audited.
+    /// </summary>
+    private static void MapUserManagement(RouteGroupBuilder users)
+    {
+        users.MapGet(string.Empty, async Task<Results<Ok<AdminUserListResponse>, ValidationProblem>> (
+                [AsParameters] AdminUserListParameters parameters,
+                ListUsersHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+                var request = parameters.ToRequest(errors);
+                if (EnumParameter.Problem(context, errors, ("role", typeof(RoleLevel))) is { } unknownValue)
+                {
+                    return unknownValue;
+                }
+
+                if (await ValidationFilter<AdminUserListRequest>.CheckAsync(context, request) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(request, cancellationToken));
+            })
+            .WithName("ListUsers")
+            .WithSummary("List accounts (SuperAdmin)")
+            .WithDescription(
+                "Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). " +
+                "`role` = `user`, `pro`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. " +
+                "Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` whose " +
+                "`proExpiresAt` has passed gets User features until renewed.");
+
+        users.MapGet("/{id:guid}", async Task<Results<Ok<AdminUserDto>, ValidationProblem, ProblemHttpResult>> (
+                Guid id,
+                GetUserHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var query = new AdminUserQuery(id);
+                if (await ValidationFilter<AdminUserQuery>.CheckAsync(context, query) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return await handler.HandleAsync(query, cancellationToken) is { } user
+                    ? TypedResults.Ok(user)
+                    : Problems.NotFound(context);
+            })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("GetUser")
+            .WithSummary("One account (SuperAdmin)")
+            .WithDescription("The same fields as the list. 404 for an unknown id.");
+
+        users.MapPost(string.Empty, async Task<Results<Created<AdminUserDto>, ValidationProblem>> (
+                CreateUserRequest body,
+                CreateUserHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                if (await ValidationFilter<CreateUserRequest>.CheckAsync(context, body) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                var user = await handler.HandleAsync(body, cancellationToken);
+                return TypedResults.Created($"{ApiV1Endpoints.Prefix}/admin/users/{user.Id}", user);
+            })
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("CreateUser")
+            .WithSummary("Create a User, Pro or Admin account (SuperAdmin)")
+            .WithDescription(
+                "`role`: `user`, `pro` or `admin` (SuperAdmin accounts are created only with the importer). The e-mail is " +
+                "the sign-in name and counts as confirmed. `password` (10–128 characters, the password policy applies; " +
+                "400 on `password` when it is rejected) is never echoed, logged or audited. `proExpiresAt` only with " +
+                "`pro` (in the future; null = no expiry). New admins enrol an authenticator at their first sign-in. " +
+                "409 `email-taken`. Audited (`users.create`). Returns 201 with `Location` and the account.");
+
+        users.MapPut("/{id:guid}/role", async Task<Results<Ok<AdminUserDto>, ValidationProblem>> (
+                Guid id,
+                ChangeUserRoleRequest body,
+                ChangeUserRoleHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var command = new ChangeUserRoleCommand(id, body);
+                if (await ValidationFilter<ChangeUserRoleCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(command, cancellationToken));
+            })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("ChangeUserRole")
+            .WithSummary("Change an account's role (SuperAdmin)")
+            .WithDescription(
+                "`role`: `user`, `pro` or `admin`; `proExpiresAt` only with `pro` (in the future; null = no expiry; any " +
+                "other role clears it). 403 for your own account and for SuperAdmin accounts; 404 unknown id. Every " +
+                "session of the account ends at once (it signs in again with the new role). Audited " +
+                "(`auth.role-changed`, levels before and after). Returns the account.");
+    }
+
+    private static async ValueTask<object?> NoStore(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    {
+        context.HttpContext.Response.Headers.CacheControl = "no-store";
+        return await next(context);
+    }
+
+    /// <summary>Query string of <c>GET /admin/review-queue</c>.</summary>
+    internal readonly record struct ReviewQueueParameters(
+        [FromQuery(Name = "page")] int? Page,
+        [FromQuery(Name = "pageSize")] int? PageSize,
+        [FromQuery(Name = "reviewLang"), EnumParameter(typeof(Language))] string? ReviewLang,
+        [FromQuery(Name = "status"), EnumParameter(typeof(TranslationStatus))] string? Status,
+        [FromQuery(Name = "course"), EnumParameter(typeof(Course))] string? Course,
+        [FromQuery(Name = "cuisine")] string? Cuisine,
+        [FromQuery(Name = "classification"), EnumParameter(typeof(ClassificationStatus))] string? Classification,
+        [FromQuery(Name = "search")] string? Search,
+        [FromQuery(Name = "minMinutes")] int? MinMinutes,
+        [FromQuery(Name = "maxMinutes")] int? MaxMinutes)
+    {
+        public static readonly (string Name, Type EnumType)[] EnumParameters =
+        [
+            ("reviewLang", typeof(Language)),
+            ("status", typeof(TranslationStatus)),
+            ("course", typeof(Course)),
+            ("classification", typeof(ClassificationStatus)),
+        ];
+
+        /// <summary>The request; unknown enum values are recorded in <paramref name="errors"/>.</summary>
+        public ReviewQueueRequest ToRequest(IDictionary<string, string[]> errors) => new(
+            Page,
+            PageSize,
+            EnumParameter.Parse<Language>(ReviewLang, "reviewLang", errors),
+            EnumParameter.Parse<TranslationStatus>(Status, "status", errors),
+            EnumParameter.Parse<Course>(Course, "course", errors),
+            Cuisine,
+            EnumParameter.Parse<ClassificationStatus>(Classification, "classification", errors),
+            Search,
+            MinMinutes,
+            MaxMinutes);
+    }
+
+    /// <summary>Query string of <c>GET /admin/users</c>.</summary>
+    internal readonly record struct AdminUserListParameters(
+        [FromQuery(Name = "q")] string? Q,
+        [FromQuery(Name = "role"), EnumParameter(typeof(RoleLevel))] string? Role,
+        [FromQuery(Name = "page")] int? Page,
+        [FromQuery(Name = "pageSize")] int? PageSize)
+    {
+        /// <summary>The request; an unknown <c>role</c> is recorded in <paramref name="errors"/>.</summary>
+        public AdminUserListRequest ToRequest(IDictionary<string, string[]> errors) =>
+            new(Q, EnumParameter.Parse<RoleLevel>(Role, "role", errors), Page, PageSize);
+    }
+
+    /// <summary>Query string of <c>GET /admin/recipes</c>.</summary>
+    internal readonly record struct AdminRecipeListParameters(
+        [FromQuery(Name = "q")] string? Q,
+        [FromQuery(Name = "origin"), EnumParameter(typeof(Origin))] string? Origin,
+        [FromQuery(Name = "visibility"), EnumParameter(typeof(Visibility))] string? Visibility,
+        [FromQuery(Name = "course"), EnumParameter(typeof(Course))] string? Course,
+        [FromQuery(Name = "cuisine")] string? Cuisine,
+        [FromQuery(Name = "difficulty"), EnumParameter(typeof(Difficulty))] string? Difficulty,
+        [FromQuery(Name = "classification"), EnumParameter(typeof(ClassificationStatus))] string? Classification,
+        [FromQuery(Name = "bgStatus"), EnumParameter(typeof(TranslationStateFilter))] string? BgStatus,
+        [FromQuery(Name = "enStatus"), EnumParameter(typeof(TranslationStateFilter))] string? EnStatus,
+        [FromQuery(Name = "fiStatus"), EnumParameter(typeof(TranslationStateFilter))] string? FiStatus,
+        [FromQuery(Name = "deleted"), EnumParameter(typeof(DeletedFilter))] string? Deleted,
+        [FromQuery(Name = "sort"), EnumParameter(typeof(AdminRecipeSort))] string? Sort,
+        [FromQuery(Name = "page")] int? Page,
+        [FromQuery(Name = "pageSize")] int? PageSize,
+        [FromQuery(Name = "minMinutes")] int? MinMinutes,
+        [FromQuery(Name = "maxMinutes")] int? MaxMinutes)
+    {
+        public static readonly (string Name, Type EnumType)[] EnumParameters =
+        [
+            ("origin", typeof(Origin)),
+            ("visibility", typeof(Visibility)),
+            ("course", typeof(Course)),
+            ("difficulty", typeof(Difficulty)),
+            ("classification", typeof(ClassificationStatus)),
+            ("bgStatus", typeof(TranslationStateFilter)),
+            ("enStatus", typeof(TranslationStateFilter)),
+            ("fiStatus", typeof(TranslationStateFilter)),
+            ("deleted", typeof(DeletedFilter)),
+            ("sort", typeof(AdminRecipeSort)),
+        ];
+
+        /// <summary>The request; unknown enum values are recorded in <paramref name="errors"/>.</summary>
+        public AdminRecipeListRequest ToRequest(IDictionary<string, string[]> errors) => new(
+            Q,
+            EnumParameter.Parse<Origin>(Origin, "origin", errors),
+            EnumParameter.Parse<Visibility>(Visibility, "visibility", errors),
+            EnumParameter.Parse<Course>(Course, "course", errors),
+            Cuisine,
+            EnumParameter.Parse<Difficulty>(Difficulty, "difficulty", errors),
+            EnumParameter.Parse<ClassificationStatus>(Classification, "classification", errors),
+            EnumParameter.Parse<TranslationStateFilter>(BgStatus, "bgStatus", errors),
+            EnumParameter.Parse<TranslationStateFilter>(EnStatus, "enStatus", errors),
+            EnumParameter.Parse<TranslationStateFilter>(FiStatus, "fiStatus", errors),
+            EnumParameter.Parse<DeletedFilter>(Deleted, "deleted", errors),
+            EnumParameter.Parse<AdminRecipeSort>(Sort, "sort", errors),
+            Page,
+            PageSize,
+            MinMinutes,
+            MaxMinutes);
+    }
+}

@@ -1,0 +1,132 @@
+using FridgeFork.Api.Localization;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
+
+namespace FridgeFork.Api.Http;
+
+/// <summary>
+/// Stable Problem Details <c>type</c> URIs. Clients branch on these (never on <c>title</c>, which is localized).
+/// The URIs identify the problem; they are not required to resolve.
+/// </summary>
+internal static class ProblemTypes
+{
+    public const string Base = "https://fridgefork.app/problems/";
+
+    public const string BadRequest = Base + "bad-request";
+    public const string Validation = Base + "validation";
+    public const string Unauthorized = Base + "unauthorized";
+    public const string Forbidden = Base + "forbidden";
+    public const string NotFound = Base + "not-found";
+    public const string MethodNotAllowed = Base + "method-not-allowed";
+    public const string Conflict = Base + "conflict";
+    public const string CountMismatch = Base + "count-mismatch";
+    public const string PreconditionFailed = Base + "precondition-failed";
+    public const string PayloadTooLarge = Base + "payload-too-large";
+    public const string UnsupportedMediaType = Base + "unsupported-media-type";
+    public const string TooManyRequests = Base + "too-many-requests";
+    public const string WebSearchLimit = Base + "web-search-limit";
+    public const string MonthlyCap = Base + "monthly-cap";
+    public const string Prelaunch = Base + "prelaunch";
+    public const string CatalogueNotReady = Base + "catalogue-not-ready";
+    public const string ServerError = Base + "server-error";
+    public const string ServiceUnavailable = Base + "service-unavailable";
+    public const string PreconditionRequired = Base + "precondition-required";
+
+    // Sign-in (POST /auth/*).
+    public const string InvalidCredentials = Base + "invalid-credentials";
+    public const string InvalidCode = Base + "invalid-code";
+    public const string InvalidChallenge = Base + "invalid-challenge";
+    public const string TurnstileFailed = Base + "turnstile-failed";
+    public const string SessionExpired = Base + "session-expired";
+    public const string LockedOut = Base + "locked-out";
+    public const string InvalidOrigin = Base + "invalid-origin";
+
+    // Password reset (POST /auth/password/reset).
+    public const string InvalidToken = Base + "invalid-token";
+
+    /// <summary>The generic type and title key for a status code.</summary>
+    public static (string Type, string TitleKey) ForStatus(int status) => status switch
+    {
+        StatusCodes.Status400BadRequest => (BadRequest, ProblemMessages.TitleBadRequest),
+        StatusCodes.Status401Unauthorized => (Unauthorized, ProblemMessages.TitleUnauthorized),
+        StatusCodes.Status403Forbidden => (Forbidden, ProblemMessages.TitleForbidden),
+        StatusCodes.Status404NotFound => (NotFound, ProblemMessages.TitleNotFound),
+        StatusCodes.Status405MethodNotAllowed => (MethodNotAllowed, ProblemMessages.TitleMethodNotAllowed),
+        StatusCodes.Status409Conflict => (Conflict, ProblemMessages.TitleConflict),
+        StatusCodes.Status412PreconditionFailed => (PreconditionFailed, ProblemMessages.TitlePreconditionFailed),
+        StatusCodes.Status413PayloadTooLarge => (PayloadTooLarge, ProblemMessages.TitlePayloadTooLarge),
+        StatusCodes.Status415UnsupportedMediaType => (UnsupportedMediaType, ProblemMessages.TitleUnsupportedMediaType),
+        StatusCodes.Status428PreconditionRequired => (PreconditionRequired, ProblemMessages.TitlePreconditionRequired),
+        StatusCodes.Status429TooManyRequests => (TooManyRequests, ProblemMessages.TitleTooManyRequests),
+        StatusCodes.Status503ServiceUnavailable => (ServiceUnavailable, ProblemMessages.TitleServiceUnavailable),
+        >= 500 => (ServerError, ProblemMessages.TitleServerError),
+        _ => (Base + status.ToString(System.Globalization.CultureInfo.InvariantCulture), ProblemMessages.TitleBadRequest),
+    };
+}
+
+/// <summary>Builds localized Problem Details results. <c>traceId</c> is added by the Problem Details service.</summary>
+internal static class Problems
+{
+    public static ProblemHttpResult Create(
+        HttpContext context,
+        int status,
+        string type,
+        string titleKey,
+        string? detailKey = null,
+        IDictionary<string, object?>? extensions = null)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var localizer = context.RequestServices.GetRequiredService<IStringLocalizer<ProblemMessages>>();
+        var problem = new ProblemDetails
+        {
+            Status = status,
+            Type = type,
+            Title = localizer[titleKey].Value,
+            Detail = detailKey is null ? null : localizer[detailKey].Value,
+            Instance = context.Request.Path,
+        };
+
+        if (extensions is not null)
+        {
+            foreach (var (key, value) in extensions)
+            {
+                problem.Extensions[key] = value;
+            }
+        }
+
+        return TypedResults.Problem(problem);
+    }
+
+    public static ProblemHttpResult NotFound(HttpContext context, string titleKey = ProblemMessages.TitleNotFound) =>
+        Create(context, StatusCodes.Status404NotFound, ProblemTypes.NotFound, titleKey);
+
+    /// <summary>
+    /// Fills in what framework-generated problems (404 for unknown routes, binding 400s, unhandled 500s) lack:
+    /// our stable type URI, a localized title and the request path. Problems that already carry one of our type
+    /// URIs are left as they are.
+    /// </summary>
+    public static void Customize(ProblemDetailsContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var problem = context.ProblemDetails;
+        problem.Instance ??= context.HttpContext.Request.Path;
+        if (problem.Type?.StartsWith(ProblemTypes.Base, StringComparison.Ordinal) == true)
+        {
+            return;
+        }
+
+        var status = problem.Status ?? context.HttpContext.Response.StatusCode;
+        var (type, titleKey) = problem is HttpValidationProblemDetails
+            ? (ProblemTypes.Validation, ProblemMessages.TitleValidation)
+            : ProblemTypes.ForStatus(status);
+
+        var localizer = context.HttpContext.RequestServices.GetRequiredService<IStringLocalizer<ProblemMessages>>();
+        problem.Type = type;
+        problem.Title = localizer[titleKey];
+
+        // Never echo framework or exception text to clients.
+        problem.Detail = null;
+        problem.Extensions.Remove("exception");
+    }
+}

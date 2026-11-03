@@ -37,6 +37,19 @@ public interface ICatalogueClassifier
     Task<AiBatchResult<ProductClassification>> ClassifyProductsAsync(
         IReadOnlyList<ProductClassificationInput> products,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Suggests the diet traits (<see cref="ClassificationVocabulary.DietTrait"/> codes) of 1-200 products. A product
+    /// with none of the traits comes back with an empty list. Same error behaviour as the other methods.
+    /// </summary>
+    Task<AiBatchResult<ProductDietClassification>> ClassifyProductDietsAsync(
+        IReadOnlyList<ProductClassificationInput> products,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Suggests the Mediterranean flag of 1-50 recipes, judged from title and ingredients.</summary>
+    Task<AiBatchResult<RecipeDietClassification>> ClassifyRecipeDietsAsync(
+        IReadOnlyList<RecipeDietInput> recipes,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>Convenience paths on <see cref="ITranslationService"/>.</summary>

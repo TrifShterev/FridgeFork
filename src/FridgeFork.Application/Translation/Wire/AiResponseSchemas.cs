@@ -62,4 +62,26 @@ public static class AiResponseSchemas
                     new AiSchemaProperty("isPantryStaple", AiSchema.Flag())),
                 maxItems: productCount,
                 minItems: productCount)));
+
+    public static AiSchema ProductDiets(int productCount) =>
+        AiSchema.ObjectOf(new AiSchemaProperty(
+            "products",
+            AiSchema.ListOf(
+                AiSchema.ObjectOf(
+                    new AiSchemaProperty("key", Key),
+                    new AiSchemaProperty(
+                        "traits",
+                        AiSchema.ListOf(AiSchema.OneOf(ClassificationVocabulary.DietTrait.All), ClassificationVocabulary.DietTrait.All.Count))),
+                maxItems: productCount,
+                minItems: productCount)));
+
+    public static AiSchema RecipeDiets(int recipeCount) =>
+        AiSchema.ObjectOf(new AiSchemaProperty(
+            "recipes",
+            AiSchema.ListOf(
+                AiSchema.ObjectOf(
+                    new AiSchemaProperty("key", Key),
+                    new AiSchemaProperty("isMediterranean", AiSchema.Flag())),
+                maxItems: recipeCount,
+                minItems: recipeCount)));
 }

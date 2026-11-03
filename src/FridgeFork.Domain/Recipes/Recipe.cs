@@ -32,6 +32,32 @@ public class Recipe : Entity
     /// <summary>Where <see cref="Course"/> and <see cref="Cuisine"/> came from.</summary>
     public ClassificationStatus ClassificationStatus { get; set; } = ClassificationStatus.Unclassified;
 
+    /// <summary>Whether the recipe is Mediterranean (AI judgement). Null = not classified.</summary>
+    public bool? IsMediterranean { get; set; }
+
+    /// <summary>Where <see cref="IsMediterranean"/> came from; independent of <see cref="ClassificationStatus"/> (course/cuisine).</summary>
+    public ClassificationStatus DietStatus { get; set; } = ClassificationStatus.Unclassified;
+
+    /// <summary>Records the AI's Mediterranean judgement unless an admin already confirmed it.</summary>
+    public bool SuggestMediterranean(bool value)
+    {
+        if (DietStatus == ClassificationStatus.Confirmed)
+        {
+            return false;
+        }
+
+        IsMediterranean = value;
+        DietStatus = ClassificationStatus.Suggested;
+        return true;
+    }
+
+    /// <summary>An admin confirms the Mediterranean flag; the AI never overwrites it afterwards.</summary>
+    public void ConfirmMediterranean(bool value)
+    {
+        IsMediterranean = value;
+        DietStatus = ClassificationStatus.Confirmed;
+    }
+
     /// <summary>Storage key of the photo, or null for the no-photo card.</summary>
     public string? ImageKey { get; set; }
 
@@ -60,6 +86,18 @@ public class Recipe : Entity
     public DateTime CreatedAt { get; set; }
 
     public DateTime UpdatedAt { get; set; }
+
+    /// <summary>When an admin last changed the content (any admin write, translation edits included). The importer skips such recipes.</summary>
+    public DateTime? AdminEditedAt { get; set; }
+
+    /// <summary>Soft delete: set when an admin removed the recipe. Deleted recipes are hidden everywhere and never re-imported.</summary>
+    public DateTime? DeletedAt { get; set; }
+
+    /// <summary>The admin who soft-deleted the recipe.</summary>
+    public Guid? DeletedBy { get; set; }
+
+    /// <summary>SQL Server rowversion, the concurrency token behind the admin ETag.</summary>
+    public byte[] RowVersion { get; set; } = [];
 
     public List<RecipeTranslation> Translations { get; set; } = [];
 

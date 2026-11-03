@@ -255,6 +255,87 @@ public static class ClassificationOutputValidator
         return new AiBatchResult<ProductClassification>(accepted, failures, AiUsage.Zero);
     }
 
+    /// <summary>
+    /// Checks product diet traits. Every code must be in <see cref="ClassificationVocabulary.DietTrait"/>: an unknown code
+    /// rejects the item (it is retried), nothing is guessed. Duplicates are merged, and Lactose implies Dairy (the stricter
+    /// answer), so Dairy is added when only Lactose came back. Traits are returned in vocabulary order.
+    /// </summary>
+    public static AiBatchResult<ProductDietClassification> ValidateProductDiets(
+        IReadOnlyList<ProductClassificationInput> sources,
+        ProductDietOutputPayload output)
+    {
+        ArgumentNullException.ThrowIfNull(sources);
+        ArgumentNullException.ThrowIfNull(output);
+
+        var failures = new List<AiItemFailure>();
+        var accepted = new List<ProductDietClassification>();
+        foreach (var (source, item) in AiOutputMatcher.Pair(sources, s => s.Key, output.Products, o => o.Key, language: null, failures))
+        {
+            var error = CheckTraits(item.Traits, out var traits);
+            if (error is null)
+            {
+                accepted.Add(new ProductDietClassification(source.Key, traits!));
+            }
+            else
+            {
+                failures.Add(new AiItemFailure(source.Key, null, AiFailureReason.InvalidOutput, error));
+            }
+        }
+
+        return new AiBatchResult<ProductDietClassification>(accepted, failures, AiUsage.Zero);
+    }
+
+    public static AiBatchResult<RecipeDietClassification> ValidateRecipeDiets(
+        IReadOnlyList<RecipeDietInput> sources,
+        RecipeDietOutputPayload output)
+    {
+        ArgumentNullException.ThrowIfNull(sources);
+        ArgumentNullException.ThrowIfNull(output);
+
+        var failures = new List<AiItemFailure>();
+        var accepted = new List<RecipeDietClassification>();
+        foreach (var (source, item) in AiOutputMatcher.Pair(sources, s => s.Key, output.Recipes, o => o.Key, language: null, failures))
+        {
+            accepted.Add(new RecipeDietClassification(source.Key, item.IsMediterranean));
+        }
+
+        return new AiBatchResult<RecipeDietClassification>(accepted, failures, AiUsage.Zero);
+    }
+
+    private static string? CheckTraits(IReadOnlyList<string>? traits, out IReadOnlyList<string>? normalized)
+    {
+        normalized = null;
+        if (traits is null)
+        {
+            return "traits is missing.";
+        }
+
+        if (traits.Count > ClassificationVocabulary.DietTrait.All.Count)
+        {
+            return $"traits has more than {ClassificationVocabulary.DietTrait.All.Count} items.";
+        }
+
+        var set = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var trait in traits)
+        {
+            var error = CheckCode(trait, "trait", ClassificationVocabulary.DietTrait.All);
+            if (error is not null)
+            {
+                return error;
+            }
+
+            set.Add(trait);
+        }
+
+        if (set.Contains(ClassificationVocabulary.DietTrait.Lactose))
+        {
+            set.Add(ClassificationVocabulary.DietTrait.Dairy);
+        }
+
+        normalized = ClassificationVocabulary.DietTrait.All.Where(set.Contains).ToArray();
+        return null;
+    }
+
     private static string? CheckCode(string? value, string field, IReadOnlyList<string> allowed) =>
         value is not null && allowed.Contains(value, StringComparer.Ordinal)
             ? null

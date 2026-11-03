@@ -1,0 +1,76 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { ProductDto } from '../../api/generated/model/productDto';
+import { useLanguage } from '../../i18n/useLanguage';
+import { useDebouncedValue } from '../../lib/useDebouncedValue';
+import { Autocomplete, type AutocompleteOption } from '../../ui/Autocomplete/Autocomplete';
+import { Button } from '../../ui/Button/Button';
+import { useProductSearch } from '../fridge/productQueries';
+import recipeStyles from './AdminRecipes.module.css';
+
+const SEARCH_LIMIT = 8;
+
+function toOption(product: ProductDto): AutocompleteOption {
+  return {
+    id: product.id,
+    label: product.name,
+    category: product.category,
+    ...(product.matchedSynonym ? { hint: product.matchedSynonym } : {}),
+  };
+}
+
+export interface ProductPickerProps {
+  /** Position of the ingredient line (1-based), used in labels and selectors. */
+  position: number;
+  /** The chosen product's name, or '' when none is chosen yet. */
+  productName: string;
+  onPick: (product: { id: string; name: string }) => void;
+}
+
+/** Picks one catalogue product through GET /products. A chosen product shows its name with a Change button. */
+export function ProductPicker({ position, productName, onPick }: ProductPickerProps) {
+  const { t } = useTranslation();
+  const lang = useLanguage();
+  const [changing, setChanging] = useState(false);
+  const [text, setText] = useState('');
+  const debounced = useDebouncedValue(text.trim(), 200);
+  const results = useProductSearch({ search: debounced, limit: SEARCH_LIMIT }, lang, debounced !== '');
+  const options = debounced === '' ? [] : (results.data?.items ?? []).map(toOption);
+  const loading = text.trim() !== '' && (text.trim() !== debounced || results.isFetching);
+
+  if (productName !== '' && !changing) {
+    return (
+      <div className={recipeStyles.productChosen}>
+        <span className={recipeStyles.productName} data-cy={`admin-form-ingredient-${position}-product`}>
+          {productName}
+        </span>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            setChanging(true);
+          }}
+          data-cy={`admin-form-ingredient-${position}-change-product`}
+        >
+          {t('admin.form.changeProduct')}
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <Autocomplete
+      label={t('admin.form.productSearch', { position })}
+      value={text}
+      onValueChange={setText}
+      options={options}
+      loading={loading}
+      onSelect={(option) => {
+        onPick({ id: option.id, name: option.label });
+        setText('');
+        setChanging(false);
+      }}
+      data-cy={`admin-form-ingredient-${position}-picker`}
+    />
+  );
+}

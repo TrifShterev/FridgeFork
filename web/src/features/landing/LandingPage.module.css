@@ -73,6 +73,10 @@
   text-wrap: pretty;
 }
 
+.timeFilter {
+  max-width: 540px;
+}
+
 .heroActions {
   display: flex;
   flex-wrap: wrap;
@@ -148,6 +152,15 @@
 .muted {
   color: var(--ff-color-text-muted);
   font-size: var(--ff-text-lg);
+}
+
+.dietTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-2-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 /* ---------- Guest vs account ---------- */

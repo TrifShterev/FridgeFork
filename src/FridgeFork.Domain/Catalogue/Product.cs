@@ -1,4 +1,5 @@
 using FridgeFork.Domain.Common;
+using FridgeFork.Domain.Recipes;
 
 namespace FridgeFork.Domain.Catalogue;
 
@@ -12,6 +13,32 @@ public class Product : Entity
 
     /// <summary>Salt, oil and the like: counted as available even when not in the fridge.</summary>
     public bool IsPantryStaple { get; set; }
+
+    /// <summary>Diet-relevant traits (meat, gluten, ...). Meaningful only when <see cref="DietStatus"/> is not Unclassified.</summary>
+    public ProductDietTraits DietTraits { get; set; } = ProductDietTraits.None;
+
+    /// <summary>Where <see cref="DietTraits"/> came from.</summary>
+    public ClassificationStatus DietStatus { get; set; } = ClassificationStatus.Unclassified;
+
+    /// <summary>Records AI-suggested traits. Never overwrites traits an admin confirmed; returns whether applied.</summary>
+    public bool SuggestDietTraits(ProductDietTraits traits)
+    {
+        if (DietStatus == ClassificationStatus.Confirmed)
+        {
+            return false;
+        }
+
+        DietTraits = traits;
+        DietStatus = ClassificationStatus.Suggested;
+        return true;
+    }
+
+    /// <summary>Records admin-confirmed traits.</summary>
+    public void ConfirmDietTraits(ProductDietTraits traits)
+    {
+        DietTraits = traits;
+        DietStatus = ClassificationStatus.Confirmed;
+    }
 
     /// <summary>Products added by the web engine or suggested by users wait for review.</summary>
     public ProductStatus Status { get; set; } = ProductStatus.Active;

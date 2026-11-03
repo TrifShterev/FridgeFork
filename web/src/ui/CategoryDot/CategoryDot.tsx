@@ -3,10 +3,11 @@ import { cx } from '../cx';
 import styles from './CategoryDot.module.css';
 
 const dotClass: Record<ProductCategory, string | undefined> = {
-  DairyEggs: styles.dairyEggs,
-  Vegetables: styles.vegetables,
-  MeatFish: styles.meatFish,
-  Pantry: styles.pantry,
+  dairyAndEggs: styles.dairyEggs,
+  vegetables: styles.vegetables,
+  meatAndFish: styles.meatFish,
+  pantry: styles.pantry,
+  unclassified: styles.unclassified,
 };
 
 /** Decorative category colour dot. The category name must be shown or announced elsewhere. */

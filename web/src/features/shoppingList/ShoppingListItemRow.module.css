@@ -1,0 +1,169 @@
+/* A ruled line of the parchment: one product per line. */
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ff-space-1);
+  border-bottom: var(--ff-border-width) solid var(--ff-parchment-rule);
+}
+
+.check {
+  flex: 1;
+  min-width: 0;
+  color: var(--ff-ink-base);
+}
+
+/* The shared checkbox, re-inked: an empty square drawn in pen, ticked with a hand-written check. */
+.row .check input[type="checkbox"] + span {
+  border-color: var(--ff-ink-soft);
+  border-radius: var(--ff-radius-xs);
+  background: var(--ff-parchment-light);
+}
+
+.row .check input[type="checkbox"]:checked + span {
+  border-color: var(--ff-ink-tick);
+  background: var(--ff-parchment-light);
+  color: var(--ff-ink-tick);
+}
+
+.row .check input[type="checkbox"]:checked + span svg {
+  transform: rotate(-8deg) scale(1.25);
+  animation: inkTick var(--ff-duration-slow) var(--ff-ease);
+}
+
+.row .check input[type="checkbox"]:focus-visible + span {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
+.row .check label:hover input[type="checkbox"]:not(:checked) + span {
+  border-color: var(--ff-ink-base);
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ff-space-0-5) var(--ff-space-3);
+}
+
+.name {
+  /* The ink strike-through is a line that is drawn left to right when the item is bought. */
+  background: linear-gradient(var(--ff-ink-tick), var(--ff-ink-tick)) no-repeat 0 58% / 0% var(--ff-border-width-strong);
+  font-weight: var(--ff-weight-semibold);
+  transition: background-size var(--ff-duration-slow) var(--ff-ease), color var(--ff-duration-base) var(--ff-ease);
+}
+
+.amount {
+  color: var(--ff-ink-soft);
+  font-family: var(--ff-font-display);
+  font-style: italic;
+  white-space: nowrap;
+}
+
+/* Bought: struck through in ink and faded, so what is left to buy stands out. */
+.row[data-checked="true"] {
+  animation: settle var(--ff-duration-slow) var(--ff-ease);
+}
+
+.row[data-checked="true"] .name {
+  background-size: 100% var(--ff-border-width-strong);
+  color: var(--ff-ink-faded);
+}
+
+.row[data-checked="true"] .amount {
+  color: var(--ff-ink-faded);
+  text-decoration: line-through;
+  text-decoration-color: var(--ff-ink-tick);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-1) var(--ff-space-2);
+  color: var(--ff-ink-soft);
+}
+
+.sources {
+  min-width: 0;
+}
+
+.servingsNote {
+  color: var(--ff-ink-faded);
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-sm);
+  font-style: italic;
+}
+
+.sourceLink {
+  color: var(--ff-wax-base);
+  font-weight: var(--ff-weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.remove {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--ff-control-md);
+  height: var(--ff-control-md);
+  border: 0;
+  border-radius: var(--ff-radius-pill);
+  background: transparent;
+  color: var(--ff-ink-soft);
+  cursor: pointer;
+}
+
+.remove:hover {
+  background: var(--ff-parchment-deep);
+  color: var(--ff-ink-base);
+}
+
+.remove:focus-visible {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
+/* A bought line drops into place; the tick is written with a small flourish. */
+@keyframes settle {
+  from {
+    opacity: 0.4;
+    transform: translateY(calc(var(--ff-space-2) * -1));
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes inkTick {
+  from {
+    opacity: 0;
+    transform: rotate(-24deg) scale(0.4);
+  }
+
+  to {
+    opacity: 1;
+    transform: rotate(-8deg) scale(1.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row[data-checked="true"],
+  .row .check input[type="checkbox"]:checked + span svg {
+    animation: none;
+  }
+
+  .name {
+    transition: none;
+  }
+}
+
+@media print {
+  .remove {
+    display: none;
+  }
+}

@@ -1,0 +1,110 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* The row is at least one 44px control tall, so the whole line is a comfortable touch target. */
+.row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  min-height: var(--ff-control-md);
+  cursor: pointer;
+}
+
+.disabled {
+  cursor: not-allowed;
+}
+
+/* The native checkbox covers the box and its padding (44px square): clickable, focusable, Space-operable. */
+.input {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: var(--ff-control-md);
+  height: var(--ff-control-md);
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+/* The box is centred in a 44px square slot made of its own margin. */
+.box {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--ff-icon-lg);
+  height: var(--ff-icon-lg);
+  margin: calc((var(--ff-control-md) - var(--ff-icon-lg)) / 2);
+  border: var(--ff-border-width-strong) solid var(--ff-color-border-strong);
+  border-radius: var(--ff-radius-xs);
+  background: var(--ff-color-surface);
+  color: var(--ff-color-text-on-accent);
+  transition:
+    background-color var(--ff-duration-fast) var(--ff-ease),
+    border-color var(--ff-duration-fast) var(--ff-ease);
+}
+
+.tick {
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity var(--ff-duration-fast) var(--ff-ease),
+    transform var(--ff-duration-fast) var(--ff-ease);
+}
+
+/* Text pad: the first text line centres on the box. A fallback comes first for browsers without the lh unit. */
+.label {
+  flex: 1;
+  min-width: 0;
+  padding-block: var(--ff-space-2-5);
+  padding-block: calc((var(--ff-control-md) - 1lh) / 2);
+  font-size: var(--ff-text-md);
+  line-height: var(--ff-leading-body);
+  overflow-wrap: anywhere;
+}
+
+.description {
+  margin-block-start: calc(var(--ff-space-1-5) * -1);
+  padding-block-end: var(--ff-space-2);
+  padding-inline-start: var(--ff-control-md);
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+  overflow-wrap: anywhere;
+}
+
+.row:hover .box {
+  border-color: var(--ff-color-text-muted);
+}
+
+.input:checked + .box {
+  border-color: var(--ff-color-accent);
+  background: var(--ff-color-accent);
+}
+
+.input:checked + .box .tick {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.input:focus-visible + .box {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
+.input:disabled + .box {
+  border-color: var(--ff-color-border);
+  background: var(--ff-color-surface-track);
+  color: var(--ff-color-text-muted);
+}
+
+.input:disabled:checked + .box {
+  border-color: var(--ff-color-text-muted);
+  background: var(--ff-color-surface-track);
+}
+
+.input:disabled ~ .label {
+  color: var(--ff-color-text-muted);
+}

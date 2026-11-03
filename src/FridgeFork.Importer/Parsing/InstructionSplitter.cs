@@ -62,6 +62,12 @@ public sealed partial class InstructionSplitter
         var builder = new StringBuilder(decoded.Length);
         foreach (var c in decoded.Normalize(NormalizationForm.FormC))
         {
+            if (IsBidirectionalControl(c))
+            {
+                // Invisible direction marks in the source text; the AI input rules reject them and they carry no meaning here.
+                continue;
+            }
+
             if (c == '\n')
             {
                 builder.Append(c);
@@ -78,6 +84,9 @@ public sealed partial class InstructionSplitter
 
         return Spaces().Replace(builder.ToString(), " ");
     }
+
+    private static bool IsBidirectionalControl(char c) =>
+        c is (>= '‪' and <= '‮') or (>= '⁦' and <= '⁩') or '‎' or '‏' or '؜';
 
     private static string StripNumbering(string line)
     {

@@ -1,0 +1,161 @@
+using FluentValidation;
+using FridgeFork.Application.Abstractions.Auditing;
+using FridgeFork.Application.Abstractions.Auth;
+using FridgeFork.Domain.Common;
+
+namespace FridgeFork.Application.Users.Auth;
+
+/// <summary>
+/// The TOTP step of a sign-in (<c>POST /api/v1/auth/login/2fa</c>) and the enrolment confirmation
+/// (<c>POST /api/v1/auth/2fa/enrol/confirm</c>).
+/// </summary>
+/// <param name="ChallengeToken">The <c>challenge.token</c> from <c>POST /auth/login</c>.</param>
+/// <param name="Code">The 6-digit code from the authenticator app.</param>
+public sealed record TwoFactorCodeRequest(string ChallengeToken, string Code);
+
+/// <summary>Rules for <see cref="TwoFactorCodeRequest"/>.</summary>
+public sealed class TwoFactorCodeRequestValidator : AbstractValidator<TwoFactorCodeRequest>
+{
+    public TwoFactorCodeRequestValidator()
+    {
+        RuleFor(r => r.ChallengeToken).NotEmpty().MaximumLength(ChallengeRequestValidator.MaxTokenLength);
+        RuleFor(r => r.Code).NotEmpty().Matches("^[0-9]{6}$");
+    }
+}
+
+/// <summary>Enrolment start input (<c>POST /api/v1/auth/2fa/enrol/start</c>).</summary>
+/// <param name="ChallengeToken">The enrolment <c>challenge.token</c> from <c>POST /auth/login</c>.</param>
+public sealed record ChallengeRequest(string ChallengeToken);
+
+/// <summary>Rules for <see cref="ChallengeRequest"/>.</summary>
+public sealed class ChallengeRequestValidator : AbstractValidator<ChallengeRequest>
+{
+    public const int MaxTokenLength = 2048;
+
+    public ChallengeRequestValidator()
+    {
+        RuleFor(r => r.ChallengeToken).NotEmpty().MaximumLength(MaxTokenLength);
+    }
+}
+
+/// <summary>What the enrolment screen shows.</summary>
+/// <param name="SharedKey">The key for manual entry (Base32, in blocks of 4).</param>
+/// <param name="AuthenticatorUri">The <c>otpauth://totp/...</c> URI to render as a QR code.</param>
+/// <param name="Digits">Code length (6).</param>
+/// <param name="PeriodSeconds">Code period (30).</param>
+public sealed record EnrolmentResponse(string SharedKey, string AuthenticatorUri, int Digits, int PeriodSeconds);
+
+/// <summary>
+/// Use case: the TOTP step of a sign-in. Wrong codes count as failures (5 lock the account). Audits
+/// <c>auth.login</c> / <c>auth.login-failed</c> / <c>auth.lockout</c>.
+/// </summary>
+public sealed class LoginTwoFactorHandler(
+    IUserAccounts accounts,
+    IChallengeTokens challenges,
+    AuthSessionIssuer sessions,
+    IAuditLogWriter audit,
+    ICurrentUser caller)
+{
+    public async Task<AuthResult<SessionResponse>> HandleAsync(TwoFactorCodeRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var userId = challenges.Validate(request.ChallengeToken, ChallengePurpose.TwoFactor);
+        var user = userId is null ? null : await accounts.FindByIdAsync(userId.Value, cancellationToken);
+        if (user is null || !user.TwoFactorEnabled)
+        {
+            return AuthResult<SessionResponse>.Fail(AuthFailure.InvalidChallenge);
+        }
+
+        var check = await accounts.CheckAuthenticatorCodeAsync(user.Id, request.Code, cancellationToken);
+        var failure = await AuthAudit.FailureAsync(audit, caller, user.Id, check, "bad-code", cancellationToken);
+        if (failure is not null)
+        {
+            return AuthResult<SessionResponse>.Fail(failure.Value, check.LockoutEnd);
+        }
+
+        await accounts.ResetFailedAttemptsAsync(user.Id, cancellationToken);
+        var session = await sessions.StartAsync(user, cancellationToken);
+        await AuthAudit.WriteAsync(audit, caller, AuditActions.Login, user.Id, null, cancellationToken, user.Roles);
+        return session;
+    }
+}
+
+/// <summary>
+/// Use case: show the authenticator key to an admin who has none enrolled. Needs an enrolment challenge, so only the
+/// holder of a just-verified admin password gets here.
+/// </summary>
+public sealed class StartEnrolmentHandler(IUserAccounts accounts, IChallengeTokens challenges)
+{
+    public const int Digits = 6;
+    public const int PeriodSeconds = 30;
+
+    public async Task<AuthResult<EnrolmentResponse>> HandleAsync(ChallengeRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var user = await EnrolmentChallenge.ResolveAsync(accounts, challenges, request.ChallengeToken, cancellationToken);
+        if (user is null)
+        {
+            return AuthResult<EnrolmentResponse>.Fail(AuthFailure.InvalidChallenge);
+        }
+
+        var setup = await accounts.GetOrCreateAuthenticatorKeyAsync(user.Id, cancellationToken);
+        return AuthResult<EnrolmentResponse>.Ok(new EnrolmentResponse(setup.SharedKey, setup.AuthenticatorUri, Digits, PeriodSeconds));
+    }
+}
+
+/// <summary>
+/// Use case: confirm the enrolment with a first code, turn 2FA on and sign the admin in. Audits
+/// <c>auth.2fa-enrolled</c> and <c>auth.login</c>; wrong codes count as failures.
+/// </summary>
+public sealed class ConfirmEnrolmentHandler(
+    IUserAccounts accounts,
+    IChallengeTokens challenges,
+    AuthSessionIssuer sessions,
+    IAuditLogWriter audit,
+    ICurrentUser caller)
+{
+    public async Task<AuthResult<SessionResponse>> HandleAsync(TwoFactorCodeRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var user = await EnrolmentChallenge.ResolveAsync(accounts, challenges, request.ChallengeToken, cancellationToken);
+        if (user is null || !user.HasAuthenticatorKey)
+        {
+            return AuthResult<SessionResponse>.Fail(AuthFailure.InvalidChallenge);
+        }
+
+        var check = await accounts.CheckAuthenticatorCodeAsync(user.Id, request.Code, cancellationToken);
+        var failure = await AuthAudit.FailureAsync(audit, caller, user.Id, check, "bad-code", cancellationToken);
+        if (failure is not null)
+        {
+            return AuthResult<SessionResponse>.Fail(failure.Value, check.LockoutEnd);
+        }
+
+        await accounts.EnableTwoFactorAsync(user.Id, cancellationToken);
+        await accounts.ResetFailedAttemptsAsync(user.Id, cancellationToken);
+        await AuthAudit.WriteAsync(audit, caller, AuditActions.TwoFactorEnrolled, user.Id, null, cancellationToken);
+
+        var enrolled = await accounts.FindByIdAsync(user.Id, cancellationToken) ?? user with { TwoFactorEnabled = true };
+        var session = await sessions.StartAsync(enrolled, cancellationToken);
+        await AuthAudit.WriteAsync(audit, caller, AuditActions.Login, user.Id, null, cancellationToken, enrolled.Roles);
+        return session;
+    }
+}
+
+internal static class EnrolmentChallenge
+{
+    /// <summary>The admin an enrolment challenge belongs to, while they still have no working 2FA; otherwise null.</summary>
+    public static async Task<UserAccount?> ResolveAsync(IUserAccounts accounts, IChallengeTokens challenges, string token, CancellationToken cancellationToken)
+    {
+        var userId = challenges.Validate(token, ChallengePurpose.Enrolment);
+        if (userId is null)
+        {
+            return null;
+        }
+
+        var user = await accounts.FindByIdAsync(userId.Value, cancellationToken);
+        return user is not null && user.IsInRole(Roles.Admin) && !(user.TwoFactorEnabled && user.HasAuthenticatorKey) ? user : null;
+    }
+}

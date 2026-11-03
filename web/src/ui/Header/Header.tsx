@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, NavLink } from 'react-router';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
+import { Button } from '../Button/Button';
 import { ButtonLink } from '../Button/ButtonLink';
 import { LanguageSwitcher } from '../LanguageSwitcher/LanguageSwitcher';
 import { Logo } from '../Logo/Logo';
@@ -9,18 +10,24 @@ import styles from './Header.module.css';
 
 export interface HeaderUser {
   displayName: string;
+  /** Shows the Admin link. */
+  isAdmin?: boolean;
+  /** Shows the Search link (catalogue search is Pro and above). */
+  canSearch?: boolean;
 }
 
 export interface HeaderProps {
   /** Signed-in user (shows the avatar) or null for guests (shows Log in / Sign up). */
   user: HeaderUser | null;
+  /** Shows a Log out button next to the avatar. */
+  onLogout?: () => void;
 }
 
 /**
  * App header. Desktop: logo, main navigation, language switcher and account actions.
  * At 768 px and below only the logo and language switcher remain; navigation moves to BottomTabBar.
  */
-export function Header({ user }: HeaderProps) {
+export function Header({ user, onLogout }: HeaderProps) {
   const { t } = useTranslation();
   const lang = useLanguage();
   const initial = user?.displayName.trim().charAt(0).toUpperCase() ?? '';
@@ -36,16 +43,43 @@ export function Header({ user }: HeaderProps) {
           <NavLink to={paths.recipes(lang)} className={styles.navLink} data-cy="header-nav-recipes">
             {t('nav.recipes')}
           </NavLink>
-          <NavLink to={paths.dashboard(lang)} className={styles.navLink} data-cy="header-nav-dashboard">
-            {t('nav.dashboard')}
+          <NavLink to={paths.diets(lang)} className={styles.navLink} data-cy="header-nav-diets">
+            {t('nav.diets')}
           </NavLink>
+          {user?.canSearch ? (
+            <NavLink to={paths.search(lang)} className={styles.navLink} data-cy="header-nav-search">
+              {t('nav.search')}
+            </NavLink>
+          ) : null}
+          {user ? (
+            <NavLink to={paths.dashboard(lang)} className={styles.navLink} data-cy="header-nav-dashboard">
+              {t('nav.dashboard')}
+            </NavLink>
+          ) : null}
+          {user?.canSearch ? null : (
+            <NavLink to={paths.pro(lang)} className={styles.navLink} data-cy="header-nav-pro">
+              {t('nav.pro')}
+            </NavLink>
+          )}
+          {user?.isAdmin ? (
+            <NavLink to={paths.admin(lang)} className={styles.navLink} data-cy="header-nav-admin">
+              {t('nav.admin')}
+            </NavLink>
+          ) : null}
         </nav>
         <div className={styles.end}>
           <LanguageSwitcher data-cy="header-lang" />
           {user ? (
-            <Link to={paths.dashboard(lang)} className={styles.avatar} aria-label={t('nav.account')} data-cy="header-avatar">
-              <span aria-hidden="true">{initial}</span>
-            </Link>
+            <>
+              <Link to={paths.dashboard(lang)} className={styles.avatar} aria-label={t('nav.account')} data-cy="header-avatar">
+                <span aria-hidden="true">{initial}</span>
+              </Link>
+              {onLogout ? (
+                <Button variant="outline" size="sm" onClick={onLogout} data-cy="header-logout">
+                  {t('nav.logout')}
+                </Button>
+              ) : null}
+            </>
           ) : (
             <div className={styles.auth}>
               <ButtonLink to={paths.login(lang)} variant="outline" data-cy="header-login">

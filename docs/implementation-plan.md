@@ -62,7 +62,7 @@ Decisions made on 25 Oct 2026:
    - Install Poppler (e.g. `winget install oschwartz10612.Poppler`) so agents can read the design PDFs.
    - Set Docker Desktop to start at login.
    - Turn on GitHub secret scanning, push protection and Dependabot alerts.
-   - Create a Gemini API key for the Phase 1 translation run.
+   - Create an OpenRouter API key for the Phase 1 translation run.
 
 **How each wave runs:**
 1. Dispatch the owners in parallel with `isolation: "worktree"`.
@@ -231,24 +231,29 @@ All routes are under `/api/v1`, except `/health`, which stays at the root as in 
 
 **Checkpoint result (25 Oct 2026).** The source has 45,190 recipes, and 44,956 pass the `Quality` filter. Full review would be about 90,000 reviews (~1,400 hours), so you decided:
 - **Scope:** a curated launch set of about **2,000** recipes. The other recipes stay out of the `FridgeFork` database: they remain only in the local read-only `MoiteRecepti` source, and can be added later in batches, each with its own review.
-- **Rights:** the source text likely belongs to gotvach.bg and its users, so the stored recipe text is **rewritten in our own words**. The original text is never loaded into `FridgeFork`. Ingredients and times are facts and stay. Recipes keep `SourceUrl`/`ExternalId` for attribution.
+- **Rights:** ~~the stored recipe text is rewritten in our own words~~ (superseded 26 Oct 2026). The gotvach.bg terms of use ([gotvach.bg/agb](https://gotvach.bg/agb), §2(4)) allow use of its materials when the source is named with a **direct link**, so the original BG text is loaded **as it is**, with no rewrite. Every catalogue recipe keeps `SourceUrl`/`ExternalId`, and the recipe page shows a followed (no `nofollow`) link to the original. Photos are still not imported: §2(2) requires gotvach.bg's explicit consent for photos.
 - **Fonts:** Lora and Manrope as Cyrillic fallbacks, standard Cyrillic letterforms.
 
-**Pipeline:** `map` → `classify` the candidate pool → `select` ~2,000 → `rewrite` → `translate` → `load`.
+**Pipeline:** `map` → `classify` the candidate pool → `select` ~2,000 → `translate` → `load`.
 
-1. **ai-integration** adds the rewrite port: `IRecipeRewriter` (BG → BG, new wording, same structure) with the same validators and the fake, and aligns its classification DTOs with the Domain enums.
+1. **ai-integration** aligns its classification DTOs with the Domain enums. (The `IRecipeRewriter` port it added earlier is removed, 26 Oct 2026.)
 2. **domain-data** wires the importer verbs:
    - `classify` reads title and ingredient names only (no method text) for the candidate pool, i.e. the `Quality` set. Course and cuisine are stored as `Suggested`.
    - `select` picks ~2,000, balanced across course × cuisine and weighted toward common products, so the menu engine has variety.
-   - `rewrite` rewrites the title, description and steps of the selected recipes. The result is stored as the BG `Source` text.
-   - `translate` makes EN and FI from the rewritten text, stored as `Draft`.
+   - `translate` makes EN and FI from the original BG text, stored as `Draft`.
+   - `load` stores the original BG title, description and steps as the BG `Source` text.
    - Every stage is resumable and persists after each batch.
-3. **Run** with the real Gemini key, explicitly configured in user-secrets. Then `load` into the local `FridgeFork` database, and run `load` a second time to prove it adds nothing.
-4. **Review burden:** the rewritten BG text is not reviewed by the EN/FI approval. The admin review page shows it beside the EN/FI drafts, and a spot check of the rewrite is part of the go-live checklist.
+3. **Run** with the real OpenRouter key (`Ai:Provider=OpenRouter`, `Ai:OpenRouter:ApiKey`), explicitly configured in user-secrets. Bulk translation uses `google/gemma-4-31b-it` through OpenRouter's batch API (resumable, 24h window; the first catalogue run used `openai/gpt-4o-mini`), as do instant translations; `openai/gpt-6-luna-pro` is the one-retry fallback when Gemma fails. Then `load` into the local `FridgeFork` database, and run `load` a second time to prove it adds nothing.
+4. **Review burden:** the BG `Source` text is the original and needs no review. The admin review page shows it beside the EN/FI drafts.
+
+**Status (25 Oct 2026).** The pipeline is built and tested on the fake client (50-recipe smoke run, second `load` adds 0 rows). You decided:
+- The real OpenRouter run (step 3) is **deferred**. Phase 2 proceeds on the fake data and the `seed --profile e2e` data. The real run, with its 50-recipe translation trial, must happen before the Phase 2.4 Azure `load`.
+
+**Change (26 Oct 2026).** The `rewrite` stage is dropped (see **Rights** above). The original BG text is loaded as it is.
 
 **Gate 1:**
 - The inventory report is committed.
-- `FridgeFork` holds the ~2,000 selected recipes, each with rewritten BG `Source`, EN/FI `Draft`, and a course and cuisine; no original source text.
+- `FridgeFork` holds the ~2,000 selected recipes, each with the original BG `Source` text and `SourceUrl`, EN/FI `Draft`, and a course and cuisine; no photos.
 - The count of unmapped ingredients is reported.
 - The second `load` adds 0 rows.
 - `dotnet build` and `dotnet test` are green.
@@ -396,6 +401,113 @@ All routes are under `/api/v1`, except `/health`, which stays at the root as in 
 
 From here on, the review runs alongside Phases 3 and 4.
 
+## Roles & Pro (pulled forward from Phase 3)
+
+**Role ladder.** SuperAdmin ⊃ Admin ⊃ Pro ⊃ User. Each level inherits everything below it, and every check is "at least level X" (`Roles.AtLeast`, `RoleLevel`). An account stores these Identity roles:
+- SuperAdmin: `SuperAdmin` + `Admin`;
+- Admin: `Admin`;
+- Pro: `Pro` + `User`;
+- User: `User`.
+
+| Capability | Guest | User | Pro | Admin | SuperAdmin |
+|---|---|---|---|---|---|
+| Fridge suggestions | ✓ | ✓ | ✓ | ✓ | ✓ |
+| "Spin the fork!" / "Rewind" on menus | – | ✓ | ✓ | ✓ | ✓ |
+| "Spin the fork!" / "Rewind" on recipes | – | – | ✓ | ✓ | ✓ |
+| Save / remove recipes | – | ✓ (max 10, `Saves:FreeRecipeLimit`) | ✓ | ✓ | ✓ |
+| Save menus, full dashboard | – | – | ✓ | ✓ | ✓ |
+| Print (recipe, dashboard) | – | ✓ | ✓ | ✓ | ✓ |
+| Catalogue search (`GET /recipes/search`) | – | – | ✓ | ✓ | ✓ |
+| AI web search (Phase 4) | – | – | ✓ | ✓ | ✓ |
+| Recipe CRUD, review | – | – | – | ✓ | ✓ |
+| User management (`/admin/users`) | – | – | – | – | ✓ |
+
+- **SuperAdmin** is created only with the importer, never through the API: `create-admin --role SuperAdmin [--rename-from <oldEmail>]`, with the password read from stdin. SuperAdmin creates Admin, Pro and User accounts and changes roles. A role change revokes the target's refresh tokens and writes an `AuditLog` row.
+- **Pro (€2.99)** is granted by hand by SuperAdmin for now. `ApplicationUser.ProExpiresAt`: null means no expiry. The `Pro` role claim is put in the token only while it has not expired.
+- **Iteration ("rounds").** `SuggestionsRequest.RecipeRound` and `MenuRound` (0–20). Round *k* excludes every recipe shown in earlier rounds; it is deterministic and in memory. The response says `HasMoreRecipes` / `HasMoreMenus`. "Spin the fork!" sends round+1, and "Rewind" sends round−1, which comes from the query cache.
+- **Follow-up:** Stripe Checkout (€2.99) and a webhook that sets `Pro` and `ProExpiresAt`.
+
+**Test backlog (deferred: no tests were written in this slice)**
+- **Roles (unit tests):**
+  - `LevelOf`: empty, unknown, mixed-case and multi-role input.
+  - `AtLeast`: boundaries.
+  - `StoredRolesFor`: every level, including None.
+  - Round trip: `LevelOf(StoredRolesFor(x)) == x`.
+  - `Capabilities.For` for every level: Admin has every Pro capability, and SuperAdmin has everything.
+  - `UserAccess.Level` / `IsAtLeast`.
+- **Migration `20261101_AddRoleHierarchy`:**
+  - Applies on a clean database and on one that already has User/Admin.
+  - Inserting the roles again creates no duplicates.
+  - Down removes the column, the roles and their assignments.
+  - `EnsureRolesAsync` is idempotent.
+- **`create-admin`:**
+  - `--role SuperAdmin` grants SuperAdmin and Admin; the default grants Admin; an invalid role exits 1.
+  - `--rename-from` keeps the password hash, TOTP key, 2FA flag and id.
+  - `--rename-from` fails on an email taken by another account, and when the old account is missing.
+- **Policies and tokens:**
+  - `pro` passes for Pro, Admin and SuperAdmin.
+  - `superadmin` rejects Admin and a SuperAdmin without mfa.
+  - `admin` behaves as before.
+  - An expired Pro loses the `Pro` claim and gets `canSpinRecipes = false` in `/me`.
+  - `/me` returns `roleLevel`, `proExpiresAt` and `capabilities`.
+- **Rounds:**
+  - Round 0 is identical to before.
+  - Round k contains no recipe from earlier rounds, with recipes and menus tracked separately.
+  - Results are deterministic.
+  - `hasMore*` is true exactly when round k+1 is non-empty.
+  - 3–5 products give no menus and `hasMoreMenus = false`.
+  - The validator enforces 0–20.
+  - `menuRound > 0`: a guest gets 401.
+  - `recipeRound > 0`: guest 401, User 403, Pro/Admin/SuperAdmin 200, expired Pro 403.
+- **Saves:**
+  - The 11th save for a User returns 409 `saved-limit-reached`; re-PUT at the cap returns 204; Pro has no cap.
+  - The cap is atomic under concurrent saves.
+  - An unlisted recipe returns 404.
+  - DELETE is idempotent.
+  - Menu PUT returns 403 for a User, 400 for a mismatched `menuId` or duplicate ids, and 404 for an unlisted course.
+  - A downgraded user can DELETE a menu.
+  - Dashboard `unavailableRecipeIds` and `isComplete`.
+  - IDOR across users.
+- **Catalogue search:**
+  - Guest 401, User 403.
+  - Rule 7 visibility.
+  - Matching is accent- and case-insensitive over titles and ingredients.
+  - Filters, paging, and title matches first.
+  - Unknown course or diet returns 400.
+- **User management:**
+  - Admin and SuperAdmin-without-mfa get 403.
+  - Create User/Pro/Admin works; the `superAdmin` role returns 400; `email-taken` returns 409; a weak password returns 400.
+  - `proExpiresAt` with a non-Pro role or in the past returns 400.
+  - Changing your own role or a SuperAdmin target returns 403.
+  - A role change revokes refresh tokens, and the old access token gets 401 at once.
+  - Audit rows contain no email or password.
+- **Contract:** no drift between the API, `openapi/v1.json` and `web/src/api/generated`.
+- **Forgot password** (`POST /auth/password/forgot`):
+  - Unknown and known emails get the same 202.
+  - No email for an unknown or disabled account; a failed-login lockout still gets one.
+  - At most 1 email per account per 2 minutes.
+  - The 6th request in 15 minutes from one IP gets 429 with `Retry-After`.
+  - Language order: `?lang`, then `Accept-Language`, then `PreferredLanguage`, then `bg`.
+  - A throwing `IEmailSender` still gives 202.
+  - No address or token in the logs.
+- **Reset password** (`POST /auth/password/reset`):
+  - Success gives 204 and the old password fails at login.
+  - Invalid tokens give `invalid-token`: reused, expired after 1 hour (fake `TimeProvider`), malformed, or for the wrong user.
+  - A weak password gives 400 on `newPassword`, and the link still works afterwards.
+  - Lockout is cleared and all sessions are revoked.
+  - The audit row contains no secrets.
+  - 2FA is still required for admins.
+- **Email and startup:**
+  - `MimeMessageWriter`: CRLF line endings, base64 line length, RFC 2047 subjects, header injection rejected, multipart output.
+  - The pickup sender creates its folder.
+  - Startup fails on an invalid `App:PublicWebBaseUrl`.
+- **Frontend:** the forgot and reset pages (neutral message, invalid link, password rules, token removed from the URL), reachable before launch.
+
+**Deployment notes (forgot password)**
+- Set `App__PublicWebBaseUrl`.
+- Persist ASP.NET Core Data Protection keys. Without that, reset links and 2FA challenge tokens stop working after a container restart.
+- The production email provider (Phase 3) should send from a background queue, so response time can't reveal whether an account exists.
+- Backlog: the breached-password `IPasswordValidator` from the security rules does not exist yet.
 ## Phase 3 — Accounts · gate: account flows pass Cypress E2E and integration tests
 
 **Agents:** application-api, domain-data, frontend, qa-test, plus ai-integration for translating user recipes.
@@ -448,7 +560,7 @@ From here on, the review runs alongside Phases 3 and 4.
 
 **frontend: admin and other pages**
 - **Admin:** the moderation queue, reports, and photo upload on the review page.
-- **Privacy notice**, listing Gemini and Cloudflare as processors.
+- **Privacy notice**, listing OpenRouter (and the model providers it routes to) and Cloudflare as processors.
 
 **qa-test: integration tests**
 - Register, confirm the email, log in; the breached-password check through its fake.
@@ -475,21 +587,21 @@ From here on, the review runs alongside Phases 3 and 4.
 **ai-integration: the web engine**
 - `AiRecipeEngine` implements `ISuggestionEngine`; its handler follows `ai-integration.md`.
 - **Reuse:** a `WebSearchLog` answer under 30 days old for the same product-set hash and language means no AI call.
-- **Limits:** 5 a day per guest client id, 20 a day per user, and a monthly cap below 5,000, set in config.
-- **The call:** Flash-Lite with Google Search grounding, at most 3 recipes, and a strict JSON schema.
+- **Who can use it:** Pro and above only (see Roles & Pro).
+- **Limits:** a daily limit per Pro user, to be set in Phase 4, and a monthly cap below 5,000, both in config.
+- **The call:** `google/gemma-4-31b-it` through OpenRouter with the web search plugin (`Ai:OpenRouter:WebSearchModel`), at most 3 recipes, and a strict JSON schema; one retry on `openai/gpt-6-luna-pro` if it fails.
+- **Diets:** the selected diets (`SuggestionQuery.Diets`) go into the prompt and into the `WebSearchLog` reuse key.
 - **Validation:** unknown ingredients become PendingReview products.
 - **Storage:** results are stored with `Origin = Web`, machine-translated, published, and added to the index.
 
 **application-api**
-- `POST /suggestions/web` with rate-limit policies per IP and per client or user.
+- `POST /suggestions/web` behind the `pro` policy, with a rate-limit policy per user.
 - A 429 with `Retry-After` when a limit is hit.
-- Turnstile for guests.
 - The real AI provider in production config only.
 
 **frontend: web search**
-- "Search the web for more" appears when the API sets `offerWebSearch`, with a loading state and a friendly message on 429.
+- "Search the web for more" appears when the API sets `offerWebSearch` and the user is Pro or above (everyone else sees the Pro upsell), with a loading state and a friendly message on 429.
 - Web recipe cards carry the "Found on the web" and "Automatically translated" tags, and an https source link with `rel="noopener noreferrer nofollow ugc"`.
-- The Turnstile widget on guest web search.
 - A mobile audit of every screen at 390 px.
 
 **qa-test**
@@ -504,7 +616,7 @@ From here on, the review runs alongside Phases 3 and 4.
 - An OWASP ZAP baseline scan against the pre-launch site.
 - A Mozilla Observatory check.
 - A walk through the ASVS level 1 checklist.
-- A Gemini billing alert.
+- An OpenRouter spend alert.
 
 **Launch**
 1. The deploy pipeline calls `GET /admin/go-live-status` with the ops key.
@@ -513,13 +625,12 @@ From here on, the review runs alongside Phases 3 and 4.
 
 ## Risks and checkpoints
 
-- **Catalogue size:** decided at the Phase 1 checkpoint: ~2,000 curated recipes, which fit comfortably in memory. Adding more later means another `select` → `rewrite` → `translate` → `load` run and its own review.
-- **Source content rights:** the backup is a 2020 scrape of recepti.gotvach.bg, so its text and photos likely belong to that site and its users. The mitigation is to rewrite the text in our own words, load none of the original text, import no photos, and keep `SourceUrl` for attribution. A paraphrase is still derived from the original, so this lowers the risk without removing it, and the launch checklist keeps a rights sign-off. This is not legal advice.
-- **Rewrite quality:** the rewritten BG text is not covered by EN/FI approval. Spot-check it in the review page, and watch for rewrites that change quantities, times or safety steps (raw meat, canning).
-- **Gemini grounding with structured output:**
-  - Verify that the configured Flash-Lite model accepts a JSON response schema together with Google Search grounding. If it doesn't, use two calls: a grounded search, then an ungrounded conversion into the schema.
-  - Grounding sources come back as Google redirect URLs. Accept a recipe's `sourceUrl` only if it matches one of the grounding sources.
-  - Google's grounding terms may require showing the returned Search Suggestions, which come as HTML. That conflicts with the no-innerHTML rule, so ai-integration and frontend must settle it before launch.
+- **Catalogue size:** decided at the Phase 1 checkpoint: ~2,000 curated recipes, which fit comfortably in memory. Adding more later means another `select` → `translate` → `load` run and its own review.
+- **Source content rights:** the backup is a 2020 scrape of recepti.gotvach.bg. Its terms ([gotvach.bg/agb](https://gotvach.bg/agb), checked 26 Oct 2026) allow use of materials with the source named by a direct link (§2(4)), so the text is loaded as it is and every recipe page links to its original. Open points for the launch rights sign-off: §2(1) also speaks of use "for personal information", the "GOTVACH" name is a registered trademark (§2(3)), photos need explicit consent (§2(2), none are imported), and the terms can change. Written confirmation from Град.бг ООД would close these. This is not legal advice.
+- **OpenRouter web search with structured output:**
+  - Verify that `google/gemma-4-31b-it` (and the `openai/gpt-6-luna-pro` fallback) accepts a JSON response schema together with the web plugin. If it doesn't, use two calls: a web-search call, then a conversion into the schema.
+  - Accept a recipe's `sourceUrl` only if it matches one of the plugin's returned citations.
+  - OpenRouter lists `gpt-6-luna-pro` only with EU in-region (Azure) pricing behind a Business/Enterprise plan. If our key can't use it, failed tasks have no fallback and simply fail.
 - **OpenAPI 3.1:** .NET 10 emits OpenAPI 3.1 by default. If Orval generates the client wrongly, emit 3.0 instead.
 - **ImageSharp licence:** it uses the Six Labors Split License, which is free under a revenue threshold. Confirm this applies.
 - **Docker:** integration tests and the local E2E script need Docker Desktop running.
@@ -547,6 +658,6 @@ From here on, the review runs alongside Phases 3 and 4.
 
 **Phase 4**
 - E2E with the fake AI.
-- One explicitly configured real Gemini call against the pre-launch environment.
+- One explicitly configured real OpenRouter web-search call against the pre-launch environment.
 - The ZAP report.
 - The production smoke test after launch.

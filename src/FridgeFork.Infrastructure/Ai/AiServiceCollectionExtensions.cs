@@ -3,6 +3,7 @@ using FridgeFork.Application.Translation.Ai;
 using FridgeFork.Application.Translation.Glossary;
 using FridgeFork.Infrastructure.Ai.Fake;
 using FridgeFork.Infrastructure.Ai.Gemini;
+using FridgeFork.Infrastructure.Ai.OpenRouter;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -59,21 +60,69 @@ public static partial class AiServiceCollectionExtensions
         });
         gemini.AddHttpMessageHandler<GeminiQuotaHandler>();
 
+        // OpenRouter. Same pipeline order as Gemini. Chat completions and batch reads share the normal transient retry.
+        // Batch submit has its own named client that retries only 429, so a lost response cannot create a second billed batch.
+        services.TryAddSingleton<OpenRouterRequestGate>();
+        services.TryAddSingleton<OpenRouterClient>();
+        services.TryAddSingleton<OpenRouterBatchClient>();
+        services.TryAddTransient<OpenRouterQuotaHandler>();
+        foreach (var clientName in new[] { OpenRouterClient.HttpClientName, OpenRouterBatchClient.SubmitHttpClientName })
+        {
+            var isSubmit = clientName == OpenRouterBatchClient.SubmitHttpClientName;
+            var openRouter = services.AddHttpClient(clientName, http => http.Timeout = Timeout.InfiniteTimeSpan)
+                .RedactLoggedHeaders([OpenRouterHttp.AuthorizationHeader]);
+            openRouter.AddResilienceHandler(clientName, (pipeline, context) =>
+            {
+                var options = context.ServiceProvider.GetRequiredService<IOptions<AiOptions>>().Value.OpenRouter;
+                pipeline.AddTimeout(options.TotalTimeout);
+                pipeline.AddRetry(isSubmit
+                    ? OpenRouterRetryPolicy.CreateSubmitOptions(options)
+                    : OpenRouterRetryPolicy.CreateTransientOptions(options));
+                pipeline.AddTimeout(options.AttemptTimeout);
+            });
+            openRouter.AddHttpMessageHandler<OpenRouterQuotaHandler>();
+        }
+
         services.TryAddSingleton<IStructuredAiClient>(static provider =>
         {
             var options = provider.GetRequiredService<IOptions<AiOptions>>().Value;
             var logger = (provider.GetService<ILoggerFactory>() ?? NullLoggerFactory.Instance).CreateLogger("FridgeFork.Infrastructure.Ai");
-            if (options.Provider == AiProvider.Gemini)
+            switch (options.Provider)
             {
-                LogProvider(logger, nameof(AiProvider.Gemini), options.Model ?? "(not set)");
-                return provider.GetRequiredService<GeminiClient>();
+                case AiProvider.Gemini:
+                    LogProvider(logger, nameof(AiProvider.Gemini), options.Model ?? "(not set)");
+                    return provider.GetRequiredService<GeminiClient>();
+                case AiProvider.OpenRouter:
+                    LogProvider(logger, nameof(AiProvider.OpenRouter), options.OpenRouter.InstantModel);
+                    return provider.GetRequiredService<OpenRouterClient>();
+                default:
+                    LogProvider(logger, nameof(AiProvider.Fake), "none");
+                    return provider.GetRequiredService<FakeGeminiClient>();
             }
+        });
 
-            LogProvider(logger, nameof(AiProvider.Fake), "none");
-            return provider.GetRequiredService<FakeGeminiClient>();
+        services.TryAddSingleton<FakeAiBatchClient>();
+        services.TryAddSingleton<UnavailableAiBatchClient>();
+        services.TryAddSingleton<IAiBatchClient>(static provider =>
+        {
+            var options = provider.GetRequiredService<IOptions<AiOptions>>().Value;
+            var logger = (provider.GetService<ILoggerFactory>() ?? NullLoggerFactory.Instance).CreateLogger("FridgeFork.Infrastructure.Ai");
+            switch (options.Provider)
+            {
+                case AiProvider.OpenRouter:
+                    LogBatchProvider(logger, nameof(AiProvider.OpenRouter), options.OpenRouter.EffectiveBulkModel);
+                    return provider.GetRequiredService<OpenRouterBatchClient>();
+                case AiProvider.Gemini:
+                    LogBatchProvider(logger, nameof(AiProvider.Gemini), "no batch API");
+                    return provider.GetRequiredService<UnavailableAiBatchClient>();
+                default:
+                    LogBatchProvider(logger, nameof(AiProvider.Fake), "none");
+                    return provider.GetRequiredService<FakeAiBatchClient>();
+            }
         });
 
         services.TryAddSingleton<ITranslationService, TranslationService>();
+        services.TryAddSingleton<IBatchTranslationService, BatchTranslationService>();
         services.TryAddSingleton<ICatalogueClassifier, CatalogueClassifier>();
 
         return services;
@@ -81,4 +130,7 @@ public static partial class AiServiceCollectionExtensions
 
     [LoggerMessage(Level = LogLevel.Information, Message = "AI provider: {Provider} (model {Model})")]
     private static partial void LogProvider(ILogger logger, string provider, string model);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "AI batch provider: {Provider} (model {Model})")]
+    private static partial void LogBatchProvider(ILogger logger, string provider, string model);
 }

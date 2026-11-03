@@ -1,20 +1,26 @@
 using System.CommandLine;
-using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using FridgeFork.Importer;
 using FridgeFork.Importer.Inventory;
-using FridgeFork.Importer.Loading;
 using FridgeFork.Importer.Mapping;
-using FridgeFork.Importer.Source;
-using FridgeFork.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
+using FridgeFork.Importer.Pipeline;
+using FridgeFork.Importer.Seeding;
 
-// FridgeFork.Importer: one-time import of the Bulgarian source catalogue.
-//   inventory  describe the restored MoiteRecepti database  -> db/inventory/report.md
-//   map        map the whole source in memory (dry run)      -> db/inventory/map-report.md
-//   load       upsert the mapped catalogue into a FridgeFork database, idempotent by ExternalId
-// classify and translate arrive in Wave 1.3 (ai-integration's ICatalogueClassifier / ITranslationService).
+// FridgeFork.Importer: one-time import of the Bulgarian source catalogue into a curated launch set.
+//   inventory       describe the restored MoiteRecepti database          -> db/inventory/report.md
+//   map             map the whole source in memory (dry run)             -> db/inventory/map-report.md
+//   classify        AI course/cuisine/difficulty for the Quality pool, category/staple for its products
+//   classify-diets  AI diet traits for products and Mediterranean flag for recipes, in the FridgeFork DB (--all to redo Suggested)
+//   select          pick ~2,000 recipes, balanced by course x cuisine    -> db/inventory/selection-report.md
+//   translate       EN and FI drafts from the original BG text of the selected recipes, plus product names
+//   load            upsert complete recipes into FridgeFork (original BG text as Source + SourceUrl), idempotent by ExternalId
+//   import-ids      targeted import of named source recipe ids (classify, optional --cuisine override, translate, load)
+//   seed            idempotent e2e test data (--profile e2e): recipes, products, test admin + user
+//   create-admin    create or promote an Admin/SuperAdmin (--role), or rename an account (--rename-from); password from stdin or a prompt
+//   status          progress, failures, unmapped ingredients
+// Pipeline state lives in .local/importer/ (JSON lines, resumable; open translate batches in translate-batches.json).
+// Every AI stage stops cleanly on a provider error and resumes on the next run; translate exits 0 while batches are pending. Ai:Provider defaults to Fake (no real calls).
 
 Console.OutputEncoding = Encoding.UTF8;
 var inv = CultureInfo.InvariantCulture;
@@ -46,7 +52,7 @@ map.Options.Add(mapReport);
 map.SetAction(async (parse, cancellationToken) =>
 {
     var settings = ImporterSettings.Load();
-    var catalogue = await ReadAndMapAsync(settings.SourceConnectionString, cancellationToken);
+    var catalogue = await CatalogueSource.ReadAndMapAsync(settings.SourceConnectionString, cancellationToken);
 
     var path = Path.GetFullPath(parse.GetValue(mapReport) ?? Path.Combine(ImporterSettings.RepositoryRoot(), "db", "inventory", "map-report.md"));
     Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -58,72 +64,185 @@ map.SetAction(async (parse, cancellationToken) =>
 });
 root.Subcommands.Add(map);
 
-// ------------------------------------------------------------------ load
+// ------------------------------------------------------------------ pipeline verbs
+Option<int?> NewLimit() => new("--limit") { Description = "Process only the first N items of this stage (smoke runs)." };
+Option<bool> NewReset() => new("--reset-failures") { Description = "Give the retryable failures of this stage fresh attempts (max 3 per key)." };
+
+// classify
+var poolSize = new Option<int>("--pool-size")
+{
+    Description = "Classify a stable pseudo-random sample of this many Quality dishes (0 = the whole Quality pool).",
+    DefaultValueFactory = _ => 12000,
+};
+var classifyLimit = NewLimit();
+var classifyReset = NewReset();
+var classify = new Command("classify", "AI-suggest course, cuisine and difficulty for the Quality pool (title + ingredient names only), and category + pantry staple for its products.");
+classify.Options.Add(poolSize);
+classify.Options.Add(classifyLimit);
+classify.Options.Add(classifyReset);
+classify.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).ClassifyAsync(parse.GetValue(poolSize), parse.GetValue(classifyLimit), parse.GetValue(classifyReset), ct));
+root.Subcommands.Add(classify);
+
+// select
+var count = new Option<int>("--count") { Description = "How many recipes to select.", DefaultValueFactory = _ => 2000 };
+var topUp = new Option<bool>("--top-up") { Description = "Keep the previous selection, drop recipes whose translation failed for good, and fill up to --count from the pool." };
+var selectReport = new Option<string>("--report") { Description = "Selection report path. Default: db/inventory/selection-report.md." };
+var select = new Command("select", "Pick the launch set: balanced across course x cuisine, weighted toward common products. Deterministic.");
+select.Options.Add(count);
+select.Options.Add(topUp);
+select.Options.Add(selectReport);
+select.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).SelectAsync(parse.GetValue(count), parse.GetValue(topUp), parse.GetValue(selectReport), ct));
+root.Subcommands.Add(select);
+
+// translate
+var translateLimit = NewLimit();
+var translateReset = NewReset();
+var translateInstant = new Option<bool>("--instant") { Description = "Use the synchronous (one request at a time) path instead of the resumable provider batch flow." };
+var translate = new Command("translate", "Translate the selected recipes (original BG text, read from the source) and their product names to EN and FI drafts. Default: resumable provider batches (submit, poll, collect; re-run later while batches are pending).");
+translate.Options.Add(translateLimit);
+translate.Options.Add(translateReset);
+translate.Options.Add(translateInstant);
+translate.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).TranslateAsync(parse.GetValue(translateLimit), parse.GetValue(translateReset), parse.GetValue(translateInstant), ct));
+root.Subcommands.Add(translate);
+
+// load
 var target = new Option<string>("--target")
 {
     Description = "Target connection string. Default: ConnectionStrings:Target (appsettings, user-secrets, FRIDGEFORK_ env).",
 };
-var filter = new Option<ImportFilterKind>("--filter")
-{
-    Description = "Which recipes to load: All, Quality or Menu (see db/inventory/map-report.md).",
-    DefaultValueFactory = _ => ImportFilterKind.Quality,
-};
-var limit = new Option<int?>("--limit")
-{
-    Description = "Load only the first N kept recipes (by source id), for smoke tests.",
-};
+var loadLimit = NewLimit();
 var dryRun = new Option<bool>("--dry-run")
 {
-    Description = "Map and filter, print what would be loaded, and write nothing.",
+    Description = "Join the staged results, print what would be loaded, and write nothing.",
 };
-var load = new Command("load", "Upsert the mapped catalogue into a FridgeFork database (idempotent: keyed by ExternalId).");
+var load = new Command("load", "Upsert the selected and translated recipes into a FridgeFork database (idempotent: keyed by ExternalId). Writes the original BG title and steps as the Source translation, plus SourceUrl; no photos. Replaces BG text that differs from the source.");
 load.Options.Add(target);
-load.Options.Add(filter);
-load.Options.Add(limit);
+load.Options.Add(loadLimit);
 load.Options.Add(dryRun);
-load.SetAction(async (parse, cancellationToken) =>
+var loadDiets = new Option<bool>("--classify-diets") { Description = "After loading, run the diet classification stage for rows that still lack it (AI calls; off by default)." };
+load.Options.Add(loadDiets);
+load.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).LoadAsync(parse.GetValue(target), parse.GetValue(loadLimit), parse.GetValue(dryRun), parse.GetValue(loadDiets), ct));
+root.Subcommands.Add(load);
+
+// import-ids
+var idsOption = new Option<string[]>("--ids") { Description = "Source recipe ids (Recipes.Id), comma or space separated.", Required = true, AllowMultipleArgumentsPerToken = true };
+var idsCuisine = new Option<string>("--cuisine") { Description = "Force this cuisine (e.g. Nordic) instead of the AI's, for the named recipes. Default: keep the AI cuisine." };
+var idsTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
+var idsDryRun = new Option<bool>("--dry-run") { Description = "Resolve the ids and report; make no AI call and write nothing to a database." };
+var idsReset = NewReset();
+var idsDiets = new Option<bool>("--classify-diets") { Description = "After loading, run the diet classification stage for rows that still lack it (AI calls; off by default)." };
+var importIds = new Command("import-ids", "Bring the named source recipes through classify (if needed), cuisine override (--cuisine), instant EN/FI translation and load in one run, plus the products they need. Staged results are reused (append only); idempotent by ExternalId. Recipes already loaded are updated in place (frozen if reviewed). The ids are added to the selection file.");
+foreach (var option in new Option[] { idsOption, idsCuisine, idsTarget, idsDryRun, idsReset, idsDiets })
 {
-    var settings = ImporterSettings.Load();
-    var catalogue = await ReadAndMapAsync(settings.SourceConnectionString, cancellationToken);
+    importIds.Options.Add(option);
+}
 
-    var chosen = parse.GetValue(filter);
-    IEnumerable<MappedRecipe> selected = catalogue.Recipes.Where(r => ImportFilter.Keeps(r, chosen)).OrderBy(r => r.SourceId);
-    if (parse.GetValue(limit) is { } max)
+importIds.SetAction(async (parse, ct) =>
+{
+    IReadOnlyList<string> ids;
+    try
     {
-        selected = selected.Take(max);
+        ids = TargetedImport.ParseIds(parse.GetValue(idsOption));
     }
-
-    var recipes = selected.ToList();
-    Console.WriteLine(string.Create(inv, $"Filter {chosen}: {recipes.Count:N0} of {catalogue.Recipes.Count:N0} recipes selected."));
-
-    if (parse.GetValue(dryRun))
+    catch (ArgumentException ex)
     {
-        var keys = recipes.SelectMany(r => r.Ingredients).Select(i => i.ProductKey).Distinct(StringComparer.Ordinal).Count();
-        Console.WriteLine(string.Create(inv, $"Dry run: would upsert {keys:N0} products, {recipes.Count:N0} recipes, {recipes.Sum(r => r.Ingredients.Count):N0} ingredient lines, {recipes.Sum(r => r.StepsBg.Count):N0} steps."));
-        return 0;
-    }
-
-    var connectionString = parse.GetValue(target) ?? settings.TargetConnectionString;
-    var options = new DbContextOptionsBuilder<FridgeForkDbContext>();
-    options.UseFridgeForkSqlServer(connectionString);
-    await using var db = new FridgeForkDbContext(options.Options);
-    db.Database.SetCommandTimeout(TimeSpan.FromMinutes(5));
-
-    var pending = (await db.Database.GetPendingMigrationsAsync(cancellationToken)).ToList();
-    if (pending.Count > 0)
-    {
-        await Console.Error.WriteLineAsync($"The target database has pending migrations ({string.Join(", ", pending)}). Run 'dotnet ef database update' first.");
+        Console.Error.WriteLine(ex.Message);
         return 2;
     }
 
-    var stopwatch = Stopwatch.StartNew();
-    var result = await new CatalogueLoader(db, Console.Out).LoadAsync(catalogue.Products, recipes, cancellationToken);
-    Console.WriteLine(string.Create(inv, $"Products: {result.ProductsInserted:N0} inserted, {result.ProductsUpdated:N0} updated, {result.ProductsUnchanged:N0} unchanged."));
-    Console.WriteLine(string.Create(inv, $"Recipes:  {result.RecipesInserted:N0} inserted, {result.RecipesUpdated:N0} updated, {result.RecipesFrozen:N0} frozen (translated, structure kept), {result.RecipesUnchanged:N0} unchanged."));
-    Console.WriteLine(string.Create(inv, $"Done in {stopwatch.Elapsed:mm\\:ss}."));
+    return await new PipelineRunner(ImporterSettings.Load()).ImportIdsAsync(
+        ids, parse.GetValue(idsCuisine), parse.GetValue(idsTarget), parse.GetValue(idsDryRun), parse.GetValue(idsReset), parse.GetValue(idsDiets), ct);
+});
+root.Subcommands.Add(importIds);
+
+// classify-diets
+var dietsTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
+var dietsAll = new Option<bool>("--all") { Description = "Re-classify every Suggested row too (Confirmed rows are never touched)." };
+var dietsLimit = NewLimit();
+var dietsReset = NewReset();
+var dietsOnly = new Option<string>("--only") { Description = "Classify only 'products' or only 'recipes' (default: both)." };
+var classifyDiets = new Command("classify-diets", "AI-suggest diet traits for the products used by loaded recipes and the Mediterranean flag for recipes, read from and written to the FridgeFork database (Suggested, never over Confirmed; recipes track their own DietStatus, independent of course/cuisine review). Use --only products|recipes to run one half. Resumable and idempotent.");
+foreach (var option in new Option[] { dietsTarget, dietsAll, dietsLimit, dietsReset, dietsOnly })
+{
+    classifyDiets.Options.Add(option);
+}
+
+classifyDiets.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).ClassifyDietsAsync(parse.GetValue(dietsTarget), parse.GetValue(dietsAll), parse.GetValue(dietsLimit), parse.GetValue(dietsReset), parse.GetValue(dietsOnly), ct));
+root.Subcommands.Add(classifyDiets);
+
+// status
+var statusReport = new Option<string>("--report") { Description = "Also write the status as markdown to this path (counts only)." };
+var status = new Command("status", "Show progress per stage, failures, and the unmapped-ingredient count (Gate 1).");
+status.Options.Add(statusReport);
+status.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).StatusAsync(parse.GetValue(statusReport), ct));
+root.Subcommands.Add(status);
+
+// ------------------------------------------------------------------ seed (e2e profile)
+var seedProfile = new Option<string>("--profile") { Description = "Seed profile. Only 'e2e' exists.", DefaultValueFactory = _ => "e2e" };
+var seedTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:E2E (FridgeFork_E2E on the local instance)." };
+var seedReset = new Option<bool>("--reset") { Description = "Restore every seeded recipe to its seed state (undo review actions) and empty the seeded users' shopping lists." };
+var adminEmailOpt = new Option<string>("--admin-email") { Description = "Test admin e-mail.", DefaultValueFactory = _ => new SeedOptions("").AdminEmail };
+var adminPasswordOpt = new Option<string>("--admin-password") { Description = "Test admin password (test value, not a secret).", DefaultValueFactory = _ => new SeedOptions("").AdminPassword };
+var adminTotpOpt = new Option<string>("--admin-totp-key") { Description = "Test admin authenticator key (base32).", DefaultValueFactory = _ => new SeedOptions("").AdminTotpKey };
+var userEmailOpt = new Option<string>("--user-email") { Description = "Test user e-mail.", DefaultValueFactory = _ => new SeedOptions("").UserEmail };
+var userPasswordOpt = new Option<string>("--user-password") { Description = "Test user password (test value, not a secret).", DefaultValueFactory = _ => new SeedOptions("").UserPassword };
+var seed = new Command("seed", "Idempotent test data: ~40 catalogue recipes, products, a test admin (2FA enrolled) and a test user. Safe to re-run.");
+foreach (var option in new Option[] { seedProfile, seedTarget, seedReset, adminEmailOpt, adminPasswordOpt, adminTotpOpt, userEmailOpt, userPasswordOpt })
+{
+    seed.Options.Add(option);
+}
+
+seed.SetAction(async (parse, ct) =>
+{
+    if (!string.Equals(parse.GetValue(seedProfile), "e2e", StringComparison.OrdinalIgnoreCase))
+    {
+        Console.Error.WriteLine("Unknown profile. Only 'e2e' exists.");
+        return 2;
+    }
+
+    var options = new SeedOptions(
+        parse.GetValue(seedTarget) ?? ImporterSettings.Load().E2eConnectionString,
+        parse.GetValue(adminEmailOpt)!,
+        parse.GetValue(adminPasswordOpt)!,
+        parse.GetValue(adminTotpOpt)!,
+        parse.GetValue(userEmailOpt)!,
+        parse.GetValue(userPasswordOpt)!,
+        parse.GetValue(seedReset));
+    await E2eSeeder.RunAsync(options, Console.Out, ct);
     return 0;
 });
-root.Subcommands.Add(load);
+root.Subcommands.Add(seed);
+
+// ------------------------------------------------------------------ create-admin
+var caEmail = new Option<string>("--email") { Description = "Admin e-mail.", Required = true };
+var caName = new Option<string>("--display-name") { Description = "Display name." };
+var caTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
+var caReset = new Option<bool>("--reset-password") { Description = "Also set a new password for an existing user." };
+var caRole = new Option<string>("--role") { Description = "Role level to grant: Admin (default) or SuperAdmin (SuperAdmin grants both SuperAdmin and Admin).", DefaultValueFactory = _ => "Admin" };
+var caRenameFrom = new Option<string>("--rename-from") { Description = "Existing account e-mail to rename to --email (e-mail and user name). Keeps its password (unless --reset-password), authenticator key and 2FA. Fails if --email belongs to another account or the old e-mail is not found." };
+var createAdmin = new Command("create-admin", "Create an Admin or SuperAdmin, or promote an existing user (--role Admin|SuperAdmin), optionally renaming an account (--rename-from <oldEmail>). No TOTP is enrolled for a new account (done at first login). The password is read from stdin or a masked prompt, never from an argument.");
+foreach (var option in new Option[] { caEmail, caName, caTarget, caReset, caRole, caRenameFrom })
+{
+    createAdmin.Options.Add(option);
+}
+
+createAdmin.SetAction(async (parse, ct) =>
+    await CreateAdminCommand.RunAsync(
+        parse.GetValue(caTarget) ?? ImporterSettings.Load().TargetConnectionString,
+        parse.GetValue(caEmail)!,
+        parse.GetValue(caName),
+        parse.GetValue(caReset),
+        parse.GetValue(caRole),
+        parse.GetValue(caRenameFrom),
+        Console.Out,
+        ct));
+root.Subcommands.Add(createAdmin);
 
 // ------------------------------------------------------------------ parse-quantity (diagnostics)
 var samples = new Argument<string[]>("text") { Description = "Quantity strings to parse.", Arity = ArgumentArity.OneOrMore };
@@ -144,15 +263,3 @@ parseQuantity.SetAction(parse =>
 root.Subcommands.Add(parseQuantity);
 
 return await root.Parse(args).InvokeAsync();
-
-static async Task<MappedCatalogue> ReadAndMapAsync(string sourceConnectionString, CancellationToken cancellationToken)
-{
-    var stopwatch = Stopwatch.StartNew();
-    var source = await new SourceReader(sourceConnectionString).ReadAllAsync(cancellationToken);
-    Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
-        $"Read {source.Recipes.Count:N0} recipes, {source.RecipeIngredients.Count:N0} ingredient lines, {source.Ingredients.Count:N0} names, {source.Categories.Count:N0} categories in {stopwatch.Elapsed.TotalSeconds:F1}s."));
-
-    var catalogue = new CatalogueMapper().Map(source);
-    Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Mapped in {stopwatch.Elapsed.TotalSeconds:F1}s."));
-    return catalogue;
-}

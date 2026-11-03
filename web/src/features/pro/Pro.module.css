@@ -1,0 +1,126 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-6);
+  max-width: 800px;
+  margin: 0 auto;
+  padding: var(--ff-space-8) var(--ff-gutter) var(--ff-space-16);
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ff-space-3);
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-3);
+  color: var(--ff-color-accent-hover);
+  font-size: var(--ff-text-xs);
+  font-weight: var(--ff-weight-bold);
+  letter-spacing: var(--ff-tracking-eyebrow);
+  text-transform: uppercase;
+}
+
+.eyebrow::before {
+  width: var(--ff-space-8);
+  height: 2px;
+  background: var(--ff-color-accent);
+  content: "";
+}
+
+.title {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-display-md);
+  font-weight: var(--ff-weight-medium);
+  line-height: var(--ff-leading-tight);
+  letter-spacing: var(--ff-tracking-display);
+  text-wrap: balance;
+}
+
+.lead {
+  color: var(--ff-color-text-soft);
+  font-size: var(--ff-text-lead);
+}
+
+.price {
+  display: inline-flex;
+  align-items: baseline;
+  padding: var(--ff-space-2) var(--ff-space-5);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-surface-notice);
+}
+
+.priceAmount {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-4xl);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.card,
+.status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ff-space-4);
+  padding: var(--ff-space-8);
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-3xl);
+  background: var(--ff-color-surface);
+  box-shadow: var(--ff-shadow-card);
+}
+
+.status {
+  background: var(--ff-color-surface-subtle);
+}
+
+.h2 {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-3xl);
+  font-weight: var(--ff-weight-semibold);
+  line-height: var(--ff-leading-snug);
+}
+
+.benefits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.benefit {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ff-space-3);
+}
+
+.check {
+  flex: none;
+  color: var(--ff-color-success);
+}
+
+.free,
+.statusBody {
+  color: var(--ff-color-text-soft);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-3);
+}
+
+@media (width <= 768px) {
+  .page {
+    padding-top: var(--ff-space-5);
+  }
+
+  .card,
+  .status {
+    padding: var(--ff-space-6);
+  }
+}

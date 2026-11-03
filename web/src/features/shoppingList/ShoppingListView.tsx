@@ -1,0 +1,312 @@
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { ShoppingListItemDto } from '../../api/generated/model/shoppingListItemDto';
+import type { ShoppingListResponse } from '../../api/generated/model/shoppingListResponse';
+import { paths } from '../../app/paths';
+import { useLanguage } from '../../i18n/useLanguage';
+import { Button } from '../../ui/Button/Button';
+import { ButtonLink } from '../../ui/Button/ButtonLink';
+import { CategoryDot } from '../../ui/CategoryDot/CategoryDot';
+import { cx } from '../../ui/cx';
+import { CopyIcon, PrintIcon, TrashIcon } from '../../ui/Icon/icons';
+import { Modal } from '../../ui/Modal/Modal';
+import { ProgressBar } from '../../ui/ProgressBar/ProgressBar';
+import { VisuallyHidden } from '../../ui/VisuallyHidden/VisuallyHidden';
+import { groupItems } from './shoppingListModel';
+import styles from './ShoppingList.module.css';
+import { ShoppingListItemRow } from './ShoppingListItemRow';
+
+export interface ShoppingListViewProps {
+  list: ShoppingListResponse;
+  /** section = wide block on the dashboard (groups side by side); card = narrow card beside the fridge (scrolls inside). */
+  variant: 'section' | 'card';
+  /** The host has a fixed height (the floating panel): the products fill it and scroll inside. */
+  fill?: boolean;
+  /** Shows the Print button (the capability from GET /me). */
+  canPrint: boolean;
+  /** The browser fridge has no products: the empty state then points at the fridge instead of at recipes. */
+  fridgeEmpty: boolean;
+  /** The "add a product" box. It needs the product search, so the container supplies it. */
+  addProduct?: ReactNode;
+  /**
+   * Scrolls the list into view and focuses its heading when this value is set or changes (the dashboard passes the
+   * navigation key when the URL says #shopping-list). Leave undefined to do nothing.
+   */
+  focusToken?: string;
+  /** The user ticked (true) or un-ticked (false) a product. */
+  onToggle: (productId: string, checked: boolean) => void;
+  onRemove: (productId: string) => void;
+  onMoveToFridge: () => void;
+  onClearChecked: () => void;
+  onCopy: () => void;
+  /** Called after the user confirmed in the delete dialog. */
+  onDeleteList: () => void;
+}
+
+type FocusTarget = { kind: 'item'; productId: string } | { kind: 'title' };
+
+/** A focus request older than this is stale: the user has moved on. */
+const REFOCUS_WINDOW_MS = 1500;
+
+/**
+ * Ticking an item re-sorts the list and removing one deletes its row, and both can drop keyboard focus on the
+ * page. This hook gives focus back (to the same checkbox, a neighbour or the heading) right after the re-render,
+ * but only when focus really was lost.
+ */
+function useRefocus(root: RefObject<HTMLElement | null>, title: RefObject<HTMLElement | null>) {
+  const pending = useRef<{ target: FocusTarget; at: number } | null>(null);
+
+  // Runs after every render of the list; it is a no-op unless a request is waiting.
+  useEffect(() => {
+    const request = pending.current;
+    if (!request) return;
+    if (performance.now() - request.at > REFOCUS_WINDOW_MS) {
+      pending.current = null;
+      return;
+    }
+    const active = document.activeElement;
+    if (active !== null && active !== document.body) return;
+    const element =
+      request.target.kind === 'title'
+        ? title.current
+        : root.current?.querySelector<HTMLElement>(`[data-product-id="${CSS.escape(request.target.productId)}"] input`);
+    if (!element) return;
+    element.focus();
+    pending.current = null;
+  });
+
+  return useMemo(
+    () => ({
+      toItem: (productId: string) => {
+        pending.current = { target: { kind: 'item', productId }, at: performance.now() };
+      },
+      toTitle: () => {
+        pending.current = { target: { kind: 'title' }, at: performance.now() };
+      },
+    }),
+    [],
+  );
+}
+
+/**
+ * The shopping list itself: progress, toolbar and the products by category. Presentational: the container passes
+ * the list and the actions, so a Cypress component test can mount it with fixtures.
+ */
+export function ShoppingListView({
+  list,
+  variant,
+  fill = false,
+  canPrint,
+  fridgeEmpty,
+  addProduct,
+  focusToken,
+  onToggle,
+  onRemove,
+  onMoveToFridge,
+  onClearChecked,
+  onCopy,
+  onDeleteList,
+}: ShoppingListViewProps) {
+  const { t } = useTranslation();
+  const lang = useLanguage();
+  const baseId = useId();
+  const titleId = `${baseId}-title`;
+  const rootRef = useRef<HTMLElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const refocus = useRefocus(rootRef, titleRef);
+  const [announcement, setAnnouncement] = useState('');
+  const [deleteOpen, setDeleteOpen] = useState(false);
+
+  useEffect(() => {
+    if (focusToken === undefined) return;
+    rootRef.current?.scrollIntoView({ block: 'start' });
+    titleRef.current?.focus({ preventScroll: true });
+  }, [focusToken]);
+
+  const groups = groupItems(list.items);
+  const empty = list.totalCount === 0;
+  const full = list.totalCount >= list.limit;
+  const bought = list.checkedCount;
+
+  const toggle = (item: ShoppingListItemDto, checked: boolean) => {
+    setAnnouncement(t(checked ? 'shoppingList.announceChecked' : 'shoppingList.announceUnchecked', { name: item.name }));
+    refocus.toItem(item.productId);
+    onToggle(item.productId, checked);
+  };
+
+  const remove = (item: ShoppingListItemDto) => {
+    const visible = groups.flatMap((group) => group.items);
+    const at = visible.findIndex((candidate) => candidate.productId === item.productId);
+    const neighbour = visible[at + 1] ?? visible[at - 1];
+    setAnnouncement(t('shoppingList.removed', { name: item.name }));
+    if (neighbour) refocus.toItem(neighbour.productId);
+    else refocus.toTitle();
+    onRemove(item.productId);
+  };
+
+  // These buttons disappear with the bought items, so focus goes to the heading.
+  const clearBought = () => {
+    refocus.toTitle();
+    onClearChecked();
+  };
+  const moveBought = () => {
+    refocus.toTitle();
+    onMoveToFridge();
+  };
+  const confirmDelete = () => {
+    setDeleteOpen(false);
+    refocus.toTitle();
+    onDeleteList();
+  };
+
+  return (
+    <section
+      ref={rootRef}
+      className={cx(styles.root, variant === 'card' ? styles.card : styles.section, fill && styles.fill)}
+      aria-labelledby={titleId}
+      data-cy="shopping-list"
+      data-variant={variant}
+    >
+      <header className={styles.head}>
+        <div className={styles.headRow}>
+          <h2 id={titleId} ref={titleRef} tabIndex={-1} className={styles.title} data-cy="shopping-list-title">
+            {t('shoppingList.title')}
+          </h2>
+          <span className={styles.count} data-cy="shopping-list-count">
+            {t('common.productCount', { count: list.totalCount })}
+          </span>
+        </div>
+        {variant === 'section' ? <p className={styles.lead}>{t('shoppingList.lead')}</p> : null}
+        {empty ? null : (
+          <ProgressBar
+            label={t('shoppingList.progress', { checked: bought, total: list.totalCount })}
+            valueText=""
+            value={bought}
+            max={list.totalCount}
+            tone="success"
+            data-cy="shopping-list-progress"
+          />
+        )}
+      </header>
+
+      {full ? (
+        <p className={styles.full} role="status" data-cy="shopping-list-full">
+          {t('shoppingList.full', { limit: list.limit })}
+        </p>
+      ) : null}
+
+      {empty ? (
+        <div className={styles.empty} data-cy="shopping-list-empty">
+          <h3 className={styles.emptyTitle}>{t('shoppingList.emptyTitle')}</h3>
+          <p className={styles.emptyBody}>{t('shoppingList.emptyBody')}</p>
+          <ButtonLink
+            to={fridgeEmpty ? paths.fridge(lang) : paths.recipes(lang)}
+            variant="primary"
+            size="lg"
+            data-cy="shopping-list-empty-cta"
+          >
+            {fridgeEmpty ? t('shoppingList.emptyCtaFridge') : t('shoppingList.emptyCta')}
+          </ButtonLink>
+        </div>
+      ) : null}
+
+      {addProduct ? <div className={styles.add}>{addProduct}</div> : null}
+
+      {empty ? null : (
+        <>
+          <div className={styles.toolbar} data-cy="shopping-list-toolbar">
+            {bought > 0 ? (
+              <>
+                <Button variant="dark" size="md" onClick={moveBought} data-cy="shopping-list-move">
+                  {t('shoppingList.moveToFridge', { count: bought })}
+                </Button>
+                <Button variant="outline" size="md" onClick={clearBought} data-cy="shopping-list-clear-checked">
+                  {t('shoppingList.clearChecked')}
+                </Button>
+              </>
+            ) : null}
+            <Button variant="outline" size="md" iconStart={<CopyIcon size={16} />} onClick={onCopy} data-cy="shopping-list-copy">
+              {t('shoppingList.copy')}
+            </Button>
+            {canPrint ? (
+              <ButtonLink
+                to={paths.shoppingListPrint(lang)}
+                variant="outline"
+                size="md"
+                iconStart={<PrintIcon size={16} />}
+                data-cy="shopping-list-print"
+              >
+                {t('shoppingList.print')}
+              </ButtonLink>
+            ) : null}
+            <Button
+              variant="ghost"
+              size="md"
+              iconStart={<TrashIcon size={16} />}
+              onClick={() => {
+                setDeleteOpen(true);
+              }}
+              data-cy="shopping-list-delete"
+            >
+              {t('shoppingList.deleteList')}
+            </Button>
+          </div>
+
+          <div className={styles.groups} data-cy="shopping-list-groups">
+            {groups.map(({ category, items }) => (
+              <section
+                key={category}
+                className={styles.group}
+                aria-labelledby={`${baseId}-group-${category}`}
+                data-cy="shopping-list-group"
+                data-category={category}
+              >
+                <h3 id={`${baseId}-group-${category}`} className={styles.groupTitle} data-cy="shopping-list-group-title">
+                  <CategoryDot category={category} />
+                  {t(`category.${category}`)}
+                </h3>
+                <ul className={styles.items}>
+                  {items.map((item) => (
+                    <ShoppingListItemRow key={item.productId} item={item} onToggle={toggle} onRemove={remove} />
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        </>
+      )}
+
+      <VisuallyHidden role="status" aria-live="polite" data-cy="shopping-list-announcement">
+        {announcement}
+      </VisuallyHidden>
+
+      <Modal
+        open={deleteOpen}
+        onClose={() => {
+          setDeleteOpen(false);
+        }}
+        title={t('shoppingList.deleteTitle')}
+        description={t('shoppingList.deleteBody', { count: list.totalCount })}
+        icon={<TrashIcon size={24} />}
+        data-cy="shopping-list-delete-modal"
+      >
+        <div className={styles.modalActions}>
+          <Button variant="primary" size="lg" block onClick={confirmDelete} data-cy="shopping-list-delete-confirm">
+            {t('shoppingList.deleteConfirm')}
+          </Button>
+          <Button
+            variant="ghost"
+            size="md"
+            block
+            onClick={() => {
+              setDeleteOpen(false);
+            }}
+            data-cy="shopping-list-delete-cancel"
+          >
+            {t('common.cancel')}
+          </Button>
+        </div>
+      </Modal>
+    </section>
+  );
+}

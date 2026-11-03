@@ -9,11 +9,15 @@
     bottom: 0;
     z-index: var(--ff-z-tabbar);
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     padding: var(--ff-space-1-5) var(--ff-space-1) calc(var(--ff-space-2) + env(safe-area-inset-bottom, 0px));
     border-top: var(--ff-border-width) solid var(--ff-color-border);
     background: var(--ff-color-surface-raised);
   }
+}
+
+.sixTabs {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
 .tab {
@@ -27,6 +31,9 @@
   font-size: var(--ff-text-2xs);
   font-weight: var(--ff-weight-semibold);
   text-decoration: none;
+  min-width: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .tab[aria-current="page"] {

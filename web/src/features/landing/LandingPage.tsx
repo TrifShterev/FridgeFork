@@ -2,12 +2,16 @@ import type { ParseKeys } from 'i18next';
 import { Trans, useTranslation } from 'react-i18next';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
+import { DIETS } from '../../lib/diets';
+import { Tag } from '../../ui/Tag/Tag';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import type { Course, Difficulty } from '../../ui/catalogue';
+import { CookingTimeFilter } from '../../ui/CookingTimeFilter/CookingTimeFilter';
 import { cx } from '../../ui/cx';
 import { ArrowRightIcon, CheckCircleIcon, LockIcon } from '../../ui/Icon/icons';
 import { LanguageSwitcher } from '../../ui/LanguageSwitcher/LanguageSwitcher';
 import { RecipeCard } from '../../ui/RecipeCard/RecipeCard';
+import { useCookingTime } from '../search/cookingTimeStore';
 import styles from './LandingPage.module.css';
 
 interface ExampleDish {
@@ -22,9 +26,9 @@ interface ExampleDish {
 // Example dishes from the design. Real recipes come from the API in Phase 2; source photos are not
 // imported, so these use the no-photo card.
 const EXAMPLES: readonly ExampleDish[] = [
-  { id: 'omelette', titleKey: 'examples.omeletteTitle', bodyKey: 'examples.omeletteBody', course: 'Main', minutes: 35, difficulty: 'Medium' },
-  { id: 'pasta', titleKey: 'examples.pastaTitle', bodyKey: 'examples.pastaBody', course: 'Main', minutes: 20, difficulty: 'Easy' },
-  { id: 'soup', titleKey: 'examples.soupTitle', bodyKey: 'examples.soupBody', course: 'Starter', minutes: 40, difficulty: 'Easy' },
+  { id: 'omelette', titleKey: 'examples.omeletteTitle', bodyKey: 'examples.omeletteBody', course: 'main', minutes: 35, difficulty: 'medium' },
+  { id: 'pasta', titleKey: 'examples.pastaTitle', bodyKey: 'examples.pastaBody', course: 'main', minutes: 20, difficulty: 'easy' },
+  { id: 'soup', titleKey: 'examples.soupTitle', bodyKey: 'examples.soupBody', course: 'starter', minutes: 40, difficulty: 'easy' },
 ];
 
 const STEPS = [
@@ -40,10 +44,11 @@ const MEMBER_ITEMS = ['landing.memberItem1', 'landing.memberItem2', 'landing.mem
 export function LandingPage() {
   const { t } = useTranslation();
   const lang = useLanguage();
+  const [cookingTime, setCookingTime] = useCookingTime();
 
   return (
     <div data-cy="landing">
-      <section className={styles.hero} aria-labelledby="landing-title">
+      <section className={styles.hero} aria-labelledby="landing-title" data-cy="landing-hero">
         <div className={styles.glow} aria-hidden="true" />
         <div className={styles.heroInner}>
           <div className={styles.heroText}>
@@ -52,6 +57,13 @@ export function LandingPage() {
               <Trans i18nKey="landing.title" components={{ em: <em /> }} />
             </h1>
             <p className={styles.lead}>{t('landing.subtitle')}</p>
+            <CookingTimeFilter
+              value={cookingTime}
+              onChange={setCookingTime}
+              onSurface
+              className={styles.timeFilter}
+              data-cy="landing-cooking-time"
+            />
             <div className={styles.heroActions}>
               <ButtonLink to={paths.fridge(lang)} variant="primary" size="xl" iconEnd={<ArrowRightIcon />} data-cy="landing-cta">
                 {t('landing.cta')}
@@ -75,7 +87,7 @@ export function LandingPage() {
               <RecipeCard
                 title={t(dish.titleKey)}
                 description={t(dish.bodyKey)}
-                href={paths.recipes(lang)}
+                href={paths.fridge(lang)}
                 course={dish.course}
                 totalMinutes={dish.minutes}
                 difficulty={dish.difficulty}
@@ -103,7 +115,30 @@ export function LandingPage() {
         </ol>
       </section>
 
-      <section className={styles.plans} aria-label={t('nav.account')}>
+      <section className={styles.section} aria-labelledby="landing-diets" data-cy="landing-diets">
+        <div className={styles.sectionHead}>
+          <h2 id="landing-diets" className={styles.h2}>
+            {t('landing.dietsTitle')}
+          </h2>
+          <p className={styles.sub}>{t('landing.dietsBody')}</p>
+        </div>
+        <ul className={styles.dietTags}>
+          {DIETS.map((diet) => (
+            <li key={diet}>
+              <Tag size="large" data-cy={`landing-diet-${diet}`}>
+                {t(`diets.${diet}.title`)}
+              </Tag>
+            </li>
+          ))}
+        </ul>
+        <div>
+          <ButtonLink to={paths.diets(lang)} variant="outline" size="lg" iconEnd={<ArrowRightIcon />} data-cy="landing-diets-link">
+            {t('landing.dietsLink')}
+          </ButtonLink>
+        </div>
+      </section>
+
+      <section className={styles.plans}aria-label={t('nav.account')}>
         <div className={styles.plan} data-cy="landing-guest">
           <h2 className={styles.planTitle}>{t('landing.guestTitle')}</h2>
           <ul className={styles.checks}>

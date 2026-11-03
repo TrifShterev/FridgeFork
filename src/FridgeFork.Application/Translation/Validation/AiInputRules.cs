@@ -72,6 +72,30 @@ public static partial class AiInputRules
         return product with { Name = PlainTextRules.NormalizeLine(product.Name) };
     }
 
+    public static RecipeDietInput Normalize(RecipeDietInput recipe)
+    {
+        ArgumentNullException.ThrowIfNull(recipe);
+        var cuisine = PlainTextRules.NormalizeLine(recipe.Cuisine);
+        return recipe with
+        {
+            Title = PlainTextRules.NormalizeLine(recipe.Title),
+            IngredientNames = recipe.IngredientNames?.Select(PlainTextRules.NormalizeLine).ToArray() ?? [],
+            Cuisine = cuisine.Length == 0 ? null : cuisine,
+        };
+    }
+
+    public static string? CheckRecipeForDiet(RecipeDietInput? recipe)
+    {
+        if (recipe is null)
+        {
+            return "The recipe is missing.";
+        }
+
+        return PlainTextRules.Check(recipe.Title, "title", TranslationLimits.MaxTitleLength, allowEmpty: false, allowNewLines: false)
+            ?? PlainTextRules.Check(recipe.Cuisine ?? string.Empty, "cuisine", ClassificationLimits.MaxCuisineLength, allowEmpty: true, allowNewLines: false)
+            ?? CheckList(recipe.IngredientNames, "ingredients", TranslationLimits.MaxIngredients, TranslationLimits.MaxIngredientNameLength, allowNewLines: false);
+    }
+
     /// <summary>Checks one recipe's translatable text. Returns an error message, or null when the text is acceptable.</summary>
     public static string? CheckRecipe(RecipeText? text)
     {
@@ -160,6 +184,6 @@ public static partial class AiInputRules
         return null;
     }
 
-    [GeneratedRegex("^[A-Za-z0-9_.:-]{1,64}$")]
+    [GeneratedRegex("^[A-Za-z0-9_.:-]{1,64}\\z")]
     private static partial Regex KeyPattern();
 }

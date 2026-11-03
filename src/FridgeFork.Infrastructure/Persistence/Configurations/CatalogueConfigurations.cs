@@ -1,4 +1,5 @@
 using FridgeFork.Domain.Catalogue;
+using FridgeFork.Domain.Recipes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -13,6 +14,9 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
 
         builder.Property(p => p.ExternalId).HasMaxLength(200).UseCollation(FridgeForkDbContext.BinaryCollation);
         builder.HasIndex(p => p.ExternalId).IsUnique().HasFilter("[ExternalId] IS NOT NULL");
+
+        builder.Property(p => p.DietTraits).HasConversion<int>().HasDefaultValue(ProductDietTraits.None);
+        builder.Property(p => p.DietStatus).HasDefaultValue(ClassificationStatus.Unclassified);
 
         builder.HasMany(p => p.Translations)
             .WithOne()

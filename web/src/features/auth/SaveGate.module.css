@@ -1,0 +1,6 @@
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2-5);
+  margin-top: var(--ff-space-3);
+}

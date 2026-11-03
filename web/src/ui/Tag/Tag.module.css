@@ -35,7 +35,22 @@
   color: var(--ff-color-text);
 }
 
+.diet {
+  border: var(--ff-border-width) solid color-mix(in sRGB, var(--ff-color-success) 28%, transparent);
+  background: var(--ff-color-surface-subtle);
+  color: var(--ff-color-success-text);
+  font-weight: var(--ff-weight-semibold);
+}
+
 .large {
   padding: var(--ff-space-1-5) var(--ff-space-3);
   font-size: var(--ff-text-sm);
+}
+
+@media print {
+  .diet {
+    border-color: var(--ff-color-border-strong);
+    background: transparent;
+    color: var(--ff-color-text);
+  }
 }

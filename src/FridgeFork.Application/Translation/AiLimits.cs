@@ -51,6 +51,9 @@ public static class ClassificationLimits
     public const int MaxDescriptionCharactersSent = 300;
 
     public const int MaxSourceCategoryLength = 120;
+
+    /// <summary>The longest cuisine hint sent with a recipe diet request (the stored cuisine is at most 40 characters).</summary>
+    public const int MaxCuisineLength = 40;
     public const int MaxStepCount = 500;
     public const int MaxMinutes = 10_000;
 }
