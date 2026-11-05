@@ -245,8 +245,9 @@ internal static class UserRecipeEndpoints
             .WithSummary("Approve a user recipe")
             .WithDescription(
                 "Requires `If-Match` with the recipe `etag` from `GET /admin/recipes/{id}` (missing: 428; stale: 412). The " +
-                "recipe becomes public at once, shown with its machine translations. 409 `recipe-not-pending` when it is " +
-                "not waiting; 409 `translation-missing` while a language is missing. 404 for an unknown, deleted or " +
+                "recipe becomes public at once, shown with its machine translations. Works on a pending or a rejected " +
+                "recipe (approving a rejected one clears its note). 409 `recipe-not-pending` when it is neither pending " +
+                "nor rejected; 409 `translation-missing` while a language is missing. 404 for an unknown, deleted or " +
                 "non-user recipe. Audited (`user-recipes.approve`). Returns the recipe and its new `ETag`.");
 
         submissions.MapPost("/{id:guid}/reject", async Task<Results<Ok<AdminRecipeResponse>, ValidationProblem>> (
@@ -281,12 +282,13 @@ internal static class UserRecipeEndpoints
 
         submissions.MapPost("/{id:guid}/retry-translation", async Task<Results<Ok<AdminRecipeResponse>, ValidationProblem>> (
                 Guid id,
+                [FromQuery(Name = "force")] bool? force,
                 RetrySubmissionTranslationHandler handler,
                 HttpContext context,
                 CancellationToken cancellationToken) =>
             {
-                var command = new UserRecipeIdCommand(id);
-                if (await ValidationFilter<UserRecipeIdCommand>.CheckAsync(context, command) is { } invalid)
+                var command = new RetrySubmissionTranslationCommand(id, force ?? false);
+                if (await ValidationFilter<RetrySubmissionTranslationCommand>.CheckAsync(context, command) is { } invalid)
                 {
                     return invalid;
                 }
@@ -303,8 +305,11 @@ internal static class UserRecipeEndpoints
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithName("RetryUserSubmissionTranslation")
             .WithSummary("Translate a user recipe again")
-            .WithDescription(SharedRetryDescription + " 404 for an unknown, deleted or non-user recipe. Audited " +
-                "(`user-recipes.retry-translation`). Returns the recipe and its new `ETag`.");
+            .WithDescription(SharedRetryDescription + " Admins only: `force=true` translates again even when no language " +
+                "is missing (e.g. after editing the source text with `PUT /admin/recipes/{id}`): every machine " +
+                "translation is regenerated from the current source text and overwritten; `source` and `reviewed` " +
+                "translations are never touched. 404 for an unknown, deleted or non-user recipe. Audited " +
+                "(`user-recipes.retry-translation`, with `force`). Returns the recipe and its new `ETag`.");
 
         return v1;
     }

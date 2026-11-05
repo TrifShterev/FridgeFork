@@ -19,6 +19,7 @@ import { useLanguage } from '../../i18n/useLanguage';
 import { cuisineName } from '../../lib/cuisine';
 import { formatQuantity } from '../../lib/quantity';
 import { Button } from '../../ui/Button/Button';
+import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { formatDate, formatDuration } from '../../ui/format';
 import { ChevronLeftIcon } from '../../ui/Icon/icons';
 import { Modal } from '../../ui/Modal/Modal';
@@ -78,22 +79,27 @@ function SubmissionReview({ recipe }: { recipe: AdminRecipeResponse }) {
   const [rejecting, setRejecting] = useState(false);
   const [note, setNote] = useState('');
   const [noteError, setNoteError] = useState(false);
+  const [retranslating, setRetranslating] = useState(false);
 
   const ifMatch = { request: { headers: { 'If-Match': recipe.etag } } };
   const approve = useApproveUserSubmission(ifMatch);
   const reject = useRejectUserSubmission(ifMatch);
   const retry = useRetryUserSubmissionTranslation();
 
-  const source = recipe.translations.find((entry) => entry.status === 'source') ?? recipe.translations[0];
+  const source = recipe.translations.find((entry) => entry.lang === recipe.sourceLang) ?? recipe.translations[0];
   const present = new Set(recipe.translations.map((entry) => entry.lang));
   const translationMissing = LANGUAGES.some((code) => !present.has(code));
   const isUserRecipe = recipe.origin === Origin.user;
   const isPending = recipe.visibility === Visibility.pending;
-  const canDecide = isUserRecipe && isPending;
+  const isRejected = recipe.visibility === Visibility.rejected;
+  // Pending and rejected recipes can still be edited, re-translated and approved; only pending ones can be rejected.
+  const awaitingDecision = isUserRecipe && (isPending || isRejected);
+  const canReject = isUserRecipe && isPending;
   const busy = approve.isPending || reject.isPending || retry.isPending;
 
   const failed = (failure: unknown) => {
     setRejecting(false);
+    setRetranslating(false);
     setMessage({ tone: 'error', text: describeUserRecipeError(t, lang, failure) });
     // A stale version or a changed state: load the latest one so the next try works.
     invalidateAdmin(queryClient);
@@ -138,15 +144,16 @@ function SubmissionReview({ recipe }: { recipe: AdminRecipeResponse }) {
     );
   };
 
-  const runRetry = () => {
+  const runRetry = (force: boolean) => {
     setMessage(null);
     retry.mutate(
-      { id: recipe.id },
+      force ? { id: recipe.id, params: { force: true } } : { id: recipe.id },
       {
         onSuccess: (saved) => {
           queryClient.setQueryData(getGetAdminRecipeQueryKey(saved.id), saved);
           invalidateAdmin(queryClient);
-          setMessage({ tone: 'success', text: t('admin.submissions.retried') });
+          setRetranslating(false);
+          setMessage({ tone: 'success', text: t(force ? 'admin.submissions.retranslated' : 'admin.submissions.retried') });
         },
         onError: failed,
       },
@@ -206,7 +213,7 @@ function SubmissionReview({ recipe }: { recipe: AdminRecipeResponse }) {
           {t('admin.submissions.notUserRecipe')}
         </p>
       )}
-      {isUserRecipe && !isPending ? (
+      {isUserRecipe && !awaitingDecision ? (
         <p className={styles.bannerInfo} role="status" data-cy="admin-submission-not-pending">
           {t('admin.submissions.notPending')}
         </p>
@@ -216,7 +223,7 @@ function SubmissionReview({ recipe }: { recipe: AdminRecipeResponse }) {
           {recipe.moderationNote}
         </p>
       ) : null}
-      {translationMissing && canDecide ? (
+      {translationMissing && awaitingDecision ? (
         <p className={styles.bannerInfo} role="status" data-cy="admin-submission-approve-blocked">
           {t('admin.submissions.approveBlocked')}
         </p>
@@ -236,7 +243,7 @@ function SubmissionReview({ recipe }: { recipe: AdminRecipeResponse }) {
         <Button
           variant="primary"
           size="lg"
-          disabled={!canDecide || translationMissing || busy}
+          disabled={!awaitingDecision || translationMissing || busy}
           loading={approve.isPending}
           onClick={runApprove}
           data-cy="admin-submission-approve"
@@ -246,7 +253,7 @@ function SubmissionReview({ recipe }: { recipe: AdminRecipeResponse }) {
         <Button
           variant="outline"
           size="lg"
-          disabled={!canDecide || busy}
+          disabled={!canReject || busy}
           onClick={() => {
             setMessage(null);
             setRejecting(true);
@@ -255,16 +262,42 @@ function SubmissionReview({ recipe }: { recipe: AdminRecipeResponse }) {
         >
           {t('admin.submissions.reject')}
         </Button>
-        {translationMissing && isUserRecipe ? (
+        {awaitingDecision ? (
+          <ButtonLink
+            to={paths.adminRecipeEditFromSubmission(lang, recipe.id)}
+            variant="outline"
+            size="lg"
+            data-cy="admin-submission-edit"
+          >
+            {t('admin.submissions.edit')}
+          </ButtonLink>
+        ) : null}
+        {translationMissing && awaitingDecision ? (
           <Button
             variant="outline"
             size="lg"
             disabled={busy}
             loading={retry.isPending}
-            onClick={runRetry}
+            onClick={() => {
+              runRetry(false);
+            }}
             data-cy="admin-submission-retry"
           >
             {t('admin.submissions.retry')}
+          </Button>
+        ) : null}
+        {!translationMissing && awaitingDecision ? (
+          <Button
+            variant="outline"
+            size="lg"
+            disabled={busy}
+            onClick={() => {
+              setMessage(null);
+              setRetranslating(true);
+            }}
+            data-cy="admin-submission-retranslate"
+          >
+            {t('admin.submissions.retranslate')}
           </Button>
         ) : null}
       </div>
@@ -274,6 +307,40 @@ function SubmissionReview({ recipe }: { recipe: AdminRecipeResponse }) {
           <LanguageColumn key={code} recipe={recipe} code={code} />
         ))}
       </div>
+
+      <Modal
+        open={retranslating}
+        onClose={() => {
+          setRetranslating(false);
+        }}
+        title={t('admin.submissions.retranslateTitle')}
+        description={t('admin.submissions.retranslateBody')}
+        data-cy="admin-submission-retranslate-dialog"
+      >
+        <div className={styles.dialogActions}>
+          <Button
+            variant="dark"
+            size="lg"
+            loading={retry.isPending}
+            onClick={() => {
+              runRetry(true);
+            }}
+            data-cy="admin-submission-retranslate-confirm"
+          >
+            {t('admin.submissions.retranslateConfirm')}
+          </Button>
+          <Button
+            variant="ghost"
+            size="lg"
+            onClick={() => {
+              setRetranslating(false);
+            }}
+            data-cy="admin-submission-retranslate-cancel"
+          >
+            {t('common.cancel')}
+          </Button>
+        </div>
+      </Modal>
 
       <Modal
         open={rejecting}
@@ -339,7 +406,9 @@ function LanguageColumn({ recipe, code }: { recipe: AdminRecipeResponse; code: L
     <section className={styles.editor} aria-labelledby={`admin-submission-${code}-heading`} data-cy={`admin-submission-${code}`}>
       <header className={styles.editorHeader}>
         <h2 id={`admin-submission-${code}-heading`} className={styles.editorTitle}>
-          {t(`language.${code}`)}
+          {code === recipe.sourceLang
+            ? t('admin.recipe.sourceHeading', { language: t(`language.${code}`) })
+            : t(`language.${code}`)}
         </h2>
         <Tag tone={translation.status === 'source' ? 'neutral' : 'notice'} data-cy={`admin-submission-${code}-status`}>
           {t(`admin.status.${translation.status}`)}
@@ -355,7 +424,7 @@ function LanguageColumn({ recipe, code }: { recipe: AdminRecipeResponse; code: L
         {recipe.ingredients.map((ingredient) => {
           const name =
             ingredient.productNames.find((entry) => entry.lang === code)?.name ??
-            ingredient.productNames.find((entry) => entry.lang === Language.bg)?.name ??
+            ingredient.productNames.find((entry) => entry.lang === recipe.sourceLang)?.name ??
             ingredient.productId;
           const quantity = formatQuantity(t, lang, ingredient.quantity);
           const lineNote = textFor(ingredient.notes, code);

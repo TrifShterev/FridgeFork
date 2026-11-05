@@ -27,7 +27,7 @@ export interface SubmissionItemDto {
      * @nullable
      */
   authorName: string | null;
-  /** The last submit or edit. */
+  /** The author's last submit or edit (admin edits do not change it); the queue is ordered by it. */
   submittedAt: string;
   /** Languages it can be shown in (source and machine translations), bg, en, fi order. */
   languages: Language[];

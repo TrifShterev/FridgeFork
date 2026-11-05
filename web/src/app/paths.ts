@@ -29,6 +29,8 @@ export const paths = {
   adminRecipes: (lang: Language) => `/${lang}/admin/recipes`,
   adminRecipeNew: (lang: Language) => `/${lang}/admin/recipes/new`,
   adminRecipeEdit: (lang: Language, id: string) => `/${lang}/admin/recipes/${encodeURIComponent(id)}`,
+  /** The edit form opened from a submission page: it offers a way back to that submission. */
+  adminRecipeEditFromSubmission: (lang: Language, id: string) => `/${lang}/admin/recipes/${encodeURIComponent(id)}?from=submission`,
   adminUsers: (lang: Language) => `/${lang}/admin/users`,
   adminGoLive: (lang: Language) => `/${lang}/admin/go-live`,
 } as const;

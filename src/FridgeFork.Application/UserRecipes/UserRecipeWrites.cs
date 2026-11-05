@@ -251,12 +251,16 @@ internal static class UserRecipeWrites
     /// while a language is missing. Unsupported language → 422; no usable answer → 503 <c>translation-failed</c>; a detected
     /// supported language other than the stored source → 409 <c>source-language-mismatch</c> (the author edits the recipe).
     /// Nothing is stored unless the translation succeeded. The caller has authorized the author or an admin.
+    /// <paramref name="force"/> (admins only) skips the "a language is missing" rule: every non-source language is
+    /// translated again from the current source text and its machine row overwritten (the store never touches Source or
+    /// Reviewed rows).
     /// </summary>
     public static async Task RetryTranslationAsync(
         IUserRecipeStore store,
         IUserRecipeTranslator translator,
         AdminRecipeRecord record,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool force = false)
     {
         if (!IsEditable(record.Visibility))
         {
@@ -264,7 +268,7 @@ internal static class UserRecipeWrites
         }
 
         var statuses = record.Translations.Select(t => (t.Lang, t.Status)).ToList();
-        if (!TranslationMissing(statuses))
+        if (!force && !TranslationMissing(statuses))
         {
             throw new StateConflictException(UserRecipeProblemCodes.TranslationNotMissing, "The recipe is already in every language.");
         }

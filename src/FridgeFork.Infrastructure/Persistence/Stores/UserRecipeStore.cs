@@ -326,7 +326,12 @@ public sealed class UserRecipeStore(
                     .FirstOrDefaultAsync(r => r.Id == command.RecipeId && r.Origin == Origin.User && r.DeletedAt == null, ct)
                     ?? throw new EntityNotFoundException("Recipe", command.RecipeId.ToString());
 
-                if (recipe.Visibility != Visibility.Pending)
+                // Reject is for a recipe waiting for approval only. Approve also accepts a rejected recipe, which an admin
+                // may fix and then publish.
+                var allowed = command.NewVisibility == Visibility.Public
+                    ? recipe.Visibility is Visibility.Pending or Visibility.Rejected
+                    : recipe.Visibility == Visibility.Pending;
+                if (!allowed)
                 {
                     throw new StateConflictException("recipe-not-pending", "The recipe is not waiting for approval.");
                 }

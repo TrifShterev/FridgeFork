@@ -11,11 +11,12 @@ import type { AdminTranslationDto } from './adminTranslationDto';
 import type { ClassificationStatus } from './classificationStatus';
 import type { Course } from './course';
 import type { Difficulty } from './difficulty';
+import type { Language } from './language';
 import type { Origin } from './origin';
 import type { Visibility } from './visibility';
 
 /**
- * A recipe on the admin recipe page: every field needed to edit it, the BG source beside the EN/FI translations,
+ * A recipe on the admin recipe page: every field needed to edit it, the source language (`sourceLang`) beside the other translations,
  * and the two kinds of entity tags (the recipe's `etag` for full updates, delete and restore; each
  * translation's `etag` for translation edits).
  */
@@ -26,6 +27,12 @@ export interface AdminRecipeResponse {
   slug: string;
   /** catalogue, web or user. */
   origin: Origin;
+  /**
+     * The language the recipe was written in: the translation with status `source` (bg for the catalogue; the
+     * author's language for a user recipe, e.g. en with bg/fi machine translations). Edit its text with
+     * `PUT /admin/recipes/{id}`; the other languages are translations.
+     */
+  sourceLang: Language;
   /** private, pending, public or rejected. */
   visibility: Visibility;
   /**

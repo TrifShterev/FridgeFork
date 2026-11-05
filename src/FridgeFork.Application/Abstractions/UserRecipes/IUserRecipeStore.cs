@@ -78,9 +78,10 @@ public interface IUserRecipeStore
     Task<RecipeVersion> ReplaceMachineTranslationsAsync(UserRecipeMachineTranslations command, CancellationToken cancellationToken);
 
     /// <summary>
-    /// An admin approves (Public) or rejects (Rejected) a Pending user recipe. Throws <see cref="StateConflictException"/>
-    /// <c>recipe-not-pending</c> when it is not Pending, and for an approval <c>translation-missing</c> when fewer than three
-    /// shown translations exist. Public clears ModerationNote; Rejected stores the note. UpdatedAt = now. Writes the audit row
+    /// An admin approves (Public) a Pending or Rejected user recipe, or rejects (Rejected) a Pending one. Throws
+    /// <see cref="StateConflictException"/> <c>recipe-not-pending</c> when an approval finds it neither Pending nor
+    /// Rejected, or a rejection finds it not Pending; and for an approval <c>translation-missing</c> when fewer than three
+    /// shown translations exist. Public clears ModerationNote (also when approving a rejected recipe); Rejected stores the note. UpdatedAt = now. Writes the audit row
     /// in the same transaction (TargetType "Recipe", TargetId = recipe id). Returns the new version.
     /// </summary>
     Task<RecipeVersion> SetModerationAsync(UserRecipeModeration command, CancellationToken cancellationToken);
@@ -196,7 +197,8 @@ public sealed record UserSubmissionPage(IReadOnlyList<UserSubmissionItem> Items,
 /// <param name="SourceLanguage">The language with status Source.</param>
 /// <param name="AuthorId">Author user id.</param>
 /// <param name="AuthorName">The author's display name, or null.</param>
-/// <param name="SubmittedAt">The recipe's UpdatedAt (last submit or edit, UTC).</param>
+/// <param name="SubmittedAt">The author's latest submit or edit (UTC), from the UserRecipeSubmissions ledger; falls back
+/// to the recipe's UpdatedAt for rows that predate the ledger. Admin edits do not change it. The queue is ordered by it.</param>
 /// <param name="Languages">Languages with a shown translation (Source, Reviewed or Machine), ordered bg, en, fi.</param>
 /// <param name="TranslationMissing">True when fewer than three languages are shown.</param>
 /// <param name="Minutes">Total minutes.</param>

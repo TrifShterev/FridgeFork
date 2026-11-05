@@ -34,7 +34,10 @@ public sealed class GetAdminRecipeHandler(IAdminRecipeStore store, ICurrentUser 
     }
 }
 
-/// <summary>The edited EN or FI text (<c>PUT /api/v1/admin/recipes/{id}/translations/{lang}</c>, with <c>If-Match</c>).</summary>
+/// <summary>
+/// The edited text of one translation, i.e. any language but the recipe's source
+/// (<c>PUT /api/v1/admin/recipes/{id}/translations/{lang}</c>, with <c>If-Match</c>).
+/// </summary>
 /// <param name="Title">Title (1..200 chars).</param>
 /// <param name="Description">Description (up to 1,000 chars), or null.</param>
 /// <param name="Steps">Step texts by step number; steps not listed keep their text. Steps are never added or removed here.</param>
@@ -66,7 +69,7 @@ public sealed record ProductNameDto(Guid ProductId, string Name);
 
 /// <summary>A translation edit: URL, <c>If-Match</c> and body.</summary>
 /// <param name="RecipeId">Recipe id (route).</param>
-/// <param name="Lang">en or fi (route). bg is the source and is not reviewable.</param>
+/// <param name="Lang">bg, en or fi (route): any language but the recipe's source (<c>sourceLang</c>; 400 for it).</param>
 /// <param name="IfMatch">The raw <c>If-Match</c> header: missing → 428, stale or malformed → 412.</param>
 /// <param name="Body">The edited text.</param>
 public sealed record SaveTranslationCommand(Guid RecipeId, Language Lang, string? IfMatch, SaveTranslationRequest Body);
@@ -84,7 +87,9 @@ public sealed class SaveTranslationCommandValidator : AbstractValidator<SaveTran
     public SaveTranslationCommandValidator()
     {
         RuleFor(c => c.RecipeId).NotEmpty();
-        RuleFor(c => c.Lang).IsInEnum().NotEqual(Language.Bg);
+        // Any language: whether it is the recipe's source (not editable here) depends on the stored recipe, so the
+        // handler checks that (bg is the source of the catalogue, but a machine translation of an en/fi user recipe).
+        RuleFor(c => c.Lang).IsInEnum();
         RuleFor(c => c.Body).NotNull();
         When(c => c.Body is not null, () =>
         {
@@ -141,7 +146,8 @@ public sealed class PreconditionRequiredException : Exception
 }
 
 /// <summary>
-/// Use case: save an edited EN/FI translation, optionally approving it, at any time (reviewed translations
+/// Use case: save an edited translation (any language except the recipe's source: bg on the catalogue, the author's
+/// language on a user recipe; 400 <c>lang</c> for it), optionally approving it, at any time (reviewed translations
 /// included). Optimistic concurrency through <c>If-Match</c> (the translation's RowVersion): two reviewers can't
 /// overwrite each other. Step numbers, ingredient lines and products must belong to the recipe (400); a soft-deleted
 /// recipe answers 409 <c>recipe-deleted</c>. Status after the edit: draft/machine stay unless <c>approve</c>;
@@ -175,6 +181,12 @@ public sealed class SaveTranslationHandler(IAdminRecipeStore store, CatalogueInd
 
         var current = record.Translations.FirstOrDefault(t => t.Lang == command.Lang)
             ?? throw new EntityNotFoundException("RecipeTranslation", command.RecipeId.ToString());
+        if (current.Status == TranslationStatus.Source)
+        {
+            throw new ValidationException([new ValidationFailure(
+                "lang",
+                $"{LanguageCodes.ToCode(command.Lang)} is this recipe's source language: edit it with PUT /admin/recipes/{{id}}.")]);
+        }
 
         var body = command.Body;
         CheckKeys(record, body);

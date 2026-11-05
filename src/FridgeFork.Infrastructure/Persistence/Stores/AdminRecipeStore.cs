@@ -135,11 +135,6 @@ public sealed class AdminRecipeStore(
             options,
             async (tx, ct) =>
             {
-                if (edit.Lang == Language.Bg)
-                {
-                    throw new EntityNotFoundException("RecipeTranslation", $"{edit.RecipeId}/{UnitOfWork.LangCode(edit.Lang)}");
-                }
-
                 var recipe = await tx.Recipes.FirstOrDefaultAsync(r => r.Id == edit.RecipeId, ct);
                 var translation = recipe is not null
                     ? await tx.RecipeTranslations.FirstOrDefaultAsync(t => t.RecipeId == edit.RecipeId && t.Lang == edit.Lang, ct)
@@ -152,6 +147,13 @@ public sealed class AdminRecipeStore(
                 if (recipe.DeletedAt is not null)
                 {
                     throw new StateConflictException("recipe-deleted", "The recipe is deleted.");
+                }
+
+                // A source text is edited through the whole-recipe update, never through this path (the handler answers
+                // 400 first; this guards a race where the stored row became the source).
+                if (translation.Status == TranslationStatus.Source)
+                {
+                    throw new StateConflictException("translation-is-source", "The source-language text is edited with the recipe update.");
                 }
 
                 var statusBefore = translation.Status;

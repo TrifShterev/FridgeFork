@@ -10,7 +10,8 @@ import type { ProductNameDto } from './productNameDto';
 import type { StepTextDto } from './stepTextDto';
 
 /**
- * The edited EN or FI text (`PUT /api/v1/admin/recipes/{id}/translations/{lang}`, with `If-Match`).
+ * The edited text of one translation, i.e. any language but the recipe's source
+ * (`PUT /api/v1/admin/recipes/{id}/translations/{lang}`, with `If-Match`).
  */
 export interface SaveTranslationRequest {
   /** Title (1..200 chars). */

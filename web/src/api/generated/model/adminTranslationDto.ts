@@ -21,7 +21,7 @@ export interface AdminTranslationDto {
      * @nullable
      */
   description: string | null;
-  /** source (bg), draft, reviewed or machine (web/user recipes). */
+  /** source (the `sourceLang` row), draft, reviewed or machine (web/user recipes). */
   status: TranslationStatus;
   /**
      * The approving admin, or null.

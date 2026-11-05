@@ -29,7 +29,7 @@ import { TranslationEditor, type EditableLanguage } from './TranslationEditor';
 
 const COURSES = Object.values(Course);
 
-/** Recipe review: BG source beside the EN and FI drafts, with course and cuisine and per-language approval. */
+/** Recipe review: the source language beside the other translations, with course and cuisine and per-language approval. */
 export function RecipeReviewPage() {
   const { t } = useTranslation();
   const { id = '' } = useParams();
@@ -73,10 +73,13 @@ function RecipeReview({ recipe, onReload }: RecipeReviewProps) {
   const { t, i18n } = useTranslation();
   const lang = useLanguage();
   const queryClient = useQueryClient();
-  const [dirty, setDirty] = useState<Record<EditableLanguage, boolean>>({ en: false, fi: false });
+  const [dirty, setDirty] = useState<Record<EditableLanguage, boolean>>({ bg: false, en: false, fi: false });
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
 
-  const bg = recipe.translations.find((entry) => entry.lang === Language.bg);
+  const sourceLang = recipe.sourceLang;
+  const source = recipe.translations.find((entry) => entry.lang === sourceLang);
+  // Every language except the source one is a translation with its own editor.
+  const editable = [Language.bg, Language.en, Language.fi].filter((code) => code !== sourceLang);
   const en = recipe.translations.find((entry) => entry.lang === Language.en);
   const fi = recipe.translations.find((entry) => entry.lang === Language.fi);
 
@@ -94,7 +97,9 @@ function RecipeReview({ recipe, onReload }: RecipeReviewProps) {
 
   const approveBoth = useApproveTranslations();
   const draftsToApprove = [en, fi].filter((entry) => entry?.status === TranslationStatus.draft).length;
-  const anyDirty = dirty.en || dirty.fi;
+  const anyDirty = dirty.bg || dirty.en || dirty.fi;
+  // The bulk "approve EN and FI" only exists for the Bulgarian-source catalogue.
+  const showApproveBoth = sourceLang === Language.bg;
 
   const runApproveBoth = () => {
     setMessage(null);
@@ -129,7 +134,7 @@ function RecipeReview({ recipe, onReload }: RecipeReviewProps) {
         {t('admin.recipe.back')}
       </Link>
       <h1 className={styles.title} data-cy="admin-recipe-title">
-        {bg?.title ?? recipe.slug}
+        {source?.title ?? recipe.slug}
       </h1>
       <p className={styles.lead}>
         <Link to={paths.recipe(lang, recipe.slug)} className={styles.inlineLink} data-cy="admin-recipe-public">
@@ -140,6 +145,7 @@ function RecipeReview({ recipe, onReload }: RecipeReviewProps) {
 
       <ClassificationForm recipe={recipe} onSaved={onSaved} cuisineLabel={(code) => cuisineName(i18n, t, code)} />
 
+      {showApproveBoth ? (
       <div className={styles.bothBar}>
         <Button
           variant="primary"
@@ -157,6 +163,7 @@ function RecipeReview({ recipe, onReload }: RecipeReviewProps) {
           </span>
         ) : null}
       </div>
+      ) : null}
 
       {message ? (
         <p
@@ -169,46 +176,42 @@ function RecipeReview({ recipe, onReload }: RecipeReviewProps) {
       ) : null}
 
       <div className={styles.columns}>
-        <section className={styles.source} aria-labelledby="admin-recipe-bg-heading" data-cy="admin-recipe-bg">
+        <section
+          className={styles.source}
+          aria-labelledby={`admin-recipe-${sourceLang}-heading`}
+          data-cy={`admin-recipe-${sourceLang}`}
+        >
           <header className={styles.editorHeader}>
-            <h2 id="admin-recipe-bg-heading" className={styles.editorTitle}>
-              {t('admin.recipe.sourceHeading')}
+            <h2 id={`admin-recipe-${sourceLang}-heading`} className={styles.editorTitle}>
+              {t('admin.recipe.sourceHeading', { language: t(`language.${sourceLang}`) })}
             </h2>
             <Tag tone="neutral">{t('admin.status.source')}</Tag>
           </header>
-          <p className={styles.sourceTitle} data-cy="admin-recipe-bg-title">
-            {bg?.title}
+          <p className={styles.sourceTitle} data-cy={`admin-recipe-${sourceLang}-title`}>
+            {source?.title}
           </p>
-          {bg?.description ? <p data-cy="admin-recipe-bg-description">{bg.description}</p> : null}
+          {source?.description ? <p data-cy={`admin-recipe-${sourceLang}-description`}>{source.description}</p> : null}
           <h3 className={styles.legend}>{t('admin.recipe.steps')}</h3>
           <ol className={styles.sourceSteps}>
             {recipe.steps.map((step) => (
-              <li key={step.order}>{step.texts.find((entry) => entry.lang === Language.bg)?.text}</li>
+              <li key={step.order}>{step.texts.find((entry) => entry.lang === sourceLang)?.text}</li>
             ))}
           </ol>
         </section>
-        {en ? (
-          <TranslationEditor
-            key={en.etag}
-            recipe={recipe}
-            translation={en}
-            lang={Language.en}
-            onSaved={onSaved}
-            onDirtyChange={onDirtyChange}
-            onReload={onReload}
-          />
-        ) : null}
-        {fi ? (
-          <TranslationEditor
-            key={fi.etag}
-            recipe={recipe}
-            translation={fi}
-            lang={Language.fi}
-            onSaved={onSaved}
-            onDirtyChange={onDirtyChange}
-            onReload={onReload}
-          />
-        ) : null}
+        {editable.map((code) => {
+          const translation = recipe.translations.find((entry) => entry.lang === code);
+          return translation ? (
+            <TranslationEditor
+              key={translation.etag}
+              recipe={recipe}
+              translation={translation}
+              lang={code}
+              onSaved={onSaved}
+              onDirtyChange={onDirtyChange}
+              onReload={onReload}
+            />
+          ) : null;
+        })}
       </div>
     </div>
   );

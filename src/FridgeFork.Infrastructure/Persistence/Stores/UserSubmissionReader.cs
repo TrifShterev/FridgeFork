@@ -18,22 +18,27 @@ public sealed class UserSubmissionReader(FridgeForkDbContext db) : IUserSubmissi
         var pending = Pending();
         var total = await pending.CountAsync(cancellationToken);
 
+        // SubmittedAt is the latest author submit or edit from the UserRecipeSubmissions ledger, which only the author's
+        // own writes append to. An admin edit moves Recipe.UpdatedAt but neither this date nor the queue order.
+        // Rows that predate the ledger fall back to UpdatedAt.
         var rows = await pending
-            .OrderBy(r => r.UpdatedAt)
-            .ThenBy(r => r.Id)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
             .Select(r => new
             {
                 r.Id,
                 r.Slug,
                 r.AuthorId,
-                r.UpdatedAt,
+                SubmittedAt = db.UserRecipeSubmissions
+                    .Where(s => s.RecipeId == r.Id)
+                    .Max(s => (DateTime?)s.At) ?? r.UpdatedAt,
                 r.Minutes,
                 r.Course,
                 AuthorName = db.Users.Where(u => u.Id == r.AuthorId).Select(u => u.DisplayName).FirstOrDefault(),
                 Translations = r.Translations.Select(t => new { t.Lang, t.Title, t.Status }).ToList(),
             })
+            .OrderBy(r => r.SubmittedAt)
+            .ThenBy(r => r.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync(cancellationToken);
 
         var items = rows
@@ -53,7 +58,7 @@ public sealed class UserSubmissionReader(FridgeForkDbContext db) : IUserSubmissi
                     source?.Lang ?? Language.Bg,
                     r.AuthorId ?? Guid.Empty,
                     r.AuthorName,
-                    r.UpdatedAt,
+                    r.SubmittedAt,
                     shown,
                     shown.Count < Enum.GetValues<Language>().Length,
                     r.Minutes,

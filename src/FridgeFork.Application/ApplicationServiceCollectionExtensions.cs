@@ -172,6 +172,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<SubmissionListRequest>, SubmissionListRequestValidator>();
         services.TryAddSingleton<IValidator<ApproveUserRecipeCommand>, ApproveUserRecipeCommandValidator>();
         services.TryAddSingleton<IValidator<RejectUserRecipeCommand>, RejectUserRecipeCommandValidator>();
+        services.TryAddSingleton<IValidator<RetrySubmissionTranslationCommand>, RetrySubmissionTranslationCommandValidator>();
 
         return services;
     }

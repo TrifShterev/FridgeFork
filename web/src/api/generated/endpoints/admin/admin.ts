@@ -113,6 +113,10 @@ import type {
 } from '../../model/rejectUserRecipeRequest';
 
 import type {
+  RetryUserSubmissionTranslationParams
+} from '../../model/retryUserSubmissionTranslationParams';
+
+import type {
   ReviewQueueResponse
 } from '../../model/reviewQueueResponse';
 
@@ -264,7 +268,7 @@ export const getGetAdminRecipeUrl = (id: string,) => {
 }
 
 /**
- * Any origin, soft-deleted recipes included (`deletedAt`). Every field, the Bulgarian source beside the EN/FI translations (status, reviewer), ingredient lines (product names per language and their status), notes and steps in every language. Two kinds of entity tags: the recipe `etag` (also the `ETag` header) is the `If-Match` for `PUT`, `DELETE` and restore; each translation's `etag` is the `If-Match` for `PUT /admin/recipes/{id}/translations/{lang}`.
+ * Any origin, soft-deleted recipes included (`deletedAt`). Every field, `sourceLang` (the language with status `source`: bg for the catalogue, the author's language for a user recipe) beside the other translations (status, reviewer), ingredient lines (product names per language and their status), notes and steps in every language. Two kinds of entity tags: the recipe `etag` (also the `ETag` header) is the `If-Match` for `PUT`, `DELETE` and restore; each translation's `etag` is the `If-Match` for `PUT /admin/recipes/{id}/translations/{lang}`.
  * @summary A recipe with everything needed to edit it
  */
 export const getAdminRecipe = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
@@ -365,7 +369,7 @@ export const getUpdateAdminRecipeUrl = (id: string,) => {
 }
 
 /**
- * Any origin. Requires `If-Match` with the recipe `etag` (missing: 428; stale: 412 — reload; it changes whenever the recipe or any translation changes). Same body as create; ingredient lines and steps are replaced as a whole (new ingredient ids). Every existing language must be sent (translations cannot be removed). Statuses after the edit: `source` stays; `reviewed` stays reviewed and is re-stamped with you when its text changed; `draft`/`machine` stay unless `approve`; a new language is a draft unless `approve`. Changing course or cuisine confirms the classification; `visibility` null keeps it. Slug and photo are kept. 409 `recipe-deleted` for a soft-deleted recipe. Audited with the changed fields and statuses before/after. Returns the recipe and its new `ETag`.
+ * Any origin. Requires `If-Match` with the recipe `etag` (missing: 428; stale: 412 — reload; it changes whenever the recipe or any translation changes). Same body as create; ingredient lines and steps are replaced as a whole (new ingredient ids). Every existing language must be sent (translations cannot be removed). Statuses after the edit: the stored `sourceLang` stays `source` (also for a user recipe written in en or fi); `reviewed` stays reviewed and is re-stamped with you when its text changed; `draft`/`machine` stay unless `approve`; a new language is a draft (catalogue) or machine (web/user) unless `approve`. Changing course or cuisine confirms the classification. `visibility` null or the current value keeps it; `pending`/`rejected` are never a new value, and a pending or rejected user recipe keeps its visibility (400 otherwise; publish it with `POST /admin/submissions/{id}/approve`). Origin, author, slug and photo are kept; a user recipe's daily submission count is not touched. 409 `recipe-deleted` for a soft-deleted recipe. Audited with the changed fields and statuses before/after. Returns the recipe and its new `ETag`.
  * @summary Replace a recipe's content
  */
 export const updateAdminRecipe = async (id: string,
@@ -725,7 +729,7 @@ export const getCreateAdminRecipeUrl = () => {
 }
 
 /**
- * An admin-authored recipe (origin `catalogue` without an import id, so imports never touch it). Needs the `bg` translation (the source); `en`/`fi` are drafts unless `approve: true` (then reviewed by you). Every step has a text for exactly the languages in `translations`. Products must exist (pick them with `GET /products`). `visibility` defaults to `public`. The slug is built from the Bulgarian title and made unique. Plain text only. Returns 201 with `Location`, the recipe and its `ETag`.
+ * An admin-authored recipe (origin `catalogue` without an import id, so imports never touch it). Needs the `bg` translation (the source); `en`/`fi` are drafts unless `approve: true` (then reviewed by you). Every step has a text for exactly the languages in `translations`. Products must exist (pick them with `GET /products`). `visibility` defaults to `public` (`pending`/`rejected`: 400). The slug is built from the Bulgarian title and made unique. Plain text only. Returns 201 with `Location`, the recipe and its `ETag`.
  * @summary Create a recipe
  */
 export const createAdminRecipe = async (adminRecipeWriteRequest: AdminRecipeWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
@@ -888,8 +892,8 @@ export const useRestoreAdminRecipe = <TError = ErrorType<HttpValidationProblemDe
 }
 
 /**
- * Requires `If-Match` with the translation's `etag` (missing: 428; stale: 412 — reload and redo the edit). Replaces title and description; `steps`, `ingredientNotes` and `productNames` change only the entries listed (a blank note deletes it). With `approve: true` the translation becomes reviewed, its draft product names are approved and the course and cuisine are confirmed. A **reviewed** translation can be corrected too: it stays reviewed, `reviewedBy`/`reviewedAt` become this admin and now, and it leaves its approval batch (undoing the batch no longer reverts it). Audited with the status before and after. 409 `recipe-deleted` for a soft-deleted recipe. Returns the recipe; the new `ETag` header is the saved translation's (the recipe `etag` in the body changes too).
- * @summary Edit (and optionally approve) an EN or FI translation, at any time
+ * Any language except the recipe's `sourceLang` (bg for the catalogue; the author's language for a user recipe, whose other languages are machine translations): 400 `lang` for the source, which is edited with `PUT /admin/recipes/{id}`. Requires `If-Match` with the translation's `etag` (missing: 428; stale: 412 — reload and redo the edit). Replaces title and description; `steps`, `ingredientNotes` and `productNames` change only the entries listed (a blank note deletes it). With `approve: true` the translation becomes reviewed, its draft product names are approved and the course and cuisine are confirmed. A **reviewed** translation can be corrected too: it stays reviewed, `reviewedBy`/`reviewedAt` become this admin and now, and it leaves its approval batch (undoing the batch no longer reverts it). Audited with the status before and after. 409 `recipe-deleted` for a soft-deleted recipe; 409 `translation-is-source` if the row became the source while saving (a race). Returns the recipe; the new `ETag` header is the saved translation's (the recipe `etag` in the body changes too).
+ * @summary Edit (and optionally approve) a translation, at any time
  */
 export const saveRecipeTranslation = async (id: string,
     lang: Language,
@@ -957,7 +961,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SaveRecipeTranslationMutationVariables = {id: string;lang: Language;data: BodyType<SaveTranslationRequest>}
 
     /**
- * @summary Edit (and optionally approve) an EN or FI translation, at any time
+ * @summary Edit (and optionally approve) a translation, at any time
  */
 export const useSaveRecipeTranslation = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveRecipeTranslation>>, TError,SaveRecipeTranslationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
@@ -1985,7 +1989,7 @@ export const getApproveUserSubmissionUrl = (id: string,) => {
 }
 
 /**
- * Requires `If-Match` with the recipe `etag` from `GET /admin/recipes/{id}` (missing: 428; stale: 412). The recipe becomes public at once, shown with its machine translations. 409 `recipe-not-pending` when it is not waiting; 409 `translation-missing` while a language is missing. 404 for an unknown, deleted or non-user recipe. Audited (`user-recipes.approve`). Returns the recipe and its new `ETag`.
+ * Requires `If-Match` with the recipe `etag` from `GET /admin/recipes/{id}` (missing: 428; stale: 412). The recipe becomes public at once, shown with its machine translations. Works on a pending or a rejected recipe (approving a rejected one clears its note). 409 `recipe-not-pending` when it is neither pending nor rejected; 409 `translation-missing` while a language is missing. 404 for an unknown, deleted or non-user recipe. Audited (`user-recipes.approve`). Returns the recipe and its new `ETag`.
  * @summary Approve a user recipe
  */
 export const approveUserSubmission = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
@@ -2139,21 +2143,30 @@ export const useRejectUserSubmission = <TError = ErrorType<HttpValidationProblem
       > => {
       return useMutation(getRejectUserSubmissionMutationOptions(options), queryClient);
     }
-    export const getRetryUserSubmissionTranslationUrl = (id: string,) => {
+    export const getRetryUserSubmissionTranslationUrl = (id: string,
+    params?: RetryUserSubmissionTranslationParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/v1/admin/submissions/${id}/retry-translation`
+  return stringifiedParams.length > 0 ? `/api/v1/admin/submissions/${id}/retry-translation?${stringifiedParams}` : `/api/v1/admin/submissions/${id}/retry-translation`
 }
 
 /**
- * For a `pending` or `rejected` recipe whose translation is missing (409 `recipe-not-editable` / `translation-not-missing` otherwise). Runs the language check and the translation again from the stored source text: success stores the missing machine translations (the status does not change and no submission is counted); 422 `unsupported-language` (`detectedLanguage`) and 409 `source-language-mismatch` (written in another supported language than stored: edit the recipe) change nothing; 503 `translation-failed` (with `Retry-After`) when the AI gave no usable answer. Rate limited per user (`RateLimits:TranslationRetry:PermitLimit`, default 10 an hour; 429 `too-many-requests`). 404 for an unknown, deleted or non-user recipe. Audited (`user-recipes.retry-translation`). Returns the recipe and its new `ETag`.
+ * For a `pending` or `rejected` recipe whose translation is missing (409 `recipe-not-editable` / `translation-not-missing` otherwise). Runs the language check and the translation again from the stored source text: success stores the missing machine translations (the status does not change and no submission is counted); 422 `unsupported-language` (`detectedLanguage`) and 409 `source-language-mismatch` (written in another supported language than stored: edit the recipe) change nothing; 503 `translation-failed` (with `Retry-After`) when the AI gave no usable answer. Rate limited per user (`RateLimits:TranslationRetry:PermitLimit`, default 10 an hour; 429 `too-many-requests`). Admins only: `force=true` translates again even when no language is missing (e.g. after editing the source text with `PUT /admin/recipes/{id}`): every machine translation is regenerated from the current source text and overwritten; `source` and `reviewed` translations are never touched. 404 for an unknown, deleted or non-user recipe. Audited (`user-recipes.retry-translation`, with `force`). Returns the recipe and its new `ETag`.
  * @summary Translate a user recipe again
  */
-export const retryUserSubmissionTranslation = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
+export const retryUserSubmissionTranslation = async (id: string,
+    params?: RetryUserSubmissionTranslationParams, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
 
-  return apiFetch<AdminRecipeResponse>(getRetryUserSubmissionTranslationUrl(id),
+  return apiFetch<AdminRecipeResponse>(getRetryUserSubmissionTranslationUrl(id,params),
   {
     ...options,
     method: 'POST'
@@ -2183,9 +2196,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof retryUserSubmissionTranslation>>, RetryUserSubmissionTranslationMutationVariables> = (props) => {
-          const {id} = props ?? {};
+          const {id,params} = props ?? {};
 
-          return  retryUserSubmissionTranslation(id,requestOptions)
+          return  retryUserSubmissionTranslation(id,params,requestOptions)
         }
 
 
@@ -2198,7 +2211,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RetryUserSubmissionTranslationMutationResult = NonNullable<Awaited<ReturnType<typeof retryUserSubmissionTranslation>>>
 
     export type RetryUserSubmissionTranslationMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
-    export type RetryUserSubmissionTranslationMutationVariables = {id: string}
+    export type RetryUserSubmissionTranslationMutationVariables = {id: string;params?: RetryUserSubmissionTranslationParams}
 
     /**
  * @summary Translate a user recipe again

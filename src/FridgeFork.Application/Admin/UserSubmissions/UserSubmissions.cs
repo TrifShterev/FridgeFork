@@ -39,7 +39,7 @@ public sealed class SubmissionListRequestValidator : AbstractValidator<Submissio
 /// <param name="SourceLang">The language it was written in.</param>
 /// <param name="AuthorId">The author's user id.</param>
 /// <param name="AuthorName">The author's display name, or null.</param>
-/// <param name="SubmittedAt">The last submit or edit.</param>
+/// <param name="SubmittedAt">The author's last submit or edit (admin edits do not change it); the queue is ordered by it.</param>
 /// <param name="Languages">Languages it can be shown in (source and machine translations), bg, en, fi order.</param>
 /// <param name="TranslationMissing">True when it is not in all three languages: it cannot be approved until a translation retry succeeds.</param>
 /// <param name="Minutes">Total minutes.</param>
@@ -134,8 +134,8 @@ public sealed class ListPendingSubmissionsHandler(IUserSubmissionReader reader, 
 }
 
 /// <summary>
-/// Use case: an admin approves a pending user recipe, with <c>If-Match</c>. 409 <c>recipe-not-pending</c> when it is not
-/// waiting; 409 <c>translation-missing</c> while a language is missing. The recipe becomes public (shown with its machine
+/// Use case: an admin approves a pending or rejected user recipe, with <c>If-Match</c>. 409 <c>recipe-not-pending</c> when
+/// it is neither pending nor rejected; 409 <c>translation-missing</c> while a language is missing. The recipe becomes public (shown with its machine
 /// translations), the rejection note is cleared, the audit row (<see cref="AuditActions.UserRecipeApprove"/>) is written
 /// in the same transaction and the catalogue index is refreshed. Returns the recipe.
 /// </summary>
@@ -186,10 +186,29 @@ public sealed class RejectUserRecipeHandler(IUserRecipeStore store, IAdminRecipe
     }
 }
 
+/// <summary>An admin's translation retry: URL and <c>?force=</c>.</summary>
+/// <param name="RecipeId">Recipe id (route).</param>
+/// <param name="Force">
+/// Translate again from the current source text even when no language is missing: every machine translation is
+/// regenerated and overwritten (source and reviewed rows never are). False: only while a language is missing.
+/// </param>
+public sealed record RetrySubmissionTranslationCommand(Guid RecipeId, bool Force);
+
+/// <summary>Rules for <see cref="RetrySubmissionTranslationCommand"/>.</summary>
+public sealed class RetrySubmissionTranslationCommandValidator : AbstractValidator<RetrySubmissionTranslationCommand>
+{
+    public RetrySubmissionTranslationCommandValidator()
+    {
+        RuleFor(c => c.RecipeId).NotEmpty();
+    }
+}
+
 /// <summary>
-/// Use case: an admin retries the translation of a user recipe whose translation is missing (Pending or Rejected; see
-/// <c>UserRecipeWrites.RetryTranslationAsync</c> for the outcomes). Audited (<see cref="AuditActions.UserRecipeRetryTranslation"/>)
-/// after a successful retry. Returns the recipe.
+/// Use case: an admin retries the translation of a user recipe (Pending or Rejected; see
+/// <c>UserRecipeWrites.RetryTranslationAsync</c> for the outcomes): while a language is missing, or with
+/// <see cref="RetrySubmissionTranslationCommand.Force"/> at any time, to regenerate the machine translations from the
+/// current (possibly admin-edited) source text. Audited (<see cref="AuditActions.UserRecipeRetryTranslation"/>, with
+/// <c>force</c>) after a successful retry. Returns the recipe.
 /// </summary>
 public sealed class RetrySubmissionTranslationHandler(
     IUserRecipeStore store,
@@ -198,13 +217,13 @@ public sealed class RetrySubmissionTranslationHandler(
     IAuditLogWriter audit,
     ICurrentUser caller)
 {
-    public async Task<AdminRecipeResponse> HandleAsync(UserRecipeIdCommand command, CancellationToken cancellationToken)
+    public async Task<AdminRecipeResponse> HandleAsync(RetrySubmissionTranslationCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         var actor = caller.RequireAdmin();
         var record = await UserSubmissionAccess.RequireSubmissionAsync(recipes, command.RecipeId, cancellationToken);
 
-        await UserRecipeWrites.RetryTranslationAsync(store, translator, record, cancellationToken);
+        await UserRecipeWrites.RetryTranslationAsync(store, translator, record, cancellationToken, command.Force);
         await audit.WriteAsync(
             new AuditEntry(
                 actor.ActorId,
@@ -212,7 +231,7 @@ public sealed class RetrySubmissionTranslationHandler(
                 "Recipe",
                 command.RecipeId.ToString(),
                 actor.Ip,
-                AdminRecipeWrites.Json(new { slug = record.Slug, authorId = record.AuthorId })),
+                AdminRecipeWrites.Json(new { slug = record.Slug, authorId = record.AuthorId, force = command.Force })),
             cancellationToken);
 
         var updated = await recipes.GetAsync(command.RecipeId, cancellationToken)

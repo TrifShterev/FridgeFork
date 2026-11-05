@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useSaveRecipeTranslation } from '../../api/generated/endpoints/admin/admin';
 import type { AdminRecipeResponse } from '../../api/generated/model/adminRecipeResponse';
 import type { AdminTranslationDto } from '../../api/generated/model/adminTranslationDto';
-import { Language } from '../../api/generated/model/language';
+import type { Language } from '../../api/generated/model/language';
 import type { SaveTranslationRequest } from '../../api/generated/model/saveTranslationRequest';
 import { TranslationStatus } from '../../api/generated/model/translationStatus';
 import { Button } from '../../ui/Button/Button';
@@ -13,7 +13,8 @@ import { Textarea } from '../../ui/Textarea/Textarea';
 import styles from './Admin.module.css';
 import { describeAdminError } from './adminErrors';
 
-export type EditableLanguage = typeof Language.en | typeof Language.fi;
+/** Any language except the recipe's source language (`sourceLang`) can be edited as a translation. */
+export type EditableLanguage = Language;
 
 interface Draft {
   title: string;
@@ -55,14 +56,16 @@ export interface TranslationEditorProps {
 }
 
 /**
- * Edits one translation next to its Bulgarian source (shown under each field). Saves with `If-Match` set
+ * Edits one translation next to its source (the recipe's `sourceLang`, shown under each field). Saves with `If-Match` set
  * to the translation's etag; a stale version (412) asks for a reload instead of overwriting.
  */
 export function TranslationEditor({ recipe, translation, lang, onSaved, onDirtyChange, onReload }: TranslationEditorProps) {
   const { t } = useTranslation();
   const original = initialDraft(recipe, translation, lang);
-  const bg = recipe.translations.find((entry) => entry.lang === Language.bg);
-  const bgDraft = bg ? initialDraft(recipe, bg, Language.bg) : null;
+  const sourceLang = recipe.sourceLang;
+  const sourceLabel = sourceLang.toUpperCase();
+  const sourceTranslation = recipe.translations.find((entry) => entry.lang === sourceLang);
+  const sourceDraft = sourceTranslation ? initialDraft(recipe, sourceTranslation, sourceLang) : null;
   const [draft, setDraft] = useState<Draft>(original);
   const [error, setError] = useState<{ message: string; stale: boolean } | null>(null);
   const [titleError, setTitleError] = useState(false);
@@ -144,7 +147,7 @@ export function TranslationEditor({ recipe, translation, lang, onSaved, onDirtyC
 
       <Input
         label={t('admin.recipe.fieldTitle')}
-        hint={bgDraft?.title ? t('admin.recipe.source', { text: bgDraft.title }) : undefined}
+        hint={sourceDraft?.title ? t('admin.recipe.source', { lang: sourceLabel, text: sourceDraft.title }) : undefined}
         value={draft.title}
         onChange={(event) => {
           setDraft({ ...draft, title: event.target.value });
@@ -155,7 +158,7 @@ export function TranslationEditor({ recipe, translation, lang, onSaved, onDirtyC
       />
       <Textarea
         label={t('admin.recipe.fieldDescription')}
-        hint={bgDraft?.description ? t('admin.recipe.source', { text: bgDraft.description }) : undefined}
+        hint={sourceDraft?.description ? t('admin.recipe.source', { lang: sourceLabel, text: sourceDraft.description }) : undefined}
         value={draft.description}
         onChange={(event) => {
           setDraft({ ...draft, description: event.target.value });
@@ -169,14 +172,14 @@ export function TranslationEditor({ recipe, translation, lang, onSaved, onDirtyC
           <legend className={styles.legend}>{t('admin.recipe.ingredients')}</legend>
           {recipe.ingredients.map((ingredient) => {
             const isFirst = firstIngredientByProduct.get(ingredient.productId) === ingredient.position;
-            const bgName = bgDraft?.names[ingredient.productId];
-            const bgNote = bgDraft?.notes[ingredient.ingredientId];
+            const sourceName = sourceDraft?.names[ingredient.productId];
+            const sourceNote = sourceDraft?.notes[ingredient.ingredientId];
             return (
               <div key={ingredient.ingredientId} className={styles.ingredient}>
                 {isFirst ? (
                   <Input
                     label={t('admin.recipe.productName', { position: ingredient.position })}
-                    hint={bgName ? t('admin.recipe.source', { text: bgName }) : undefined}
+                    hint={sourceName ? t('admin.recipe.source', { lang: sourceLabel, text: sourceName }) : undefined}
                     value={draft.names[ingredient.productId] ?? ''}
                     onChange={(event) => {
                       setDraft({ ...draft, names: { ...draft.names, [ingredient.productId]: event.target.value } });
@@ -185,10 +188,10 @@ export function TranslationEditor({ recipe, translation, lang, onSaved, onDirtyC
                     data-cy={`admin-recipe-${lang}-product-${ingredient.position}`}
                   />
                 ) : null}
-                {bgNote || draft.notes[ingredient.ingredientId] ? (
+                {sourceNote || draft.notes[ingredient.ingredientId] ? (
                   <Input
                     label={t('admin.recipe.ingredientNote', { position: ingredient.position })}
-                    hint={bgNote ? t('admin.recipe.source', { text: bgNote }) : undefined}
+                    hint={sourceNote ? t('admin.recipe.source', { lang: sourceLabel, text: sourceNote }) : undefined}
                     value={draft.notes[ingredient.ingredientId] ?? ''}
                     onChange={(event) => {
                       setDraft({
@@ -210,12 +213,12 @@ export function TranslationEditor({ recipe, translation, lang, onSaved, onDirtyC
         <fieldset className={styles.fieldset}>
           <legend className={styles.legend}>{t('admin.recipe.steps')}</legend>
           {recipe.steps.map((step) => {
-            const bgStep = bgDraft?.steps[step.order];
+            const sourceStep = sourceDraft?.steps[step.order];
             return (
               <Textarea
                 key={step.order}
                 label={t('admin.recipe.step', { order: step.order })}
-                hint={bgStep ? t('admin.recipe.source', { text: bgStep }) : undefined}
+                hint={sourceStep ? t('admin.recipe.source', { lang: sourceLabel, text: sourceStep }) : undefined}
                 value={draft.steps[step.order] ?? ''}
                 onChange={(event) => {
                   setDraft({ ...draft, steps: { ...draft.steps, [step.order]: event.target.value } });

@@ -12,6 +12,7 @@ import type { Lang } from './i18n';
 
 export const ME_RECIPES = '/api/v1/me/recipes';
 export const ADMIN_SUBMISSIONS = '/api/v1/admin/submissions';
+export const ADMIN_RECIPES = '/api/v1/admin/recipes';
 
 export interface RecipeBody {
   lang: Lang;
@@ -117,4 +118,93 @@ export function expectProblem(response: Cypress.Response<unknown>, status: numbe
   const body = response.body as Problem;
   if (kind !== undefined) expect(body.type, 'problem type').to.match(new RegExp(`/${kind}$`));
   return body;
+}
+
+// ---- admin side of a user recipe (GET /admin/recipes/{id}, the review queue, the edit body)
+
+export interface AdminTranslation {
+  lang: Lang;
+  title: string;
+  description: string | null;
+  status: 'source' | 'reviewed' | 'machine' | 'draft';
+  etag: string;
+}
+
+/** The part of AdminRecipeResponse the specs read; the rest travels untouched through `adminWriteBody`. */
+export interface AdminRecipe {
+  id: string;
+  slug: string;
+  origin: 'catalogue' | 'web' | 'user';
+  sourceLang: Lang;
+  visibility: 'private' | 'pending' | 'public' | 'rejected';
+  authorId: string | null;
+  moderationNote: string | null;
+  baseServings: number;
+  minutes: number;
+  prepMinutes: number | null;
+  cookMinutes: number | null;
+  difficulty: string | null;
+  course: string | null;
+  cuisine: string | null;
+  sourceUrl: string | null;
+  etag: string;
+  translations: AdminTranslation[];
+  ingredients: { productId: string; quantity: unknown; isOptional: boolean; notes: { lang: Lang; text: string }[] }[];
+  steps: { order: number; texts: { lang: Lang; text: string }[] }[];
+}
+
+export interface QueueItem {
+  recipeId: string;
+  title: string;
+  sourceLang: Lang;
+  authorId: string;
+  submittedAt: string;
+}
+
+export function adminRecipe(token: string, id: string): Cypress.Chainable<AdminRecipe> {
+  return cy.request<AdminRecipe>({ url: `${ADMIN_RECIPES}/${id}`, headers: bearer(token) }).then((response) => response.body);
+}
+
+/** The whole "User recipes" queue, oldest submission first (one page of 100 is plenty for the e2e data). */
+export function adminQueue(token: string): Cypress.Chainable<QueueItem[]> {
+  return cy
+    .request<{ items: QueueItem[] }>({ url: ADMIN_SUBMISSIONS, qs: { pageSize: 100 }, headers: bearer(token) })
+    .then((response) => response.body.items);
+}
+
+/** A PUT /admin/recipes/{id} body that re-sends the recipe as it is; `changes` replaces fields (visibility, titles). */
+export function adminWriteBody(
+  recipe: AdminRecipe,
+  changes: { visibility?: string | null; titles?: Partial<Record<Lang, string>>; approve?: Partial<Record<Lang, boolean>> } = {},
+) {
+  return {
+    baseServings: recipe.baseServings,
+    minutes: recipe.minutes,
+    prepMinutes: recipe.prepMinutes,
+    cookMinutes: recipe.cookMinutes,
+    difficulty: recipe.difficulty,
+    course: recipe.course,
+    cuisine: recipe.cuisine,
+    visibility: changes.visibility ?? null,
+    sourceUrl: recipe.sourceUrl,
+    translations: recipe.translations.map((entry) => ({
+      lang: entry.lang,
+      title: changes.titles?.[entry.lang] ?? entry.title,
+      description: entry.description,
+      approve: changes.approve?.[entry.lang] ?? false,
+    })),
+    ingredients: recipe.ingredients.map((line) => ({
+      productId: line.productId,
+      quantity: line.quantity,
+      isOptional: line.isOptional,
+      notes: line.notes,
+    })),
+    steps: recipe.steps.map((step) => ({ texts: step.texts })),
+  };
+}
+
+/** The keys of the `errors` of a 400 validation problem, lower-cased (the field names the server complains about). */
+export function validationKeys(response: Cypress.Response<unknown>): string[] {
+  const errors = (response.body as { errors?: Record<string, unknown> }).errors ?? {};
+  return Object.keys(errors).map((key) => key.toLowerCase());
 }

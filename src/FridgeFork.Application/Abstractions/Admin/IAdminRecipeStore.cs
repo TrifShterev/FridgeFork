@@ -26,10 +26,13 @@ public interface IAdminRecipeStore
     Task<AdminRecipeRecord?> GetAsync(Guid recipeId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Saves an edited EN or FI translation, in one transaction, and returns the new <c>RowVersion</c>.
+    /// Saves an edited non-source translation (any language whose stored status is not Source), in one transaction,
+    /// and returns the new <c>RowVersion</c>.
     /// <list type="bullet">
     /// <item>Throws <see cref="EntityNotFoundException"/> when the recipe or its translation in that language does not exist.</item>
     /// <item>Throws <see cref="StateConflictException"/> (<c>recipe-deleted</c>) when the recipe is soft-deleted.</item>
+    /// <item>Throws <see cref="StateConflictException"/> (<c>translation-is-source</c>) when the stored row in that
+    /// language has status Source. The handler rejects this first with a 400; the store guard only catches a race.</item>
     /// <item>Throws <see cref="ConcurrencyConflictException"/> when the stored RowVersion differs from
     /// <see cref="TranslationEdit.ExpectedRowVersion"/> (map <c>DbUpdateConcurrencyException</c>; RowVersion is the
     /// concurrency token). Nothing is saved.</item>
@@ -164,9 +167,9 @@ public sealed record AdminProductName(Language Lang, string Name, TranslationSta
 /// <summary>A step with every language's text.</summary>
 public sealed record AdminRecipeStep(int Order, IReadOnlyDictionary<Language, string> Texts);
 
-/// <summary>An edit of one EN/FI translation.</summary>
+/// <summary>An edit of one non-source translation.</summary>
 /// <param name="RecipeId">The recipe (from the URL; existence and origin are checked by the store).</param>
-/// <param name="Lang">En or Fi (validated).</param>
+/// <param name="Lang">A non-source language of the recipe (the handler and the store both reject the Source row).</param>
 /// <param name="ExpectedRowVersion">The RowVersion decoded from <c>If-Match</c>.</param>
 /// <param name="Title">New title (validated 1..200 chars, plain text).</param>
 /// <param name="Description">New description, or null.</param>

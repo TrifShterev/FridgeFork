@@ -208,8 +208,17 @@ public sealed class AdminValidatorTests
             names: [new ProductNameDto(Guid.NewGuid(), "Tomato")],
             approve: true)).IsValid.ShouldBeTrue();
 
+    [Theory]
+    [InlineData(Language.Bg)]
+    [InlineData(Language.En)]
+    [InlineData(Language.Fi)]
+    public void Save_AnyDefinedLanguage_PassesTheValidator(Language lang) =>
+        // Which language is the recipe's source (not editable here) depends on the stored recipe: the handler decides
+        // (AdminRecipeSourceLanguageTests), so the validator only checks that the language exists.
+        Validate(Save(lang: lang)).IsValid.ShouldBeTrue();
+
     [Fact]
-    public void Save_BulgarianCannotBeEdited_AsATranslation() => Properties(Validate(Save(lang: Language.Bg))).ShouldContain("Lang");
+    public void Save_UndefinedLanguage_IsRejected() => Properties(Validate(Save(lang: (Language)99))).ShouldContain("Lang");
 
     [Theory]
     [InlineData("")]
