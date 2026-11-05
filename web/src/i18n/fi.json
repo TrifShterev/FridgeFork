@@ -476,6 +476,47 @@
       "generic": "Salasanaa ei hyväksytä. Kokeile pidempää ja monipuolisempaa."
     }
   },
+  "comments": {
+    "title": "Kommentit",
+    "empty": "Ei vielä kommentteja. Ole ensimmäinen, joka kysyy tai jakaa vinkin.",
+    "loadError": "Kommentteja ei voitu ladata.",
+    "loginToComment": "Kirjaudu kommentoidaksesi",
+    "loginHint": "Kaikki voivat lukea kommentteja. Kirjoittaminen vaatii ilmaisen tilin.",
+    "loginShort": "Kirjaudu",
+    "newLabel": "Lisää kommentti",
+    "replyLabel": "Vastauksesi",
+    "editLabel": "Muokkaa kommenttiasi",
+    "send": "Julkaise",
+    "saveEdit": "Tallenna",
+    "reply": "Vastaa",
+    "replyTo": "Vastaa käyttäjälle {{name}}",
+    "replyingTo": "vastaus käyttäjälle {{name}}",
+    "replyingToGeneric": "kommentille",
+    "edit": "Muokkaa",
+    "delete": "Poista",
+    "deleteTitle": "Poistetaanko kommentti?",
+    "deleteBody": "Kommenttia ei enää näytetä. Siihen annetut vastaukset jäävät keskusteluun.",
+    "deleteConfirm": "Poista kommentti",
+    "removed": "Kommentti poistettu",
+    "deletedUser": "Poistettu käyttäjä",
+    "anonymous": "Kokki",
+    "by": "Kommentti: {{name}}",
+    "authorBadge": "Tekijä",
+    "edited": "muokattu",
+    "counter": "{{count}} / {{max}}",
+    "emailToggle": "Lähetä minulle sähköposti, kun joku vastaa",
+    "emailToggleHint": "Myös silloin, kun joku kommentoi kirjoittamaasi reseptiä.",
+    "showMore": "Näytä lisää",
+    "posted": "Kommenttisi on julkaistu.",
+    "errors": {
+      "limit_one": "Kommentoit liian nopeasti. Odota noin {{count}} minuutti ja yritä uudelleen.",
+      "limit_other": "Kommentoit liian nopeasti. Odota noin {{count}} minuuttia ja yritä uudelleen.",
+      "unavailable": "Tämä kommentti ei ole enää saatavilla.",
+      "gone": "Kommenttia ei löytynyt.",
+      "forbidden": "Et voi tehdä tätä.",
+      "invalid": "Tarkista kommenttisi. Sen on oltava 1–2000 merkkiä pelkkää tekstiä."
+    }
+  },
   "admin": {
     "eyebrow": "Ylläpito",
     "signedInAs": "Kirjautunut: {{email}}",
@@ -485,7 +526,8 @@
       "review": "Tarkistusjono",
       "goLive": "Julkaisun edistyminen",
       "recipes": "Kaikki reseptit",
-      "users": "Käyttäjät"
+      "users": "Käyttäjät",
+      "comments": "Kommentit"
     },
     "forbidden": {
       "eyebrow": "Virhe 403",
@@ -831,6 +873,49 @@
       "optional": "valinnainen",
       "missingLanguage": "Puuttuu",
       "missingLanguageBody": "Tälle kielelle ei ole vielä käännöstä."
+    },
+    "comments": {
+      "title": "Kommentit",
+      "lead": "Lue, muokkaa, piilota tai poista reseptien kommentteja. Jokainen muutos tallentuu auditointilokiin.",
+      "search": "Hae tekstillä, kirjoittajalla, sähköpostilla tai reseptillä",
+      "count_one": "{{count}} kommentti",
+      "count_other": "{{count}} kommenttia",
+      "statusTabs": "Kommenttien tila",
+      "status": {
+        "all": "Kaikki",
+        "visible": "Näkyvät",
+        "hidden": "Piilotetut",
+        "deleted": "Poistetut"
+      },
+      "empty": "Ei hakua vastaavia kommentteja.",
+      "deletedUser": "Poistettu käyttäjä",
+      "edited": "Muokattu",
+      "editedByAdmin": "Ylläpitäjän muokkaama",
+      "reply": "Vastaus",
+      "edit": "Muokkaa",
+      "hide": "Piilota",
+      "unhide": "Näytä",
+      "delete": "Poista",
+      "restore": "Palauta",
+      "hidden": "Kommentti piilotettu.",
+      "unhidden": "Kommentti on taas näkyvissä.",
+      "saved": "Kommentti tallennettu.",
+      "deleted": "Kommentti poistettu.",
+      "restored": "Kommentti palautettu.",
+      "editTitle": "Muokkaa kommenttia",
+      "editLead": "Kommentti näytetään muokattuna. Kirjoittajalle ei lähetetä ilmoitusta.",
+      "bodyLabel": "Kommentin teksti",
+      "save": "Tallenna muutokset",
+      "errors": {
+        "empty": "Kirjoita ensin jotain.",
+        "invalid": "Tekstin on oltava 1–2000 merkkiä pelkkää tekstiä."
+      },
+      "deleteTitle": "Poistetaanko kommentti?",
+      "deleteBody": "Se katoaa reseptisivulta, mutta vastaukset jäävät. Voit palauttaa sen myöhemmin.",
+      "deleteConfirm": "Poista kommentti",
+      "restoreTitle": "Palautetaanko kommentti?",
+      "restoreBody": "Se näytetään taas reseptisivulla.",
+      "restoreConfirm": "Palauta kommentti"
     }
   },
   "placeholder": {

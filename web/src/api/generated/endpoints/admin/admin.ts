@@ -25,6 +25,10 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AdminCommentListResponse
+} from '../../model/adminCommentListResponse';
+
+import type {
   AdminRecipeListResponse
 } from '../../model/adminRecipeListResponse';
 
@@ -77,6 +81,10 @@ import type {
 } from '../../model/createUserRequest';
 
 import type {
+  EditCommentRequest
+} from '../../model/editCommentRequest';
+
+import type {
   GetReviewQueueParams
 } from '../../model/getReviewQueueParams';
 
@@ -91,6 +99,10 @@ import type {
 import type {
   Language
 } from '../../model/language';
+
+import type {
+  ListAdminCommentsParams
+} from '../../model/listAdminCommentsParams';
 
 import type {
   ListAdminRecipesParams
@@ -2225,4 +2237,497 @@ export const useRetryUserSubmissionTranslation = <TError = ErrorType<HttpValidat
         TContext
       > => {
       return useMutation(getRetryUserSubmissionTranslationMutationOptions(options), queryClient);
+    }
+    export const getListAdminCommentsUrl = (params?: ListAdminCommentsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/comments?${stringifiedParams}` : `/api/v1/admin/comments`
+}
+
+/**
+ * Every recipe's comments, newest first. `q` (max 100 chars) matches the text, the author's name or e-mail, or the recipe title in any language (contains, case-insensitive). `status`: `all` (default), `visible`, `hidden` or `deleted`. Paged: `page`, `pageSize` 1–100 (default 25). Rows carry the recipe slug and title (request language, else its own), the author's name and e-mail, the text (also of removed comments) and the status flags. Link to a comment with `/{lang}/recipes/{recipeSlug}#comment-{id}`.
+ * @summary All comments, for moderation
+ */
+export const listAdminComments = async (params?: ListAdminCommentsParams, options?: Parameters<typeof apiFetch>[1]): Promise<AdminCommentListResponse> => {
+
+  return apiFetch<AdminCommentListResponse>(getListAdminCommentsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminCommentsQueryKey = (params?: ListAdminCommentsParams,) => {
+    return [
+    `/api/v1/admin/comments`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAdminCommentsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminComments>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: ListAdminCommentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminComments>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminCommentsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminComments>>> = ({ signal }) => listAdminComments(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminComments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminCommentsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminComments>>>
+export type ListAdminCommentsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useListAdminComments<TData = Awaited<ReturnType<typeof listAdminComments>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  ListAdminCommentsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminComments>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminComments>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminComments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminComments<TData = Awaited<ReturnType<typeof listAdminComments>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAdminCommentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminComments>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminComments>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminComments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminComments<TData = Awaited<ReturnType<typeof listAdminComments>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAdminCommentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminComments>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary All comments, for moderation
+ */
+
+export function useListAdminComments<TData = Awaited<ReturnType<typeof listAdminComments>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAdminCommentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminComments>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminCommentsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getEditAdminCommentUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/comments/${id}`
+}
+
+/**
+ * Replaces the text of any comment, whatever its state (same `body` rules as posting). The comment shows as edited (`editedByAdmin` here). The same text again changes nothing. 404 for an unknown id. Audited (`comments.edit`, with the previous text). 204 on success.
+ * @summary Edit any comment
+ */
+export const editAdminComment = async (id: string,
+    editCommentRequest: EditCommentRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<void>(getEditAdminCommentUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(editCommentRequest)
+  }
+);}
+
+
+
+
+
+export const getEditAdminCommentMutationKey = () => ['editAdminComment'] as const;
+
+export const getEditAdminCommentMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editAdminComment>>, TError,EditAdminCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof editAdminComment>>, TError,EditAdminCommentMutationVariables, TContext> => {
+
+const mutationKey = getEditAdminCommentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof editAdminComment>>, EditAdminCommentMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  editAdminComment(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EditAdminCommentMutationResult = NonNullable<Awaited<ReturnType<typeof editAdminComment>>>
+    export type EditAdminCommentMutationBody = BodyType<EditCommentRequest>
+    export type EditAdminCommentMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type EditAdminCommentMutationVariables = {id: string;data: BodyType<EditCommentRequest>}
+
+    /**
+ * @summary Edit any comment
+ */
+export const useEditAdminComment = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editAdminComment>>, TError,EditAdminCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof editAdminComment>>,
+        TError,
+        EditAdminCommentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEditAdminCommentMutationOptions(options), queryClient);
+    }
+    export const getDeleteAdminCommentUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/comments/${id}`
+}
+
+/**
+ * A soft delete (undo with `POST /admin/comments/{id}/restore`): with replies it shows as a "Comment deleted" placeholder, without replies it disappears. Already deleted: nothing changes. 404 for an unknown id. Audited (`comments.delete`). 204 on success.
+ * @summary Delete any comment
+ */
+export const deleteAdminComment = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getDeleteAdminCommentUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteAdminCommentMutationKey = () => ['deleteAdminComment'] as const;
+
+export const getDeleteAdminCommentMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminComment>>, TError,DeleteAdminCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAdminComment>>, TError,DeleteAdminCommentMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAdminCommentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAdminComment>>, DeleteAdminCommentMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteAdminComment(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAdminCommentMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminComment>>>
+
+    export type DeleteAdminCommentMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type DeleteAdminCommentMutationVariables = {id: string}
+
+    /**
+ * @summary Delete any comment
+ */
+export const useDeleteAdminComment = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminComment>>, TError,DeleteAdminCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAdminComment>>,
+        TError,
+        DeleteAdminCommentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAdminCommentMutationOptions(options), queryClient);
+    }
+    export const getHideCommentUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/comments/${id}/hide`
+}
+
+/**
+ * Takes the comment off the public page without deleting it (with replies it shows as a placeholder; its text is never sent publicly). Already hidden: nothing changes. 404 for an unknown id. Audited (`comments.hide`). 204 on success.
+ * @summary Hide a comment
+ */
+export const hideComment = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getHideCommentUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getHideCommentMutationKey = () => ['hideComment'] as const;
+
+export const getHideCommentMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof hideComment>>, TError,HideCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof hideComment>>, TError,HideCommentMutationVariables, TContext> => {
+
+const mutationKey = getHideCommentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof hideComment>>, HideCommentMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  hideComment(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type HideCommentMutationResult = NonNullable<Awaited<ReturnType<typeof hideComment>>>
+
+    export type HideCommentMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type HideCommentMutationVariables = {id: string}
+
+    /**
+ * @summary Hide a comment
+ */
+export const useHideComment = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof hideComment>>, TError,HideCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof hideComment>>,
+        TError,
+        HideCommentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getHideCommentMutationOptions(options), queryClient);
+    }
+    export const getUnhideCommentUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/comments/${id}/unhide`
+}
+
+/**
+ * Undoes a hide (a deleted comment stays deleted). Not hidden: nothing changes. 404 for an unknown id. Audited (`comments.unhide`). 204 on success.
+ * @summary Show a hidden comment again
+ */
+export const unhideComment = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getUnhideCommentUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getUnhideCommentMutationKey = () => ['unhideComment'] as const;
+
+export const getUnhideCommentMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unhideComment>>, TError,UnhideCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof unhideComment>>, TError,UnhideCommentMutationVariables, TContext> => {
+
+const mutationKey = getUnhideCommentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof unhideComment>>, UnhideCommentMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  unhideComment(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UnhideCommentMutationResult = NonNullable<Awaited<ReturnType<typeof unhideComment>>>
+
+    export type UnhideCommentMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type UnhideCommentMutationVariables = {id: string}
+
+    /**
+ * @summary Show a hidden comment again
+ */
+export const useUnhideComment = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unhideComment>>, TError,UnhideCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof unhideComment>>,
+        TError,
+        UnhideCommentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUnhideCommentMutationOptions(options), queryClient);
+    }
+    export const getRestoreCommentUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/comments/${id}/restore`
+}
+
+/**
+ * Undoes a delete, also one by the author (a hidden comment stays hidden). Not deleted: nothing changes. 404 for an unknown id. Audited (`comments.restore`). 204 on success.
+ * @summary Restore a deleted comment
+ */
+export const restoreComment = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getRestoreCommentUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRestoreCommentMutationKey = () => ['restoreComment'] as const;
+
+export const getRestoreCommentMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof restoreComment>>, TError,RestoreCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof restoreComment>>, TError,RestoreCommentMutationVariables, TContext> => {
+
+const mutationKey = getRestoreCommentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof restoreComment>>, RestoreCommentMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  restoreComment(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RestoreCommentMutationResult = NonNullable<Awaited<ReturnType<typeof restoreComment>>>
+
+    export type RestoreCommentMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RestoreCommentMutationVariables = {id: string}
+
+    /**
+ * @summary Restore a deleted comment
+ */
+export const useRestoreComment = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof restoreComment>>, TError,RestoreCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof restoreComment>>,
+        TError,
+        RestoreCommentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRestoreCommentMutationOptions(options), queryClient);
     }

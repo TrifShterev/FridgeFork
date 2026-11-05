@@ -36,6 +36,8 @@ public sealed record SavesOptions
 /// <param name="CanWebSearch">AI web search (Phase 4). Pro and above.</param>
 /// <param name="CanManageRecipes">Recipe management and translation review (<c>/admin</c>). Admin and above.</param>
 /// <param name="CanManageUsers">User management (<c>/admin/users</c>). SuperAdmin only.</param>
+/// <param name="CanComment">Post comments and replies on recipes, and edit or delete one's own. User and above.</param>
+/// <param name="CanModerateComments">Admin → Comments: edit, hide, delete and restore any comment. Admin and above.</param>
 public sealed record CapabilitiesDto(
     bool CanSpinMenus,
     bool CanSpinRecipes,
@@ -48,7 +50,9 @@ public sealed record CapabilitiesDto(
     bool CanSearchCatalogue,
     bool CanWebSearch,
     bool CanManageRecipes,
-    bool CanManageUsers);
+    bool CanManageUsers,
+    bool CanComment,
+    bool CanModerateComments);
 
 /// <summary>
 /// The capability matrix, the single source of truth (docs/implementation-plan.md, "Roles &amp; Pro"). Each level
@@ -69,7 +73,9 @@ public static class Capabilities
         CanSearchCatalogue: level >= RoleLevel.Pro,
         CanWebSearch: level >= RoleLevel.Pro,
         CanManageRecipes: level >= RoleLevel.Admin,
-        CanManageUsers: level >= RoleLevel.SuperAdmin);
+        CanManageUsers: level >= RoleLevel.SuperAdmin,
+        CanComment: level >= RoleLevel.User,
+        CanModerateComments: level >= RoleLevel.Admin);
 
     /// <summary>The capabilities of <paramref name="level"/> with the configured cap.</summary>
     public static CapabilitiesDto For(RoleLevel level, SavesOptions options)

@@ -45,4 +45,7 @@ internal sealed class ProblemMessages
     public const string DetailUserRecipeLimit = "Detail.UserRecipeLimit";
     public const string TitleTranslationFailed = "Title.TranslationFailed";
     public const string DetailTranslationFailed = "Detail.TranslationFailed";
+    public const string TitleCommentLimit = "Title.CommentLimit";
+    public const string DetailCommentLimit = "Detail.CommentLimit";
+    public const string TitleCommentUnavailable = "Title.CommentUnavailable";
 }

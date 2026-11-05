@@ -15,6 +15,7 @@ namespace FridgeFork.Application.Users.Auth;
 /// <param name="RoleLevel">The highest level on the ladder (user &lt; pro &lt; admin &lt; superAdmin).</param>
 /// <param name="ProExpiresAt">When Pro access ends (UTC), or null (no expiry, or not a Pro account).</param>
 /// <param name="Capabilities">What the user may do; use these instead of comparing roles.</param>
+/// <param name="CommentEmails">E-mail me when someone replies to my comment or comments on my recipe (<c>PUT /me/preferences</c>).</param>
 public sealed record CurrentUserDto(
     Guid Id,
     string Email,
@@ -23,7 +24,8 @@ public sealed record CurrentUserDto(
     bool TwoFactorEnabled,
     RoleLevel RoleLevel,
     DateTimeOffset? ProExpiresAt,
-    CapabilitiesDto Capabilities)
+    CapabilitiesDto Capabilities,
+    bool CommentEmails)
 {
     public static CurrentUserDto From(UserAccount account, SavesOptions saves)
     {
@@ -38,7 +40,8 @@ public sealed record CurrentUserDto(
             account.TwoFactorEnabled,
             level,
             account.ProExpiresAt,
-            Users.Capabilities.For(level, saves));
+            Users.Capabilities.For(level, saves),
+            account.CommentEmails);
     }
 }
 

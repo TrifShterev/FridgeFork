@@ -1,0 +1,22 @@
+/* Admin → Comments */
+
+/* Plain text: line breaks are kept, long words wrap. */
+.body {
+  color: var(--ff-color-text);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ff-space-2);
+}
+
+@media (width <= 768px) {
+  .actions {
+    justify-content: flex-start;
+    flex-basis: 100%;
+  }
+}

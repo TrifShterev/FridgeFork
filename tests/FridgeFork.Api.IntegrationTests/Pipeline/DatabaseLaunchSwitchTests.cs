@@ -33,12 +33,27 @@ public sealed class DatabaseLaunchSwitchTests(SqlServerFixture database) : Datab
     [Fact]
     public async Task Prelaunch_ANormalUser_IsStillAGuestAsFarAsTheSwitchGoes()
     {
+        // Product search is the one guest endpoint every signed-in account may use before launch (the product picker of the
+        // recipe form, RequireLaunched(allowSignedIn: true)); the recipe page and the suggestions stay behind the switch.
+        await StartAsync(settings: Prelaunch);
+        var session = await App.LoginAsync(await App.CreateUserAsync());
+
+        using var recipe = await App.GetAsync("/api/v1/recipes/anything", session.AccessToken);
+        using var suggestions = await App.SendAsync(HttpMethod.Post, "/api/v1/suggestions", new { items = Array.Empty<object>() }, session.AccessToken);
+
+        await recipe.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "prelaunch");
+        await suggestions.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "prelaunch");
+    }
+
+    [Fact]
+    public async Task Prelaunch_ANormalUser_CanSearchProducts_ForTheRecipeFormPicker()
+    {
         await StartAsync(settings: Prelaunch);
         var session = await App.LoginAsync(await App.CreateUserAsync());
 
         using var products = await App.GetAsync("/api/v1/products?search=a", session.AccessToken);
 
-        await products.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "prelaunch");
+        products.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     [Fact]

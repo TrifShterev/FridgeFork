@@ -40,6 +40,7 @@
 
 .subNav {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--ff-space-2);
 }
 

@@ -476,6 +476,47 @@
       "generic": "This password isn't accepted. Try a longer, more varied one."
     }
   },
+  "comments": {
+    "title": "Comments",
+    "empty": "No comments yet. Be the first to ask or share a tip.",
+    "loadError": "Comments couldn't be loaded.",
+    "loginToComment": "Log in to comment",
+    "loginHint": "Everyone can read the comments. You need a free account to write one.",
+    "loginShort": "Log in",
+    "newLabel": "Add a comment",
+    "replyLabel": "Your reply",
+    "editLabel": "Edit your comment",
+    "send": "Post",
+    "saveEdit": "Save",
+    "reply": "Reply",
+    "replyTo": "Reply to {{name}}",
+    "replyingTo": "replying to {{name}}",
+    "replyingToGeneric": "a comment",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteTitle": "Delete this comment?",
+    "deleteBody": "The comment will no longer be shown. Replies to it stay in the thread.",
+    "deleteConfirm": "Delete comment",
+    "removed": "Comment deleted",
+    "deletedUser": "Deleted user",
+    "anonymous": "Cook",
+    "by": "Comment by {{name}}",
+    "authorBadge": "Author",
+    "edited": "edited",
+    "counter": "{{count}} / {{max}}",
+    "emailToggle": "E-mail me when someone replies",
+    "emailToggleHint": "Also when someone comments on a recipe you wrote.",
+    "showMore": "Show more",
+    "posted": "Your comment is posted.",
+    "errors": {
+      "limit_one": "You're commenting too quickly. Please wait about {{count}} minute and try again.",
+      "limit_other": "You're commenting too quickly. Please wait about {{count}} minutes and try again.",
+      "unavailable": "This comment is no longer available.",
+      "gone": "This comment could not be found.",
+      "forbidden": "You can't do that.",
+      "invalid": "Please check your comment. It must be 1 to 2,000 characters of plain text."
+    }
+  },
   "admin": {
     "eyebrow": "Admin",
     "signedInAs": "Signed in as {{email}}",
@@ -485,7 +526,8 @@
       "review": "Review queue",
       "goLive": "Go-live progress",
       "recipes": "All recipes",
-      "users": "Users"
+      "users": "Users",
+      "comments": "Comments"
     },
     "forbidden": {
       "eyebrow": "Error 403",
@@ -831,6 +873,49 @@
       "optional": "optional",
       "missingLanguage": "Missing",
       "missingLanguageBody": "This language has no translation yet."
+    },
+    "comments": {
+      "title": "Comments",
+      "lead": "Read, edit, hide or delete comments on recipes. Every change is recorded in the audit log.",
+      "search": "Search by text, author, e-mail or recipe",
+      "count_one": "{{count}} comment",
+      "count_other": "{{count}} comments",
+      "statusTabs": "Comment status",
+      "status": {
+        "all": "All",
+        "visible": "Visible",
+        "hidden": "Hidden",
+        "deleted": "Deleted"
+      },
+      "empty": "No comments match.",
+      "deletedUser": "Deleted user",
+      "edited": "Edited",
+      "editedByAdmin": "Edited by an admin",
+      "reply": "Reply",
+      "edit": "Edit",
+      "hide": "Hide",
+      "unhide": "Unhide",
+      "delete": "Delete",
+      "restore": "Restore",
+      "hidden": "Comment hidden.",
+      "unhidden": "Comment is visible again.",
+      "saved": "Comment saved.",
+      "deleted": "Comment deleted.",
+      "restored": "Comment restored.",
+      "editTitle": "Edit comment",
+      "editLead": "The comment will show as edited. The author is not notified.",
+      "bodyLabel": "Comment text",
+      "save": "Save changes",
+      "errors": {
+        "empty": "Write something first.",
+        "invalid": "The text must be 1 to 2,000 characters of plain text."
+      },
+      "deleteTitle": "Delete this comment?",
+      "deleteBody": "It disappears from the recipe page; replies stay. You can restore it later.",
+      "deleteConfirm": "Delete comment",
+      "restoreTitle": "Restore this comment?",
+      "restoreBody": "It will be shown on the recipe page again.",
+      "restoreConfirm": "Restore comment"
     }
   },
   "placeholder": {

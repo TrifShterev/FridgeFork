@@ -76,6 +76,9 @@ public sealed class TestApp : IAsyncDisposable
 
     public MutableTimeProvider Clock => Factory.Clock;
 
+    /// <summary>The mail the API sent (in memory).</summary>
+    public CapturingEmailSender Emails => Factory.Services.GetRequiredService<CapturingEmailSender>();
+
     /// <summary>Resets the database, runs <paramref name="seed"/> (before the host starts, so the catalogue index loads it), starts the API.</summary>
     public static async Task<TestApp> StartAsync(
         SqlServerFixture database,

@@ -2,6 +2,7 @@ using FridgeFork.Api.Http;
 using FridgeFork.Api.Localization;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Admin.Recipes;
+using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.UserRecipes;
 using FluentValidation;
@@ -45,6 +46,8 @@ internal sealed partial class ApiExceptionHandler(
                 ProblemMessages.TitlePreconditionFailed, null),
             CountMismatchException mismatch => Count(mismatch, extensions),
             SubmissionLimitException limit => SubmissionLimit(limit, extensions),
+            CommentLimitException commentLimit => CommentLimit(commentLimit, extensions),
+            CommentUnavailableException => CommentUnavailable(extensions),
             UnsupportedLanguageException unsupported => Unsupported(unsupported, extensions),
             TranslationFailedException => (StatusCodes.Status503ServiceUnavailable, ProblemTypes.TranslationFailed,
                 ProblemMessages.TitleTranslationFailed, ProblemMessages.DetailTranslationFailed),
@@ -75,6 +78,10 @@ internal sealed partial class ApiExceptionHandler(
         else if (exception is TranslationFailedException)
         {
             httpContext.Response.Headers.RetryAfter = TranslationRetryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+        else if (exception is CommentLimitException commentLimitHit)
+        {
+            httpContext.Response.Headers.RetryAfter = RetryAfterSeconds(commentLimitHit.RetryAfter).ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
         httpContext.Response.StatusCode = problem.Status;
@@ -134,6 +141,24 @@ internal sealed partial class ApiExceptionHandler(
         extensions["limit"] = limit.Limit;
         return (StatusCodes.Status429TooManyRequests, ProblemTypes.UserRecipeLimit, ProblemMessages.TitleUserRecipeLimit, ProblemMessages.DetailUserRecipeLimit);
     }
+
+    private static (int, string, string, string?) CommentLimit(CommentLimitException limit, Dictionary<string, object?> extensions)
+    {
+        extensions["code"] = CommentProblemCodes.CommentLimit;
+        extensions["limit"] = limit.Limit;
+        extensions["windowMinutes"] = limit.WindowMinutes;
+        extensions["retryAfterSeconds"] = RetryAfterSeconds(limit.RetryAfter);
+        return (StatusCodes.Status429TooManyRequests, ProblemTypes.CommentLimit, ProblemMessages.TitleCommentLimit, ProblemMessages.DetailCommentLimit);
+    }
+
+    private static (int, string, string, string?) CommentUnavailable(Dictionary<string, object?> extensions)
+    {
+        extensions["code"] = CommentProblemCodes.CommentUnavailable;
+        return (StatusCodes.Status409Conflict, ProblemTypes.CommentUnavailable, ProblemMessages.TitleCommentUnavailable, null);
+    }
+
+    /// <summary>Whole seconds, rounded up, at least 1.</summary>
+    private static int RetryAfterSeconds(TimeSpan wait) => Math.Max(1, (int)Math.Ceiling(wait.TotalSeconds));
 
     private static (int, string, string, string?) Unsupported(UnsupportedLanguageException unsupported, Dictionary<string, object?> extensions)
     {

@@ -60,6 +60,7 @@ public interface IUserAccounts
 /// <param name="LockoutEnd">When the current lockout ends (UTC), or null when not locked out.</param>
 /// <param name="ProExpiresAt">When Pro access ends (UTC), or null (no expiry, or not a Pro account).</param>
 /// <param name="PreferredLanguage">The remembered UI language (e-mails fall back to it), or null.</param>
+/// <param name="CommentEmails">The user wants comment e-mails (replies, comments on their recipes). On by default.</param>
 public sealed record UserAccount(
     Guid Id,
     string Email,
@@ -69,7 +70,8 @@ public sealed record UserAccount(
     bool HasAuthenticatorKey,
     DateTimeOffset? LockoutEnd,
     DateTimeOffset? ProExpiresAt = null,
-    Domain.Common.Language? PreferredLanguage = null)
+    Domain.Common.Language? PreferredLanguage = null,
+    bool CommentEmails = true)
 {
     public bool IsInRole(string role) => Roles.Contains(role, StringComparer.Ordinal);
 

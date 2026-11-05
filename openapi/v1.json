@@ -2909,6 +2909,63 @@
         ]
       }
     },
+    "/api/v1/me/preferences": {
+      "put": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Change my preferences",
+        "description": "A partial update of the caller's own preferences: a field left out or null stays as it is (at least one is required; today `commentEmails` is the only one). `commentEmails`: e-mail me when someone replies to my comment or comments on my recipe. Returns the signed-in user, as `GET /me`.",
+        "operationId": "UpdateMyPreferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePreferencesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/me/shopping-list": {
       "get": {
         "tags": [
@@ -4325,6 +4382,812 @@
           }
         ]
       }
+    },
+    "/api/v1/recipes/{recipeId}/comments": {
+      "get": {
+        "tags": [
+          "Comments"
+        ],
+        "summary": "Comments of a recipe",
+        "description": "Open to guests (send the bearer token when signed in: `canEdit` / `canDelete` are for the caller). 404 when the recipe does not exist or is not public (as `GET /recipes/{slug}`). 20 threads per `page` (default 1), newest thread first; each thread is its root comment plus every reply in one flat list, oldest first, with `replyToId` / `replyToName` for the \"replying to\" label. A deleted or hidden comment that has replies is a placeholder (`isRemoved` = true, no `body` or `authorName`); without replies it is left out, and so is a thread with nothing left. `isAuthorDeleted`: show \"Deleted user\". `isRecipeAuthor`: the Author badge (user recipes). `hasMore` drives \"Show more\". Bodies are plain text, in the language they were written in. Sent with `Cache-Control: private, no-store`.",
+        "operationId": "ListRecipeComments",
+        "parameters": [
+          {
+            "name": "recipeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentPageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Comments"
+        ],
+        "summary": "Comment on a recipe, or reply",
+        "description": "Signed-in users (401 guests). `body`: plain text, 1–2,000 characters, line breaks allowed. `replyToId` answers a comment of the same recipe (a root or a reply; the reply joins that thread); a deleted or hidden target, or one of another recipe, answers 409 `comment-unavailable`. Published at once. Rate limit (`Comments:MaxPerWindow`, default 10 per `Comments:WindowMinutes`, default 10; deleted comments count): 429 `comment-limit` with `Retry-After` and `retryAfterSeconds`, `limit`, `windowMinutes`. The author of the answered comment and, on a user recipe, the recipe's author get an e-mail unless they turned it off (`PUT /me/preferences`). Returns 201 with the comment.",
+        "operationId": "PostRecipeComment",
+        "parameters": [
+          {
+            "name": "recipeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostCommentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/comments/{id}": {
+      "put": {
+        "tags": [
+          "Comments"
+        ],
+        "summary": "Edit one of my comments",
+        "description": "Only your own comment (404 for an unknown id or someone else's). 409 `comment-unavailable` when it was deleted or hidden. Same `body` rules as posting. Sets `editedAt` (show \"edited\"). No `If-Match`: the last write wins. Returns the comment.",
+        "operationId": "EditMyComment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditCommentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Comments"
+        ],
+        "summary": "Delete one of my comments",
+        "description": "Only your own comment (404 for an unknown id or someone else's); 409 `comment-unavailable` when it is already deleted or hidden. A soft delete: with replies it stays as a \"Comment deleted\" placeholder, without replies it disappears. 204 on success.",
+        "operationId": "DeleteMyComment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/comments": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "All comments, for moderation",
+        "description": "Every recipe's comments, newest first. `q` (max 100 chars) matches the text, the author's name or e-mail, or the recipe title in any language (contains, case-insensitive). `status`: `all` (default), `visible`, `hidden` or `deleted`. Paged: `page`, `pageSize` 1–100 (default 25). Rows carry the recipe slug and title (request language, else its own), the author's name and e-mail, the text (also of removed comments) and the status flags. Link to a comment with `/{lang}/recipes/{recipeSlug}#comment-{id}`.",
+        "operationId": "ListAdminComments",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/AdminCommentStatus"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCommentListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/comments/{id}": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Edit any comment",
+        "description": "Replaces the text of any comment, whatever its state (same `body` rules as posting). The comment shows as edited (`editedByAdmin` here). The same text again changes nothing. 404 for an unknown id. Audited (`comments.edit`, with the previous text). 204 on success.",
+        "operationId": "EditAdminComment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditCommentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Delete any comment",
+        "description": "A soft delete (undo with `POST /admin/comments/{id}/restore`): with replies it shows as a \"Comment deleted\" placeholder, without replies it disappears. Already deleted: nothing changes. 404 for an unknown id. Audited (`comments.delete`). 204 on success.",
+        "operationId": "DeleteAdminComment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/comments/{id}/hide": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Hide a comment",
+        "description": "Takes the comment off the public page without deleting it (with replies it shows as a placeholder; its text is never sent publicly). Already hidden: nothing changes. 404 for an unknown id. Audited (`comments.hide`). 204 on success.",
+        "operationId": "HideComment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/comments/{id}/unhide": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Show a hidden comment again",
+        "description": "Undoes a hide (a deleted comment stays deleted). Not hidden: nothing changes. 404 for an unknown id. Audited (`comments.unhide`). 204 on success.",
+        "operationId": "UnhideComment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/comments/{id}/restore": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Restore a deleted comment",
+        "description": "Undoes a delete, also one by the author (a hidden comment stays hidden). Not deleted: nothing changes. 404 for an unknown id. Audited (`comments.restore`). 204 on success.",
+        "operationId": "RestoreComment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -4400,6 +5263,176 @@
           }
         },
         "description": "What an add did (`POST /api/v1/me/shopping-list/items`)."
+      },
+      "AdminCommentDto": {
+        "required": [
+          "id",
+          "recipeId",
+          "recipeSlug",
+          "recipeTitle",
+          "authorId",
+          "authorName",
+          "authorEmail",
+          "threadId",
+          "replyToId",
+          "body",
+          "createdAt",
+          "editedAt",
+          "editedByAdmin",
+          "isHidden",
+          "hiddenAt",
+          "isDeleted",
+          "deletedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Comment id (link to the recipe page at `#comment-{id}`).",
+            "format": "uuid"
+          },
+          "recipeId": {
+            "type": "string",
+            "description": "Recipe id.",
+            "format": "uuid"
+          },
+          "recipeSlug": {
+            "type": "string",
+            "description": "Recipe slug."
+          },
+          "recipeTitle": {
+            "type": "string",
+            "description": "Recipe title in the request language (else its source language)."
+          },
+          "authorId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The author, or null (erased account).",
+            "format": "uuid"
+          },
+          "authorName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The author's display name, or null."
+          },
+          "authorEmail": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The author's e-mail, or null (erased account)."
+          },
+          "threadId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null for a top-level comment, else the thread's root id.",
+            "format": "uuid"
+          },
+          "replyToId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The comment answered, or null.",
+            "format": "uuid"
+          },
+          "body": {
+            "type": "string",
+            "description": "The stored text (also when deleted or hidden). Plain text."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Posted (UTC).",
+            "format": "date-time"
+          },
+          "editedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Last edited (UTC), or null.",
+            "format": "date-time"
+          },
+          "editedByAdmin": {
+            "type": "boolean",
+            "description": "The last edit was an admin's."
+          },
+          "isHidden": {
+            "type": "boolean",
+            "description": "Hidden by an admin (Unhide offered)."
+          },
+          "hiddenAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When hidden (UTC), or null.",
+            "format": "date-time"
+          },
+          "isDeleted": {
+            "type": "boolean",
+            "description": "Soft-deleted by the author or an admin (Restore offered)."
+          },
+          "deletedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When deleted (UTC), or null.",
+            "format": "date-time"
+          }
+        },
+        "description": "A comment in Admin → Comments. Admin only: carries the author's e-mail and the body of removed comments."
+      },
+      "AdminCommentListResponse": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminCommentDto"
+            },
+            "description": "Comments, newest first."
+          },
+          "page": {
+            "type": "integer",
+            "description": "Page number.",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "Page size.",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "Every matching comment.",
+            "format": "int32"
+          }
+        },
+        "description": "A page of the admin comment list."
+      },
+      "AdminCommentStatus": {
+        "enum": [
+          "all",
+          "visible",
+          "hidden",
+          "deleted"
+        ],
+        "type": "string",
+        "description": "The status filter of the admin list."
       },
       "AdminIngredientDto": {
         "required": [
@@ -5511,7 +6544,9 @@
           "canSearchCatalogue",
           "canWebSearch",
           "canManageRecipes",
-          "canManageUsers"
+          "canManageUsers",
+          "canComment",
+          "canModerateComments"
         ],
         "type": "object",
         "properties": {
@@ -5566,6 +6601,14 @@
           "canManageUsers": {
             "type": "boolean",
             "description": "User management (`/admin/users`). SuperAdmin only."
+          },
+          "canComment": {
+            "type": "boolean",
+            "description": "Post comments and replies on recipes, and edit or delete one's own. User and above."
+          },
+          "canModerateComments": {
+            "type": "boolean",
+            "description": "Admin → Comments: edit, hide, delete and restore any comment. Admin and above."
           }
         },
         "description": "What the signed-in user may do. Computed on the server from the role level (`Capabilities.For`), so the\r\nweb app never re-derives the rules; the server checks them again on every request."
@@ -5694,6 +6737,168 @@
         "type": "string",
         "description": "Where a recipe's course and cuisine came from."
       },
+      "CommentDto": {
+        "required": [
+          "id",
+          "threadId",
+          "replyToId",
+          "replyToName",
+          "authorName",
+          "isAuthorDeleted",
+          "isRecipeAuthor",
+          "body",
+          "createdAt",
+          "editedAt",
+          "isRemoved",
+          "canEdit",
+          "canDelete"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Comment id (anchor `#comment-{id}`).",
+            "format": "uuid"
+          },
+          "threadId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null for a thread's root, else the root's id.",
+            "format": "uuid"
+          },
+          "replyToId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The comment answered, or null for a root.",
+            "format": "uuid"
+          },
+          "replyToName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The display name of the answered comment's author, for \"replying to name\"; null for a root, when the answered comment\r\nis removed (deleted or hidden), or when that account was erased or has no display name (show a generic \"replying to a\r\ncomment\")."
+          },
+          "authorName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The author's display name; null when removed, erased (`isAuthorDeleted`) or without a display name."
+          },
+          "isAuthorDeleted": {
+            "type": "boolean",
+            "description": "The author's account was erased: show \"Deleted user\"."
+          },
+          "isRecipeAuthor": {
+            "type": "boolean",
+            "description": "The author wrote this (user) recipe: show the Author badge."
+          },
+          "body": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The text, or null when removed."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Posted (UTC).",
+            "format": "date-time"
+          },
+          "editedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Last edited (UTC), or null: show \"edited\" when set.",
+            "format": "date-time"
+          },
+          "isRemoved": {
+            "type": "boolean",
+            "description": "Deleted or hidden: show the \"Comment deleted\" placeholder."
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "The caller may edit it (`PUT /me/comments/{id}`): their own comment, not removed."
+          },
+          "canDelete": {
+            "type": "boolean",
+            "description": "The caller may delete it (`DELETE /me/comments/{id}`): their own comment, not removed."
+          }
+        },
+        "description": "A comment as the public recipe page shows it. Bodies are plain text (render with `white-space: pre-wrap`, never as\r\nHTML). A removed comment (deleted or hidden) appears only as a placeholder that keeps its replies in place:\r\n`isRemoved` = true and `body`, `authorName` and `editedAt` null."
+      },
+      "CommentPageResponse": {
+        "required": [
+          "threads",
+          "page",
+          "pageSize",
+          "totalThreads",
+          "hasMore"
+        ],
+        "type": "object",
+        "properties": {
+          "threads": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommentThreadDto"
+            },
+            "description": "The threads of this page."
+          },
+          "page": {
+            "type": "integer",
+            "description": "Page number.",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "Threads per page (20).",
+            "format": "int32"
+          },
+          "totalThreads": {
+            "type": "integer",
+            "description": "Every shown thread of the recipe.",
+            "format": "int32"
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "A next page exists (\"Show more\")."
+          }
+        },
+        "description": "A page of a recipe's comment threads, newest thread first."
+      },
+      "CommentThreadDto": {
+        "required": [
+          "root",
+          "replies",
+          "replyCount"
+        ],
+        "type": "object",
+        "properties": {
+          "root": {
+            "description": "The top-level comment (possibly a placeholder).",
+            "$ref": "#/components/schemas/CommentDto"
+          },
+          "replies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommentDto"
+            },
+            "description": "Every reply that is shown (placeholders included), oldest first."
+          },
+          "replyCount": {
+            "type": "integer",
+            "description": "The shown replies that are not placeholders.",
+            "format": "int32"
+          }
+        },
+        "description": "A thread: a top-level comment and its replies in one flat list, oldest first."
+      },
       "ConfirmClassificationRequest": {
         "required": [
           "course",
@@ -5770,7 +6975,8 @@
           "twoFactorEnabled",
           "roleLevel",
           "proExpiresAt",
-          "capabilities"
+          "capabilities",
+          "commentEmails"
         ],
         "type": "object",
         "properties": {
@@ -5816,6 +7022,10 @@
           "capabilities": {
             "description": "What the user may do; use these instead of comparing roles.",
             "$ref": "#/components/schemas/CapabilitiesDto"
+          },
+          "commentEmails": {
+            "type": "boolean",
+            "description": "E-mail me when someone replies to my comment or comments on my recipe (`PUT /me/preferences`)."
           }
         },
         "description": "The signed-in user, as the web app shows it."
@@ -5897,6 +7107,19 @@
           "hard"
         ],
         "type": "string"
+      },
+      "EditCommentRequest": {
+        "required": [
+          "body"
+        ],
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "description": "Plain text, 1–2,000 characters (line breaks allowed)."
+          }
+        },
+        "description": "A new body for a comment (the author's edit and the admin's edit)."
       },
       "EnrolmentResponse": {
         "required": [
@@ -6666,6 +7889,28 @@
           "user"
         ],
         "type": "string"
+      },
+      "PostCommentRequest": {
+        "required": [
+          "body",
+          "replyToId"
+        ],
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "description": "Plain text, 1–2,000 characters (line breaks allowed). Not translated: shown as written."
+          },
+          "replyToId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The comment being answered (a top-level comment or a reply of the same recipe), or null for a new thread.",
+            "format": "uuid"
+          }
+        },
+        "description": "A new comment or reply (`POST /recipes/{recipeId}/comments`)."
       },
       "ProblemDetails": {
         "type": "object",
@@ -8159,6 +9404,22 @@
         "type": "string",
         "description": "Units for ingredient and fridge amounts. Bulgarian kitchen measures keep their own units\r\n(a \"чаена чаша\" is not exactly a US cup), so the import loses no precision.\r\nStored by name, so the numeric values may change without a migration."
       },
+      "UpdatePreferencesRequest": {
+        "required": [
+          "commentEmails"
+        ],
+        "type": "object",
+        "properties": {
+          "commentEmails": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "E-mail me when someone replies to my comment or comments on my recipe; null = unchanged."
+          }
+        },
+        "description": "The signed-in user's preferences (`PUT /api/v1/me/preferences`). A partial update: null leaves a preference as it is."
+      },
       "UserRecipeIngredientRequest": {
         "required": [
           "productId",
@@ -8356,6 +9617,9 @@
     },
     {
       "name": "Admin"
+    },
+    {
+      "name": "Comments"
     }
   ]
 }

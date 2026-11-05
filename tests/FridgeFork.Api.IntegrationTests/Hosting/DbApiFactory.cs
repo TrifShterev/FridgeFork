@@ -1,4 +1,5 @@
 using FridgeFork.Api.IntegrationTests.Database;
+using FridgeFork.Application.Abstractions.Email;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -51,6 +52,9 @@ public sealed class DbApiFactory(SqlServerFixture database, IReadOnlyDictionary<
         {
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton<CapturingEmailSender>();
+            services.AddSingleton<IEmailSender>(provider => provider.GetRequiredService<CapturingEmailSender>());
         });
     }
 }

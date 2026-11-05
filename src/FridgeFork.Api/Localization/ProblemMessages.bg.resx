@@ -129,4 +129,13 @@
   <data name="Detail.TranslationFailed" xml:space="preserve">
     <value>Опитайте отново след няколко минути.</value>
   </data>
+  <data name="Title.CommentLimit" xml:space="preserve">
+    <value>Коментирате твърде бързо.</value>
+  </data>
+  <data name="Detail.CommentLimit" xml:space="preserve">
+    <value>Изчакайте няколко минути, преди да публикувате отново.</value>
+  </data>
+  <data name="Title.CommentUnavailable" xml:space="preserve">
+    <value>Този коментар вече не е достъпен.</value>
+  </data>
 </root>

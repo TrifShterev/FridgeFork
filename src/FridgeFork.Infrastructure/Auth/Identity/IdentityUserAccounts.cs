@@ -147,7 +147,8 @@ public sealed class IdentityUserAccounts(
             !string.IsNullOrEmpty(key),
             user.LockoutEnd,
             user.ProExpiresAt is { } expires ? new DateTimeOffset(DateTime.SpecifyKind(expires, DateTimeKind.Utc)) : null,
-            user.PreferredLanguage);
+            user.PreferredLanguage,
+            user.CommentEmails);
     }
 
     /// <summary>

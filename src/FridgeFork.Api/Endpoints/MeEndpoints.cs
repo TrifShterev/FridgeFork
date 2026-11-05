@@ -1,5 +1,7 @@
 using FridgeFork.Api.Http;
 using FridgeFork.Application.Saved;
+using FridgeFork.Application.Users;
+using FridgeFork.Application.Users.Auth;
 using FridgeFork.Infrastructure.Auth;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -128,6 +130,26 @@ internal static class MeEndpoints
                 "(`unavailableRecipeIds`: offer to remove them), saved menus (a course that is no longer listed is null and " +
                 "`isComplete` is false), the number of saved recipes (what the cap counts) and the cap (`savedRecipeLimit`, " +
                 "null for Pro and above). Menus saved while Pro stay after a downgrade.");
+
+        me.MapPut("/preferences", async Task<Results<Ok<CurrentUserDto>, ValidationProblem>> (
+                UpdatePreferencesRequest body,
+                UpdatePreferencesHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                if (await ValidationFilter<UpdatePreferencesRequest>.CheckAsync(context, body) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(body, cancellationToken));
+            })
+            .WithName("UpdateMyPreferences")
+            .WithSummary("Change my preferences")
+            .WithDescription(
+                "A partial update of the caller's own preferences: a field left out or null stays as it is (at least one is " +
+                "required; today `commentEmails` is the only one). `commentEmails`: e-mail me when someone replies to my " +
+                "comment or comments on my recipe. Returns the signed-in user, as `GET /me`.");
 
         me.MapShoppingList();
 

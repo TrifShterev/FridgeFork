@@ -38,4 +38,8 @@ export interface CapabilitiesDto {
   canManageRecipes: boolean;
   /** User management (`/admin/users`). SuperAdmin only. */
   canManageUsers: boolean;
+  /** Post comments and replies on recipes, and edit or delete one's own. User and above. */
+  canComment: boolean;
+  /** Admin → Comments: edit, hide, delete and restore any comment. Admin and above. */
+  canModerateComments: boolean;
 }

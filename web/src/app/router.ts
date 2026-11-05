@@ -101,6 +101,10 @@ const routes: RouteObject[] = [
                 lazy: async () => ({ Component: (await import('../features/admin/UsersPage')).UsersPage }),
               },
               {
+                path: 'comments',
+                lazy: async () => ({ Component: (await import('../features/admin/CommentsPage')).CommentsPage }),
+              },
+              {
                 path: 'go-live',
                 lazy: async () => ({ Component: (await import('../features/admin/GoLivePage')).GoLivePage }),
               },

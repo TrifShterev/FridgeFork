@@ -21,4 +21,7 @@ public class ApplicationUser : IdentityUser<Guid>
     /// A payment provider sets it later.
     /// </summary>
     public DateTime? ProExpiresAt { get; set; }
+
+    /// <summary>E-mail me when someone replies to my comment or comments on my recipe. On by default.</summary>
+    public bool CommentEmails { get; set; } = true;
 }

@@ -188,6 +188,11 @@
   min-width: 0;
 }
 
+.comments {
+  grid-column: 1 / -1;
+  margin-top: var(--ff-space-4);
+}
+
 .steps {
   display: flex;
   flex-direction: column;
@@ -269,7 +274,8 @@
 
   .back,
   .actions,
-  .stepper {
+  .stepper,
+  .comments {
     display: none;
   }
 

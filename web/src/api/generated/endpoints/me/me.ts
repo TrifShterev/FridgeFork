@@ -81,6 +81,10 @@ import type {
 } from '../../model/shoppingListResponse';
 
 import type {
+  UpdatePreferencesRequest
+} from '../../model/updatePreferencesRequest';
+
+import type {
   UserRecipeWriteRequest
 } from '../../model/userRecipeWriteRequest';
 
@@ -620,7 +624,95 @@ export function useGetDashboard<TData = Awaited<ReturnType<typeof getDashboard>>
 
 
 
-export const getGetShoppingListUrl = () => {
+export const getUpdateMyPreferencesUrl = () => {
+
+
+
+
+  return `/api/v1/me/preferences`
+}
+
+/**
+ * A partial update of the caller's own preferences: a field left out or null stays as it is (at least one is required; today `commentEmails` is the only one). `commentEmails`: e-mail me when someone replies to my comment or comments on my recipe. Returns the signed-in user, as `GET /me`.
+ * @summary Change my preferences
+ */
+export const updateMyPreferences = async (updatePreferencesRequest: UpdatePreferencesRequest, options?: Parameters<typeof apiFetch>[1]): Promise<CurrentUserDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<CurrentUserDto>(getUpdateMyPreferencesUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updatePreferencesRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateMyPreferencesMutationKey = () => ['updateMyPreferences'] as const;
+
+export const getUpdateMyPreferencesMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMyPreferences>>, TError,UpdateMyPreferencesMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateMyPreferences>>, TError,UpdateMyPreferencesMutationVariables, TContext> => {
+
+const mutationKey = getUpdateMyPreferencesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateMyPreferences>>, UpdateMyPreferencesMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateMyPreferences(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateMyPreferencesMutationResult = NonNullable<Awaited<ReturnType<typeof updateMyPreferences>>>
+    export type UpdateMyPreferencesMutationBody = BodyType<UpdatePreferencesRequest>
+    export type UpdateMyPreferencesMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type UpdateMyPreferencesMutationVariables = {data: BodyType<UpdatePreferencesRequest>}
+
+    /**
+ * @summary Change my preferences
+ */
+export const useUpdateMyPreferences = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMyPreferences>>, TError,UpdateMyPreferencesMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateMyPreferences>>,
+        TError,
+        UpdateMyPreferencesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateMyPreferencesMutationOptions(options), queryClient);
+    }
+    export const getGetShoppingListUrl = () => {
 
 
 

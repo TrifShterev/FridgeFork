@@ -53,6 +53,9 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<IRecipeIngredientReader, RecipeIngredientReader>();
         services.AddScoped<FridgeFork.Application.Abstractions.UserRecipes.IUserRecipeStore, UserRecipeStore>();
         services.AddScoped<FridgeFork.Application.Abstractions.UserRecipes.IUserSubmissionReader, UserSubmissionReader>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Comments.ICommentStore, CommentStore>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Comments.ICommentReader, CommentReader>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Comments.ICommentRecipientsReader, CommentRecipientsReader>();
 
         return services;
     }

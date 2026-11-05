@@ -590,3 +590,75 @@ Content-Type: application/json
 ### Admin: retry the translation
 POST {{baseUrl}}/api/v1/admin/submissions/{{myRecipe.response.body.$.id}}/retry-translation
 Authorization: Bearer {{adminToken}}
+
+### ------------------------------------------------------------------ Recipe comments
+@commentRecipeId = 00000000-0000-0000-0000-000000000000
+
+### Comments of a recipe (guests too; 20 threads per page, newest thread first)
+GET {{baseUrl}}/api/v1/recipes/{{commentRecipeId}}/comments?page=1
+
+### Post a comment (signed in; 429 comment-limit after 10 in 10 minutes)
+# @name newComment
+POST {{baseUrl}}/api/v1/recipes/{{commentRecipeId}}/comments
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "body": "Can I use butter instead of oil?" }
+
+### Reply (joins the thread; 409 comment-unavailable for a deleted/hidden target or another recipe's comment)
+POST {{baseUrl}}/api/v1/recipes/{{commentRecipeId}}/comments
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "body": "Yes, 2 tablespoons work fine.", "replyToId": "{{newComment.response.body.$.id}}" }
+
+### Guest post -> 401
+POST {{baseUrl}}/api/v1/recipes/{{commentRecipeId}}/comments
+Content-Type: application/json
+
+{ "body": "Hello" }
+
+### Edit my comment (someone else's -> 404)
+PUT {{baseUrl}}/api/v1/me/comments/{{newComment.response.body.$.id}}
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "body": "Can I use butter instead of sunflower oil?" }
+
+### Delete my comment (soft; again -> 409 comment-unavailable)
+DELETE {{baseUrl}}/api/v1/me/comments/{{newComment.response.body.$.id}}
+Authorization: Bearer {{userToken}}
+
+### Turn comment e-mails off
+PUT {{baseUrl}}/api/v1/me/preferences
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "commentEmails": false }
+
+### Admin: comments, newest first (status = all | visible | hidden | deleted)
+GET {{baseUrl}}/api/v1/admin/comments?q=butter&status=all&page=1&pageSize=25
+Authorization: Bearer {{adminToken}}
+
+### Admin: edit any comment (audited comments.edit)
+PUT {{baseUrl}}/api/v1/admin/comments/{{newComment.response.body.$.id}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "body": "Edited by a moderator." }
+
+### Admin: hide / unhide
+POST {{baseUrl}}/api/v1/admin/comments/{{newComment.response.body.$.id}}/hide
+Authorization: Bearer {{adminToken}}
+
+###
+POST {{baseUrl}}/api/v1/admin/comments/{{newComment.response.body.$.id}}/unhide
+Authorization: Bearer {{adminToken}}
+
+### Admin: delete / restore
+DELETE {{baseUrl}}/api/v1/admin/comments/{{newComment.response.body.$.id}}
+Authorization: Bearer {{adminToken}}
+
+###
+POST {{baseUrl}}/api/v1/admin/comments/{{newComment.response.body.$.id}}/restore
+Authorization: Bearer {{adminToken}}

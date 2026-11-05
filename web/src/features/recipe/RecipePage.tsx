@@ -16,6 +16,7 @@ import { formatDuration } from '../../ui/format';
 import { BookmarkIcon, ChevronLeftIcon, LeafIcon } from '../../ui/Icon/icons';
 import { Stepper } from '../../ui/Stepper/Stepper';
 import { Tag } from '../../ui/Tag/Tag';
+import { RecipeComments } from '../comments/RecipeComments';
 import { useSaveGate } from '../auth/saveGateContext';
 import { useCapabilities } from '../auth/session';
 import { useSavedIds } from '../auth/useSavedIds';
@@ -259,6 +260,8 @@ export function RecipePage() {
             ))}
           </ol>
         </section>
+
+        <RecipeComments recipeId={recipe.id} className={styles.comments} />
       </div>
     </article>
   );

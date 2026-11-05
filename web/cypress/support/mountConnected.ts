@@ -35,7 +35,10 @@ export const USER: CurrentUserDto = {
     canManageRecipes: false,
     canManageUsers: false,
     canSubmitRecipes: true,
+    canComment: true,
+    canModerateComments: false,
   },
+  commentEmails: true,
 };
 
 export interface ConnectedOptions {

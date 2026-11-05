@@ -37,4 +37,6 @@ export interface CurrentUserDto {
   proExpiresAt: string | null;
   /** What the user may do; use these instead of comparing roles. */
   capabilities: CapabilitiesDto;
+  /** E-mail me when someone replies to my comment or comments on my recipe (`PUT /me/preferences`). */
+  commentEmails: boolean;
 }

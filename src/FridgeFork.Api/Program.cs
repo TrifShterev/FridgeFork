@@ -6,6 +6,7 @@ using FridgeFork.Api.Endpoints;
 using FridgeFork.Api.Http;
 using FridgeFork.Api.Middleware;
 using FridgeFork.Application;
+using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.ShoppingList;
 using FridgeFork.Application.Site;
@@ -141,6 +142,12 @@ try
     builder.Services.AddSingleton(provider =>
         provider.GetRequiredService<IConfiguration>().GetSection(UserRecipesOptions.SectionName).Get<UserRecipesOptions>()
         ?? new UserRecipesOptions());
+
+    // Comments:MaxPerWindow / Comments:WindowMinutes (default 10 comments in any 10 minutes), read lazily so test hosts can
+    // override them.
+    builder.Services.AddSingleton(provider =>
+        provider.GetRequiredService<IConfiguration>().GetSection(CommentsOptions.SectionName).Get<CommentsOptions>()
+        ?? new CommentsOptions());
 
     // App:PublicWebBaseUrl: the web app's address, for links in e-mails (password reset). When set it must be an
     // absolute http(s) URL; it is required whenever e-mail is actually sent (Email:Mode other than None). Checked at
