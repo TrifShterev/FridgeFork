@@ -66,3 +66,18 @@ export function describeAuthError(
       return { message: t('auth.errors.generic'), restart: false, resetTurnstile: true };
   }
 }
+
+const EXTERNAL_ERROR_KEYS = {
+  'external-email-exists': 'auth.externalErrors.externalEmailExists',
+  'external-refused': 'auth.externalErrors.externalRefused',
+  'external-email-missing': 'auth.externalErrors.externalEmailMissing',
+  'locked-out': 'auth.externalErrors.lockedOut',
+  'external-failed': 'auth.externalErrors.externalFailed',
+} as const;
+
+/** The message for the `?error=<code>` the Google/Facebook callback adds to the login URL (null when there is no error). */
+export function describeExternalError(t: TFunction, code: string | null): string | null {
+  if (code === null || code === '') return null;
+  const key = Object.hasOwn(EXTERNAL_ERROR_KEYS, code) ? EXTERNAL_ERROR_KEYS[code as keyof typeof EXTERNAL_ERROR_KEYS] : null;
+  return key === null ? t('auth.externalErrors.externalFailed') : t(key);
+}

@@ -170,7 +170,7 @@ CREATE DATABASE [$Database] COLLATE Latin1_General_100_CI_AI;
     try { Invoke-Checked 'npm run build' { npm run build --silent } } finally { Pop-Location }
   }
 
-  # ---- 4. start the API (Testing: launched, fake Turnstile, fake Gemini, 1000/min limits)
+  # ---- 4. start the API (Testing: launched, fake Turnstile, fake Gemini, 1000/min limits, e-mail to a pickup folder)
   Write-Step "Starting the API on http://localhost:$ApiPort"
   $env:ASPNETCORE_ENVIRONMENT = 'Testing'
   $env:ASPNETCORE_URLS = "http://localhost:$ApiPort"
@@ -178,6 +178,16 @@ CREATE DATABASE [$Database] COLLATE Latin1_General_100_CI_AI;
   $env:Ai__Provider = 'Fake'
   $env:Serilog__MinimumLevel__Default = 'Warning'
   $env:Cors__AllowedOrigins__0 = "http://localhost:$WebPort"
+  # Sign-up specs: the confirmation e-mail goes to a pickup folder (the cypress task 'mailLink' reads it), the link in it
+  # points at the web app, and uploaded avatars go to a private folder. Both folders start empty on every run.
+  $mailDir = Join-Path $logs 'mail'
+  $storageDir = Join-Path $logs 'storage'
+  Remove-Item -Recurse -Force $mailDir, $storageDir -ErrorAction SilentlyContinue
+  $env:Email__Mode = 'Pickup'
+  $env:Email__PickupDirectory = $mailDir
+  $env:App__PublicWebBaseUrl = "http://localhost:$WebPort"
+  $env:Storage__RootDirectory = $storageDir
+  $env:FRIDGEFORK_E2E_MAIL_DIR = $mailDir
   $env:DOTNET_NOLOGO = '1'
   $api = Start-Process -FilePath 'dotnet' `
     -ArgumentList @('run', '-c', $Configuration, '--project', (Join-Path $repo 'src\FridgeFork.Api'), '--no-build', '--no-launch-profile') `

@@ -48,4 +48,9 @@ internal sealed class ProblemMessages
     public const string TitleCommentLimit = "Title.CommentLimit";
     public const string DetailCommentLimit = "Detail.CommentLimit";
     public const string TitleCommentUnavailable = "Title.CommentUnavailable";
+    public const string TitleWrongPassword = "Title.WrongPassword";
+    public const string TitleWrongCode = "Title.WrongCode";
+    public const string TitleSmsSendLimit = "Title.SmsSendLimit";
+    public const string DetailSmsSendLimit = "Detail.SmsSendLimit";
+    public const string DetailTwoFactorSmsNotAllowedForRole = "Detail.TwoFactorSmsNotAllowedForRole";
 }

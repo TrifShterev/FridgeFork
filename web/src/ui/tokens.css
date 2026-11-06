@@ -171,6 +171,10 @@
   --ff-icon-sm: 16px;
   --ff-icon-md: 20px;
   --ff-icon-lg: 22px;
+  --ff-avatar-sm: 32px;
+  --ff-avatar-md: 44px;
+  --ff-avatar-lg: 72px;
+  --ff-avatar-xl: 112px;
   --ff-dot: 10px;
   --ff-border-width: 1px;
   --ff-border-width-strong: 1.5px;

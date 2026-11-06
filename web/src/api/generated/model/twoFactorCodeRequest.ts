@@ -13,6 +13,9 @@
 export interface TwoFactorCodeRequest {
   /** The `challenge.token` from `POST /auth/login`. */
   challengeToken: string;
-  /** The 6-digit code from the authenticator app. */
+  /**
+     * The 6-digit code from the authenticator app (or from the text message, for accounts with SMS two-factor). At the sign-in step (`/auth/login/2fa`) a recovery code
+     * (`XXXXX-XXXXX`, the dash optional, any case) works too, once.
+     */
   code: string;
 }

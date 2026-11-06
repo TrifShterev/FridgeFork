@@ -62,11 +62,34 @@ internal static class AuthEndpoints
             .WithName("LoginTwoFactor")
             .WithSummary("Finish signing in with a TOTP code")
             .WithDescription(
-                "Sends the 6-digit authenticator code with the `challenge.token` from `POST /auth/login`. A code works " +
+                "Sends the 6-digit authenticator code (or an unused recovery code, `XXXXX-XXXXX`) with the `challenge.token` " +
+                "from `POST /auth/login` (or from the `challenge` of a Google / Facebook sign-in). A code works " +
                 "once. Wrong code: 401 `invalid-code` (counts toward the same throttle as passwords; when it locks the account, 429 `locked-out` with `Retry-After`). Expired challenge (5 minutes): 401 " +
                 "`invalid-challenge`. Success sets the refresh cookie.");
 
-        auth.MapPost("/2fa/enrol/start", async Task<Results<Ok<EnrolmentResponse>, ProblemHttpResult>> (
+        auth.MapPost("/login/2fa/sms/send", async Task<Results<Ok<SmsCodeSentResponse>, ProblemHttpResult>> (
+                ChallengeRequest request,
+                SendLoginSmsCodeHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+                Complete(context, await handler.HandleAsync(request, cancellationToken)))
+            .RequireSmsTwoFactor()
+            .WithValidation<ChallengeRequest>()
+            .RequireRateLimiting(RateLimits.Sms)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("SendLoginSmsCode")
+            .WithSummary("Text the sign-in code (accounts with SMS two-factor)")
+            .WithDescription(
+                "Not available yet: 404 while SMS two-factor is switched off. With the `challenge.token` from `POST /auth/login` " +
+                "of an account whose second factor is SMS, texts a 6-digit code to the profile's phone; send it to " +
+                "`POST /auth/login/2fa`. Returns the masked number. At most 3 codes per challenge, 30 s apart, and 10 an hour " +
+                "per account: 429 `sms-send-limit` with `Retry-After`. Invalid or expired challenge, or an account without SMS " +
+                "two-factor: 401 `invalid-challenge`. Admin accounts: 403 `code` = `two-factor-sms-not-allowed-for-role`. " +
+                "While locked out: 429 `locked-out`. No phone number: 409 `code` = `phone-number-missing`.");
+
+        auth.MapPost("/2fa/enrol/start",async Task<Results<Ok<EnrolmentResponse>, ProblemHttpResult>> (
                 ChallengeRequest request,
                 StartEnrolmentHandler handler,
                 HttpContext context,
@@ -192,19 +215,22 @@ internal static class AuthEndpoints
             .WithDescription(
                 "Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `admin` < " +
                 "`superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing " +
-                "roles; the server checks every one again). An expired Pro is a `user`. Guests: 401.");
+                "roles; the server checks every one again), `emailConfirmed` (writing recipes needs it), `avatar` " +
+                "(`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending Pro request), " +
+                "`hasPassword`, `externalLogins` (`google`, `facebook`), `legalVersion` (the documents in force) and " +
+                "`acceptedLegalVersion`. An expired Pro is a `user`. Guests: 401.");
 
         return v1;
     }
 
-    private static async ValueTask<object?> NoStore(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    internal static async ValueTask<object?> NoStore(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         context.HttpContext.Response.Headers.CacheControl = "no-store";
         return await next(context);
     }
 
     /// <summary>Writes the refresh cookie (when the step issued one) and the value, or the failure.</summary>
-    private static Results<Ok<T>, ProblemHttpResult> Complete<T>(HttpContext context, AuthResult<T> result)
+    internal static Results<Ok<T>, ProblemHttpResult> Complete<T>(HttpContext context, AuthResult<T> result)
         where T : class
     {
         if (!result.Succeeded || result.Value is null)
@@ -220,7 +246,7 @@ internal static class AuthEndpoints
         return TypedResults.Ok(result.Value);
     }
 
-    private static ProblemHttpResult Fail(HttpContext context, AuthFailure failure, DateTimeOffset? lockoutEnd)
+    internal static ProblemHttpResult Fail(HttpContext context, AuthFailure failure, DateTimeOffset? lockoutEnd)
     {
         switch (failure)
         {
@@ -239,6 +265,10 @@ internal static class AuthEndpoints
             case AuthFailure.InvalidToken:
                 return Problems.Create(context, StatusCodes.Status400BadRequest, ProblemTypes.InvalidToken,
                     ProblemMessages.TitleInvalidToken, ProblemMessages.DetailInvalidToken);
+            case AuthFailure.WrongPassword:
+                return Problems.Create(context, StatusCodes.Status400BadRequest, ProblemTypes.WrongPassword, ProblemMessages.TitleWrongPassword);
+            case AuthFailure.WrongCode:
+                return Problems.Create(context, StatusCodes.Status400BadRequest, ProblemTypes.WrongCode, ProblemMessages.TitleWrongCode);
             case AuthFailure.SessionExpired:
                 RefreshCookies.Clear(context.Response);
                 return Problems.Create(context, StatusCodes.Status401Unauthorized, ProblemTypes.SessionExpired, ProblemMessages.TitleSessionExpired);

@@ -5,6 +5,7 @@
  * FridgeFork REST API. All routes live under /api/v1. The response language comes from `?lang=bg|en|fi`, then `Accept-Language`, then `bg`, and is echoed in `Content-Language`. Errors are RFC 7807 Problem Details with a stable `type` URI under https://fridgefork.app/problems/ and a `traceId`.
  * OpenAPI spec version: v1
  */
+import type { RequestedPlan } from './requestedPlan';
 import type { RoleLevel } from './roleLevel';
 
 /**
@@ -33,4 +34,11 @@ export interface AdminUserDto {
   createdAt: string;
   /** Locked out right now (too many failed sign-ins). */
   lockedOut: boolean;
+  /** A pending Pro request (`none`, `proMonthly`, `proYearly`): grant it with `PUT /admin/users/{id}/role` (`pro`). */
+  requestedPlan: RequestedPlan;
+  /**
+     * When the Pro request was made (UTC), or null.
+     * @nullable
+     */
+  planRequestedAt: string | null;
 }

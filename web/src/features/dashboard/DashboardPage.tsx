@@ -140,6 +140,10 @@ export function DashboardPage() {
               : t('dashboard.countLimit', { count: data.savedRecipeCount, limit })}
           </p>
         </div>
+        <div className={cx(styles.headActions, styles.noPrint)}>
+          <ButtonLink to={paths.account(lang)} variant="outline" size="lg" data-cy="dashboard-account-link">
+            {t('dashboard.accountLink')}
+          </ButtonLink>
         {capabilities.canPrint && !nothingSaved ? (
           <Button
             variant="outline"
@@ -153,6 +157,7 @@ export function DashboardPage() {
             {t('dashboard.print')}
           </Button>
         ) : null}
+        </div>
       </header>
 
       {/* The shopping list, first: the "View list" toast and the fridge link land here (#shopping-list). */}

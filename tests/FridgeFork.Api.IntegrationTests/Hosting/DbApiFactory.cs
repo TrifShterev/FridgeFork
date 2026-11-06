@@ -27,7 +27,10 @@ public sealed class MutableTimeProvider : TimeProvider
 /// endpoint's Origin check. Extra configuration (e.g. a low rate limit, <c>Launch:Public</c>) comes in as
 /// <paramref name="settings"/>.
 /// </summary>
-public sealed class DbApiFactory(SqlServerFixture database, IReadOnlyDictionary<string, string?>? settings = null) : ApiFactory(ApiEnvironments.Testing)
+public sealed class DbApiFactory(
+    SqlServerFixture database,
+    IReadOnlyDictionary<string, string?>? settings = null,
+    Action<IServiceCollection>? configureServices = null) : ApiFactory(ApiEnvironments.Testing)
 {
     /// <summary>The deploy pipeline's key (at least 32 characters) for <c>X-Ops-Key</c>.</summary>
     public const string OpsKey = "ops-key-for-the-integration-tests-0123456789";
@@ -55,6 +58,7 @@ public sealed class DbApiFactory(SqlServerFixture database, IReadOnlyDictionary<
             services.RemoveAll<IEmailSender>();
             services.AddSingleton<CapturingEmailSender>();
             services.AddSingleton<IEmailSender>(provider => provider.GetRequiredService<CapturingEmailSender>());
+            configureServices?.Invoke(services);
         });
     }
 }

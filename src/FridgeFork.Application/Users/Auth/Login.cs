@@ -68,7 +68,7 @@ public sealed class LoginHandler(
             return AuthResult<LoginResponse>.Fail(failure.Value, check.LockoutEnd);
         }
 
-        if (user.IsInRole(Roles.Admin) && !(user.TwoFactorEnabled && user.HasAuthenticatorKey))
+        if (Roles.AtLeast(user.Roles, RoleLevel.Admin) && !user.UsesAuthenticator)
         {
             return Challenge(LoginStatus.EnrolmentRequired, user.Id, ChallengePurpose.Enrolment);
         }
@@ -105,12 +105,18 @@ internal static class AuthAudit
         string? reason,
         CancellationToken cancellationToken,
         IReadOnlyList<string>? roles = null,
-        int? delaySeconds = null)
+        int? delaySeconds = null,
+        string? method = null)
     {
         var details = new Dictionary<string, object?>(StringComparer.Ordinal);
         if (reason is not null)
         {
             details["reason"] = reason;
+        }
+
+        if (method is not null)
+        {
+            details["method"] = method;
         }
 
         if (delaySeconds is not null)

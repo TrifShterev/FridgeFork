@@ -40,6 +40,8 @@ export function validationMessages(error: unknown): string[] {
  */
 export function describeUserRecipeError(t: TFunction, uiLang: string, error: unknown): string {
   if (!isApiError(error)) return t('errors.generic');
+  // The e-mail must be confirmed before a recipe can be sent (403 code=email-not-confirmed).
+  if (error.status === 403 && error.problem.code === 'email-not-confirmed') return t('userRecipes.errors.emailNotConfirmed');
   switch (error.kind) {
     case 'network':
       return t('errors.network');

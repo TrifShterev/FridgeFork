@@ -138,4 +138,19 @@
   <data name="Title.CommentUnavailable" xml:space="preserve">
     <value>This comment is no longer available.</value>
   </data>
+  <data name="Title.WrongPassword" xml:space="preserve">
+    <value>The password is incorrect.</value>
+  </data>
+  <data name="Title.WrongCode" xml:space="preserve">
+    <value>The code is incorrect or was already used.</value>
+  </data>
+  <data name="Title.SmsSendLimit" xml:space="preserve">
+    <value>Too many codes were requested.</value>
+  </data>
+  <data name="Detail.SmsSendLimit" xml:space="preserve">
+    <value>Wait a little before asking for another code.</value>
+  </data>
+  <data name="Detail.TwoFactorSmsNotAllowedForRole" xml:space="preserve">
+    <value>Admin accounts must use an authenticator app; SMS codes are not available.</value>
+  </data>
 </root>

@@ -1,0 +1,178 @@
+.group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin-block-end: var(--ff-space-3);
+  padding: 0;
+  font-size: var(--ff-text-md);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.legendHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  gap: var(--ff-space-4);
+
+  /* Room for badges that sit on the top edge. */
+  padding-block-start: var(--ff-space-3);
+}
+
+.option {
+  position: relative;
+  display: flex;
+  cursor: pointer;
+}
+
+.disabled {
+  cursor: not-allowed;
+}
+
+/* The native radio covers the card: clickable, focusable, arrow-key operable. */
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  min-width: 0;
+  padding: var(--ff-space-5) var(--ff-space-4) var(--ff-space-4);
+  border: var(--ff-border-width-strong) solid var(--ff-color-border-strong);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-surface);
+  transition:
+    border-color var(--ff-duration-fast) var(--ff-ease),
+    background-color var(--ff-duration-fast) var(--ff-ease),
+    box-shadow var(--ff-duration-fast) var(--ff-ease);
+}
+
+.option:hover .card {
+  border-color: var(--ff-color-text-muted);
+}
+
+.input:checked + .card {
+  border-color: var(--ff-color-accent);
+  background: var(--ff-color-surface-subtle);
+  box-shadow: var(--ff-shadow-card);
+}
+
+.input:focus-visible + .card {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
+.input:disabled + .card {
+  border-color: var(--ff-color-border);
+  background: var(--ff-color-surface-neutral);
+  color: var(--ff-color-text-muted);
+}
+
+.badge {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: var(--ff-space-4);
+  padding: var(--ff-space-0-5) var(--ff-space-2-5);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-gold);
+  color: var(--ff-color-text);
+  font-size: var(--ff-text-2xs);
+  font-weight: var(--ff-weight-black);
+  letter-spacing: var(--ff-tracking-label);
+  text-transform: uppercase;
+  transform: translateY(-50%);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-2-5);
+}
+
+/* The radio dot is drawn here; the native input above stays the real control. */
+.dot {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--ff-icon-md);
+  height: var(--ff-icon-md);
+  border: var(--ff-border-width-strong) solid var(--ff-color-border-strong);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-surface);
+}
+
+.dot::after {
+  width: var(--ff-space-2-5);
+  height: var(--ff-space-2-5);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-accent);
+  content: "";
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity var(--ff-duration-fast) var(--ff-ease),
+    transform var(--ff-duration-fast) var(--ff-ease);
+}
+
+.input:checked + .card .dot {
+  border-color: var(--ff-color-accent);
+}
+
+.input:checked + .card .dot::after {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.title {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-xl);
+  font-weight: var(--ff-weight-bold);
+  line-height: var(--ff-leading-snug);
+  overflow-wrap: anywhere;
+}
+
+.price {
+  font-size: var(--ff-text-lg);
+  font-weight: var(--ff-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.description {
+  color: var(--ff-color-text-soft);
+  font-size: var(--ff-text-sm);
+  line-height: var(--ff-leading-body);
+  overflow-wrap: anywhere;
+}
+
+.error {
+  display: block;
+  margin-block-start: var(--ff-space-2);
+  color: var(--ff-color-danger);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-semibold);
+}

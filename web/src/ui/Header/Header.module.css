@@ -59,14 +59,7 @@
 
 .avatar {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--ff-control-md);
-  height: var(--ff-control-md);
   border-radius: var(--ff-radius-pill);
-  background: var(--ff-color-gold);
-  color: var(--ff-color-text);
-  font-weight: var(--ff-weight-black);
   text-decoration: none;
 }
 

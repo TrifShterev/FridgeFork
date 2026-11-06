@@ -36,6 +36,27 @@ internal static class RateLimits
     /// </summary>
     public const string TranslationRetry = "translation-retry";
 
+    /// <summary>
+    /// Confirmation e-mails resent from the account. Default 5 per 15 minutes per signed-in user
+    /// (<c>RateLimits:EmailConfirmation:PermitLimit</c>); each account also gets at most one e-mail per 2 minutes, quietly.
+    /// </summary>
+    public const string EmailConfirmation = "email-confirmation";
+
+    /// <summary>Image uploads (avatar). Default 20 an hour per signed-in user (<c>RateLimits:Upload:PermitLimit</c>).</summary>
+    public const string Upload = "upload";
+
+    /// <summary>
+    /// Account changes that are cheap to repeat but should not be hammered (profile, avatar preset, Pro request). Default 30
+    /// a minute per signed-in user (<c>RateLimits:Account:PermitLimit</c>).
+    /// </summary>
+    public const string Account = "account";
+
+    /// <summary>
+    /// SMS code sends (SMS 2FA enrolment and sign-in; each one costs money). Default 5 per 15 minutes per signed-in user, per
+    /// IP for the sign-in step (<c>RateLimits:Sms:PermitLimit</c>). The use cases also cap sends per challenge and per account.
+    /// </summary>
+    public const string Sms = "sms";
+
     private static readonly TimeSpan OneMinute = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan PasswordResetWindow = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan OneHour = TimeSpan.FromHours(1);
@@ -52,6 +73,10 @@ internal static class RateLimits
         var sessionLimit = Limit("AuthSession", 30);
         var passwordResetLimit = Limit("PasswordReset", 5);
         var translationRetryLimit = Limit("TranslationRetry", 10);
+        var emailConfirmationLimit = Limit("EmailConfirmation", 5);
+        var uploadLimit = Limit("Upload", 20);
+        var accountLimit = Limit("Account", 30);
+        var smsLimit = Limit("Sms", 5);
 
         services.AddRateLimiter(limiter =>
         {
@@ -59,6 +84,10 @@ internal static class RateLimits
             limiter.AddPolicy(AuthSession, context => PerIp(context, AuthSession, sessionLimit, OneMinute));
             limiter.AddPolicy(PasswordReset, context => PerIp(context, PasswordReset, passwordResetLimit, PasswordResetWindow));
             limiter.AddPolicy(TranslationRetry, context => PerUser(context, TranslationRetry, translationRetryLimit, OneHour));
+            limiter.AddPolicy(EmailConfirmation, context => PerUser(context, EmailConfirmation, emailConfirmationLimit, PasswordResetWindow));
+            limiter.AddPolicy(Upload, context => PerUser(context, Upload, uploadLimit, OneHour));
+            limiter.AddPolicy(Account, context => PerUser(context, Account, accountLimit, OneMinute));
+            limiter.AddPolicy(Sms, context => PerUser(context, Sms, smsLimit, PasswordResetWindow));
             limiter.OnRejected = OnRejectedAsync;
         });
         return services;

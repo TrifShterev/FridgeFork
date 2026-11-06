@@ -11,10 +11,13 @@ using FridgeFork.Application.Common;
 using FridgeFork.Application.ShoppingList;
 using FridgeFork.Application.Site;
 using FridgeFork.Application.Users;
+using FridgeFork.Application.Users.Auth;
 using FridgeFork.Application.UserRecipes;
 using FridgeFork.Infrastructure.Ai;
 using FridgeFork.Infrastructure.Auth;
 using FridgeFork.Infrastructure.Email;
+using FridgeFork.Infrastructure.Sms;
+using FridgeFork.Infrastructure.Storage;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -149,6 +152,18 @@ try
         provider.GetRequiredService<IConfiguration>().GetSection(CommentsOptions.SectionName).Get<CommentsOptions>()
         ?? new CommentsOptions());
 
+    // Plans:MonthlyPrice / YearlyDiscountPercent / Currency (default 4.99, 10, EUR): the Pro prices of GET /plans, read
+    // lazily so test hosts can override them.
+    builder.Services.AddSingleton(provider =>
+        provider.GetRequiredService<IConfiguration>().GetSection(PlansOptions.SectionName).Get<PlansOptions>() ?? new PlansOptions());
+
+    // TwoFactor:Sms:Enabled (default false): the hidden SMS 2FA. While off, the SMS endpoints answer 404. Read lazily so
+    // test hosts can override it.
+    builder.Services.AddSingleton(provider => new TwoFactorSmsOptions
+    {
+        Enabled = provider.GetRequiredService<IConfiguration>().GetValue<bool?>("TwoFactor:Sms:Enabled") ?? false,
+    });
+
     // App:PublicWebBaseUrl: the web app's address, for links in e-mails (password reset). When set it must be an
     // absolute http(s) URL; it is required whenever e-mail is actually sent (Email:Mode other than None). Checked at
     // start-up; read lazily, so test hosts can override it.
@@ -179,7 +194,14 @@ try
     // The production provider is a Phase 3 decision.
     builder.Services.AddEmail(builder.Configuration, builder.Environment);  // application-api: FridgeFork.Infrastructure.Email
 
-    // application-api: builder.Services.AddStorage(builder.Configuration);      // FridgeFork.Infrastructure.Storage (Phase 3)
+    // ---------------------------------------------------------------- SMS
+    // Sms:Mode = None (default: log a warning, send nothing) | File (Development: .txt files under .local/sms). No real
+    // provider yet; used only by the hidden SMS 2FA (TwoFactor:Sms:Enabled).
+    builder.Services.AddSms(builder.Configuration, builder.Environment);  // application-api: FridgeFork.Infrastructure.Sms
+
+    // ---------------------------------------------------------------- Storage
+    // Storage:Provider = FileSystem (default: .local/storage) | R2 (Storage:R2:*). Avatars today, recipe photos later.
+    builder.Services.AddStorage(builder.Configuration, builder.Environment);  // application-api: FridgeFork.Infrastructure.Storage
 
     // ---------------------------------------------------------------- Launch switch
     // Launch:Public (default false; the Testing environment defaults to true). Read lazily, so test hosts can override it.

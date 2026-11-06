@@ -276,6 +276,21 @@
   font-size: var(--ff-text-md);
 }
 
+.footerLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-1) var(--ff-space-5);
+}
+
+.footerLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ff-control-md);
+  color: var(--ff-color-link);
+  font-weight: var(--ff-weight-semibold);
+  text-decoration: underline;
+}
+
 .footerBrand {
   color: var(--ff-color-text);
   font-family: var(--ff-font-display);

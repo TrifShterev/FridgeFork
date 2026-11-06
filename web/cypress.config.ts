@@ -1,8 +1,49 @@
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
 import { defineConfig } from 'cypress';
 import { generate } from 'otplib';
 import { initPlugin as initVisualRegressionPlugin } from '@pixsame/cypress-plugin-visual-regression-diff/plugins';
 
 const usedTotpCodes = new Set<string>();
+
+/**
+ * The e-mail pickup folder the E2E API writes to (web/cypress/scripts/e2e-local.ps1 sets FRIDGEFORK_E2E_MAIL_DIR and the
+ * API's Email__Mode=Pickup). Default: <repo>/.local/e2e/mail.
+ */
+const MAIL_DIR = process.env.FRIDGEFORK_E2E_MAIL_DIR ?? path.resolve(process.cwd(), '..', '.local', 'e2e', 'mail');
+
+interface PickedMail {
+  to: string;
+  subject: string;
+  /** The decoded plain-text body. */
+  body: string;
+}
+
+/** RFC 2047 encoded words (`=?utf-8?B?...?=`) of a header, decoded; plain text is returned as it is. */
+function decodeEncodedWords(value: string): string {
+  return value
+    .replace(/=\?utf-8\?([BQ])\?([^?]*)\?=/gi, (_match, kind: string, text: string) =>
+      kind.toUpperCase() === 'B'
+        ? Buffer.from(text, 'base64').toString('utf8')
+        : Buffer.from(
+            text.replace(/_/g, ' ').replace(/=([0-9A-F]{2})/gi, (_m, hex: string) => String.fromCharCode(parseInt(hex, 16))),
+            'latin1',
+          ).toString('utf8'),
+    )
+    .replace(/\s+/g, ' ');
+}
+
+/** Reads one .eml of the pickup folder: the To header and the base64 text body (see MimeMessageWriter in the API). */
+function readMail(file: string): PickedMail | null {
+  const raw = readFileSync(file, 'utf8');
+  const split = raw.search(/\r?\n\r?\n/);
+  if (split < 0) return null;
+  const headers = raw.slice(0, split);
+  const to = /^To:\s*(?:.*<)?([^<>\s]+)>?\s*$/im.exec(headers)?.[1];
+  const subject = decodeEncodedWords(/^Subject:\s*(.*)$/im.exec(headers)?.[1] ?? '');
+  const body = Buffer.from(raw.slice(split).replace(/\s+/g, ''), 'base64').toString('utf8');
+  return to ? { to, subject, body } : null;
+}
 
 // Cypress is the only UI test tool (AGENTS.md). Owner: qa-test.
 //
@@ -41,6 +82,30 @@ export default defineConfig({
         // next step. The previous/next step codes are not used: they sit on the edge of the API's tolerance and are
         // rejected when the step changes between this task and the submit. With the several admin logins of the suite
         // a login may wait up to ~30 s. Also wait out the last seconds of a step (the submit would cross the boundary).
+        // The newest e-mail sent to `to` that holds a confirm-email link: waits (up to 15 s) for the file to appear in the
+        // pickup folder, decodes its base64 body and returns the link's path and query (ready for cy.visit) and its parts.
+        async mailLink(to: string): Promise<{ path: string; uid: string; token: string; subject: string }> {
+          const deadline = Date.now() + 15_000;
+          for (;;) {
+            if (existsSync(MAIL_DIR)) {
+              const files = readdirSync(MAIL_DIR)
+                .filter((name) => name.endsWith('.eml'))
+                .map((name) => path.join(MAIL_DIR, name))
+                .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
+              for (const file of files) {
+                const mail = readMail(file);
+                if (mail?.to.toLowerCase() !== to.toLowerCase()) continue;
+                const link = /https?:\/\/[^\s/]+(\/[a-z]{2}\/confirm-email\?uid=([0-9a-f-]{36})&token=(\S+))/i.exec(mail.body);
+                if (link?.[1] && link[2] && link[3]) {
+                  return { path: link[1], uid: link[2], token: decodeURIComponent(link[3]), subject: mail.subject };
+                }
+              }
+            }
+            if (Date.now() > deadline) throw new Error(`No confirmation e-mail for ${to} in ${MAIL_DIR} after 15 s`);
+            await new Promise((resolve) => setTimeout(resolve, 300));
+          }
+        },
+
         async totp(secret: string): Promise<string> {
           const STEP_SECONDS = 30;
           const SAFETY_SECONDS = 3;

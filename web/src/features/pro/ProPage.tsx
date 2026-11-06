@@ -3,6 +3,7 @@ import { useIsSignedIn } from '../../api/authToken';
 import { RoleLevel } from '../../api/generated/model/roleLevel';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
+import { usePlanPrices } from '../../lib/usePlanPrices';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { CheckCircleIcon } from '../../ui/Icon/icons';
 import { formatDate } from '../../ui/format';
@@ -18,6 +19,7 @@ export function ProPage() {
   const signedIn = useIsSignedIn();
   const user = useCurrentUser();
   const { canSearchCatalogue } = useCapabilities();
+  const prices = usePlanPrices();
   const isStaff = user?.roleLevel === RoleLevel.admin || user?.roleLevel === RoleLevel.superAdmin;
 
   return (
@@ -31,6 +33,14 @@ export function ProPage() {
         <p className={styles.price} data-cy="pro-price">
           <span className={styles.priceAmount}>{t('pro.price')}</span>
         </p>
+        {prices ? (
+          <ul className={styles.prices} data-cy="pro-prices">
+            <li data-cy="pro-price-monthly">{t('pro.priceMonthly', { price: prices.monthly })}</li>
+            <li data-cy="pro-price-yearly">
+              {t('pro.priceYearly', { price: prices.yearlyPerMonth, percent: prices.savePercent })}
+            </li>
+          </ul>
+        ) : null}
       </header>
 
       <section className={styles.card} aria-labelledby="pro-benefits-title" data-cy="pro-benefits">
@@ -73,7 +83,13 @@ export function ProPage() {
             <p className={styles.statusBody} data-cy="pro-coming-soon">
               {t('pro.comingSoon')}
             </p>
-            {signedIn ? null : (
+            {signedIn ? (
+              <div className={styles.actions}>
+                <ButtonLink to={`${paths.account(lang)}?tab=plan`} variant="primary" size="lg" data-cy="pro-request">
+                  {t('pro.requestCta')}
+                </ButtonLink>
+              </div>
+            ) : (
               <div className={styles.actions}>
                 <ButtonLink to={paths.signup(lang)} variant="primary" size="lg" data-cy="pro-signup">
                   {t('gate.createAccount')}

@@ -132,3 +132,18 @@ internal static class EndpointFilterExtensions
             })
             .ProducesProblem(StatusCodes.Status403Forbidden);
 }
+
+/// <summary>
+/// The hidden SMS 2FA switch (<c>TwoFactor:Sms:Enabled</c>): while off, the endpoint answers 404 <c>not-found</c> as if it
+/// did not exist. Read per request, so test hosts can override it.
+/// </summary>
+internal static class SmsTwoFactorFilter
+{
+    public static RouteHandlerBuilder RequireSmsTwoFactor(this RouteHandlerBuilder builder) =>
+        builder.AddEndpointFilter(async (context, next) =>
+            {
+                var options = context.HttpContext.RequestServices.GetRequiredService<FridgeFork.Application.Users.Auth.TwoFactorSmsOptions>();
+                return options.Enabled ? await next(context) : Problems.NotFound(context.HttpContext);
+            })
+            .ProducesProblem(StatusCodes.Status404NotFound);
+}

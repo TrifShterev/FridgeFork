@@ -1,0 +1,49 @@
+.avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-surface-track);
+  color: var(--ff-color-text);
+  font-weight: var(--ff-weight-black);
+  line-height: 1;
+  user-select: none;
+}
+
+.sm {
+  width: var(--ff-avatar-sm);
+  height: var(--ff-avatar-sm);
+  font-size: var(--ff-text-sm);
+}
+
+.md {
+  width: var(--ff-avatar-md);
+  height: var(--ff-avatar-md);
+  font-size: var(--ff-text-lg);
+}
+
+.lg {
+  width: var(--ff-avatar-lg);
+  height: var(--ff-avatar-lg);
+  font-size: var(--ff-text-3xl);
+}
+
+.xl {
+  width: var(--ff-avatar-xl);
+  height: var(--ff-avatar-xl);
+  font-size: var(--ff-text-display-sm);
+}
+
+/* The initial keeps the gold circle the header always had. */
+.initial {
+  background: var(--ff-color-gold);
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

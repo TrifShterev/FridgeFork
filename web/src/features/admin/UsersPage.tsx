@@ -5,6 +5,8 @@ import { useSearchParams } from 'react-router';
 import { useListUsers } from '../../api/generated/endpoints/admin/admin';
 import type { AdminUserDto } from '../../api/generated/model/adminUserDto';
 import type { ListUsersParams } from '../../api/generated/model/listUsersParams';
+import { PlanRequestFilter } from '../../api/generated/model/planRequestFilter';
+import { RequestedPlan } from '../../api/generated/model/requestedPlan';
 import { RoleLevel } from '../../api/generated/model/roleLevel';
 import { QueryErrorView } from '../../app/QueryErrorView';
 import statusStyles from '../../app/StatusPage.module.css';
@@ -28,6 +30,7 @@ import { ChangeRoleForm, CreateUserForm } from './UserForms';
 
 const PAGE_SIZE = 20;
 const ANY = '';
+const PLAN_REQUESTS = [PlanRequestFilter.any, PlanRequestFilter.proMonthly, PlanRequestFilter.proYearly] as const;
 /** The levels an account can have (`none` is not an account). */
 const ROLES = [RoleLevel.user, RoleLevel.pro, RoleLevel.admin, RoleLevel.superAdmin] as const;
 
@@ -75,6 +78,7 @@ function UserList() {
 
   const search = searchParams.get('q')?.trim() ?? '';
   const role = oneOf(ROLES, searchParams.get('role'));
+  const requestedPlan = oneOf(PLAN_REQUESTS, searchParams.get('requestedPlan'));
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
 
   // The search box keeps its own text so typing does not hit the API per key.
@@ -109,6 +113,7 @@ function UserList() {
     pageSize: PAGE_SIZE,
     ...(search ? { q: search } : {}),
     ...(role ? { role } : {}),
+    ...(requestedPlan ? { requestedPlan } : {}),
   };
   const list = useListUsers(params, { query: { placeholderData: keepPreviousData, staleTime: 15_000 } });
   const totalPages = list.data ? Math.max(1, Math.ceil(list.data.totalCount / list.data.pageSize)) : 1;
@@ -226,6 +231,20 @@ function UserList() {
           }}
           data-cy="admin-users-filter-role"
         />
+        <Select
+          label={t('admin.users.planRequestLabel')}
+          value={requestedPlan ?? ANY}
+          options={[
+            { value: ANY, label: t('admin.users.planRequestAll') },
+            { value: PlanRequestFilter.any, label: t('admin.users.planRequestAny') },
+            { value: PlanRequestFilter.proMonthly, label: t('admin.users.planRequested.proMonthly') },
+            { value: PlanRequestFilter.proYearly, label: t('admin.users.planRequested.proYearly') },
+          ]}
+          onChange={(event) => {
+            update({ requestedPlan: event.target.value });
+          }}
+          data-cy="admin-users-filter-plan-request"
+        />
       </div>
 
       {list.data ? (
@@ -312,6 +331,11 @@ function UserRow({ item, isSelf, onChangeRole }: UserRowProps) {
                 : proExpired
                   ? t('admin.users.proExpired', { date: formatDate(lang, item.proExpiresAt) })
                   : t('admin.users.proUntil', { date: formatDate(lang, item.proExpiresAt) })}
+            </Tag>
+          ) : null}
+          {item.requestedPlan !== RequestedPlan.none ? (
+            <Tag tone="notice" data-cy="admin-users-row-plan-request">
+              {t(`admin.users.planRequested.${item.requestedPlan}`)}
             </Tag>
           ) : null}
           <Tag tone={item.twoFactorEnabled ? 'success' : 'neutral'} data-cy="admin-users-row-2fa">

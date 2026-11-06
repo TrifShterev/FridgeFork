@@ -400,7 +400,8 @@
       "noAccount": "Eikö sinulla ole vielä tiliä?",
       "noTurnstile": "Ihmisyyden tarkistusta ei ole määritetty tässä ympäristössä.",
       "forgotPassword": "Unohtuiko salasana?",
-      "passwordChanged": "Salasana vaihdettu. Kirjaudu sisään."
+      "passwordChanged": "Salasana vaihdettu. Kirjaudu sisään.",
+      "or": "tai"
     },
     "code": {
       "title": "Anna koodisi",
@@ -408,11 +409,16 @@
       "label": "Todennuskoodi",
       "hint": "Todennussovelluksen 6 numeroa",
       "invalid": "Anna 6-numeroinen koodi.",
-      "submit": "Vahvista"
+      "submit": "Vahvista",
+      "useRecovery": "Käytä palautuskoodia",
+      "useAuthenticator": "Käytä tunnistautumissovelluksen koodia",
+      "recoveryLabel": "Palautuskoodi",
+      "recoveryHint": "Yksi tallentamistasi 10 koodista, esimerkiksi ABCDE-FGHIJ",
+      "recoveryInvalid": "Anna palautuskoodi, esimerkiksi ABCDE-FGHIJ."
     },
     "enrol": {
       "title": "Ota kaksivaiheinen kirjautuminen käyttöön",
-      "lead": "Ylläpitäjät tarvitsevat kaksivaiheisen kirjautumisen. Skannaa QR-koodi todennussovelluksella ja anna sen näyttämä koodi.",
+      "lead": "Ylläpitäjät tarvitsevat kaksivaiheisen kirjautumisen. Skannaa QR-koodi todennussovelluksella, esimerkiksi Google Authenticatorilla, Microsoft Authenticatorilla tai Authyllä, ja anna sen näyttämä koodi.",
       "qrLabel": "QR-koodi todennussovellukseesi",
       "manualKey": "Etkö voi skannata? Anna tämä avain käsin",
       "settings": "{{digits}} numeroa, uusi koodi {{seconds}} sekunnin välein",
@@ -474,6 +480,100 @@
       "symbol": "Salasanassa on oltava erikoismerkki, esimerkiksi ! tai ?.",
       "unique": "Salasanassa on oltava enemmän erilaisia merkkejä.",
       "generic": "Salasanaa ei hyväksytä. Kokeile pidempää ja monipuolisempaa."
+    },
+    "signup": {
+      "title": "Luo tilisi",
+      "lead": "Aloittaminen on ilmaista. Tallenna reseptejä, menuja ja tuotelistoja.",
+      "progress": "Rekisteröitymisen eteneminen",
+      "steps": {
+        "account": "Tili",
+        "profile": "Profiili",
+        "plan": "Paketti",
+        "agreements": "Hyväksynnät"
+      },
+      "stepTitle": {
+        "account": "Miten haluat rekisteröityä?",
+        "profile": "Kerro itsestäsi",
+        "plan": "Valitse pakettisi",
+        "agreements": "Melkein valmista"
+      },
+      "or": "tai",
+      "google": "Jatka Googlella",
+      "facebook": "Jatka Facebookilla",
+      "signedInWith": "Kirjautunut palvelulla {{provider}} osoitteella {{email}}",
+      "haveAccount": "Onko sinulla jo tili?",
+      "login": "Kirjaudu sisään",
+      "fields": {
+        "email": "Sähköposti",
+        "password": "Salasana",
+        "name": "Nimesi",
+        "nameHint": "Nimi näkyy kommenttiesi ja reseptiesi vieressä.",
+        "phone": "Puhelinnumero",
+        "phoneHint": "Maatunnuksen kanssa, esimerkiksi +358 40 123 4567.",
+        "address": "Osoite (valinnainen)",
+        "city": "Kaupunki (valinnainen)",
+        "postcode": "Postinumero (valinnainen)",
+        "country": "Maa",
+        "countryPlaceholder": "Valitse maa"
+      },
+      "errors": {
+        "emailInvalid": "Anna kelvollinen sähköpostiosoite.",
+        "emailTaken": "Tällä sähköpostilla on jo tili. Yritä kirjautua sisään.",
+        "passwordRules": "Salasana ei täytä kaikkia alla olevia sääntöjä.",
+        "nameRequired": "Anna nimesi.",
+        "phoneRequired": "Anna puhelinnumerosi.",
+        "phoneInvalid": "Anna kelvollinen puhelinnumero, esimerkiksi +358 40 123 4567.",
+        "countryRequired": "Valitse maasi.",
+        "planRequired": "Valitse paketti jatkaaksesi.",
+        "consentsRequired": "Rastita kaikki pakolliset ruudut luodaksesi tilin.",
+        "generic": "Tiliäsi ei voitu luoda. Yritä uudelleen.",
+        "avatarInvalid": "Valitse jokin avatareista tai toinen kuva.",
+        "legalVersion": "Juridiset tekstit on päivitetty. Lataa sivu uudelleen ja hyväksy ne uudelleen.",
+        "prelaunch": "FridgeFork ei ole vielä avoinna rekisteröitymiselle.",
+        "invalidTicket": "Google- tai Facebook-kirjautumisesi on vanhentunut. Aloita alusta.",
+        "externalTaken": "Tämä Google- tai Facebook-tili on jo liitetty toiseen FridgeFork-tiliin."
+      },
+      "avatarTitle": "Avatarisi",
+      "avatarLead": "Valitse ruoka-avatar tai lataa oma kuvasi. Voit vaihtaa sen myöhemmin.",
+      "planLead": "Voit vaihtaa pakettiasi myöhemmin tililläsi.",
+      "paymentNote": "Maksaminen ei ole vielä käytössä. Pro-pyyntösi tallennetaan ja otamme paketin käyttöön.",
+      "agreementsLead": "Lue ja hyväksy seuraavat luodaksesi tilisi.",
+      "consents": {
+        "terms": "Hyväksyn käyttöehdot",
+        "conduct": "Käyttäydyn kunnioittavasti: ei loukkaavaa sisältöä, rasismia, syrjintää tai vihaa",
+        "contentLicence": "Kaikesta lataamastani sisällöstä tulee osa FridgeForkin tietokantaa, ja sitä saa käyttää kaikilla lain sallimilla tavoilla, myös kaupallisesti",
+        "privacy": "Olen lukenut tietosuojaselosteen ja hyväksyn henkilötietojeni käsittelyn GDPR:n mukaisesti",
+        "twoFactor": "Ota kaksivaiheinen tunnistautuminen käyttöön rekisteröitymisen jälkeen"
+      },
+      "consentLinks": {
+        "terms": "Lue käyttöehdot",
+        "conduct": "Lue käytössäännöt",
+        "contentLicence": "Lue sisältölisenssi",
+        "privacy": "Lue tietosuojaseloste",
+        "newTab": "(avautuu uuteen välilehteen)"
+      },
+      "twoFactorHint": "Suositeltavaa. Otat sen käyttöön heti rekisteröitymisen jälkeen tunnistautumissovelluksella, esimerkiksi Google Authenticatorilla, Microsoft Authenticatorilla tai Authyllä.",
+      "optional": "Valinnainen",
+      "required": "Pakollinen",
+      "next": "Seuraava",
+      "back": "Takaisin",
+      "submit": "Luo tili",
+      "confirmEmailToast": "Tervetuloa FridgeForkiin! Vahvista sähköpostisi: lähetimme sinulle linkin.",
+      "externalChecking": "Tarkistetaan kirjautumistasi…",
+      "avatarUploadFailed": "Tilisi on valmis, mutta kuvaa ei voitu ladata. Voit lisätä sen tililläsi."
+    },
+    "externalErrors": {
+      "externalEmailExists": "Tällä sähköpostilla on jo tili. Kirjaudu sisään sähköpostilla ja salasanalla.",
+      "externalRefused": "Ylläpitäjät kirjautuvat salasanalla ja tunnistautumissovelluksen koodilla, eivät Googlella tai Facebookilla.",
+      "externalEmailMissing": "Google tai Facebook ei jakanut sähköpostiosoitetta, joten kirjautuminen ei onnistunut.",
+      "lockedOut": "Liian monta yritystä. Yritä uudelleen muutaman minuutin kuluttua.",
+      "externalFailed": "Kirjautuminen Googlella tai Facebookilla ei onnistunut. Yritä uudelleen."
+    },
+    "externalDone": {
+      "working": "Kirjataan sisään…",
+      "failedTitle": "Kirjautuminen ei onnistunut",
+      "failed": "Kirjautumista ei voitu viimeistellä. Kirjaudu sisään uudelleen.",
+      "backToLogin": "Takaisin kirjautumiseen"
     }
   },
   "comments": {
@@ -838,6 +938,17 @@
         "displayNameInvalid": "Näyttönimi ei kelpaa.",
         "expiryPast": "Valitse päivä tulevaisuudesta.",
         "forbiddenRole": "Et voi vaihtaa omaa rooliasi etkä pääylläpitäjän roolia."
+      },
+      "planRequestLabel": "Pro-pyyntö",
+      "planRequestAll": "Kaikki",
+      "planRequestAny": "Mikä tahansa Pro-pyyntö",
+      "planRequested": {
+        "proMonthly": "Pro pyydetty (kuukausi)",
+        "proYearly": "Pro pyydetty (vuosi)"
+      },
+      "expiresDefault": {
+        "proMonthly": "Jätä tyhjäksi antaaksesi kuukauden Pro-jakson pyynnön mukaisesti.",
+        "proYearly": "Jätä tyhjäksi antaaksesi vuoden Pro-jakson pyynnön mukaisesti."
       }
     },
     "submissions": {
@@ -975,7 +1086,8 @@
     "myRecipesCount_one": "{{count}} oma resepti",
     "myRecipesCount_other": "{{count}} omaa reseptiä",
     "myRecipesLink": "Omat reseptit",
-    "addRecipe": "Lisää resepti"
+    "addRecipe": "Lisää resepti",
+    "accountLink": "Tilin asetukset"
   },
   "shoppingList": {
     "title": "Ostoslista",
@@ -1071,7 +1183,7 @@
     "eyebrow": "FridgeFork Pro",
     "title": "Enemmän haarukoita, enemmän illallisia",
     "lead": "Kaikki ilmaisen version ominaisuudet sekä uusia ideoita jokaiseen ruokaan ja täysi keittiö.",
-    "price": "€2.99",
+    "price": "Cappuccinon hinnalla",
     "benefitsTitle": "Mitä Pro tuo",
     "benefit": {
       "spinRecipes": "Pyöräytä haarukkaa yksittäisille resepteille menujen lisäksi",
@@ -1088,7 +1200,10 @@
     "noEnd": "Prollasi ei ole päättymispäivää.",
     "trySearch": "Hae reseptejä",
     "soonTitle": "Maksut tulevat pian",
-    "comingSoon": "Maksut tulevat pian. Pyydä toistaiseksi ylläpitäjää päivittämään tilisi."
+    "comingSoon": "Maksaminen tulee pian käyttöön. Toistaiseksi pyydä Pro-pakettia tililläsi, niin otamme sen käyttöön.",
+    "requestCta": "Pyydä Pro-pakettia tililläsi",
+    "priceMonthly": "{{price}} kuukaudessa",
+    "priceYearly": "{{price}} kuukaudessa, laskutetaan vuosittain (säästä {{percent}} %)"
   },
   "productPicker": {
     "change": "Vaihda tuote",
@@ -1202,7 +1317,289 @@
       "translationMissing": "Käännös ei ole valmis. Yritä käännöstä uudelleen ennen hyväksymistä.",
       "translationNotMissing": "Tämä resepti on jo käännetty.",
       "sourceLanguageMismatch": "Resepti on kirjoitettu toisella kielellä. Muokkaa reseptiä niin, että kieli täsmää.",
-      "conflict": "Muutos on ristiriidassa nykyisen tilan kanssa. Lataa sivu uudelleen ja yritä uudelleen."
+      "conflict": "Muutos on ristiriidassa nykyisen tilan kanssa. Lataa sivu uudelleen ja yritä uudelleen.",
+      "emailNotConfirmed": "Vahvista ensin sähköpostiosoitteesi. Käytä lähettämäämme linkkiä tai pyydä uusi sivun yläreunan palkista."
+    }
+  },
+  "wizard": {
+    "stepOf": "Vaihe {{current}}/{{total}}",
+    "completed": "(valmis)"
+  },
+  "avatar": {
+    "choose": "Valitse avatar",
+    "or": "tai",
+    "upload": "Lataa oma kuvasi",
+    "remove": "Poista kuva",
+    "photo": "Profiilikuva",
+    "photoOf": "Käyttäjän {{name}} kuva",
+    "previewAlt": "Esikatselu kuvastasi",
+    "hint": "JPEG, PNG tai WebP, enintään 5 Mt.",
+    "errors": {
+      "type": "Käytä JPEG-, PNG- tai WebP-kuvaa.",
+      "size": "Kuva on liian suuri. Enimmäiskoko on {{max}} Mt."
+    },
+    "presets": {
+      "tomato": "Tomaattiavatar",
+      "avocado": "Avokadoavatar",
+      "carrot": "Porkkanaavatar",
+      "egg": "Kananmunaavatar",
+      "lemon": "Sitruunaavatar",
+      "mushroom": "Sieniavatar",
+      "pepper": "Paprikaavatar",
+      "broccoli": "Parsakaaliavatar",
+      "strawberry": "Mansikka-avatar",
+      "cheese": "Juustoavatar",
+      "croissant": "Croissant-avatar",
+      "chef-hat": "Kokinlakki-avatar"
+    }
+  },
+  "plans": {
+    "legend": "Valitse pakettisi",
+    "free": {
+      "title": "Ilmainen",
+      "price": "Ilmainen",
+      "description": "Jääkaappisi, sopivat reseptit ja kolmen ruokalajin menut. Voit tallentaa rajallisen määrän reseptejä."
+    },
+    "proMonthly": {
+      "title": "Pro kuukausittain",
+      "tagline": "Cappuccinon hinnalla",
+      "price": "{{price}}/kk",
+      "description": "Kaikki ilmaisen paketin ominaisuudet sekä haarukan pyöräytys yksittäisille resepteille, rajaton määrä tallennettuja reseptejä, tulostus ja haku koko valikoimasta."
+    },
+    "proYearly": {
+      "title": "Pro vuosittain",
+      "price": "{{price}}/kk",
+      "description": "Samat Pro-ominaisuudet, laskutetaan kerran vuodessa."
+    },
+    "save": "Säästä {{percent}} %",
+    "bestValue": "Edullisin",
+    "vatNote": "Hinnat eivät sisällä ALV:tä."
+  },
+  "legal": {
+    "nav": "Oikeudelliset tiedot",
+    "draftBanner": "Luonnos – tarvitsee juridisen tarkistuksen ennen julkaisua",
+    "version": "Versio {{version}}",
+    "contents": "Sisältö",
+    "backToTop": "Takaisin ylös",
+    "terms": {
+      "title": "Käyttöehdot",
+      "lead": "Nämä ehdot koskevat FridgeForkin käyttöä. FridgeFork on verkkosivusto ja sovellus, joka muuttaa jääkaappisi sisällön resepteiksi ja ruokalistoiksi. Luomalla tilin tai käyttämällä palvelua hyväksyt ehdot.",
+      "sections": {
+        "about": {
+          "title": "Keitä me olemme ja mitä nämä ehdot kattavat",
+          "body": "FridgeFork (\"me\") tarjoaa reseptihaku- ja ruokalistasuunnittelupalvelun. Nämä käyttöehdot koskevat jokaista, joka vierailee sivustolla tai jolla on tili.\n\nJos et hyväksy ehtoja, älä luo tiliä äläkä käytä palvelua."
+        },
+        "account": {
+          "title": "Tilisi",
+          "body": "Reseptien, menujen ja tuotelistojen tallentaminen vaatii tilin. Sinun on annettava oikeat tiedot, oltava vähintään 16-vuotias ja pidettävä salasanasi ja kaksivaiheisen tunnistautumisen koodit omana tietonasi.\n\nOlet vastuussa kaikesta, mitä tililläsi tapahtuu. Kerro meille heti, jos epäilet, että joku muu pääsee tilillesi."
+        },
+        "use": {
+          "title": "Palvelun käyttö",
+          "body": "Voit käyttää FridgeForkia henkilökohtaiseen, ei-kaupalliseen ruoanlaittoon ja ateriasuunnitteluun. Sitoudut siihen, että et:\n- yritä rikkoa, kuormittaa tai kiertää palvelun tietoturvaa tai käyttörajoituksia;\n- kopioi valikoimaa massana tai myy sitä edelleen;\n- käytä automaattisia työkaluja tilien luomiseen tai sisällön lähettämiseen;\n- käytä palvelua mihinkään lainvastaiseen."
+        },
+        "conduct": {
+          "title": "Käyttäytyminen yhteisössä",
+          "body": "FridgeFork on ystävällinen keittiö. Kaiken, mitä kirjoitat tai lataat (reseptit, kommentit, nimet, kuvat), on oltava kunnioittavaa.\n\nÄlä julkaise sisältöä, joka on loukkaavaa, solvaavaa tai uhkaavaa tai joka edistää rasismia, syrjintää tai vihaa ihmisiä kohtaan heidän rotunsa, etnisen taustansa, kansallisuutensa, uskontonsa, sukupuolensa, seksuaalisen suuntautumisensa, ikänsä, vammansa tai muun suojatun ominaisuutensa perusteella.\n\nÄlä myöskään julkaise roskapostia, mainontaa, muiden henkilötietoja tai mitään, mikä loukkaa toisen oikeuksia.\n\nVoimme poistaa sääntöjä rikkovaa sisältöä sekä keskeyttää tai sulkea tilejä. Ylläpitäjät tarkistavat lähetetyt reseptit ja kommentit."
+        },
+        "content": {
+          "title": "Lataamasi sisältö",
+          "body": "\"Sisältösi\" tarkoittaa kaikkea, minkä lähetät FridgeForkiin: reseptejä, kuvia, avatar-kuvia, kommentteja ja vastaavaa aineistoa.\n\nSäilytät sisältöösi kohdistuvat oikeutesi. Lataamalla tai lähettämällä sisältöä myönnät FridgeForkille pysyvän, peruuttamattoman, maailmanlaajuisen, rojaltivapaan, siirrettävän ja edelleenlisensoitavan lisenssin tallentaa, käyttää, muokata, kääntää, julkaista ja kaupallistaa sisältösi kaikilla lain sallimilla tavoilla.\n\nSisällöstäsi tulee osa FridgeForkin tietokantaa. Voimme jatkaa sen käyttöä sen jälkeen, kun olet poistanut sen tai sulkenut tilisi, lain sallimissa rajoissa. Henkilötietoja käsitellään tietosuojaselosteen mukaisesti.\n\nVakuutat, että sisältö on sinun tai että sinulla on oikeus myöntää tämä lisenssi ja ettei sisältö loukkaa kenenkään oikeuksia. Jos laki ei salli tiettyjen oikeuksien (kuten moraalisten oikeuksien) siirtämistä tai lisensointia, sitoudut olemaan käyttämättä niitä meitä vastaan tavalla, joka estäisi sisältösi käytön tässä kuvatulla tavalla."
+        },
+        "ai": {
+          "title": "Reseptit, käännökset ja tekoäly",
+          "body": "Reseptiehdotukset valitaan omasta valikoimastamme. Osa resepteistä ja käännöksistä tuotetaan tai tarkistetaan tekoälyn avulla, ja ne on merkitty esimerkiksi tekstillä \"Käännetty automaattisesti\" tai \"Löydetty verkosta\". Niissä voi olla virheitä.\n\nTarkista aina ainesosat, allergeenit ja valmistusajat itse. FridgeFork antaa yleistä tietoa, ei lääketieteellistä eikä ravitsemuksellista neuvontaa."
+        },
+        "plans": {
+          "title": "Paketit ja maksut",
+          "body": "FridgeForkissa on ilmainen paketti ja maksullinen Pro-paketti (kuukausi- tai vuosiveloitus). Verkkomaksaminen ei ole vielä käytössä. Jos pyydät Pro-pakettia, pyyntösi tallennetaan ja otamme paketin käyttöön käsin. Kerromme sinulle ennen kuin mitään veloitetaan.\n\nHinnat näkyvät pakettisivulla, ja ne voivat muuttua tulevaisuudessa. Muutos ei koskaan vaikuta jo maksamaasi jaksoon."
+        },
+        "liability": {
+          "title": "Saatavuus ja vastuu",
+          "body": "Pyrimme pitämään FridgeForkin toiminnassa, mutta palvelu tarjotaan sellaisenaan ja se voi olla ajoittain pois käytöstä. Lain sallimissa rajoissa emme vastaa välillisistä vahingoista emmekä vahingoista, jotka aiheutuvat reseptin, ainesosan korvaamisen tai ravintotietojen varaan luottamisesta.\n\nMikään näissä ehdoissa ei rajoita vastuuta, jota ei lain mukaan voi rajoittaa, mukaan lukien kuluttajana sinulla olevat oikeudet."
+        },
+        "ending": {
+          "title": "Tilin päättäminen",
+          "body": "Voit lopettaa FridgeForkin käytön ja pyytää tilisi poistamista milloin tahansa. Voimme keskeyttää tai sulkea tilin, joka rikkoo näitä ehtoja, ja kerromme syyn silloin kun se on mahdollista.\n\nSisältölisenssiä, vastuuta ja sovellettavaa lakia koskevat kohdat jäävät voimaan tilin päättymisen jälkeen."
+        },
+        "changes": {
+          "title": "Ehtojen muutokset",
+          "body": "Voimme päivittää näitä ehtoja. Jokaisella versiolla on päivämäärä. Kun teemme olennaisen muutoksen, pyydämme sinua hyväksymään uuden version seuraavalla kirjautumiskerralla."
+        },
+        "law": {
+          "title": "Sovellettava laki ja yhteystiedot",
+          "body": "Näihin ehtoihin sovelletaan [maan laki – vahvistetaan juridisessa tarkistuksessa]. Sen maan tuomioistuimilla on toimivalta, mikä ei poista kuluttajana sinulla omassa maassasi olevia pakottavia oikeuksia.\n\nKysymykset: [yhteyssähköposti lisätään]."
+        }
+      }
+    },
+    "privacy": {
+      "title": "Tietosuojaseloste",
+      "lead": "Tässä selosteessa kerrotaan, mitä henkilötietoja FridgeFork kerää, miksi niitä kerätään ja mitkä ovat oikeutesi GDPR:n mukaan.",
+      "sections": {
+        "controller": {
+          "title": "Kuka vastaa tiedoista (rekisterinpitäjä)",
+          "body": "Rekisterinpitäjä on FridgeFork, [yrityksen nimi, osoite ja rekisterinumero lisätään].\n\nYhteystiedot tietosuoja-asioissa: [tietosuojan yhteyssähköposti lisätään]."
+        },
+        "data": {
+          "title": "Mitä tietoja keräämme",
+          "body": "- Tilitiedot: nimesi, sähköpostiosoitteesi ja puhelinnumerosi sekä salasanasi (tallennetaan vain suolattuna tiivisteenä).\n- Valinnaiset profiilitiedot: postiosoite, kaupunki, postinumero ja maa sekä avatarisi (valmis avatar tai lataamasi kuva).\n- Luomasi sisältö: reseptit, kommentit, tallennetut reseptit, menut, tuotelistat ja jääkaapin sisältö.\n- Asetukset: kieli, ruokavaliot ja muut asetukset.\n- Tekniset tiedot: IP-osoite, laite- ja selaintiedot sekä tietoturva- ja virhelokit.\n\nJos kirjaudut Googlella tai Facebookilla, saamme heiltä nimesi, sähköpostiosoitteesi ja tilitunnisteen. Emme saa salasanaasi.\n\nVierailijana jääkaappisi pysyy selaimessasi (paikallinen tallennustila). Se ei tule meille ennen kuin luot tilin."
+        },
+        "purposes": {
+          "title": "Miksi käytämme tietojasi ja millä perusteella",
+          "body": "- Tilisi luomiseksi ja ylläpitämiseksi sekä pyytämiesi toimintojen tarjoamiseksi, kuten reseptien, menujen ja listojen tallentamiseksi: sopimuksen täyttäminen (GDPR 6 artiklan 1 kohdan b alakohta).\n- Palvelun turvallisuuden varmistamiseksi, väärinkäytösten ja roskapostin estämiseksi, virheiden korjaamiseksi ja sisällön moderoimiseksi: oikeutettu etumme (6 artiklan 1 kohdan f alakohta).\n- Palveluviestien, kuten sähköpostin vahvistuksen, salasanan palautuksen ja tietoturvailmoitusten, lähettämiseksi: sopimus ja oikeutettu etu.\n- Reseptien ja kommenttien kääntämiseksi ja tarkistamiseksi, myös tekoälyn avulla: oikeutettu etu, ja lähettämäsi sisällön osalta sopimus.\n- Valinnaisiin asioihin, kuten sähköposti kun joku vastaa kommenttiisi: suostumuksesi (6 artiklan 1 kohdan a alakohta), jonka voit peruuttaa milloin tahansa.\n- Lakisääteisten velvoitteiden täyttämiseksi: 6 artiklan 1 kohdan c alakohta.\n\nPuhelinnumerosi kerätään tilin yhteydenpitoa ja turvallisuutta varten. Emme vahvista sitä tekstiviestillä tällä hetkellä emmekä käytä sitä markkinointiin."
+        },
+        "processors": {
+          "title": "Kuka saa tietosi (henkilötietojen käsittelijät)",
+          "body": "Käytämme huolella valittuja palveluntarjoajia, jotka käsittelevät tietoja ohjeidemme mukaan:\n- palvelua ylläpitävät hosting- ja tietokantapalvelut;\n- OpenRouter ja tekoälymallien tarjoajat, joille se ohjaa pyyntöjä. Reseptien ja kommenttien tekstiä (ei koskaan sähköpostiosoitettasi, puhelinnumeroasi tai salasanaasi) voidaan lähettää käännettäväksi, luokiteltavaksi ja verkosta tehtävää reseptihakua varten;\n- Cloudflare Turnstile-ihmisyystarkistusta (saa teknisiä tietoja, kuten IP-osoitteesi) ja sisällönjakelua varten;\n- Google ja Facebook (Meta), vain jos valitset kirjautumisen niillä;\n- sähköpostipalvelu, joka toimittaa palveluviestimme.\n\nEmme myy henkilötietojasi."
+        },
+        "transfers": {
+          "title": "Siirrot ETA-alueen ulkopuolelle",
+          "body": "Osa palveluntarjoajista sijaitsee Euroopan talousalueen ulkopuolella. Tällöin turvaudumme tietosuojan riittävyyttä koskevaan päätökseen tai vakiolausekkeisiin sekä muihin suojatoimiin."
+        },
+        "retention": {
+          "title": "Kuinka kauan säilytämme tietoja",
+          "body": "- Tilitiedot: niin kauan kuin tilisi on olemassa. Ne poistetaan, kun poistat tilisi; varmuuskopiot ylikirjoitetaan lyhyen ajan kuluessa.\n- Reseptit, kommentit ja muu lataamasi sisältö: niistä tulee osa FridgeForkin tietokantaa käyttöehtojen mukaisesti. Niihin liittyvät henkilötiedot poistetaan tai anonymisoidaan, kun poistat tilisi.\n- Tietoturva- ja virhelokit: rajoitetun ajan (vahvistetaan ennen julkaisua).\n- Tiedot, jotka meidän on lain mukaan säilytettävä: niin kauan kuin laki vaatii."
+        },
+        "rights": {
+          "title": "Oikeutesi",
+          "body": "Sinulla on oikeus:\n- saada pääsy sinua koskeviin henkilötietoihin;\n- vaatia virheellisten tietojen oikaisua;\n- vaatia tietojesi poistamista;\n- saada tietosi siirrettävässä muodossa;\n- vastustaa oikeutettuun etuun perustuvaa käsittelyä ja pyytää käsittelyn rajoittamista;\n- peruuttaa suostumuksesi milloin tahansa, mikä ei vaikuta aiemman käsittelyn lainmukaisuuteen;\n- tehdä valitus valvontaviranomaiselle, eli Suomessa tietosuojavaltuutetun toimistolle.\n\nKäytä oikeuksiasi ottamalla meihin yhteyttä alla olevilla tiedoilla."
+        },
+        "storage": {
+          "title": "Evästeet ja paikallinen tallennustila",
+          "body": "Käytämme yhtä ehdottoman välttämätöntä HttpOnly-evästettä, jotta pysyt kirjautuneena. Vierailijan jääkaappi, kielesi ja satunnainen selaimen tunniste tallennetaan selaimesi paikalliseen tallennustilaan. Cloudflare Turnstile voi asettaa omia teknisiä evästeitään."
+        },
+        "children": {
+          "title": "Lapset",
+          "body": "FridgeFork ei ole tarkoitettu alle 16-vuotiaille, emmekä tietoisesti kerää heidän tietojaan."
+        },
+        "changes": {
+          "title": "Selosteen muutokset",
+          "body": "Päivitämme tätä selostetta, kun käsittelymme muuttuu. Jokaisella versiolla on päivämäärä. Kerromme sinulle olennaisista muutoksista."
+        },
+        "contact": {
+          "title": "Yhteystiedot",
+          "body": "Tietosuojakysymykset ja -pyynnöt: [tietosuojan yhteyssähköposti lisätään]."
+        }
+      }
+    }
+  },
+  "confirmEmail": {
+    "title": "Vahvista sähköpostisi",
+    "working": "Vahvistetaan sähköpostiasi…",
+    "successTitle": "Sähköposti vahvistettu",
+    "success": "Kiitos! Sähköpostisi on vahvistettu, ja voit nyt lähettää reseptejä.",
+    "invalidTitle": "Tämä linkki ei toimi",
+    "invalid": "Linkki on virheellinen tai vanhentunut. Kirjaudu sisään ja pyydä uusi.",
+    "toKitchen": "Omaan keittiööni",
+    "toLogin": "Kirjaudu sisään"
+  },
+  "emailBanner": {
+    "text": "Vahvista sähköpostiosoitteesi lähettääksesi reseptejä. Lähetimme linkin osoitteeseen {{email}}.",
+    "resend": "Lähetä linkki uudelleen",
+    "sent": "Vahvistusviesti lähetetty. Tarkista postilaatikkosi.",
+    "alreadyConfirmed": "Sähköpostisi on jo vahvistettu.",
+    "failed": "Viestiä ei voitu lähettää. Yritä myöhemmin uudelleen."
+  },
+  "account": {
+    "title": "Tilisi",
+    "lead": "Profiilisi, tietoturvasi ja pakettisi.",
+    "tabsLabel": "Tilin osiot",
+    "tabs": {
+      "profile": "Profiili",
+      "security": "Tietoturva",
+      "plan": "Paketti"
+    },
+    "loadError": "Tiliäsi ei voitu ladata.",
+    "profile": {
+      "title": "Profiili",
+      "email": "Sähköposti",
+      "emailNote": "Sähköpostisi on kirjautumistunnuksesi. Sitä ei voi muuttaa täällä.",
+      "save": "Tallenna muutokset",
+      "saved": "Profiili tallennettu.",
+      "error": "Profiilia ei voitu tallentaa. Yritä uudelleen.",
+      "phoneUsedForTwoFactor": "Tätä puhelinnumeroa käytetään kaksivaiheiseen kirjautumiseen, joten sitä ei voi muuttaa täällä. Poista ensin tekstiviestivahvistus käytöstä.",
+      "avatarTitle": "Avatar",
+      "avatarLead": "Valitse ruoka-avatar tai lataa oma kuvasi.",
+      "useUpload": "Käytä tätä kuvaa",
+      "remove": "Poista avatarini",
+      "avatarSaved": "Avatar päivitetty.",
+      "avatarRemoved": "Avatar poistettu.",
+      "avatarErrors": {
+        "tooLarge": "Kuva on liian suuri. Enimmäiskoko on 5 Mt.",
+        "unsupported": "Tiedostoa ei voitu käyttää. Käytä JPEG-, PNG- tai WebP-kuvaa.",
+        "generic": "Avataria ei voitu päivittää. Yritä uudelleen."
+      }
+    },
+    "security": {
+      "title": "Tietoturva",
+      "emailTitle": "Sähköposti",
+      "emailConfirmed": "Sähköpostisi on vahvistettu.",
+      "emailUnconfirmed": "Sähköpostiasi ei ole vielä vahvistettu.",
+      "resend": "Lähetä vahvistuslinkki uudelleen",
+      "twoFactor": {
+        "title": "Kaksivaiheinen tunnistautuminen",
+        "lead": "Joka kirjautumisella pyydämme koodin tunnistautumissovelluksestasi, esimerkiksi Google Authenticatorista, Microsoft Authenticatorista tai Authystä.",
+        "on": "Kaksivaiheinen tunnistautuminen on käytössä.",
+        "off": "Kaksivaiheinen tunnistautuminen ei ole käytössä.",
+        "requiredForRole": "Se on pakollinen roolillesi, joten sitä ei voi poistaa käytöstä.",
+        "enable": "Ota käyttöön",
+        "passwordLabel": "Salasanasi",
+        "passwordHint": "Kysymme sitä varmistaaksemme, että se olet sinä.",
+        "start": "Jatka",
+        "scanLead": "Skannaa QR-koodi tunnistautumissovelluksella, esimerkiksi Google Authenticatorilla, Microsoft Authenticatorilla tai Authyllä, ja anna sen näyttämä koodi.",
+        "confirm": "Ota kaksivaiheinen tunnistautuminen käyttöön",
+        "enabledToast": "Kaksivaiheinen tunnistautuminen on käytössä.",
+        "setupNote": "Viimeistele kaksivaiheisen tunnistautumisen käyttöönotto suojataksesi tilisi.",
+        "disable": "Poista käytöstä",
+        "disableLead": "Anna tunnistautumissovelluksen koodi (tai palautuskoodi) poistaaksesi sen käytöstä.",
+        "disableLeadPassword": "Anna salasanasi poistaaksesi sen käytöstä.",
+        "disableWithPassword": "Käytä salasanaa",
+        "disableWithCode": "Käytä koodia",
+        "disableSubmit": "Poista kaksivaiheinen tunnistautuminen käytöstä",
+        "disabledToast": "Kaksivaiheinen tunnistautuminen ei ole käytössä.",
+        "cancel": "Peruuta",
+        "recoveryTitle": "Palautuskoodit",
+        "recoveryLead": "Säilytä nämä 10 koodia turvallisessa paikassa. Jos menetät tunnistautumissovelluksesi, jokainen koodi toimii kerran. Ne näytetään vain nyt.",
+        "recoveryList": "Palautuskoodisi",
+        "copy": "Kopioi koodit",
+        "copied": "Kopioitu",
+        "print": "Tulosta",
+        "saved": "Olen tallentanut koodit",
+        "regenerate": "Hanki uudet palautuskoodit",
+        "regenerateLead": "Anna tunnistautumissovelluksen koodi. Vanhat palautuskoodit lakkaavat toimimasta.",
+        "regenerateSubmit": "Luo uudet koodit",
+        "errors": {
+          "wrongPassword": "Salasana ei ole oikein.",
+          "wrongCode": "Koodi on väärä tai vanhentunut. Kokeile seuraavaa.",
+          "reauth": "Turvallisuutesi vuoksi kirjaudu sisään uudelleen ja yritä sitten vielä kerran.",
+          "alreadyEnabled": "Kaksivaiheinen tunnistautuminen on jo käytössä.",
+          "notEnabled": "Kaksivaiheinen tunnistautuminen ei ole käytössä.",
+          "requiredForRole": "Ylläpitäjät eivät voi poistaa kaksivaiheista tunnistautumista käytöstä.",
+          "generic": "Jokin meni pieleen. Yritä uudelleen."
+        }
+      },
+      "linked": {
+        "title": "Liitetyt kirjautumistilit",
+        "none": "Kirjaudut vain sähköpostilla ja salasanalla.",
+        "google": "Google",
+        "facebook": "Facebook"
+      }
+    },
+    "plan": {
+      "title": "Paketti",
+      "currentFree": "Sinulla on ilmainen paketti.",
+      "currentPro": "Sinulla on Pro.",
+      "proUntil": "Pro on voimassa {{date}} asti.",
+      "staff": "Roolisi sisältää jo kaikki Pro-ominaisuudet.",
+      "requested": "Pyysit pakettia {{plan}}. Maksaminen ei ole vielä käytössä: otamme paketin käyttöön ja ilmoitamme sinulle.",
+      "requestedOn": "Pyydetty {{date}}.",
+      "cancel": "Peruuta pyyntöni",
+      "cancelled": "Pro-pyyntösi on peruttu.",
+      "choose": "Pyydä Pro-pakettia",
+      "chooseLead": "Valitse Pro-paketti. Otamme sen käyttöön käsin, koska maksaminen ei ole vielä käytössä.",
+      "request": "Pyydä tätä pakettia",
+      "savedToast": "Pro-pyyntösi on tallennettu.",
+      "error": "Pakettiasi ei voitu päivittää. Yritä uudelleen.",
+      "notApplicable": "Roolisi ei tarvitse pakettia."
     }
   }
 }

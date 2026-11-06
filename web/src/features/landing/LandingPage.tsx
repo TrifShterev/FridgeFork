@@ -11,6 +11,7 @@ import { cx } from '../../ui/cx';
 import { ArrowRightIcon, CheckCircleIcon, LockIcon } from '../../ui/Icon/icons';
 import { LanguageSwitcher } from '../../ui/LanguageSwitcher/LanguageSwitcher';
 import { RecipeCard } from '../../ui/RecipeCard/RecipeCard';
+import { LegalLinks } from '../legal/LegalLinks';
 import { useCookingTime } from '../search/cookingTimeStore';
 import styles from './LandingPage.module.css';
 
@@ -174,6 +175,7 @@ export function LandingPage() {
       <footer className={styles.footer} data-cy="footer">
         <div className={styles.footerInner}>
           <span className={styles.footerBrand}>{t('common.appName')}</span>
+          <LegalLinks className={styles.footerLinks} data-cy="footer-legal" />
           <LanguageSwitcher variant="long" onSurface data-cy="footer-lang" />
           <span>{t('common.copyright')}</span>
         </div>

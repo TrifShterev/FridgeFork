@@ -5,6 +5,7 @@ import type { TFunction } from 'i18next';
 import { getListUsersQueryKey, useChangeUserRole, useCreateUser } from '../../api/generated/endpoints/admin/admin';
 import type { AdminUserDto } from '../../api/generated/model/adminUserDto';
 import { ManagedRole } from '../../api/generated/model/managedRole';
+import { RequestedPlan } from '../../api/generated/model/requestedPlan';
 import { isApiError } from '../../api/problem';
 import { Button } from '../../ui/Button/Button';
 import { Input } from '../../ui/Input/Input';
@@ -268,7 +269,11 @@ export function ChangeRoleForm({ user, onDone }: ChangeRoleFormProps) {
           onChange={(event) => {
             setExpires(event.target.value);
           }}
-          hint={t('admin.users.expiresHint')}
+          hint={
+            user.requestedPlan === RequestedPlan.none
+              ? t('admin.users.expiresHint')
+              : t(`admin.users.expiresDefault.${user.requestedPlan}`)
+          }
           {...(error.expires ? { error: error.expires } : {})}
           data-cy="admin-users-role-expires"
         />

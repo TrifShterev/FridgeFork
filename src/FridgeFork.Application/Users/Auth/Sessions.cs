@@ -77,7 +77,7 @@ public sealed class RefreshSessionHandler(
 
         if (user.IsInRole(Roles.Admin))
         {
-            if (!(user.TwoFactorEnabled && user.HasAuthenticatorKey))
+            if (!user.UsesAuthenticator)
             {
                 await EndAsync(current, null, now, cancellationToken);
                 return expired;

@@ -1,0 +1,23 @@
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ff-space-2) var(--ff-space-4);
+  padding: var(--ff-space-2-5) var(--ff-gutter);
+  border-bottom: var(--ff-border-width) solid var(--ff-color-border);
+  background: var(--ff-color-surface-notice);
+  color: var(--ff-color-text);
+}
+
+.text {
+  margin: 0;
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-semibold);
+}
+
+@media print {
+  .banner {
+    display: none;
+  }
+}

@@ -1,4 +1,4 @@
-import { useCallback, useState, type SubmitEventHandler } from 'react';
+import { useCallback, useEffect, useState, type SubmitEventHandler } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useIsBootstrapping, useIsSignedIn } from '../../api/authToken';
@@ -12,11 +12,14 @@ import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { Input } from '../../ui/Input/Input';
 import { LockIcon } from '../../ui/Icon/icons';
 import styles from './Auth.module.css';
-import { describeAuthError } from './authErrors';
+import { describeAuthError, describeExternalError } from './authErrors';
 import { deadlineIn } from './countdown';
+import { useProviderHrefs } from './externalProviders';
 import { LockoutNotice } from './LockoutNotice';
 import { readAuthNavState } from './navState';
+import { safeNext } from './safeNext';
 import { useSaveGate } from './saveGateContext';
+import { SocialButtons } from './SocialButtons';
 import { isAdminUser, useCompleteSignIn } from './session';
 import { NO_WIDGET_TOKEN, TurnstileWidget } from './TurnstileWidget';
 import { CodeStep, EnrolStep } from './TwoFactorSteps';
@@ -27,12 +30,6 @@ type Step =
   | { name: 'code'; challengeToken: string }
   | { name: 'enrol'; challengeToken: string };
 
-/** Only same-app, same-language paths are accepted as a post-login destination (no open redirect). */
-function safeNext(next: string | null, lang: string): string | null {
-  if (next === null || !next.startsWith(`/${lang}/`) || next.startsWith('//') || next.includes('\\')) return null;
-  return next;
-}
-
 /** Log in: e-mail + password + Turnstile, then (for admins) the TOTP code or the authenticator enrolment. */
 export function LoginPage() {
   const { t } = useTranslation();
@@ -40,23 +37,41 @@ export function LoginPage() {
   const navigate = useNavigate();
   const { replayPendingSave } = useSaveGate();
   const [searchParams] = useSearchParams();
-  const passwordReset = readAuthNavState(useLocation().state).passwordReset === true;
+  const location = useLocation();
+  const passwordReset = readAuthNavState(location.state).passwordReset === true;
   const signedIn = useIsSignedIn();
   const bootstrapping = useIsBootstrapping();
   const completeSignIn = useCompleteSignIn();
   const login = useLogin();
-  const [step, setStep] = useState<Step>({ name: 'credentials' });
+  // The social sign-in callback sends an account with 2FA straight to the code step (?challenge=...).
+  const [step, setStep] = useState<Step>(() => {
+    const challenge = searchParams.get('challenge');
+    return challenge ? { name: 'code', challengeToken: challenge } : { name: 'credentials' };
+  });
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileReset, setTurnstileReset] = useState(0);
-  const [error, setError] = useState<string | null>(searchParams.get('reason') === 'expired' ? t('errors.sessionExpired') : null);
+  const [error, setError] = useState<string | null>(
+    searchParams.get('reason') === 'expired' ? t('errors.sessionExpired') : describeExternalError(t, searchParams.get('error')),
+  );
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [finished, setFinished] = useState(false);
   const [lockedUntil, setLockedUntil] = useState<number | null>(null);
   const lockedSeconds = useCountdown(lockedUntil);
 
   const destination = safeNext(searchParams.get('next'), lang);
+  const providerHrefs = useProviderHrefs(destination ?? undefined);
+
+  // The challenge token and the error code are read once above; take them out of the address bar and history.
+  useEffect(() => {
+    if (!searchParams.has('challenge') && !searchParams.has('error')) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete('challenge');
+    next.delete('error');
+    const query = next.toString();
+    void navigate(`${location.pathname}${query ? `?${query}` : ''}`, { replace: true });
+  }, [location.pathname, navigate, searchParams]);
 
   const onSignedIn = useCallback(
     (session: SessionResponse) => {
@@ -169,6 +184,7 @@ export function LoginPage() {
         {step.name === 'credentials' ? (
           <form className={styles.form} onSubmit={submit} noValidate data-cy="auth-login-form">
             <p className={styles.lead}>{t('auth.login.lead')}</p>
+            <SocialButtons hrefs={providerHrefs} prefix="auth-login" />
             <Input
               label={t('auth.login.email')}
               type="email"

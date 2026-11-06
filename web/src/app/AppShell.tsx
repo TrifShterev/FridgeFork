@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Outlet, ScrollRestoration, useLocation, useNavigation } from 'react-router';
 import { useIsBootstrapping, useIsSignedIn } from '../api/authToken';
 import { useGetSiteStatus } from '../api/generated/endpoints/site/site';
+import { EmailConfirmBanner } from '../features/auth/EmailConfirmBanner';
 import { SaveGateProvider } from '../features/auth/SaveGateProvider';
 import { isAdminUser, useCapabilities, useCurrentUser, useSignOut } from '../features/auth/session';
 import { BottomTabBar } from '../ui/BottomTabBar/BottomTabBar';
@@ -12,7 +13,7 @@ import { ColdStartNotice } from './ColdStartNotice';
 import { ComingSoonPage } from './ComingSoonPage';
 
 /** Auth pages stay reachable while the site is closed, so staff can log in. */
-const OPEN_WHILE_CLOSED = /\/(login|signup|password|forgot-password|reset-password|admin|diets)(\/|$)/;
+const OPEN_WHILE_CLOSED = /\/(login|signup|password|forgot-password|reset-password|admin|diets|terms|privacy|confirm-email|auth)(\/|$)/;
 
 /** Layout for every /:lang route: header, page outlet, mobile tab bar, toasts and cold-start notice. */
 export function AppShell() {
@@ -45,6 +46,7 @@ export function AppShell() {
                     isAdmin: isAdminUser(user),
                     canSearch: canSearchCatalogue,
                     canSubmitRecipes,
+                    ...(user ? { avatar: { kind: user.avatar.kind, presetId: user.avatar.presetId, url: user.avatar.url } } : {}),
                   }
                 : null
             }
@@ -52,6 +54,7 @@ export function AppShell() {
               void signOut();
             }}
           />
+          {signedIn && user && !user.emailConfirmed ? <EmailConfirmBanner email={user.email} /> : null}
           <main id="main" tabIndex={-1} className={styles.main} data-cy="main">
             {closed ? <ComingSoonPage /> : <Outlet />}
           </main>

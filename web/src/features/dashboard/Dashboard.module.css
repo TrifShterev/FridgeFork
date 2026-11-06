@@ -15,6 +15,12 @@
   gap: var(--ff-space-4);
 }
 
+.headActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-3);
+}
+
 .headText {
   display: flex;
   flex-direction: column;

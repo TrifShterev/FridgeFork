@@ -51,6 +51,13 @@ internal static class ProblemTypes
     public const string LockedOut = Base + "locked-out";
     public const string InvalidOrigin = Base + "invalid-origin";
 
+    // Self-service security changes (/me/2fa/*): the current password or code was wrong (400; the session is fine).
+    public const string WrongPassword = Base + "wrong-password";
+    public const string WrongCode = Base + "wrong-code";
+
+    // SMS 2FA (hidden): too many SMS codes asked for (429 with Retry-After).
+    public const string SmsSendLimit = Base + "sms-send-limit";
+
     // Password reset (POST /auth/password/reset).
     public const string InvalidToken = Base + "invalid-token";
 

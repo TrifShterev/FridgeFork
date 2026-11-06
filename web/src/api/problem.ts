@@ -41,6 +41,8 @@ export type ProblemKind =
   | 'too-many-requests'
   | 'invalid-origin'
   | 'invalid-token'
+  | 'wrong-password'
+  | 'wrong-code'
   | 'count-mismatch'
   | 'precondition-failed'
   | 'precondition-required'
@@ -69,6 +71,8 @@ const KNOWN_KINDS: ReadonlySet<string> = new Set<ProblemKind>([
   'too-many-requests',
   'invalid-origin',
   'invalid-token',
+  'wrong-password',
+  'wrong-code',
   'count-mismatch',
   'precondition-failed',
   'precondition-required',

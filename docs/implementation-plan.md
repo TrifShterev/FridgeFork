@@ -423,9 +423,9 @@ From here on, the review runs alongside Phases 3 and 4.
 | User management (`/admin/users`) | – | – | – | – | ✓ |
 
 - **SuperAdmin** is created only with the importer, never through the API: `create-admin --role SuperAdmin [--rename-from <oldEmail>]`, with the password read from stdin. SuperAdmin creates Admin, Pro and User accounts and changes roles. A role change revokes the target's refresh tokens and writes an `AuditLog` row.
-- **Pro (€2.99)** is granted by hand by SuperAdmin for now. `ApplicationUser.ProExpiresAt`: null means no expiry. The `Pro` role claim is put in the token only while it has not expired.
+- **Pro (€4.99/month, or €53.89/year = 10% off)** is chosen at sign-up and stored as `RequestedPlan`; until payments exist, SuperAdmin grants it by hand. `ApplicationUser.ProExpiresAt`: null means no expiry. The `Pro` role claim is put in the token only while it has not expired.
 - **Iteration ("rounds").** `SuggestionsRequest.RecipeRound` and `MenuRound` (0–20). Round *k* excludes every recipe shown in earlier rounds; it is deterministic and in memory. The response says `HasMoreRecipes` / `HasMoreMenus`. "Spin the fork!" sends round+1, and "Rewind" sends round−1, which comes from the query cache.
-- **Follow-up:** Stripe Checkout (€2.99) and a webhook that sets `Pro` and `ProExpiresAt`.
+- **Follow-up:** Stripe Checkout (monthly €4.99 / yearly €53.89, from the `Plans` options) and a webhook that sets `Pro` and `ProExpiresAt`.
 
 **Test backlog (deferred: no tests were written in this slice)**
 - **Roles (unit tests):**

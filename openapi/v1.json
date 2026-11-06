@@ -34,7 +34,7 @@
           "Me"
         ],
         "summary": "The signed-in user",
-        "description": "Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `admin` < `superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing roles; the server checks every one again). An expired Pro is a `user`. Guests: 401.",
+        "description": "Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `admin` < `superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing roles; the server checks every one again), `emailConfirmed` (writing recipes needs it), `avatar` (`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending Pro request), `hasPassword`, `externalLogins` (`google`, `facebook`), `legalVersion` (the documents in force) and `acceptedLegalVersion`. An expired Pro is a `user`. Guests: 401.",
         "operationId": "GetCurrentUser",
         "responses": {
           "200": {
@@ -63,6 +63,63 @@
             "Bearer": [ ]
           }
         ]
+      }
+    },
+    "/api/v1/plans": {
+      "get": {
+        "tags": [
+          "Plans"
+        ],
+        "summary": "Pro prices",
+        "description": "The monthly and yearly Pro prices in `currency` (configured on the server: default €4.99 a month; yearly = 12 months less 10 %, rounded to cents: €53.89, €4.49 a month). Format with `Intl.NumberFormat`. Public, never behind the launch switch.",
+        "operationId": "GetPlans",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlansResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media/{key}": {
+      "get": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "A stored image (avatars)",
+        "description": "Serves an image by its key, e.g. `avatars/{32 hex}.webp` (the `avatar.url` of `GET /me`). Keys are random and never reused, so the response is cached for a year (`immutable`). Anything that is not a well-formed key, or an unknown key: 404. Public.",
+        "operationId": "GetMedia",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/products": {
@@ -488,7 +545,7 @@
           "Auth"
         ],
         "summary": "Finish signing in with a TOTP code",
-        "description": "Sends the 6-digit authenticator code with the `challenge.token` from `POST /auth/login`. A code works once. Wrong code: 401 `invalid-code` (counts toward the same throttle as passwords; when it locks the account, 429 `locked-out` with `Retry-After`). Expired challenge (5 minutes): 401 `invalid-challenge`. Success sets the refresh cookie.",
+        "description": "Sends the 6-digit authenticator code (or an unused recovery code, `XXXXX-XXXXX`) with the `challenge.token` from `POST /auth/login` (or from the `challenge` of a Google / Facebook sign-in). A code works once. Wrong code: 401 `invalid-code` (counts toward the same throttle as passwords; when it locks the account, 429 `locked-out` with `Retry-After`). Expired challenge (5 minutes): 401 `invalid-challenge`. Success sets the refresh cookie.",
         "operationId": "LoginTwoFactor",
         "requestBody": {
           "content": {
@@ -533,6 +590,98 @@
           },
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login/2fa/sms/send": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Text the sign-in code (accounts with SMS two-factor)",
+        "description": "Not available yet: 404 while SMS two-factor is switched off. With the `challenge.token` from `POST /auth/login` of an account whose second factor is SMS, texts a 6-digit code to the profile's phone; send it to `POST /auth/login/2fa`. Returns the masked number. At most 3 codes per challenge, 30 s apart, and 10 an hour per account: 429 `sms-send-limit` with `Retry-After`. Invalid or expired challenge, or an account without SMS two-factor: 401 `invalid-challenge`. Admin accounts: 403 `code` = `two-factor-sms-not-allowed-for-role`. While locked out: 429 `locked-out`. No phone number: 409 `code` = `phone-number-missing`.",
+        "operationId": "SendLoginSmsCode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChallengeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmsCodeSentResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2211,7 +2360,7 @@
           "Admin"
         ],
         "summary": "List accounts (SuperAdmin)",
-        "description": "Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` whose `proExpiresAt` has passed gets User features until renewed.",
+        "description": "Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly` or `proYearly` keeps accounts with a pending Pro request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` whose `proExpiresAt` has passed gets User features until renewed.",
         "operationId": "ListUsers",
         "parameters": [
           {
@@ -2242,6 +2391,13 @@
             "schema": {
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "requestedPlan",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/PlanRequestFilter"
             }
           }
         ],
@@ -2453,7 +2609,7 @@
           "Admin"
         ],
         "summary": "Change an account's role (SuperAdmin)",
-        "description": "`role`: `user`, `pro` or `admin`; `proExpiresAt` only with `pro` (in the future; null = no expiry; any other role clears it). 403 for your own account and for SuperAdmin accounts; 404 unknown id. Every session of the account ends at once (it signs in again with the new role). Audited (`auth.role-changed`, levels before and after). Returns the account.",
+        "description": "`role`: `user`, `pro` or `admin`; `proExpiresAt` only with `pro` (in the future; null = no expiry; any other role clears it). Granting `pro` to an account with a pending Pro request clears the request and, without `proExpiresAt`, uses the requested period (+1 month / +1 year). 403 for your own account and for SuperAdmin accounts; 404 unknown id. Every session of the account ends at once (it signs in again with the new role). Audited (`auth.role-changed`, levels before and after). Returns the account.",
         "operationId": "ChangeUserRole",
         "parameters": [
           {
@@ -3374,6 +3530,1238 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Sign up with e-mail and password",
+        "description": "Creates a free `user` account and signs it in (the refresh cookie is set; same `SessionResponse` as login). Required: `email`, `password` (10–128 characters with a lower-case and an upper-case letter, a digit and a symbol), `displayName`, `phone` (`+`, digits, spaces, brackets, dashes; 7+ digits), `countryCode` (ISO 3166-1 alpha-2, e.g. `FI`), all four `consents` `true` with `consents.version` = the current `legalVersion` (`2026-11-06`), `language` and `turnstileToken`. Optional: `addressLine`, `city`, `postCode`, `avatarPresetId` (one of the 12 presets). `plan` = `proMonthly`/`proYearly` is stored as a pending request (`requestedPlan`); the account stays free until a SuperAdmin activates Pro. A confirmation link is e-mailed (`emailConfirmed` is false until it is opened; writing recipes needs it). Errors: 400 `validation` (field errors keyed by JSON path, e.g. `consents.privacy`), 400 `turnstile-failed`, 409 `code` = `email-taken`, 403 `prelaunch` before launch.",
+        "operationId": "Register",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/register/external": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Finish signing up after Google or Facebook",
+        "description": "The same body as `POST /auth/register` with `ticket` (the sign-up page's `ext` value) instead of `email` and `password`; `countryCode` is required here too (the wizard asks for it before the account is created). The provider's e-mail becomes the account's e-mail and counts as confirmed; the login is linked (later sign-ins go through the provider; no password). Signs the user in. Expired or invalid ticket (15 minutes): 400 `invalid-token` (start again with the provider). 409 `code` = `email-taken` or `external-login-taken`.",
+        "operationId": "RegisterExternal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExternalRegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/external/ticket": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "What a Google / Facebook sign-up ticket holds",
+        "description": "For the sign-up wizard's `?ext=` mode: the provider, the e-mail (read-only) and the provider's name (to prefill). Invalid or expired: 400 `invalid-token`.",
+        "operationId": "ReadExternalSignUpTicket",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExternalTicketRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalTicketResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/email/confirm": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Confirm the e-mail with the link from the confirmation e-mail",
+        "description": "Send the link's `uid` as `userId` and its `token` as is; no sign-in needed. 204 on success, also when it was already confirmed. Invalid or expired link (3 days): 400 `invalid-token` (resend it from the account).",
+        "operationId": "ConfirmEmail",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmEmailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/providers": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "The external sign-in providers that are switched on",
+        "description": "`providers`: `google`, `facebook`, or empty. Show a provider's button only when it is listed.",
+        "operationId": "GetExternalProviders",
+        "responses": {
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProvidersResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/external/{provider}/start": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Go to Google or Facebook to sign in or sign up (browser navigation)",
+        "description": "Navigate the browser here (a link, not a fetch): 302 to the provider. `provider` = `google` or `facebook`; 404 when it is not switched on (`GET /auth/providers`). `lang` = the web app's language to come back to; `next` = a local path such as `/en/fridge` (anything else is ignored). The provider returns to `/api/v1/auth/external/{provider}/callback` (register that redirect URI with the provider), then to `/api/v1/auth/external/complete`, which redirects to the web app.",
+        "operationId": "StartExternalSignIn",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "next",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Found"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/external/complete": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "End of a Google / Facebook round-trip (browser navigation)",
+        "description": "Reached by the browser after the provider; never call it yourself. Always 302 to the web app (`{web}/{lang}/...`): `auth/external/done?next=` when signed in (the refresh cookie is set: call `POST /auth/refresh`), `login?challenge=` when the account has 2FA (send the code to `/auth/login/2fa`), `signup?ext=` for a new user, or `login?error=` `external-email-exists` (the e-mail belongs to an account: sign in with the password), `external-refused` (admin or disabled accounts), `external-email-missing`, `locked-out` or `external-failed`. No access or refresh token is ever put in a URL.",
+        "operationId": "CompleteExternalSignIn",
+        "responses": {
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Found"
+          }
+        }
+      }
+    },
+    "/api/v1/me/profile": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "My profile",
+        "description": "Name, phone and address fields of the signed-in user (and the e-mail, read-only).",
+        "operationId": "GetMyProfile",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Change my profile",
+        "description": "Replaces every field: `displayName` and `phone` are required (the sign-up rules), `addressLine`, `city`, `postCode` and `countryCode` may be null to clear. Returns the stored profile (the phone normalised to `+` and digits, the country upper-case). While SMS two-factor is on, changing `phone` is 409 `code` = `phone-used-for-two-factor`.",
+        "operationId": "UpdateMyProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/plan-request": {
+      "put": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Ask for Pro, change the period, or cancel the request",
+        "description": "`plan` = `proMonthly` or `proYearly` stores a pending request (no payment yet: a SuperAdmin activates it); `free` cancels it. Admin accounts already have every Pro feature: 403 `code` = `plan-not-applicable`. Returns the signed-in user (`requestedPlan`, `planRequestedAt`).",
+        "operationId": "UpdateMyPlanRequest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanRequestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/avatar": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Upload a photo as my avatar",
+        "description": "`multipart/form-data` with one file in the field `file`: JPEG, PNG or WebP (checked by the file's signature, not its name or type), at most 5 MB. The photo is re-encoded (EXIF and GPS removed) to a 256 px square WebP under a new random URL; the previous upload is deleted. Errors: 400 `validation` (no or empty file), 413 `code` = `image-too-large`, 415 `code` = `unsupported-image` or `invalid-image`. 20 uploads an hour. Returns the signed-in user (`avatar.url`).",
+        "operationId": "UploadMyAvatar",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Remove my avatar",
+        "description": "Back to the initial (`avatar.kind` = `none`); a previous upload is deleted. Returns the signed-in user.",
+        "operationId": "RemoveMyAvatar",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/avatar/preset": {
+      "put": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Use a preset avatar",
+        "description": "`presetId`: `tomato`, `avocado`, `carrot`, `egg`, `lemon`, `mushroom`, `pepper`, `broccoli`, `strawberry`, `cheese`, `croissant` or `chef-hat` (400 otherwise). A previous upload is deleted. Returns the signed-in user.",
+        "operationId": "SetMyAvatarPreset",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAvatarPresetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/email/confirm/resend": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "E-mail the confirmation link again",
+        "description": "202 (empty). At most one e-mail per 2 minutes (extra requests are accepted quietly) and 5 requests per 15 minutes. Already confirmed: 409 `code` = `email-already-confirmed`. The e-mail's language: `?lang`, then `Accept-Language`, then the account's.",
+        "operationId": "ResendEmailConfirmation",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/2fa/start": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Start turning on two-factor authentication",
+        "description": "Accounts with a password (`hasPassword`) send it: wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Google/Facebook-only accounts send `{}` but must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required` (sign in again). Returns the shared key and the `otpauth://` URI for the QR code (the same until confirmed). Already on: 409 `code` = `two-factor-already-enabled`.",
+        "operationId": "StartMyTwoFactor",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartTwoFactorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrolmentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/2fa/confirm": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Turn on two-factor authentication with a first code",
+        "description": "Turns 2FA on and returns 10 recovery codes: show them once (they are stored hashed). Every other session of the account ends; this one stays. From the next sign-in a code is required. Wrong code: 400 `wrong-code`. 409 `code` = `two-factor-not-started` (call `/me/2fa/start` first) or `two-factor-already-enabled`.",
+        "operationId": "ConfirmMyTwoFactor",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TotpCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/2fa/disable": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Turn off two-factor authentication",
+        "description": "Send exactly one of `code` (an authenticator code or an unused recovery code) and `password`. The authenticator key and the recovery codes are dropped and every other session ends. Admin and SuperAdmin accounts must keep 2FA: 403 `code` = `two-factor-required-for-role`. Off already: 409 `code` = `two-factor-not-enabled`. Wrong code / password: 400 `wrong-code` / `wrong-password`. Returns the signed-in user.",
+        "operationId": "DisableMyTwoFactor",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisableTwoFactorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/2fa/recovery-codes": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Get new recovery codes",
+        "description": "With a current authenticator code: replaces the recovery codes with 10 new ones (the old ones stop working). Admins too. 2FA off: 409 `code` = `two-factor-not-enabled`. Wrong code: 400 `wrong-code`.",
+        "operationId": "RegenerateMyRecoveryCodes",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TotpCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/2fa/sms/start": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Start turning on SMS two-factor authentication",
+        "description": "Not available yet: 404 while SMS two-factor is switched off. User and Pro accounts only (Admin and above: 403 `code` = `two-factor-sms-not-allowed-for-role`). Proves who is asking like `/me/2fa/start` (the password, or a sign-in in the last 10 minutes for Google/Facebook-only accounts), then texts a 6-digit code to the profile's phone and returns the masked number. At most 3 codes per 15 minutes, 30 s apart: 429 `sms-send-limit` with `Retry-After`. No phone number: 409 `code` = `phone-number-missing`. Already on: 409 `code` = `two-factor-already-enabled`. Wrong password: 400 `wrong-password`.",
+        "operationId": "StartMySmsTwoFactor",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartTwoFactorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmsCodeSentResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/2fa/sms/confirm": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Turn on SMS two-factor authentication with the texted code",
+        "description": "Not available yet: 404 while SMS two-factor is switched off. Marks the phone number confirmed, turns 2FA on with SMS codes and returns 10 recovery codes (show them once). Every other session of the account ends. From the next sign-in, ask for a code with `POST /auth/login/2fa/sms/send`. Wrong or expired code: 400 `wrong-code`. Same 403 / 409 rules as `/me/2fa/sms/start`.",
+        "operationId": "ConfirmMySmsTwoFactor",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmsCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -6220,7 +7608,9 @@
           "proExpiresAt",
           "twoFactorEnabled",
           "createdAt",
-          "lockedOut"
+          "lockedOut",
+          "requestedPlan",
+          "planRequestedAt"
         ],
         "type": "object",
         "properties": {
@@ -6264,6 +7654,18 @@
           "lockedOut": {
             "type": "boolean",
             "description": "Locked out right now (too many failed sign-ins)."
+          },
+          "requestedPlan": {
+            "description": "A pending Pro request (`none`, `proMonthly`, `proYearly`): grant it with `PUT /admin/users/{id}/role` (`pro`).",
+            "$ref": "#/components/schemas/RequestedPlan"
+          },
+          "planRequestedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the Pro request was made (UTC), or null.",
+            "format": "date-time"
           }
         },
         "description": "An account in user management."
@@ -6531,6 +7933,44 @@
         ],
         "type": "string"
       },
+      "AvatarDto": {
+        "required": [
+          "kind",
+          "presetId",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "`none`, `preset` or `upload`.",
+            "$ref": "#/components/schemas/AvatarKind"
+          },
+          "presetId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The preset id (one of `AvatarPresets.All`) when `kind` is `preset`."
+          },
+          "url": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When `kind` is `upload`: the image's path on the API, `/api/v1/media/avatars/{id}.webp` (a 256 px\r\nWebP; immutable: a new upload gets a new URL)."
+          }
+        },
+        "description": "The avatar to show. With `none` (or an unknown preset) the web app shows the user's initial."
+      },
+      "AvatarKind": {
+        "enum": [
+          "none",
+          "preset",
+          "upload"
+        ],
+        "type": "string",
+        "description": "Where a user's avatar comes from."
+      },
       "CapabilitiesDto": {
         "required": [
           "canSpinMenus",
@@ -6584,7 +8024,7 @@
           },
           "canSubmitRecipes": {
             "type": "boolean",
-            "description": "Write recipes for the catalogue (`/me/recipes`); each one waits for an admin's approval. User and above."
+            "description": "Write recipes for the catalogue (`/me/recipes`); each one waits for an admin's approval. User and above, with a confirmed e-mail."
           },
           "canSearchCatalogue": {
             "type": "boolean",
@@ -6917,6 +8357,58 @@
         },
         "description": "Confirmed course and cuisine (`PATCH /api/v1/admin/recipes/{id}`)."
       },
+      "ConfirmEmailRequest": {
+        "required": [
+          "userId",
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "The link's `uid`.",
+            "format": "uuid"
+          },
+          "token": {
+            "type": "string",
+            "description": "The link's `token`, as it is."
+          }
+        },
+        "description": "The confirmation link's values (`POST /api/v1/auth/email/confirm`)."
+      },
+      "ConsentsDto": {
+        "required": [
+          "terms",
+          "conduct",
+          "contentLicence",
+          "privacy",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "terms": {
+            "type": "boolean",
+            "description": "I accept the Terms of Use."
+          },
+          "conduct": {
+            "type": "boolean",
+            "description": "I will keep to the respectful-conduct rules (no offensive content, racism or discrimination)."
+          },
+          "contentLicence": {
+            "type": "boolean",
+            "description": "Anything I upload becomes part of the FridgeFork database and may be used in every lawful way, commercial use included."
+          },
+          "privacy": {
+            "type": "boolean",
+            "description": "I have read the Privacy Notice and agree to the processing of my data under GDPR."
+          },
+          "version": {
+            "type": "string",
+            "description": "The version of the documents shown (`legalVersion`, today `2026-11-06`)."
+          }
+        },
+        "description": "The four agreements of sign-up. Each must be `true`; `version` must be the documents' current version."
+      },
       "Course": {
         "enum": [
           "starter",
@@ -6976,7 +8468,15 @@
           "roleLevel",
           "proExpiresAt",
           "capabilities",
-          "commentEmails"
+          "commentEmails",
+          "emailConfirmed",
+          "avatar",
+          "requestedPlan",
+          "planRequestedAt",
+          "hasPassword",
+          "externalLogins",
+          "legalVersion",
+          "acceptedLegalVersion"
         ],
         "type": "object",
         "properties": {
@@ -7026,6 +8526,48 @@
           "commentEmails": {
             "type": "boolean",
             "description": "E-mail me when someone replies to my comment or comments on my recipe (`PUT /me/preferences`)."
+          },
+          "emailConfirmed": {
+            "type": "boolean",
+            "description": "The e-mail is confirmed. Until then `capabilities.canSubmitRecipes` is false; resend the link with `POST /me/email/confirm/resend`."
+          },
+          "avatar": {
+            "description": "The avatar to show.",
+            "$ref": "#/components/schemas/AvatarDto"
+          },
+          "requestedPlan": {
+            "description": "A pending Pro request (`none`, `proMonthly`, `proYearly`); a SuperAdmin (later, payment) activates it.",
+            "$ref": "#/components/schemas/RequestedPlan"
+          },
+          "planRequestedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the pending Pro request was made (UTC), or null.",
+            "format": "date-time"
+          },
+          "hasPassword": {
+            "type": "boolean",
+            "description": "The account has a password (false for Google- or Facebook-only accounts)."
+          },
+          "externalLogins": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExternalProvider"
+            },
+            "description": "The linked external providers."
+          },
+          "legalVersion": {
+            "type": "string",
+            "description": "The version of the legal documents in force."
+          },
+          "acceptedLegalVersion": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The newest version the user accepted, or null (accounts created before sign-up existed)."
           }
         },
         "description": "The signed-in user, as the web app shows it."
@@ -7108,6 +8650,30 @@
         ],
         "type": "string"
       },
+      "DisableTwoFactorRequest": {
+        "required": [
+          "code",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A current authenticator code or an unused recovery code."
+          },
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The current password (accounts with a password only)."
+          }
+        },
+        "description": "Turn 2FA off (`POST /api/v1/me/2fa/disable`): exactly one of `code` and `password`."
+      },
       "EditCommentRequest": {
         "required": [
           "body"
@@ -7150,6 +8716,156 @@
           }
         },
         "description": "What the enrolment screen shows."
+      },
+      "ExternalProvider": {
+        "enum": [
+          "google",
+          "facebook"
+        ],
+        "type": "string",
+        "description": "An external sign-in provider. On the wire: `google`, `facebook`."
+      },
+      "ExternalProvidersResponse": {
+        "required": [
+          "providers"
+        ],
+        "type": "object",
+        "properties": {
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExternalProvider"
+            },
+            "description": "`google`, `facebook`; empty when none is configured (hide the buttons)."
+          }
+        },
+        "description": "The external sign-in providers that are switched on."
+      },
+      "ExternalRegisterRequest": {
+        "required": [
+          "ticket",
+          "displayName",
+          "phone",
+          "addressLine",
+          "city",
+          "postCode",
+          "countryCode",
+          "avatarPresetId",
+          "plan",
+          "consents",
+          "language",
+          "turnstileToken"
+        ],
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": "string",
+            "description": "The `ext` value of the sign-up page URL (valid 15 minutes)."
+          },
+          "displayName": {
+            "type": "string",
+            "description": "Name (max 80, plain text)."
+          },
+          "phone": {
+            "type": "string",
+            "description": "Phone, as in `POST /auth/register`."
+          },
+          "addressLine": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Street address, optional."
+          },
+          "city": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "City, optional."
+          },
+          "postCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Postcode, optional."
+          },
+          "countryCode": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2 (e.g. `FI`), required."
+          },
+          "avatarPresetId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A preset avatar id, optional."
+          },
+          "plan": {
+            "description": "`free`, `proMonthly` or `proYearly`.",
+            "$ref": "#/components/schemas/PlanChoice"
+          },
+          "consents": {
+            "description": "The four agreements and the version.",
+            "$ref": "#/components/schemas/ConsentsDto"
+          },
+          "language": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The UI language.",
+                "$ref": "#/components/schemas/Language"
+              }
+            ]
+          },
+          "turnstileToken": {
+            "type": "string",
+            "description": "The Turnstile token."
+          }
+        },
+        "description": "Sign-up after Google or Facebook (`POST /api/v1/auth/register/external`): the e-mail comes from the ticket."
+      },
+      "ExternalTicketRequest": {
+        "required": [
+          "ticket"
+        ],
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": "string",
+            "description": "The `ext` value of the sign-up page URL."
+          }
+        },
+        "description": "The sign-up ticket (`POST /api/v1/auth/external/ticket`)."
+      },
+      "ExternalTicketResponse": {
+        "required": [
+          "provider",
+          "email",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "provider": {
+            "description": "`google` or `facebook`.",
+            "$ref": "#/components/schemas/ExternalProvider"
+          },
+          "email": {
+            "type": "string",
+            "description": "The e-mail the provider returned (the account's e-mail; not editable)."
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The provider's name, to prefill the name field, or null."
+          }
+        },
+        "description": "What the sign-up wizard shows after Google or Facebook."
       },
       "ForgotPasswordRequest": {
         "required": [
@@ -7335,6 +9051,10 @@
             }
           }
         }
+      },
+      "IFormFile": {
+        "type": "string",
+        "format": "binary"
       },
       "IngredientNoteDto": {
         "required": [
@@ -7890,6 +9610,96 @@
         ],
         "type": "string"
       },
+      "PlanChoice": {
+        "enum": [
+          "free",
+          "proMonthly",
+          "proYearly"
+        ],
+        "type": "string",
+        "description": "The plan chosen at sign-up or in the account. On the wire: `free`, `proMonthly`, `proYearly`."
+      },
+      "PlanPriceDto": {
+        "required": [
+          "plan",
+          "price",
+          "period",
+          "monthlyEquivalent",
+          "discountPercent"
+        ],
+        "type": "object",
+        "properties": {
+          "plan": {
+            "description": "proMonthly or proYearly.",
+            "$ref": "#/components/schemas/PlanChoice"
+          },
+          "price": {
+            "type": "number",
+            "description": "What is charged per period (2 decimals).",
+            "format": "double"
+          },
+          "period": {
+            "type": "string",
+            "description": "The billing period: `month` or `year`."
+          },
+          "monthlyEquivalent": {
+            "type": "number",
+            "description": "The price per month (2 decimals): the yearly price ÷ 12 for the yearly plan.",
+            "format": "double"
+          },
+          "discountPercent": {
+            "type": "number",
+            "description": "The discount on 12 monthly payments, in percent (0 for monthly).",
+            "format": "double"
+          }
+        },
+        "description": "One Pro price."
+      },
+      "PlanRequestFilter": {
+        "enum": [
+          "any",
+          "proMonthly",
+          "proYearly"
+        ],
+        "type": "string",
+        "description": "The pending-Pro-request filter of the user list. On the wire: `any`, `proMonthly`, `proYearly`."
+      },
+      "PlanRequestRequest": {
+        "required": [
+          "plan"
+        ],
+        "type": "object",
+        "properties": {
+          "plan": {
+            "description": "`proMonthly` or `proYearly` to ask for Pro (replaces a pending request); `free` cancels the request.",
+            "$ref": "#/components/schemas/PlanChoice"
+          }
+        },
+        "description": "A Pro request (`PUT /api/v1/me/plan-request`)."
+      },
+      "PlansResponse": {
+        "required": [
+          "currency",
+          "proMonthly",
+          "proYearly"
+        ],
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency, e.g. `EUR`. Format the amounts with `Intl.NumberFormat`."
+          },
+          "proMonthly": {
+            "description": "The monthly plan.",
+            "$ref": "#/components/schemas/PlanPriceDto"
+          },
+          "proYearly": {
+            "description": "The yearly plan.",
+            "$ref": "#/components/schemas/PlanPriceDto"
+          }
+        },
+        "description": "The Pro prices (`GET /api/v1/plans`)."
+      },
       "PostCommentRequest": {
         "required": [
           "body",
@@ -8030,6 +9840,67 @@
           }
         },
         "description": "A product's new name in the translation's language."
+      },
+      "ProfileDto": {
+        "required": [
+          "email",
+          "displayName",
+          "phone",
+          "addressLine",
+          "city",
+          "postCode",
+          "countryCode"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "E-mail (the sign-in name; not changed here)."
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name, or null (older accounts)."
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Phone as stored (`+` and digits), or null (older accounts)."
+          },
+          "addressLine": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Street address, or null."
+          },
+          "city": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "City, or null."
+          },
+          "postCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Postcode, or null."
+          },
+          "countryCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "ISO 3166-1 alpha-2, or null."
+          }
+        },
+        "description": "The signed-in user's profile (`GET`/`PUT /api/v1/me/profile`)."
       },
       "QuantityDto": {
         "required": [
@@ -8406,6 +10277,114 @@
         },
         "description": "One step of the method."
       },
+      "RecoveryCodesResponse": {
+        "required": [
+          "recoveryCodes"
+        ],
+        "type": "object",
+        "properties": {
+          "recoveryCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "10 codes (`XXXXX-XXXXX`)."
+          }
+        },
+        "description": "New recovery codes, shown once. Each works once at the sign-in's code step instead of a TOTP code."
+      },
+      "RegisterRequest": {
+        "required": [
+          "email",
+          "password",
+          "displayName",
+          "phone",
+          "addressLine",
+          "city",
+          "postCode",
+          "countryCode",
+          "avatarPresetId",
+          "plan",
+          "consents",
+          "language",
+          "turnstileToken"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "E-mail, also the sign-in name (max 256)."
+          },
+          "password": {
+            "type": "string",
+            "description": "10–128 characters with a lower-case and an upper-case letter, a digit and a symbol. Never logged."
+          },
+          "displayName": {
+            "type": "string",
+            "description": "Name (max 80, plain text)."
+          },
+          "phone": {
+            "type": "string",
+            "description": "Phone (`+`, digits, spaces, brackets, dashes; 7+ digits; max 20). Stored as `+` and digits."
+          },
+          "addressLine": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Street address (max 200), optional."
+          },
+          "city": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "City (max 100), optional."
+          },
+          "postCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Postcode (max 20), optional."
+          },
+          "countryCode": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2 (e.g. `BG`), required."
+          },
+          "avatarPresetId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A preset avatar id (`tomato`, `avocado`, ...), optional. Upload a photo after sign-up with `POST /me/avatar`."
+          },
+          "plan": {
+            "description": "`free`, `proMonthly` or `proYearly`. Pro is stored as a request; the account starts as a free `user`.",
+            "$ref": "#/components/schemas/PlanChoice"
+          },
+          "consents": {
+            "description": "The four agreements (each `true`) and the documents' version.",
+            "$ref": "#/components/schemas/ConsentsDto"
+          },
+          "language": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The UI language (`bg`, `en`, `fi`): remembered, and the confirmation e-mail's language.",
+                "$ref": "#/components/schemas/Language"
+              }
+            ]
+          },
+          "turnstileToken": {
+            "type": "string",
+            "description": "The Cloudflare Turnstile widget's token."
+          }
+        },
+        "description": "Sign-up with e-mail and password (`POST /api/v1/auth/register`)."
+      },
       "RejectUserRecipeRequest": {
         "required": [
           "note"
@@ -8449,6 +10428,15 @@
           }
         },
         "description": "What a bulk remove did."
+      },
+      "RequestedPlan": {
+        "enum": [
+          "none",
+          "proMonthly",
+          "proYearly"
+        ],
+        "type": "string",
+        "description": "The Pro plan a user asked for at sign-up (or later). Pro is not activated by this; a SuperAdmin or a payment\r\nprovider does that and clears the request."
       },
       "ResetPasswordRequest": {
         "required": [
@@ -8839,6 +10827,19 @@
         },
         "description": "A signed-in session. The access token goes in the `Authorization: Bearer` header and is kept in memory only;\r\nthe refresh token travels in the HttpOnly `ff_refresh` cookie (path `/api/v1/auth/refresh`), never in JSON."
       },
+      "SetAvatarPresetRequest": {
+        "required": [
+          "presetId"
+        ],
+        "type": "object",
+        "properties": {
+          "presetId": {
+            "type": "string",
+            "description": "One of the 12 preset ids (`tomato`, `avocado`, `carrot`, `egg`, `lemon`, `mushroom`, `pepper`, `broccoli`, `strawberry`, `cheese`, `croissant`, `chef-hat`)."
+          }
+        },
+        "description": "A preset avatar (`PUT /api/v1/me/avatar/preset`)."
+      },
       "SetShoppingListItemCheckedRequest": {
         "required": [
           "isChecked"
@@ -9032,6 +11033,60 @@
           }
         },
         "description": "Whether the site is open to the public (`GET /api/v1/site-status`)."
+      },
+      "SmsCodeRequest": {
+        "required": [
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The code from the text message."
+          }
+        },
+        "description": "A 6-digit SMS code (`POST /me/2fa/sms/confirm`)."
+      },
+      "SmsCodeSentResponse": {
+        "required": [
+          "phoneHint",
+          "codeLength",
+          "resendAfterSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "phoneHint": {
+            "type": "string",
+            "description": "The number it went to, masked except the last 2 digits (e.g. `+**********67`)."
+          },
+          "codeLength": {
+            "type": "integer",
+            "description": "Digits in the code (6).",
+            "format": "int32"
+          },
+          "resendAfterSeconds": {
+            "type": "integer",
+            "description": "Seconds before another code may be asked for (30).",
+            "format": "int32"
+          }
+        },
+        "description": "An SMS code is on its way."
+      },
+      "StartTwoFactorRequest": {
+        "required": [
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The current password; required when the account has one (`hasPassword`). Google- and Facebook-only accounts send\r\nnothing but must have signed in within the last 10 minutes (403 `reauthentication-required` otherwise)."
+          }
+        },
+        "description": "Start turning on 2FA (`POST /api/v1/me/2fa/start`)."
       },
       "StatusCountsDto": {
         "required": [
@@ -9332,6 +11387,19 @@
         },
         "description": "Suggestions for a fridge."
       },
+      "TotpCodeRequest": {
+        "required": [
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The current code from the authenticator app."
+          }
+        },
+        "description": "A 6-digit authenticator code (`POST /me/2fa/confirm`, `/me/2fa/recovery-codes`)."
+      },
       "TranslationStateFilter": {
         "enum": [
           "source",
@@ -9366,7 +11434,7 @@
           },
           "code": {
             "type": "string",
-            "description": "The 6-digit code from the authenticator app."
+            "description": "The 6-digit code from the authenticator app (or from the text message, for accounts with SMS two-factor). At the sign-in step (`/auth/login/2fa`) a recovery code\r\n(`XXXXX-XXXXX`, the dash optional, any case) works too, once."
           }
         },
         "description": "The TOTP step of a sign-in (`POST /api/v1/auth/login/2fa`) and the enrolment confirmation\r\n(`POST /api/v1/auth/2fa/enrol/confirm`)."
@@ -9419,6 +11487,56 @@
           }
         },
         "description": "The signed-in user's preferences (`PUT /api/v1/me/preferences`). A partial update: null leaves a preference as it is."
+      },
+      "UpdateProfileRequest": {
+        "required": [
+          "displayName",
+          "phone",
+          "addressLine",
+          "city",
+          "postCode",
+          "countryCode"
+        ],
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "description": "Name (max 80, plain text)."
+          },
+          "phone": {
+            "type": "string",
+            "description": "Phone (`+`, digits, spaces, brackets, dashes; 7+ digits; max 20)."
+          },
+          "addressLine": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Street address (max 200), or null to clear."
+          },
+          "city": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "City (max 100), or null."
+          },
+          "postCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Postcode (max 20), or null."
+          },
+          "countryCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "ISO 3166-1 alpha-2, or null."
+          }
+        },
+        "description": "A profile change (`PUT /api/v1/me/profile`): every field is replaced; name and phone are required."
       },
       "UserRecipeIngredientRequest": {
         "required": [
@@ -9602,6 +11720,12 @@
     },
     {
       "name": "Me"
+    },
+    {
+      "name": "Plans"
+    },
+    {
+      "name": "Media"
     },
     {
       "name": "Products"

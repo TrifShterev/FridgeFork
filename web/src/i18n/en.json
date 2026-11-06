@@ -400,7 +400,8 @@
       "noAccount": "No account yet?",
       "noTurnstile": "Human verification is not configured in this environment.",
       "forgotPassword": "Forgot password?",
-      "passwordChanged": "Password changed. Please sign in."
+      "passwordChanged": "Password changed. Please sign in.",
+      "or": "or"
     },
     "code": {
       "title": "Enter your code",
@@ -408,11 +409,16 @@
       "label": "Authentication code",
       "hint": "The 6 digits from your authenticator app",
       "invalid": "Enter the 6-digit code.",
-      "submit": "Verify"
+      "submit": "Verify",
+      "useRecovery": "Use a recovery code",
+      "useAuthenticator": "Use an authenticator code",
+      "recoveryLabel": "Recovery code",
+      "recoveryHint": "One of the 10 codes you saved, like ABCDE-FGHIJ",
+      "recoveryInvalid": "Enter a recovery code like ABCDE-FGHIJ."
     },
     "enrol": {
       "title": "Set up two-step login",
-      "lead": "Admins need two-step login. Scan the QR code with an authenticator app, then enter the code it shows.",
+      "lead": "Admins need two-step login. Scan the QR code with an authenticator app, such as Google Authenticator, Microsoft Authenticator or Authy, then enter the code it shows.",
       "qrLabel": "QR code for your authenticator app",
       "manualKey": "Can't scan? Enter this key manually",
       "settings": "{{digits}} digits, a new code every {{seconds}} seconds",
@@ -474,6 +480,100 @@
       "symbol": "The password needs a symbol, like ! or ?.",
       "unique": "The password needs more different characters.",
       "generic": "This password isn't accepted. Try a longer, more varied one."
+    },
+    "signup": {
+      "title": "Create your account",
+      "lead": "It is free to start. Save recipes, menus and product lists.",
+      "progress": "Sign-up progress",
+      "steps": {
+        "account": "Account",
+        "profile": "Profile",
+        "plan": "Plan",
+        "agreements": "Agreements"
+      },
+      "stepTitle": {
+        "account": "How do you want to sign up?",
+        "profile": "Tell us about you",
+        "plan": "Choose your plan",
+        "agreements": "Almost done"
+      },
+      "or": "or",
+      "google": "Continue with Google",
+      "facebook": "Continue with Facebook",
+      "signedInWith": "Signed in with {{provider}} as {{email}}",
+      "haveAccount": "Already have an account?",
+      "login": "Log in",
+      "fields": {
+        "email": "Email",
+        "password": "Password",
+        "name": "Your name",
+        "nameHint": "This is shown next to your comments and recipes.",
+        "phone": "Phone number",
+        "phoneHint": "With the country code, for example +359 88 123 4567.",
+        "address": "Address (optional)",
+        "city": "City (optional)",
+        "postcode": "Postcode (optional)",
+        "country": "Country",
+        "countryPlaceholder": "Choose a country"
+      },
+      "errors": {
+        "emailInvalid": "Enter a valid email address.",
+        "emailTaken": "An account with this email already exists. Try logging in instead.",
+        "passwordRules": "The password does not meet all the rules below.",
+        "nameRequired": "Enter your name.",
+        "phoneRequired": "Enter your phone number.",
+        "phoneInvalid": "Enter a valid phone number, for example +359 88 123 4567.",
+        "countryRequired": "Choose your country.",
+        "planRequired": "Choose a plan to continue.",
+        "consentsRequired": "Tick every required box to create your account.",
+        "generic": "We could not create your account. Please try again.",
+        "avatarInvalid": "Choose one of the avatars or a different photo.",
+        "legalVersion": "The legal texts were updated. Reload the page and accept them again.",
+        "prelaunch": "FridgeFork is not open for sign-ups yet.",
+        "invalidTicket": "Your Google or Facebook sign-in has expired. Please start again.",
+        "externalTaken": "This Google or Facebook account is already linked to another FridgeFork account."
+      },
+      "avatarTitle": "Your avatar",
+      "avatarLead": "Pick a food avatar or upload your own photo. You can change it later.",
+      "planLead": "You can change your plan later in your account.",
+      "paymentNote": "Payments aren't available yet. Your Pro request is saved and we'll activate it.",
+      "agreementsLead": "Please read and accept the following to create your account.",
+      "consents": {
+        "terms": "I accept the Terms of Use",
+        "conduct": "I will be respectful: no offensive content, racism, discrimination or hate",
+        "contentLicence": "Everything I upload becomes part of the FridgeFork database and may be used in every way permitted by law, including commercially",
+        "privacy": "I have read the Privacy Notice and agree to the processing of my personal data under the GDPR",
+        "twoFactor": "Turn on two-factor authentication after sign-up"
+      },
+      "consentLinks": {
+        "terms": "Read the Terms of Use",
+        "conduct": "Read the community conduct rules",
+        "contentLicence": "Read the content licence",
+        "privacy": "Read the Privacy Notice",
+        "newTab": "(opens in a new tab)"
+      },
+      "twoFactorHint": "Recommended. You will set it up right after sign-up with an authenticator app, such as Google Authenticator, Microsoft Authenticator or Authy.",
+      "optional": "Optional",
+      "required": "Required",
+      "next": "Next",
+      "back": "Back",
+      "submit": "Create account",
+      "confirmEmailToast": "Welcome to FridgeFork! Please confirm your email: we sent you a link.",
+      "externalChecking": "Checking your sign-in…",
+      "avatarUploadFailed": "Your account is ready, but the photo could not be uploaded. You can add it in your account."
+    },
+    "externalErrors": {
+      "externalEmailExists": "An account with this email already exists. Log in with your email and password instead.",
+      "externalRefused": "Admins sign in with a password and an authenticator code, not with Google or Facebook.",
+      "externalEmailMissing": "Google or Facebook didn't share an email address, so we couldn't sign you in.",
+      "lockedOut": "Too many attempts. Please try again in a few minutes.",
+      "externalFailed": "Signing in with Google or Facebook didn't work. Please try again."
+    },
+    "externalDone": {
+      "working": "Signing you in…",
+      "failedTitle": "We couldn't sign you in",
+      "failed": "The sign-in could not be finished. Please log in again.",
+      "backToLogin": "Back to log in"
     }
   },
   "comments": {
@@ -838,6 +938,17 @@
         "displayNameInvalid": "That display name is not valid.",
         "expiryPast": "Pick a day in the future.",
         "forbiddenRole": "You can't change your own role or a SuperAdmin's role."
+      },
+      "planRequestLabel": "Pro request",
+      "planRequestAll": "Any",
+      "planRequestAny": "Any Pro request",
+      "planRequested": {
+        "proMonthly": "Pro requested (monthly)",
+        "proYearly": "Pro requested (yearly)"
+      },
+      "expiresDefault": {
+        "proMonthly": "Leave empty to give one month of Pro, as requested.",
+        "proYearly": "Leave empty to give one year of Pro, as requested."
       }
     },
     "submissions": {
@@ -975,7 +1086,8 @@
     "myRecipesCount_one": "{{count}} recipe of yours",
     "myRecipesCount_other": "{{count}} recipes of yours",
     "myRecipesLink": "My recipes",
-    "addRecipe": "Add recipe"
+    "addRecipe": "Add recipe",
+    "accountLink": "Account settings"
   },
   "shoppingList": {
     "title": "Shopping list",
@@ -1071,7 +1183,7 @@
     "eyebrow": "FridgeFork Pro",
     "title": "More forks, more dinners",
     "lead": "Everything free does, plus fresh ideas on every dish and a full kitchen.",
-    "price": "€2.99",
+    "price": "At the price of a cappuccino",
     "benefitsTitle": "What Pro adds",
     "benefit": {
       "spinRecipes": "Spin the fork on single recipes as well as menus",
@@ -1088,7 +1200,10 @@
     "noEnd": "Your Pro has no end date.",
     "trySearch": "Search recipes",
     "soonTitle": "Payments are coming soon",
-    "comingSoon": "Payments are coming soon. For now, ask an admin to upgrade you."
+    "comingSoon": "Payments are coming soon. For now, ask for Pro in your account and we'll activate it.",
+    "requestCta": "Request Pro in your account",
+    "priceMonthly": "{{price}} per month",
+    "priceYearly": "{{price}} per month, billed yearly (save {{percent}}%)"
   },
   "productPicker": {
     "change": "Change product",
@@ -1202,7 +1317,289 @@
       "translationMissing": "The translation is not finished. Retry the translation before approving.",
       "translationNotMissing": "This recipe is already translated.",
       "sourceLanguageMismatch": "The recipe was written in a different language. Edit the recipe so the language matches.",
-      "conflict": "This change conflicts with the current state. Reload the page and try again."
+      "conflict": "This change conflicts with the current state. Reload the page and try again.",
+      "emailNotConfirmed": "Confirm your email address first. Use the link we sent you, or ask for a new one with the banner at the top of the page."
+    }
+  },
+  "wizard": {
+    "stepOf": "Step {{current}} of {{total}}",
+    "completed": "(completed)"
+  },
+  "avatar": {
+    "choose": "Choose an avatar",
+    "or": "or",
+    "upload": "Upload your photo",
+    "remove": "Remove photo",
+    "photo": "Profile photo",
+    "photoOf": "Photo of {{name}}",
+    "previewAlt": "Preview of your photo",
+    "hint": "JPEG, PNG or WebP, up to 5 MB.",
+    "errors": {
+      "type": "Use a JPEG, PNG or WebP image.",
+      "size": "This photo is too large. The limit is {{max}} MB."
+    },
+    "presets": {
+      "tomato": "Tomato avatar",
+      "avocado": "Avocado avatar",
+      "carrot": "Carrot avatar",
+      "egg": "Egg avatar",
+      "lemon": "Lemon avatar",
+      "mushroom": "Mushroom avatar",
+      "pepper": "Pepper avatar",
+      "broccoli": "Broccoli avatar",
+      "strawberry": "Strawberry avatar",
+      "cheese": "Cheese avatar",
+      "croissant": "Croissant avatar",
+      "chef-hat": "Chef hat avatar"
+    }
+  },
+  "plans": {
+    "legend": "Choose your plan",
+    "free": {
+      "title": "Free",
+      "price": "Free",
+      "description": "Your fridge, recipe matches and three-course menus. Save a limited number of recipes."
+    },
+    "proMonthly": {
+      "title": "Pro monthly",
+      "tagline": "At the price of a cappuccino",
+      "price": "{{price}}/month",
+      "description": "Everything in Free, plus spinning the fork on single recipes, unlimited saved recipes, printing and full catalogue search."
+    },
+    "proYearly": {
+      "title": "Pro yearly",
+      "price": "{{price}}/month",
+      "description": "The same Pro features, billed once a year."
+    },
+    "save": "Save {{percent}}%",
+    "bestValue": "Best value",
+    "vatNote": "All prices exclude VAT."
+  },
+  "legal": {
+    "nav": "Legal",
+    "draftBanner": "Draft – needs legal review before launch",
+    "version": "Version {{version}}",
+    "contents": "Contents",
+    "backToTop": "Back to top",
+    "terms": {
+      "title": "Terms of Use",
+      "lead": "These terms govern your use of FridgeFork, the website and web app that turns what is in your fridge into recipes and menus. By creating an account or using the service you agree to them.",
+      "sections": {
+        "about": {
+          "title": "Who we are and what these terms cover",
+          "body": "FridgeFork (\"we\", \"us\") provides a recipe search and menu planning service. These Terms of Use apply to everyone who visits the site or has an account.\n\nIf you do not agree with them, please do not create an account or use the service."
+        },
+        "account": {
+          "title": "Your account",
+          "body": "To save recipes, menus and product lists you need an account. You must give accurate information, be at least 16 years old, and keep your password and two-factor codes to yourself.\n\nYou are responsible for what happens under your account. Tell us promptly if you think someone else has access to it."
+        },
+        "use": {
+          "title": "Using the service",
+          "body": "You may use FridgeFork for personal, non-commercial cooking and meal planning. You agree not to:\n- try to break, overload or bypass the security or rate limits of the service;\n- scrape or copy the catalogue in bulk, or resell it;\n- use automated tools to create accounts or to submit content;\n- use the service for anything unlawful."
+        },
+        "conduct": {
+          "title": "Community conduct",
+          "body": "FridgeFork is a friendly kitchen. Everything you write or upload (recipes, comments, names, photos) must be respectful.\n\nYou must not post content that is offensive, abusive or threatening, or that promotes racism, discrimination or hate against people because of their race, ethnicity, nationality, religion, gender, sexual orientation, age, disability or any other protected characteristic.\n\nYou must also not post spam, advertising, other people's personal data, or anything that infringes someone else's rights.\n\nWe may remove content, and suspend or close accounts, that break these rules. Admins review submitted recipes and comments."
+        },
+        "content": {
+          "title": "Content you upload",
+          "body": "\"Your content\" means everything you submit to FridgeFork: recipes, photos, avatar images, comments and similar material.\n\nYou keep the rights you have in your content. By uploading or submitting it, you grant FridgeFork a perpetual, irrevocable, worldwide, royalty-free, transferable and sublicensable licence to store, use, adapt, translate, publish and commercialise your content in every way permitted by law.\n\nYour content becomes part of the FridgeFork database. We may keep using it after you delete it or close your account, as far as the law allows. Personal data is handled as described in the Privacy Notice.\n\nYou promise that you own your content or have the right to grant this licence, and that it does not infringe anyone's rights. Where the law does not allow some rights (such as moral rights) to be transferred or licensed, you agree not to enforce them against us in a way that stops us using your content as described here."
+        },
+        "ai": {
+          "title": "Recipes, translations and AI",
+          "body": "Recipe suggestions are matched from our catalogue. Some recipes and translations are produced or checked with the help of AI and are labelled, for example \"Automatically translated\" or \"Found on the web\". They may contain mistakes.\n\nAlways check ingredients, allergens and cooking times yourself. FridgeFork gives general information, not medical or dietary advice."
+        },
+        "plans": {
+          "title": "Plans and payments",
+          "body": "FridgeFork has a Free plan and a paid Pro plan (monthly or yearly). Online payments are not available yet. If you ask for Pro, your request is saved and we activate it by hand. We will tell you before anything is charged.\n\nPrices are shown on the Plans page and may change in the future. A change never affects a period you have already paid for."
+        },
+        "liability": {
+          "title": "Availability and liability",
+          "body": "We work hard to keep FridgeFork running, but the service is provided \"as is\" and may be unavailable from time to time. As far as the law allows, we are not liable for indirect losses, or for harm from relying on a recipe, an ingredient substitution or nutrition information.\n\nNothing in these terms limits liability that cannot be limited by law, including your rights as a consumer."
+        },
+        "ending": {
+          "title": "Ending your account",
+          "body": "You can stop using FridgeFork and ask us to delete your account at any time. We may suspend or close an account that breaks these terms, and we will say why where we can.\n\nThe sections about your content licence, liability and governing law continue after the account ends."
+        },
+        "changes": {
+          "title": "Changes to these terms",
+          "body": "We may update these terms. Each version has a date. When we make a material change we will ask you to accept the new version the next time you sign in."
+        },
+        "law": {
+          "title": "Governing law and contact",
+          "body": "These terms are governed by the law of [country to be confirmed by legal review]. Courts there have jurisdiction, without taking away the mandatory consumer rights you have in your own country.\n\nQuestions: [contact email to be added]."
+        }
+      }
+    },
+    "privacy": {
+      "title": "Privacy Notice",
+      "lead": "This notice explains what personal data FridgeFork collects, why we collect it, and what rights you have under the GDPR.",
+      "sections": {
+        "controller": {
+          "title": "Who is responsible (the controller)",
+          "body": "The controller is FridgeFork, [legal name, address and registration number to be added].\n\nContact for privacy questions: [privacy contact email to be added]."
+        },
+        "data": {
+          "title": "Data we collect",
+          "body": "- Account data: your name, email address and phone number, and your password (stored only as a salted hash).\n- Optional profile data: postal address, city, postcode and country, and your avatar (a preset or a photo you upload).\n- Content you create: recipes, comments, saved recipes, menus, product lists and fridge contents.\n- Preferences: language, diets and settings.\n- Technical data: IP address, device and browser information, and security and error logs.\n\nIf you sign in with Google or Facebook, we receive your name, email address and an account identifier from them. We do not receive your password.\n\nAs a guest, your fridge stays in your browser (local storage). It is not sent to us until you create an account."
+        },
+        "purposes": {
+          "title": "Why we use your data and our legal basis",
+          "body": "- To create and run your account and to provide the features you ask for, such as saving recipes, menus and lists: performance of a contract (Art. 6(1)(b) GDPR).\n- To keep the service secure, prevent abuse and spam, fix errors and moderate content: our legitimate interest (Art. 6(1)(f)).\n- To send service emails such as email confirmation, password reset and security notices: contract and legitimate interest.\n- To translate and review recipes and comments, including with AI: legitimate interest, and contract for content you submit.\n- For optional things, such as emails when someone replies to your comment: your consent (Art. 6(1)(a)), which you can withdraw at any time.\n- To meet legal obligations: Art. 6(1)(c).\n\nYour phone number is collected for account contact and security. We do not verify it by SMS today and we do not use it for marketing."
+        },
+        "processors": {
+          "title": "Who receives your data (processors)",
+          "body": "We use carefully chosen providers who process data on our instructions:\n- Hosting and database providers that run the service.\n- OpenRouter and the AI model providers it routes requests to. Recipe and comment text (never your email, phone number or password) may be sent for translation, classification and web recipe search.\n- Cloudflare, for Turnstile human verification (it receives technical data such as your IP address) and content delivery.\n- Google and Facebook (Meta), only if you choose to sign in with them.\n- An email provider that delivers our service emails.\n\nWe do not sell your personal data."
+        },
+        "transfers": {
+          "title": "Transfers outside the EEA",
+          "body": "Some providers are based outside the European Economic Area. Where that happens we rely on an adequacy decision or on Standard Contractual Clauses, together with other safeguards."
+        },
+        "retention": {
+          "title": "How long we keep data",
+          "body": "- Account data: as long as your account exists. It is deleted when you delete your account; backups are overwritten after a short period.\n- Recipes, comments and other content you uploaded: they become part of the FridgeFork database under the Terms of Use. Personal data linked to them is removed or anonymised when you delete your account.\n- Security and error logs: a limited period (to be confirmed before launch).\n- Records we must keep by law: for as long as the law requires."
+        },
+        "rights": {
+          "title": "Your rights",
+          "body": "You have the right to:\n- access the personal data we hold about you;\n- have inaccurate data corrected (rectification);\n- have your data erased;\n- receive your data in a portable format;\n- object to processing based on legitimate interest, and ask us to restrict processing;\n- withdraw consent at any time, without affecting earlier processing;\n- complain to the supervisory authority, the Office of the Data Protection Ombudsman in Finland.\n\nTo use these rights, contact us using the details below."
+        },
+        "storage": {
+          "title": "Cookies and local storage",
+          "body": "We use one strictly necessary, HttpOnly cookie to keep you signed in. Your guest fridge, your language and a random browser id are stored in your browser's local storage. Cloudflare Turnstile may set its own technical cookies."
+        },
+        "children": {
+          "title": "Children",
+          "body": "FridgeFork is not meant for children under 16, and we do not knowingly collect their data."
+        },
+        "changes": {
+          "title": "Changes to this notice",
+          "body": "We will update this notice when our processing changes. Each version has a date. For material changes we will tell you."
+        },
+        "contact": {
+          "title": "Contact",
+          "body": "Privacy questions and requests: [privacy contact email to be added]."
+        }
+      }
+    }
+  },
+  "confirmEmail": {
+    "title": "Confirm your email",
+    "working": "Confirming your email…",
+    "successTitle": "Email confirmed",
+    "success": "Thank you! Your email is confirmed and you can now submit recipes.",
+    "invalidTitle": "This link doesn't work",
+    "invalid": "This link is invalid or has expired. Log in and ask for a new one.",
+    "toKitchen": "Go to my kitchen",
+    "toLogin": "Log in"
+  },
+  "emailBanner": {
+    "text": "Confirm your email address to submit recipes. We sent a link to {{email}}.",
+    "resend": "Send the link again",
+    "sent": "Confirmation email sent. Check your inbox.",
+    "alreadyConfirmed": "Your email is already confirmed.",
+    "failed": "We couldn't send the email. Please try again later."
+  },
+  "account": {
+    "title": "Your account",
+    "lead": "Your profile, security and plan.",
+    "tabsLabel": "Account sections",
+    "tabs": {
+      "profile": "Profile",
+      "security": "Security",
+      "plan": "Plan"
+    },
+    "loadError": "We couldn't load your account.",
+    "profile": {
+      "title": "Profile",
+      "email": "Email",
+      "emailNote": "Your email is your login. It can't be changed here.",
+      "save": "Save changes",
+      "saved": "Profile saved.",
+      "error": "We couldn't save your profile. Please try again.",
+      "phoneUsedForTwoFactor": "This phone number is used for your two-factor sign-in, so it can't be changed here. Turn off SMS two-factor first.",
+      "avatarTitle": "Avatar",
+      "avatarLead": "Pick a food avatar or upload your own photo.",
+      "useUpload": "Use this photo",
+      "remove": "Remove my avatar",
+      "avatarSaved": "Avatar updated.",
+      "avatarRemoved": "Avatar removed.",
+      "avatarErrors": {
+        "tooLarge": "That photo is too large. The limit is 5 MB.",
+        "unsupported": "We couldn't use that file. Use a JPEG, PNG or WebP photo.",
+        "generic": "We couldn't update your avatar. Please try again."
+      }
+    },
+    "security": {
+      "title": "Security",
+      "emailTitle": "Email",
+      "emailConfirmed": "Your email is confirmed.",
+      "emailUnconfirmed": "Your email isn't confirmed yet.",
+      "resend": "Send the confirmation link again",
+      "twoFactor": {
+        "title": "Two-factor authentication",
+        "lead": "Each time you log in, we ask for a code from your authenticator app, such as Google Authenticator, Microsoft Authenticator or Authy.",
+        "on": "Two-factor authentication is on.",
+        "off": "Two-factor authentication is off.",
+        "requiredForRole": "It's required for your role, so it can't be turned off.",
+        "enable": "Turn on",
+        "passwordLabel": "Your password",
+        "passwordHint": "We ask for it to make sure it is you.",
+        "start": "Continue",
+        "scanLead": "Scan the QR code with an authenticator app, such as Google Authenticator, Microsoft Authenticator or Authy, then enter the code it shows.",
+        "confirm": "Turn on two-factor authentication",
+        "enabledToast": "Two-factor authentication is on.",
+        "setupNote": "Finish setting up two-factor authentication to keep your account safe.",
+        "disable": "Turn off",
+        "disableLead": "Enter a code from your authenticator app (or a recovery code) to turn it off.",
+        "disableLeadPassword": "Enter your password to turn it off.",
+        "disableWithPassword": "Use my password instead",
+        "disableWithCode": "Use a code instead",
+        "disableSubmit": "Turn off two-factor authentication",
+        "disabledToast": "Two-factor authentication is off.",
+        "cancel": "Cancel",
+        "recoveryTitle": "Recovery codes",
+        "recoveryLead": "Keep these 10 codes somewhere safe. If you lose your authenticator, each code works once. They are shown only now.",
+        "recoveryList": "Your recovery codes",
+        "copy": "Copy codes",
+        "copied": "Copied",
+        "print": "Print",
+        "saved": "I've saved my codes",
+        "regenerate": "Get new recovery codes",
+        "regenerateLead": "Enter a code from your authenticator app. Your old recovery codes stop working.",
+        "regenerateSubmit": "Create new codes",
+        "errors": {
+          "wrongPassword": "That password isn't right.",
+          "wrongCode": "That code is wrong or has expired. Try the next one.",
+          "reauth": "For your security, please log in again, then try once more.",
+          "alreadyEnabled": "Two-factor authentication is already on.",
+          "notEnabled": "Two-factor authentication isn't on.",
+          "requiredForRole": "Admins can't turn off two-factor authentication.",
+          "generic": "Something went wrong. Please try again."
+        }
+      },
+      "linked": {
+        "title": "Linked sign-in accounts",
+        "none": "You sign in with your email and password only.",
+        "google": "Google",
+        "facebook": "Facebook"
+      }
+    },
+    "plan": {
+      "title": "Plan",
+      "currentFree": "You're on the Free plan.",
+      "currentPro": "You're on Pro.",
+      "proUntil": "Pro is active until {{date}}.",
+      "staff": "Your role already includes every Pro feature.",
+      "requested": "You asked for {{plan}}. Payments are not available yet: we will activate it and let you know.",
+      "requestedOn": "Requested on {{date}}.",
+      "cancel": "Cancel my request",
+      "cancelled": "Your Pro request is cancelled.",
+      "choose": "Ask for Pro",
+      "chooseLead": "Pick a Pro plan. We will activate it by hand, because payments are not available yet.",
+      "request": "Request this plan",
+      "savedToast": "Your Pro request is saved.",
+      "error": "We couldn't update your plan. Please try again.",
+      "notApplicable": "Your role doesn't need a plan."
     }
   }
 }

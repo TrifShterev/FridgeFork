@@ -20,6 +20,9 @@
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="$(AspNetCoreVersion)" />
     <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="$(AspNetCoreVersion)" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="$(AspNetCoreVersion)" />
+    <!-- External sign-in (Infrastructure/Auth/External): registered only when Auth:External:{Google,Facebook} is configured. -->
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.Google" Version="$(AspNetCoreVersion)" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.Facebook" Version="$(AspNetCoreVersion)" />
     <PackageVersion Include="Scalar.AspNetCore" Version="2.18.3" />
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
@@ -28,6 +31,15 @@
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
     <!-- Application: ILogger for the best-effort in-process catalogue index updates after admin commands. -->
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
+  </ItemGroup>
+
+  <!-- Storage (Infrastructure/Storage): image re-encoding and the Cloudflare R2 (S3-compatible) client.
+       SkiaSharp (MIT) instead of SixLabors.ImageSharp: ImageSharp 3.2+ / 4.x fail Release builds without a Six Labors
+       license key, and 3.1.12 has open high-severity advisories. The Linux native assets are for the container image. -->
+  <ItemGroup>
+    <PackageVersion Include="SkiaSharp" Version="3.119.4" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.119.4" />
+    <PackageVersion Include="AWSSDK.S3" Version="4.0.104.10" />
   </ItemGroup>
 
   <!-- Persistence -->

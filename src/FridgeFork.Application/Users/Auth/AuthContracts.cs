@@ -16,6 +16,14 @@ namespace FridgeFork.Application.Users.Auth;
 /// <param name="ProExpiresAt">When Pro access ends (UTC), or null (no expiry, or not a Pro account).</param>
 /// <param name="Capabilities">What the user may do; use these instead of comparing roles.</param>
 /// <param name="CommentEmails">E-mail me when someone replies to my comment or comments on my recipe (<c>PUT /me/preferences</c>).</param>
+/// <param name="EmailConfirmed">The e-mail is confirmed. Until then <c>capabilities.canSubmitRecipes</c> is false; resend the link with <c>POST /me/email/confirm/resend</c>.</param>
+/// <param name="Avatar">The avatar to show.</param>
+/// <param name="RequestedPlan">A pending Pro request (<c>none</c>, <c>proMonthly</c>, <c>proYearly</c>); a SuperAdmin (later, payment) activates it.</param>
+/// <param name="PlanRequestedAt">When the pending Pro request was made (UTC), or null.</param>
+/// <param name="HasPassword">The account has a password (false for Google- or Facebook-only accounts).</param>
+/// <param name="ExternalLogins">The linked external providers.</param>
+/// <param name="LegalVersion">The version of the legal documents in force.</param>
+/// <param name="AcceptedLegalVersion">The newest version the user accepted, or null (accounts created before sign-up existed).</param>
 public sealed record CurrentUserDto(
     Guid Id,
     string Email,
@@ -25,7 +33,15 @@ public sealed record CurrentUserDto(
     RoleLevel RoleLevel,
     DateTimeOffset? ProExpiresAt,
     CapabilitiesDto Capabilities,
-    bool CommentEmails)
+    bool CommentEmails,
+    bool EmailConfirmed,
+    AvatarDto Avatar,
+    Domain.Users.RequestedPlan RequestedPlan,
+    DateTimeOffset? PlanRequestedAt,
+    bool HasPassword,
+    IReadOnlyList<ExternalProvider> ExternalLogins,
+    string LegalVersion,
+    string? AcceptedLegalVersion)
 {
     public static CurrentUserDto From(UserAccount account, SavesOptions saves)
     {
@@ -40,9 +56,66 @@ public sealed record CurrentUserDto(
             account.TwoFactorEnabled,
             level,
             account.ProExpiresAt,
-            Users.Capabilities.For(level, saves),
-            account.CommentEmails);
+            Users.Capabilities.For(account, saves),
+            account.CommentEmails,
+            account.EmailConfirmed,
+            AvatarDto.From(account),
+            account.RequestedPlan,
+            account.PlanRequestedAt,
+            account.HasPassword,
+            ExternalProviders.Parse(account.ExternalLogins),
+            LegalDocuments.CurrentVersion,
+            account.AcceptedLegalVersion);
     }
+}
+
+/// <summary>The avatar to show. With <c>none</c> (or an unknown preset) the web app shows the user's initial.</summary>
+/// <param name="Kind"><c>none</c>, <c>preset</c> or <c>upload</c>.</param>
+/// <param name="PresetId">The preset id (one of <c>AvatarPresets.All</c>) when <c>kind</c> is <c>preset</c>.</param>
+/// <param name="Url">
+/// When <c>kind</c> is <c>upload</c>: the image's path on the API, <c>/api/v1/media/avatars/{id}.webp</c> (a 256 px
+/// WebP; immutable: a new upload gets a new URL).
+/// </param>
+public sealed record AvatarDto(Domain.Users.AvatarKind Kind, string? PresetId, string? Url)
+{
+    public static AvatarDto From(UserAccount account)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        return account.AvatarKind switch
+        {
+            Domain.Users.AvatarKind.Preset when AvatarPresets.IsKnown(account.AvatarPresetId) =>
+                new AvatarDto(Domain.Users.AvatarKind.Preset, account.AvatarPresetId, null),
+            Domain.Users.AvatarKind.Upload when MediaKeys.IsValid(account.AvatarImageKey) =>
+                new AvatarDto(Domain.Users.AvatarKind.Upload, null, MediaKeys.PublicPath(account.AvatarImageKey!)),
+            _ => new AvatarDto(Domain.Users.AvatarKind.None, null, null),
+        };
+    }
+}
+
+/// <summary>Scheme names of the external providers ("Google", "Facebook") ↔ <see cref="ExternalProvider"/>.</summary>
+public static class ExternalProviders
+{
+    /// <summary>The authentication scheme name (also the stored <c>LoginProvider</c>).</summary>
+    public static string SchemeName(this ExternalProvider provider) => provider.ToString();
+
+    /// <summary>The route segment: <c>google</c>, <c>facebook</c>.</summary>
+    public static string RouteName(this ExternalProvider provider) => provider.ToString().ToLowerInvariant();
+
+    /// <summary>Parses a scheme or route name (case-insensitive).</summary>
+    public static bool TryParse(string? name, out ExternalProvider provider)
+    {
+        provider = default;
+        return !string.IsNullOrWhiteSpace(name)
+            && !name.Any(char.IsDigit)
+            && Enum.TryParse(name, ignoreCase: true, out provider)
+            && Enum.IsDefined(provider);
+    }
+
+    /// <summary>The known providers among stored login provider names, ordered, without duplicates.</summary>
+    public static IReadOnlyList<ExternalProvider> Parse(IEnumerable<string>? names) =>
+        names is null
+            ? []
+            : [.. names.Select(n => TryParse(n, out var p) ? p : (ExternalProvider?)null).OfType<ExternalProvider>().Distinct().Order()];
 }
 
 /// <summary>
@@ -105,6 +178,15 @@ public enum AuthFailure
 
     /// <summary>400 <c>invalid-token</c>: the password-reset link is invalid, expired (1 hour) or already used.</summary>
     InvalidToken = 6,
+
+    /// <summary>
+    /// 400 <c>wrong-password</c>: the current password sent to confirm a security change (<c>/me/2fa/*</c>) is wrong.
+    /// Counts toward the sign-in throttle. Not a 401: the session itself is fine.
+    /// </summary>
+    WrongPassword = 7,
+
+    /// <summary>400 <c>wrong-code</c>: the TOTP or recovery code sent to confirm a security change (<c>/me/2fa/*</c>) is wrong. Counts toward the throttle.</summary>
+    WrongCode = 8,
 }
 
 /// <summary>The refresh cookie to set: the raw token and its expiry.</summary>
