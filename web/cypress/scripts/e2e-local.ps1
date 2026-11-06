@@ -32,6 +32,10 @@
 .PARAMETER Browser
   Cypress browser. Default "electron" (ships with Cypress; no install needed).
 
+.PARAMETER Configuration
+  MSBuild configuration for the API, the migrations and the seeder. Default Debug. Pass another name (e.g. QA) to build
+  into bin/<name> while an API started from bin/Debug is still running and locking its files.
+
 .PARAMETER SkipBuild
   Reuse the existing builds of the API and the web app.
 
@@ -54,6 +58,7 @@ param(
   [int]$WebPort = 4173,
   [string]$Spec = '',
   [string]$Browser = 'electron',
+  [string]$Configuration = 'Debug',
   [switch]$SkipBuild,
   [switch]$NoRun,
   [switch]$Component
@@ -146,16 +151,16 @@ CREATE DATABASE [$Database] COLLATE Latin1_General_100_CI_AI;
     Write-Step 'Applying migrations'
     Invoke-Checked 'dotnet tool restore' { dotnet tool restore | Out-Null }
     Invoke-Checked 'dotnet ef database update' {
-      dotnet ef database update --project src/FridgeFork.Infrastructure --startup-project src/FridgeFork.Api --connection $connection
+      dotnet ef database update --project src/FridgeFork.Infrastructure --startup-project src/FridgeFork.Api --configuration $Configuration --connection $connection
     }
 
     Write-Step 'Seeding the e2e profile'
-    Invoke-Checked 'seed' { dotnet run --project src/FridgeFork.Importer -- seed --profile e2e --target $connection }
+    Invoke-Checked 'seed' { dotnet run -c $Configuration --project src/FridgeFork.Importer -- seed --profile e2e --target $connection }
 
     # ---- 3. build
     if (-not $SkipBuild) {
       Write-Step 'Building the API'
-      Invoke-Checked 'dotnet build' { dotnet build src/FridgeFork.Api --nologo -v quiet }
+      Invoke-Checked 'dotnet build' { dotnet build src/FridgeFork.Api -c $Configuration --nologo -v quiet }
     }
   } finally { Pop-Location }
 
@@ -175,7 +180,7 @@ CREATE DATABASE [$Database] COLLATE Latin1_General_100_CI_AI;
   $env:Cors__AllowedOrigins__0 = "http://localhost:$WebPort"
   $env:DOTNET_NOLOGO = '1'
   $api = Start-Process -FilePath 'dotnet' `
-    -ArgumentList @('run', '--project', (Join-Path $repo 'src\FridgeFork.Api'), '--no-build', '--no-launch-profile') `
+    -ArgumentList @('run', '-c', $Configuration, '--project', (Join-Path $repo 'src\FridgeFork.Api'), '--no-build', '--no-launch-profile') `
     -WorkingDirectory $repo -PassThru -WindowStyle Hidden `
     -RedirectStandardOutput (Join-Path $logs 'api.log') -RedirectStandardError (Join-Path $logs 'api.err.log')
   $started.Add($api)
@@ -195,8 +200,18 @@ CREATE DATABASE [$Database] COLLATE Latin1_General_100_CI_AI;
 
   # ---- 6. Cypress
   if ($NoRun) {
-    Write-Step "Ready: web http://localhost:$WebPort, API http://localhost:$ApiPort. Press Enter to stop."
-    $null = Read-Host
+    if ([Console]::IsInputRedirected) {
+      # No keyboard (a CI step or an agent shell): stay up until the stop file appears, then shut down.
+      $stopFile = Join-Path $logs 'stop.flag'
+      Remove-Item -Path $stopFile -ErrorAction SilentlyContinue
+      Write-Step "Ready: web http://localhost:$WebPort, API http://localhost:$ApiPort. Create $stopFile to stop."
+      while (-not (Test-Path $stopFile)) { Start-Sleep -Seconds 2 }
+      Remove-Item -Path $stopFile -ErrorAction SilentlyContinue
+    } else {
+      Write-Step "Ready: web http://localhost:$WebPort, API http://localhost:$ApiPort. Press Enter to stop."
+      $null = Read-Host
+    }
+    $exitCode = 0
     exit 0
   }
 

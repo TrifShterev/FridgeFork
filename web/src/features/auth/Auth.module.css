@@ -54,6 +54,16 @@
   font-weight: var(--ff-weight-semibold);
 }
 
+/* Live "try again in m:ss" notice shown while sign-in attempts are throttled. */
+.lockout {
+  padding: var(--ff-space-3) var(--ff-space-4);
+  border-radius: var(--ff-radius-md);
+  background: var(--ff-color-missing-bg);
+  color: var(--ff-color-danger-deep);
+  font-weight: var(--ff-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
 .formSuccess {
   padding: var(--ff-space-3) var(--ff-space-4);
   border-radius: var(--ff-radius-md);

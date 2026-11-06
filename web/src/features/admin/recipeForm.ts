@@ -20,7 +20,7 @@ export const AMOUNTLESS_UNITS: ReadonlySet<Unit> = new Set([Unit.toTaste, Unit.u
 export type PerLanguage<T> = Record<FormLanguage, T>;
 
 export interface TranslationForm {
-  /** True when the language is part of the recipe (existing, or the admin added it). BG is always present. */
+  /** True when the language is part of the recipe (existing, or the admin added it). The source language is always present. */
   present: boolean;
   /** The language existed on the server when the form was loaded (it cannot be removed). */
   existing: boolean;
@@ -48,6 +48,8 @@ export interface StepForm {
 }
 
 export interface RecipeFormState {
+  /** The language the recipe was written in: BG for the catalogue and new recipes, the author's language for a user recipe. */
+  sourceLang: FormLanguage;
   baseServings: string;
   minutes: string;
   prepMinutes: string;
@@ -90,12 +92,13 @@ export function emptyStep(): StepForm {
   return { key: nextKey(), texts: emptyPerLanguage() };
 }
 
-function emptyTranslation(lang: FormLanguage): TranslationForm {
-  return { present: lang === Language.bg, existing: false, status: null, title: '', description: '', approve: false };
+function emptyTranslation(lang: FormLanguage, sourceLang: FormLanguage): TranslationForm {
+  return { present: lang === sourceLang, existing: false, status: null, title: '', description: '', approve: false };
 }
 
-export function emptyRecipeForm(): RecipeFormState {
+export function emptyRecipeForm(sourceLang: FormLanguage = Language.bg): RecipeFormState {
   return {
+    sourceLang,
     baseServings: '4',
     minutes: '',
     prepMinutes: '',
@@ -105,7 +108,11 @@ export function emptyRecipeForm(): RecipeFormState {
     cuisine: '',
     visibility: Visibility.private,
     sourceUrl: '',
-    translations: { bg: emptyTranslation('bg'), en: emptyTranslation('en'), fi: emptyTranslation('fi') },
+    translations: {
+      bg: emptyTranslation('bg', sourceLang),
+      en: emptyTranslation('en', sourceLang),
+      fi: emptyTranslation('fi', sourceLang),
+    },
     ingredients: [emptyIngredient()],
     steps: [emptyStep()],
   };
@@ -121,7 +128,8 @@ function numberText(value: number | null | undefined): string {
 
 /** The form values for an existing recipe. `uiLang` picks the product name shown on each line. */
 export function recipeToForm(recipe: AdminRecipeResponse, uiLang: Language): RecipeFormState {
-  const translations = emptyRecipeForm().translations;
+  const form = emptyRecipeForm(recipe.sourceLang);
+  const { translations } = form;
   for (const lang of FORM_LANGUAGES) {
     const found = recipe.translations.find((entry) => entry.lang === lang);
     if (found) {
@@ -136,6 +144,7 @@ export function recipeToForm(recipe: AdminRecipeResponse, uiLang: Language): Rec
     }
   }
   return {
+    ...form,
     baseServings: String(recipe.baseServings),
     minutes: String(recipe.minutes),
     prepMinutes: numberText(recipe.prepMinutes),
@@ -313,7 +322,7 @@ export function formToRequest(form: RecipeFormState): { request: AdminRecipeWrit
           lang,
           title: translation.title.trim(),
           description: description === '' ? null : description,
-          ...(lang === Language.bg ? {} : { approve: translation.approve }),
+          ...(lang === form.sourceLang ? {} : { approve: translation.approve }),
         };
       }),
       ingredients,

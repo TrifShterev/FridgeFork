@@ -25,7 +25,7 @@ export function AppShell() {
   const status = useGetSiteStatus({ query: { staleTime: 30_000 } });
   const bootstrapping = useIsBootstrapping();
   const user = useCurrentUser();
-  const { canSearchCatalogue } = useCapabilities();
+  const { canSearchCatalogue, canSubmitRecipes } = useCapabilities();
   const signOut = useSignOut();
   const closed = status.data?.isPublic === false && !signedIn && !bootstrapping && !OPEN_WHILE_CLOSED.test(pathname);
 
@@ -44,6 +44,7 @@ export function AppShell() {
                     displayName: user?.displayName ?? user?.email ?? '',
                     isAdmin: isAdminUser(user),
                     canSearch: canSearchCatalogue,
+                    canSubmitRecipes,
                   }
                 : null
             }

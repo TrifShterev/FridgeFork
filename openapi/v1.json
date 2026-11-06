@@ -71,7 +71,7 @@
           "Products"
         ],
         "summary": "Search products",
-        "description": "Accent- and case-insensitive prefix search over product names and synonyms in the request language. Without `search` it lists the most used products (optionally of one `category`), for the quick-add chips.",
+        "description": "Accent- and case-insensitive prefix search over product names and synonyms in the request language. Without `search` it lists the most used products (optionally of one `category`), for the quick-add chips. Before launch every signed-in account may call it (send the bearer token; the recipe form's product picker needs it); guests get 403 `prelaunch` until launch.",
         "operationId": "SearchProducts",
         "parameters": [
           {
@@ -426,7 +426,7 @@
           "Auth"
         ],
         "summary": "Sign in with e-mail and password",
-        "description": "Checks the Turnstile token, then the password. Five failed passwords or codes lock the account for 15 minutes (429 `locked-out` with `Retry-After`). Wrong e-mail or password: 401 `invalid-credentials` (never says which). Failed bot check: 400 `turnstile-failed`. On `signedIn` the refresh cookie is set; admins always continue with `twoFactorRequired` or `enrolmentRequired`.",
+        "description": "Checks the Turnstile token, then the password. Failed passwords and codes are throttled progressively: the 5th failure within 24 hours of the first one, and every failure after it, locks the account for a delay that doubles every 5 failures (30 s, 1 min, 2 min, ... up to 24 h). While locked: 429 `locked-out` with `Retry-After` (seconds to wait); such attempts are not counted. Wrong e-mail or password: 401 `invalid-credentials` (never says which). Failed bot check: 400 `turnstile-failed`. On `signedIn` the refresh cookie is set; admins always continue with `twoFactorRequired` or `enrolmentRequired`.",
         "operationId": "Login",
         "requestBody": {
           "content": {
@@ -488,7 +488,7 @@
           "Auth"
         ],
         "summary": "Finish signing in with a TOTP code",
-        "description": "Sends the 6-digit authenticator code with the `challenge.token` from `POST /auth/login`. A code works once. Wrong code: 401 `invalid-code` (counts toward the lockout). Expired challenge (5 minutes): 401 `invalid-challenge`. Success sets the refresh cookie.",
+        "description": "Sends the 6-digit authenticator code with the `challenge.token` from `POST /auth/login`. A code works once. Wrong code: 401 `invalid-code` (counts toward the same throttle as passwords; when it locks the account, 429 `locked-out` with `Retry-After`). Expired challenge (5 minutes): 401 `invalid-challenge`. Success sets the refresh cookie.",
         "operationId": "LoginTwoFactor",
         "requestBody": {
           "content": {
@@ -974,7 +974,7 @@
           "Admin"
         ],
         "summary": "A recipe with everything needed to edit it",
-        "description": "Any origin, soft-deleted recipes included (`deletedAt`). Every field, the Bulgarian source beside the EN/FI translations (status, reviewer), ingredient lines (product names per language and their status), notes and steps in every language. Two kinds of entity tags: the recipe `etag` (also the `ETag` header) is the `If-Match` for `PUT`, `DELETE` and restore; each translation's `etag` is the `If-Match` for `PUT /admin/recipes/{id}/translations/{lang}`.",
+        "description": "Any origin, soft-deleted recipes included (`deletedAt`). Every field, `sourceLang` (the language with status `source`: bg for the catalogue, the author's language for a user recipe) beside the other translations (status, reviewer), ingredient lines (product names per language and their status), notes and steps in every language. Two kinds of entity tags: the recipe `etag` (also the `ETag` header) is the `If-Match` for `PUT`, `DELETE` and restore; each translation's `etag` is the `If-Match` for `PUT /admin/recipes/{id}/translations/{lang}`.",
         "operationId": "GetAdminRecipe",
         "parameters": [
           {
@@ -1050,7 +1050,7 @@
           "Admin"
         ],
         "summary": "Replace a recipe's content",
-        "description": "Any origin. Requires `If-Match` with the recipe `etag` (missing: 428; stale: 412 — reload; it changes whenever the recipe or any translation changes). Same body as create; ingredient lines and steps are replaced as a whole (new ingredient ids). Every existing language must be sent (translations cannot be removed). Statuses after the edit: `source` stays; `reviewed` stays reviewed and is re-stamped with you when its text changed; `draft`/`machine` stay unless `approve`; a new language is a draft unless `approve`. Changing course or cuisine confirms the classification; `visibility` null keeps it. Slug and photo are kept. 409 `recipe-deleted` for a soft-deleted recipe. Audited with the changed fields and statuses before/after. Returns the recipe and its new `ETag`.",
+        "description": "Any origin. Requires `If-Match` with the recipe `etag` (missing: 428; stale: 412 — reload; it changes whenever the recipe or any translation changes). Same body as create; ingredient lines and steps are replaced as a whole (new ingredient ids). Every existing language must be sent (translations cannot be removed). Statuses after the edit: the stored `sourceLang` stays `source` (also for a user recipe written in en or fi); `reviewed` stays reviewed and is re-stamped with you when its text changed; `draft`/`machine` stay unless `approve`; a new language is a draft (catalogue) or machine (web/user) unless `approve`. Changing course or cuisine confirms the classification. `visibility` null or the current value keeps it; `pending`/`rejected` are never a new value, and a pending or rejected user recipe keeps its visibility (400 otherwise; publish it with `POST /admin/submissions/{id}/approve`). Origin, author, slug and photo are kept; a user recipe's daily submission count is not touched. 409 `recipe-deleted` for a soft-deleted recipe. Audited with the changed fields and statuses before/after. Returns the recipe and its new `ETag`.",
         "operationId": "UpdateAdminRecipe",
         "parameters": [
           {
@@ -1540,7 +1540,7 @@
           "Admin"
         ],
         "summary": "Create a recipe",
-        "description": "An admin-authored recipe (origin `catalogue` without an import id, so imports never touch it). Needs the `bg` translation (the source); `en`/`fi` are drafts unless `approve: true` (then reviewed by you). Every step has a text for exactly the languages in `translations`. Products must exist (pick them with `GET /products`). `visibility` defaults to `public`. The slug is built from the Bulgarian title and made unique. Plain text only. Returns 201 with `Location`, the recipe and its `ETag`.",
+        "description": "An admin-authored recipe (origin `catalogue` without an import id, so imports never touch it). Needs the `bg` translation (the source); `en`/`fi` are drafts unless `approve: true` (then reviewed by you). Every step has a text for exactly the languages in `translations`. Products must exist (pick them with `GET /products`). `visibility` defaults to `public` (`pending`/`rejected`: 400). The slug is built from the Bulgarian title and made unique. Plain text only. Returns 201 with `Location`, the recipe and its `ETag`.",
         "operationId": "CreateAdminRecipe",
         "requestBody": {
           "content": {
@@ -1721,8 +1721,8 @@
         "tags": [
           "Admin"
         ],
-        "summary": "Edit (and optionally approve) an EN or FI translation, at any time",
-        "description": "Requires `If-Match` with the translation's `etag` (missing: 428; stale: 412 — reload and redo the edit). Replaces title and description; `steps`, `ingredientNotes` and `productNames` change only the entries listed (a blank note deletes it). With `approve: true` the translation becomes reviewed, its draft product names are approved and the course and cuisine are confirmed. A **reviewed** translation can be corrected too: it stays reviewed, `reviewedBy`/`reviewedAt` become this admin and now, and it leaves its approval batch (undoing the batch no longer reverts it). Audited with the status before and after. 409 `recipe-deleted` for a soft-deleted recipe. Returns the recipe; the new `ETag` header is the saved translation's (the recipe `etag` in the body changes too).",
+        "summary": "Edit (and optionally approve) a translation, at any time",
+        "description": "Any language except the recipe's `sourceLang` (bg for the catalogue; the author's language for a user recipe, whose other languages are machine translations): 400 `lang` for the source, which is edited with `PUT /admin/recipes/{id}`. Requires `If-Match` with the translation's `etag` (missing: 428; stale: 412 — reload and redo the edit). Replaces title and description; `steps`, `ingredientNotes` and `productNames` change only the entries listed (a blank note deletes it). With `approve: true` the translation becomes reviewed, its draft product names are approved and the course and cuisine are confirmed. A **reviewed** translation can be corrected too: it stays reviewed, `reviewedBy`/`reviewedAt` become this admin and now, and it leaves its approval batch (undoing the batch no longer reverts it). Audited with the status before and after. 409 `recipe-deleted` for a soft-deleted recipe; 409 `translation-is-source` if the row became the source while saving (a race). Returns the recipe; the new `ETag` header is the saved translation's (the recipe `etag` in the body changes too).",
         "operationId": "SaveRecipeTranslation",
         "parameters": [
           {
@@ -2909,6 +2909,63 @@
         ]
       }
     },
+    "/api/v1/me/preferences": {
+      "put": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Change my preferences",
+        "description": "A partial update of the caller's own preferences: a field left out or null stays as it is (at least one is required; today `commentEmails` is the only one). `commentEmails`: e-mail me when someone replies to my comment or comments on my recipe. Returns the signed-in user, as `GET /me`.",
+        "operationId": "UpdateMyPreferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePreferencesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/me/shopping-list": {
       "get": {
         "tags": [
@@ -3328,6 +3385,1809 @@
           }
         ]
       }
+    },
+    "/api/v1/me/recipes": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "My recipes",
+        "description": "The caller's recipes, most recently updated first, each with `status` (`pending` = waiting for approval, `approved`, `rejected` with `moderationNote`, `hidden` = taken off by an admin), `translationMissing` (offer Retry), `canEdit` (pending or rejected: edit, delete and retry allowed), its languages and `etag`. `title` is in the request language when shown, else in the language it was written in. Also the daily-limit usage: `submissionsLast24Hours` of `dailyLimit`.",
+        "operationId": "ListMyRecipes",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyRecipesResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Submit a recipe",
+        "description": "Plain text in one language (`lang`: the UI language). The AI detects the language and translates the recipe into the two others before anything is stored: a recipe written in bg, en or fi is stored in that language (even when it differs from `lang`) with machine translations of the others; any other language answers 422 `unsupported-language` with `detectedLanguage` (ISO 639-1, `xx` when unknown) and stores nothing. When the translation fails the recipe is stored anyway in `lang` with `translationMissing` = true (retry with `POST /me/recipes/{id}/retry-translation`). Products must exist (400 on the line otherwise; pick them with `GET /products`). The daily limit (`UserRecipes:DailyLimit`, default 5 in any 24 hours; edits and refused languages count too) answers 429 `user-recipe-limit` with `limit`. The recipe waits for an admin (`status` = `pending`). Returns 201 with `Location`, the recipe and its `ETag`.",
+        "operationId": "SubmitMyRecipe",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserRecipeWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyRecipeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/recipes/{id}": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "One of my recipes, for the edit form",
+        "description": "The texts are in the language it was written in (`sourceLang`; send that as `lang` when editing); product names in the request language. 404 for an unknown id or another user's recipe. The `etag` (also the `ETag` header) is the `If-Match` for `PUT` and `DELETE`.",
+        "operationId": "GetMyRecipe",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyRecipeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Edit one of my recipes",
+        "description": "Only while `pending` or `rejected` (409 `recipe-not-editable` otherwise). Requires `If-Match` with the recipe `etag` (missing: 428; stale: 412). Same body and language check as submit (422 `unsupported-language` changes nothing); the whole content and every translation are replaced, the recipe waits for approval again and the rejection note is cleared. Counts toward the daily limit (429). 404 for another user's recipe. Returns the recipe and its new `ETag`.",
+        "operationId": "UpdateMyRecipe",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserRecipeWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyRecipeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Delete one of my recipes",
+        "description": "Only while `pending` or `rejected` (409 `recipe-not-editable`: an approved recipe stays). `If-Match` is optional; when sent it must be the current `etag` (412). 404 for another user's recipe. 204 on success.",
+        "operationId": "DeleteMyRecipe",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/recipes/{id}/retry-translation": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Translate one of my recipes again",
+        "description": "For a `pending` or `rejected` recipe whose translation is missing (409 `recipe-not-editable` / `translation-not-missing` otherwise). Runs the language check and the translation again from the stored source text: success stores the missing machine translations (the status does not change and no submission is counted); 422 `unsupported-language` (`detectedLanguage`) and 409 `source-language-mismatch` (written in another supported language than stored: edit the recipe) change nothing; 503 `translation-failed` (with `Retry-After`) when the AI gave no usable answer. Rate limited per user (`RateLimits:TranslationRetry:PermitLimit`, default 10 an hour; 429 `too-many-requests`). 404 for another user's recipe. Returns the recipe and its new `ETag`.",
+        "operationId": "RetryMyRecipeTranslation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyRecipeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/submissions": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "User recipes waiting for approval",
+        "description": "Pending user recipes, oldest submission first, with the author, the languages they can be shown in and `translationMissing` (approve is refused until a retry succeeds). Paged: `page`, `pageSize` 1–100 (default 25); `totalCount` is the tab number (also `counts.submissions` on the review queue). Open one with `GET /admin/recipes/{id}` (every language, plus the recipe `etag` for approve and reject).",
+        "operationId": "ListUserSubmissions",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/submissions/{id}/approve": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Approve a user recipe",
+        "description": "Requires `If-Match` with the recipe `etag` from `GET /admin/recipes/{id}` (missing: 428; stale: 412). The recipe becomes public at once, shown with its machine translations. Works on a pending or a rejected recipe (approving a rejected one clears its note). 409 `recipe-not-pending` when it is neither pending nor rejected; 409 `translation-missing` while a language is missing. 404 for an unknown, deleted or non-user recipe. Audited (`user-recipes.approve`). Returns the recipe and its new `ETag`.",
+        "operationId": "ApproveUserSubmission",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRecipeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/submissions/{id}/reject": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Reject a user recipe with a note",
+        "description": "`note` (1–1,000 characters of plain text) is shown to the author, who may then edit the recipe (it comes back to the queue) or delete it. Requires `If-Match` with the recipe `etag` (428 / 412). 409 `recipe-not-pending` when it is not waiting. Audited (`user-recipes.reject`). Returns the recipe and its new `ETag`.",
+        "operationId": "RejectUserSubmission",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectUserRecipeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRecipeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/submissions/{id}/retry-translation": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Translate a user recipe again",
+        "description": "For a `pending` or `rejected` recipe whose translation is missing (409 `recipe-not-editable` / `translation-not-missing` otherwise). Runs the language check and the translation again from the stored source text: success stores the missing machine translations (the status does not change and no submission is counted); 422 `unsupported-language` (`detectedLanguage`) and 409 `source-language-mismatch` (written in another supported language than stored: edit the recipe) change nothing; 503 `translation-failed` (with `Retry-After`) when the AI gave no usable answer. Rate limited per user (`RateLimits:TranslationRetry:PermitLimit`, default 10 an hour; 429 `too-many-requests`). Admins only: `force=true` translates again even when no language is missing (e.g. after editing the source text with `PUT /admin/recipes/{id}`): every machine translation is regenerated from the current source text and overwritten; `source` and `reviewed` translations are never touched. 404 for an unknown, deleted or non-user recipe. Audited (`user-recipes.retry-translation`, with `force`). Returns the recipe and its new `ETag`.",
+        "operationId": "RetryUserSubmissionTranslation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRecipeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/recipes/{recipeId}/comments": {
+      "get": {
+        "tags": [
+          "Comments"
+        ],
+        "summary": "Comments of a recipe",
+        "description": "Open to guests (send the bearer token when signed in: `canEdit` / `canDelete` are for the caller). 404 when the recipe does not exist or is not public (as `GET /recipes/{slug}`). 20 threads per `page` (default 1), newest thread first; each thread is its root comment plus every reply in one flat list, oldest first, with `replyToId` / `replyToName` for the \"replying to\" label. A deleted or hidden comment that has replies is a placeholder (`isRemoved` = true, no `body` or `authorName`); without replies it is left out, and so is a thread with nothing left. `isAuthorDeleted`: show \"Deleted user\". `isRecipeAuthor`: the Author badge (user recipes). `hasMore` drives \"Show more\". Bodies are plain text, in the language they were written in. Sent with `Cache-Control: private, no-store`.",
+        "operationId": "ListRecipeComments",
+        "parameters": [
+          {
+            "name": "recipeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentPageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Comments"
+        ],
+        "summary": "Comment on a recipe, or reply",
+        "description": "Signed-in users (401 guests). `body`: plain text, 1–2,000 characters, line breaks allowed. `replyToId` answers a comment of the same recipe (a root or a reply; the reply joins that thread); a deleted or hidden target, or one of another recipe, answers 409 `comment-unavailable`. Published at once. Rate limit (`Comments:MaxPerWindow`, default 10 per `Comments:WindowMinutes`, default 10; deleted comments count): 429 `comment-limit` with `Retry-After` and `retryAfterSeconds`, `limit`, `windowMinutes`. The author of the answered comment and, on a user recipe, the recipe's author get an e-mail unless they turned it off (`PUT /me/preferences`). Returns 201 with the comment.",
+        "operationId": "PostRecipeComment",
+        "parameters": [
+          {
+            "name": "recipeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostCommentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/comments/{id}": {
+      "put": {
+        "tags": [
+          "Comments"
+        ],
+        "summary": "Edit one of my comments",
+        "description": "Only your own comment (404 for an unknown id or someone else's). 409 `comment-unavailable` when it was deleted or hidden. Same `body` rules as posting. Sets `editedAt` (show \"edited\"). No `If-Match`: the last write wins. Returns the comment.",
+        "operationId": "EditMyComment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditCommentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Comments"
+        ],
+        "summary": "Delete one of my comments",
+        "description": "Only your own comment (404 for an unknown id or someone else's); 409 `comment-unavailable` when it is already deleted or hidden. A soft delete: with replies it stays as a \"Comment deleted\" placeholder, without replies it disappears. 204 on success.",
+        "operationId": "DeleteMyComment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/comments": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "All comments, for moderation",
+        "description": "Every recipe's comments, newest first. `q` (max 100 chars) matches the text, the author's name or e-mail, or the recipe title in any language (contains, case-insensitive). `status`: `all` (default), `visible`, `hidden` or `deleted`. Paged: `page`, `pageSize` 1–100 (default 25). Rows carry the recipe slug and title (request language, else its own), the author's name and e-mail, the text (also of removed comments) and the status flags. Link to a comment with `/{lang}/recipes/{recipeSlug}#comment-{id}`.",
+        "operationId": "ListAdminComments",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/AdminCommentStatus"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCommentListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/comments/{id}": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Edit any comment",
+        "description": "Replaces the text of any comment, whatever its state (same `body` rules as posting). The comment shows as edited (`editedByAdmin` here). The same text again changes nothing. 404 for an unknown id. Audited (`comments.edit`, with the previous text). 204 on success.",
+        "operationId": "EditAdminComment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditCommentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Delete any comment",
+        "description": "A soft delete (undo with `POST /admin/comments/{id}/restore`): with replies it shows as a \"Comment deleted\" placeholder, without replies it disappears. Already deleted: nothing changes. 404 for an unknown id. Audited (`comments.delete`). 204 on success.",
+        "operationId": "DeleteAdminComment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/comments/{id}/hide": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Hide a comment",
+        "description": "Takes the comment off the public page without deleting it (with replies it shows as a placeholder; its text is never sent publicly). Already hidden: nothing changes. 404 for an unknown id. Audited (`comments.hide`). 204 on success.",
+        "operationId": "HideComment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/comments/{id}/unhide": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Show a hidden comment again",
+        "description": "Undoes a hide (a deleted comment stays deleted). Not hidden: nothing changes. 404 for an unknown id. Audited (`comments.unhide`). 204 on success.",
+        "operationId": "UnhideComment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/comments/{id}/restore": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Restore a deleted comment",
+        "description": "Undoes a delete, also one by the author (a hidden comment stays hidden). Not deleted: nothing changes. 404 for an unknown id. Audited (`comments.restore`). 204 on success.",
+        "operationId": "RestoreComment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -3403,6 +5263,176 @@
           }
         },
         "description": "What an add did (`POST /api/v1/me/shopping-list/items`)."
+      },
+      "AdminCommentDto": {
+        "required": [
+          "id",
+          "recipeId",
+          "recipeSlug",
+          "recipeTitle",
+          "authorId",
+          "authorName",
+          "authorEmail",
+          "threadId",
+          "replyToId",
+          "body",
+          "createdAt",
+          "editedAt",
+          "editedByAdmin",
+          "isHidden",
+          "hiddenAt",
+          "isDeleted",
+          "deletedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Comment id (link to the recipe page at `#comment-{id}`).",
+            "format": "uuid"
+          },
+          "recipeId": {
+            "type": "string",
+            "description": "Recipe id.",
+            "format": "uuid"
+          },
+          "recipeSlug": {
+            "type": "string",
+            "description": "Recipe slug."
+          },
+          "recipeTitle": {
+            "type": "string",
+            "description": "Recipe title in the request language (else its source language)."
+          },
+          "authorId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The author, or null (erased account).",
+            "format": "uuid"
+          },
+          "authorName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The author's display name, or null."
+          },
+          "authorEmail": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The author's e-mail, or null (erased account)."
+          },
+          "threadId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null for a top-level comment, else the thread's root id.",
+            "format": "uuid"
+          },
+          "replyToId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The comment answered, or null.",
+            "format": "uuid"
+          },
+          "body": {
+            "type": "string",
+            "description": "The stored text (also when deleted or hidden). Plain text."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Posted (UTC).",
+            "format": "date-time"
+          },
+          "editedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Last edited (UTC), or null.",
+            "format": "date-time"
+          },
+          "editedByAdmin": {
+            "type": "boolean",
+            "description": "The last edit was an admin's."
+          },
+          "isHidden": {
+            "type": "boolean",
+            "description": "Hidden by an admin (Unhide offered)."
+          },
+          "hiddenAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When hidden (UTC), or null.",
+            "format": "date-time"
+          },
+          "isDeleted": {
+            "type": "boolean",
+            "description": "Soft-deleted by the author or an admin (Restore offered)."
+          },
+          "deletedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When deleted (UTC), or null.",
+            "format": "date-time"
+          }
+        },
+        "description": "A comment in Admin → Comments. Admin only: carries the author's e-mail and the body of removed comments."
+      },
+      "AdminCommentListResponse": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminCommentDto"
+            },
+            "description": "Comments, newest first."
+          },
+          "page": {
+            "type": "integer",
+            "description": "Page number.",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "Page size.",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "Every matching comment.",
+            "format": "int32"
+          }
+        },
+        "description": "A page of the admin comment list."
+      },
+      "AdminCommentStatus": {
+        "enum": [
+          "all",
+          "visible",
+          "hidden",
+          "deleted"
+        ],
+        "type": "string",
+        "description": "The status filter of the admin list."
       },
       "AdminIngredientDto": {
         "required": [
@@ -3563,6 +5593,7 @@
           "id",
           "slug",
           "origin",
+          "sourceLang",
           "visibility",
           "authorId",
           "externalId",
@@ -3601,6 +5632,10 @@
           "origin": {
             "description": "catalogue, web or user.",
             "$ref": "#/components/schemas/Origin"
+          },
+          "sourceLang": {
+            "description": "The language the recipe was written in: the translation with status `source` (bg for the catalogue; the\r\nauthor's language for a user recipe, e.g. en with bg/fi machine translations). Edit its text with\r\n`PUT /admin/recipes/{id}`; the other languages are translations.",
+            "$ref": "#/components/schemas/Language"
           },
           "visibility": {
             "description": "private, pending, public or rejected.",
@@ -3757,7 +5792,7 @@
             "description": "Steps in order, with every language's text."
           }
         },
-        "description": "A recipe on the admin recipe page: every field needed to edit it, the BG source beside the EN/FI translations,\r\nand the two kinds of entity tags (the recipe's `etag` for full updates, delete and restore; each\r\ntranslation's `etag` for translation edits)."
+        "description": "A recipe on the admin recipe page: every field needed to edit it, the source language (`sourceLang`) beside the other translations,\r\nand the two kinds of entity tags (the recipe's `etag` for full updates, delete and restore; each\r\ntranslation's `etag` for translation edits)."
       },
       "AdminRecipeSort": {
         "enum": [
@@ -4039,7 +6074,7 @@
                 "type": "null"
               },
               {
-                "description": "private or public. Create: null = public. Update: null = unchanged.",
+                "description": "private or public. Create: null = public (pending/rejected → 400). Update: null or the current value = unchanged;\r\npending/rejected are never a new value, and a pending or rejected user recipe keeps its visibility (publish it with\r\napprove, not here).",
                 "$ref": "#/components/schemas/Visibility"
               }
             ]
@@ -4056,7 +6091,7 @@
             "items": {
               "$ref": "#/components/schemas/AdminRecipeTextRequest"
             },
-            "description": "One entry per language (1..3, distinct). Create needs bg. Update must list every language the recipe already has\r\n(a translation cannot be removed) and may add new ones."
+            "description": "One entry per language (1..3, distinct). Create needs bg (the source of an admin-created recipe). Update must list\r\nevery language the recipe already has (a translation cannot be removed) and may add new ones; the source language\r\nstays the stored one (`sourceLang` on the response: bg for the catalogue, the author's language for a user recipe)."
           },
           "ingredients": {
             "type": "array",
@@ -4142,7 +6177,7 @@
             "description": "Description, or null."
           },
           "status": {
-            "description": "source (bg), draft, reviewed or machine (web/user recipes).",
+            "description": "source (the `sourceLang` row), draft, reviewed or machine (web/user recipes).",
             "$ref": "#/components/schemas/TranslationStatus"
           },
           "reviewedBy": {
@@ -4505,10 +6540,13 @@
           "canSaveMenus",
           "canPrint",
           "canUseShoppingList",
+          "canSubmitRecipes",
           "canSearchCatalogue",
           "canWebSearch",
           "canManageRecipes",
-          "canManageUsers"
+          "canManageUsers",
+          "canComment",
+          "canModerateComments"
         ],
         "type": "object",
         "properties": {
@@ -4544,6 +6582,10 @@
             "type": "boolean",
             "description": "The shopping list (`/me/shopping-list`): add missing products, tick them off, remove them. User and above."
           },
+          "canSubmitRecipes": {
+            "type": "boolean",
+            "description": "Write recipes for the catalogue (`/me/recipes`); each one waits for an admin's approval. User and above."
+          },
           "canSearchCatalogue": {
             "type": "boolean",
             "description": "Catalogue search (`GET /recipes/search`). Pro and above."
@@ -4559,6 +6601,14 @@
           "canManageUsers": {
             "type": "boolean",
             "description": "User management (`/admin/users`). SuperAdmin only."
+          },
+          "canComment": {
+            "type": "boolean",
+            "description": "Post comments and replies on recipes, and edit or delete one's own. User and above."
+          },
+          "canModerateComments": {
+            "type": "boolean",
+            "description": "Admin → Comments: edit, hide, delete and restore any comment. Admin and above."
           }
         },
         "description": "What the signed-in user may do. Computed on the server from the role level (`Capabilities.For`), so the\r\nweb app never re-derives the rules; the server checks them again on every request."
@@ -4687,6 +6737,168 @@
         "type": "string",
         "description": "Where a recipe's course and cuisine came from."
       },
+      "CommentDto": {
+        "required": [
+          "id",
+          "threadId",
+          "replyToId",
+          "replyToName",
+          "authorName",
+          "isAuthorDeleted",
+          "isRecipeAuthor",
+          "body",
+          "createdAt",
+          "editedAt",
+          "isRemoved",
+          "canEdit",
+          "canDelete"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Comment id (anchor `#comment-{id}`).",
+            "format": "uuid"
+          },
+          "threadId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null for a thread's root, else the root's id.",
+            "format": "uuid"
+          },
+          "replyToId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The comment answered, or null for a root.",
+            "format": "uuid"
+          },
+          "replyToName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The display name of the answered comment's author, for \"replying to name\"; null for a root, when the answered comment\r\nis removed (deleted or hidden), or when that account was erased or has no display name (show a generic \"replying to a\r\ncomment\")."
+          },
+          "authorName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The author's display name; null when removed, erased (`isAuthorDeleted`) or without a display name."
+          },
+          "isAuthorDeleted": {
+            "type": "boolean",
+            "description": "The author's account was erased: show \"Deleted user\"."
+          },
+          "isRecipeAuthor": {
+            "type": "boolean",
+            "description": "The author wrote this (user) recipe: show the Author badge."
+          },
+          "body": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The text, or null when removed."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Posted (UTC).",
+            "format": "date-time"
+          },
+          "editedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Last edited (UTC), or null: show \"edited\" when set.",
+            "format": "date-time"
+          },
+          "isRemoved": {
+            "type": "boolean",
+            "description": "Deleted or hidden: show the \"Comment deleted\" placeholder."
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "The caller may edit it (`PUT /me/comments/{id}`): their own comment, not removed."
+          },
+          "canDelete": {
+            "type": "boolean",
+            "description": "The caller may delete it (`DELETE /me/comments/{id}`): their own comment, not removed."
+          }
+        },
+        "description": "A comment as the public recipe page shows it. Bodies are plain text (render with `white-space: pre-wrap`, never as\r\nHTML). A removed comment (deleted or hidden) appears only as a placeholder that keeps its replies in place:\r\n`isRemoved` = true and `body`, `authorName` and `editedAt` null."
+      },
+      "CommentPageResponse": {
+        "required": [
+          "threads",
+          "page",
+          "pageSize",
+          "totalThreads",
+          "hasMore"
+        ],
+        "type": "object",
+        "properties": {
+          "threads": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommentThreadDto"
+            },
+            "description": "The threads of this page."
+          },
+          "page": {
+            "type": "integer",
+            "description": "Page number.",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "Threads per page (20).",
+            "format": "int32"
+          },
+          "totalThreads": {
+            "type": "integer",
+            "description": "Every shown thread of the recipe.",
+            "format": "int32"
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "A next page exists (\"Show more\")."
+          }
+        },
+        "description": "A page of a recipe's comment threads, newest thread first."
+      },
+      "CommentThreadDto": {
+        "required": [
+          "root",
+          "replies",
+          "replyCount"
+        ],
+        "type": "object",
+        "properties": {
+          "root": {
+            "description": "The top-level comment (possibly a placeholder).",
+            "$ref": "#/components/schemas/CommentDto"
+          },
+          "replies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommentDto"
+            },
+            "description": "Every reply that is shown (placeholders included), oldest first."
+          },
+          "replyCount": {
+            "type": "integer",
+            "description": "The shown replies that are not placeholders.",
+            "format": "int32"
+          }
+        },
+        "description": "A thread: a top-level comment and its replies in one flat list, oldest first."
+      },
       "ConfirmClassificationRequest": {
         "required": [
           "course",
@@ -4763,7 +6975,8 @@
           "twoFactorEnabled",
           "roleLevel",
           "proExpiresAt",
-          "capabilities"
+          "capabilities",
+          "commentEmails"
         ],
         "type": "object",
         "properties": {
@@ -4809,6 +7022,10 @@
           "capabilities": {
             "description": "What the user may do; use these instead of comparing roles.",
             "$ref": "#/components/schemas/CapabilitiesDto"
+          },
+          "commentEmails": {
+            "type": "boolean",
+            "description": "E-mail me when someone replies to my comment or comments on my recipe (`PUT /me/preferences`)."
           }
         },
         "description": "The signed-in user, as the web app shows it."
@@ -4890,6 +7107,19 @@
           "hard"
         ],
         "type": "string"
+      },
+      "EditCommentRequest": {
+        "required": [
+          "body"
+        ],
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "description": "Plain text, 1–2,000 characters (line breaks allowed)."
+          }
+        },
+        "description": "A new body for a comment (the author's edit and the admin's edit)."
       },
       "EnrolmentResponse": {
         "required": [
@@ -5319,6 +7549,339 @@
         },
         "description": "A product a recipe or menu needs that the fridge lacks."
       },
+      "MyRecipeDto": {
+        "required": [
+          "id",
+          "slug",
+          "status",
+          "moderationNote",
+          "translationMissing",
+          "canEdit",
+          "sourceLang",
+          "languages",
+          "title",
+          "description",
+          "baseServings",
+          "minutes",
+          "prepMinutes",
+          "cookMinutes",
+          "difficulty",
+          "course",
+          "cuisine",
+          "ingredients",
+          "steps",
+          "createdAt",
+          "updatedAt",
+          "etag"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Recipe id.",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Slug."
+          },
+          "status": {
+            "description": "pending, approved, rejected or hidden.",
+            "$ref": "#/components/schemas/MyRecipeStatus"
+          },
+          "moderationNote": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why an admin rejected it, or null."
+          },
+          "translationMissing": {
+            "type": "boolean",
+            "description": "True when it is not in all three languages yet."
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "True while pending or rejected."
+          },
+          "sourceLang": {
+            "description": "The language it was written in (send it as `lang` when editing).",
+            "$ref": "#/components/schemas/Language"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeLanguageDto"
+            },
+            "description": "Its translations."
+          },
+          "title": {
+            "type": "string",
+            "description": "Title (source language)."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Description (source language), or null."
+          },
+          "baseServings": {
+            "type": "integer",
+            "description": "Servings the amounts are for.",
+            "format": "int32"
+          },
+          "minutes": {
+            "type": "integer",
+            "description": "Total minutes.",
+            "format": "int32"
+          },
+          "prepMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Preparation minutes, or null.",
+            "format": "int32"
+          },
+          "cookMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Cooking minutes, or null.",
+            "format": "int32"
+          },
+          "difficulty": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Difficulty, or null.",
+                "$ref": "#/components/schemas/Difficulty"
+              }
+            ]
+          },
+          "course": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Course, or null.",
+                "$ref": "#/components/schemas/Course"
+              }
+            ]
+          },
+          "cuisine": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Cuisine code, or null."
+          },
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyRecipeIngredientDto"
+            },
+            "description": "Ingredient lines in order."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Step texts in order (source language)."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "First submitted.",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Last change.",
+            "format": "date-time"
+          },
+          "etag": {
+            "type": "string",
+            "description": "The recipe's version (also the `ETag` header): the `If-Match` for `PUT` and `DELETE`."
+          }
+        },
+        "description": "The author's recipe with everything the edit form needs (`GET`, `POST`, `PUT /api/v1/me/recipes…`). Texts\r\nare in the source language. Same status fields as MyRecipeSummaryDto."
+      },
+      "MyRecipeIngredientDto": {
+        "required": [
+          "productId",
+          "productName",
+          "quantity",
+          "isOptional",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "Product id.",
+            "format": "uuid"
+          },
+          "productName": {
+            "type": "string",
+            "description": "The product's name in the request language (else Bulgarian), for the product picker."
+          },
+          "quantity": {
+            "description": "Amount and unit.",
+            "$ref": "#/components/schemas/QuantityDto"
+          },
+          "isOptional": {
+            "type": "boolean",
+            "description": "Optional ingredient."
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The note in the source language, or null."
+          }
+        },
+        "description": "An ingredient line of the author's recipe."
+      },
+      "MyRecipesResponse": {
+        "required": [
+          "items",
+          "submissionsLast24Hours",
+          "dailyLimit"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyRecipeSummaryDto"
+            },
+            "description": "The caller's recipes, most recently updated first."
+          },
+          "submissionsLast24Hours": {
+            "type": "integer",
+            "description": "Submissions counted toward the daily limit in the last 24 hours.",
+            "format": "int32"
+          },
+          "dailyLimit": {
+            "type": "integer",
+            "description": "Submissions allowed in any 24 hours.",
+            "format": "int32"
+          }
+        },
+        "description": "\"My recipes\" (`GET /api/v1/me/recipes`)."
+      },
+      "MyRecipeStatus": {
+        "enum": [
+          "pending",
+          "approved",
+          "rejected",
+          "hidden"
+        ],
+        "type": "string",
+        "description": "Where a user recipe stands, for its author."
+      },
+      "MyRecipeSummaryDto": {
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "status",
+          "moderationNote",
+          "translationMissing",
+          "canEdit",
+          "sourceLang",
+          "languages",
+          "minutes",
+          "course",
+          "createdAt",
+          "updatedAt",
+          "etag"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Recipe id.",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Slug (the public page is `/recipes/{slug}` once approved)."
+          },
+          "title": {
+            "type": "string",
+            "description": "The title in the request language when that language is shown, else in the source language."
+          },
+          "status": {
+            "description": "pending, approved, rejected or hidden.",
+            "$ref": "#/components/schemas/MyRecipeStatus"
+          },
+          "moderationNote": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why an admin rejected it, or null."
+          },
+          "translationMissing": {
+            "type": "boolean",
+            "description": "True when it is not in all three languages yet (the AI translation failed): offer \"Retry\"; it cannot be approved until then."
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "True while pending or rejected: edit, delete and retry are allowed."
+          },
+          "sourceLang": {
+            "description": "The language it was written in.",
+            "$ref": "#/components/schemas/Language"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeLanguageDto"
+            },
+            "description": "Its translations (bg, en, fi as present)."
+          },
+          "minutes": {
+            "type": "integer",
+            "description": "Total minutes.",
+            "format": "int32"
+          },
+          "course": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Course, or null.",
+                "$ref": "#/components/schemas/Course"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "First submitted.",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Last submit, edit or moderation.",
+            "format": "date-time"
+          },
+          "etag": {
+            "type": "string",
+            "description": "The recipe's version: send it as `If-Match` with `PUT` and `DELETE`."
+          }
+        },
+        "description": "A recipe in \"my recipes\"."
+      },
       "Origin": {
         "enum": [
           "catalogue",
@@ -5326,6 +7889,28 @@
           "user"
         ],
         "type": "string"
+      },
+      "PostCommentRequest": {
+        "required": [
+          "body",
+          "replyToId"
+        ],
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "description": "Plain text, 1–2,000 characters (line breaks allowed). Not translated: shown as written."
+          },
+          "replyToId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The comment being answered (a top-level comment or a reply of the same recipe), or null for a new thread.",
+            "format": "uuid"
+          }
+        },
+        "description": "A new comment or reply (`POST /recipes/{recipeId}/comments`)."
       },
       "ProblemDetails": {
         "type": "object",
@@ -5784,6 +8369,24 @@
         },
         "description": "An ingredient line. The client marks \"In fridge\" from its own fridge by `productId`, and \"Pantry\" from `isPantryStaple`."
       },
+      "RecipeLanguageDto": {
+        "required": [
+          "lang",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "lang": {
+            "description": "bg, en or fi.",
+            "$ref": "#/components/schemas/Language"
+          },
+          "status": {
+            "description": "`source` (the language it was written in), `machine` (AI translation) or `reviewed`/`draft` (after an admin edit).",
+            "$ref": "#/components/schemas/TranslationStatus"
+          }
+        },
+        "description": "One language of a user recipe."
+      },
       "RecipeStepDto": {
         "required": [
           "number",
@@ -5802,6 +8405,19 @@
           }
         },
         "description": "One step of the method."
+      },
+      "RejectUserRecipeRequest": {
+        "required": [
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "description": "What the author should change (1..1,000 chars of plain text, line breaks allowed). The author sees it."
+          }
+        },
+        "description": "The body of a reject."
       },
       "RemoveShoppingListItemsRequest": {
         "required": [
@@ -6188,7 +8804,7 @@
             "description": "Also approve the translation (and its draft product names, and the course and cuisine)."
           }
         },
-        "description": "The edited EN or FI text (`PUT /api/v1/admin/recipes/{id}/translations/{lang}`, with `If-Match`)."
+        "description": "The edited text of one translation, i.e. any language but the recipe's source\r\n(`PUT /api/v1/admin/recipes/{id}/translations/{lang}`, with `If-Match`)."
       },
       "SessionResponse": {
         "required": [
@@ -6422,7 +9038,8 @@
           "source",
           "draft",
           "reviewed",
-          "machine"
+          "machine",
+          "submissions"
         ],
         "type": "object",
         "properties": {
@@ -6444,6 +9061,11 @@
           "machine": {
             "type": "integer",
             "description": "Machine translations (normally 0 for the catalogue).",
+            "format": "int32"
+          },
+          "submissions": {
+            "type": "integer",
+            "description": "User-submitted recipes waiting for approval (the \"User recipes\" tab; not affected by the filters; list them with `GET /admin/submissions`).",
             "format": "int32"
           }
         },
@@ -6467,6 +9089,120 @@
           }
         },
         "description": "A step's new text."
+      },
+      "SubmissionItemDto": {
+        "required": [
+          "recipeId",
+          "slug",
+          "title",
+          "sourceLang",
+          "authorId",
+          "authorName",
+          "submittedAt",
+          "languages",
+          "translationMissing",
+          "minutes",
+          "course"
+        ],
+        "type": "object",
+        "properties": {
+          "recipeId": {
+            "type": "string",
+            "description": "Recipe id (open it with `GET /admin/recipes/{id}`).",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Slug."
+          },
+          "title": {
+            "type": "string",
+            "description": "The title in the language it was written in."
+          },
+          "sourceLang": {
+            "description": "The language it was written in.",
+            "$ref": "#/components/schemas/Language"
+          },
+          "authorId": {
+            "type": "string",
+            "description": "The author's user id.",
+            "format": "uuid"
+          },
+          "authorName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The author's display name, or null."
+          },
+          "submittedAt": {
+            "type": "string",
+            "description": "The author's last submit or edit (admin edits do not change it); the queue is ordered by it.",
+            "format": "date-time"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Language"
+            },
+            "description": "Languages it can be shown in (source and machine translations), bg, en, fi order."
+          },
+          "translationMissing": {
+            "type": "boolean",
+            "description": "True when it is not in all three languages: it cannot be approved until a translation retry succeeds."
+          },
+          "minutes": {
+            "type": "integer",
+            "description": "Total minutes.",
+            "format": "int32"
+          },
+          "course": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Course, or null.",
+                "$ref": "#/components/schemas/Course"
+              }
+            ]
+          }
+        },
+        "description": "A pending user recipe in the admin queue."
+      },
+      "SubmissionListResponse": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubmissionItemDto"
+            },
+            "description": "Pending user recipes, oldest submission first."
+          },
+          "page": {
+            "type": "integer",
+            "description": "Page number.",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "Page size.",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "Every pending user recipe (the \"User recipes (n)\" tab).",
+            "format": "int32"
+          }
+        },
+        "description": "A page of the user-recipe queue."
       },
       "SuggestionGate": {
         "enum": [
@@ -6668,6 +9404,158 @@
         "type": "string",
         "description": "Units for ingredient and fridge amounts. Bulgarian kitchen measures keep their own units\r\n(a \"чаена чаша\" is not exactly a US cup), so the import loses no precision.\r\nStored by name, so the numeric values may change without a migration."
       },
+      "UpdatePreferencesRequest": {
+        "required": [
+          "commentEmails"
+        ],
+        "type": "object",
+        "properties": {
+          "commentEmails": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "E-mail me when someone replies to my comment or comments on my recipe; null = unchanged."
+          }
+        },
+        "description": "The signed-in user's preferences (`PUT /api/v1/me/preferences`). A partial update: null leaves a preference as it is."
+      },
+      "UserRecipeIngredientRequest": {
+        "required": [
+          "productId",
+          "quantity",
+          "isOptional",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "An existing product (pick it with `GET /api/v1/products`).",
+            "format": "uuid"
+          },
+          "quantity": {
+            "description": "Amount and unit; `toTaste` and `unspecified` carry no amount.",
+            "$ref": "#/components/schemas/QuantityDto"
+          },
+          "isOptional": {
+            "type": "boolean",
+            "description": "Optional ingredient (never penalised by matching)."
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A note such as \"finely chopped\" (up to 200 chars, one line), or null."
+          }
+        },
+        "description": "An ingredient line of a user recipe."
+      },
+      "UserRecipeWriteRequest": {
+        "required": [
+          "lang",
+          "title",
+          "description",
+          "baseServings",
+          "minutes",
+          "prepMinutes",
+          "cookMinutes",
+          "difficulty",
+          "course",
+          "cuisine",
+          "ingredients",
+          "steps"
+        ],
+        "type": "object",
+        "properties": {
+          "lang": {
+            "description": "The language the author wrote in (send the UI language for a new recipe, the recipe's `sourceLang` for an edit).",
+            "$ref": "#/components/schemas/Language"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title (1..120 chars, one line)."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Description (up to 500 chars, line breaks allowed), or null."
+          },
+          "baseServings": {
+            "type": "integer",
+            "description": "Servings the amounts are for (1..100).",
+            "format": "int32"
+          },
+          "minutes": {
+            "type": "integer",
+            "description": "Total time in minutes (1..10,080).",
+            "format": "int32"
+          },
+          "prepMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Preparation minutes (0..10,080, at most Minutes), or null.",
+            "format": "int32"
+          },
+          "cookMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Cooking minutes (0..10,080, at most Minutes), or null.",
+            "format": "int32"
+          },
+          "difficulty": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "easy, medium or hard, or null.",
+                "$ref": "#/components/schemas/Difficulty"
+              }
+            ]
+          },
+          "course": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Course, or null.",
+                "$ref": "#/components/schemas/Course"
+              }
+            ]
+          },
+          "cuisine": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Lower-case cuisine code such as `bulgarian`, or null."
+          },
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserRecipeIngredientRequest"
+            },
+            "description": "1..40 ingredient lines, in display order (pick products with `GET /api/v1/products`)."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "1..30 steps in order, each 1..1,000 chars (line breaks allowed)."
+          }
+        },
+        "description": "A recipe as its author writes it (`POST /api/v1/me/recipes` and `PUT /api/v1/me/recipes/{id}`), in one language.\r\nPlain text only. The language is checked by the AI: a recipe written in bg, en or fi is stored in that language even\r\nwhen it differs from Lang, and translated into the two others; any other language is refused (422)."
+      },
       "Visibility": {
         "enum": [
           "private",
@@ -6729,6 +9617,9 @@
     },
     {
       "name": "Admin"
+    },
+    {
+      "name": "Comments"
     }
   ]
 }

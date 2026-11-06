@@ -67,9 +67,9 @@ public sealed class RefreshSessionHandler(
         }
 
         var user = await accounts.FindByIdAsync(current.UserId, cancellationToken);
-        // A failed-login lockout (at most LockoutDuration from now) only blocks new sign-ins: otherwise anyone could sign a
-        // user out by failing 5 logins. A lockout beyond that is a deliberate disable, and it ends the session.
-        if (user is null || user.LockoutEnd > timeProvider.GetUtcNow() + settings.LockoutDuration)
+        // A failed-login throttle (at most MaxLockoutDuration from now) only blocks new sign-ins: otherwise anyone could
+        // sign a user out by failing logins on purpose. A lockout beyond that is a deliberate disable, and it ends the session.
+        if (user is null || user.LockoutEnd > timeProvider.GetUtcNow() + settings.MaxLockoutDuration)
         {
             await EndAsync(current, null, now, cancellationToken);
             return expired;

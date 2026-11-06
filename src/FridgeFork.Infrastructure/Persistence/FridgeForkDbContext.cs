@@ -1,5 +1,6 @@
 using FridgeFork.Domain.Auth;
 using FridgeFork.Domain.Catalogue;
+using FridgeFork.Domain.Comments;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Moderation;
 using FridgeFork.Domain.Recipes;
@@ -56,6 +57,10 @@ public class FridgeForkDbContext(DbContextOptions<FridgeForkDbContext> options)
     public DbSet<ShoppingListItemSource> ShoppingListItemSources => Set<ShoppingListItemSource>();
 
     public DbSet<ShoppingListRecipe> ShoppingListRecipes => Set<ShoppingListRecipe>();
+
+    public DbSet<UserRecipeSubmission> UserRecipeSubmissions => Set<UserRecipeSubmission>();
+
+    public DbSet<Comment> Comments => Set<Comment>();
 
     public DbSet<WebSearchLog> WebSearchLogs => Set<WebSearchLog>();
 

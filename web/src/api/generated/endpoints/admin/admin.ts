@@ -25,6 +25,10 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AdminCommentListResponse
+} from '../../model/adminCommentListResponse';
+
+import type {
   AdminRecipeListResponse
 } from '../../model/adminRecipeListResponse';
 
@@ -77,6 +81,10 @@ import type {
 } from '../../model/createUserRequest';
 
 import type {
+  EditCommentRequest
+} from '../../model/editCommentRequest';
+
+import type {
   GetReviewQueueParams
 } from '../../model/getReviewQueueParams';
 
@@ -93,8 +101,16 @@ import type {
 } from '../../model/language';
 
 import type {
+  ListAdminCommentsParams
+} from '../../model/listAdminCommentsParams';
+
+import type {
   ListAdminRecipesParams
 } from '../../model/listAdminRecipesParams';
+
+import type {
+  ListUserSubmissionsParams
+} from '../../model/listUserSubmissionsParams';
 
 import type {
   ListUsersParams
@@ -105,12 +121,24 @@ import type {
 } from '../../model/problemDetails';
 
 import type {
+  RejectUserRecipeRequest
+} from '../../model/rejectUserRecipeRequest';
+
+import type {
+  RetryUserSubmissionTranslationParams
+} from '../../model/retryUserSubmissionTranslationParams';
+
+import type {
   ReviewQueueResponse
 } from '../../model/reviewQueueResponse';
 
 import type {
   SaveTranslationRequest
 } from '../../model/saveTranslationRequest';
+
+import type {
+  SubmissionListResponse
+} from '../../model/submissionListResponse';
 
 import { apiFetch } from '../../../http';
 import type { ErrorType , BodyType } from '../../../http';
@@ -252,7 +280,7 @@ export const getGetAdminRecipeUrl = (id: string,) => {
 }
 
 /**
- * Any origin, soft-deleted recipes included (`deletedAt`). Every field, the Bulgarian source beside the EN/FI translations (status, reviewer), ingredient lines (product names per language and their status), notes and steps in every language. Two kinds of entity tags: the recipe `etag` (also the `ETag` header) is the `If-Match` for `PUT`, `DELETE` and restore; each translation's `etag` is the `If-Match` for `PUT /admin/recipes/{id}/translations/{lang}`.
+ * Any origin, soft-deleted recipes included (`deletedAt`). Every field, `sourceLang` (the language with status `source`: bg for the catalogue, the author's language for a user recipe) beside the other translations (status, reviewer), ingredient lines (product names per language and their status), notes and steps in every language. Two kinds of entity tags: the recipe `etag` (also the `ETag` header) is the `If-Match` for `PUT`, `DELETE` and restore; each translation's `etag` is the `If-Match` for `PUT /admin/recipes/{id}/translations/{lang}`.
  * @summary A recipe with everything needed to edit it
  */
 export const getAdminRecipe = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
@@ -353,7 +381,7 @@ export const getUpdateAdminRecipeUrl = (id: string,) => {
 }
 
 /**
- * Any origin. Requires `If-Match` with the recipe `etag` (missing: 428; stale: 412 — reload; it changes whenever the recipe or any translation changes). Same body as create; ingredient lines and steps are replaced as a whole (new ingredient ids). Every existing language must be sent (translations cannot be removed). Statuses after the edit: `source` stays; `reviewed` stays reviewed and is re-stamped with you when its text changed; `draft`/`machine` stay unless `approve`; a new language is a draft unless `approve`. Changing course or cuisine confirms the classification; `visibility` null keeps it. Slug and photo are kept. 409 `recipe-deleted` for a soft-deleted recipe. Audited with the changed fields and statuses before/after. Returns the recipe and its new `ETag`.
+ * Any origin. Requires `If-Match` with the recipe `etag` (missing: 428; stale: 412 — reload; it changes whenever the recipe or any translation changes). Same body as create; ingredient lines and steps are replaced as a whole (new ingredient ids). Every existing language must be sent (translations cannot be removed). Statuses after the edit: the stored `sourceLang` stays `source` (also for a user recipe written in en or fi); `reviewed` stays reviewed and is re-stamped with you when its text changed; `draft`/`machine` stay unless `approve`; a new language is a draft (catalogue) or machine (web/user) unless `approve`. Changing course or cuisine confirms the classification. `visibility` null or the current value keeps it; `pending`/`rejected` are never a new value, and a pending or rejected user recipe keeps its visibility (400 otherwise; publish it with `POST /admin/submissions/{id}/approve`). Origin, author, slug and photo are kept; a user recipe's daily submission count is not touched. 409 `recipe-deleted` for a soft-deleted recipe. Audited with the changed fields and statuses before/after. Returns the recipe and its new `ETag`.
  * @summary Replace a recipe's content
  */
 export const updateAdminRecipe = async (id: string,
@@ -713,7 +741,7 @@ export const getCreateAdminRecipeUrl = () => {
 }
 
 /**
- * An admin-authored recipe (origin `catalogue` without an import id, so imports never touch it). Needs the `bg` translation (the source); `en`/`fi` are drafts unless `approve: true` (then reviewed by you). Every step has a text for exactly the languages in `translations`. Products must exist (pick them with `GET /products`). `visibility` defaults to `public`. The slug is built from the Bulgarian title and made unique. Plain text only. Returns 201 with `Location`, the recipe and its `ETag`.
+ * An admin-authored recipe (origin `catalogue` without an import id, so imports never touch it). Needs the `bg` translation (the source); `en`/`fi` are drafts unless `approve: true` (then reviewed by you). Every step has a text for exactly the languages in `translations`. Products must exist (pick them with `GET /products`). `visibility` defaults to `public` (`pending`/`rejected`: 400). The slug is built from the Bulgarian title and made unique. Plain text only. Returns 201 with `Location`, the recipe and its `ETag`.
  * @summary Create a recipe
  */
 export const createAdminRecipe = async (adminRecipeWriteRequest: AdminRecipeWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
@@ -876,8 +904,8 @@ export const useRestoreAdminRecipe = <TError = ErrorType<HttpValidationProblemDe
 }
 
 /**
- * Requires `If-Match` with the translation's `etag` (missing: 428; stale: 412 — reload and redo the edit). Replaces title and description; `steps`, `ingredientNotes` and `productNames` change only the entries listed (a blank note deletes it). With `approve: true` the translation becomes reviewed, its draft product names are approved and the course and cuisine are confirmed. A **reviewed** translation can be corrected too: it stays reviewed, `reviewedBy`/`reviewedAt` become this admin and now, and it leaves its approval batch (undoing the batch no longer reverts it). Audited with the status before and after. 409 `recipe-deleted` for a soft-deleted recipe. Returns the recipe; the new `ETag` header is the saved translation's (the recipe `etag` in the body changes too).
- * @summary Edit (and optionally approve) an EN or FI translation, at any time
+ * Any language except the recipe's `sourceLang` (bg for the catalogue; the author's language for a user recipe, whose other languages are machine translations): 400 `lang` for the source, which is edited with `PUT /admin/recipes/{id}`. Requires `If-Match` with the translation's `etag` (missing: 428; stale: 412 — reload and redo the edit). Replaces title and description; `steps`, `ingredientNotes` and `productNames` change only the entries listed (a blank note deletes it). With `approve: true` the translation becomes reviewed, its draft product names are approved and the course and cuisine are confirmed. A **reviewed** translation can be corrected too: it stays reviewed, `reviewedBy`/`reviewedAt` become this admin and now, and it leaves its approval batch (undoing the batch no longer reverts it). Audited with the status before and after. 409 `recipe-deleted` for a soft-deleted recipe; 409 `translation-is-source` if the row became the source while saving (a race). Returns the recipe; the new `ETag` header is the saved translation's (the recipe `etag` in the body changes too).
+ * @summary Edit (and optionally approve) a translation, at any time
  */
 export const saveRecipeTranslation = async (id: string,
     lang: Language,
@@ -945,7 +973,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SaveRecipeTranslationMutationVariables = {id: string;lang: Language;data: BodyType<SaveTranslationRequest>}
 
     /**
- * @summary Edit (and optionally approve) an EN or FI translation, at any time
+ * @summary Edit (and optionally approve) a translation, at any time
  */
 export const useSaveRecipeTranslation = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveRecipeTranslation>>, TError,SaveRecipeTranslationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
@@ -1856,3 +1884,850 @@ export function useGetGoLiveStatus<TData = Awaited<ReturnType<typeof getGoLiveSt
 
 
 
+export const getListUserSubmissionsUrl = (params?: ListUserSubmissionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/submissions?${stringifiedParams}` : `/api/v1/admin/submissions`
+}
+
+/**
+ * Pending user recipes, oldest submission first, with the author, the languages they can be shown in and `translationMissing` (approve is refused until a retry succeeds). Paged: `page`, `pageSize` 1–100 (default 25); `totalCount` is the tab number (also `counts.submissions` on the review queue). Open one with `GET /admin/recipes/{id}` (every language, plus the recipe `etag` for approve and reject).
+ * @summary User recipes waiting for approval
+ */
+export const listUserSubmissions = async (params?: ListUserSubmissionsParams, options?: Parameters<typeof apiFetch>[1]): Promise<SubmissionListResponse> => {
+
+  return apiFetch<SubmissionListResponse>(getListUserSubmissionsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListUserSubmissionsQueryKey = (params?: ListUserSubmissionsParams,) => {
+    return [
+    `/api/v1/admin/submissions`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListUserSubmissionsQueryOptions = <TData = Awaited<ReturnType<typeof listUserSubmissions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: ListUserSubmissionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUserSubmissions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListUserSubmissionsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listUserSubmissions>>> = ({ signal }) => listUserSubmissions(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listUserSubmissions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListUserSubmissionsQueryResult = NonNullable<Awaited<ReturnType<typeof listUserSubmissions>>>
+export type ListUserSubmissionsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useListUserSubmissions<TData = Awaited<ReturnType<typeof listUserSubmissions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  ListUserSubmissionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUserSubmissions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUserSubmissions>>,
+          TError,
+          Awaited<ReturnType<typeof listUserSubmissions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListUserSubmissions<TData = Awaited<ReturnType<typeof listUserSubmissions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListUserSubmissionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUserSubmissions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUserSubmissions>>,
+          TError,
+          Awaited<ReturnType<typeof listUserSubmissions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListUserSubmissions<TData = Awaited<ReturnType<typeof listUserSubmissions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListUserSubmissionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUserSubmissions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary User recipes waiting for approval
+ */
+
+export function useListUserSubmissions<TData = Awaited<ReturnType<typeof listUserSubmissions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListUserSubmissionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUserSubmissions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListUserSubmissionsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getApproveUserSubmissionUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/submissions/${id}/approve`
+}
+
+/**
+ * Requires `If-Match` with the recipe `etag` from `GET /admin/recipes/{id}` (missing: 428; stale: 412). The recipe becomes public at once, shown with its machine translations. Works on a pending or a rejected recipe (approving a rejected one clears its note). 409 `recipe-not-pending` when it is neither pending nor rejected; 409 `translation-missing` while a language is missing. 404 for an unknown, deleted or non-user recipe. Audited (`user-recipes.approve`). Returns the recipe and its new `ETag`.
+ * @summary Approve a user recipe
+ */
+export const approveUserSubmission = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
+
+  return apiFetch<AdminRecipeResponse>(getApproveUserSubmissionUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getApproveUserSubmissionMutationKey = () => ['approveUserSubmission'] as const;
+
+export const getApproveUserSubmissionMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveUserSubmission>>, TError,ApproveUserSubmissionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof approveUserSubmission>>, TError,ApproveUserSubmissionMutationVariables, TContext> => {
+
+const mutationKey = getApproveUserSubmissionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approveUserSubmission>>, ApproveUserSubmissionMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  approveUserSubmission(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApproveUserSubmissionMutationResult = NonNullable<Awaited<ReturnType<typeof approveUserSubmission>>>
+
+    export type ApproveUserSubmissionMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type ApproveUserSubmissionMutationVariables = {id: string}
+
+    /**
+ * @summary Approve a user recipe
+ */
+export const useApproveUserSubmission = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveUserSubmission>>, TError,ApproveUserSubmissionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof approveUserSubmission>>,
+        TError,
+        ApproveUserSubmissionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getApproveUserSubmissionMutationOptions(options), queryClient);
+    }
+    export const getRejectUserSubmissionUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/submissions/${id}/reject`
+}
+
+/**
+ * `note` (1–1,000 characters of plain text) is shown to the author, who may then edit the recipe (it comes back to the queue) or delete it. Requires `If-Match` with the recipe `etag` (428 / 412). 409 `recipe-not-pending` when it is not waiting. Audited (`user-recipes.reject`). Returns the recipe and its new `ETag`.
+ * @summary Reject a user recipe with a note
+ */
+export const rejectUserSubmission = async (id: string,
+    rejectUserRecipeRequest: RejectUserRecipeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<AdminRecipeResponse>(getRejectUserSubmissionUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(rejectUserRecipeRequest)
+  }
+);}
+
+
+
+
+
+export const getRejectUserSubmissionMutationKey = () => ['rejectUserSubmission'] as const;
+
+export const getRejectUserSubmissionMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectUserSubmission>>, TError,RejectUserSubmissionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof rejectUserSubmission>>, TError,RejectUserSubmissionMutationVariables, TContext> => {
+
+const mutationKey = getRejectUserSubmissionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rejectUserSubmission>>, RejectUserSubmissionMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  rejectUserSubmission(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RejectUserSubmissionMutationResult = NonNullable<Awaited<ReturnType<typeof rejectUserSubmission>>>
+    export type RejectUserSubmissionMutationBody = BodyType<RejectUserRecipeRequest>
+    export type RejectUserSubmissionMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RejectUserSubmissionMutationVariables = {id: string;data: BodyType<RejectUserRecipeRequest>}
+
+    /**
+ * @summary Reject a user recipe with a note
+ */
+export const useRejectUserSubmission = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectUserSubmission>>, TError,RejectUserSubmissionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof rejectUserSubmission>>,
+        TError,
+        RejectUserSubmissionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRejectUserSubmissionMutationOptions(options), queryClient);
+    }
+    export const getRetryUserSubmissionTranslationUrl = (id: string,
+    params?: RetryUserSubmissionTranslationParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/submissions/${id}/retry-translation?${stringifiedParams}` : `/api/v1/admin/submissions/${id}/retry-translation`
+}
+
+/**
+ * For a `pending` or `rejected` recipe whose translation is missing (409 `recipe-not-editable` / `translation-not-missing` otherwise). Runs the language check and the translation again from the stored source text: success stores the missing machine translations (the status does not change and no submission is counted); 422 `unsupported-language` (`detectedLanguage`) and 409 `source-language-mismatch` (written in another supported language than stored: edit the recipe) change nothing; 503 `translation-failed` (with `Retry-After`) when the AI gave no usable answer. Rate limited per user (`RateLimits:TranslationRetry:PermitLimit`, default 10 an hour; 429 `too-many-requests`). Admins only: `force=true` translates again even when no language is missing (e.g. after editing the source text with `PUT /admin/recipes/{id}`): every machine translation is regenerated from the current source text and overwritten; `source` and `reviewed` translations are never touched. 404 for an unknown, deleted or non-user recipe. Audited (`user-recipes.retry-translation`, with `force`). Returns the recipe and its new `ETag`.
+ * @summary Translate a user recipe again
+ */
+export const retryUserSubmissionTranslation = async (id: string,
+    params?: RetryUserSubmissionTranslationParams, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
+
+  return apiFetch<AdminRecipeResponse>(getRetryUserSubmissionTranslationUrl(id,params),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRetryUserSubmissionTranslationMutationKey = () => ['retryUserSubmissionTranslation'] as const;
+
+export const getRetryUserSubmissionTranslationMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryUserSubmissionTranslation>>, TError,RetryUserSubmissionTranslationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof retryUserSubmissionTranslation>>, TError,RetryUserSubmissionTranslationMutationVariables, TContext> => {
+
+const mutationKey = getRetryUserSubmissionTranslationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof retryUserSubmissionTranslation>>, RetryUserSubmissionTranslationMutationVariables> = (props) => {
+          const {id,params} = props ?? {};
+
+          return  retryUserSubmissionTranslation(id,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RetryUserSubmissionTranslationMutationResult = NonNullable<Awaited<ReturnType<typeof retryUserSubmissionTranslation>>>
+
+    export type RetryUserSubmissionTranslationMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RetryUserSubmissionTranslationMutationVariables = {id: string;params?: RetryUserSubmissionTranslationParams}
+
+    /**
+ * @summary Translate a user recipe again
+ */
+export const useRetryUserSubmissionTranslation = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryUserSubmissionTranslation>>, TError,RetryUserSubmissionTranslationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof retryUserSubmissionTranslation>>,
+        TError,
+        RetryUserSubmissionTranslationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRetryUserSubmissionTranslationMutationOptions(options), queryClient);
+    }
+    export const getListAdminCommentsUrl = (params?: ListAdminCommentsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/comments?${stringifiedParams}` : `/api/v1/admin/comments`
+}
+
+/**
+ * Every recipe's comments, newest first. `q` (max 100 chars) matches the text, the author's name or e-mail, or the recipe title in any language (contains, case-insensitive). `status`: `all` (default), `visible`, `hidden` or `deleted`. Paged: `page`, `pageSize` 1–100 (default 25). Rows carry the recipe slug and title (request language, else its own), the author's name and e-mail, the text (also of removed comments) and the status flags. Link to a comment with `/{lang}/recipes/{recipeSlug}#comment-{id}`.
+ * @summary All comments, for moderation
+ */
+export const listAdminComments = async (params?: ListAdminCommentsParams, options?: Parameters<typeof apiFetch>[1]): Promise<AdminCommentListResponse> => {
+
+  return apiFetch<AdminCommentListResponse>(getListAdminCommentsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminCommentsQueryKey = (params?: ListAdminCommentsParams,) => {
+    return [
+    `/api/v1/admin/comments`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAdminCommentsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminComments>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: ListAdminCommentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminComments>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminCommentsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminComments>>> = ({ signal }) => listAdminComments(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminComments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminCommentsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminComments>>>
+export type ListAdminCommentsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useListAdminComments<TData = Awaited<ReturnType<typeof listAdminComments>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  ListAdminCommentsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminComments>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminComments>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminComments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminComments<TData = Awaited<ReturnType<typeof listAdminComments>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAdminCommentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminComments>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminComments>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminComments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminComments<TData = Awaited<ReturnType<typeof listAdminComments>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAdminCommentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminComments>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary All comments, for moderation
+ */
+
+export function useListAdminComments<TData = Awaited<ReturnType<typeof listAdminComments>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAdminCommentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminComments>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminCommentsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getEditAdminCommentUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/comments/${id}`
+}
+
+/**
+ * Replaces the text of any comment, whatever its state (same `body` rules as posting). The comment shows as edited (`editedByAdmin` here). The same text again changes nothing. 404 for an unknown id. Audited (`comments.edit`, with the previous text). 204 on success.
+ * @summary Edit any comment
+ */
+export const editAdminComment = async (id: string,
+    editCommentRequest: EditCommentRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<void>(getEditAdminCommentUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(editCommentRequest)
+  }
+);}
+
+
+
+
+
+export const getEditAdminCommentMutationKey = () => ['editAdminComment'] as const;
+
+export const getEditAdminCommentMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editAdminComment>>, TError,EditAdminCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof editAdminComment>>, TError,EditAdminCommentMutationVariables, TContext> => {
+
+const mutationKey = getEditAdminCommentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof editAdminComment>>, EditAdminCommentMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  editAdminComment(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EditAdminCommentMutationResult = NonNullable<Awaited<ReturnType<typeof editAdminComment>>>
+    export type EditAdminCommentMutationBody = BodyType<EditCommentRequest>
+    export type EditAdminCommentMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type EditAdminCommentMutationVariables = {id: string;data: BodyType<EditCommentRequest>}
+
+    /**
+ * @summary Edit any comment
+ */
+export const useEditAdminComment = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editAdminComment>>, TError,EditAdminCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof editAdminComment>>,
+        TError,
+        EditAdminCommentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEditAdminCommentMutationOptions(options), queryClient);
+    }
+    export const getDeleteAdminCommentUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/comments/${id}`
+}
+
+/**
+ * A soft delete (undo with `POST /admin/comments/{id}/restore`): with replies it shows as a "Comment deleted" placeholder, without replies it disappears. Already deleted: nothing changes. 404 for an unknown id. Audited (`comments.delete`). 204 on success.
+ * @summary Delete any comment
+ */
+export const deleteAdminComment = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getDeleteAdminCommentUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteAdminCommentMutationKey = () => ['deleteAdminComment'] as const;
+
+export const getDeleteAdminCommentMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminComment>>, TError,DeleteAdminCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAdminComment>>, TError,DeleteAdminCommentMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAdminCommentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAdminComment>>, DeleteAdminCommentMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteAdminComment(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAdminCommentMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminComment>>>
+
+    export type DeleteAdminCommentMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type DeleteAdminCommentMutationVariables = {id: string}
+
+    /**
+ * @summary Delete any comment
+ */
+export const useDeleteAdminComment = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminComment>>, TError,DeleteAdminCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAdminComment>>,
+        TError,
+        DeleteAdminCommentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAdminCommentMutationOptions(options), queryClient);
+    }
+    export const getHideCommentUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/comments/${id}/hide`
+}
+
+/**
+ * Takes the comment off the public page without deleting it (with replies it shows as a placeholder; its text is never sent publicly). Already hidden: nothing changes. 404 for an unknown id. Audited (`comments.hide`). 204 on success.
+ * @summary Hide a comment
+ */
+export const hideComment = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getHideCommentUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getHideCommentMutationKey = () => ['hideComment'] as const;
+
+export const getHideCommentMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof hideComment>>, TError,HideCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof hideComment>>, TError,HideCommentMutationVariables, TContext> => {
+
+const mutationKey = getHideCommentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof hideComment>>, HideCommentMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  hideComment(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type HideCommentMutationResult = NonNullable<Awaited<ReturnType<typeof hideComment>>>
+
+    export type HideCommentMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type HideCommentMutationVariables = {id: string}
+
+    /**
+ * @summary Hide a comment
+ */
+export const useHideComment = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof hideComment>>, TError,HideCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof hideComment>>,
+        TError,
+        HideCommentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getHideCommentMutationOptions(options), queryClient);
+    }
+    export const getUnhideCommentUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/comments/${id}/unhide`
+}
+
+/**
+ * Undoes a hide (a deleted comment stays deleted). Not hidden: nothing changes. 404 for an unknown id. Audited (`comments.unhide`). 204 on success.
+ * @summary Show a hidden comment again
+ */
+export const unhideComment = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getUnhideCommentUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getUnhideCommentMutationKey = () => ['unhideComment'] as const;
+
+export const getUnhideCommentMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unhideComment>>, TError,UnhideCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof unhideComment>>, TError,UnhideCommentMutationVariables, TContext> => {
+
+const mutationKey = getUnhideCommentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof unhideComment>>, UnhideCommentMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  unhideComment(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UnhideCommentMutationResult = NonNullable<Awaited<ReturnType<typeof unhideComment>>>
+
+    export type UnhideCommentMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type UnhideCommentMutationVariables = {id: string}
+
+    /**
+ * @summary Show a hidden comment again
+ */
+export const useUnhideComment = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unhideComment>>, TError,UnhideCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof unhideComment>>,
+        TError,
+        UnhideCommentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUnhideCommentMutationOptions(options), queryClient);
+    }
+    export const getRestoreCommentUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/comments/${id}/restore`
+}
+
+/**
+ * Undoes a delete, also one by the author (a hidden comment stays hidden). Not deleted: nothing changes. 404 for an unknown id. Audited (`comments.restore`). 204 on success.
+ * @summary Restore a deleted comment
+ */
+export const restoreComment = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getRestoreCommentUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRestoreCommentMutationKey = () => ['restoreComment'] as const;
+
+export const getRestoreCommentMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof restoreComment>>, TError,RestoreCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof restoreComment>>, TError,RestoreCommentMutationVariables, TContext> => {
+
+const mutationKey = getRestoreCommentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof restoreComment>>, RestoreCommentMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  restoreComment(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RestoreCommentMutationResult = NonNullable<Awaited<ReturnType<typeof restoreComment>>>
+
+    export type RestoreCommentMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RestoreCommentMutationVariables = {id: string}
+
+    /**
+ * @summary Restore a deleted comment
+ */
+export const useRestoreComment = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof restoreComment>>, TError,RestoreCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof restoreComment>>,
+        TError,
+        RestoreCommentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRestoreCommentMutationOptions(options), queryClient);
+    }

@@ -33,6 +33,15 @@ internal static class ProblemTypes
     public const string ServiceUnavailable = Base + "service-unavailable";
     public const string PreconditionRequired = Base + "precondition-required";
 
+    // User-submitted recipes (/me/recipes, /admin/submissions).
+    public const string UnsupportedLanguage = Base + "unsupported-language";
+    public const string UserRecipeLimit = Base + "user-recipe-limit";
+    public const string TranslationFailed = Base + "translation-failed";
+
+    // Recipe comments (/recipes/{id}/comments, /me/comments).
+    public const string CommentLimit = Base + "comment-limit";
+    public const string CommentUnavailable = Base + "comment-unavailable";
+
     // Sign-in (POST /auth/*).
     public const string InvalidCredentials = Base + "invalid-credentials";
     public const string InvalidCode = Base + "invalid-code";

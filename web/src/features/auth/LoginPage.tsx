@@ -13,11 +13,14 @@ import { Input } from '../../ui/Input/Input';
 import { LockIcon } from '../../ui/Icon/icons';
 import styles from './Auth.module.css';
 import { describeAuthError } from './authErrors';
+import { deadlineIn } from './countdown';
+import { LockoutNotice } from './LockoutNotice';
 import { readAuthNavState } from './navState';
 import { useSaveGate } from './saveGateContext';
 import { isAdminUser, useCompleteSignIn } from './session';
 import { NO_WIDGET_TOKEN, TurnstileWidget } from './TurnstileWidget';
 import { CodeStep, EnrolStep } from './TwoFactorSteps';
+import { useCountdown } from './useCountdown';
 
 type Step =
   | { name: 'credentials' }
@@ -50,6 +53,8 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(searchParams.get('reason') === 'expired' ? t('errors.sessionExpired') : null);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [finished, setFinished] = useState(false);
+  const [lockedUntil, setLockedUntil] = useState<number | null>(null);
+  const lockedSeconds = useCountdown(lockedUntil);
 
   const destination = safeNext(searchParams.get('next'), lang);
 
@@ -66,10 +71,16 @@ export function LoginPage() {
     [completeSignIn, destination, lang, navigate, replayPendingSave],
   );
 
-  const restart = useCallback((message: string) => {
+  const restart = useCallback((message: string, lockedSeconds?: number) => {
     setStep({ name: 'credentials' });
     setPassword('');
-    setError(message);
+    // A throttle wait is shown as the live countdown, not as a static error.
+    if (lockedSeconds === undefined) {
+      setError(message);
+    } else {
+      setError(null);
+      setLockedUntil(deadlineIn(lockedSeconds));
+    }
     setTurnstileReset((value) => value + 1);
   }, []);
 
@@ -88,6 +99,7 @@ export function LoginPage() {
 
   const submit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
+    if (lockedSeconds > 0) return;
     const errors: { email?: string; password?: string } = {};
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) errors.email = t('auth.login.emailInvalid');
     if (password === '') errors.password = t('auth.login.passwordRequired');
@@ -114,7 +126,13 @@ export function LoginPage() {
         },
         onError: (failure) => {
           const view = describeAuthError(t, failure);
-          setError(view.message);
+          if (view.retryAfterSeconds !== undefined) {
+            // Throttled: the live countdown replaces the error text and gates the submit button.
+            setError(null);
+            setLockedUntil(deadlineIn(view.retryAfterSeconds));
+          } else {
+            setError(view.message);
+          }
           if (view.resetTurnstile) setTurnstileReset((value) => value + 1);
         },
       },
@@ -196,7 +214,16 @@ export function LoginPage() {
                 {error}
               </p>
             ) : null}
-            <Button type="submit" variant="primary" size="lg" block loading={login.isPending} data-cy="auth-login-submit">
+            <LockoutNotice seconds={lockedSeconds} data-cy="auth-login-countdown" />
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              block
+              loading={login.isPending}
+              disabled={lockedSeconds > 0}
+              data-cy="auth-login-submit"
+            >
               {t('auth.login.submit')}
             </Button>
             <p className={styles.alt}>

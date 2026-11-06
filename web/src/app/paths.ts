@@ -11,6 +11,9 @@ export const paths = {
   /** The shopping list section of My Dashboard (the dashboard scrolls to the hash). */
   shoppingList: (lang: Language) => `/${lang}/dashboard#shopping-list`,
   shoppingListPrint: (lang: Language) => `/${lang}/shopping-list/print`,
+  myRecipes: (lang: Language) => `/${lang}/my-recipes`,
+  myRecipeNew: (lang: Language) => `/${lang}/my-recipes/new`,
+  myRecipeEdit: (lang: Language, id: string) => `/${lang}/my-recipes/${encodeURIComponent(id)}/edit`,
   search: (lang: Language) => `/${lang}/search`,
   pro: (lang: Language) => `/${lang}/pro`,
   login: (lang: Language) => `/${lang}/login`,
@@ -20,9 +23,15 @@ export const paths = {
   admin: (lang: Language) => `/${lang}/admin`,
   adminReview: (lang: Language) => `/${lang}/admin/review`,
   adminRecipe: (lang: Language, id: string) => `/${lang}/admin/review/${encodeURIComponent(id)}`,
+  /** The review queue's "User recipes" tab. */
+  adminSubmissions: (lang: Language) => `/${lang}/admin/review?status=submissions`,
+  adminSubmission: (lang: Language, id: string) => `/${lang}/admin/review/submissions/${encodeURIComponent(id)}`,
   adminRecipes: (lang: Language) => `/${lang}/admin/recipes`,
   adminRecipeNew: (lang: Language) => `/${lang}/admin/recipes/new`,
   adminRecipeEdit: (lang: Language, id: string) => `/${lang}/admin/recipes/${encodeURIComponent(id)}`,
+  /** The edit form opened from a submission page: it offers a way back to that submission. */
+  adminRecipeEditFromSubmission: (lang: Language, id: string) => `/${lang}/admin/recipes/${encodeURIComponent(id)}?from=submission`,
   adminUsers: (lang: Language) => `/${lang}/admin/users`,
+  adminComments: (lang: Language) => `/${lang}/admin/comments`,
   adminGoLive: (lang: Language) => `/${lang}/admin/go-live`,
 } as const;

@@ -1,0 +1,214 @@
+/* Recipe comments: a section under the method, threads with a flat reply list, inline forms. */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+  min-width: 0;
+  scroll-margin-top: var(--ff-space-20);
+}
+
+.title {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-4xl);
+  font-weight: var(--ff-weight-semibold);
+  line-height: var(--ff-leading-snug);
+}
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+  padding: var(--ff-space-5);
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface);
+}
+
+.loginPrompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-2) var(--ff-space-3);
+  padding: var(--ff-space-4) var(--ff-space-5);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface-subtle);
+  color: var(--ff-color-text-soft);
+}
+
+.loginLink {
+  color: var(--ff-color-link);
+  font-weight: var(--ff-weight-bold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+}
+
+.empty,
+.loadError {
+  padding: var(--ff-space-5);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface-subtle);
+  color: var(--ff-color-text-soft);
+}
+
+.loadError {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ff-space-3);
+}
+
+.threads,
+.replies {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  list-style: none;
+}
+
+.threads {
+  gap: var(--ff-space-4);
+}
+
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+  min-width: 0;
+  padding: var(--ff-space-4) var(--ff-space-5);
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface);
+}
+
+/* Replies are one flat list under the root: indented once, with a rule on the start side. */
+.replies {
+  gap: var(--ff-space-3);
+  margin-inline-start: var(--ff-space-4);
+  padding-inline-start: var(--ff-space-4);
+  border-inline-start: var(--ff-border-width-strong) solid var(--ff-color-border);
+}
+
+.reply {
+  min-width: 0;
+}
+
+.comment {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-1-5);
+  min-width: 0;
+  scroll-margin-top: var(--ff-space-20);
+}
+
+/* The comment a link points at (#comment-{id}). */
+.comment:target {
+  margin: calc(-1 * var(--ff-space-2));
+  padding: var(--ff-space-2);
+  border-radius: var(--ff-radius-md);
+  background: var(--ff-color-surface-highlight);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-1) var(--ff-space-2);
+}
+
+.author {
+  color: var(--ff-color-text);
+  font-weight: var(--ff-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.time,
+.edited {
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+}
+
+.edited {
+  font-style: italic;
+}
+
+.replyingTo {
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+  overflow-wrap: anywhere;
+}
+
+/* Plain text: line breaks are kept, long words wrap. */
+.body {
+  color: var(--ff-color-text);
+  font-size: var(--ff-text-base);
+  line-height: var(--ff-leading-body);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.removed {
+  color: var(--ff-color-text-muted);
+  font-style: italic;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-1) var(--ff-space-4);
+}
+
+.replyForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  padding: var(--ff-space-4);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-surface-subtle);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+  min-width: 0;
+}
+
+.formActions,
+.dialogActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ff-space-2);
+}
+
+.dialogActions {
+  margin-top: var(--ff-space-3);
+}
+
+@media (width <= 768px) {
+  .thread {
+    padding: var(--ff-space-4);
+  }
+
+  .composer {
+    padding: var(--ff-space-4);
+  }
+
+  .replies {
+    margin-inline-start: 0;
+    padding-inline-start: var(--ff-space-3);
+  }
+
+  .formActions > *,
+  .dialogActions > * {
+    flex: 1 1 auto;
+  }
+}

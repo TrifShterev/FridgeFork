@@ -88,15 +88,18 @@ internal static class JsonNames
 /// <summary>
 /// The launch switch: while <see cref="LaunchSettings.IsPublic"/> is false, answers non-admins with 403
 /// <c>prelaunch</c> Problem Details. Put on every guest and registration endpoint (not on site-status, health or auth).
+/// <see cref="EndpointFilterExtensions.RequireLaunched"/> with <c>allowSignedIn</c> lets every signed-in account through
+/// (endpoints that signed-in features need before launch, such as the product picker of the recipe form).
 /// </summary>
-internal sealed class PrelaunchFilter(LaunchSettings launch) : IEndpointFilter
+internal sealed class PrelaunchFilter(LaunchSettings launch, bool allowSignedIn) : IEndpointFilter
 {
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(next);
 
-        if (launch.IsPublic || context.HttpContext.User.IsInRole(Roles.Admin))
+        var user = context.HttpContext.User;
+        if (launch.IsPublic || user.IsInRole(Roles.Admin) || (allowSignedIn && user.Identity?.IsAuthenticated == true))
         {
             return await next(context);
         }
@@ -117,7 +120,15 @@ internal static class EndpointFilterExtensions
         where T : class =>
         builder.AddEndpointFilter<ValidationFilter<T>>().ProducesValidationProblem();
 
-    /// <summary>Applies the launch switch to every endpoint of the group and documents the 403.</summary>
-    public static RouteGroupBuilder RequireLaunched(this RouteGroupBuilder group) =>
-        group.AddEndpointFilter<PrelaunchFilter>().ProducesProblem(StatusCodes.Status403Forbidden);
+    /// <summary>
+    /// Applies the launch switch to every endpoint of the group and documents the 403. With
+    /// <paramref name="allowSignedIn"/> every signed-in account passes too (not only admins).
+    /// </summary>
+    public static RouteGroupBuilder RequireLaunched(this RouteGroupBuilder group, bool allowSignedIn = false) =>
+        group.AddEndpointFilterFactory((factory, next) =>
+            {
+                var filter = new PrelaunchFilter(factory.ApplicationServices.GetRequiredService<LaunchSettings>(), allowSignedIn);
+                return invocation => filter.InvokeAsync(invocation, next);
+            })
+            .ProducesProblem(StatusCodes.Status403Forbidden);
 }

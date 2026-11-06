@@ -46,7 +46,8 @@ public sealed class ChallengeRequestValidator : AbstractValidator<ChallengeReque
 public sealed record EnrolmentResponse(string SharedKey, string AuthenticatorUri, int Digits, int PeriodSeconds);
 
 /// <summary>
-/// Use case: the TOTP step of a sign-in. Wrong codes count as failures (5 lock the account). Audits
+/// Use case: the TOTP step of a sign-in. Wrong codes count as failures, in the same progressive throttle as passwords
+/// (<see cref="LoginThrottlePolicy"/>: the 5th failure in the window locks for 30 s, and so on). Audits
 /// <c>auth.login</c> / <c>auth.login-failed</c> / <c>auth.lockout</c>.
 /// </summary>
 public sealed class LoginTwoFactorHandler(
@@ -54,7 +55,8 @@ public sealed class LoginTwoFactorHandler(
     IChallengeTokens challenges,
     AuthSessionIssuer sessions,
     IAuditLogWriter audit,
-    ICurrentUser caller)
+    ICurrentUser caller,
+    TimeProvider timeProvider)
 {
     public async Task<AuthResult<SessionResponse>> HandleAsync(TwoFactorCodeRequest request, CancellationToken cancellationToken)
     {
@@ -68,7 +70,7 @@ public sealed class LoginTwoFactorHandler(
         }
 
         var check = await accounts.CheckAuthenticatorCodeAsync(user.Id, request.Code, cancellationToken);
-        var failure = await AuthAudit.FailureAsync(audit, caller, user.Id, check, "bad-code", cancellationToken);
+        var failure = await AuthAudit.FailureAsync(audit, caller, timeProvider, user.Id, check, "bad-code", cancellationToken);
         if (failure is not null)
         {
             return AuthResult<SessionResponse>.Fail(failure.Value, check.LockoutEnd);
@@ -114,7 +116,8 @@ public sealed class ConfirmEnrolmentHandler(
     IChallengeTokens challenges,
     AuthSessionIssuer sessions,
     IAuditLogWriter audit,
-    ICurrentUser caller)
+    ICurrentUser caller,
+    TimeProvider timeProvider)
 {
     public async Task<AuthResult<SessionResponse>> HandleAsync(TwoFactorCodeRequest request, CancellationToken cancellationToken)
     {
@@ -127,7 +130,7 @@ public sealed class ConfirmEnrolmentHandler(
         }
 
         var check = await accounts.CheckAuthenticatorCodeAsync(user.Id, request.Code, cancellationToken);
-        var failure = await AuthAudit.FailureAsync(audit, caller, user.Id, check, "bad-code", cancellationToken);
+        var failure = await AuthAudit.FailureAsync(audit, caller, timeProvider, user.Id, check, "bad-code", cancellationToken);
         if (failure is not null)
         {
             return AuthResult<SessionResponse>.Fail(failure.Value, check.LockoutEnd);

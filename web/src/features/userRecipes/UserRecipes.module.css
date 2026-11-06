@@ -1,0 +1,344 @@
+/* My recipes list, recipe cards and the submit/edit form */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-6);
+  max-width: var(--ff-content-max);
+  margin: 0 auto;
+  padding: var(--ff-space-8) var(--ff-gutter) var(--ff-space-16);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--ff-space-4);
+}
+
+.headText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  min-width: 0;
+}
+
+.title {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-display-md);
+  font-weight: var(--ff-weight-medium);
+  line-height: var(--ff-leading-tight);
+  letter-spacing: var(--ff-tracking-display);
+  text-wrap: balance;
+}
+
+.lead {
+  color: var(--ff-color-text-soft);
+  font-size: var(--ff-text-lead);
+}
+
+.hint {
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+}
+
+.usage {
+  align-self: flex-start;
+  padding: var(--ff-space-1) var(--ff-space-3);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-surface-highlight);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-bold);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--ff-space-1);
+  color: var(--ff-color-link);
+  font-weight: var(--ff-weight-bold);
+}
+
+.bannerError,
+.bannerInfo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  padding: var(--ff-space-3) var(--ff-space-4);
+  border-radius: var(--ff-radius-md);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.bannerError {
+  background: var(--ff-color-missing-bg);
+  color: var(--ff-color-danger-deep);
+}
+
+.bannerInfo {
+  background: var(--ff-color-surface-notice);
+  color: var(--ff-color-text);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ff-space-3);
+  padding: var(--ff-space-8);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface-subtle);
+  color: var(--ff-color-text-soft);
+}
+
+.emptyTitle {
+  color: var(--ff-color-text);
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-2xl);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.dialogActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-2);
+}
+
+/* List and cards */
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ff-space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.listItem {
+  display: flex;
+  min-width: 0;
+}
+
+.card {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-2xl);
+  background: var(--ff-color-surface);
+  box-shadow: var(--ff-shadow-card);
+}
+
+/* No-photo variant: a tinted edge by course. */
+.cardTint {
+  flex: none;
+  width: var(--ff-space-3);
+}
+
+.courseStarter {
+  background: var(--ff-course-starter-bg);
+}
+
+.courseMain {
+  background: var(--ff-course-main-bg);
+}
+
+.courseDessert {
+  background: var(--ff-course-dessert-bg);
+}
+
+.courseOther {
+  background: var(--ff-course-other-bg);
+}
+
+.cardBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+  min-width: 0;
+  padding: var(--ff-space-5);
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ff-space-2);
+}
+
+.cardTitle {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-2xl);
+  font-weight: var(--ff-weight-semibold);
+  line-height: var(--ff-leading-tight);
+  overflow-wrap: anywhere;
+}
+
+.cardLink {
+  color: var(--ff-color-text);
+}
+
+.cardMeta,
+.cardHint {
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+}
+
+.note {
+  padding: var(--ff-space-3) var(--ff-space-4);
+  border-radius: var(--ff-radius-md);
+  background: var(--ff-color-missing-bg);
+  color: var(--ff-color-missing-text);
+}
+
+.noteLabel {
+  font-size: var(--ff-text-xs);
+  font-weight: var(--ff-weight-bold);
+  letter-spacing: var(--ff-tracking-eyebrow);
+  text-transform: uppercase;
+}
+
+.noteText {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.translationMissing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ff-space-3);
+  padding: var(--ff-space-3) var(--ff-space-4);
+  border-radius: var(--ff-radius-md);
+  background: var(--ff-color-surface-notice);
+}
+
+.cardActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-2);
+  margin-top: auto;
+}
+
+/* Form */
+
+.formBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-6);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+  padding: var(--ff-space-5);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface);
+  box-shadow: var(--ff-shadow-card);
+}
+
+.sectionTitle {
+  font-size: var(--ff-text-lg);
+  font-weight: var(--ff-weight-bold);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--ff-space-4);
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+  padding: var(--ff-space-4);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-surface-subtle);
+}
+
+.itemHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ff-space-2);
+}
+
+.itemNumber {
+  color: var(--ff-color-text-muted);
+  font-weight: var(--ff-weight-bold);
+}
+
+.lineActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-2);
+}
+
+.checkboxRow {
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-2);
+  min-height: var(--ff-control-md);
+}
+
+.problemList {
+  margin: 0;
+  padding-left: var(--ff-space-5);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-3);
+}
+
+@media (width <= 768px) {
+  .page {
+    gap: var(--ff-space-5);
+    padding-top: var(--ff-space-5);
+  }
+
+  .list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .head > a {
+    width: 100%;
+  }
+
+  .cardBody {
+    padding: var(--ff-space-4);
+  }
+
+  .section {
+    padding: var(--ff-space-4);
+  }
+
+  .actions > * {
+    flex: 1 1 100%;
+  }
+}

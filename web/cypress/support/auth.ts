@@ -11,6 +11,11 @@ export interface Credentials {
   password: string;
 }
 
+/** An account with two-factor authentication: the base32 TOTP key is used by the `totp` task. */
+export interface TwoFactorCredentials extends Credentials {
+  totpKey: string;
+}
+
 /** The Turnstile value the Testing API accepts (fake Turnstile, see cypress.config.ts). */
 const TURNSTILE_TEST_TOKEN = 'turnstile-not-configured';
 
@@ -36,14 +41,14 @@ export function signInThroughForm(lang: Lang = 'en', account: Credentials = E2E_
  * Opens `/<lang>/login` and signs in as the e2e admin: password, then the TOTP code of the seeded key (the `totp` task waits
  * for a fresh 30-second step, so this can take up to ~30 s). An admin is Pro and above. Lands on the app's default page.
  */
-export function signInAsAdminThroughForm(lang: Lang = 'en') {
+export function signInAsAdminThroughForm(lang: Lang = 'en', account: TwoFactorCredentials = E2E_ADMIN) {
   cy.intercept({ method: 'POST', pathname: '/api/v1/auth/login/2fa' }).as('adminTwoFactor');
   cy.visit(`/${lang}/login`);
-  cy.dataCy('auth-login-email').type(E2E_ADMIN.email);
-  cy.dataCy('auth-login-password').type(E2E_ADMIN.password);
+  cy.dataCy('auth-login-email').type(account.email);
+  cy.dataCy('auth-login-password').type(account.password);
   cy.dataCy('auth-login-submit').click();
   cy.dataCy('auth-code-step').should('be.visible');
-  cy.task<string>('totp', E2E_ADMIN.totpKey).then((code) => {
+  cy.task<string>('totp', account.totpKey).then((code) => {
     cy.dataCy('auth-code-code').type(code);
   });
   cy.dataCy('auth-code-submit').click();

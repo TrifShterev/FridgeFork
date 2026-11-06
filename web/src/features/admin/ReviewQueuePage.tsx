@@ -24,18 +24,20 @@ import { Tabs } from '../../ui/Tabs/Tabs';
 import { Tag, type TagTone } from '../../ui/Tag/Tag';
 import styles from './Admin.module.css';
 import { BulkApprovePanel } from './BulkApprovePanel';
+import { SubmissionsTab } from './SubmissionsTab';
 
 const PAGE_SIZE = 25;
 const ANY = '';
 
-type StatusTab = 'draft' | 'reviewed';
+type StatusTab = 'draft' | 'reviewed' | 'submissions';
 type ReviewLangFilter = Language | 'all';
 
 const COURSES = Object.values(Course);
 const CLASSIFICATIONS = Object.values(ClassificationStatus);
 
 function parseStatus(value: string | null): StatusTab {
-  return value === 'reviewed' ? 'reviewed' : 'draft';
+  if (value === 'reviewed') return 'reviewed';
+  return value === 'submissions' ? 'submissions' : 'draft';
 }
 
 function parseReviewLang(value: string | null): ReviewLangFilter {
@@ -112,17 +114,21 @@ export function ReviewQueuePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedCuisine, debouncedSearch]);
 
-  const params: GetReviewQueueParams = {
-    page,
-    pageSize: PAGE_SIZE,
-    status,
-    ...(reviewLang === 'all' ? {} : { reviewLang }),
-    ...(course ? { course } : {}),
-    ...(classification ? { classification } : {}),
-    ...(cuisine ? { cuisine } : {}),
-    ...(search ? { search } : {}),
-    ...bounds,
-  };
+  const inSubmissions = status === 'submissions';
+  // The "User recipes" tab has its own list; the queue request then only supplies the tab counts.
+  const params: GetReviewQueueParams = inSubmissions
+    ? { page: 1, pageSize: 1, status: 'draft' }
+    : {
+        page,
+        pageSize: PAGE_SIZE,
+        status,
+        ...(reviewLang === 'all' ? {} : { reviewLang }),
+        ...(course ? { course } : {}),
+        ...(classification ? { classification } : {}),
+        ...(cuisine ? { cuisine } : {}),
+        ...(search ? { search } : {}),
+        ...bounds,
+      };
   const queue = useGetReviewQueue(params, { query: { placeholderData: keepPreviousData, staleTime: 15_000 } });
 
   const filterKey = searchParams.toString();
@@ -171,8 +177,10 @@ export function ReviewQueuePage() {
     { value: 'all', label: t('admin.queue.bothLanguages') },
   ];
 
-  let list: ReactNode;
-  if (queue.isPending) {
+  let list: ReactNode = null;
+  if (inSubmissions) {
+    list = null;
+  } else if (queue.isPending) {
     list = (
       <SkeletonGroup label={t('common.loading')} className={styles.listSkeleton} data-cy="admin-queue-loading">
         <Skeleton shape="block" />
@@ -243,8 +251,10 @@ export function ReviewQueuePage() {
     );
   }
 
+  // Until the counts are known the label has no number (never a misleading "(0)"); the tab is marked as loading.
   const tabLabel = (tab: StatusTab) =>
-    t(`admin.queue.tab.${tab}`, { count: counts ? counts[tab] : 0 });
+    counts ? t(`admin.queue.tab.${tab}`, { count: counts[tab] }) : t(`admin.queue.tab.${tab}Plain`);
+  const countsLoading = !counts && !queue.isError;
 
   return (
     <div className={styles.page} data-cy="admin-queue">
@@ -253,64 +263,66 @@ export function ReviewQueuePage() {
       </h1>
       <p className={styles.lead}>{t('admin.queue.lead')}</p>
 
-      <div className={styles.filters} role="search" data-cy="admin-queue-filters">
-        <Input
-          className={styles.filterSearch}
-          label={t('admin.queue.search')}
-          type="search"
-          value={searchText}
-          onChange={(event) => {
-            setSearchText(event.target.value);
-          }}
-          autoComplete="off"
-          maxLength={100}
-          data-cy="admin-queue-filter-search"
-        />
-        <Select
-          label={t('admin.queue.reviewLang')}
-          value={reviewLang}
-          options={langOptions}
-          onChange={(event) => {
-            update({ lang: event.target.value });
-          }}
-          data-cy="admin-queue-filter-lang"
-        />
-        <Select
-          label={t('admin.queue.course')}
-          value={course ?? ANY}
-          options={courseOptions}
-          onChange={(event) => {
-            update({ course: event.target.value });
-          }}
-          data-cy="admin-queue-filter-course"
-        />
-        <Select
-          label={t('admin.queue.classification')}
-          value={classification ?? ANY}
-          options={classificationOptions}
-          onChange={(event) => {
-            update({ classification: event.target.value });
-          }}
-          data-cy="admin-queue-filter-classification"
-        />
-        <CookingTimeFilter
-          variant="select"
-          value={time}
-          onChange={(next) => {
-            update({ time: next === 'any' ? null : next });
-          }}
-          data-cy="admin-queue-filter-time"
-        />
-        <Input
-          label={t('admin.queue.cuisine')}
-          value={cuisineText}
-          onChange={(event) => {
-            setCuisineText(event.target.value);
-          }}
-          autoComplete="off"
-          data-cy="admin-queue-filter-cuisine"
-        />
-      </div>
+      {inSubmissions ? null : (
+        <div className={styles.filters} role="search" data-cy="admin-queue-filters">
+          <Input
+            className={styles.filterSearch}
+            label={t('admin.queue.search')}
+            type="search"
+            value={searchText}
+            onChange={(event) => {
+              setSearchText(event.target.value);
+            }}
+            autoComplete="off"
+            maxLength={100}
+            data-cy="admin-queue-filter-search"
+          />
+          <Select
+            label={t('admin.queue.reviewLang')}
+            value={reviewLang}
+            options={langOptions}
+            onChange={(event) => {
+              update({ lang: event.target.value });
+            }}
+            data-cy="admin-queue-filter-lang"
+          />
+          <Select
+            label={t('admin.queue.course')}
+            value={course ?? ANY}
+            options={courseOptions}
+            onChange={(event) => {
+              update({ course: event.target.value });
+            }}
+            data-cy="admin-queue-filter-course"
+          />
+          <Select
+            label={t('admin.queue.classification')}
+            value={classification ?? ANY}
+            options={classificationOptions}
+            onChange={(event) => {
+              update({ classification: event.target.value });
+            }}
+            data-cy="admin-queue-filter-classification"
+          />
+          <CookingTimeFilter
+            variant="select"
+            value={time}
+            onChange={(next) => {
+              update({ time: next === 'any' ? null : next });
+            }}
+            data-cy="admin-queue-filter-time"
+          />
+          <Input
+            label={t('admin.queue.cuisine')}
+            value={cuisineText}
+            onChange={(event) => {
+              setCuisineText(event.target.value);
+            }}
+            autoComplete="off"
+            data-cy="admin-queue-filter-cuisine"
+          />
+        </div>
+      )}
 
       <Tabs<StatusTab>
         label={t('admin.queue.statusTabs')}
@@ -319,13 +331,32 @@ export function ReviewQueuePage() {
           update({ status: next });
         }}
         items={[
-          { id: 'draft', label: tabLabel('draft'), content: status === 'draft' ? list : null },
-          { id: 'reviewed', label: tabLabel('reviewed'), content: status === 'reviewed' ? list : null },
+          { id: 'draft', label: tabLabel('draft'), loading: countsLoading, content: status === 'draft' ? list : null },
+          {
+            id: 'reviewed',
+            label: tabLabel('reviewed'),
+            loading: countsLoading,
+            content: status === 'reviewed' ? list : null,
+          },
+          {
+            id: 'submissions',
+            label: tabLabel('submissions'),
+            loading: countsLoading,
+            content: inSubmissions ? (
+              <SubmissionsTab
+                page={page}
+                onPageChange={(next) => {
+                  update({ page: String(next) }, false);
+                }}
+              />
+            ) : null,
+          },
         ]}
         data-cy="admin-queue-status"
+        tabDataCy="admin-queue-tab"
       />
 
-      {counts ? (
+      {counts && !inSubmissions ? (
         <p className={styles.counts} data-cy="admin-queue-counts">
           {t('admin.queue.counts', {
             draft: counts.draft,
@@ -335,7 +366,7 @@ export function ReviewQueuePage() {
         </p>
       ) : null}
 
-      <BulkApprovePanel selected={selectedItems} reviewLang={reviewLang} filter={filter} />
+      {inSubmissions ? null : <BulkApprovePanel selected={selectedItems} reviewLang={reviewLang} filter={filter} />}
     </div>
   );
 }

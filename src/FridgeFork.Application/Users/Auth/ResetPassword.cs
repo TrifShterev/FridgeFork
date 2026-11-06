@@ -60,7 +60,9 @@ public sealed class ResetPasswordHandler(
         var now = timeProvider.GetUtcNow();
 
         var user = await accounts.FindByIdAsync(request.UserId, cancellationToken);
-        if (user is null || user.LockoutEnd > now + settings.LockoutDuration)
+        // A failed-login throttle (at most MaxLockoutDuration from now) does not block a reset (the reset clears it); a
+        // longer lockout is a deliberate disable.
+        if (user is null || user.LockoutEnd > now + settings.MaxLockoutDuration)
         {
             return AuthFailure.InvalidToken;
         }

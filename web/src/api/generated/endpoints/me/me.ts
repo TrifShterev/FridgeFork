@@ -45,6 +45,14 @@ import type {
 } from '../../model/httpValidationProblemDetails';
 
 import type {
+  MyRecipeDto
+} from '../../model/myRecipeDto';
+
+import type {
+  MyRecipesResponse
+} from '../../model/myRecipesResponse';
+
+import type {
   ProblemDetails
 } from '../../model/problemDetails';
 
@@ -71,6 +79,14 @@ import type {
 import type {
   ShoppingListResponse
 } from '../../model/shoppingListResponse';
+
+import type {
+  UpdatePreferencesRequest
+} from '../../model/updatePreferencesRequest';
+
+import type {
+  UserRecipeWriteRequest
+} from '../../model/userRecipeWriteRequest';
 
 import { apiFetch } from '../../../http';
 import type { ErrorType , BodyType } from '../../../http';
@@ -608,7 +624,95 @@ export function useGetDashboard<TData = Awaited<ReturnType<typeof getDashboard>>
 
 
 
-export const getGetShoppingListUrl = () => {
+export const getUpdateMyPreferencesUrl = () => {
+
+
+
+
+  return `/api/v1/me/preferences`
+}
+
+/**
+ * A partial update of the caller's own preferences: a field left out or null stays as it is (at least one is required; today `commentEmails` is the only one). `commentEmails`: e-mail me when someone replies to my comment or comments on my recipe. Returns the signed-in user, as `GET /me`.
+ * @summary Change my preferences
+ */
+export const updateMyPreferences = async (updatePreferencesRequest: UpdatePreferencesRequest, options?: Parameters<typeof apiFetch>[1]): Promise<CurrentUserDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<CurrentUserDto>(getUpdateMyPreferencesUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updatePreferencesRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateMyPreferencesMutationKey = () => ['updateMyPreferences'] as const;
+
+export const getUpdateMyPreferencesMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMyPreferences>>, TError,UpdateMyPreferencesMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateMyPreferences>>, TError,UpdateMyPreferencesMutationVariables, TContext> => {
+
+const mutationKey = getUpdateMyPreferencesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateMyPreferences>>, UpdateMyPreferencesMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateMyPreferences(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateMyPreferencesMutationResult = NonNullable<Awaited<ReturnType<typeof updateMyPreferences>>>
+    export type UpdateMyPreferencesMutationBody = BodyType<UpdatePreferencesRequest>
+    export type UpdateMyPreferencesMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type UpdateMyPreferencesMutationVariables = {data: BodyType<UpdatePreferencesRequest>}
+
+    /**
+ * @summary Change my preferences
+ */
+export const useUpdateMyPreferences = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMyPreferences>>, TError,UpdateMyPreferencesMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateMyPreferences>>,
+        TError,
+        UpdateMyPreferencesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateMyPreferencesMutationOptions(options), queryClient);
+    }
+    export const getGetShoppingListUrl = () => {
 
 
 
@@ -1210,4 +1314,531 @@ export const useRemoveShoppingListItems = <TError = ErrorType<HttpValidationProb
         TContext
       > => {
       return useMutation(getRemoveShoppingListItemsMutationOptions(options), queryClient);
+    }
+    export const getListMyRecipesUrl = () => {
+
+
+
+
+  return `/api/v1/me/recipes`
+}
+
+/**
+ * The caller's recipes, most recently updated first, each with `status` (`pending` = waiting for approval, `approved`, `rejected` with `moderationNote`, `hidden` = taken off by an admin), `translationMissing` (offer Retry), `canEdit` (pending or rejected: edit, delete and retry allowed), its languages and `etag`. `title` is in the request language when shown, else in the language it was written in. Also the daily-limit usage: `submissionsLast24Hours` of `dailyLimit`.
+ * @summary My recipes
+ */
+export const listMyRecipes = async ( options?: Parameters<typeof apiFetch>[1]): Promise<MyRecipesResponse> => {
+
+  return apiFetch<MyRecipesResponse>(getListMyRecipesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMyRecipesQueryKey = () => {
+    return [
+    `/api/v1/me/recipes`
+    ] as const;
+    }
+
+
+export const getListMyRecipesQueryOptions = <TData = Awaited<ReturnType<typeof listMyRecipes>>, TError = ErrorType<ProblemDetails>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyRecipes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyRecipesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyRecipes>>> = ({ signal }) => listMyRecipes({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyRecipes>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMyRecipesQueryResult = NonNullable<Awaited<ReturnType<typeof listMyRecipes>>>
+export type ListMyRecipesQueryError = ErrorType<ProblemDetails>
+
+
+export function useListMyRecipes<TData = Awaited<ReturnType<typeof listMyRecipes>>, TError = ErrorType<ProblemDetails>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyRecipes>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyRecipes>>,
+          TError,
+          Awaited<ReturnType<typeof listMyRecipes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMyRecipes<TData = Awaited<ReturnType<typeof listMyRecipes>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyRecipes>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyRecipes>>,
+          TError,
+          Awaited<ReturnType<typeof listMyRecipes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMyRecipes<TData = Awaited<ReturnType<typeof listMyRecipes>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyRecipes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary My recipes
+ */
+
+export function useListMyRecipes<TData = Awaited<ReturnType<typeof listMyRecipes>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyRecipes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMyRecipesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getSubmitMyRecipeUrl = () => {
+
+
+
+
+  return `/api/v1/me/recipes`
+}
+
+/**
+ * Plain text in one language (`lang`: the UI language). The AI detects the language and translates the recipe into the two others before anything is stored: a recipe written in bg, en or fi is stored in that language (even when it differs from `lang`) with machine translations of the others; any other language answers 422 `unsupported-language` with `detectedLanguage` (ISO 639-1, `xx` when unknown) and stores nothing. When the translation fails the recipe is stored anyway in `lang` with `translationMissing` = true (retry with `POST /me/recipes/{id}/retry-translation`). Products must exist (400 on the line otherwise; pick them with `GET /products`). The daily limit (`UserRecipes:DailyLimit`, default 5 in any 24 hours; edits and refused languages count too) answers 429 `user-recipe-limit` with `limit`. The recipe waits for an admin (`status` = `pending`). Returns 201 with `Location`, the recipe and its `ETag`.
+ * @summary Submit a recipe
+ */
+export const submitMyRecipe = async (userRecipeWriteRequest: UserRecipeWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<MyRecipeDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<MyRecipeDto>(getSubmitMyRecipeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(userRecipeWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getSubmitMyRecipeMutationKey = () => ['submitMyRecipe'] as const;
+
+export const getSubmitMyRecipeMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitMyRecipe>>, TError,SubmitMyRecipeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitMyRecipe>>, TError,SubmitMyRecipeMutationVariables, TContext> => {
+
+const mutationKey = getSubmitMyRecipeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitMyRecipe>>, SubmitMyRecipeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  submitMyRecipe(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitMyRecipeMutationResult = NonNullable<Awaited<ReturnType<typeof submitMyRecipe>>>
+    export type SubmitMyRecipeMutationBody = BodyType<UserRecipeWriteRequest>
+    export type SubmitMyRecipeMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type SubmitMyRecipeMutationVariables = {data: BodyType<UserRecipeWriteRequest>}
+
+    /**
+ * @summary Submit a recipe
+ */
+export const useSubmitMyRecipe = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitMyRecipe>>, TError,SubmitMyRecipeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof submitMyRecipe>>,
+        TError,
+        SubmitMyRecipeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSubmitMyRecipeMutationOptions(options), queryClient);
+    }
+    export const getGetMyRecipeUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/me/recipes/${id}`
+}
+
+/**
+ * The texts are in the language it was written in (`sourceLang`; send that as `lang` when editing); product names in the request language. 404 for an unknown id or another user's recipe. The `etag` (also the `ETag` header) is the `If-Match` for `PUT` and `DELETE`.
+ * @summary One of my recipes, for the edit form
+ */
+export const getMyRecipe = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<MyRecipeDto> => {
+
+  return apiFetch<MyRecipeDto>(getGetMyRecipeUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyRecipeQueryKey = (id: string,) => {
+    return [
+    `/api/v1/me/recipes/${id}`
+    ] as const;
+    }
+
+
+export const getGetMyRecipeQueryOptions = <TData = Awaited<ReturnType<typeof getMyRecipe>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRecipe>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyRecipeQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyRecipe>>> = ({ signal }) => getMyRecipe(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyRecipe>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMyRecipeQueryResult = NonNullable<Awaited<ReturnType<typeof getMyRecipe>>>
+export type GetMyRecipeQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useGetMyRecipe<TData = Awaited<ReturnType<typeof getMyRecipe>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRecipe>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyRecipe>>,
+          TError,
+          Awaited<ReturnType<typeof getMyRecipe>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyRecipe<TData = Awaited<ReturnType<typeof getMyRecipe>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRecipe>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyRecipe>>,
+          TError,
+          Awaited<ReturnType<typeof getMyRecipe>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyRecipe<TData = Awaited<ReturnType<typeof getMyRecipe>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRecipe>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary One of my recipes, for the edit form
+ */
+
+export function useGetMyRecipe<TData = Awaited<ReturnType<typeof getMyRecipe>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRecipe>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMyRecipeQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getUpdateMyRecipeUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/me/recipes/${id}`
+}
+
+/**
+ * Only while `pending` or `rejected` (409 `recipe-not-editable` otherwise). Requires `If-Match` with the recipe `etag` (missing: 428; stale: 412). Same body and language check as submit (422 `unsupported-language` changes nothing); the whole content and every translation are replaced, the recipe waits for approval again and the rejection note is cleared. Counts toward the daily limit (429). 404 for another user's recipe. Returns the recipe and its new `ETag`.
+ * @summary Edit one of my recipes
+ */
+export const updateMyRecipe = async (id: string,
+    userRecipeWriteRequest: UserRecipeWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<MyRecipeDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<MyRecipeDto>(getUpdateMyRecipeUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(userRecipeWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateMyRecipeMutationKey = () => ['updateMyRecipe'] as const;
+
+export const getUpdateMyRecipeMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMyRecipe>>, TError,UpdateMyRecipeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateMyRecipe>>, TError,UpdateMyRecipeMutationVariables, TContext> => {
+
+const mutationKey = getUpdateMyRecipeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateMyRecipe>>, UpdateMyRecipeMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateMyRecipe(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateMyRecipeMutationResult = NonNullable<Awaited<ReturnType<typeof updateMyRecipe>>>
+    export type UpdateMyRecipeMutationBody = BodyType<UserRecipeWriteRequest>
+    export type UpdateMyRecipeMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type UpdateMyRecipeMutationVariables = {id: string;data: BodyType<UserRecipeWriteRequest>}
+
+    /**
+ * @summary Edit one of my recipes
+ */
+export const useUpdateMyRecipe = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMyRecipe>>, TError,UpdateMyRecipeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateMyRecipe>>,
+        TError,
+        UpdateMyRecipeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateMyRecipeMutationOptions(options), queryClient);
+    }
+    export const getDeleteMyRecipeUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/me/recipes/${id}`
+}
+
+/**
+ * Only while `pending` or `rejected` (409 `recipe-not-editable`: an approved recipe stays). `If-Match` is optional; when sent it must be the current `etag` (412). 404 for another user's recipe. 204 on success.
+ * @summary Delete one of my recipes
+ */
+export const deleteMyRecipe = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getDeleteMyRecipeUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteMyRecipeMutationKey = () => ['deleteMyRecipe'] as const;
+
+export const getDeleteMyRecipeMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMyRecipe>>, TError,DeleteMyRecipeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteMyRecipe>>, TError,DeleteMyRecipeMutationVariables, TContext> => {
+
+const mutationKey = getDeleteMyRecipeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteMyRecipe>>, DeleteMyRecipeMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteMyRecipe(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteMyRecipeMutationResult = NonNullable<Awaited<ReturnType<typeof deleteMyRecipe>>>
+
+    export type DeleteMyRecipeMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type DeleteMyRecipeMutationVariables = {id: string}
+
+    /**
+ * @summary Delete one of my recipes
+ */
+export const useDeleteMyRecipe = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMyRecipe>>, TError,DeleteMyRecipeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteMyRecipe>>,
+        TError,
+        DeleteMyRecipeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteMyRecipeMutationOptions(options), queryClient);
+    }
+    export const getRetryMyRecipeTranslationUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/me/recipes/${id}/retry-translation`
+}
+
+/**
+ * For a `pending` or `rejected` recipe whose translation is missing (409 `recipe-not-editable` / `translation-not-missing` otherwise). Runs the language check and the translation again from the stored source text: success stores the missing machine translations (the status does not change and no submission is counted); 422 `unsupported-language` (`detectedLanguage`) and 409 `source-language-mismatch` (written in another supported language than stored: edit the recipe) change nothing; 503 `translation-failed` (with `Retry-After`) when the AI gave no usable answer. Rate limited per user (`RateLimits:TranslationRetry:PermitLimit`, default 10 an hour; 429 `too-many-requests`). 404 for another user's recipe. Returns the recipe and its new `ETag`.
+ * @summary Translate one of my recipes again
+ */
+export const retryMyRecipeTranslation = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<MyRecipeDto> => {
+
+  return apiFetch<MyRecipeDto>(getRetryMyRecipeTranslationUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRetryMyRecipeTranslationMutationKey = () => ['retryMyRecipeTranslation'] as const;
+
+export const getRetryMyRecipeTranslationMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryMyRecipeTranslation>>, TError,RetryMyRecipeTranslationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof retryMyRecipeTranslation>>, TError,RetryMyRecipeTranslationMutationVariables, TContext> => {
+
+const mutationKey = getRetryMyRecipeTranslationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof retryMyRecipeTranslation>>, RetryMyRecipeTranslationMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  retryMyRecipeTranslation(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RetryMyRecipeTranslationMutationResult = NonNullable<Awaited<ReturnType<typeof retryMyRecipeTranslation>>>
+
+    export type RetryMyRecipeTranslationMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RetryMyRecipeTranslationMutationVariables = {id: string}
+
+    /**
+ * @summary Translate one of my recipes again
+ */
+export const useRetryMyRecipeTranslation = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryMyRecipeTranslation>>, TError,RetryMyRecipeTranslationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof retryMyRecipeTranslation>>,
+        TError,
+        RetryMyRecipeTranslationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRetryMyRecipeTranslationMutationOptions(options), queryClient);
     }

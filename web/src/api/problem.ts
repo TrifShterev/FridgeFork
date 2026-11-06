@@ -14,6 +14,14 @@ export interface ProblemDetails {
   expectedCount?: number;
   /** count-mismatch: the count the server found. */
   actualCount?: number;
+  /** unsupported-language: the language the AI detected (ISO 639-1; "xx" when unknown). */
+  detectedLanguage?: string;
+  /** user-recipe-limit: the submissions allowed in any 24 hours. */
+  limit?: number;
+  /** comment-limit: the length of the posting window, in minutes. */
+  windowMinutes?: number;
+  /** comment-limit: seconds until the next comment is allowed. */
+  retryAfterSeconds?: number;
 }
 
 /** Stable `type` URI suffixes the API uses (see docs/implementation-plan.md). Branch on these, never on `title`. */
@@ -38,6 +46,10 @@ export type ProblemKind =
   | 'precondition-required'
   | 'conflict'
   | 'forbidden'
+  | 'unsupported-language'
+  | 'user-recipe-limit'
+  | 'comment-limit'
+  | 'translation-failed'
   | 'network'
   | 'unknown';
 
@@ -62,6 +74,10 @@ const KNOWN_KINDS: ReadonlySet<string> = new Set<ProblemKind>([
   'precondition-required',
   'conflict',
   'forbidden',
+  'unsupported-language',
+  'user-recipe-limit',
+  'comment-limit',
+  'translation-failed',
 ]);
 
 /** Error thrown by the API client for every non-2xx response and for network failures. */
@@ -134,5 +150,10 @@ export function toProblemDetails(body: unknown, status: number): ProblemDetails 
   if (code !== undefined) problem.code = code;
   if (typeof record.expectedCount === 'number') problem.expectedCount = record.expectedCount;
   if (typeof record.actualCount === 'number') problem.actualCount = record.actualCount;
+  const detectedLanguage = asString(record.detectedLanguage);
+  if (detectedLanguage !== undefined) problem.detectedLanguage = detectedLanguage;
+  if (typeof record.limit === 'number') problem.limit = record.limit;
+  if (typeof record.windowMinutes === 'number') problem.windowMinutes = record.windowMinutes;
+  if (typeof record.retryAfterSeconds === 'number') problem.retryAfterSeconds = record.retryAfterSeconds;
   return problem;
 }

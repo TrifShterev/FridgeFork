@@ -24,11 +24,16 @@ namespace FridgeFork.Application.Admin.Recipes;
 /// <param name="Difficulty">easy, medium or hard, or null.</param>
 /// <param name="Course">Course, or null (menus need it).</param>
 /// <param name="Cuisine">Lower-case cuisine code such as <c>bulgarian</c>, or null.</param>
-/// <param name="Visibility">private or public. Create: null = public. Update: null = unchanged.</param>
+/// <param name="Visibility">
+/// private or public. Create: null = public (pending/rejected → 400). Update: null or the current value = unchanged;
+/// pending/rejected are never a new value, and a pending or rejected user recipe keeps its visibility (publish it with
+/// approve, not here).
+/// </param>
 /// <param name="SourceUrl">An absolute https attribution link (max 2,048 chars), or null.</param>
 /// <param name="Translations">
-/// One entry per language (1..3, distinct). Create needs bg. Update must list every language the recipe already has
-/// (a translation cannot be removed) and may add new ones.
+/// One entry per language (1..3, distinct). Create needs bg (the source of an admin-created recipe). Update must list
+/// every language the recipe already has (a translation cannot be removed) and may add new ones; the source language
+/// stays the stored one (<c>sourceLang</c> on the response: bg for the catalogue, the author's language for a user recipe).
 /// </param>
 /// <param name="Ingredients">1..100 ingredient lines, in display order (the same product may appear twice).</param>
 /// <param name="Steps">1..100 steps, in order. Each has a text for exactly the languages in <paramref name="Translations"/>.</param>
@@ -91,7 +96,9 @@ public sealed class AdminRecipeWriteRequestValidator : AbstractValidator<AdminRe
         RuleFor(r => r.Difficulty).IsInEnum().When(r => r.Difficulty is not null);
         RuleFor(r => r.Course).IsInEnum().When(r => r.Course is not null);
         RuleFor(r => r.Cuisine!).CuisineCode().When(r => !string.IsNullOrWhiteSpace(r.Cuisine));
-        RuleFor(r => r.Visibility!.Value).IsInEnum().NotEqual(Visibility.Pending).NotEqual(Visibility.Rejected)
+        // Pending and Rejected are accepted only as "unchanged" (a user recipe's form echoes its state); the handlers
+        // refuse them as a new value (create: never; update: only approve/reject move a submission).
+        RuleFor(r => r.Visibility!.Value).IsInEnum()
             .When(r => r.Visibility is not null).OverridePropertyName(nameof(AdminRecipeWriteRequest.Visibility));
         RuleFor(r => r.SourceUrl).MaximumLength(MaxSourceUrlLength).Must(BeHttpsUrl)
             .When(r => !string.IsNullOrWhiteSpace(r.SourceUrl));
@@ -222,6 +229,11 @@ public sealed class CreateAdminRecipeHandler(IAdminRecipeEditor editor, IAdminRe
 
         var bg = request.Translations.FirstOrDefault(t => t.Lang == Language.Bg)
             ?? throw new ValidationException([new ValidationFailure("translations", "A new recipe needs its Bulgarian (bg) text.")]);
+        if (request.Visibility is Visibility.Pending or Visibility.Rejected)
+        {
+            throw new ValidationException([new ValidationFailure("visibility", "A new recipe is private or public.")]);
+        }
+
         await AdminRecipeWrites.CheckProductsAsync(editor, request, cancellationToken);
 
         var texts = request.Translations
@@ -229,7 +241,7 @@ public sealed class CreateAdminRecipeHandler(IAdminRecipeEditor editor, IAdminRe
             {
                 var (status, stamp) = t.Lang == Language.Bg
                     ? (TranslationStatus.Source, false)
-                    : AdminRecipeWrites.ResolveStatus(null, t.Approve, textChanged: true);
+                    : AdminRecipeWrites.ResolveStatus(null, t.Approve, textChanged: true, Origin.Catalogue);
                 return AdminRecipeWrites.Text(t, status, stamp);
             })
             .ToList();
@@ -260,11 +272,15 @@ public sealed class CreateAdminRecipeHandler(IAdminRecipeEditor editor, IAdminRe
 
 /// <summary>
 /// Use case: replace a recipe's content (any origin), with <c>If-Match</c> concurrency on the recipe <c>etag</c>.
-/// Translation statuses after the edit: source stays source; reviewed stays reviewed (re-stamped with this admin when
-/// its text changed: the admin did the edit); draft and machine stay as they are unless <c>approve</c>; a new
-/// language is a draft unless <c>approve</c>. The classification becomes confirmed when course or cuisine changed.
-/// The store audits <c>recipes.update</c> with the changed fields and each language's status before/after; the
-/// catalogue index is refreshed. Returns the updated recipe.
+/// Translation statuses after the edit: the stored source language stays source (bg for the catalogue; whatever the
+/// author wrote in for a user recipe); reviewed stays reviewed (re-stamped with this admin when its text changed: the
+/// admin did the edit); draft and machine stay as they are unless <c>approve</c>; a new language is a draft (catalogue)
+/// or machine (web/user recipes, which show machine text) unless <c>approve</c>. The classification becomes confirmed
+/// when course or cuisine changed. Visibility: null or the current value keeps it; pending/rejected are never a new
+/// value, and a pending or rejected user recipe cannot change visibility here (approve/reject do that). Origin, author,
+/// slug and photo are kept by the store; the author's submission ledger is not touched. The store audits
+/// <c>recipes.update</c> with the changed fields and each language's status before/after; the catalogue index is
+/// refreshed. Returns the updated recipe.
 /// </summary>
 public sealed class UpdateAdminRecipeHandler(IAdminRecipeEditor editor, IAdminRecipeStore store, CatalogueIndexUpdater index, ICurrentUser caller)
 {
@@ -294,6 +310,7 @@ public sealed class UpdateAdminRecipeHandler(IAdminRecipeEditor editor, IAdminRe
                 [.. removed.Select(t => new ValidationFailure("translations", $"The {LanguageCodes.ToCode(t.Lang)} translation cannot be removed; send it too."))]);
         }
 
+        var visibility = AdminRecipeWrites.ResolveVisibility(record, body.Visibility);
         await AdminRecipeWrites.CheckProductsAsync(editor, body, cancellationToken);
 
         var changes = new List<object>();
@@ -302,7 +319,7 @@ public sealed class UpdateAdminRecipeHandler(IAdminRecipeEditor editor, IAdminRe
         {
             var before = record.Translations.FirstOrDefault(t => t.Lang == text.Lang);
             var textChanged = AdminRecipeWrites.TextChanged(record, before, text, body);
-            var (status, stamp) = AdminRecipeWrites.ResolveStatus(before?.Status, text.Approve, textChanged);
+            var (status, stamp) = AdminRecipeWrites.ResolveStatus(before?.Status, text.Approve, textChanged, record.Origin);
             texts.Add(AdminRecipeWrites.Text(text, status, stamp));
             changes.Add(new { lang = text.Lang, statusBefore = before?.Status, statusAfter = status, textChanged });
         }
@@ -311,10 +328,13 @@ public sealed class UpdateAdminRecipeHandler(IAdminRecipeEditor editor, IAdminRe
         var classification = body.Course == record.Course && string.Equals(cuisine, record.Cuisine, StringComparison.Ordinal)
             ? record.Classification
             : body.Course is null && cuisine is null ? ClassificationStatus.Unclassified : ClassificationStatus.Confirmed;
-        var content = AdminRecipeWrites.Content(body, classification, body.Visibility ?? record.Visibility, texts);
+        var content = AdminRecipeWrites.Content(body, classification, visibility, texts);
 
         var details = AdminRecipeWrites.Json(new
         {
+            origin = record.Origin,
+            sourceLang = AdminRecipeResponse.SourceLanguageOf(record),
+            authorId = record.AuthorId,
             fields = AdminRecipeWrites.ChangedFields(record, content),
             ingredientsChanged = AdminRecipeWrites.IngredientsChanged(record, content),
             stepsChanged = record.Steps.Count != content.Steps.Count,
@@ -437,10 +457,41 @@ internal static class AdminRecipeWrites
         }
     }
 
-    /// <summary>The status rule shared by create and update (see <see cref="UpdateAdminRecipeHandler"/>).</summary>
-    public static (TranslationStatus Status, bool StampReview) ResolveStatus(TranslationStatus? before, bool approve, bool textChanged) => before switch
+    /// <summary>
+    /// The visibility an update stores: null or the current value keeps it; pending/rejected are never a new value; a
+    /// pending or rejected recipe (a user submission) keeps its state, because only approve/reject move it (400 otherwise).
+    /// </summary>
+    public static Visibility ResolveVisibility(AdminRecipeRecord record, Visibility? requested)
     {
-        null => approve ? (TranslationStatus.Reviewed, true) : (TranslationStatus.Draft, false),
+        if (requested is null || requested == record.Visibility)
+        {
+            return record.Visibility;
+        }
+
+        if (requested is Visibility.Pending or Visibility.Rejected)
+        {
+            throw new ValidationException([new ValidationFailure("visibility", "Visibility can be changed to private or public only.")]);
+        }
+
+        if (record.Visibility is Visibility.Pending or Visibility.Rejected)
+        {
+            throw new ValidationException([new ValidationFailure(
+                "visibility",
+                "A user recipe waiting for approval or rejected keeps its visibility; approve it to publish it.")]);
+        }
+
+        return requested.Value;
+    }
+
+    /// <summary>The status rule shared by create and update (see <see cref="UpdateAdminRecipeHandler"/>).</summary>
+    /// <remarks>
+    /// A new language is a draft on a catalogue recipe, but machine on a web or user recipe (those show machine text, so
+    /// a language the admin fills in for a submission whose translation failed is shown like the rest).
+    /// </remarks>
+    public static (TranslationStatus Status, bool StampReview) ResolveStatus(TranslationStatus? before, bool approve, bool textChanged, Origin origin) => before switch
+    {
+        null when approve => (TranslationStatus.Reviewed, true),
+        null => origin == Origin.Catalogue ? (TranslationStatus.Draft, false) : (TranslationStatus.Machine, false),
         TranslationStatus.Source => (TranslationStatus.Source, false),
         TranslationStatus.Reviewed => (TranslationStatus.Reviewed, textChanged),
         { } other => approve ? (TranslationStatus.Reviewed, true) : (other, false),

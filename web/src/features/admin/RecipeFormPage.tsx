@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
   getGetAdminRecipeQueryKey,
   useCreateAdminRecipe,
@@ -13,7 +13,7 @@ import {
 import type { AdminRecipeResponse } from '../../api/generated/model/adminRecipeResponse';
 import { Course } from '../../api/generated/model/course';
 import { Difficulty } from '../../api/generated/model/difficulty';
-import { Language } from '../../api/generated/model/language';
+import { Origin } from '../../api/generated/model/origin';
 import { Unit } from '../../api/generated/model/unit';
 import { Visibility } from '../../api/generated/model/visibility';
 import { isApiError } from '../../api/problem';
@@ -30,11 +30,11 @@ import { Select } from '../../ui/Select/Select';
 import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { Tag } from '../../ui/Tag/Tag';
 import { Textarea } from '../../ui/Textarea/Textarea';
+import { ProductPicker } from '../products/ProductPicker';
 import styles from './Admin.module.css';
 import recipeStyles from './AdminRecipes.module.css';
 import { describeAdminError } from './adminErrors';
 import { CUISINE_CODES } from './cuisines';
-import { ProductPicker } from './ProductPicker';
 import {
   AMOUNTLESS_UNITS,
   emptyIngredient,
@@ -140,6 +140,7 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
   const lang = useLanguage();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
   const [form, setForm] = useState<RecipeFormState>(() => (recipe ? recipeToForm(recipe, lang) : emptyRecipeForm()));
   const [problems, setProblems] = useState<FormError[]>([]);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -151,6 +152,11 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
   const restore = useRestoreAdminRecipe(etagHeader);
 
   const isDeleted = recipe?.deletedAt != null;
+  // A user recipe waiting for (or refused) approval: it is published only by approving it in the review queue, so the
+  // visibility is not editable here (the request sends null = keep).
+  const awaitingApproval =
+    recipe?.origin === Origin.user && (recipe.visibility === Visibility.pending || recipe.visibility === Visibility.rejected);
+  const fromSubmission = awaitingApproval && searchParams.get('from') === 'submission';
   const busy = create.isPending || update.isPending || remove.isPending || restore.isPending;
 
   const refreshLists = () => {
@@ -270,7 +276,7 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
   const present = FORM_LANGUAGES.filter((code) => form.translations[code].present);
   const cuisineCodes = [...new Set([...CUISINE_CODES, ...(form.cuisine ? [form.cuisine] : [])])];
   const title = recipe
-    ? (recipe.translations.find((entry) => entry.lang === Language.bg)?.title ?? recipe.slug)
+    ? (recipe.translations.find((entry) => entry.lang === form.sourceLang)?.title ?? recipe.slug)
     : t('admin.form.newTitle');
 
   const describeProblem = (problem: FormError): string =>
@@ -294,10 +300,17 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
 
   return (
     <div className={styles.page} data-cy="admin-form">
-      <Link to={paths.adminRecipes(lang)} className={styles.back} data-cy="admin-form-back">
-        <ChevronLeftIcon />
-        {t('admin.form.back')}
-      </Link>
+      {recipe && fromSubmission ? (
+        <Link to={paths.adminSubmission(lang, recipe.id)} className={styles.back} data-cy="admin-form-back-submission">
+          <ChevronLeftIcon />
+          {t('admin.form.backSubmission')}
+        </Link>
+      ) : (
+        <Link to={paths.adminRecipes(lang)} className={styles.back} data-cy="admin-form-back">
+          <ChevronLeftIcon />
+          {t('admin.form.back')}
+        </Link>
+      )}
       <div className={recipeStyles.titleRow}>
         <h1 className={styles.title} data-cy="admin-form-title">
           {title}
@@ -347,6 +360,13 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
       ) : null}
 
       {banner}
+      {recipe && awaitingApproval && notice?.tone === 'success' ? (
+        <p className={styles.lead}>
+          <Link to={paths.adminSubmission(lang, recipe.id)} className={styles.inlineLink} data-cy="admin-form-saved-submission">
+            {t('admin.form.backSubmission')}
+          </Link>
+        </p>
+      ) : null}
 
       <fieldset className={recipeStyles.formBody} disabled={isDeleted || busy}>
         <section className={recipeStyles.section} aria-label={t('admin.form.details')} data-cy="admin-form-details">
@@ -424,19 +444,26 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
               }}
               data-cy="admin-form-cuisine"
             />
-            <Select
-              label={t('admin.recipes.visibility')}
-              value={form.visibility}
-              options={[
-                ...(recipe ? [{ value: '', label: t('admin.form.keepVisibility') }] : []),
-                ...WRITABLE_VISIBILITY.map((value) => ({ value, label: t(`admin.recipes.visibilityValue.${value}`) })),
-              ]}
-              onChange={(event) => {
-                patch({ visibility: event.target.value });
-              }}
-              data-cy="admin-form-visibility-select"
-            />
+            {awaitingApproval ? null : (
+              <Select
+                label={t('admin.recipes.visibility')}
+                value={form.visibility}
+                options={[
+                  ...(recipe ? [{ value: '', label: t('admin.form.keepVisibility') }] : []),
+                  ...WRITABLE_VISIBILITY.map((value) => ({ value, label: t(`admin.recipes.visibilityValue.${value}`) })),
+                ]}
+                onChange={(event) => {
+                  patch({ visibility: event.target.value });
+                }}
+                data-cy="admin-form-visibility-select"
+              />
+            )}
           </div>
+          {awaitingApproval ? (
+            <p className={styles.bannerInfo} role="status" data-cy="admin-form-visibility-locked">
+              {t('admin.form.visibilityLocked')}
+            </p>
+          ) : null}
           <Input
             label={t('admin.form.sourceUrl')}
             hint={t('admin.form.sourceUrlHint')}
@@ -505,7 +532,7 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
                     maxLength={LIMITS.description}
                     data-cy={`admin-form-${code}-description`}
                   />
-                  {code !== Language.bg ? (
+                  {code !== form.sourceLang ? (
                     <label className={recipeStyles.checkboxRow}>
                       <input
                         type="checkbox"
@@ -650,7 +677,17 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
             {t('admin.form.delete')}
           </Button>
         ) : null}
-        <ButtonLink to={paths.adminRecipes(lang)} variant="ghost" size="lg" data-cy="admin-form-cancel">
+        {recipe && awaitingApproval && !fromSubmission ? (
+          <ButtonLink to={paths.adminSubmission(lang, recipe.id)} variant="outline" size="lg" data-cy="admin-form-to-submission">
+            {t('admin.form.backSubmission')}
+          </ButtonLink>
+        ) : null}
+        <ButtonLink
+          to={recipe && fromSubmission ? paths.adminSubmission(lang, recipe.id) : paths.adminRecipes(lang)}
+          variant="ghost"
+          size="lg"
+          data-cy="admin-form-cancel"
+        >
           {t('admin.bulk.cancel')}
         </ButtonLink>
       </div>
@@ -765,6 +802,7 @@ function IngredientRow({ line, index, total, languages, onChange, onMove, onRemo
         />
       </div>
       <ProductPicker
+        dataCyPrefix={`admin-form-ingredient-${position}`}
         position={position}
         productName={line.productName}
         onPick={(product) => {

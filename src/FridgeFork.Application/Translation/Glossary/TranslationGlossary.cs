@@ -152,6 +152,38 @@ public sealed class TranslationGlossary
     }
 
     /// <summary>
+    /// The glossary as prompt text for a request whose source language is not known yet: one line per term with all three
+    /// languages, e.g. <c>- с.л. | tbsp | rkl (tablespoon, 15 ml)</c>, in the order bg | en | fi. Deterministic, like
+    /// <see cref="FormatForPrompt"/>.
+    /// </summary>
+    public string FormatAllLanguagesForPrompt(params GlossaryKind[] kinds)
+    {
+        var include = kinds.Length == 0 ? [GlossaryKind.Unit, GlossaryKind.Verb, GlossaryKind.Ingredient] : kinds;
+        var builder = new StringBuilder();
+        foreach (var (kind, heading) in Sections)
+        {
+            if (!include.Contains(kind))
+            {
+                continue;
+            }
+
+            builder.Append(heading).Append(':').Append('\n');
+            foreach (var entry in OfKind(kind))
+            {
+                builder.Append("- ").Append(entry.Bg).Append(" | ").Append(entry.En).Append(" | ").Append(entry.Fi);
+                if (entry.Note is not null)
+                {
+                    builder.Append(" (").Append(entry.Note).Append(')');
+                }
+
+                builder.Append('\n');
+            }
+        }
+
+        return builder.ToString().TrimEnd('\n');
+    }
+
+    /// <summary>
     /// The ingredient entry that best matches a product name in <paramref name="language"/>, or null. A match is a
     /// term at a word start: the whole term, or (for terms of 5+ characters) the term minus its last letter, which
     /// is a crude stem for plurals such as "домати" or "яйца". The longest match wins. This is a heuristic, used for

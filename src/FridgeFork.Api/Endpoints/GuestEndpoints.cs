@@ -43,11 +43,17 @@ internal static class GuestEndpoints
     /// <summary>Maps the guest endpoints that sit behind the launch switch.</summary>
     public static RouteGroupBuilder MapGuestCatalogue(this RouteGroupBuilder v1)
     {
+        // The product picker of the recipe form (/me/recipes) needs product search before launch, so every signed-in
+        // account passes the launch switch here (guests still get 403 prelaunch until launch).
+        var products = v1.MapGroup(string.Empty)
+            .RequireLaunched(allowSignedIn: true)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
         var guest = v1.MapGroup(string.Empty)
             .RequireLaunched()
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
-        guest.MapGet("/products", (
+        products.MapGet("/products", (
                 [AsParameters] ProductSearchParameters parameters,
                 SearchProductsHandler handler,
                 HttpContext context) =>
@@ -59,7 +65,9 @@ internal static class GuestEndpoints
             .WithSummary("Search products")
             .WithDescription(
                 "Accent- and case-insensitive prefix search over product names and synonyms in the request language. " +
-                "Without `search` it lists the most used products (optionally of one `category`), for the quick-add chips.");
+                "Without `search` it lists the most used products (optionally of one `category`), for the quick-add chips. " +
+                "Before launch every signed-in account may call it (send the bearer token; the recipe form's product " +
+                "picker needs it); guests get 403 `prelaunch` until launch.");
 
         guest.MapPost("/suggestions", async (
                 SuggestionsRequest request,

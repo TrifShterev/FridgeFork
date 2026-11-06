@@ -22,6 +22,35 @@ public sealed record RecipeTextPayload(
     IReadOnlyList<string> Ingredients,
     IReadOnlyList<string> Steps);
 
+/// <summary>
+/// User turn for <see cref="Ai.AiTask.TranslateUserRecipe"/>: one user-written recipe. <c>UiLanguage</c> is only a hint
+/// (the app language the author typed in); the model detects the real language. An empty <c>Description</c> means none.
+/// </summary>
+public sealed record UserRecipeInputPayload(
+    string UiLanguage,
+    string Title,
+    string Description,
+    IReadOnlyList<UserRecipeNoteInputPayload> IngredientNotes,
+    IReadOnlyList<string> Steps);
+
+/// <summary>An ingredient note to translate. <c>Ingredient</c> is the product name, sent as context only (never translated).</summary>
+public sealed record UserRecipeNoteInputPayload(string Ingredient, string Note);
+
+/// <summary>
+/// Answer for <see cref="Ai.AiTask.TranslateUserRecipe"/>. <c>DetectedLanguage</c> is a two-letter lowercase ISO 639-1 code.
+/// <c>Translations</c> holds one entry per supported language other than the detected one, or is empty when the
+/// detected language is not bg, en or fi.
+/// </summary>
+public sealed record UserRecipeOutputPayload(string DetectedLanguage, IReadOnlyList<UserRecipeLanguagePayload> Translations);
+
+/// <summary>One language of a user-recipe answer. <c>IngredientNotes</c> are the translated notes, in the order they were sent.</summary>
+public sealed record UserRecipeLanguagePayload(
+    string Language,
+    string Title,
+    string Description,
+    IReadOnlyList<string> IngredientNotes,
+    IReadOnlyList<string> Steps);
+
 /// <summary>User turn for <see cref="Ai.AiTask.TranslateProducts"/>.</summary>
 public sealed record ProductTranslationInputPayload(
     string SourceLanguage,

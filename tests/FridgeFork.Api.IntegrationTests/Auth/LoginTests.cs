@@ -160,7 +160,7 @@ public sealed class LoginTests(SqlServerFixture database) : DatabaseTest(databas
     // ---------------------------------------------------------------- lockout
 
     [Fact]
-    public async Task FiveWrongPasswords_LockTheAccount_429LockedOut_WithRetryAfter()
+    public async Task FiveWrongPasswords_ThrottleTheAccount_429LockedOut_WithRetryAfterUpTo30Seconds()
     {
         await StartAsync();
         var user = await App.CreateUserAsync();
@@ -175,8 +175,8 @@ public sealed class LoginTests(SqlServerFixture database) : DatabaseTest(databas
 
         await fifth.ShouldBeProblemAsync(HttpStatusCode.TooManyRequests, "locked-out");
         var retryAfter = int.Parse(fifth.Header("Retry-After").ShouldNotBeNull(), CultureInfo.InvariantCulture);
-        retryAfter.ShouldBeInRange(1, 15 * 60);
-        retryAfter.ShouldBeGreaterThan(14 * 60);
+        // The first throttle step is 30 seconds (the old fixed 15-minute lockout is gone).
+        retryAfter.ShouldBeInRange(1, 30);
     }
 
     [Fact]
@@ -206,13 +206,8 @@ public sealed class LoginTests(SqlServerFixture database) : DatabaseTest(databas
             using var failed = await App.LoginRawAsync(user.Email, "Wrong-Password-1!");
         }
 
-        // Identity compares LockoutEnd with the wall clock, so rewind the stored end instead of moving the API's clock.
-        await using (var db = Database.CreateDbContext())
-        {
-            var locked = db.Users.Single(u => u.Id == user.Id);
-            locked.LockoutEnd = DateTimeOffset.UtcNow.AddMinutes(-1);
-            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-        }
+        // The lockout is judged on the API's injected clock, so move that clock past the 30-second throttle.
+        App.Clock.Advance(TimeSpan.FromSeconds(31));
 
         using var response = await App.LoginRawAsync(user.Email, user.Password);
 
@@ -298,7 +293,9 @@ public sealed class LoginTests(SqlServerFixture database) : DatabaseTest(databas
         failures.Count(f => f.ActorId is null).ShouldBe(1);
         failures.Where(f => f.ActorId is null).Single().DetailsJson.ShouldNotBeNull().ShouldContain("unknown-user");
         failures.Where(f => f.ActorId == user.Id).ShouldAllBe(f => f.DetailsJson != null && (f.DetailsJson.Contains("bad-password") || f.DetailsJson.Contains("locked-out")));
-        lockouts.ShouldHaveSingleItem().ActorId.ShouldBe(user.Id);
+        var lockout = lockouts.ShouldHaveSingleItem();
+        lockout.ActorId.ShouldBe(user.Id);
+        JsonDocument.Parse(lockout.DetailsJson.ShouldNotBeNull()).RootElement.GetProperty("delaySeconds").GetInt32().ShouldBeInRange(29, 30);
 
         foreach (var row in await App.AuditAsync())
         {

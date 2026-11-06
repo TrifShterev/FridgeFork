@@ -6,7 +6,7 @@ import { useDebouncedValue } from '../../lib/useDebouncedValue';
 import { Autocomplete, type AutocompleteOption } from '../../ui/Autocomplete/Autocomplete';
 import { Button } from '../../ui/Button/Button';
 import { useProductSearch } from '../fridge/productQueries';
-import recipeStyles from './AdminRecipes.module.css';
+import styles from './ProductPicker.module.css';
 
 const SEARCH_LIMIT = 8;
 
@@ -20,15 +20,20 @@ function toOption(product: ProductDto): AutocompleteOption {
 }
 
 export interface ProductPickerProps {
-  /** Position of the ingredient line (1-based), used in labels and selectors. */
+  /** Position of the ingredient line (1-based), used in the field label. */
   position: number;
   /** The chosen product's name, or '' when none is chosen yet. */
   productName: string;
   onPick: (product: { id: string; name: string }) => void;
+  /**
+   * Base selector, e.g. `admin-form-ingredient-2`. Chosen name: `${prefix}-product`, Change button:
+   * `${prefix}-change-product`, search field: `${prefix}-picker`.
+   */
+  dataCyPrefix: string;
 }
 
 /** Picks one catalogue product through GET /products. A chosen product shows its name with a Change button. */
-export function ProductPicker({ position, productName, onPick }: ProductPickerProps) {
+export function ProductPicker({ position, productName, onPick, dataCyPrefix }: ProductPickerProps) {
   const { t } = useTranslation();
   const lang = useLanguage();
   const [changing, setChanging] = useState(false);
@@ -40,8 +45,8 @@ export function ProductPicker({ position, productName, onPick }: ProductPickerPr
 
   if (productName !== '' && !changing) {
     return (
-      <div className={recipeStyles.productChosen}>
-        <span className={recipeStyles.productName} data-cy={`admin-form-ingredient-${position}-product`}>
+      <div className={styles.chosen}>
+        <span className={styles.name} data-cy={`${dataCyPrefix}-product`}>
           {productName}
         </span>
         <Button
@@ -50,9 +55,9 @@ export function ProductPicker({ position, productName, onPick }: ProductPickerPr
           onClick={() => {
             setChanging(true);
           }}
-          data-cy={`admin-form-ingredient-${position}-change-product`}
+          data-cy={`${dataCyPrefix}-change-product`}
         >
-          {t('admin.form.changeProduct')}
+          {t('productPicker.change')}
         </Button>
       </div>
     );
@@ -60,7 +65,7 @@ export function ProductPicker({ position, productName, onPick }: ProductPickerPr
 
   return (
     <Autocomplete
-      label={t('admin.form.productSearch', { position })}
+      label={t('productPicker.search', { position })}
       value={text}
       onValueChange={setText}
       options={options}
@@ -70,7 +75,7 @@ export function ProductPicker({ position, productName, onPick }: ProductPickerPr
         setText('');
         setChanging(false);
       }}
-      data-cy={`admin-form-ingredient-${position}-picker`}
+      data-cy={`${dataCyPrefix}-picker`}
     />
   );
 }

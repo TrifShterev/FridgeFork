@@ -133,9 +133,9 @@ public sealed partial class ForgotPasswordHandler(
             return;
         }
 
-        // A failed-login lockout (at most LockoutDuration from now) does not block a reset (the reset clears it); a longer
-        // lockout is a deliberate disable, and a disabled account gets no e-mail.
-        if (user.LockoutEnd > timeProvider.GetUtcNow() + settings.LockoutDuration)
+        // A failed-login throttle (at most MaxLockoutDuration from now) does not block a reset (the reset clears it); a
+        // longer lockout is a deliberate disable, and a disabled account gets no e-mail.
+        if (user.LockoutEnd > timeProvider.GetUtcNow() + settings.MaxLockoutDuration)
         {
             return;
         }

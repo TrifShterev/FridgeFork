@@ -5,8 +5,10 @@ namespace FridgeFork.Application.Abstractions.Auth;
 /// Implemented by application-api in <c>Infrastructure/Auth</c>, registered <b>scoped</b> by <c>AddAuth()</c>.
 /// <para>
 /// Failure counting and lockout live here: <see cref="CheckPasswordAsync"/> and
-/// <see cref="CheckAuthenticatorCodeAsync"/> count every failure, and the fifth consecutive failure locks the account
-/// for 15 minutes (Identity lockout options). A success does <b>not</b> reset the counter: the handler calls
+/// <see cref="CheckAuthenticatorCodeAsync"/> count every failure in a window that opens at the first failure and lasts
+/// <see cref="AuthSettings.FailureWindow"/> (24 h), and lock the account progressively
+/// (<c>Users/Auth/LoginThrottlePolicy</c>: the 5th failure and each one after it lock for 30 s, doubling every 5 failures
+/// up to 24 h). Checks made while locked out are not counted. A success does <b>not</b> reset the counter: the handler calls
 /// <see cref="ResetFailedAttemptsAsync"/> once the whole sign-in (password and, when required, the code) succeeded.
 /// </para>
 /// </summary>
@@ -34,7 +36,7 @@ public interface IUserAccounts
     /// </summary>
     Task<CredentialCheck> CheckAuthenticatorCodeAsync(Guid userId, string code, CancellationToken cancellationToken);
 
-    /// <summary>Clears the failure counter after a complete sign-in.</summary>
+    /// <summary>Clears the failure counter and closes its window after a complete sign-in.</summary>
     Task ResetFailedAttemptsAsync(Guid userId, CancellationToken cancellationToken);
 
     /// <summary>
@@ -60,6 +62,7 @@ public interface IUserAccounts
 /// <param name="LockoutEnd">When the current lockout ends (UTC), or null when not locked out.</param>
 /// <param name="ProExpiresAt">When Pro access ends (UTC), or null (no expiry, or not a Pro account).</param>
 /// <param name="PreferredLanguage">The remembered UI language (e-mails fall back to it), or null.</param>
+/// <param name="CommentEmails">The user wants comment e-mails (replies, comments on their recipes). On by default.</param>
 public sealed record UserAccount(
     Guid Id,
     string Email,
@@ -69,7 +72,8 @@ public sealed record UserAccount(
     bool HasAuthenticatorKey,
     DateTimeOffset? LockoutEnd,
     DateTimeOffset? ProExpiresAt = null,
-    Domain.Common.Language? PreferredLanguage = null)
+    Domain.Common.Language? PreferredLanguage = null,
+    bool CommentEmails = true)
 {
     public bool IsInRole(string role) => Roles.Contains(role, StringComparer.Ordinal);
 

@@ -23,7 +23,15 @@ internal static class ApiV1Endpoints
         // guest and admin maps).
         v1.MapMe();
 
-        // Phase 3: v1.MapUserRecipes(); v1.MapModeration();
+        // User-submitted recipes: the author side (/me/recipes) and the admin queue (/admin/submissions).
+        v1.MapUserRecipes();
+        v1.MapUserSubmissions();
+
+        // Recipe comments: the public list and posting, the author's own edits (/me/comments) and Admin → Comments.
+        v1.MapComments();
+        v1.MapAdminComments();
+
+        // Phase 3: v1.MapModeration();
         // Phase 4: v1.MapWebSuggestions();
         // Every endpoint needs a stable .WithName(): Orval names its hooks from it.
         return v1;

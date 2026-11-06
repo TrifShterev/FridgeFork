@@ -28,6 +28,9 @@ public sealed partial class OpenRouterClient(
 {
     public const string HttpClientName = "FridgeFork.OpenRouter";
 
+    /// <summary>The same pipeline with the tighter user-recipe timeouts (see <see cref="UserRecipeTimeoutOptions"/>).</summary>
+    public const string UserRecipeHttpClientName = "FridgeFork.OpenRouter.UserRecipe";
+
     public async Task<AiJsonResponse> GenerateJsonAsync(AiJsonRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -35,14 +38,19 @@ public sealed partial class OpenRouterClient(
         OpenRouterHttp.EnsureConfigured(ai);
 
         var router = ai.OpenRouter;
-        return await AiModelFallback.RunAsync(
+        Task<AiJsonResponse> Run(CancellationToken ct) => AiModelFallback.RunAsync(
             logger,
             request.Task,
             router.ModelFor(request.Task),
             router.FallbackModel,
             request.ResponseSchema,
-            (model, ct) => SendAsync(request, model, ct),
-            cancellationToken);
+            (model, token) => SendAsync(request, model, token),
+            ct);
+
+        // The instant user-recipe path runs inside the user's HTTP request: one tight deadline covers primary plus fallback.
+        return AiCallBudget.IsUserFacing(request.Task)
+            ? await AiCallBudget.RunAsync(router.UserRecipe.TotalTimeout, "OpenRouter", cancellationToken, Run)
+            : await Run(cancellationToken);
     }
 
     /// <summary>
@@ -63,7 +71,7 @@ public sealed partial class OpenRouterClient(
             OpenRouterRequestBuilder.Serialize(OpenRouterRequestBuilder.BuildChat(request, router, model)));
 
         var started = timeProvider.GetTimestamp();
-        var http = httpClientFactory.CreateClient(HttpClientName);
+        var http = httpClientFactory.CreateClient(AiCallBudget.IsUserFacing(request.Task) ? UserRecipeHttpClientName : HttpClientName);
         HttpResponseMessage response;
         try
         {

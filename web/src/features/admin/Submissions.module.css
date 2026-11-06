@@ -1,0 +1,57 @@
+/* Submission review page */
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-1-5);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--ff-space-4);
+  margin: 0;
+  padding: var(--ff-space-4);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface);
+  box-shadow: var(--ff-shadow-card);
+}
+
+.facts dt {
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: var(--ff-weight-bold);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-3);
+}
+
+.noteText {
+  padding: var(--ff-space-3) var(--ff-space-4);
+  border-radius: var(--ff-radius-md);
+  background: var(--ff-color-missing-bg);
+  color: var(--ff-color-missing-text);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.ingredients {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-1-5);
+  margin: 0;
+  padding-left: var(--ff-space-5);
+}
+
+@media (width <= 768px) {
+  .actions > * {
+    flex: 1 1 100%;
+  }
+}

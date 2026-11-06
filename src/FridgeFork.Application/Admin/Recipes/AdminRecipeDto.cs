@@ -7,13 +7,18 @@ using FridgeFork.Domain.Recipes;
 namespace FridgeFork.Application.Admin.Recipes;
 
 /// <summary>
-/// A recipe on the admin recipe page: every field needed to edit it, the BG source beside the EN/FI translations,
+/// A recipe on the admin recipe page: every field needed to edit it, the source language (<c>sourceLang</c>) beside the other translations,
 /// and the two kinds of entity tags (the recipe's <c>etag</c> for full updates, delete and restore; each
 /// translation's <c>etag</c> for translation edits).
 /// </summary>
 /// <param name="Id">Recipe id.</param>
 /// <param name="Slug">Recipe slug (stable: it never changes on update).</param>
 /// <param name="Origin">catalogue, web or user.</param>
+/// <param name="SourceLang">
+/// The language the recipe was written in: the translation with status <c>source</c> (bg for the catalogue; the
+/// author's language for a user recipe, e.g. en with bg/fi machine translations). Edit its text with
+/// <c>PUT /admin/recipes/{id}</c>; the other languages are translations.
+/// </param>
 /// <param name="Visibility">private, pending, public or rejected.</param>
 /// <param name="AuthorId">The author of a user recipe, or null.</param>
 /// <param name="ExternalId">The import source id of an imported catalogue recipe; null for admin-created, web and user recipes.</param>
@@ -44,6 +49,7 @@ public sealed record AdminRecipeResponse(
     Guid Id,
     string Slug,
     Origin Origin,
+    Language SourceLang,
     Visibility Visibility,
     Guid? AuthorId,
     string? ExternalId,
@@ -68,6 +74,13 @@ public sealed record AdminRecipeResponse(
     IReadOnlyList<AdminIngredientDto> Ingredients,
     IReadOnlyList<AdminStepDto> Steps)
 {
+    /// <summary>The language with status Source; bg when there is none (an imported recipe always has its bg source).</summary>
+    public static Language SourceLanguageOf(AdminRecipeRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        return record.Translations.FirstOrDefault(t => t.Status == TranslationStatus.Source)?.Lang ?? Language.Bg;
+    }
+
     public static AdminRecipeResponse From(AdminRecipeRecord record)
     {
         ArgumentNullException.ThrowIfNull(record);
@@ -75,6 +88,7 @@ public sealed record AdminRecipeResponse(
             record.Id,
             record.Slug,
             record.Origin,
+            SourceLanguageOf(record),
             record.Visibility,
             record.AuthorId,
             record.ExternalId,
@@ -117,7 +131,7 @@ public sealed record AdminRecipeResponse(
 /// <param name="Lang">bg, en or fi.</param>
 /// <param name="Title">Title.</param>
 /// <param name="Description">Description, or null.</param>
-/// <param name="Status">source (bg), draft, reviewed or machine (web/user recipes).</param>
+/// <param name="Status">source (the <c>sourceLang</c> row), draft, reviewed or machine (web/user recipes).</param>
 /// <param name="ReviewedBy">The approving admin, or null.</param>
 /// <param name="ReviewedAt">When approved, or null.</param>
 /// <param name="ApprovalBatchId">The bulk approval that approved it, or null.</param>

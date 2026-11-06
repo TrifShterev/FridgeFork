@@ -14,6 +14,8 @@ export interface HeaderUser {
   isAdmin?: boolean;
   /** Shows the Search link (catalogue search is Pro and above). */
   canSearch?: boolean;
+  /** Shows the My recipes link (every signed-in user can submit recipes). */
+  canSubmitRecipes?: boolean;
 }
 
 export interface HeaderProps {
@@ -54,6 +56,11 @@ export function Header({ user, onLogout }: HeaderProps) {
           {user ? (
             <NavLink to={paths.dashboard(lang)} className={styles.navLink} data-cy="header-nav-dashboard">
               {t('nav.dashboard')}
+            </NavLink>
+          ) : null}
+          {user?.canSubmitRecipes ? (
+            <NavLink to={paths.myRecipes(lang)} className={styles.navLink} data-cy="header-nav-my-recipes">
+              {t('nav.myRecipes')}
             </NavLink>
           ) : null}
           {user?.canSearch ? null : (

@@ -45,8 +45,9 @@ export interface AdminRecipeWriteRequest {
      */
   sourceUrl: string | null;
   /**
-     * One entry per language (1..3, distinct). Create needs bg. Update must list every language the recipe already has
-     * (a translation cannot be removed) and may add new ones.
+     * One entry per language (1..3, distinct). Create needs bg (the source of an admin-created recipe). Update must list
+     * every language the recipe already has (a translation cannot be removed) and may add new ones; the source language
+     * stays the stored one (`sourceLang` on the response: bg for the catalogue, the author's language for a user recipe).
      */
   translations: AdminRecipeTextRequest[];
   /** 1..100 ingredient lines, in display order (the same product may appear twice). */

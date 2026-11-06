@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Threading.RateLimiting;
 using FridgeFork.Api.Localization;
+using FridgeFork.Infrastructure.Auth;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace FridgeFork.Api.Http;
@@ -29,8 +30,15 @@ internal static class RateLimits
     /// </summary>
     public const string PasswordReset = "password-reset";
 
+    /// <summary>
+    /// Translation retries of user recipes (each one is an AI call that the daily submission limit does not count). Default 10
+    /// an hour per signed-in user (<c>RateLimits:TranslationRetry:PermitLimit</c>), per IP for anonymous callers.
+    /// </summary>
+    public const string TranslationRetry = "translation-retry";
+
     private static readonly TimeSpan OneMinute = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan PasswordResetWindow = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan OneHour = TimeSpan.FromHours(1);
 
     private const int TestingPermitLimit = 1000;
 
@@ -43,12 +51,14 @@ internal static class RateLimits
         var authLimit = Limit("Auth", 10);
         var sessionLimit = Limit("AuthSession", 30);
         var passwordResetLimit = Limit("PasswordReset", 5);
+        var translationRetryLimit = Limit("TranslationRetry", 10);
 
         services.AddRateLimiter(limiter =>
         {
             limiter.AddPolicy(Auth, context => PerIp(context, Auth, authLimit, OneMinute));
             limiter.AddPolicy(AuthSession, context => PerIp(context, AuthSession, sessionLimit, OneMinute));
             limiter.AddPolicy(PasswordReset, context => PerIp(context, PasswordReset, passwordResetLimit, PasswordResetWindow));
+            limiter.AddPolicy(TranslationRetry, context => PerUser(context, TranslationRetry, translationRetryLimit, OneHour));
             limiter.OnRejected = OnRejectedAsync;
         });
         return services;
@@ -64,6 +74,21 @@ internal static class RateLimits
                 QueueLimit = 0,
                 AutoReplenishment = true,
             });
+
+    private static RateLimitPartition<string> PerUser(HttpContext context, string policy, int permitLimit, TimeSpan window)
+    {
+        var subject = context.User.Identity?.IsAuthenticated == true ? context.User.FindFirst(AuthClaims.Subject)?.Value : null;
+        var key = subject is not null ? "user:" + subject : "ip:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown");
+        return RateLimitPartition.GetFixedWindowLimiter(
+            policy + ":" + key,
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = permitLimit,
+                Window = window,
+                QueueLimit = 0,
+                AutoReplenishment = true,
+            });
+    }
 
     private static async ValueTask OnRejectedAsync(OnRejectedContext context, CancellationToken cancellationToken)
     {

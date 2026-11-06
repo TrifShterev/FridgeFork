@@ -15,6 +15,7 @@ namespace FridgeFork.Application.Users.Auth;
 /// <param name="RoleLevel">The highest level on the ladder (user &lt; pro &lt; admin &lt; superAdmin).</param>
 /// <param name="ProExpiresAt">When Pro access ends (UTC), or null (no expiry, or not a Pro account).</param>
 /// <param name="Capabilities">What the user may do; use these instead of comparing roles.</param>
+/// <param name="CommentEmails">E-mail me when someone replies to my comment or comments on my recipe (<c>PUT /me/preferences</c>).</param>
 public sealed record CurrentUserDto(
     Guid Id,
     string Email,
@@ -23,7 +24,8 @@ public sealed record CurrentUserDto(
     bool TwoFactorEnabled,
     RoleLevel RoleLevel,
     DateTimeOffset? ProExpiresAt,
-    CapabilitiesDto Capabilities)
+    CapabilitiesDto Capabilities,
+    bool CommentEmails)
 {
     public static CurrentUserDto From(UserAccount account, SavesOptions saves)
     {
@@ -38,7 +40,8 @@ public sealed record CurrentUserDto(
             account.TwoFactorEnabled,
             level,
             account.ProExpiresAt,
-            Users.Capabilities.For(level, saves));
+            Users.Capabilities.For(level, saves),
+            account.CommentEmails);
     }
 }
 
@@ -82,7 +85,10 @@ public enum AuthFailure
     /// <summary>401 <c>invalid-credentials</c>: unknown e-mail or wrong password (never says which).</summary>
     InvalidCredentials = 0,
 
-    /// <summary>429 <c>locked-out</c> with <c>Retry-After</c>: 5 failures, locked for 15 minutes.</summary>
+    /// <summary>
+    /// 429 <c>locked-out</c> with <c>Retry-After</c>: too many failures, the account is throttled until <c>LockoutEnd</c>
+    /// (see <see cref="LoginThrottlePolicy"/>).
+    /// </summary>
     LockedOut = 1,
 
     /// <summary>401 <c>invalid-code</c>: wrong or replayed TOTP code.</summary>

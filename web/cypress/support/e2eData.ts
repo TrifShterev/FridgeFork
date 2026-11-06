@@ -41,7 +41,22 @@ export const E2E_ADMIN = {
   totpKey: 'FRIDGEFORKE2ETESTKEY234567ABCDEF',
 } as const;
 
+/** The e2e SuperAdmin (roles SuperAdmin + Admin, 2FA enabled): the only role that manages users. */
+export const E2E_SUPER_ADMIN = {
+  email: 'superadmin@e2e.fridgefork.test',
+  password: 'E2e-SuperAdmin-Passw0rd!',
+  displayName: 'E2E Super Admin',
+  totpKey: 'FRIDGEFORKE2ESUPERKEY234567ABCDE',
+} as const;
+
 export const E2E_USER = {
   email: 'user@e2e.fridgefork.test',
   password: 'E2e-User-Passw0rd!',
+} as const;
+
+/** A second ordinary user (display name "E2E User Two"): the "another user" in ownership checks and the daily-limit burn. */
+export const E2E_USER_TWO = {
+  email: 'user2@e2e.fridgefork.test',
+  password: 'E2e-User2-Passw0rd!',
+  displayName: 'E2E User Two',
 } as const;

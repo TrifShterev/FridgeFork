@@ -62,4 +62,28 @@ public static class AuditActions
     public const string RecipeDelete = "recipes.delete";
     public const string RecipeRestore = "recipes.restore";
     public const string CatalogueReload = "catalogue.reload";
+
+    /// <summary>An admin approved a user-submitted recipe (it becomes public).</summary>
+    public const string UserRecipeApprove = "user-recipes.approve";
+
+    /// <summary>An admin rejected a user-submitted recipe with a note.</summary>
+    public const string UserRecipeReject = "user-recipes.reject";
+
+    /// <summary>An admin re-ran the machine translation of a user-submitted recipe.</summary>
+    public const string UserRecipeRetryTranslation = "user-recipes.retry-translation";
+
+    /// <summary>An admin edited a comment's text.</summary>
+    public const string CommentEdit = "comments.edit";
+
+    /// <summary>An admin hid a comment from the public page.</summary>
+    public const string CommentHide = "comments.hide";
+
+    /// <summary>An admin showed a hidden comment again.</summary>
+    public const string CommentUnhide = "comments.unhide";
+
+    /// <summary>An admin soft-deleted a comment.</summary>
+    public const string CommentDelete = "comments.delete";
+
+    /// <summary>An admin restored a deleted comment.</summary>
+    public const string CommentRestore = "comments.restore";
 }

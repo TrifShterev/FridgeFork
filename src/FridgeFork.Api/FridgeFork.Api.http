@@ -509,3 +509,156 @@ Authorization: Bearer {{superAdminToken}}
 Content-Type: application/json
 
 { "role": "user", "proExpiresAt": null }
+
+### ---------------------------------------------------------------- User-submitted recipes
+### My recipes (signed-in user): status, translationMissing, canEdit, etag, daily-limit usage
+GET {{baseUrl}}/api/v1/me/recipes?lang=en
+Authorization: Bearer {{userToken}}
+
+### Submit a recipe: 201 + Location + ETag; 422 unsupported-language; 429 user-recipe-limit; 400 unknown product
+# @name myRecipe
+POST {{baseUrl}}/api/v1/me/recipes
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "lang": "bg",
+  "title": "Таратор",
+  "description": "Студена супа за лятото.",
+  "baseServings": 4,
+  "minutes": 15,
+  "prepMinutes": 15,
+  "cookMinutes": null,
+  "difficulty": "easy",
+  "course": "starter",
+  "cuisine": "bulgarian",
+  "ingredients": [
+    { "productId": "00000000-0000-0000-0000-000000000001", "quantity": { "unit": "gram", "amount": 400 }, "isOptional": false, "note": "ситно нарязана" }
+  ],
+  "steps": ["Нарежете краставицата.", "Смесете с киселото мляко и вода."]
+}
+
+### Unsupported language (the fake AI detects "[lang:sv]"): 422 with detectedLanguage = "sv", nothing stored
+POST {{baseUrl}}/api/v1/me/recipes
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "lang": "en", "title": "Köttbullar [lang:sv]", "description": null, "baseServings": 2, "minutes": 30, "prepMinutes": null, "cookMinutes": null, "difficulty": null, "course": null, "cuisine": null, "ingredients": [{ "productId": "00000000-0000-0000-0000-000000000001", "quantity": { "unit": "piece", "amount": 1 }, "isOptional": false, "note": null }], "steps": ["Mix."] }
+
+### One of my recipes (edit form); another user's id -> 404
+GET {{baseUrl}}/api/v1/me/recipes/{{myRecipe.response.body.$.id}}
+Authorization: Bearer {{userToken}}
+
+### Edit (pending or rejected only; If-Match required: 428 missing, 412 stale)
+PUT {{baseUrl}}/api/v1/me/recipes/{{myRecipe.response.body.$.id}}
+Authorization: Bearer {{userToken}}
+If-Match: {{myRecipe.response.body.$.etag}}
+Content-Type: application/json
+
+{ "lang": "bg", "title": "Таратор с орехи", "description": null, "baseServings": 4, "minutes": 15, "prepMinutes": null, "cookMinutes": null, "difficulty": "easy", "course": "starter", "cuisine": "bulgarian", "ingredients": [{ "productId": "00000000-0000-0000-0000-000000000001", "quantity": { "unit": "gram", "amount": 400 }, "isOptional": false, "note": null }], "steps": ["Нарежете.", "Смесете."] }
+
+### Retry a missing translation (409 translation-not-missing when complete; 503 translation-failed)
+POST {{baseUrl}}/api/v1/me/recipes/{{myRecipe.response.body.$.id}}/retry-translation
+Authorization: Bearer {{userToken}}
+
+### Delete (pending or rejected only; If-Match optional)
+DELETE {{baseUrl}}/api/v1/me/recipes/{{myRecipe.response.body.$.id}}
+Authorization: Bearer {{userToken}}
+
+### Admin: pending user recipes (totalCount = tab number; also counts.submissions on the review queue)
+GET {{baseUrl}}/api/v1/admin/submissions?page=1&pageSize=25
+Authorization: Bearer {{adminToken}}
+
+### Admin: open one (any origin) to get the recipe etag for approve / reject
+# @name submission
+GET {{baseUrl}}/api/v1/admin/recipes/{{myRecipe.response.body.$.id}}
+Authorization: Bearer {{adminToken}}
+
+### Admin: approve (409 translation-missing / recipe-not-pending)
+POST {{baseUrl}}/api/v1/admin/submissions/{{myRecipe.response.body.$.id}}/approve
+Authorization: Bearer {{adminToken}}
+If-Match: {{submission.response.body.$.etag}}
+
+### Admin: reject with a note the author sees
+POST {{baseUrl}}/api/v1/admin/submissions/{{myRecipe.response.body.$.id}}/reject
+Authorization: Bearer {{adminToken}}
+If-Match: {{submission.response.body.$.etag}}
+Content-Type: application/json
+
+{ "note": "Please add the amount of garlic." }
+
+### Admin: retry the translation
+POST {{baseUrl}}/api/v1/admin/submissions/{{myRecipe.response.body.$.id}}/retry-translation
+Authorization: Bearer {{adminToken}}
+
+### ------------------------------------------------------------------ Recipe comments
+@commentRecipeId = 00000000-0000-0000-0000-000000000000
+
+### Comments of a recipe (guests too; 20 threads per page, newest thread first)
+GET {{baseUrl}}/api/v1/recipes/{{commentRecipeId}}/comments?page=1
+
+### Post a comment (signed in; 429 comment-limit after 10 in 10 minutes)
+# @name newComment
+POST {{baseUrl}}/api/v1/recipes/{{commentRecipeId}}/comments
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "body": "Can I use butter instead of oil?" }
+
+### Reply (joins the thread; 409 comment-unavailable for a deleted/hidden target or another recipe's comment)
+POST {{baseUrl}}/api/v1/recipes/{{commentRecipeId}}/comments
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "body": "Yes, 2 tablespoons work fine.", "replyToId": "{{newComment.response.body.$.id}}" }
+
+### Guest post -> 401
+POST {{baseUrl}}/api/v1/recipes/{{commentRecipeId}}/comments
+Content-Type: application/json
+
+{ "body": "Hello" }
+
+### Edit my comment (someone else's -> 404)
+PUT {{baseUrl}}/api/v1/me/comments/{{newComment.response.body.$.id}}
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "body": "Can I use butter instead of sunflower oil?" }
+
+### Delete my comment (soft; again -> 409 comment-unavailable)
+DELETE {{baseUrl}}/api/v1/me/comments/{{newComment.response.body.$.id}}
+Authorization: Bearer {{userToken}}
+
+### Turn comment e-mails off
+PUT {{baseUrl}}/api/v1/me/preferences
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "commentEmails": false }
+
+### Admin: comments, newest first (status = all | visible | hidden | deleted)
+GET {{baseUrl}}/api/v1/admin/comments?q=butter&status=all&page=1&pageSize=25
+Authorization: Bearer {{adminToken}}
+
+### Admin: edit any comment (audited comments.edit)
+PUT {{baseUrl}}/api/v1/admin/comments/{{newComment.response.body.$.id}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "body": "Edited by a moderator." }
+
+### Admin: hide / unhide
+POST {{baseUrl}}/api/v1/admin/comments/{{newComment.response.body.$.id}}/hide
+Authorization: Bearer {{adminToken}}
+
+###
+POST {{baseUrl}}/api/v1/admin/comments/{{newComment.response.body.$.id}}/unhide
+Authorization: Bearer {{adminToken}}
+
+### Admin: delete / restore
+DELETE {{baseUrl}}/api/v1/admin/comments/{{newComment.response.body.$.id}}
+Authorization: Bearer {{adminToken}}
+
+###
+POST {{baseUrl}}/api/v1/admin/comments/{{newComment.response.body.$.id}}/restore
+Authorization: Bearer {{adminToken}}

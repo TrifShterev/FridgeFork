@@ -2,7 +2,9 @@ using FridgeFork.Api.Http;
 using FridgeFork.Api.Localization;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Admin.Recipes;
+using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.UserRecipes;
 using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
@@ -22,6 +24,9 @@ internal sealed partial class ApiExceptionHandler(
 {
     public const int CatalogueRetryAfterSeconds = 5;
 
+    /// <summary>Retry-After of a failed translation retry (503 <c>translation-failed</c>).</summary>
+    public const int TranslationRetryAfterSeconds = 60;
+
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(httpContext);
@@ -40,6 +45,12 @@ internal sealed partial class ApiExceptionHandler(
             ConcurrencyConflictException => (StatusCodes.Status412PreconditionFailed, ProblemTypes.PreconditionFailed,
                 ProblemMessages.TitlePreconditionFailed, null),
             CountMismatchException mismatch => Count(mismatch, extensions),
+            SubmissionLimitException limit => SubmissionLimit(limit, extensions),
+            CommentLimitException commentLimit => CommentLimit(commentLimit, extensions),
+            CommentUnavailableException => CommentUnavailable(extensions),
+            UnsupportedLanguageException unsupported => Unsupported(unsupported, extensions),
+            TranslationFailedException => (StatusCodes.Status503ServiceUnavailable, ProblemTypes.TranslationFailed,
+                ProblemMessages.TitleTranslationFailed, ProblemMessages.DetailTranslationFailed),
             StateConflictException conflict => Conflict(conflict, extensions),
             EntityNotFoundException => (StatusCodes.Status404NotFound, ProblemTypes.NotFound, ProblemMessages.TitleNotFound, null),
             AccessDeniedException { IsAuthenticated: false } => (StatusCodes.Status401Unauthorized, ProblemTypes.Unauthorized,
@@ -63,6 +74,14 @@ internal sealed partial class ApiExceptionHandler(
         if (exception is CatalogueNotReadyException)
         {
             httpContext.Response.Headers.RetryAfter = CatalogueRetryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+        else if (exception is TranslationFailedException)
+        {
+            httpContext.Response.Headers.RetryAfter = TranslationRetryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+        else if (exception is CommentLimitException commentLimitHit)
+        {
+            httpContext.Response.Headers.RetryAfter = RetryAfterSeconds(commentLimitHit.RetryAfter).ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
         httpContext.Response.StatusCode = problem.Status;
@@ -115,6 +134,36 @@ internal sealed partial class ApiExceptionHandler(
         extensions["expectedCount"] = mismatch.Expected;
         extensions["actualCount"] = mismatch.Actual;
         return (StatusCodes.Status409Conflict, ProblemTypes.CountMismatch, ProblemMessages.TitleCountMismatch, ProblemMessages.DetailCountMismatch);
+    }
+
+    private static (int, string, string, string?) SubmissionLimit(SubmissionLimitException limit, Dictionary<string, object?> extensions)
+    {
+        extensions["limit"] = limit.Limit;
+        return (StatusCodes.Status429TooManyRequests, ProblemTypes.UserRecipeLimit, ProblemMessages.TitleUserRecipeLimit, ProblemMessages.DetailUserRecipeLimit);
+    }
+
+    private static (int, string, string, string?) CommentLimit(CommentLimitException limit, Dictionary<string, object?> extensions)
+    {
+        extensions["code"] = CommentProblemCodes.CommentLimit;
+        extensions["limit"] = limit.Limit;
+        extensions["windowMinutes"] = limit.WindowMinutes;
+        extensions["retryAfterSeconds"] = RetryAfterSeconds(limit.RetryAfter);
+        return (StatusCodes.Status429TooManyRequests, ProblemTypes.CommentLimit, ProblemMessages.TitleCommentLimit, ProblemMessages.DetailCommentLimit);
+    }
+
+    private static (int, string, string, string?) CommentUnavailable(Dictionary<string, object?> extensions)
+    {
+        extensions["code"] = CommentProblemCodes.CommentUnavailable;
+        return (StatusCodes.Status409Conflict, ProblemTypes.CommentUnavailable, ProblemMessages.TitleCommentUnavailable, null);
+    }
+
+    /// <summary>Whole seconds, rounded up, at least 1.</summary>
+    private static int RetryAfterSeconds(TimeSpan wait) => Math.Max(1, (int)Math.Ceiling(wait.TotalSeconds));
+
+    private static (int, string, string, string?) Unsupported(UnsupportedLanguageException unsupported, Dictionary<string, object?> extensions)
+    {
+        extensions["detectedLanguage"] = unsupported.DetectedLanguage;
+        return (StatusCodes.Status422UnprocessableEntity, ProblemTypes.UnsupportedLanguage, ProblemMessages.TitleUnsupportedLanguage, ProblemMessages.DetailUnsupportedLanguage);
     }
 
     private static (int, string, string, string?) BadRequest(BadHttpRequestException badRequest)

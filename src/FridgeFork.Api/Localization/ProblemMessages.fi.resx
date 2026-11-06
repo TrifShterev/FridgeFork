@@ -111,4 +111,31 @@
   <data name="Detail.InvalidToken" xml:space="preserve">
     <value>Pyydä uusi linkki ja käytä sitä tunnin kuluessa.</value>
   </data>
+  <data name="Title.UnsupportedLanguage" xml:space="preserve">
+    <value>Tätä kieltä ei vielä tueta.</value>
+  </data>
+  <data name="Detail.UnsupportedLanguage" xml:space="preserve">
+    <value>Kirjoita reseptisi bulgariaksi, englanniksi tai suomeksi.</value>
+  </data>
+  <data name="Title.UserRecipeLimit" xml:space="preserve">
+    <value>Päivän reseptiraja on täynnä.</value>
+  </data>
+  <data name="Detail.UserRecipeLimit" xml:space="preserve">
+    <value>Voit lähettää lisää reseptejä huomenna.</value>
+  </data>
+  <data name="Title.TranslationFailed" xml:space="preserve">
+    <value>Käännös ei onnistunut tällä kertaa.</value>
+  </data>
+  <data name="Detail.TranslationFailed" xml:space="preserve">
+    <value>Yritä uudelleen muutaman minuutin kuluttua.</value>
+  </data>
+  <data name="Title.CommentLimit" xml:space="preserve">
+    <value>Kommentoit liian nopeasti.</value>
+  </data>
+  <data name="Detail.CommentLimit" xml:space="preserve">
+    <value>Odota muutama minuutti ennen kuin kommentoit uudelleen.</value>
+  </data>
+  <data name="Title.CommentUnavailable" xml:space="preserve">
+    <value>Tämä kommentti ei ole enää saatavilla.</value>
+  </data>
 </root>

@@ -22,7 +22,8 @@ namespace FridgeFork.Infrastructure.Auth;
 public static class AuthServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers ASP.NET Core Identity (core, over <see cref="FridgeForkDbContext"/>: lockout 5 → 15 min, passwords of
+    /// Registers ASP.NET Core Identity (core, over <see cref="FridgeForkDbContext"/>: lockout enabled for progressive sign-in throttling, see
+    /// <see cref="LoginThrottlePolicy"/>; passwords of
     /// 10+ chars, authenticator tokens, 1-hour password-reset tokens), JWT bearer authentication (15-minute HS256 tokens, session checks), Data
     /// Protection (sign-in challenge tokens), the Turnstile verifier and the auth ports of
     /// <c>Application/Abstractions/Auth</c>. Touches no database and no secret while registering: the signing key and
@@ -48,9 +49,10 @@ public static class AuthServiceCollectionExtensions
             {
                 identity.User.RequireUniqueEmail = true;
                 identity.Password.RequiredLength = 10;
+                // Lockout is on for every account, but Identity's fixed "N failures → fixed lockout" (MaxFailedAccessAttempts,
+                // DefaultLockoutTimeSpan) is never triggered: IdentityUserAccounts counts failures itself and sets LockoutEnd
+                // from LoginThrottlePolicy (progressive delays in a 24-hour window); it never calls AccessFailedAsync.
                 identity.Lockout.AllowedForNewUsers = true;
-                identity.Lockout.MaxFailedAccessAttempts = settings.MaxFailedAttempts;
-                identity.Lockout.DefaultLockoutTimeSpan = settings.LockoutDuration;
             })
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<FridgeForkDbContext>()
