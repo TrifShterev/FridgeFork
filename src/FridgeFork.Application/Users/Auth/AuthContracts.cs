@@ -85,7 +85,10 @@ public enum AuthFailure
     /// <summary>401 <c>invalid-credentials</c>: unknown e-mail or wrong password (never says which).</summary>
     InvalidCredentials = 0,
 
-    /// <summary>429 <c>locked-out</c> with <c>Retry-After</c>: 5 failures, locked for 15 minutes.</summary>
+    /// <summary>
+    /// 429 <c>locked-out</c> with <c>Retry-After</c>: too many failures, the account is throttled until <c>LockoutEnd</c>
+    /// (see <see cref="LoginThrottlePolicy"/>).
+    /// </summary>
     LockedOut = 1,
 
     /// <summary>401 <c>invalid-code</c>: wrong or replayed TOTP code.</summary>

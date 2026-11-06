@@ -28,10 +28,12 @@ public sealed class LoginRequestValidator : AbstractValidator<LoginRequest>
 }
 
 /// <summary>
-/// Use case: password sign-in. Turnstile first, then the password (failures counted; 5 lock the account for 15
-/// minutes). Admins must use TOTP: an admin with an authenticator gets a 2FA challenge, an admin without one an
+/// Use case: password sign-in. Turnstile first, then the password. Failures (passwords and TOTP codes share the count)
+/// are throttled progressively, see <see cref="LoginThrottlePolicy"/>: the 5th failure in a 24-hour window and every one
+/// after it lock the account for a delay that doubles every 5 failures (30 s, 1 min, 2 min, ... up to 24 h); while
+/// locked, attempts get 429 <c>locked-out</c> with <c>Retry-After</c> and are not counted. Admins must use TOTP: an admin with an authenticator gets a 2FA challenge, an admin without one an
 /// enrolment challenge (no session until enrolled). Users without 2FA are signed in at once.
-/// Audits <c>auth.login</c>, <c>auth.login-failed</c> and <c>auth.lockout</c>.
+/// Audits <c>auth.login</c>, <c>auth.login-failed</c> and <c>auth.lockout</c> (each throttle, with <c>delaySeconds</c>).
 /// </summary>
 public sealed class LoginHandler(
     IUserAccounts accounts,
@@ -39,7 +41,8 @@ public sealed class LoginHandler(
     IChallengeTokens challenges,
     AuthSessionIssuer sessions,
     IAuditLogWriter audit,
-    ICurrentUser caller)
+    ICurrentUser caller,
+    TimeProvider timeProvider)
 {
     public async Task<AuthResult<LoginResponse>> HandleAsync(LoginRequest request, CancellationToken cancellationToken)
     {
@@ -59,7 +62,7 @@ public sealed class LoginHandler(
         }
 
         var check = await accounts.CheckPasswordAsync(user.Id, request.Password, cancellationToken);
-        var failure = await AuthAudit.FailureAsync(audit, caller, user.Id, check, "bad-password", cancellationToken);
+        var failure = await AuthAudit.FailureAsync(audit, caller, timeProvider, user.Id, check, "bad-password", cancellationToken);
         if (failure is not null)
         {
             return AuthResult<LoginResponse>.Fail(failure.Value, check.LockoutEnd);
@@ -101,12 +104,18 @@ internal static class AuthAudit
         Guid? userId,
         string? reason,
         CancellationToken cancellationToken,
-        IReadOnlyList<string>? roles = null)
+        IReadOnlyList<string>? roles = null,
+        int? delaySeconds = null)
     {
         var details = new Dictionary<string, object?>(StringComparer.Ordinal);
         if (reason is not null)
         {
             details["reason"] = reason;
+        }
+
+        if (delaySeconds is not null)
+        {
+            details["delaySeconds"] = delaySeconds;
         }
 
         if (roles is not null)
@@ -125,10 +134,14 @@ internal static class AuthAudit
             cancellationToken);
     }
 
-    /// <summary>Audits a failed check (and a lockout it caused); returns the failure to answer with, or null on success.</summary>
+    /// <summary>
+    /// Audits a failed check, and the throttle it caused (<c>auth.lockout</c> with <c>delaySeconds</c>: how long the
+    /// account is now locked, rounded up); returns the failure to answer with, or null on success.
+    /// </summary>
     public static async Task<AuthFailure?> FailureAsync(
         IAuditLogWriter audit,
         ICurrentUser caller,
+        TimeProvider timeProvider,
         Guid userId,
         CredentialCheck check,
         string reason,
@@ -145,7 +158,9 @@ internal static class AuthAudit
                 await WriteAsync(audit, caller, AuditActions.LoginFailed, userId, reason, cancellationToken);
                 if (check.LockedOutNow)
                 {
-                    await WriteAsync(audit, caller, AuditActions.Lockout, userId, null, cancellationToken);
+                    var delay = check.LockoutEnd is { } end ? end - timeProvider.GetUtcNow() : TimeSpan.Zero;
+                    var delaySeconds = (int)Math.Ceiling(Math.Max(0, delay.TotalSeconds));
+                    await WriteAsync(audit, caller, AuditActions.Lockout, userId, null, cancellationToken, delaySeconds: delaySeconds);
                     return AuthFailure.LockedOut;
                 }
 

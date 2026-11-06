@@ -128,12 +128,14 @@ internal static class E2eSeeder
         }
         else
         {
-            if (!user.EmailConfirmed || user.DisplayName != displayName || user.LockoutEnd is not null || user.AccessFailedCount != 0)
+            if (!user.EmailConfirmed || user.DisplayName != displayName || user.LockoutEnd is not null || user.AccessFailedCount != 0
+                || user.FailedLoginWindowStartedAt is not null)
             {
                 user.EmailConfirmed = true;
                 user.DisplayName = displayName;
                 user.LockoutEnd = null;
                 user.AccessFailedCount = 0;
+                user.FailedLoginWindowStartedAt = null;
                 IdentitySupport.Throw(await users.UpdateAsync(user), "update user " + email);
                 changed = true;
             }

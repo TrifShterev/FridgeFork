@@ -43,8 +43,10 @@ internal static class AuthEndpoints
             .WithName("Login")
             .WithSummary("Sign in with e-mail and password")
             .WithDescription(
-                "Checks the Turnstile token, then the password. Five failed passwords or codes lock the account for 15 " +
-                "minutes (429 `locked-out` with `Retry-After`). Wrong e-mail or password: 401 `invalid-credentials` " +
+                "Checks the Turnstile token, then the password. Failed passwords and codes are throttled progressively: " +
+                "the 5th failure within 24 hours of the first one, and every failure after it, locks the account for a " +
+                "delay that doubles every 5 failures (30 s, 1 min, 2 min, ... up to 24 h). While locked: 429 `locked-out` " +
+                "with `Retry-After` (seconds to wait); such attempts are not counted. Wrong e-mail or password: 401 `invalid-credentials` " +
                 "(never says which). Failed bot check: 400 `turnstile-failed`. On `signedIn` the refresh cookie is set; " +
                 "admins always continue with `twoFactorRequired` or `enrolmentRequired`.");
 
@@ -61,7 +63,7 @@ internal static class AuthEndpoints
             .WithSummary("Finish signing in with a TOTP code")
             .WithDescription(
                 "Sends the 6-digit authenticator code with the `challenge.token` from `POST /auth/login`. A code works " +
-                "once. Wrong code: 401 `invalid-code` (counts toward the lockout). Expired challenge (5 minutes): 401 " +
+                "once. Wrong code: 401 `invalid-code` (counts toward the same throttle as passwords; when it locks the account, 429 `locked-out` with `Retry-After`). Expired challenge (5 minutes): 401 " +
                 "`invalid-challenge`. Success sets the refresh cookie.");
 
         auth.MapPost("/2fa/enrol/start", async Task<Results<Ok<EnrolmentResponse>, ProblemHttpResult>> (

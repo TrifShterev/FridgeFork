@@ -12,6 +12,7 @@ internal sealed class ApplicationUserConfiguration : IEntityTypeConfiguration<Ap
     {
         builder.Property(u => u.DisplayName).HasMaxLength(80);
         builder.Property(u => u.ProExpiresAt).HasColumnType("datetime2");
+        builder.Property(u => u.FailedLoginWindowStartedAt).HasColumnType("datetime2");
         builder.Property(u => u.CommentEmails).HasDefaultValue(true);
     }
 }

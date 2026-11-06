@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using FridgeFork.Application.Abstractions.Auth;
+using FridgeFork.Application.Users.Auth;
 using FridgeFork.Domain.Common;
 using FridgeFork.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -10,16 +11,20 @@ using Microsoft.Extensions.Options;
 namespace FridgeFork.Infrastructure.Auth.Identity;
 
 /// <summary>
-/// <see cref="IUserAccounts"/> over ASP.NET Core Identity's <see cref="UserManager{TUser}"/>. Lockout uses Identity's
-/// counters (<c>AccessFailedCount</c>, <c>LockoutEnd</c>; 5 failures → 15 minutes, see <c>AddAuth()</c>). The
-/// authenticator key lives where Identity keeps it (<c>AspNetUserTokens</c>), so the importer's
-/// <c>create-admin</c> / e2e seed and the API agree.
+/// <see cref="IUserAccounts"/> over ASP.NET Core Identity's <see cref="UserManager{TUser}"/>. Failed passwords and codes
+/// are throttled progressively (<see cref="LoginThrottlePolicy"/>) on Identity's columns plus one of our own:
+/// <c>AccessFailedCount</c> counts the failures of the current window, <c>FailedLoginWindowStartedAt</c> is when that
+/// window opened (its first failure; it lasts <see cref="AuthSettings.FailureWindow"/>), and <c>LockoutEnd</c> is when the
+/// current throttle delay ends. Identity's own <c>AccessFailedAsync</c> (fixed N failures → fixed lockout) is not used.
+/// Lockout is judged on the injected <see cref="TimeProvider"/>, not Identity's wall clock. The authenticator key lives
+/// where Identity keeps it (<c>AspNetUserTokens</c>), so the importer's <c>create-admin</c> / e2e seed and the API agree.
 /// </summary>
 public sealed class IdentityUserAccounts(
     UserManager<ApplicationUser> users,
     IPasswordHasher<ApplicationUser> hasher,
     TotpReplayGuard replayGuard,
     TimeProvider timeProvider,
+    AuthSettings settings,
     IOptions<AuthOptions> options) : IUserAccounts
 {
     private static string? s_dummyHash;
@@ -50,7 +55,7 @@ public sealed class IdentityUserAccounts(
             return new CredentialCheck(CredentialCheckStatus.Failed);
         }
 
-        if (await users.IsLockedOutAsync(user))
+        if (IsLockedOut(user))
         {
             return new CredentialCheck(CredentialCheckStatus.LockedOut, LockoutEnd: user.LockoutEnd);
         }
@@ -75,7 +80,7 @@ public sealed class IdentityUserAccounts(
             return new CredentialCheck(CredentialCheckStatus.Failed);
         }
 
-        if (await users.IsLockedOutAsync(user))
+        if (IsLockedOut(user))
         {
             return new CredentialCheck(CredentialCheckStatus.LockedOut, LockoutEnd: user.LockoutEnd);
         }
@@ -95,7 +100,7 @@ public sealed class IdentityUserAccounts(
         var user = await users.FindByIdAsync(userId.ToString());
         if (user is not null)
         {
-            await users.ResetAccessFailedCountAsync(user);
+            Throw(await ResetThrottleAsync(users, user));
         }
     }
 
@@ -125,11 +130,49 @@ public sealed class IdentityUserAccounts(
         Throw(await users.SetTwoFactorEnabledAsync(user, true));
     }
 
+    /// <summary>
+    /// Zeroes the failure count and closes the window (a complete sign-in, a password reset). Writes only when something
+    /// changes. Does not touch <c>LockoutEnd</c>: callers that must lift a lockout clear it themselves.
+    /// </summary>
+    internal static Task<IdentityResult> ResetThrottleAsync(UserManager<ApplicationUser> users, ApplicationUser user)
+    {
+        if (user.AccessFailedCount == 0 && user.FailedLoginWindowStartedAt is null)
+        {
+            return Task.FromResult(IdentityResult.Success);
+        }
+
+        user.AccessFailedCount = 0;
+        user.FailedLoginWindowStartedAt = null;
+        return users.UpdateAsync(user);
+    }
+
+    private bool IsLockedOut(ApplicationUser user) =>
+        user.LockoutEnabled && user.LockoutEnd is { } end && end > timeProvider.GetUtcNow();
+
     private async Task<CredentialCheck> FailAsync(ApplicationUser user)
     {
-        // Counts the failure; the MaxFailedAccessAttempts-th one sets LockoutEnd (and resets the counter).
-        await users.AccessFailedAsync(user);
-        return await users.IsLockedOutAsync(user)
+        var now = timeProvider.GetUtcNow();
+
+        // A window opens at the first failure and lasts FailureWindow; after that the count starts again from zero, even
+        // while failures continue. Attempts made while locked out never get here, so they don't count.
+        if (user.AccessFailedCount <= 0
+            || user.FailedLoginWindowStartedAt is not { } started
+            || now - new DateTimeOffset(DateTime.SpecifyKind(started, DateTimeKind.Utc)) >= settings.FailureWindow)
+        {
+            user.AccessFailedCount = 0;
+            user.FailedLoginWindowStartedAt = now.UtcDateTime;
+        }
+
+        user.AccessFailedCount++;
+        var delay = LoginThrottlePolicy.DelayAfter(user.AccessFailedCount, settings);
+        var lockedNow = delay > TimeSpan.Zero && user.LockoutEnabled;
+        if (lockedNow)
+        {
+            user.LockoutEnd = now + delay;
+        }
+
+        Throw(await users.UpdateAsync(user));
+        return lockedNow
             ? new CredentialCheck(CredentialCheckStatus.LockedOut, LockedOutNow: true, LockoutEnd: user.LockoutEnd)
             : new CredentialCheck(CredentialCheckStatus.Failed);
     }

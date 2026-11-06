@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type SubmitEventHandler } from 'react';
+import { useCallback, useEffect, useRef, useState, type SubmitEventHandler } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   useConfirmTwoFactorEnrolment,
@@ -10,7 +10,10 @@ import { Button } from '../../ui/Button/Button';
 import { Input } from '../../ui/Input/Input';
 import styles from './Auth.module.css';
 import { describeAuthError } from './authErrors';
+import { deadlineIn } from './countdown';
+import { LockoutNotice } from './LockoutNotice';
 import { QrCode } from './QrCode';
+import { useCountdown } from './useCountdown';
 
 const CODE_PATTERN = /^\d{6,8}$/;
 
@@ -22,19 +25,52 @@ function groupKey(sharedKey: string): string {
 interface StepProps {
   challengeToken: string;
   onSignedIn: (session: SessionResponse) => void;
-  /** The challenge is no longer usable: go back to the password step with a message. */
-  onRestart: (message: string) => void;
+  /**
+   * The challenge is no longer usable: go back to the password step with a message.
+   * `lockedSeconds` is set when the cause is a throttle wait that outlives the challenge.
+   */
+  onRestart: (message: string, lockedSeconds?: number) => void;
+}
+
+/**
+ * Shared failure handling for the code-entry steps: shows the error, restarts when the challenge is dead,
+ * and turns a throttle (`locked-out`) into a live countdown that disables submit.
+ */
+function useStepFailures(onRestart: StepProps['onRestart']) {
+  const { t } = useTranslation();
+  const [error, setError] = useState<string | null>(null);
+  const [lockedUntil, setLockedUntil] = useState<number | null>(null);
+  const lockedSeconds = useCountdown(lockedUntil);
+
+  const handleFailure = useCallback(
+    (failure: unknown) => {
+      const view = describeAuthError(t, failure, { step: 'code' });
+      if (view.restart) {
+        onRestart(view.message, view.retryAfterSeconds);
+      } else if (view.retryAfterSeconds !== undefined) {
+        setError(null);
+        setLockedUntil(deadlineIn(view.retryAfterSeconds));
+      } else {
+        setError(view.message);
+      }
+    },
+    [onRestart, t],
+  );
+
+  return { error, setError, lockedSeconds, handleFailure };
 }
 
 interface CodeFormProps {
   submitLabel: string;
   pending: boolean;
   error: string | null;
+  /** Seconds left in a sign-in throttle wait; while above 0 the countdown shows and submit is disabled. */
+  lockedSeconds: number;
   onSubmit: (code: string) => void;
   prefix: string;
 }
 
-function CodeForm({ submitLabel, pending, error, onSubmit, prefix }: CodeFormProps) {
+function CodeForm({ submitLabel, pending, error, lockedSeconds, onSubmit, prefix }: CodeFormProps) {
   const { t } = useTranslation();
   const [code, setCode] = useState('');
   const [invalid, setInvalid] = useState(false);
@@ -46,6 +82,7 @@ function CodeForm({ submitLabel, pending, error, onSubmit, prefix }: CodeFormPro
 
   const submit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
+    if (lockedSeconds > 0) return;
     const clean = code.replace(/\s+/g, '');
     if (!CODE_PATTERN.test(clean)) {
       setInvalid(true);
@@ -78,7 +115,16 @@ function CodeForm({ submitLabel, pending, error, onSubmit, prefix }: CodeFormPro
           {error}
         </p>
       ) : null}
-      <Button type="submit" variant="primary" size="lg" block loading={pending} data-cy={`${prefix}-submit`}>
+      <LockoutNotice seconds={lockedSeconds} data-cy={`${prefix}-countdown`} />
+      <Button
+        type="submit"
+        variant="primary"
+        size="lg"
+        block
+        loading={pending}
+        disabled={lockedSeconds > 0}
+        data-cy={`${prefix}-submit`}
+      >
         {submitLabel}
       </Button>
     </form>
@@ -88,7 +134,7 @@ function CodeForm({ submitLabel, pending, error, onSubmit, prefix }: CodeFormPro
 /** Step 2 for an admin who already has an authenticator: the 6-digit TOTP code. */
 export function CodeStep({ challengeToken, onSignedIn, onRestart }: StepProps) {
   const { t } = useTranslation();
-  const [error, setError] = useState<string | null>(null);
+  const { error, setError, lockedSeconds, handleFailure } = useStepFailures(onRestart);
   const mutation = useLoginTwoFactor();
 
   const submit = (code: string) => {
@@ -97,11 +143,7 @@ export function CodeStep({ challengeToken, onSignedIn, onRestart }: StepProps) {
       { data: { challengeToken, code } },
       {
         onSuccess: onSignedIn,
-        onError: (failure) => {
-          const view = describeAuthError(t, failure);
-          if (view.restart) onRestart(view.message);
-          else setError(view.message);
-        },
+        onError: handleFailure,
       },
     );
   };
@@ -114,6 +156,7 @@ export function CodeStep({ challengeToken, onSignedIn, onRestart }: StepProps) {
         submitLabel={t('auth.code.submit')}
         pending={mutation.isPending}
         error={error}
+        lockedSeconds={lockedSeconds}
         onSubmit={submit}
       />
     </div>
@@ -123,7 +166,7 @@ export function CodeStep({ challengeToken, onSignedIn, onRestart }: StepProps) {
 /** Step 2 for an admin without an authenticator yet: scan the QR code (or type the key), then confirm a code. */
 export function EnrolStep({ challengeToken, onSignedIn, onRestart }: StepProps) {
   const { t } = useTranslation();
-  const [error, setError] = useState<string | null>(null);
+  const { error, setError, lockedSeconds, handleFailure } = useStepFailures(onRestart);
   const start = useStartTwoFactorEnrolment();
   const confirm = useConfirmTwoFactorEnrolment();
   const { mutate: startEnrolment } = start;
@@ -135,15 +178,9 @@ export function EnrolStep({ challengeToken, onSignedIn, onRestart }: StepProps) 
     requested.current = true;
     startEnrolment(
       { data: { challengeToken } },
-      {
-        onError: (failure) => {
-          const view = describeAuthError(t, failure);
-          if (view.restart) onRestart(view.message);
-          else setError(view.message);
-        },
-      },
+      { onError: handleFailure },
     );
-  }, [challengeToken, startEnrolment, onRestart, t]);
+  }, [challengeToken, startEnrolment, handleFailure]);
 
   const submit = (code: string) => {
     setError(null);
@@ -151,11 +188,7 @@ export function EnrolStep({ challengeToken, onSignedIn, onRestart }: StepProps) 
       { data: { challengeToken, code } },
       {
         onSuccess: onSignedIn,
-        onError: (failure) => {
-          const view = describeAuthError(t, failure);
-          if (view.restart) onRestart(view.message);
-          else setError(view.message);
-        },
+        onError: handleFailure,
       },
     );
   };
@@ -193,6 +226,7 @@ export function EnrolStep({ challengeToken, onSignedIn, onRestart }: StepProps) 
           submitLabel={t('auth.enrol.submit')}
           pending={confirm.isPending}
           error={error}
+          lockedSeconds={lockedSeconds}
           onSubmit={submit}
         />
       ) : null}

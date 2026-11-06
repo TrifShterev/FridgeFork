@@ -294,7 +294,7 @@ All routes are under `/api/v1`, except `/health`, which stays at the root as in 
   - HttpOnly, Secure, SameSite=Strict, `Path=/api/v1/auth/refresh`;
   - reuse of an old token revokes the whole token family;
   - an Origin check on refresh.
-- Lockout after 5 failed logins for 15 minutes.
+- Progressive login throttling (passwords and TOTP codes share the count, in a 24-hour window from the first failure): failures 1–4 are free, then 30 s per failure for 5–9, 1 min for 10–14, 2 min for 15–19, doubling every 5 failures up to 24 h. A successful sign-in or a password reset resets the count.
 - Admin accounts must use TOTP and enrol at first login; admin sessions expire after 30 minutes idle.
 - Turnstile on login, and rate limits on `/auth/*`.
 - `AuditLog` rows for logins and for every admin action.

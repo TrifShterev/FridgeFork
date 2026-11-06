@@ -425,8 +425,8 @@
       "challengeExpired": "This login attempt has expired. Please log in again.",
       "turnstileFailed": "Human verification failed. Please try again.",
       "turnstilePending": "Please wait for the human verification to finish.",
-      "lockedOut_one": "Too many attempts. Try again in {{count}} minute.",
-      "lockedOut_other": "Too many attempts. Try again in {{count}} minutes.",
+      "lockedOutCountdown": "Too many attempts. Try again in {{time}}.",
+      "lockedOutOver": "You can try again now.",
       "tooManyRequests": "Too many requests. Please wait a moment and try again.",
       "invalidOrigin": "This request came from an unexpected address and was blocked.",
       "validation": "Check your email and password and try again."

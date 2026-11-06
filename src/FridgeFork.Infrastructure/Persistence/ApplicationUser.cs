@@ -24,4 +24,10 @@ public class ApplicationUser : IdentityUser<Guid>
 
     /// <summary>E-mail me when someone replies to my comment or comments on my recipe. On by default.</summary>
     public bool CommentEmails { get; set; } = true;
+
+    /// <summary>
+    /// When the current 24-hour failed-sign-in window started (UTC). Null, or a zeroed AccessFailedCount,
+    /// means no window is open.
+    /// </summary>
+    public DateTime? FailedLoginWindowStartedAt { get; set; }
 }

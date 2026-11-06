@@ -137,7 +137,7 @@ public sealed class AdminTwoFactorTests(SqlServerFixture database) : DatabaseTes
         }
 
         await last.ShouldBeProblemAsync(HttpStatusCode.TooManyRequests, "locked-out");
-        last.Header("Retry-After").ShouldNotBeNull();
+        int.Parse(last.Header("Retry-After").ShouldNotBeNull(), System.Globalization.CultureInfo.InvariantCulture).ShouldBeInRange(1, 30);
         last.Dispose();
 
         using var password = await App.LoginRawAsync(admin.Email, admin.Password);

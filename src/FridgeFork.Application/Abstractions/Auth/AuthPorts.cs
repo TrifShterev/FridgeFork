@@ -115,11 +115,29 @@ public sealed record AuthSettings
     /// <summary>Lifetime of the 2FA and enrolment challenge tokens: 5 minutes.</summary>
     public TimeSpan ChallengeLifetime { get; init; } = TimeSpan.FromMinutes(5);
 
-    /// <summary>Consecutive failed passwords or codes that lock an account: 5.</summary>
-    public int MaxFailedAttempts { get; init; } = 5;
+    /// <summary>
+    /// Failed passwords or codes in a <see cref="FailureWindow"/> that cost no wait: 5. Failure number 5 (and every one
+    /// after it) locks the account for the delay of <c>LoginThrottlePolicy.DelayAfter</c>.
+    /// </summary>
+    public int FreeFailedAttempts { get; init; } = 5;
 
-    /// <summary>How long a lockout lasts: 15 minutes.</summary>
-    public TimeSpan LockoutDuration { get; init; } = TimeSpan.FromMinutes(15);
+    /// <summary>Failures per throttle step: 5. The delay doubles after each step (5–9: 30 s, 10–14: 1 min, 15–19: 2 min, ...).</summary>
+    public int FailuresPerStep { get; init; } = 5;
+
+    /// <summary>The delay of the first throttle step (failures 5–9 by default): 30 seconds.</summary>
+    public TimeSpan FirstThrottleDelay { get; init; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// How long failures are counted together: 24 hours from the <b>first</b> failure. The next failure after that starts
+    /// a new window at count 1, even while failures continue. A complete sign-in or a password reset also resets the count.
+    /// </summary>
+    public TimeSpan FailureWindow { get; init; } = TimeSpan.FromHours(24);
+
+    /// <summary>
+    /// The longest a failed-login lockout lasts: 24 hours (the cap of the doubling delay). A <c>LockoutEnd</c> further away
+    /// than this from now is a deliberate disable, not a throttle: it ends sessions and blocks password resets.
+    /// </summary>
+    public TimeSpan MaxLockoutDuration { get; init; } = TimeSpan.FromHours(24);
 
     /// <summary>
     /// Refresh token lifetime for admins: one access-token lifetime plus the idle timeout (45 minutes). The exact idle

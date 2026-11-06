@@ -55,13 +55,14 @@ public sealed class IdentityPasswordResets(UserManager<ApplicationUser> users) :
             throw new InvalidOperationException("Identity password reset failed: " + string.Join(", ", codes));
         }
 
-        // The owner proved control of the mailbox: a failed-login lockout and its counter are cleared.
+        // The owner proved control of the mailbox: a failed-login lockout, its counter and its window are cleared.
+        // (A deliberate disable never gets here: ResetPasswordHandler refuses accounts locked beyond MaxLockoutDuration.)
         if (await users.GetLockoutEndDateAsync(user) is not null)
         {
             Throw(await users.SetLockoutEndDateAsync(user, null));
         }
 
-        Throw(await users.ResetAccessFailedCountAsync(user));
+        Throw(await IdentityUserAccounts.ResetThrottleAsync(users, user));
         return PasswordResetResult.Succeeded;
     }
 

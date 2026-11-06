@@ -425,8 +425,8 @@
       "challengeExpired": "Tämä kirjautumisyritys on vanhentunut. Kirjaudu uudelleen.",
       "turnstileFailed": "Ihmisyyden tarkistus epäonnistui. Yritä uudelleen.",
       "turnstilePending": "Odota, että ihmisyyden tarkistus valmistuu.",
-      "lockedOut_one": "Liian monta yritystä. Yritä uudelleen {{count}} minuutin kuluttua.",
-      "lockedOut_other": "Liian monta yritystä. Yritä uudelleen {{count}} minuutin kuluttua.",
+      "lockedOutCountdown": "Liian monta yritystä. Yritä uudelleen {{time}} kuluttua.",
+      "lockedOutOver": "Voit nyt yrittää uudelleen.",
       "tooManyRequests": "Liian monta pyyntöä. Odota hetki ja yritä uudelleen.",
       "invalidOrigin": "Pyyntö tuli odottamattomasta osoitteesta ja estettiin.",
       "validation": "Tarkista sähköposti ja salasana ja yritä uudelleen."
