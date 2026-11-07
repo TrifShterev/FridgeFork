@@ -317,6 +317,7 @@
     "savedMenu": "Saved: {{title}}"
   },
   "recipe": {
+    "photoCredit": "Photo: {{name}}",
     "dietsLabel": "Fits these diets",
     "back": "All suggestions",
     "time": "Time",

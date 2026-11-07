@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useLocation } from 'react-router';
+import { mediaUrl } from '../../api/http';
 import { useIsBootstrapping, useIsSignedIn } from '../../api/authToken';
 import {
   getGetDashboardQueryKey,
@@ -225,6 +226,7 @@ export function DashboardPage() {
                   title={recipe.title}
                   href={paths.recipe(lang, recipe.slug)}
                   course={toCourse(recipe.course)}
+                  imageUrl={mediaUrl(recipe.imageUrl)}
                   totalMinutes={recipe.minutes}
                   {...(recipe.difficulty ? { difficulty: recipe.difficulty } : {})}
                   isWebRecipe={recipe.origin === 'web'}

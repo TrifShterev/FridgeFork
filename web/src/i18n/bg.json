@@ -317,6 +317,7 @@
     "savedMenu": "Запазено: {{title}}"
   },
   "recipe": {
+    "photoCredit": "Снимка: {{name}}",
     "dietsLabel": "Подходяща за диети",
     "back": "Всички предложения",
     "time": "Време",

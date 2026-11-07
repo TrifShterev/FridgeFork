@@ -460,9 +460,25 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(64)")
                         .UseCollation("Latin1_General_100_BIN2");
 
+                    b.Property<string>("ImageAttribution")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<string>("ImageKey")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("ImageSearchStatus")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<DateTimeOffset?>("ImageSearchedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ImageSourceUrl")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
 
                     b.Property<bool?>("IsMediterranean")
                         .HasColumnType("bit");
@@ -530,6 +546,10 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("IX_Recipes_DeletedAt_UpdatedAt");
 
                     SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("DeletedAt", "UpdatedAt"), new[] { "Origin", "Visibility", "Course", "Cuisine", "Difficulty", "ClassificationStatus", "Minutes" });
+
+                    b.HasIndex("ImageSearchStatus", "ImageSearchedAt")
+                        .HasDatabaseName("IX_Recipes_ImageSearchStatus_ImageSearchedAt")
+                        .HasFilter("[ImageKey] IS NULL AND [DeletedAt] IS NULL");
 
                     b.HasIndex("Origin", "ExternalId")
                         .IsUnique()

@@ -33,6 +33,8 @@ public sealed class RecipeDetailReader(FridgeForkDbContext db) : IRecipeDetailRe
                 r.Difficulty,
                 r.BaseServings,
                 r.ImageKey,
+                r.ImageAttribution,
+                r.ImageSourceUrl,
                 r.SourceUrl,
                 r.UpdatedAt,
             })
@@ -79,7 +81,11 @@ public sealed class RecipeDetailReader(FridgeForkDbContext db) : IRecipeDetailRe
             recipe.SourceUrl,
             statuses,
             updatedAt,
-            text);
+            text)
+        {
+            ImageAttribution = recipe.ImageAttribution,
+            ImageSourceUrl = recipe.ImageSourceUrl,
+        };
     }
 
     private async Task<RecipeDetailText> LoadTextAsync(

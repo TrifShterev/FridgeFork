@@ -5,6 +5,7 @@ using FridgeFork.Api.Catalogue;
 using FridgeFork.Api.Endpoints;
 using FridgeFork.Api.Http;
 using FridgeFork.Api.Middleware;
+using FridgeFork.Api.RecipeImages;
 using FridgeFork.Application;
 using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
@@ -202,6 +203,13 @@ try
     // ---------------------------------------------------------------- Storage
     // Storage:Provider = FileSystem (default: .local/storage) | R2 (Storage:R2:*). Avatars today, recipe photos later.
     builder.Services.AddStorage(builder.Configuration, builder.Environment);  // application-api: FridgeFork.Infrastructure.Storage
+
+    // ---------------------------------------------------------------- Recipe photos
+    // RecipeImages:Enabled (default false; true in Development only): a background worker finds a CC0 FoodiesFeed photo for
+    // every recipe without one and stores it through the image store. Registers options, the "foodiesfeed" HTTP client, the
+    // sitemap source, the downloader, the photo cache and the handler; the worker returns at once when it is disabled.
+    builder.Services.AddRecipeImages(builder.Configuration);  // application-api: FridgeFork.Infrastructure.Storage
+    builder.Services.AddHostedService<RecipeImageBackfillWorker>();
 
     // ---------------------------------------------------------------- Launch switch
     // Launch:Public (default false; the Testing environment defaults to true). Read lazily, so test hosts can override it.

@@ -56,8 +56,8 @@ export const getGetMediaUrl = (key: string,) => {
 }
 
 /**
- * Serves an image by its key, e.g. `avatars/{32 hex}.webp` (the `avatar.url` of `GET /me`). Keys are random and never reused, so the response is cached for a year (`immutable`). Anything that is not a well-formed key, or an unknown key: 404. Public.
- * @summary A stored image (avatars)
+ * Serves an image by its key, e.g. `avatars/{32 hex}.webp` (the `avatar.url` of `GET /me`) or `recipes/{32 hex}.webp` (the `imageUrl` of a recipe card or page). Keys are random and never reused, so the response is cached for a year (`immutable`). Anything that is not a well-formed key, or an unknown key: 404. Public.
+ * @summary A stored image (avatars and recipe photos)
  */
 export const getMedia = async (key: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
 
@@ -128,7 +128,7 @@ export function useGetMedia<TData = Awaited<ReturnType<typeof getMedia>>, TError
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary A stored image (avatars)
+ * @summary A stored image (avatars and recipe photos)
  */
 
 export function useGetMedia<TData = Awaited<ReturnType<typeof getMedia>>, TError = ErrorType<ProblemDetails>>(

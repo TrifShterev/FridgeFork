@@ -450,9 +450,10 @@ internal static class AccountEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithTags(MediaTag)
             .WithName("GetMedia")
-            .WithSummary("A stored image (avatars)")
+            .WithSummary("A stored image (avatars and recipe photos)")
             .WithDescription(
-                "Serves an image by its key, e.g. `avatars/{32 hex}.webp` (the `avatar.url` of `GET /me`). Keys are random and " +
+                "Serves an image by its key, e.g. `avatars/{32 hex}.webp` (the `avatar.url` of `GET /me`) or " +
+                "`recipes/{32 hex}.webp` (the `imageUrl` of a recipe card or page). Keys are random and " +
                 "never reused, so the response is cached for a year (`immutable`). Anything that is not a well-formed key, " +
                 "or an unknown key: 404. Public.");
     }

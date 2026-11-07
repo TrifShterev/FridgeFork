@@ -98,6 +98,20 @@ public static class AiResponseSchemas
                 maxItems: productCount,
                 minItems: productCount)));
 
+    /// <summary>
+    /// The photo-pick answer: <c>{ picks: [{ recipeRef, slug }] }</c>. A pick with an empty <c>slug</c> means "none fits"
+    /// (the schema subset has no nullable type; empty stands for none, as in the other tasks). At most one pick per recipe
+    /// sent; fewer is allowed, because the caller treats a recipe with no pick as undecided.
+    /// </summary>
+    public static AiSchema RecipePhotoPicks(int recipeCount) =>
+        AiSchema.ObjectOf(new AiSchemaProperty(
+            "picks",
+            AiSchema.ListOf(
+                AiSchema.ObjectOf(
+                    new AiSchemaProperty("recipeRef", Key),
+                    new AiSchemaProperty("slug", AiSchema.Text(PhotoPickLimits.MaxSlugLength))),
+                maxItems: recipeCount)));
+
     public static AiSchema RecipeDiets(int recipeCount) =>
         AiSchema.ObjectOf(new AiSchemaProperty(
             "recipes",

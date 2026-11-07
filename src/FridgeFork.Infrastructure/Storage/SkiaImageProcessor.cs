@@ -43,6 +43,31 @@ public sealed class SkiaImageProcessor : IImageProcessor
             : ImageProcessingResult.Accepted(encoded, "image/webp", "webp");
     }
 
+    public async Task<ImageProcessingResult> ProcessRecipePhotoAsync(Stream download, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(download);
+        var bytes = await ReadCappedAsync(download, ImageLimits.MaxRecipePhotoBytes, cancellationToken);
+        if (bytes is null)
+        {
+            return ImageProcessingResult.Rejected(ImageRejection.TooLarge);
+        }
+
+        if (bytes.Length == 0)
+        {
+            return ImageProcessingResult.Rejected(ImageRejection.Empty);
+        }
+
+        if (!HasKnownSignature(bytes))
+        {
+            return ImageProcessingResult.Rejected(ImageRejection.UnsupportedType);
+        }
+
+        var encoded = EncodeScaled(bytes, ImageLimits.RecipePhotoMaxEdge);
+        return encoded is null
+            ? ImageProcessingResult.Rejected(ImageRejection.Invalid)
+            : ImageProcessingResult.Accepted(encoded, "image/webp", "webp");
+    }
+
     /// <summary>True for a JPEG, PNG or WebP signature.</summary>
     public static bool HasKnownSignature(ReadOnlySpan<byte> bytes) =>
         bytes is [0xFF, 0xD8, 0xFF, ..]
@@ -94,6 +119,61 @@ public sealed class SkiaImageProcessor : IImageProcessor
             var side = Math.Min(width, height);
             canvas.Scale((float)size / side);
             canvas.Translate(-(width - side) / 2f, -(height - side) / 2f);
+            canvas.Concat(in orientation);
+            canvas.DrawImage(image, 0, 0, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+        }
+
+        using var output = SKImage.FromBitmap(target);
+        using var webp = output.Encode(SKEncodedImageFormat.Webp, WebpQuality);
+        return webp?.ToArray();
+    }
+
+    /// <summary>
+    /// The WebP of the whole image with its longest edge at most <paramref name="maxEdge"/> px (orientation applied, never
+    /// scaled up), or null when the image cannot (or may not) be decoded.
+    /// </summary>
+    private static byte[]? EncodeScaled(byte[] bytes, int maxEdge)
+    {
+        using var data = SKData.CreateCopy(bytes);
+        using var codec = SKCodec.Create(data);
+        if (codec is null || codec.EncodedFormat is not (SKEncodedImageFormat.Jpeg or SKEncodedImageFormat.Png or SKEncodedImageFormat.Webp))
+        {
+            return null;
+        }
+
+        var source = codec.Info;
+        if (source.Width <= 0 || source.Height <= 0 || (long)source.Width * source.Height > ImageLimits.MaxPixels)
+        {
+            return null;
+        }
+
+        // Let the codec scale down while decoding (JPEG and WebP can); it never returns less than the requested size.
+        var scale = Math.Min(1f, (float)maxEdge / Math.Max(source.Width, source.Height));
+        var scaled = codec.GetScaledDimensions(scale);
+        if (scaled.Width <= 0 || scaled.Height <= 0 || (long)scaled.Width * scaled.Height > MaxDecodePixels)
+        {
+            return null;
+        }
+
+        var decodeInfo = new SKImageInfo(scaled.Width, scaled.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
+        using var decoded = new SKBitmap(decodeInfo);
+        var result = codec.GetPixels(decodeInfo, decoded.GetPixels());
+        if (result is not (SKCodecResult.Success or SKCodecResult.IncompleteInput))
+        {
+            return null;
+        }
+
+        var (orientation, width, height) = Orientation(codec.EncodedOrigin, decoded.Width, decoded.Height);
+        var factor = Math.Min(1f, (float)maxEdge / Math.Max(width, height));
+        var outWidth = Math.Max(1, (int)Math.Round(width * factor));
+        var outHeight = Math.Max(1, (int)Math.Round(height * factor));
+
+        using var target = new SKBitmap(new SKImageInfo(outWidth, outHeight, SKColorType.Rgba8888, SKAlphaType.Premul));
+        using (var canvas = new SKCanvas(target))
+        using (var image = SKImage.FromBitmap(decoded))
+        {
+            canvas.Clear(SKColors.Transparent);
+            canvas.Scale((float)outWidth / width, (float)outHeight / height);
             canvas.Concat(in orientation);
             canvas.DrawImage(image, 0, 0, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
         }

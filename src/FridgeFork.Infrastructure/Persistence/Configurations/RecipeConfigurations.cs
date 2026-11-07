@@ -19,6 +19,15 @@ internal sealed class RecipeConfiguration : IEntityTypeConfiguration<Recipe>
         builder.Property(r => r.Cuisine).HasMaxLength(40);
         builder.Property(r => r.DietStatus).HasDefaultValue(ClassificationStatus.Unclassified);
         builder.Property(r => r.ImageKey).HasMaxLength(200);
+        builder.Property(r => r.ImageAttribution).HasMaxLength(50);
+        builder.Property(r => r.ImageSourceUrl).HasMaxLength(400);
+        builder.Property(r => r.ImageSearchStatus).HasDefaultValue(RecipeImageSearchStatus.NotSearched);
+
+        // Photo backfill queue: recipes without a photo, by search status and age.
+        builder.HasIndex(r => new { r.ImageSearchStatus, r.ImageSearchedAt })
+            .HasDatabaseName("IX_Recipes_ImageSearchStatus_ImageSearchedAt")
+            .HasFilter("[ImageKey] IS NULL AND [DeletedAt] IS NULL");
+
         builder.Property(r => r.ModerationNote).HasMaxLength(1000);
         builder.Property(r => r.SourceUrl).HasMaxLength(2048);
         builder.Property(r => r.SourceCategory).HasMaxLength(100);

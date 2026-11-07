@@ -109,6 +109,7 @@ public sealed partial class FakeGeminiClient(
             AiTask.ClassifyProducts => ClassifyProducts(request.UserContent),
             AiTask.ClassifyProductDiets => ClassifyProductDiets(request.UserContent),
             AiTask.ClassifyRecipeDiets => ClassifyRecipeDiets(request.UserContent),
+            AiTask.PickRecipePhoto => PickRecipePhotos(request.UserContent),
             _ => throw new NotSupportedException($"The fake AI client does not support {request.Task}."),
         };
 
@@ -222,6 +223,15 @@ public sealed partial class FakeGeminiClient(
         return AiJson.Serialize(new RecipeDietOutputPayload(
             input.Recipes.Select(recipe =>
                 new RecipeDietResultPayload(recipe.Key, FakeClassificationRules.IsMediterranean(recipe.Title, recipe.Ingredients))).ToArray()));
+    }
+
+    /// <summary>Photo picking, offline: the FIRST candidate of every recipe (an empty slug, meaning none, for a recipe without candidates).</summary>
+    private static string PickRecipePhotos(string userContent)
+    {
+        var input = AiJson.Deserialize<RecipePhotoInputPayload>(userContent);
+        return AiJson.Serialize(new RecipePhotoOutputPayload(
+            input.Recipes.Select(recipe =>
+                new RecipePhotoPickPayload(recipe.RecipeRef, recipe.Candidates.Count > 0 ? recipe.Candidates[0].Slug : string.Empty)).ToArray()));
     }
 
     private static long EstimateTokens(string text) => (text.Length + 3) / 4;

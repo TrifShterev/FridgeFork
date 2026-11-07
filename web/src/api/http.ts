@@ -20,6 +20,11 @@ export function apiUrl(path: string): string {
   return resolveUrl(path);
 }
 
+/** The browser URL of an API-served image (/api/v1/media/...); undefined when the recipe has no photo. */
+export function mediaUrl(path: string | null | undefined): string | undefined {
+  return path ? resolveUrl(path) : undefined;
+}
+
 function resolveUrl(url: string): string {
   return /^https?:\/\//i.test(url) ? url : `${API_BASE_URL}${url}`;
 }

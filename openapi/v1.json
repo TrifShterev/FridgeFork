@@ -92,8 +92,8 @@
         "tags": [
           "Media"
         ],
-        "summary": "A stored image (avatars)",
-        "description": "Serves an image by its key, e.g. `avatars/{32 hex}.webp` (the `avatar.url` of `GET /me`). Keys are random and never reused, so the response is cached for a year (`immutable`). Anything that is not a well-formed key, or an unknown key: 404. Public.",
+        "summary": "A stored image (avatars and recipe photos)",
+        "description": "Serves an image by its key, e.g. `avatars/{32 hex}.webp` (the `avatar.url` of `GET /me`) or `recipes/{32 hex}.webp` (the `imageUrl` of a recipe card or page). Keys are random and never reused, so the response is cached for a year (`immutable`). Anything that is not a well-formed key, or an unknown key: 404. Public.",
         "operationId": "GetMedia",
         "parameters": [
           {
@@ -9056,6 +9056,24 @@
         "type": "string",
         "format": "binary"
       },
+      "ImageCreditDto": {
+        "required": [
+          "name",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The source's name, e.g. \"FoodiesFeed\"."
+          },
+          "url": {
+            "type": "string",
+            "description": "The photo's page at the source: an absolute https URL (render it with `rel=\"noopener noreferrer nofollow ugc\"`)."
+          }
+        },
+        "description": "The credit line of a recipe photo."
+      },
       "IngredientNoteDto": {
         "required": [
           "ingredientId",
@@ -10034,6 +10052,13 @@
               "$ref": "#/components/schemas/MissingProductDto"
             },
             "description": "Required products that are missing; optional ingredients and pantry staples are never listed."
+          },
+          "imageUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Path of the recipe's photo (`/api/v1/media/recipes/{key}.webp`), or null when it has none (the app shows a placeholder)."
           }
         },
         "description": "A recipe card with its match against the fridge."
@@ -10184,6 +10209,24 @@
               "$ref": "#/components/schemas/RecipeStepDto"
             },
             "description": "The numbered method."
+          },
+          "imageUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Path of the recipe's photo (`/api/v1/media/recipes/{key}.webp`), or null when it has none (the app shows a placeholder)."
+          },
+          "imageCredit": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Who to credit for the photo, or null when there is no photo or no usable credit.",
+                "$ref": "#/components/schemas/ImageCreditDto"
+              }
+            ]
           }
         },
         "description": "A recipe page."

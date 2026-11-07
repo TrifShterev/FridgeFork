@@ -40,12 +40,18 @@ public static partial class MediaKeys
 {
     public const string AvatarFolder = "avatars";
 
+    public const string RecipeFolder = "recipes";
+
     /// <summary>The public path of a key under the API: <c>/api/v1/media/{key}</c>.</summary>
     public const string PublicPathPrefix = "/api/v1/media/";
 
     /// <summary>A new random avatar key.</summary>
     public static string NewAvatarKey(string extension) =>
         $"{AvatarFolder}/{Guid.NewGuid():N}.{extension}";
+
+    /// <summary>A new random recipe photo key.</summary>
+    public static string NewRecipeKey(string extension) =>
+        $"{RecipeFolder}/{Guid.NewGuid():N}.{extension}";
 
     /// <summary>True for a well-formed key (see the class summary).</summary>
     public static bool IsValid(string? key) => key is not null && KeyPattern().IsMatch(key);
@@ -57,7 +63,10 @@ public static partial class MediaKeys
     /// <summary>The URL path the web app loads the image from.</summary>
     public static string PublicPath(string key) => PublicPathPrefix + key;
 
+    /// <summary>The URL path for a stored key, or null when there is no key or it is not well-formed.</summary>
+    public static string? PublicPathOrNull(string? key) => IsValid(key) ? PublicPath(key!) : null;
+
     // \z, not $: $ also matches before a final line feed.
-    [GeneratedRegex(@"^avatars/[0-9a-f]{32}\.webp\z",RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+    [GeneratedRegex(@"^(avatars|recipes)/[0-9a-f]{32}\.webp\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
     private static partial Regex KeyPattern();
 }

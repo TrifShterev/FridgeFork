@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ButtonLink } from '../Button/ButtonLink';
@@ -47,7 +47,7 @@ export interface RecipeCardProps {
   variant?: 'full' | 'compact';
   className?: string;
   /**
-   * Root selector (default "recipe-card"). Children: `-title`, `-meta`, `-no-photo`, `-save`, `-uses`,
+   * Root selector (default "recipe-card"). Children: `-title`, `-meta`, `-photo` and `-course` (photo variant), `-no-photo`, `-save`, `-uses`,
    * `-used-product`, `-missing`, `-tag-web`, `-tag-translated`, `-source`, `-footer-action`, `-view`.
    */
   'data-cy'?: string;
@@ -89,6 +89,10 @@ export function RecipeCard({
   const titleId = useId();
   const compact = variant === 'compact';
   const sel = (suffix: string) => `${dataCy}-${suffix}`;
+  // A photo that fails to load falls back to the tinted no-photo panel. Remembering the failed URL (instead of a flag)
+  // resets the fallback by itself when the card is given another image.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const photoUrl = imageUrl && imageUrl !== failedUrl ? imageUrl : null;
 
   const meta = [
     totalMinutes === undefined ? null : formatDuration(t, totalMinutes),
@@ -106,8 +110,23 @@ export function RecipeCard({
   return (
     <article className={cx(styles.card, compact && styles.compact, className)} aria-labelledby={titleId} data-cy={dataCy}>
       <div className={styles.media}>
-        {imageUrl ? (
-          <img className={styles.photo} src={imageUrl} alt="" loading="lazy" decoding="async" />
+        {photoUrl ? (
+          <>
+            <img
+              className={styles.photo}
+              src={photoUrl}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              onError={() => {
+                setFailedUrl(photoUrl);
+              }}
+              data-cy={sel('photo')}
+            />
+            <span className={cx(styles.courseChip, courseClass[course])} data-cy={sel('course')}>
+              {t(`course.${course}`)}
+            </span>
+          </>
         ) : (
           <div className={cx(styles.noPhoto, courseClass[course])} data-cy={sel('no-photo')}>
             <ForkIcon size={compact ? 22 : 28} className={styles.noPhotoIcon} />

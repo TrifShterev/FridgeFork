@@ -28,6 +28,9 @@ public enum AiTask
 
     /// <summary>Language detection plus translation of one user recipe into the two other languages, in one call (synchronous, instant model).</summary>
     TranslateUserRecipe = 6,
+
+    /// <summary>Choosing the stock photo that shows each recipe's dish from a short list of candidates, for up to 20 recipes per call (synchronous, classification model).</summary>
+    PickRecipePhoto = 7,
 }
 
 /// <summary>

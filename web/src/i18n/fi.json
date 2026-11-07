@@ -317,6 +317,7 @@
     "savedMenu": "Tallennettu: {{title}}"
   },
   "recipe": {
+    "photoCredit": "Kuva: {{name}}",
     "dietsLabel": "Sopii ruokavalioihin",
     "back": "Kaikki ehdotukset",
     "time": "Aika",

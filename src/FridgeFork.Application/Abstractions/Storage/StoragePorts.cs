@@ -33,6 +33,13 @@ public interface IImageProcessor
 {
     /// <summary>Re-encodes an avatar: orientation applied, centre-cropped to a 256 px square, WebP.</summary>
     Task<ImageProcessingResult> ProcessAvatarAsync(Stream upload, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Re-encodes a recipe photo (a downloaded stock photo, not a user upload): orientation applied, scaled down so the
+    /// longest edge is at most <see cref="ImageLimits.RecipePhotoMaxEdge"/> px (never up), WebP, all metadata stripped.
+    /// The input may be up to <see cref="ImageLimits.MaxRecipePhotoBytes"/> (else <see cref="ImageRejection.TooLarge"/>).
+    /// </summary>
+    Task<ImageProcessingResult> ProcessRecipePhotoAsync(Stream download, CancellationToken cancellationToken);
 }
 
 /// <summary>Upload limits.</summary>
@@ -43,6 +50,12 @@ public static class ImageLimits
 
     /// <summary>Avatars are stored as squares of this size (px).</summary>
     public const int AvatarSize = 256;
+
+    /// <summary>Recipe photos are scaled down to at most this many px on the longest edge.</summary>
+    public const int RecipePhotoMaxEdge = 1200;
+
+    /// <summary>The largest source file a recipe photo may be processed from: 25 MB (stock masters, not user uploads).</summary>
+    public const long MaxRecipePhotoBytes = 25 * 1024 * 1024;
 
     /// <summary>Images with more pixels than this are refused before decoding (decompression bombs): 50 megapixels.</summary>
     public const long MaxPixels = 50_000_000;
