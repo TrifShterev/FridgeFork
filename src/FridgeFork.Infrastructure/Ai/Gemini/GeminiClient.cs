@@ -35,6 +35,12 @@ public sealed partial class GeminiClient(
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        // Gemini has one configured model and no fallback model: a request for the fallback tier is refused without a call.
+        if (request.Tier == AiModelTier.Fallback)
+        {
+            throw new AiFallbackUnavailableException("The Gemini provider has no fallback model.");
+        }
+
         // The instant user-recipe path runs inside the user's HTTP request, so it gets the tighter deadline.
         return AiCallBudget.IsUserFacing(request.Task)
             ? AiCallBudget.RunAsync(options.Value.Gemini.UserRecipe.TotalTimeout, "Gemini", cancellationToken, ct => SendAsync(request, ct))

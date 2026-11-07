@@ -30,7 +30,7 @@ public sealed class FakeAiBatchClient(FakeGeminiClient inner) : IAiBatchClient
         }
 
         // A simulated primary failure takes the batch path down: every request is answered on the fallback model instead.
-        var primaryFailed = inner.PrimaryFailure != FakePrimaryFailure.None;
+        var primaryFailed = inner.PrimaryFailure is FakePrimaryFailure.ProviderError or FakePrimaryFailure.InvalidOutput;
         if (primaryFailed)
         {
             Interlocked.Increment(ref _fallbackBatchCount);

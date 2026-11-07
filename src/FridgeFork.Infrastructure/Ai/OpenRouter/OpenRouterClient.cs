@@ -38,10 +38,23 @@ public sealed partial class OpenRouterClient(
         OpenRouterHttp.EnsureConfigured(ai);
 
         var router = ai.OpenRouter;
+        var primaryModel = router.ModelFor(request.Task);
+
+        // The caller asked for the fallback model itself (its own check of a valid primary answer failed): one call, no more fallback.
+        if (request.Tier == AiModelTier.Fallback)
+        {
+            if (!AiModelFallback.HasFallback(primaryModel, router.FallbackModel))
+            {
+                throw new AiFallbackUnavailableException("No fallback model is configured for this task (Ai:OpenRouter:FallbackModel).");
+            }
+
+            return (await SendAsync(request, router.FallbackModel, cancellationToken)) with { FromFallback = true };
+        }
+
         Task<AiJsonResponse> Run(CancellationToken ct) => AiModelFallback.RunAsync(
             logger,
             request.Task,
-            router.ModelFor(request.Task),
+            primaryModel,
             router.FallbackModel,
             request.ResponseSchema,
             (model, token) => SendAsync(request, model, token),

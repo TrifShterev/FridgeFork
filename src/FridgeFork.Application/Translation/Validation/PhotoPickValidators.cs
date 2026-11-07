@@ -70,6 +70,14 @@ public static class PhotoPickInputRules
     }
 }
 
+/// <summary>The result of <see cref="PhotoPickOutputValidator.Evaluate"/>: <c>Decided</c> are final; <c>Retry</c> are the sent requests that need a follow-up call, with a count of each reason.</summary>
+public sealed record PhotoPickEvaluation(
+    IReadOnlyList<PhotoPick> Decided,
+    IReadOnlyList<PhotoPickRequest> Retry,
+    int InvalidSlugCount,
+    int MissingCount,
+    int DuplicatedCount);
+
 /// <summary>
 /// Checks a photo-pick answer against the requests that were sent. Nothing in the answer is trusted:
 /// <list type="bullet">
@@ -109,6 +117,70 @@ public static class PhotoPickOutputValidator
         }
 
         return picks;
+    }
+
+    /// <summary>
+    /// Sorts a primary answer into the recipes that are decided and the recipes that need a follow-up on the fallback model.
+    /// <list type="bullet">
+    /// <item>decided: the slug is one of the recipe's own candidates, or it is exactly empty (a real "none fits" decision,
+    /// which is never retried);</item>
+    /// <item>to retry: the slug is not in the recipe's candidates, is malformed (whitespace, control characters, over-long),
+    /// the recipe has more than one entry, or the answer has no entry for it;</item>
+    /// <item>an entry for a recipe that was not sent is ignored.</item>
+    /// </list>
+    /// </summary>
+    public static PhotoPickEvaluation Evaluate(IReadOnlyList<PhotoPickRequest> sent, RecipePhotoOutputPayload output)
+    {
+        ArgumentNullException.ThrowIfNull(sent);
+        ArgumentNullException.ThrowIfNull(output);
+
+        var entries = new Dictionary<string, List<RecipePhotoPickPayload>>(StringComparer.Ordinal);
+        foreach (var entry in output.Picks)
+        {
+            if (entry.RecipeRef is null || entry.RecipeRef.Length > TranslationLimits.MaxKeyLength)
+            {
+                continue;
+            }
+
+            if (!entries.TryGetValue(entry.RecipeRef, out var list))
+            {
+                entries[entry.RecipeRef] = list = [];
+            }
+
+            list.Add(entry);
+        }
+
+        var decided = new List<PhotoPick>();
+        var retry = new List<PhotoPickRequest>();
+        int invalidSlug = 0, missing = 0, duplicated = 0;
+        foreach (var request in sent)
+        {
+            if (!entries.TryGetValue(request.RecipeRef, out var list))
+            {
+                missing++;
+                retry.Add(request);
+            }
+            else if (list.Count > 1)
+            {
+                duplicated++;
+                retry.Add(request);
+            }
+            else if (string.IsNullOrEmpty(list[0].Slug))
+            {
+                decided.Add(new PhotoPick(request.RecipeRef, null));
+            }
+            else if (ResolveSlug(request, list[0].Slug) is { } slug)
+            {
+                decided.Add(new PhotoPick(request.RecipeRef, slug));
+            }
+            else
+            {
+                invalidSlug++;
+                retry.Add(request);
+            }
+        }
+
+        return new PhotoPickEvaluation(decided, retry, invalidSlug, missing, duplicated);
     }
 
     private static string? ResolveSlug(PhotoPickRequest request, string? slug)
