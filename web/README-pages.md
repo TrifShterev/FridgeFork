@@ -17,7 +17,7 @@ npm --prefix web run build
 |---|---|
 | About page | `src/features/about/AboutPage.tsx`, `About.module.css` |
 | Contact page | `src/features/contact/ContactPage.tsx`, `Contact.module.css` |
-| Contact form (reusable) | `src/features/contact/ContactForm.tsx`, `contactModel.ts` (pure validation), `contactApi.ts` (stub) |
+| Contact form (reusable) | `src/features/contact/ContactForm.tsx`, `contactModel.ts` (pure validation, server error mapping); sends with the generated `useSendContactMessage` in `ConnectedContactForm.tsx` |
 | Email addresses, social URLs | `src/features/contact/contactDetails.ts` |
 | English brand signatures | `src/lib/brand.ts` (not translated, rendered with `lang="en"`) |
 | Shared footer | `src/ui/SiteFooter/` |
@@ -38,17 +38,23 @@ npm --prefix web run build
 - **Hero image:** `public/images/hero-ingredients.svg` is a placeholder. Put the real photo (jpg/webp, 4:3) in
   `public/images/`, change `src` and `width`/`height` in `AboutPage.tsx` (marked `TODO`). Keep it self-hosted
   (the CSP allows `img-src 'self'`) and keep `fetchPriority="high"`.
-- **Contact form endpoint:** `contactApi.ts` is a stub that waits and resolves (`// TODO: connect to API`). There is no
-  contact endpoint in `openapi/v1.json` yet. When the backend adds one, run `npm run generate:api` and call the
-  generated mutation from `contactApi.ts` (or pass `onSubmit` to `<ContactForm />`). No hand-written `fetch`.
+- **Contact form (live):** `ContactForm` posts to `POST /api/v1/contact` through the generated `useSendContactMessage`
+  (`ConnectedContactForm`; the presentational `ContactForm` takes an `onSubmit` prop, which component tests stub). The body is trimmed, an empty company is sent as `null`, and a
+  Cloudflare Turnstile token (`TurnstileWidget`, region `contact-turnstile`) is sent as `turnstileToken`; the widget is
+  reset after every attempt. The server sends the mail from `info@fridgefork.com` through Purelymail SMTP. Routing is
+  server-side: the subjects `store`, `restaurant`, `producer` and `tech` go to `partners@fridgefork.com`, all others to
+  `info@fridgefork.com`. Errors: 429 shows the wait in minutes, `turnstile-failed` asks to repeat the check, 400
+  validation maps back onto the fields, and 503 `email-unavailable` suggests e-mailing `info@fridgefork.com` directly.
 - **Privacy text:** `legal.privacy.*` is a draft that needs legal review. The contact form links to `/{lang}/privacy`.
 
 ## Pre-launch checklist
 
 - [ ] `info@fridgefork.com` (`CONTACT_EMAIL`: support, questions and the legal pages) is live and monitored.
 - [ ] `partners@fridgefork.com` (`PARTNERS_EMAIL`: the Business partnerships block) is live and monitored.
-- [ ] **Domain:** the public contact address uses `fridgefork.com`, but the backend sender is `no-reply@fridgefork.app`.
-      Decide which domain is the product's and align the sender, the contact address and the canonical origin.
+- [x] **Domain:** resolved. The product's mail domain is `fridgefork.com`: the contact form sends from
+      `info@fridgefork.com` (Purelymail SMTP) and the public addresses are `info@`/`partners@fridgefork.com`.
+      The old `no-reply@fridgefork.app` sender is no longer used for this form. Still check that the canonical origin
+      matches the production host.
 - [ ] Social URLs in `contactDetails.ts` exist: facebook.com/fridgefork, instagram.com/fridgefork,
       linkedin.com/company/fridgefork.
 - [ ] The Privacy page has final text in every language.

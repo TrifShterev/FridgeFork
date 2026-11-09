@@ -19,7 +19,7 @@ public sealed class GetRecipeQueryValidator : AbstractValidator<GetRecipeQuery>
 {
     public GetRecipeQueryValidator()
     {
-        RuleFor(q => q.Slug).NotEmpty().MaximumLength(Slug.MaxLength).Matches("^[a-z0-9]+(?:-[a-z0-9]+)*$");
+        RuleFor(q => q.Slug).NotEmpty().MaximumLength(Slug.MaxLength).Matches(@"\A[a-z0-9]+(?:-[a-z0-9]+)*\z");
         RuleFor(q => q.Servings)
             .InclusiveBetween(ServingsScaler.MinServings, ServingsScaler.MaxServings)
             .When(q => q.Servings is not null);

@@ -52,6 +52,7 @@ export type ProblemKind =
   | 'user-recipe-limit'
   | 'comment-limit'
   | 'translation-failed'
+  | 'email-unavailable'
   | 'network'
   | 'unknown';
 
@@ -82,6 +83,7 @@ const KNOWN_KINDS: ReadonlySet<string> = new Set<ProblemKind>([
   'user-recipe-limit',
   'comment-limit',
   'translation-failed',
+  'email-unavailable',
 ]);
 
 /** Error thrown by the API client for every non-2xx response and for network failures. */

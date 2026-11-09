@@ -9,6 +9,7 @@ using FridgeFork.Api.RecipeImages;
 using FridgeFork.Application;
 using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Contact;
 using FridgeFork.Application.ShoppingList;
 using FridgeFork.Application.Site;
 using FridgeFork.Application.Users;
@@ -177,7 +178,16 @@ try
             "App:PublicWebBaseUrl is required when Email:Mode sends e-mail.")
         .ValidateOnStart();
     builder.Services.AddSingleton(provider => provider.GetRequiredService<IOptions<AppOptions>>().Value);
-    builder.Services.AddApplication();                      // application-api: handlers, validators, catalogue index, local engine
+
+    // Contact:GeneralInbox / Contact:PartnersInbox (default info@ / partners@fridgefork.com): where contact-form messages
+    // go. Each must be one plain e-mail address; checked at start-up, read lazily so test hosts can override them.
+    builder.Services.AddOptions<ContactOptions>()
+        .Bind(builder.Configuration.GetSection(ContactOptions.SectionName))
+        .Validate(contact => ContactOptions.IsValidAddress(contact.GeneralInbox) && ContactOptions.IsValidAddress(contact.PartnersInbox),
+            "Contact:GeneralInbox and Contact:PartnersInbox must each be one plain e-mail address.")
+        .ValidateOnStart();
+    builder.Services.AddSingleton(provider => provider.GetRequiredService<IOptions<ContactOptions>>().Value);
+    builder.Services.AddApplication();                     // application-api: handlers, validators, catalogue index, local engine
 
     // Validation messages name fields as the JSON does ("'productId' must not be empty"), in the request's language.
     FluentValidation.ValidatorOptions.Global.DisplayNameResolver = (_, member, _) =>
@@ -191,8 +201,9 @@ try
     builder.Services.AddSingleton<OriginCheck>();
 
     // ---------------------------------------------------------------- E-mail
-    // Email:Mode = None (default: log a warning, send nothing) | Pickup (Development: .eml files under .local/mail).
-    // The production provider is a Phase 3 decision.
+    // Email:Mode = None (default: log a warning, send nothing) | Pickup (Development: .eml files under .local/mail) |
+    // Smtp (production: Purelymail as info@fridgefork.com; Email:Smtp:UserName / Password from user-secrets or
+    // Email__Smtp__* environment variables, never the repo).
     builder.Services.AddEmail(builder.Configuration, builder.Environment);  // application-api: FridgeFork.Infrastructure.Email
 
     // ---------------------------------------------------------------- SMS

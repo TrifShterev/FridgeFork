@@ -25,8 +25,27 @@ export const EMPTY_CONTACT: ContactValues = { name: '', email: '', company: '', 
 
 export const CONTACT_LIMITS = { name: 100, email: 254, company: 100, message: 4000 } as const;
 
-function isSubjectId(value: string): value is SubjectId {
+export function isSubjectId(value: string): value is SubjectId {
   return (SUBJECT_IDS as readonly string[]).includes(value);
+}
+
+/** The error key shown for a field the server rejected (the server's message is not shown: it is English). */
+const SERVER_ERROR_KEYS: Record<ContactField, ContactErrorKey> = {
+  name: 'required',
+  email: 'email',
+  subject: 'subject',
+  message: 'required',
+  consent: 'consent',
+};
+
+/** Maps a validation problem's `errors` (camelCase field names) onto the form's fields. Other fields are ignored. */
+export function serverFieldErrors(errors: Record<string, string[]> | undefined): ContactErrors {
+  const mapped: ContactErrors = {};
+  if (!errors) return mapped;
+  for (const field of FIELD_ORDER) {
+    if (errors[field] !== undefined) mapped[field] = SERVER_ERROR_KEYS[field];
+  }
+  return mapped;
 }
 
 /** Validates the form values. Returns the error key per invalid field (an empty object when valid). */

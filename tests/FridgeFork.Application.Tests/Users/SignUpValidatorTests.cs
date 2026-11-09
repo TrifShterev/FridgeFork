@@ -191,6 +191,10 @@ public sealed class SignUpValidatorTests
     public void ALongName_IsRejected() =>
         Failures(Valid() with { DisplayName = new string('x', ProfileLimits.MaxDisplayNameLength + 1) }).ShouldBe(["DisplayName"]);
 
+    [Fact]
+    public void ANameWithATrailingLineFeed_IsRejected() =>
+        Failures(Valid() with { DisplayName = "Cook Tester\n" }).ShouldContain("DisplayName");
+
     [Theory]
     [InlineData("B")]
     [InlineData("BGR")]

@@ -57,6 +57,12 @@ internal static class RateLimits
     /// </summary>
     public const string Sms = "sms";
 
+    /// <summary>
+    /// The contact form (each message is an e-mail to the team). Default 5 an hour per IP
+    /// (<c>RateLimits:Contact:PermitLimit</c>); Turnstile guards it too.
+    /// </summary>
+    public const string Contact = "contact";
+
     private static readonly TimeSpan OneMinute = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan PasswordResetWindow = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan OneHour = TimeSpan.FromHours(1);
@@ -77,6 +83,7 @@ internal static class RateLimits
         var uploadLimit = Limit("Upload", 20);
         var accountLimit = Limit("Account", 30);
         var smsLimit = Limit("Sms", 5);
+        var contactLimit = Limit("Contact", 5);
 
         services.AddRateLimiter(limiter =>
         {
@@ -88,6 +95,7 @@ internal static class RateLimits
             limiter.AddPolicy(Upload, context => PerUser(context, Upload, uploadLimit, OneHour));
             limiter.AddPolicy(Account, context => PerUser(context, Account, accountLimit, OneMinute));
             limiter.AddPolicy(Sms, context => PerUser(context, Sms, smsLimit, PasswordResetWindow));
+            limiter.AddPolicy(Contact, context => PerIp(context, Contact, contactLimit, OneHour));
             limiter.OnRejected = OnRejectedAsync;
         });
         return services;

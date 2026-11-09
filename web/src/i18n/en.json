@@ -1772,6 +1772,10 @@
       "sending": "Sending…",
       "success": "Thank you! Your message has been sent. We'll get back to you soon.",
       "failure": "Something went wrong. Please try again.",
+      "unavailable": "We couldn't send your message right now. Please try again later or email us at {{email}}.",
+      "turnstileFailed": "We couldn't verify that you are human. Please complete the check again and resend.",
+      "tooManyRequests_one": "You've sent several messages recently. Please try again in {{count}} minute.",
+      "tooManyRequests_other": "You've sent several messages recently. Please try again in {{count}} minutes.",
       "dataUse": "We will use the information provided to respond to your inquiry. Your personal data will be processed in accordance with our <policy>Privacy Policy</policy>."
     },
     "social": {

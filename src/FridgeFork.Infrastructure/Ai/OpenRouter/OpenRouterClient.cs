@@ -193,6 +193,6 @@ internal static partial class OpenRouterHttp
         return batchId;
     }
 
-    [GeneratedRegex("^[A-Za-z0-9_-]{1,100}$")]
+    [GeneratedRegex(@"\A[A-Za-z0-9_-]{1,100}\z")]
     private static partial Regex BatchIdPattern();
 }

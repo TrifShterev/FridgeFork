@@ -4,7 +4,7 @@ import { useLocation } from 'react-router';
 import { usePageMeta } from '../../app/usePageMeta';
 import { CONTACT_SIGNATURE } from '../../lib/brand';
 import { VisuallyHidden } from '../../ui/VisuallyHidden/VisuallyHidden';
-import { ContactForm } from './ContactForm';
+import { ConnectedContactForm } from './ConnectedContactForm';
 import { CONTACT_EMAIL, PARTNERS_EMAIL, SOCIAL_LINKS } from './contactDetails';
 import styles from './Contact.module.css';
 
@@ -129,7 +129,7 @@ export function ContactPage() {
           {t('contact.form.title')}
         </h2>
         <p className={styles.formIntro}>{t('contact.form.intro')}</p>
-        <ContactForm />
+        <ConnectedContactForm />
       </section>
 
       <section className={styles.social} aria-labelledby="contact-social-title" data-cy="contact-social">

@@ -153,4 +153,10 @@
   <data name="Detail.TwoFactorSmsNotAllowedForRole" xml:space="preserve">
     <value>Admin accounts must use an authenticator app; SMS codes are not available.</value>
   </data>
+  <data name="Title.EmailUnavailable" xml:space="preserve">
+    <value>Your message could not be sent.</value>
+  </data>
+  <data name="Detail.EmailUnavailable" xml:space="preserve">
+    <value>Please try again in a few minutes, or write to us directly by e-mail.</value>
+  </data>
 </root>

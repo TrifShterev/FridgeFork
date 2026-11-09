@@ -375,12 +375,20 @@ describe('Contact form on the page', () => {
     });
 
     it(`/${lang}/contact: a valid submit shows Sending, then the success message, then the form resets`, () => {
+      // The API answers 202 for the one POST; the delay keeps the Sending state visible until the assertion sees it.
+      cy.intercept({ method: 'POST', pathname: '/api/v1/contact' }, { statusCode: 202, delay: 400 }).as('send');
       visitPage(lang, 'contact');
       fillContactForm();
 
       cy.dataCy('contact-submit').click();
       cy.dataCy('contact-submit').should('contain.text', t(lang, 'contact.form.sending'));
 
+      cy.wait('@send')
+        .its('request.body')
+        .should((body) => {
+          expect(body).to.include({ name: 'Maria Ivanova', email: 'maria@example.com', company: null, subject: 'question', consent: true });
+          expect(body.turnstileToken, 'turnstile token').to.be.a('string').and.not.be.empty;
+        });
       cy.dataCy('contact-success').should('have.text', t(lang, 'contact.form.success'));
       cy.get('[role="status"]').should('contain.text', t(lang, 'contact.form.success'));
       cy.dataCy('contact-submit').should('have.text', t(lang, 'contact.form.submit'));
@@ -390,6 +398,27 @@ describe('Contact form on the page', () => {
       cy.dataCy('contact-subject').should('have.value', '');
       cy.dataCy('contact-message').should('have.value', '');
       cy.dataCy('contact-consent').should('not.be.checked');
+    });
+
+    it(`/${lang}/contact: a 503 from the mail server shows the unavailable message, with the address`, () => {
+      cy.intercept(
+        { method: 'POST', pathname: '/api/v1/contact' },
+        {
+          statusCode: 503,
+          headers: { 'content-type': 'application/problem+json' },
+          body: { type: 'https://fridgefork.app/problems/email-unavailable', status: 503, title: 'Unavailable' },
+        },
+      ).as('send');
+      visitPage(lang, 'contact');
+      fillContactForm();
+
+      cy.dataCy('contact-submit').click();
+
+      cy.wait('@send');
+      cy.dataCy('contact-failure')
+        .should('have.attr', 'role', 'alert')
+        .and('have.text', t(lang, 'contact.form.unavailable', { email: CONTACT_EMAIL }));
+      cy.dataCy('contact-success').should('not.exist');
     });
   });
 });

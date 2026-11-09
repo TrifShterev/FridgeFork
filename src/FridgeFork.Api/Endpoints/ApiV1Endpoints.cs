@@ -35,6 +35,9 @@ internal static class ApiV1Endpoints
         v1.MapComments();
         v1.MapAdminComments();
 
+        // The contact form: e-mails the team (never behind the launch switch).
+        v1.MapContact();
+
         // Phase 3: v1.MapModeration();
         // Phase 4: v1.MapWebSuggestions();
         // Every endpoint needs a stable .WithName(): Orval names its hooks from it.

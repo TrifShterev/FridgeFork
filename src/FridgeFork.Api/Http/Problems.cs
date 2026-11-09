@@ -61,6 +61,9 @@ internal static class ProblemTypes
     // Password reset (POST /auth/password/reset).
     public const string InvalidToken = Base + "invalid-token";
 
+    // Contact form (POST /contact): the mail transport failed, nothing was sent (503; try again later).
+    public const string EmailUnavailable = Base + "email-unavailable";
+
     /// <summary>The generic type and title key for a status code.</summary>
     public static (string Type, string TitleKey) ForStatus(int status) => status switch
     {

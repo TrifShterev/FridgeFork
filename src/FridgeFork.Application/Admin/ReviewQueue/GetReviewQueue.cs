@@ -78,7 +78,7 @@ public static class CuisineRules
     public const int MaxLength = 40;
 
     public static IRuleBuilderOptions<T, string> CuisineCode<T>(this IRuleBuilder<T, string> rule) =>
-        rule.MaximumLength(MaxLength).Matches("^[a-z]+(?:-[a-z]+)*$");
+        rule.MaximumLength(MaxLength).Matches(@"\A[a-z]+(?:-[a-z]+)*\z");
 }
 
 /// <summary>Number of EN/FI translations per status.</summary>

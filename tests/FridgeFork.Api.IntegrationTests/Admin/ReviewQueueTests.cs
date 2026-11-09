@@ -136,6 +136,7 @@ public sealed class ReviewQueueTests(SqlServerFixture database) : DatabaseTest(d
     [InlineData("?reviewLang=bg", "reviewLang")]
     [InlineData("?search=" + "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "search")]
     [InlineData("?cuisine=Not%20A%20Code", "cuisine")]
+    [InlineData("?cuisine=bulgarian%0A", "cuisine")] // a trailing line feed is not a cuisine code
     public async Task Queue_ValidatesItsParameters_With400(string query, string field)
     {
         var token = await StartSeededAsync();

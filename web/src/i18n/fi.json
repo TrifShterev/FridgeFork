@@ -1772,6 +1772,10 @@
       "sending": "Lähetetään…",
       "success": "Kiitos! Viestisi on lähetetty. Otamme sinuun yhteyttä pian.",
       "failure": "Jokin meni pieleen. Yritä uudelleen.",
+      "unavailable": "Viestiäsi ei voitu lähettää juuri nyt. Yritä myöhemmin uudelleen tai kirjoita meille osoitteeseen {{email}}.",
+      "turnstileFailed": "Emme voineet vahvistaa, että olet ihminen. Suorita tarkistus uudelleen ja lähetä viesti uudestaan.",
+      "tooManyRequests_one": "Olet lähettänyt useita viestejä äskettäin. Yritä uudelleen {{count}} minuutin kuluttua.",
+      "tooManyRequests_other": "Olet lähettänyt useita viestejä äskettäin. Yritä uudelleen {{count}} minuutin kuluttua.",
       "dataUse": "Käytämme antamiasi tietoja vastataksemme kyselyysi. Henkilötietojasi käsitellään <policy>tietosuojakäytäntömme</policy> mukaisesti."
     },
     "social": {

@@ -153,4 +153,10 @@
   <data name="Detail.TwoFactorSmsNotAllowedForRole" xml:space="preserve">
     <value>Администраторските профили използват приложение за удостоверяване; SMS кодове не са налични.</value>
   </data>
+  <data name="Title.EmailUnavailable" xml:space="preserve">
+    <value>Съобщението ви не можа да бъде изпратено.</value>
+  </data>
+  <data name="Detail.EmailUnavailable" xml:space="preserve">
+    <value>Опитайте отново след няколко минути или ни пишете директно по имейл.</value>
+  </data>
 </root>

@@ -53,4 +53,6 @@ internal sealed class ProblemMessages
     public const string TitleSmsSendLimit = "Title.SmsSendLimit";
     public const string DetailSmsSendLimit = "Detail.SmsSendLimit";
     public const string DetailTwoFactorSmsNotAllowedForRole = "Detail.TwoFactorSmsNotAllowedForRole";
+    public const string TitleEmailUnavailable = "Title.EmailUnavailable";
+    public const string DetailEmailUnavailable = "Detail.EmailUnavailable";
 }

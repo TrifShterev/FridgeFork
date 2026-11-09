@@ -28,6 +28,8 @@
     <PackageReference Include="SkiaSharp" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
     <PackageReference Include="AWSSDK.S3" />
+    <!-- Email (application-api): SMTP transport (Email:Mode=Smtp). -->
+    <PackageReference Include="MailKit" />
   </ItemGroup>
 
 </Project>

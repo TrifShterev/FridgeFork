@@ -8,7 +8,8 @@ namespace FridgeFork.Infrastructure.Email;
 /// <summary>
 /// Serializes an <see cref="EmailMessage"/> as an RFC 5322 message with MIME parts: UTF-8 bodies in base64 (76-char
 /// lines), non-ASCII header text as RFC 2047 encoded words, CRLF line ends. The output is pure ASCII. A text-only
-/// message is a single <c>text/plain</c> part; with an HTML body it is <c>multipart/alternative</c>.
+/// message is a single <c>text/plain</c> part; with an HTML body it is <c>multipart/alternative</c>. A
+/// <see cref="EmailMessage.ReplyTo"/> becomes a <c>Reply-To</c> header. Header values with CR or LF are rejected.
 /// </summary>
 public static class MimeMessageWriter
 {
@@ -24,13 +25,23 @@ public static class MimeMessageWriter
         RequireSingleLine(message.To, nameof(message.To));
         RequireSingleLine(message.Subject, nameof(message.Subject));
         RequireSingleLine(from, nameof(from));
+        if (message.ReplyTo is not null)
+        {
+            RequireSingleLine(message.ReplyTo, nameof(message.ReplyTo));
+        }
 
         var sender = new MailAddress(from);
         var recipient = new MailAddress(message.To);
+        var replyTo = message.ReplyTo is null ? null : new MailAddress(message.ReplyTo);
         var builder = new StringBuilder();
         Header(builder, "Date", date.ToUniversalTime().ToString("ddd, dd MMM yyyy HH:mm:ss '+0000'", CultureInfo.InvariantCulture));
         Header(builder, "From", Address(sender));
         Header(builder, "To", Address(recipient));
+        if (replyTo is not null)
+        {
+            Header(builder, "Reply-To", Address(replyTo));
+        }
+
         Header(builder, "Subject", EncodeText(message.Subject));
         Header(builder, "Message-ID", $"<{Guid.NewGuid():N}@{sender.Host}>");
         Header(builder, "MIME-Version", "1.0");
@@ -128,7 +139,8 @@ public static class MimeMessageWriter
         return true;
     }
 
-    private static void RequireSingleLine(string? value, string name)
+    /// <summary>Throws <see cref="ArgumentException"/> when a header value is empty or contains CR or LF (header injection).</summary>
+    internal static void RequireSingleLine(string? value, string name)
     {
         if (string.IsNullOrWhiteSpace(value) || value.AsSpan().IndexOfAny('\r', '\n') >= 0)
         {

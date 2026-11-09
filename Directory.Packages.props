@@ -42,6 +42,11 @@
     <PackageVersion Include="AWSSDK.S3" Version="4.0.104.10" />
   </ItemGroup>
 
+  <!-- E-mail (Infrastructure/Email): SMTP transport (Purelymail in production). MailKit brings MimeKit. -->
+  <ItemGroup>
+    <PackageVersion Include="MailKit" Version="4.18.2" />
+  </ItemGroup>
+
   <!-- Persistence -->
   <ItemGroup>
     <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="$(EfCoreVersion)" />

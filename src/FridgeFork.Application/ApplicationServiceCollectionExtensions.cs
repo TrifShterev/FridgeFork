@@ -10,6 +10,7 @@ using FridgeFork.Application.Admin.Users;
 using FridgeFork.Application.Admin.UserSubmissions;
 using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Contact;
 using FridgeFork.Application.Products.SearchProducts;
 using FridgeFork.Application.Recipes.GetFeaturedRecipes;
 using FridgeFork.Application.Recipes.GetRecipe;
@@ -77,6 +78,11 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<PasswordResetThrottle>();
         services.TryAddScoped<ForgotPasswordHandler>();
         services.TryAddScoped<ResetPasswordHandler>();
+
+        // Contact form. ITurnstileVerifier / ICurrentUser come from AddAuth(), IEmailSender from AddEmail(); ContactOptions
+        // is bound by the API (Contact:*) and registered first, this is the fallback (the default inboxes).
+        services.TryAddSingleton(new ContactOptions());
+        services.TryAddScoped<SendContactMessageHandler>();
 
         // Sign-up, e-mail confirmation, external sign-in. IUserRegistrations, IEmailConfirmations, IExternalSignUpTickets and
         // IExternalLoginProviders come from AddAuth(). PlansOptions: the API registers the configured value first
@@ -205,6 +211,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<RefreshSessionCommand>, RefreshSessionCommandValidator>();
         services.TryAddSingleton<IValidator<ForgotPasswordRequest>, ForgotPasswordRequestValidator>();
         services.TryAddSingleton<IValidator<ResetPasswordRequest>, ResetPasswordRequestValidator>();
+        services.TryAddSingleton<IValidator<SendContactMessageRequest>, SendContactMessageRequestValidator>();
         services.TryAddSingleton<IValidator<ReviewQueueRequest>, ReviewQueueRequestValidator>();
         services.TryAddSingleton<IValidator<AdminRecipeQuery>, AdminRecipeQueryValidator>();
         services.TryAddSingleton<IValidator<SaveTranslationCommand>, SaveTranslationCommandValidator>();

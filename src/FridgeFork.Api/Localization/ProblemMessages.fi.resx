@@ -153,4 +153,10 @@
   <data name="Detail.TwoFactorSmsNotAllowedForRole" xml:space="preserve">
     <value>Ylläpitäjätilit käyttävät todennussovellusta; tekstiviestikoodit eivät ole käytettävissä.</value>
   </data>
+  <data name="Title.EmailUnavailable" xml:space="preserve">
+    <value>Viestiäsi ei voitu lähettää.</value>
+  </data>
+  <data name="Detail.EmailUnavailable" xml:space="preserve">
+    <value>Yritä uudelleen muutaman minuutin kuluttua tai kirjoita meille suoraan sähköpostilla.</value>
+  </data>
 </root>

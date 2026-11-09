@@ -122,6 +122,61 @@
         }
       }
     },
+    "/api/v1/contact": {
+      "post": {
+        "tags": [
+          "Contact"
+        ],
+        "summary": "Send a message through the contact form",
+        "description": "Checks the Turnstile token, then e-mails the message to the FridgeFork team from the site's own address with the visitor's e-mail as `Reply-To` (the team answers by replying; the visitor gets no copy). `store`, `restaurant`, `producer` and `tech` go to the partners inbox; `question`, `suggestion` and `other` to the general inbox. Success: 202 with an empty body. Invalid fields: 400 `validation` (name 1–100 and company up to 100, one line each; e-mail up to 254; message 1–4,000; `consent` must be true). Failed bot check: 400 `turnstile-failed`. The mail server failed: 503 `email-unavailable` (nothing was sent; try again later). 5 messages an hour per IP, then 429 `too-many-requests` with `Retry-After`. Works before launch too.",
+        "operationId": "SendContactMessage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendContactMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/products": {
       "get": {
         "tags": [
@@ -8471,6 +8526,19 @@
         },
         "description": "The four agreements of sign-up. Each must be `true`; `version` must be the documents' current version."
       },
+      "ContactSubject": {
+        "enum": [
+          "question",
+          "suggestion",
+          "store",
+          "restaurant",
+          "producer",
+          "tech",
+          "other"
+        ],
+        "type": "string",
+        "description": "What a contact-form message is about. Decides the inbox: partnerships go to the partners inbox."
+      },
       "Course": {
         "enum": [
           "starter",
@@ -10915,6 +10983,52 @@
         },
         "description": "The edited text of one translation, i.e. any language but the recipe's source\r\n(`PUT /api/v1/admin/recipes/{id}/translations/{lang}`, with `If-Match`)."
       },
+      "SendContactMessageRequest": {
+        "required": [
+          "name",
+          "email",
+          "company",
+          "subject",
+          "message",
+          "consent",
+          "turnstileToken"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The visitor's name (1–100 characters, one line of plain text)."
+          },
+          "email": {
+            "type": "string",
+            "description": "The visitor's e-mail (max 254). Replies go here: it is the message's `Reply-To`."
+          },
+          "company": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The company or organisation (max 100, one line), optional."
+          },
+          "subject": {
+            "description": "What the message is about; partnership subjects go to the partners inbox.",
+            "$ref": "#/components/schemas/ContactSubject"
+          },
+          "message": {
+            "type": "string",
+            "description": "The message (1–4,000 characters, plain text, line breaks allowed)."
+          },
+          "consent": {
+            "type": "boolean",
+            "description": "The visitor agrees that the data is processed to answer them. Must be `true`."
+          },
+          "turnstileToken": {
+            "type": "string",
+            "description": "The Cloudflare Turnstile widget's token."
+          }
+        },
+        "description": "A contact-form message (`POST /api/v1/contact`)."
+      },
       "SessionResponse": {
         "required": [
           "accessToken",
@@ -11847,6 +11961,9 @@
     },
     {
       "name": "Media"
+    },
+    {
+      "name": "Contact"
     },
     {
       "name": "Products"
