@@ -3,6 +3,7 @@ using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Infrastructure.Persistence;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -13,7 +14,7 @@ namespace FridgeFork.Infrastructure.Auth.Identity;
 /// (its own Data Protection purpose and a 3-day lifespan, independent of the 1-hour password-reset tokens). The link
 /// carries Identity's base64 token as base64url. Never logs tokens.
 /// </summary>
-public sealed class IdentityEmailConfirmations(UserManager<ApplicationUser> users) : IEmailConfirmations
+public sealed class IdentityEmailConfirmations(UserManager<ApplicationUser> users, FridgeForkDbContext db) : IEmailConfirmations
 {
     public async Task<string?> CreateTokenAsync(Guid userId, CancellationToken cancellationToken)
     {
@@ -40,9 +41,34 @@ public sealed class IdentityEmailConfirmations(UserManager<ApplicationUser> user
             return EmailConfirmationStatus.AlreadyConfirmed;
         }
 
-        var result = await users.ConfirmEmailAsync(user, Convert.ToBase64String(Base64Url.DecodeFromChars(token.AsSpan())));
+        var identityToken = Convert.ToBase64String(Base64Url.DecodeFromChars(token.AsSpan()));
+        var result = await users.ConfirmEmailAsync(user, identityToken);
+
+        // A save lost to a concurrent request (e.g. a failed sign-in, which changes the concurrency stamp) is redone on
+        // reloaded values, so a valid link still works; when a concurrent click confirmed first, it is already confirmed.
+        for (var attempt = 1; IsConcurrencyFailure(result) && attempt < MaxConcurrencyRetries; attempt++)
+        {
+            await IdentityUserAccounts.ReloadTrackedUserAsync(db, user.Id);
+            if (db.Entry(user).State == EntityState.Detached)
+            {
+                return EmailConfirmationStatus.InvalidToken;
+            }
+
+            if (user.EmailConfirmed)
+            {
+                return EmailConfirmationStatus.AlreadyConfirmed;
+            }
+
+            result = await users.ConfirmEmailAsync(user, identityToken);
+        }
+
         return result.Succeeded ? EmailConfirmationStatus.Confirmed : EmailConfirmationStatus.InvalidToken;
     }
+
+    private const int MaxConcurrencyRetries = 5;
+
+    private static bool IsConcurrencyFailure(IdentityResult result) =>
+        !result.Succeeded && result.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.ConcurrencyFailure));
 }
 
 /// <summary>Options of <see cref="EmailConfirmationTokenProvider"/> (lifespan set by <c>AddAuth()</c>).</summary>
