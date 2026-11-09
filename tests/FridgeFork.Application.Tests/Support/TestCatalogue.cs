@@ -24,6 +24,9 @@ internal sealed class TestCatalogue
 
     public static Guid R(string key) => IdOf("recipe:" + key);
 
+    /// <summary>A well-formed recipe photo key (<c>recipes/{32 hex}.webp</c>), derived from a text.</summary>
+    public static string PhotoKey(string text) => $"recipes/{IdOf("photo:" + text):N}.webp";
+
     public static Guid IdOf(string text) => new(MD5.HashData(Encoding.UTF8.GetBytes(text)));
 
     /// <summary>A name row. Defaults to a Reviewed name without synonyms.</summary>
@@ -78,7 +81,8 @@ internal sealed class TestCatalogue
         Origin origin = Origin.Catalogue,
         Visibility visibility = Visibility.Public,
         IReadOnlyList<CatalogueRecipeTextRow>? translations = null,
-        string? slug = null)
+        string? slug = null,
+        string? imageKey = null)
     {
         var requiredKeys = required.ToList();
         var optionalKeys = (optional ?? []).ToList();
@@ -90,7 +94,7 @@ internal sealed class TestCatalogue
         var ingredients = requiredKeys.Select(k => new CatalogueIngredientRow(P(k), IsOptional: false))
             .Concat(optionalKeys.Select(k => new CatalogueIngredientRow(P(k), IsOptional: true)))
             .ToList();
-        return RecipeWithIngredients(key, course, cuisine, ingredients, minutes, origin, visibility, translations, slug);
+        return RecipeWithIngredients(key, course, cuisine, ingredients, minutes, origin, visibility, translations, slug, imageKey);
     }
 
     /// <summary>Declares a recipe from raw ingredient rows (to test duplicate and ordering rules).</summary>
@@ -103,7 +107,8 @@ internal sealed class TestCatalogue
         Origin origin = Origin.Catalogue,
         Visibility visibility = Visibility.Public,
         IReadOnlyList<CatalogueRecipeTextRow>? translations = null,
-        string? slug = null)
+        string? slug = null,
+        string? imageKey = null)
     {
         _recipes.Add(new CatalogueRecipeRow(
             R(key),
@@ -115,7 +120,7 @@ internal sealed class TestCatalogue
             minutes,
             Difficulty.Easy,
             4,
-            null,
+            imageKey,
             ingredients,
             translations ?? Texts(key)));
         return this;

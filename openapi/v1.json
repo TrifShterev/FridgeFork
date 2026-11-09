@@ -394,6 +394,68 @@
         ]
       }
     },
+    "/api/v1/recipes/featured": {
+      "get": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Random featured recipes with a photo",
+        "description": "A random sample of `count` (1–12, default 3) distinct recipes for the landing page, different on every call. Only listed recipes (the ones guests may see, as in suggestions and search) that have a photo and are shown in the request language itself (`?lang=`, then `Accept-Language`; no fallback to another language). Fewer items, or none, when the catalogue has fewer such recipes. Cards carry no fridge match (`coverage` 0) and always have an `imageUrl`. In memory, no database query. Sent with `Cache-Control: no-store`.",
+        "operationId": "GetFeaturedRecipes",
+        "parameters": [
+          {
+            "name": "count",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeaturedRecipesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/recipes/{slug}": {
       "get": {
         "tags": [
@@ -8866,6 +8928,22 @@
           }
         },
         "description": "What the sign-up wizard shows after Google or Facebook."
+      },
+      "FeaturedRecipesResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeCardDto"
+            },
+            "description": "Up to `count` distinct recipe cards in random order (fewer when the catalogue has fewer eligible recipes; empty\r\nwhen it has none). Cards carry no fridge match (`coverage` 0) and always have an `imageUrl`."
+          }
+        },
+        "description": "A random handful of recipes with a photo, for the landing page."
       },
       "ForgotPasswordRequest": {
         "required": [

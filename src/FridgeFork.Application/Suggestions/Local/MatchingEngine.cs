@@ -61,7 +61,8 @@ public sealed record RecipeMatch(
 /// <item>Coverage = matched required ÷ total required. Optional ingredients never penalise.</item>
 /// <item>Score = coverage − <see cref="MatchingOptions.MissingPenalty"/> per missing required product
 /// + <see cref="MatchingOptions.FridgeUseBonus"/> per used fridge product (capped) + a quick/short-time bonus.</item>
-/// <item>Ranking: score, then coverage, then fewer minutes, then recipe id (deterministic).</item>
+/// <item>Ranking: score, then coverage, then recipes with a photo first, then fewer minutes, then recipe id
+/// (deterministic; see <see cref="Compare"/>).</item>
 /// </list>
 /// </summary>
 public sealed class MatchingEngine(MatchingOptions options)
@@ -140,7 +141,7 @@ public sealed class MatchingEngine(MatchingOptions options)
     /// Picks up to <paramref name="count"/> recipes that use the fridge, varied by cuisine and course: among the
     /// top candidates within <see cref="MatchingOptions.DiversityWindow"/> of the best, each pick maximises
     /// score − <see cref="MatchingOptions.DiversityPenalty"/> × (picked with the same cuisine + picked with the same
-    /// course). Remaining slots are filled in rank order. Recipes in <paramref name="exclude"/> (shown in earlier
+    /// course); equal values keep rank order (<see cref="Compare"/>). Remaining slots are filled in rank order. Recipes in <paramref name="exclude"/> (shown in earlier
     /// rounds) are never candidates; with no exclusions the result is the round-0 pick.
     /// </summary>
     public IReadOnlyList<RecipeMatch> PickDiverse(IReadOnlyList<RecipeMatch> ranked, int count, IReadOnlySet<Guid>? exclude = null)
@@ -172,7 +173,9 @@ public sealed class MatchingEngine(MatchingOptions options)
                     ? 0
                     : picked.Count(p => p.Recipe.Course == candidate.Recipe.Course);
                 var value = candidate.Score - (Options.DiversityPenalty * (sameCuisine + sameCourse));
-                if (value > bestValue)
+                // Strictly better (beyond float noise) only: on a tie the earlier candidate in rank order wins, so the
+                // ranking's own tiebreaks (coverage, photo, minutes, id) carry over into the picks.
+                if (best is null || value > bestValue + ScoreTolerance)
                 {
                     best = candidate;
                     bestValue = value;
@@ -199,7 +202,18 @@ public sealed class MatchingEngine(MatchingOptions options)
         return picked;
     }
 
-    /// <summary>The ranking order: score desc, coverage desc, minutes asc, id asc.</summary>
+    /// <summary>
+    /// Two scores closer than this are the same score. Distinct real scores differ by far more (coverage fractions over at
+    /// most a few dozen products, weights in hundredths), so this only absorbs floating-point noise when different
+    /// penalty/bonus mixes add up to the same value.
+    /// </summary>
+    public const double ScoreTolerance = 1e-9;
+
+    /// <summary>
+    /// The ranking order: score desc (equal within <see cref="ScoreTolerance"/>), coverage desc, then a recipe with a
+    /// photo (<see cref="IndexedRecipe.HasPhoto"/>) before one without, then minutes asc, then id asc. The photo is only a
+    /// tiebreak between recipes of the same match quality (same score and coverage): it never lifts a worse match.
+    /// </summary>
     public static int Compare(RecipeMatch? a, RecipeMatch? b)
     {
         if (ReferenceEquals(a, b))
@@ -217,16 +231,21 @@ public sealed class MatchingEngine(MatchingOptions options)
             return -1;
         }
 
-        var byScore = b.Score.CompareTo(a.Score);
-        if (byScore != 0)
+        if (Math.Abs(a.Score - b.Score) > ScoreTolerance)
         {
-            return byScore;
+            return b.Score.CompareTo(a.Score);
         }
 
         var byCoverage = b.Coverage.CompareTo(a.Coverage);
         if (byCoverage != 0)
         {
             return byCoverage;
+        }
+
+        var byPhoto = b.Recipe.HasPhoto.CompareTo(a.Recipe.HasPhoto);
+        if (byPhoto != 0)
+        {
+            return byPhoto;
         }
 
         var byMinutes = a.Recipe.Minutes.CompareTo(b.Recipe.Minutes);

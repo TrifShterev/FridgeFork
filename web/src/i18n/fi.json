@@ -134,7 +134,7 @@
     "dietsLink": "Tutustu ruokavalioihin",
     "dishesEyebrow": "Jääkaapista pöytään",
     "dishesTitle": "Ruokia, jotka jo odottavat jääkaapissasi",
-    "dishesSubtitle": "Esimerkkejä jääkaapista, jossa on kananmunia, perunoita, tomaatteja, pastaa ja juustoa.",
+    "dishesSubtitle": "Muutama satunnainen resepti kokoelmastamme. Lisää tuotteesi ja katso, mitä voit valmistaa heti.",
     "howTitle": "Näin se toimii",
     "step1Title": "Lisää tuotteesi",
     "step1Body": "Kirjoita, mitä sinulla on, tai valitse pikaehdotuksista.",
@@ -153,14 +153,6 @@
     "memberItem3": "Tallenna tuotelistoja ja käytä uudelleen",
     "memberItem4": "Kielesi muistetaan",
     "createAccount": "Luo ilmainen tili"
-  },
-  "examples": {
-    "omeletteTitle": "Espanjalainen tortilla",
-    "omeletteBody": "Paksu, kullanruskea munakas pehmeillä perunoilla ja makealla sipulilla.",
-    "pastaTitle": "Tomaatti-valkosipulipasta",
-    "pastaBody": "Nopea italialaistyylinen pasta tuoreessa tomaattikastikkeessa ja parmesaanilla.",
-    "soupTitle": "Kermainen perunasosekeitto",
-    "soupBody": "Samettinen ja lämmittävä keitto perunasta, sipulista ja voista."
   },
   "category": {
     "dairyAndEggs": "Maito ja munat",

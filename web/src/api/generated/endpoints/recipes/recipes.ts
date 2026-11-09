@@ -25,6 +25,14 @@ import type {
 } from '../../model/catalogueSearchResponse';
 
 import type {
+  FeaturedRecipesResponse
+} from '../../model/featuredRecipesResponse';
+
+import type {
+  GetFeaturedRecipesParams
+} from '../../model/getFeaturedRecipesParams';
+
+import type {
   GetRecipeParams
 } from '../../model/getRecipeParams';
 
@@ -172,6 +180,114 @@ export function useSearchCatalogue<TData = Awaited<ReturnType<typeof searchCatal
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getSearchCatalogueQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getGetFeaturedRecipesUrl = (params?: GetFeaturedRecipesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/recipes/featured?${stringifiedParams}` : `/api/v1/recipes/featured`
+}
+
+/**
+ * A random sample of `count` (1–12, default 3) distinct recipes for the landing page, different on every call. Only listed recipes (the ones guests may see, as in suggestions and search) that have a photo and are shown in the request language itself (`?lang=`, then `Accept-Language`; no fallback to another language). Fewer items, or none, when the catalogue has fewer such recipes. Cards carry no fridge match (`coverage` 0) and always have an `imageUrl`. In memory, no database query. Sent with `Cache-Control: no-store`.
+ * @summary Random featured recipes with a photo
+ */
+export const getFeaturedRecipes = async (params?: GetFeaturedRecipesParams, options?: Parameters<typeof apiFetch>[1]): Promise<FeaturedRecipesResponse> => {
+
+  return apiFetch<FeaturedRecipesResponse>(getGetFeaturedRecipesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFeaturedRecipesQueryKey = (params?: GetFeaturedRecipesParams,) => {
+    return [
+    `/api/v1/recipes/featured`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetFeaturedRecipesQueryOptions = <TData = Awaited<ReturnType<typeof getFeaturedRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: GetFeaturedRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeaturedRecipes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFeaturedRecipesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFeaturedRecipes>>> = ({ signal }) => getFeaturedRecipes(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFeaturedRecipes>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetFeaturedRecipesQueryResult = NonNullable<Awaited<ReturnType<typeof getFeaturedRecipes>>>
+export type GetFeaturedRecipesQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useGetFeaturedRecipes<TData = Awaited<ReturnType<typeof getFeaturedRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  GetFeaturedRecipesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeaturedRecipes>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFeaturedRecipes>>,
+          TError,
+          Awaited<ReturnType<typeof getFeaturedRecipes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFeaturedRecipes<TData = Awaited<ReturnType<typeof getFeaturedRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: GetFeaturedRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeaturedRecipes>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFeaturedRecipes>>,
+          TError,
+          Awaited<ReturnType<typeof getFeaturedRecipes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFeaturedRecipes<TData = Awaited<ReturnType<typeof getFeaturedRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: GetFeaturedRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeaturedRecipes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Random featured recipes with a photo
+ */
+
+export function useGetFeaturedRecipes<TData = Awaited<ReturnType<typeof getFeaturedRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: GetFeaturedRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeaturedRecipes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetFeaturedRecipesQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

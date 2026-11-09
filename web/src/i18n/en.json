@@ -134,7 +134,7 @@
     "dietsLink": "Explore diets",
     "dishesEyebrow": "From your fridge to the table",
     "dishesTitle": "Dishes already waiting in your fridge",
-    "dishesSubtitle": "Examples from a fridge with eggs, potatoes, tomatoes, pasta and cheese.",
+    "dishesSubtitle": "A few random recipes from our collection. Add your products to see what you can cook right now.",
     "howTitle": "How it works",
     "step1Title": "Add your products",
     "step1Body": "Type what you have or pick from quick suggestions.",
@@ -153,14 +153,6 @@
     "memberItem3": "Save product lists and reuse them",
     "memberItem4": "Your language, remembered",
     "createAccount": "Create free account"
-  },
-  "examples": {
-    "omeletteTitle": "Spanish omelette",
-    "omeletteBody": "Thick, golden omelette with soft potatoes and sweet onion.",
-    "pastaTitle": "Tomato & garlic pasta",
-    "pastaBody": "Quick Italian-style pasta in a fresh tomato sauce, finished with Parmesan.",
-    "soupTitle": "Creamy potato soup",
-    "soupBody": "Silky, comforting soup of potatoes, onion and butter."
   },
   "category": {
     "dairyAndEggs": "Dairy & eggs",

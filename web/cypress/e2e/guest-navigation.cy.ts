@@ -1,7 +1,9 @@
 // Language prefixes, the language switcher, the 404 page, the "Coming soon" page while the site is closed,
 // and the header/footer navigation a guest sees.
 import { THREE_PRODUCTS } from '../support/e2eData';
+import { stubFeatured } from '../support/featuredFixtures';
 import { LANGS, t } from '../support/i18n';
+import { stubPhotoLoads } from '../support/recipePhotos';
 
 describe('Language prefixes and switcher', () => {
   it('/ → redirects to a language prefix', () => {
@@ -95,8 +97,11 @@ describe('Navigation', () => {
   });
 
   it('landing examples and the member plan call to action', () => {
+    stubFeatured('featured');
+    stubPhotoLoads();
     cy.visit('/bg');
 
+    cy.wait('@featured');
     cy.dataCy('landing-example').should('have.length', 3);
     cy.dataCy('landing-signup').should('have.attr', 'href', '/bg/signup');
     cy.dataCy('landing-guest').should('be.visible');

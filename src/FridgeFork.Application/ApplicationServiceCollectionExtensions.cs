@@ -11,6 +11,7 @@ using FridgeFork.Application.Admin.UserSubmissions;
 using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Products.SearchProducts;
+using FridgeFork.Application.Recipes.GetFeaturedRecipes;
 using FridgeFork.Application.Recipes.GetRecipe;
 using FridgeFork.Application.Recipes.SearchCatalogue;
 using FridgeFork.Application.Saved;
@@ -57,6 +58,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<SearchProductsHandler>();
         services.TryAddScoped<GetSuggestionsHandler>();
         services.TryAddScoped<GetRecipeHandler>();
+        services.TryAddScoped(sp => new GetFeaturedRecipesHandler(sp.GetRequiredService<CatalogueIndex>()));
         services.TryAddScoped<GetSiteStatusHandler>();
 
         // Auth (Phase 2 core). The ports (IUserAccounts, IRefreshTokenStore, ICurrentUser, ...) and AuthSettings come from AddAuth().
@@ -195,6 +197,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<SearchProductsQuery>, SearchProductsQueryValidator>();
         services.TryAddSingleton<IValidator<SuggestionsRequest>, SuggestionsRequestValidator>();
         services.TryAddSingleton<IValidator<GetRecipeQuery>, GetRecipeQueryValidator>();
+        services.TryAddSingleton<IValidator<GetFeaturedRecipesQuery>, GetFeaturedRecipesQueryValidator>();
         services.TryAddSingleton<IValidator<QuantityDto>, QuantityDtoValidator>();
         services.TryAddSingleton<IValidator<LoginRequest>, LoginRequestValidator>();
         services.TryAddSingleton<IValidator<TwoFactorCodeRequest>, TwoFactorCodeRequestValidator>();

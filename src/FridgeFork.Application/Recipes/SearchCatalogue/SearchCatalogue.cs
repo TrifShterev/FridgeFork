@@ -65,7 +65,9 @@ public sealed record CatalogueSearchResponse(IReadOnlyList<RecipeCardDto> Items,
 /// <see cref="CatalogueIndex"/> (rule 6, no database query). Pro and above: 401 guests, 403 below Pro.
 /// <para>
 /// Order: recipes whose title contains every word first, then those that match through their ingredients; within each
-/// group by folded title, then id (deterministic). Without <c>q</c>, by folded title.
+/// group recipes with a photo (<see cref="IndexedRecipe.HasPhoto"/>) before those without, then by folded title, then
+/// id (deterministic). Without <c>q</c>, photo first, then by folded title. The photo never lifts an ingredient-only
+/// match above a title match.
 /// </para>
 /// </summary>
 public sealed class SearchCatalogueHandler(CatalogueIndex index, ICurrentUser caller)
@@ -105,6 +107,7 @@ public sealed class SearchCatalogueHandler(CatalogueIndex index, ICurrentUser ca
         var pageSize = request.PageSize ?? CatalogueSearchRequest.DefaultPageSize;
         var items = hits
             .OrderByDescending(h => h.InTitle)
+            .ThenByDescending(h => h.Recipe.HasPhoto)
             .ThenBy(h => h.Title, StringComparer.Ordinal)
             .ThenBy(h => h.Recipe.Id)
             .Skip((page - 1) * pageSize)

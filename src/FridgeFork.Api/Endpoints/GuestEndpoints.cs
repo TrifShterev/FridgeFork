@@ -1,6 +1,7 @@
 using FridgeFork.Api.Http;
 using FridgeFork.Api.Localization;
 using FridgeFork.Application.Products.SearchProducts;
+using FridgeFork.Application.Recipes.GetFeaturedRecipes;
 using FridgeFork.Application.Recipes.GetRecipe;
 using FridgeFork.Application.Recipes.SearchCatalogue;
 using FridgeFork.Application.Site;
@@ -124,6 +125,28 @@ internal static class GuestEndpoints
                 "(repeat the parameter; every diet must fit). Title matches come first, then ingredient matches, each by " +
                 "title. Paged: `page`, `pageSize` 1–50 (default 20). Cards carry no fridge match (`coverage` 0).");
 
+        // A literal segment outranks the {slug} parameter in routing, so /recipes/featured never reaches GetRecipe.
+        guest.MapGet("/recipes/featured", (
+                [AsParameters] FeaturedRecipesParameters parameters,
+                GetFeaturedRecipesHandler handler,
+                HttpContext context) =>
+            {
+                var language = context.GetRequestLanguage();
+                context.Response.Headers.CacheControl = "no-store";
+                return TypedResults.Ok(handler.Handle(parameters.ToQuery(), language));
+            })
+            .AddEndpointFilter<FeaturedRecipesValidation>()
+            .ProducesValidationProblem()
+            .WithName("GetFeaturedRecipes")
+            .WithTags(RecipesTag)
+            .WithSummary("Random featured recipes with a photo")
+            .WithDescription(
+                "A random sample of `count` (1–12, default 3) distinct recipes for the landing page, different on every call. " +
+                "Only listed recipes (the ones guests may see, as in suggestions and search) that have a photo and are " +
+                "shown in the request language itself (`?lang=`, then `Accept-Language`; no fallback to another language). " +
+                "Fewer items, or none, when the catalogue has fewer such recipes. Cards carry no fridge match (`coverage` 0) " +
+                "and always have an `imageUrl`. In memory, no database query. Sent with `Cache-Control: no-store`.");
+
         guest.MapGet("/recipes/{slug}", async Task<Results<Ok<RecipeDetailDto>, StatusCodeHttpResult, ProblemHttpResult>> (
                 [AsParameters] RecipeParameters parameters,
                 GetRecipeHandler handler,
@@ -192,6 +215,13 @@ internal static class GuestEndpoints
             PageSize);
     }
 
+    /// <summary>Query string of <c>GET /recipes/featured</c>.</summary>
+    internal readonly record struct FeaturedRecipesParameters(
+        [FromQuery(Name = "count")] int? Count)
+    {
+        public GetFeaturedRecipesQuery ToQuery() => new(Count);
+    }
+
     /// <summary>Route and query of <c>GET /recipes/{slug}</c>.</summary>
     internal readonly record struct RecipeParameters(
         [FromRoute(Name = "slug")] string Slug,
@@ -220,6 +250,14 @@ internal static class GuestEndpoints
 
             return await ValidationFilter<SearchProductsQuery>.ValidateAsync(context, next, query);
         }
+    }
+
+    /// <summary>Validates <see cref="FeaturedRecipesParameters"/> as a <see cref="GetFeaturedRecipesQuery"/>.</summary>
+    private sealed class FeaturedRecipesValidation : IEndpointFilter
+    {
+        public ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>
+            ValidationFilter<GetFeaturedRecipesQuery>.ValidateAsync(
+                context, next, context.Arguments.OfType<FeaturedRecipesParameters>().Select(p => p.ToQuery()).FirstOrDefault());
     }
 
     /// <summary>Validates <see cref="RecipeParameters"/> as a <see cref="GetRecipeQuery"/>.</summary>
