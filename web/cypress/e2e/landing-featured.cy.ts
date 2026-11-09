@@ -100,7 +100,7 @@ describe('Landing: featured dishes', () => {
     cy.wait('@featured').its('request.headers.accept-language').should('match', /^bg/);
     cy.dataCy('landing-example').eq(0).should('contain.text', FIRST_CARD.titles.bg);
 
-    cy.dataCy('header-lang-en').click();
+    cy.switchLanguage('en');
 
     cy.location('pathname').should('eq', '/en');
     cy.wait('@featured').its('request.headers.accept-language').should('match', /^en/);

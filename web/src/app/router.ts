@@ -65,6 +65,8 @@ const routes: RouteObject[] = [
           },
           { path: 'terms', lazy: async () => ({ Component: (await import('../features/legal/TermsPage')).TermsPage }) },
           { path: 'privacy', lazy: async () => ({ Component: (await import('../features/legal/PrivacyPage')).PrivacyPage }) },
+          { path: 'about', lazy: async () => ({ Component: (await import('../features/about/AboutPage')).AboutPage }) },
+          { path: 'contact', lazy: async () => ({ Component: (await import('../features/contact/ContactPage')).ContactPage }) },
           {
             path: 'forgot-password',
             lazy: async () => ({ Component: (await import('../features/auth/ForgotPasswordPage')).ForgotPasswordPage }),

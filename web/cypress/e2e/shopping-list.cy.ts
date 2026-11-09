@@ -96,7 +96,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
 
       // The list is read again in the new language: product names and recipe titles come back translated.
       const other: Lang = lang === 'fi' ? 'bg' : 'fi';
-      cy.get(`[data-cy="header-lang-${other}"]`).click();
+      cy.switchLanguage(other);
       cy.location('pathname').should('eq', `/${other}/dashboard`);
       cy.dataCy('shopping-list-title').should('have.text', t(other, 'shoppingList.title'));
       cy.dataCy('shopping-list-item-name').should('have.text', OLIVES[other]);

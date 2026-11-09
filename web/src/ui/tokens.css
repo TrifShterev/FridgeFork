@@ -182,6 +182,9 @@
   --ff-tabbar-height: 76px;
   --ff-header-height: 69px;
 
+  /* Room the sticky side columns leave for the page footer, so they still fit above it at the end of the page. */
+  --ff-footer-reserve: 200px;
+
   /* ---------- Radii ---------- */
   --ff-radius-xs: 8px;
   --ff-radius-sm: 12px;

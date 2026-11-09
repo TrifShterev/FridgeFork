@@ -207,7 +207,7 @@ describe('Admin review flow (one admin login, ordered)', { testIsolation: false,
   it('the review queue keeps the admin session when the language is switched to Finnish', () => {
     cy.viewport(1280, 800);
     cy.dataCy('admin-nav-review').click();
-    cy.get('[data-cy="header-lang-fi"]').click();
+    cy.switchLanguage('fi');
 
     cy.location('pathname').should('eq', '/fi/admin/review');
     cy.dataCy('admin-queue').should('be.visible');

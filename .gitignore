@@ -1,5 +1,5 @@
-# Source backup (171 MB, local only)
-DataInit/MyRecepies.bak
+# Source data: database backup (171 MB) and source pictures, local only
+DataInit/
 
 # .NET
 bin/

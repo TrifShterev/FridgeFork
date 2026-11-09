@@ -94,6 +94,10 @@
   outline-offset: 2px;
 }
 
+.input[aria-invalid="true"] + .box {
+  border-color: var(--ff-color-danger);
+}
+
 .input:disabled + .box {
   border-color: var(--ff-color-border);
   background: var(--ff-color-surface-track);
@@ -107,4 +111,12 @@
 
 .input:disabled ~ .label {
   color: var(--ff-color-text-muted);
+}
+
+.error {
+  padding-block-end: var(--ff-space-2);
+  padding-inline-start: var(--ff-control-md);
+  color: var(--ff-color-danger);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-semibold);
 }

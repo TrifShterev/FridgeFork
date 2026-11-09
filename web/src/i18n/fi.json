@@ -108,7 +108,10 @@
     "language": "Kieli",
     "search": "Haku",
     "pro": "Pro",
-    "myRecipes": "Omat reseptit"
+    "myRecipes": "Omat reseptit",
+    "about": "Tietoa meistä",
+    "contact": "Yhteystiedot",
+    "partners": "Kumppanit"
   },
   "tabs": {
     "home": "Etusivu",
@@ -1420,7 +1423,7 @@
         },
         "law": {
           "title": "Sovellettava laki ja yhteystiedot",
-          "body": "Näihin ehtoihin sovelletaan [maan laki – vahvistetaan juridisessa tarkistuksessa]. Sen maan tuomioistuimilla on toimivalta, mikä ei poista kuluttajana sinulla omassa maassasi olevia pakottavia oikeuksia.\n\nKysymykset: [yhteyssähköposti lisätään]."
+          "body": "Näihin ehtoihin sovelletaan [maan laki – vahvistetaan juridisessa tarkistuksessa]. Sen maan tuomioistuimilla on toimivalta, mikä ei poista kuluttajana sinulla omassa maassasi olevia pakottavia oikeuksia.\n\nKysymykset: info@fridgefork.com."
         }
       }
     },
@@ -1430,7 +1433,7 @@
       "sections": {
         "controller": {
           "title": "Kuka vastaa tiedoista (rekisterinpitäjä)",
-          "body": "Rekisterinpitäjä on FridgeFork, [yrityksen nimi, osoite ja rekisterinumero lisätään].\n\nYhteystiedot tietosuoja-asioissa: [tietosuojan yhteyssähköposti lisätään]."
+          "body": "Rekisterinpitäjä on FridgeFork, [yrityksen nimi, osoite ja rekisterinumero lisätään].\n\nYhteystiedot tietosuoja-asioissa: info@fridgefork.com."
         },
         "data": {
           "title": "Mitä tietoja keräämme",
@@ -1470,7 +1473,7 @@
         },
         "contact": {
           "title": "Yhteystiedot",
-          "body": "Tietosuojakysymykset ja -pyynnöt: [tietosuojan yhteyssähköposti lisätään]."
+          "body": "Tietosuojakysymykset ja -pyynnöt: info@fridgefork.com."
         }
       }
     }
@@ -1593,6 +1596,186 @@
       "savedToast": "Pro-pyyntösi on tallennettu.",
       "error": "Pakettiasi ei voitu päivittää. Yritä uudelleen.",
       "notApplicable": "Roolisi ei tarvitse pakettia."
+    }
+  },
+  "site": {
+    "footer": {
+      "stayConnected": "Pysy yhteydessä",
+      "nav": "Tietoa ja yhteystiedot"
+    }
+  },
+  "about": {
+    "meta": {
+      "description": "Ideamme on yksinkertainen: kerrot meille, mitä raaka-aineita sinulla on, ja me autamme sinua löytämään, mitä herkullista niistä voi valmistaa."
+    },
+    "hero": {
+      "title": "Tietoa FridgeForkista",
+      "tagline": "Vähemmän pohtimista. Vähemmän hävikkiä. Enemmän herkullisia ideoita!",
+      "lead": "Uskomme, että hyvä ruoka ei välttämättä ala kaupasta, vaan omasta keittiöstäsi.",
+      "p1": "Kuinka monta kertaa olet avannut jääkaapin ja miettinyt, mitä kokkaisit? Tai ostanut raaka-aineita tietämättä, miten käytät ne? FridgeFork on luotu muuttamaan tätä ajattelutapaa.",
+      "p2": "Ideamme on yksinkertainen: kerrot meille, mitä raaka-aineita sinulla on, ja me autamme sinua löytämään, mitä herkullista niistä voi valmistaa.",
+      "p3": "FridgeForkin avulla muutat saatavilla olevat raaka-aineet uusiksi kulinaarisiksi ideoiksi, säästät aikaa, teet viisaampia ostoksia ja käytät ruoan täysipainoisemmin.",
+      "imageAlt": "Nainen valmistaa ruokaa tuoreista sitruunoista ja vihanneksista valoisassa keittiössä",
+      "cta": "Ota yhteyttä"
+    },
+    "mission": {
+      "title": "Tehtävämme",
+      "intro": "Haluamme tehdä arjen ruoanlaitosta helpompaa, älykkäämpää ja inspiroivampaa.",
+      "helpIntro": "Autamme sinua:",
+      "items": {
+        "discover": "Löytämään reseptejä jo olemassa olevien raaka-aineiden pohjalta.",
+        "leftovers": "Käyttämään ruoantähteet luovasti.",
+        "plan": "Suunnittelemaan ateriasi helpommin.",
+        "reduce": "Vähentämään tarpeettomia ostoksia ja ruokahävikkiä.",
+        "enjoy": "Viettämään vähemmän aikaa pohtimiseen ja enemmän aikaa ruoasta nauttimiseen."
+      },
+      "imageAlt": "Järjestetty jääkaappi, jossa on tuoreita vihanneksia, hedelmiä ja ruokarasioita"
+    },
+    "how": {
+      "title": "Miten FridgeFork toimii?",
+      "steps": {
+        "add": {
+          "title": "Lisää raaka-aineesi",
+          "body": "Syötä jääkaapissasi, pakastimessasi tai keittiön kaapissasi olevat raaka-aineet."
+        },
+        "discover": {
+          "title": "Löydä, mitä voit valmistaa",
+          "body": "Saat reseptiideoita, jotka on räätälöity saatavilla olevien raaka-aineiden, mieltymystesi ja ruokavaliosi mukaan."
+        },
+        "organise": {
+          "title": "Valitse, järjestä ja kokkaa",
+          "body": "Tallenna suosikkireseptisi, luo ruokalistoja ja valmistele ostoslistoja."
+        },
+        "enjoy": {
+          "title": "Nauti tuloksesta",
+          "body": "Muunna tavalliset raaka-aineet upeiksi aterioiksi tekemättä arjestasi monimutkaisempaa."
+        }
+      },
+      "imageAlt": "Puhelimessa FridgeFork-sovellus tuoreiden vihannesten vieressä"
+    },
+    "beyond": {
+      "title": "Enemmän kuin reseptisovellus",
+      "intro": "Näemme FridgeForkin paljon suurempana kuin digitaalisena keittokirjana.",
+      "vision": "Pitkän aikavälin visiomme on rakentaa yhtenäinen ekosysteemi, joka yhdistää kotikeittiöt, ruokakaupat, ravintolat ja elintarviketuottajat.",
+      "imagine": "Kuvittele mahdollisuudet:",
+      "cards": {
+        "shopping": {
+          "title": "Älykäs ostaminen",
+          "body": "Löysit reseptin, mutta sinulta puuttuu muutama raaka-aine? Tulevaisuudessa voit tarkistaa saatavuuden ja hinnat kumppanikaupoissa ja lisätä tarvittavat raaka-aineet tilaukseesi.",
+          "imageAlt": "Ostoskassit, joissa on omenoita, banaaneja, leipää ja kaalia"
+        },
+        "restaurants": {
+          "title": "Yhteys ravintoloihin ja ammattikeittiöihin",
+          "body": "Löysit ruoan, josta pidät, mutta sinulla ei ole aikaa valmistaa sitä? Tulevaisuudessa haluaisimme yhdistää sinut paikallisiin ravintoloihin ja keittiöihin, jotka tarjoavat valmisruokia tai ainesosapaketteja (meal kits).",
+          "imageAlt": "Kokki asettelee annoksia ravintolan keittiössä"
+        },
+        "brands": {
+          "title": "Yhteys elintarvikebrändeihin ja tuottajiin",
+          "body": "Haluamme luoda mahdollisuuksia löytää helpommin tuotteita, uusia raaka-aineita ja sopivia tarjouksia tulevilta kumppaneiltamme.",
+          "imageAlt": "Koreja tuoreita kirsikkatomaatteja torilla"
+        }
+      },
+      "closing": "Tämä on kehityksemme suunta: siitä, mitä sinulla on jääkaapissa, siihen, mitä haluaisit laittaa pöytään."
+    },
+    "closing": {
+      "title": "Rakennetaan ruoanlaiton tulevaisuus yhdessä!",
+      "p1": "FridgeFork kehittyy idealla tehdä ruoasta, ruoanlaitosta ja ostamisesta yhtenäisempää ja helpommin lähestyttävää.",
+      "p2": "Oletpa henkilö, joka rakastaa kokeilla keittiössä, tai yritys, joka etsii uusia kasvumahdollisuuksia, tutustumme sinuun mielellämme.",
+      "cta": "Ota yhteyttä",
+      "imageAlt": "Ihmiset jakavat kynttiläillallisen pitkän pöydän ääressä"
+    }
+  },
+  "contact": {
+    "meta": {
+      "description": "Onko sinulla kysymys, idea, ehdotus tai haluatko tulla kumppaniksemme? Kuulemme sinusta mielellämme!"
+    },
+    "hero": {
+      "eyebrow": "Yhteystiedot",
+      "title": "Keskustellaan!",
+      "lead1": "Onko sinulla kysymys, idea, ehdotus tai haluatko tulla kumppaniksemme?",
+      "lead2": "Kuulemme sinusta mielellämme! Tarvitsitpa apua FridgeForkin kanssa, haluatpa jakaa palautetta tai näetpä mahdollisuuden liiketoimintayhteistyöhön, voit ottaa meihin yhteyttä.",
+      "imageAlt": "Kahvilan pöytä, jolla on kannettava tietokone, muistikirja ja kuppi kahvia"
+    },
+    "support": {
+      "title": "Tuki ja kysymykset",
+      "lead": "Tarvitsetko apua, kohtaatko teknisen ongelman vai onko sinulla parannusehdotus?",
+      "body": "Kirjoita meille. Palautteesi auttaa meitä tekemään FridgeForkista paremman paikan kaikille.",
+      "emailLabel": "Sähköposti:",
+      "hoursLabel": "Palveluajat:",
+      "hours": "maanantai–perjantai, 09:00 – 18:00",
+      "imageAlt": "Kannettavan näytöllä viesti ”Get in touch” kahvikupin vieressä"
+    },
+    "partners": {
+      "title": "Liikekumppanuudet",
+      "lead": "Onko sinulla ruokaan liittyvä yritys? Luodaan jotain yhdessä!",
+      "intro": "FridgeFork etsii yhteistyömahdollisuuksia elintarviketeollisuuden yritysten ja yrittäjien kanssa.",
+      "interests": "Olemme kiinnostuneita kumppanuuksista seuraavien kanssa:",
+      "items": {
+        "stores": {
+          "name": "Ruokakaupat ja supermarketit",
+          "desc": "tuoteluettelot, hinnat, saatavuus ja verkkokaupan integraatiot."
+        },
+        "restaurants": {
+          "name": "Ravintolat ja ammattikeittiöt",
+          "desc": "ruokalistat, tilaukset, valmisruoat ja ainesosapakettitarjoukset."
+        },
+        "producers": {
+          "name": "Tuottajat ja elintarvikebrändit",
+          "desc": "tuoteluettelot, uudet tuotteet ja yhteiset aloitteet."
+        },
+        "delivery": {
+          "name": "Toimitusalustat",
+          "desc": "mahdollisuudet yhdistää reseptit, tuotteet ja toimitukset."
+        },
+        "tech": {
+          "name": "Teknologiayritykset",
+          "desc": "API-integraatiot ja yhteiset ratkaisut."
+        }
+      },
+      "closing": "Haluamme rakentaa pitkäaikaisia kumppanuuksia, jotka tuovat arvoa sekä yrityksille että loppukäyttäjille.",
+      "emailLabel": "Kumppanuus-sähköposti:",
+      "photos": {
+        "stores": "Tuoreita hedelmiä ruokakaupan hyllyillä",
+        "restaurants": "Kokit valmistavat annoksia ravintolan keittiössä",
+        "delivery": "Paperikasseja täynnä tuoreita vihanneksia",
+        "together": "Kaksi liikekumppania kättelee ruokakaupassa"
+      }
+    },
+    "form": {
+      "title": "Lähetä meille viesti",
+      "intro": "Etkö ole varma, keneen ottaa yhteyttä? Käytä lomaketta, niin ohjaamme kyselysi oikealle tiimille.",
+      "labels": {
+        "name": "Koko nimi",
+        "email": "Sähköpostiosoite",
+        "company": "Yritys",
+        "subject": "Kyselyn aihe",
+        "message": "Viesti"
+      },
+      "optional": "(valinnainen)",
+      "subjects": {
+        "question": "Kysymys tai sovellusongelma",
+        "suggestion": "Ehdotus tai palaute",
+        "store": "Liikekumppanuus – kauppa tai supermarket",
+        "restaurant": "Liikekumppanuus – ravintola tai keittiö",
+        "producer": "Tuottaja tai elintarvikebrändi",
+        "tech": "Teknologiakumppanuus",
+        "other": "Muu"
+      },
+      "errors": {
+        "required": "Täytä tämä kenttä.",
+        "email": "Anna kelvollinen sähköpostiosoite.",
+        "subject": "Valitse aihe.",
+        "consent": "Hyväksy tietosuojakäytäntö."
+      },
+      "consent": "Olen lukenut ja hyväksyn <policy>tietosuojakäytännön</policy>",
+      "submit": "Lähetä viesti",
+      "sending": "Lähetetään…",
+      "success": "Kiitos! Viestisi on lähetetty. Otamme sinuun yhteyttä pian.",
+      "failure": "Jokin meni pieleen. Yritä uudelleen.",
+      "dataUse": "Käytämme antamiasi tietoja vastataksemme kyselyysi. Henkilötietojasi käsitellään <policy>tietosuojakäytäntömme</policy> mukaisesti."
+    },
+    "social": {
+      "intro": "Seuraa FridgeForkia saadaksesi uusia reseptejä, ideoita, ominaisuuksia ja uutisia alustan kehityksestä."
     }
   }
 }

@@ -81,6 +81,9 @@ export function Header({ user, onLogout }: HeaderProps) {
               {t('nav.admin')}
             </NavLink>
           ) : null}
+          <NavLink to={paths.about(lang)} className={styles.navLink} data-cy="header-nav-about">
+            {t('nav.about')}
+          </NavLink>
         </nav>
         <div className={styles.end}>
           <LanguageSwitcher data-cy="header-lang" />

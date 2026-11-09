@@ -32,7 +32,7 @@ describe('Language prefixes and switcher', () => {
         cy.visit(`/${from}/fridge`);
         cy.dataCy('fridge-title').should('have.text', t(from, 'fridge.title'));
 
-        cy.dataCy(`header-lang-${to}`).click();
+        cy.switchLanguage(to);
 
         cy.location('pathname').should('eq', `/${to}/fridge`);
         cy.get('html').should('have.attr', 'lang', to);
@@ -46,7 +46,7 @@ describe('Language prefixes and switcher', () => {
     cy.visit('/en/recipes/potatoes-eggs-cheese');
     cy.dataCy('recipe-title').should('have.text', 'Potatoes with eggs and cheese');
 
-    cy.dataCy('header-lang-bg').click();
+    cy.switchLanguage('bg');
 
     cy.location('pathname').should('eq', '/bg/recipes/potatoes-eggs-cheese');
     cy.dataCy('recipe-title').should('have.text', 'Картофи с яйца и сирене');
@@ -56,7 +56,7 @@ describe('Language prefixes and switcher', () => {
     cy.visit('/en/fridge');
     cy.addProducts('en', ['egg', 'potato', 'sirene']);
 
-    cy.dataCy('header-lang-fi').click();
+    cy.switchLanguage('fi');
 
     cy.location('pathname').should('eq', '/fi/fridge');
     cy.dataCy('fridge-item').should('have.length', 3);

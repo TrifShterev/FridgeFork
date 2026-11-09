@@ -14,12 +14,14 @@ export interface CheckboxProps {
    * announced as the description and may hold links without nesting them in the label.
    */
   description?: ReactNode;
+  /** Error text under the box; also sets aria-invalid. */
+  error?: string;
   disabled?: boolean;
   id?: string;
   /** Extra ids to describe the checkbox; the description id is added to them. */
   'aria-describedby'?: string;
   className?: string;
-  /** Selector for the native input; the label gets `${data-cy}-label`, the description `${data-cy}-description`. */
+  /** Selector for the native input; the label gets `${data-cy}-label`, the description `${data-cy}-description`, the error `${data-cy}-error`. */
   'data-cy'?: string;
 }
 
@@ -29,6 +31,7 @@ export function Checkbox({
   onChange,
   label,
   description,
+  error,
   disabled = false,
   id,
   'aria-describedby': ariaDescribedBy,
@@ -38,7 +41,8 @@ export function Checkbox({
   const autoId = useId();
   const inputId = id ?? autoId;
   const descriptionId = description ? `${inputId}-description` : undefined;
-  const describedBy = cx(ariaDescribedBy, descriptionId) || undefined;
+  const errorId = error ? `${inputId}-error` : undefined;
+  const describedBy = cx(ariaDescribedBy, descriptionId, errorId) || undefined;
 
   return (
     <div className={cx(styles.root, className)}>
@@ -51,6 +55,7 @@ export function Checkbox({
           checked={checked}
           disabled={disabled}
           aria-describedby={describedBy}
+          aria-invalid={error ? true : undefined}
           onChange={(event) => {
             onChange(event.target.checked);
           }}
@@ -64,6 +69,11 @@ export function Checkbox({
       {description ? (
         <div id={descriptionId} className={styles.description} data-cy={dataCy ? `${dataCy}-description` : undefined}>
           {description}
+        </div>
+      ) : null}
+      {error ? (
+        <div id={errorId} className={styles.error} data-cy={dataCy ? `${dataCy}-error` : undefined}>
+          {error}
         </div>
       ) : null}
     </div>

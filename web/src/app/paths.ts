@@ -20,6 +20,10 @@ export const paths = {
   signup: (lang: Language) => `/${lang}/signup`,
   terms: (lang: Language) => `/${lang}/terms`,
   privacy: (lang: Language) => `/${lang}/privacy`,
+  about: (lang: Language) => `/${lang}/about`,
+  contact: (lang: Language) => `/${lang}/contact`,
+  /** The business-partnerships block of the Contact page (the page scrolls to the hash). */
+  partners: (lang: Language) => `/${lang}/contact#partners`,
   account: (lang: Language) => `/${lang}/account`,
   confirmEmail: (lang: Language) => `/${lang}/confirm-email`,
   forgotPassword: (lang: Language) => `/${lang}/forgot-password`,

@@ -108,7 +108,10 @@
     "language": "Language",
     "search": "Search",
     "pro": "Pro",
-    "myRecipes": "My recipes"
+    "myRecipes": "My recipes",
+    "about": "About",
+    "contact": "Contact",
+    "partners": "Partners"
   },
   "tabs": {
     "home": "Home",
@@ -1420,7 +1423,7 @@
         },
         "law": {
           "title": "Governing law and contact",
-          "body": "These terms are governed by the law of [country to be confirmed by legal review]. Courts there have jurisdiction, without taking away the mandatory consumer rights you have in your own country.\n\nQuestions: [contact email to be added]."
+          "body": "These terms are governed by the law of [country to be confirmed by legal review]. Courts there have jurisdiction, without taking away the mandatory consumer rights you have in your own country.\n\nQuestions: info@fridgefork.com."
         }
       }
     },
@@ -1430,7 +1433,7 @@
       "sections": {
         "controller": {
           "title": "Who is responsible (the controller)",
-          "body": "The controller is FridgeFork, [legal name, address and registration number to be added].\n\nContact for privacy questions: [privacy contact email to be added]."
+          "body": "The controller is FridgeFork, [legal name, address and registration number to be added].\n\nContact for privacy questions: info@fridgefork.com."
         },
         "data": {
           "title": "Data we collect",
@@ -1470,7 +1473,7 @@
         },
         "contact": {
           "title": "Contact",
-          "body": "Privacy questions and requests: [privacy contact email to be added]."
+          "body": "Privacy questions and requests: info@fridgefork.com."
         }
       }
     }
@@ -1593,6 +1596,186 @@
       "savedToast": "Your Pro request is saved.",
       "error": "We couldn't update your plan. Please try again.",
       "notApplicable": "Your role doesn't need a plan."
+    }
+  },
+  "site": {
+    "footer": {
+      "stayConnected": "Stay connected",
+      "nav": "About and contact"
+    }
+  },
+  "about": {
+    "meta": {
+      "description": "Our idea is simple: you tell us what ingredients you have, and we help you discover what delicious things you can make with them."
+    },
+    "hero": {
+      "title": "About FridgeFork",
+      "tagline": "Less wondering. Less waste. More delicious ideas!",
+      "lead": "We believe that good food doesn't necessarily start at the store, but in your own kitchen.",
+      "p1": "How many times have you opened the fridge and wondered what to cook? Or bought ingredients without knowing how you'd use them? FridgeFork was created to change that way of thinking.",
+      "p2": "Our idea is simple: you tell us what ingredients you have, and we help you discover what delicious things you can make with them.",
+      "p3": "With FridgeFork, you turn the ingredients you have into new culinary ideas, save time, shop more wisely and use food more fully.",
+      "imageAlt": "A woman cooking with fresh lemons and vegetables in a bright kitchen",
+      "cta": "Contact us"
+    },
+    "mission": {
+      "title": "Our mission",
+      "intro": "We want to make everyday cooking easier, smarter and more inspiring.",
+      "helpIntro": "We help you:",
+      "items": {
+        "discover": "Discover recipes based on the ingredients you already have.",
+        "leftovers": "Use food leftovers creatively.",
+        "plan": "Plan your meals more easily.",
+        "reduce": "Reduce unnecessary purchases and food waste.",
+        "enjoy": "Spend less time wondering and more time enjoying your food."
+      },
+      "imageAlt": "An organised fridge with fresh vegetables, fruit and food containers"
+    },
+    "how": {
+      "title": "How does FridgeFork work?",
+      "steps": {
+        "add": {
+          "title": "Add your ingredients",
+          "body": "Enter the ingredients you have in the fridge, freezer or kitchen cupboard."
+        },
+        "discover": {
+          "title": "Discover what you can make",
+          "body": "Get recipe ideas tailored to your available ingredients, your preferences and your diet."
+        },
+        "organise": {
+          "title": "Choose, organise and cook",
+          "body": "Save your favourite recipes, create menus and prepare shopping lists."
+        },
+        "enjoy": {
+          "title": "Enjoy the result",
+          "body": "Turn ordinary ingredients into great dishes without complicating your everyday life."
+        }
+      },
+      "imageAlt": "A phone showing the FridgeFork app next to fresh vegetables"
+    },
+    "beyond": {
+      "title": "More than a recipe app",
+      "intro": "We see FridgeFork as something much bigger than a digital cookbook.",
+      "vision": "Our long-term vision is to build a connected ecosystem that brings together home kitchens, grocery stores, restaurants and food producers.",
+      "imagine": "Imagine the possibilities:",
+      "cards": {
+        "shopping": {
+          "title": "Smart shopping",
+          "body": "Found a recipe but missing a few ingredients? In the future, you'll be able to check stock and prices at partner stores and add the ingredients you need to your order.",
+          "imageAlt": "Grocery bags with apples, bananas, bread and cabbage"
+        },
+        "restaurants": {
+          "title": "Connection with restaurants and professional kitchens",
+          "body": "Found a dish you love but don't have time to cook it? In the future, we'd like to connect you with local restaurants and kitchens offering ready meals or meal kits.",
+          "imageAlt": "A chef plating dishes in a restaurant kitchen"
+        },
+        "brands": {
+          "title": "Connection with food brands and producers",
+          "body": "We want to create opportunities for easier discovery of products, new ingredients and relevant offers from our future partners.",
+          "imageAlt": "Baskets of fresh cherry tomatoes at a market"
+        }
+      },
+      "closing": "This is where we're heading: from what you have in the fridge to what you'd like to put on the table."
+    },
+    "closing": {
+      "title": "Let's build the future of cooking together!",
+      "p1": "FridgeFork is evolving with the idea of making food, cooking and shopping more connected and accessible.",
+      "p2": "Whether you're a person who loves to experiment in the kitchen or a business looking for new growth opportunities, we'd love to meet you.",
+      "cta": "Contact us",
+      "imageAlt": "People sharing a candle-lit dinner at a long table"
+    }
+  },
+  "contact": {
+    "meta": {
+      "description": "Do you have a question, an idea or a suggestion, or would you like to become our partner? We'd love to hear from you!"
+    },
+    "hero": {
+      "eyebrow": "Contact",
+      "title": "Let's talk!",
+      "lead1": "Do you have a question, an idea or a suggestion, or would you like to become our partner?",
+      "lead2": "We'd love to hear from you! Whether you need help with FridgeFork, want to share feedback or see an opportunity for business collaboration, you can get in touch with us.",
+      "imageAlt": "A cafe table with a laptop, a notebook and a cup of coffee"
+    },
+    "support": {
+      "title": "Support and questions",
+      "lead": "Do you need help, are you experiencing a technical issue, or do you have a suggestion for improvement?",
+      "body": "Write to us. Your feedback helps us make FridgeFork a better place for everyone.",
+      "emailLabel": "Email:",
+      "hoursLabel": "Working hours:",
+      "hours": "Monday – Friday, 09:00 – 18:00",
+      "imageAlt": "A laptop showing a \"Get in touch\" message beside a cup of coffee"
+    },
+    "partners": {
+      "title": "Business partnerships",
+      "lead": "Do you have a food-related business? Let's create something together!",
+      "intro": "FridgeFork is looking for collaboration opportunities with companies and entrepreneurs in the food industry.",
+      "interests": "We're interested in partnerships with:",
+      "items": {
+        "stores": {
+          "name": "Grocery stores and supermarkets",
+          "desc": "product catalogues, prices, stock and online shopping integrations."
+        },
+        "restaurants": {
+          "name": "Restaurants and professional kitchens",
+          "desc": "menus, orders, ready meals and meal kit offerings."
+        },
+        "producers": {
+          "name": "Producers and food brands",
+          "desc": "product catalogues, new products and joint initiatives."
+        },
+        "delivery": {
+          "name": "Delivery platforms",
+          "desc": "opportunities to connect recipes, products and deliveries."
+        },
+        "tech": {
+          "name": "Technology companies",
+          "desc": "API integrations and joint solutions."
+        }
+      },
+      "closing": "We want to build long-term partnerships that bring value to both businesses and end consumers.",
+      "emailLabel": "Partnership email:",
+      "photos": {
+        "stores": "Fresh fruit on the shelves of a grocery store",
+        "restaurants": "Chefs preparing dishes in a restaurant kitchen",
+        "delivery": "Paper bags full of fresh vegetables",
+        "together": "Two business partners shaking hands in a grocery store"
+      }
+    },
+    "form": {
+      "title": "Send us a message",
+      "intro": "Not sure who to contact? Use the form and we'll direct your inquiry to the right team.",
+      "labels": {
+        "name": "Full name",
+        "email": "Email address",
+        "company": "Company",
+        "subject": "Subject",
+        "message": "Message"
+      },
+      "optional": "(optional)",
+      "subjects": {
+        "question": "Question or app issue",
+        "suggestion": "Suggestion or feedback",
+        "store": "Business partnership – store or supermarket",
+        "restaurant": "Business partnership – restaurant or kitchen",
+        "producer": "Producer or food brand",
+        "tech": "Technology partnership",
+        "other": "Other"
+      },
+      "errors": {
+        "required": "Please fill in this field.",
+        "email": "Please enter a valid email address.",
+        "subject": "Please choose a subject.",
+        "consent": "Please accept the Privacy Policy."
+      },
+      "consent": "I have read and agree to the <policy>Privacy Policy</policy>",
+      "submit": "Send message",
+      "sending": "Sending…",
+      "success": "Thank you! Your message has been sent. We'll get back to you soon.",
+      "failure": "Something went wrong. Please try again.",
+      "dataUse": "We will use the information provided to respond to your inquiry. Your personal data will be processed in accordance with our <policy>Privacy Policy</policy>."
+    },
+    "social": {
+      "intro": "Follow FridgeFork for new recipes, ideas, features and news about the platform's development."
     }
   }
 }

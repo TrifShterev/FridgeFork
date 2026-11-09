@@ -7,6 +7,7 @@ import { LoginStatus } from '../../api/generated/model/loginStatus';
 import type { SessionResponse } from '../../api/generated/model/sessionResponse';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
+import { EMAIL_PATTERN } from '../../lib/email';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { Input } from '../../ui/Input/Input';
@@ -116,7 +117,7 @@ export function LoginPage() {
     event.preventDefault();
     if (lockedSeconds > 0) return;
     const errors: { email?: string; password?: string } = {};
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) errors.email = t('auth.login.emailInvalid');
+    if (!EMAIL_PATTERN.test(email.trim())) errors.email = t('auth.login.emailInvalid');
     if (password === '') errors.password = t('auth.login.passwordRequired');
     setFieldErrors(errors);
     if (errors.email || errors.password) return;
