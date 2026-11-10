@@ -117,6 +117,22 @@ describe('Recipe page with a photo', () => {
     dc('recipe-photo-credit').should('not.exist');
   });
 
+  it('an English CSV photo credits Kaggle under CC BY-SA 3.0, linking the licence', () => {
+    const kaggle: ImageCreditDto = {
+      name: 'Kaggle (CC BY-SA 3.0)',
+      url: 'https://creativecommons.org/licenses/by-sa/3.0/',
+    };
+    stubPhotoLoads();
+    mountRecipe('en', photoRecipe({ imageCredit: kaggle }));
+
+    cy.wait('@photo');
+    dc('recipe-photo-credit')
+      .should('be.visible')
+      .and('have.text', 'Photo: Kaggle (CC BY-SA 3.0)')
+      .and('have.attr', 'href', kaggle.url)
+      .and('have.attr', 'rel', 'noopener noreferrer nofollow ugc');
+  });
+
   it('a credit without a photo is not shown either', () => {
     mountRecipe('en', recipeWith([], { course: Course.main, imageCredit: CREDIT }));
 

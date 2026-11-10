@@ -12,12 +12,13 @@ internal sealed record PhotoStageResult(int Pending, int Stored, int Failed, int
 /// <summary>
 /// Gives the loaded <c>epi:</c> recipes without a photo their picture: the JPG is re-encoded by <see cref="IImageProcessor"/>
 /// (WebP, longest edge 1200 px, metadata stripped), stored under a new <see cref="MediaKeys.NewRecipeKey"/> in the
-/// <see cref="IImageStore"/>, and the recipe gets ImageKey, attribution "Epicurious" and a Matched search status.
+/// <see cref="IImageStore"/>, and the recipe gets ImageKey, attribution "Kaggle (CC BY-SA 3.0)" linking the licence, and a Matched search status.
 /// Idempotent: recipes that already have an ImageKey are not touched.
 /// </summary>
 internal static class CsvPhotoStage
 {
-    public const string Attribution = "Epicurious";
+    public const string Attribution = "Kaggle (CC BY-SA 3.0)";
+    public const string AttributionUrl = "https://creativecommons.org/licenses/by-sa/3.0/";
     private static readonly int Parallelism = Math.Max(2, Environment.ProcessorCount);
     private const int ChunkSize = 100;
 
@@ -92,7 +93,7 @@ internal static class CsvPhotoStage
                         set => set
                             .SetProperty(r => r.ImageKey, imageKey)
                             .SetProperty(r => r.ImageAttribution, Attribution)
-                            .SetProperty(r => r.ImageSourceUrl, (string?)null)
+                            .SetProperty(r => r.ImageSourceUrl, AttributionUrl)
                             .SetProperty(r => r.ImageSearchStatus, RecipeImageSearchStatus.Matched)
                             .SetProperty(r => r.ImageSearchedAt, now),
                         cancellationToken);
