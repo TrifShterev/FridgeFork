@@ -52,15 +52,16 @@ public sealed record RecipeDietClassification(string Key, bool IsMediterranean);
 /// </summary>
 public static class ClassificationVocabulary
 {
-    /// <summary>Course codes: the menu builder needs Starter, Main and Dessert; Side is never a menu course.</summary>
+    /// <summary>Course codes: the menu builder needs Starter, Main and Dessert; Side and Drink are never menu courses.</summary>
     public static class Course
     {
         public const string Starter = "Starter";
         public const string Main = "Main";
         public const string Dessert = "Dessert";
         public const string Side = "Side";
+        public const string Drink = "Drink";
 
-        public static IReadOnlyList<string> All { get; } = [Starter, Main, Dessert, Side];
+        public static IReadOnlyList<string> All { get; } = [Starter, Main, Dessert, Side, Drink];
     }
 
     /// <summary>Difficulty codes.</summary>

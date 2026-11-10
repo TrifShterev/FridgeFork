@@ -31,6 +31,9 @@ public enum AiTask
 
     /// <summary>Choosing the stock photo that shows each recipe's dish from a short list of candidates, for up to 20 recipes per call (synchronous, classification model).</summary>
     PickRecipePhoto = 7,
+
+    /// <summary>Turning English free-text ingredient lines into structured rows, plus course, cuisine, difficulty, time and servings, for up to 25 recipes per call (synchronous, classification model).</summary>
+    StructureRecipes = 8,
 }
 
 /// <summary>

@@ -11,9 +11,9 @@ namespace FridgeFork.Application.Admin.GoLive;
 public sealed record WeeklyApprovalsDto(DateOnly WeekStart, int Count);
 
 /// <summary>Review progress of one language.</summary>
-/// <param name="Lang">en or fi.</param>
+/// <param name="Lang">en or fi; bg too when some catalogue recipes have another source language.</param>
 /// <param name="Reviewed">Reviewed translations.</param>
-/// <param name="Total">All catalogue translations in this language.</param>
+/// <param name="Total">Catalogue translations in this language that need review (source-language text excluded).</param>
 /// <param name="Remaining">Total minus reviewed.</param>
 /// <param name="PercentReviewed">0..100, one decimal.</param>
 /// <param name="ApprovalsPerWeek">The last 8 weeks, oldest first, weeks without approvals included as 0.</param>
@@ -29,11 +29,11 @@ public sealed record GoLiveLanguageDto(
     double WeeklyPace,
     DateOnly? EstimatedFinishDate);
 
-/// <summary>The launch gate: 100% of EN and FI reviewed.</summary>
+/// <summary>The launch gate: 100% of every non-source translation reviewed (EN and FI; BG for English-source recipes).</summary>
 /// <param name="TotalRecipes">Catalogue recipes.</param>
-/// <param name="Languages">en and fi.</param>
+/// <param name="Languages">en and fi, plus bg when it has translations to review.</param>
 /// <param name="EstimatedFinishDate">The later of the languages' dates; null when one cannot be estimated.</param>
-/// <param name="LaunchGateMet">True when every EN and FI translation is reviewed (and there is at least one recipe).</param>
+/// <param name="LaunchGateMet">True when every non-source translation in the listed languages is reviewed (and there is at least one recipe).</param>
 /// <param name="GeneratedAt">When this was computed.</param>
 public sealed record GoLiveStatusResponse(
     int TotalRecipes,
@@ -65,8 +65,10 @@ public sealed class GetGoLiveStatusHandler(IGoLiveStatsReader reader, ICurrentUs
 
         var stats = await reader.GetAsync(firstWeek.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), cancellationToken);
 
+        // EN and FI always count towards the gate. BG counts only when some catalogue recipes have another source
+        // language (English imports), i.e. when there are Bulgarian translations to review.
         var languages = stats.Languages
-            .Where(l => l.Lang != Language.Bg)
+            .Where(l => l.Lang != Language.Bg || l.Total > 0)
             .OrderBy(l => l.Lang)
             .Select(l => ForLanguage(l, firstWeek, thisMonday, today))
             .ToList();

@@ -88,7 +88,8 @@ public sealed class AdminValidatorTests
     public void Approve_NeedsALanguage() => Properties(Approve(Selection(langs: []))).ShouldContain("langs");
 
     [Fact]
-    public void Approve_BulgarianIsTheSource_NotATarget() => Properties(Approve(Selection(langs: [Language.Bg]))).ShouldContain("langs[0]");
+    public void Approve_BulgarianIsAValidTarget_BecauseEnglishSourceRecipesHaveBulgarianDrafts() =>
+        Approve(Selection(langs: [Language.Bg])).IsValid.ShouldBeTrue();
 
     [Fact]
     public void Approve_RejectsDuplicateLanguages() => Properties(Approve(Selection(langs: [Language.En, Language.En]))).ShouldContain("langs");

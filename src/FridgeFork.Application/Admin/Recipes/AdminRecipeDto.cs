@@ -74,7 +74,7 @@ public sealed record AdminRecipeResponse(
     IReadOnlyList<AdminIngredientDto> Ingredients,
     IReadOnlyList<AdminStepDto> Steps)
 {
-    /// <summary>The language with status Source; bg when there is none (an imported recipe always has its bg source).</summary>
+    /// <summary>The language with status Source (bg for the original catalogue, en for imported English recipes); bg when there is none.</summary>
     public static Language SourceLanguageOf(AdminRecipeRecord record)
     {
         ArgumentNullException.ThrowIfNull(record);

@@ -163,7 +163,8 @@ public sealed class OpenRouterOptions
             or FridgeFork.Application.Translation.Ai.AiTask.ClassifyProducts
             or FridgeFork.Application.Translation.Ai.AiTask.ClassifyProductDiets
             or FridgeFork.Application.Translation.Ai.AiTask.ClassifyRecipeDiets
-            or FridgeFork.Application.Translation.Ai.AiTask.PickRecipePhoto => ClassificationModel,
+            or FridgeFork.Application.Translation.Ai.AiTask.PickRecipePhoto
+            or FridgeFork.Application.Translation.Ai.AiTask.StructureRecipes => ClassificationModel,
         _ => InstantModel,
     };
 

@@ -58,6 +58,7 @@ const courseClass: Record<Course, string | undefined> = {
   main: styles.courseMain,
   dessert: styles.courseDessert,
   side: styles.courseOther,
+  drink: styles.courseOther,
   other: styles.courseOther,
 };
 

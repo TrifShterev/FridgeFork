@@ -14,9 +14,9 @@ export const PRODUCT_CATEGORIES = [
   ApiProductCategory.unclassified,
 ] as const;
 
-/** The four API courses plus `other` for recipes with no course. */
+/** The five API courses plus `other` for recipes with no course. */
 export type Course = ApiCourse | 'other';
-export const COURSES = [ApiCourse.starter, ApiCourse.main, ApiCourse.dessert, ApiCourse.side, 'other'] as const;
+export const COURSES = [ApiCourse.starter, ApiCourse.main, ApiCourse.dessert, ApiCourse.side, ApiCourse.drink, 'other'] as const;
 
 export type Difficulty = ApiDifficulty;
 export const DIFFICULTIES = [ApiDifficulty.easy, ApiDifficulty.medium, ApiDifficulty.hard] as const;

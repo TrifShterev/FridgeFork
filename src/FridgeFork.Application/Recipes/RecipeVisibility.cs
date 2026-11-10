@@ -1,3 +1,4 @@
+using FridgeFork.Application.Common;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Recipes;
 
@@ -24,7 +25,9 @@ public static class RecipeVisibility
     /// <summary>
     /// True when the recipe is listed for guests at all.
     /// <list type="bullet">
-    /// <item>Catalogue: Public, BG present (Source or Reviewed), and <b>both</b> EN and FI Reviewed.</item>
+    /// <item>Catalogue: Public, and <b>every</b> one of bg, en and fi present as Source or Reviewed, with at most one
+    /// Source. The source language (BG for the original catalogue, EN for imported English recipes) is Source; the
+    /// other two must be Reviewed. Draft and Machine never list a catalogue recipe.</item>
     /// <item>Web and User: Public, with at least one shown translation.</item>
     /// </list>
     /// </summary>
@@ -38,13 +41,19 @@ public static class RecipeVisibility
 
         if (origin == Origin.Catalogue)
         {
-            return statuses.TryGetValue(Language.Bg, out var bg) && (bg is TranslationStatus.Source or TranslationStatus.Reviewed)
-                && statuses.TryGetValue(Language.En, out var en) && en == TranslationStatus.Reviewed
-                && statuses.TryGetValue(Language.Fi, out var fi) && fi == TranslationStatus.Reviewed;
+            // At most one Source: a recipe has a single source language. With BG as the source this is exactly the
+            // original rule (BG Source or Reviewed, EN and FI Reviewed).
+            return IsSourceOrReviewed(statuses, Language.Bg)
+                && IsSourceOrReviewed(statuses, Language.En)
+                && IsSourceOrReviewed(statuses, Language.Fi)
+                && LanguageCodes.All.Count(l => statuses[l] == TranslationStatus.Source) <= 1;
         }
 
         return statuses.Any(pair => IsShown(origin, pair.Value));
     }
+
+    private static bool IsSourceOrReviewed(IReadOnlyDictionary<Language, TranslationStatus> statuses, Language language) =>
+        statuses.TryGetValue(language, out var status) && status is TranslationStatus.Source or TranslationStatus.Reviewed;
 
     /// <summary>
     /// The language to show a listed recipe in: <paramref name="requested"/> when shown; otherwise the recipe's

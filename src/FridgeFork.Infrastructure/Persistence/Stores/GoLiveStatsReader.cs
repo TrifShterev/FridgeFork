@@ -14,7 +14,7 @@ public sealed class GoLiveStatsReader(FridgeForkDbContext db) : IGoLiveStatsRead
 
         var perLanguage = await db.RecipeTranslations
             .AsNoTracking()
-            .Where(t => t.Lang != Language.Bg && recipes.Contains(t.RecipeId))
+            .Where(t => t.Status != TranslationStatus.Source && recipes.Contains(t.RecipeId))
             .GroupBy(t => t.Lang)
             .Select(g => new
             {
@@ -27,8 +27,7 @@ public sealed class GoLiveStatsReader(FridgeForkDbContext db) : IGoLiveStatsRead
         var since = DateTime.SpecifyKind(approvalsSinceUtc, DateTimeKind.Utc);
         var approvals = await db.RecipeTranslations
             .AsNoTracking()
-            .Where(t => t.Lang != Language.Bg
-                && t.Status == TranslationStatus.Reviewed
+            .Where(t => t.Status == TranslationStatus.Reviewed
                 && t.ReviewedAt != null
                 && t.ReviewedAt >= since
                 && recipes.Contains(t.RecipeId))

@@ -21,7 +21,9 @@ public sealed class ReviewQueueReader(FridgeForkDbContext db) : IReviewQueueRead
         var languages = filter.Lang is { } lang ? new[] { lang } : RecipeFilters.ReviewedLanguages;
         var countRows = await db.RecipeTranslations
             .AsNoTracking()
-            .Where(t => languages.Contains(t.Lang) && withoutStatus.Select(r => r.Id).Contains(t.RecipeId))
+            .Where(t => t.Status != TranslationStatus.Source
+                && languages.Contains(t.Lang)
+                && withoutStatus.Select(r => r.Id).Contains(t.RecipeId))
             .GroupBy(t => t.Status)
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToListAsync(cancellationToken);
@@ -35,7 +37,8 @@ public sealed class ReviewQueueReader(FridgeForkDbContext db) : IReviewQueueRead
 
         var rows = await matching
             .AsNoTracking()
-            .OrderBy(r => r.Translations.Where(t => t.Lang == Language.Bg).Select(t => t.Title).FirstOrDefault())
+            .OrderBy(r => r.Translations.Where(t => t.Status == TranslationStatus.Source).Select(t => t.Title).FirstOrDefault()
+                ?? r.Translations.Where(t => t.Lang == Language.Bg).Select(t => t.Title).FirstOrDefault())
             .ThenBy(r => r.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
@@ -44,6 +47,8 @@ public sealed class ReviewQueueReader(FridgeForkDbContext db) : IReviewQueueRead
                 r.Id,
                 r.Slug,
                 TitleBg = r.Translations.Where(t => t.Lang == Language.Bg).Select(t => t.Title).FirstOrDefault(),
+                SourceLang = r.Translations.Where(t => t.Status == TranslationStatus.Source).Select(t => (Language?)t.Lang).FirstOrDefault(),
+                SourceTitle = r.Translations.Where(t => t.Status == TranslationStatus.Source).Select(t => t.Title).FirstOrDefault(),
                 r.Course,
                 r.Cuisine,
                 r.ClassificationStatus,
@@ -56,7 +61,7 @@ public sealed class ReviewQueueReader(FridgeForkDbContext db) : IReviewQueueRead
             ? []
             : await db.RecipeTranslations
                 .AsNoTracking()
-                .Where(t => t.Lang != Language.Bg && pageIds.Contains(t.RecipeId))
+                .Where(t => t.Status != TranslationStatus.Source && pageIds.Contains(t.RecipeId))
                 .Select(t => new { t.RecipeId, t.Lang, t.Title, t.Status, t.ReviewedAt })
                 .ToListAsync(cancellationToken);
         var byRecipe = translations.ToLookup(
@@ -72,7 +77,11 @@ public sealed class ReviewQueueReader(FridgeForkDbContext db) : IReviewQueueRead
                 r.Cuisine,
                 r.ClassificationStatus,
                 [.. byRecipe[r.Id].OrderBy(t => t.Lang)],
-                r.UpdatedAt))
+                r.UpdatedAt)
+            {
+                SourceLang = r.SourceLang,
+                SourceTitle = r.SourceTitle,
+            })
             .ToList();
 
         return new ReviewQueuePage(items, page, pageSize, total, counts);

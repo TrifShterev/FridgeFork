@@ -258,7 +258,7 @@ public sealed class TranslationApprovalStore(
         };
 
     private static Language[] Languages(ApprovalTarget target) =>
-        [.. target.Langs.Where(l => l != Language.Bg).Distinct()];
+        [.. target.Langs.Distinct()];
 
     private static IQueryable<RecipeTranslation> SelectTranslations(
         FridgeForkDbContext context,

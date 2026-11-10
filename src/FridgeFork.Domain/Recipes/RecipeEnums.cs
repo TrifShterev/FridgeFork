@@ -7,6 +7,9 @@ public enum Course
     Main = 1,
     Dessert = 2,
     Side = 3,
+
+    /// <summary>Drinks and cocktails; never part of a generated menu.</summary>
+    Drink = 4,
 }
 
 public enum Difficulty

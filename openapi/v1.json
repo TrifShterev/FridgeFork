@@ -7348,7 +7348,7 @@
           },
           "title": {
             "type": "string",
-            "description": "The title in the request language, or the Bulgarian one (then the first present) when missing."
+            "description": "The title in the request language, or the source-language one (then the Bulgarian one, then the first present) when missing."
           },
           "titleLang": {
             "description": "The language Title is in.",
@@ -7976,7 +7976,7 @@
             "items": {
               "$ref": "#/components/schemas/Language"
             },
-            "description": "en, fi or both."
+            "description": "Any of bg, en, fi. Only draft (approve) or reviewed (unapprove) translations change, so a recipe's source-language text is never touched: bg is approvable on English-source recipes."
           },
           "recipeIds": {
             "type": [
@@ -8544,7 +8544,8 @@
           "starter",
           "main",
           "dessert",
-          "side"
+          "side",
+          "drink"
         ],
         "type": "string"
       },
@@ -9065,7 +9066,7 @@
         "type": "object",
         "properties": {
           "lang": {
-            "description": "en or fi.",
+            "description": "en or fi; bg too when some catalogue recipes have another source language.",
             "$ref": "#/components/schemas/Language"
           },
           "reviewed": {
@@ -9075,7 +9076,7 @@
           },
           "total": {
             "type": "integer",
-            "description": "All catalogue translations in this language.",
+            "description": "Catalogue translations in this language that need review (source-language text excluded).",
             "format": "int32"
           },
           "remaining": {
@@ -9131,7 +9132,7 @@
             "items": {
               "$ref": "#/components/schemas/GoLiveLanguageDto"
             },
-            "description": "en and fi."
+            "description": "en and fi, plus bg when it has translations to review."
           },
           "estimatedFinishDate": {
             "type": [
@@ -9143,7 +9144,7 @@
           },
           "launchGateMet": {
             "type": "boolean",
-            "description": "True when every EN and FI translation is reviewed (and there is at least one recipe)."
+            "description": "True when every non-source translation in the listed languages is reviewed (and there is at least one recipe)."
           },
           "generatedAt": {
             "type": "string",
@@ -9151,7 +9152,7 @@
             "format": "date-time"
           }
         },
-        "description": "The launch gate: 100% of EN and FI reviewed."
+        "description": "The launch gate: 100% of every non-source translation reviewed (EN and FI; BG for English-source recipes)."
       },
       "HttpValidationProblemDetails": {
         "type": "object",
@@ -10656,6 +10657,8 @@
           "recipeId",
           "slug",
           "titleBg",
+          "sourceLang",
+          "sourceTitle",
           "course",
           "cuisine",
           "classification",
@@ -10675,7 +10678,15 @@
           },
           "titleBg": {
             "type": "string",
-            "description": "Bulgarian (source) title."
+            "description": "Bulgarian title. Deprecated: on English-source recipes it is a draft; show `sourceTitle` instead."
+          },
+          "sourceLang": {
+            "description": "The recipe's source language (bg for the original catalogue, en for imported English recipes).",
+            "$ref": "#/components/schemas/Language"
+          },
+          "sourceTitle": {
+            "type": "string",
+            "description": "The source-language title: the text reviewers compare the translations against."
           },
           "course": {
             "oneOf": [
@@ -10704,7 +10715,7 @@
             "items": {
               "$ref": "#/components/schemas/ReviewQueueTranslationDto"
             },
-            "description": "EN and FI translations (en first)."
+            "description": "Every translation except the source one, ordered bg, en, fi."
           },
           "updatedAt": {
             "type": "string",
@@ -10729,7 +10740,7 @@
             "items": {
               "$ref": "#/components/schemas/ReviewQueueItemDto"
             },
-            "description": "The page's recipes, by Bulgarian title."
+            "description": "The page's recipes, by source title."
           },
           "page": {
             "type": "integer",
@@ -10763,7 +10774,7 @@
         "type": "object",
         "properties": {
           "lang": {
-            "description": "en or fi.",
+            "description": "bg, en or fi (never the recipe's source language).",
             "$ref": "#/components/schemas/Language"
           },
           "title": {
@@ -10783,7 +10794,7 @@
             "format": "date-time"
           }
         },
-        "description": "An EN/FI translation in the queue."
+        "description": "A non-source translation in the queue."
       },
       "RoleLevel": {
         "enum": [
@@ -11335,7 +11346,7 @@
         "properties": {
           "source": {
             "type": "integer",
-            "description": "Source (not used for EN/FI catalogue translations; normally 0).",
+            "description": "Source (source-language rows are not counted; normally 0).",
             "format": "int32"
           },
           "draft": {
@@ -11359,7 +11370,7 @@
             "format": "int32"
           }
         },
-        "description": "Number of EN/FI translations per status."
+        "description": "Number of non-source translations per status."
       },
       "StepTextDto": {
         "required": [

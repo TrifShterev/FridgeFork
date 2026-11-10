@@ -169,6 +169,7 @@
     "main": "Pääruoka",
     "dessert": "Jälkiruoka",
     "side": "Lisuke",
+    "drink": "Juoma",
     "other": "Ruoka"
   },
   "difficulty": {
@@ -662,9 +663,10 @@
     },
     "queue": {
       "title": "Tarkistusjono",
-      "lead": "Tarkista EN- ja FI-käännökset ennen julkaisua. Avaa resepti muokataksesi sitä tai hyväksy useita kerralla.",
+      "lead": "Tarkista käännökset ennen julkaisua. Avaa resepti muokataksesi sitä tai hyväksy useita kerralla.",
       "reviewLang": "Tarkistettava kieli",
-      "bothLanguages": "EN ja FI",
+      "bothLanguages": "Kaikki kielet",
+      "sourceBadge": "Lähde: {{lang}}",
       "course": "Ruokalaji",
       "anyCourse": "Kaikki ruokalajit",
       "classification": "Luokittelu",
@@ -724,10 +726,10 @@
       "cuisine": "Keittiö",
       "choose": "Valitse…",
       "confirmClassification": "Vahvista ruokalaji ja keittiö",
-      "approveBoth": "Hyväksy EN ja FI",
+      "approveBoth": "Hyväksy käännökset",
       "unsavedHint": "Tallenna tai hyväksy ensin muutoksesi.",
       "saved": "Tallennettu.",
-      "approvedBoth": "EN ja FI hyväksytty.",
+      "approvedBoth": "Käännökset hyväksytty.",
       "sourceHeading": "Lähde: {{language}}",
       "steps": "Valmistus",
       "ingredients": "Ainekset",
@@ -746,7 +748,7 @@
     },
     "golive": {
       "title": "Julkaisun edistyminen",
-      "lead": "Tarkistetut EN- ja FI-käännökset {{total}} reseptissä.",
+      "lead": "Tarkistetut käännökset {{total}} reseptissä.",
       "gateMet": "Julkaisuehto täyttyy",
       "gateNotMet": "Julkaisuehto ei vielä täyty",
       "finish": "Arvioitu valmistuminen: {{date}}",

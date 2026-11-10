@@ -12,11 +12,11 @@ import type { WeeklyApprovalsDto } from './weeklyApprovalsDto';
  * Review progress of one language.
  */
 export interface GoLiveLanguageDto {
-  /** en or fi. */
+  /** en or fi; bg too when some catalogue recipes have another source language. */
   lang: Language;
   /** Reviewed translations. */
   reviewed: number;
-  /** All catalogue translations in this language. */
+  /** Catalogue translations in this language that need review (source-language text excluded). */
   total: number;
   /** Total minus reviewed. */
   remaining: number;

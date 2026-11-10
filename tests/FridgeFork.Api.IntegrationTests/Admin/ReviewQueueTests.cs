@@ -133,7 +133,6 @@ public sealed class ReviewQueueTests(SqlServerFixture database) : DatabaseTest(d
     [InlineData("?page=0", "page")]
     [InlineData("?pageSize=0", "pageSize")]
     [InlineData("?pageSize=101", "pageSize")]
-    [InlineData("?reviewLang=bg", "reviewLang")]
     [InlineData("?search=" + "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "search")]
     [InlineData("?cuisine=Not%20A%20Code", "cuisine")]
     [InlineData("?cuisine=bulgarian%0A", "cuisine")] // a trailing line feed is not a cuisine code
@@ -146,6 +145,26 @@ public sealed class ReviewQueueTests(SqlServerFixture database) : DatabaseTest(d
         (await response.ShouldBeValidationProblemAsync()).ShouldContain(field);
     }
 
+    [Fact]
+    public async Task Queue_AnEnglishSourceRecipe_ReturnsItsSourceLanguageAndTitle_AndListsBgAndFiAsTheReviewables()
+    {
+        await StartAsync(async db =>
+        {
+            await CatalogueSeed.AddEnglishSourceRecipeAsync(db, "lemon-pasta");
+        });
+        var token = (await App.LoginAdminAsync(await App.CreateUserAsync(Roles.Admin))).AccessToken;
+
+        var queue = await QueueAsync(token, "?reviewLang=bg&status=draft");
+
+        var item = queue.GetProperty("items").EnumerateArray().Single();
+        item.GetProperty("slug").GetString().ShouldBe("lemon-pasta");
+        item.GetProperty("sourceLang").GetString().ShouldBe("en");
+        item.GetProperty("sourceTitle").GetString().ShouldBe("Recipe lemon-pasta");
+        // The source row is never listed as a translation to review: only bg and fi are.
+        item.GetProperty("translations").EnumerateArray().Select(t => t.GetProperty("lang").GetString()).ShouldBe(["bg", "fi"]);
+        Slugs(queue).ShouldBe(["lemon-pasta"], "a Bulgarian draft is what reviewLang=bg with status=draft finds");
+    }
+
     // ---------------------------------------------------------------- enum parameters (camelCase wire names)
 
     [Theory]
@@ -154,6 +173,7 @@ public sealed class ReviewQueueTests(SqlServerFixture database) : DatabaseTest(d
     [InlineData("status", "source")]
     [InlineData("status", "machine")]
     [InlineData("status", "Draft")]
+    [InlineData("reviewLang", "bg")]  // bg is reviewed on English-source recipes
     [InlineData("reviewLang", "en")]
     [InlineData("reviewLang", "fi")]
     [InlineData("reviewLang", "EN")]

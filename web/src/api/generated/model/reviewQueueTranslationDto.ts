@@ -9,10 +9,10 @@ import type { Language } from './language';
 import type { TranslationStatus } from './translationStatus';
 
 /**
- * An EN/FI translation in the queue.
+ * A non-source translation in the queue.
  */
 export interface ReviewQueueTranslationDto {
-  /** en or fi. */
+  /** bg, en or fi (never the recipe's source language). */
   lang: Language;
   /** Translated title. */
   title: string;

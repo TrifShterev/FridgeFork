@@ -15,7 +15,7 @@ import type { Language } from './language';
 export interface ApprovalRequest {
   /** `selection` (the `recipeIds`), `filter` (everything matching `filter`) or `all`. */
   scope: ApprovalScope;
-  /** en, fi or both. */
+  /** Any of bg, en, fi. Only draft (approve) or reviewed (unapprove) translations change, so a recipe's source-language text is never touched: bg is approvable on English-source recipes. */
   langs: Language[];
   /**
      * Selection only: 1..500 distinct ids to approve, 1..90 to unapprove.

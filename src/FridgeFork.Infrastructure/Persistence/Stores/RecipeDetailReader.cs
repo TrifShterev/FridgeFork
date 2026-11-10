@@ -116,7 +116,7 @@ public sealed class RecipeDetailReader(FridgeForkDbContext db) : IRecipeDetailRe
         var names = await db.ProductTranslations
             .AsNoTracking()
             .Where(t => productIds.Contains(t.ProductId) && (t.Lang == language || t.Lang == Language.Bg))
-            .Select(t => new { t.ProductId, t.Lang, t.Name })
+            .Select(t => new { t.ProductId, t.Lang, t.Name, t.Status })
             .ToListAsync(cancellationToken);
 
         var notes = await (
@@ -141,7 +141,10 @@ public sealed class RecipeDetailReader(FridgeForkDbContext db) : IRecipeDetailRe
             .GroupBy(n => n.ProductId)
             .ToDictionary(
                 g => g.Key,
-                g => (g.FirstOrDefault(n => n.Lang == language) ?? g.First()).Name);
+                g => (g.FirstOrDefault(n => n.Lang == language)
+                    ?? g.FirstOrDefault(n => n.Status == TranslationStatus.Source)
+                    ?? g.FirstOrDefault(n => n.Lang == Language.Bg)
+                    ?? g.First()).Name);
 
         var ingredients = lines
             .Select(l => new RecipeDetailIngredient(

@@ -80,8 +80,6 @@ function RecipeReview({ recipe, onReload }: RecipeReviewProps) {
   const source = recipe.translations.find((entry) => entry.lang === sourceLang);
   // Every language except the source one is a translation with its own editor.
   const editable = [Language.bg, Language.en, Language.fi].filter((code) => code !== sourceLang);
-  const en = recipe.translations.find((entry) => entry.lang === Language.en);
-  const fi = recipe.translations.find((entry) => entry.lang === Language.fi);
 
   const onDirtyChange = useCallback((editable: EditableLanguage, value: boolean) => {
     setDirty((previous) => (previous[editable] === value ? previous : { ...previous, [editable]: value }));
@@ -96,10 +94,12 @@ function RecipeReview({ recipe, onReload }: RecipeReviewProps) {
   };
 
   const approveBoth = useApproveTranslations();
-  const draftsToApprove = [en, fi].filter((entry) => entry?.status === TranslationStatus.draft).length;
+  const draftsToApprove = recipe.translations.filter(
+    (entry) => entry.lang !== sourceLang && entry.status === TranslationStatus.draft,
+  ).length;
   const anyDirty = dirty.bg || dirty.en || dirty.fi;
-  // The bulk "approve EN and FI" only exists for the Bulgarian-source catalogue.
-  const showApproveBoth = sourceLang === Language.bg;
+  // One button approves every draft translation (all languages except the source one).
+  const showApproveBoth = editable.length > 0;
 
   const runApproveBoth = () => {
     setMessage(null);
@@ -107,7 +107,7 @@ function RecipeReview({ recipe, onReload }: RecipeReviewProps) {
       {
         data: {
           scope: ApprovalScope.selection,
-          langs: [Language.en, Language.fi],
+          langs: editable,
           recipeIds: [recipe.id],
           filter: null,
           expectedCount: draftsToApprove,

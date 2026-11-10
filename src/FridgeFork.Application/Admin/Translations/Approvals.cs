@@ -41,7 +41,7 @@ public sealed record ApprovalFilterDto(
 /// Bulk approve or unapprove (<c>POST /api/v1/admin/translations/approve</c> and <c>/unapprove</c>).
 /// </summary>
 /// <param name="Scope"><c>selection</c> (the <c>recipeIds</c>), <c>filter</c> (everything matching <c>filter</c>) or <c>all</c>.</param>
-/// <param name="Langs">en, fi or both.</param>
+/// <param name="Langs">Any of bg, en, fi. Only draft (approve) or reviewed (unapprove) translations change, so a recipe's source-language text is never touched: bg is approvable on English-source recipes.</param>
 /// <param name="RecipeIds">Selection only: 1..500 distinct ids to approve, 1..90 to unapprove.</param>
 /// <param name="Filter">Filter only: the confirmed queue filter.</param>
 /// <param name="ExpectedCount">
@@ -128,7 +128,7 @@ internal static class ApprovalTargetRules
     {
         validator.RuleFor(r => scope(r)).IsInEnum().OverridePropertyName("scope");
         validator.RuleFor(r => langs(r)).NotEmpty().OverridePropertyName("langs");
-        validator.RuleForEach(r => langs(r)).IsInEnum().NotEqual(Language.Bg).OverridePropertyName("langs");
+        validator.RuleForEach(r => langs(r)).IsInEnum().OverridePropertyName("langs");
         validator.RuleFor(r => langs(r).Distinct().Count()).Equal(r => langs(r).Count).When(r => langs(r) is not null).OverridePropertyName("langs");
 
         validator.When(r => scope(r) == ApprovalScope.Selection, () =>

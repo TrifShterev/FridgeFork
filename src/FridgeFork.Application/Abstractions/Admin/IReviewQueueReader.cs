@@ -8,7 +8,8 @@ namespace FridgeFork.Application.Abstractions.Admin;
 /// domain-data, registered <b>scoped</b> by <c>AddPersistence()</c>. Read-only.
 /// <para>
 /// The queue lists <b>catalogue</b> recipes only (<see cref="Origin.Catalogue"/>), one row per recipe, with the
-/// state of its EN and FI translations. Bulgarian is the source and is never reviewed here. Soft-deleted recipes
+/// state of its non-source translations. The source translation (status Source: Bg for the original catalogue, En for
+/// imported English recipes) is never reviewed here. Soft-deleted recipes
 /// (<c>Recipe.DeletedAt</c> set) are left out of the rows, the counts and every bulk target built on this filter.
 /// </para>
 /// </summary>
@@ -22,8 +23,8 @@ public interface IReviewQueueReader
 /// target bulk approvals (see <see cref="ApprovalTarget"/>).
 /// </summary>
 /// <param name="Lang">
-/// The language <see cref="Status"/> applies to (<see cref="Language.En"/> or <see cref="Language.Fi"/>). When null,
-/// a recipe matches <see cref="Status"/> if its EN <i>or</i> FI translation has it.
+/// The language <see cref="Status"/> applies to (any of Bg, En, Fi). When null,
+/// a recipe matches <see cref="Status"/> if any of its translations has it (Source rows only match Status = Source).
 /// </param>
 /// <param name="Status">Translation status to match (usually Draft or Reviewed); null = any.</param>
 /// <param name="Course">Exact <see cref="Recipe.Course"/>; null = any.</param>
@@ -73,7 +74,7 @@ public sealed record ReviewQueueFilter(
 public sealed record ReviewQueueQuery(ReviewQueueFilter Filter, int Page, int PageSize);
 
 /// <summary>
-/// A page of the queue. <see cref="Items"/> are ordered by Bulgarian title (database collation), then recipe id,
+/// A page of the queue. <see cref="Items"/> are ordered by source title (database collation), then recipe id,
 /// so paging is stable.
 /// </summary>
 /// <param name="Items">The page's rows.</param>
@@ -81,7 +82,7 @@ public sealed record ReviewQueueQuery(ReviewQueueFilter Filter, int Page, int Pa
 /// <param name="PageSize">Echo of the requested page size.</param>
 /// <param name="TotalCount">Recipes matching the whole filter.</param>
 /// <param name="CountsByStatus">
-/// Number of <b>translations</b> (recipe × language, EN and FI only, or only <see cref="ReviewQueueFilter.Lang"/>
+/// Number of <b>non-Source translations</b> (recipe × language, any language, or only <see cref="ReviewQueueFilter.Lang"/>
 /// when set) per <see cref="TranslationStatus"/>, over the recipes matching every filter field <b>except</b>
 /// <see cref="ReviewQueueFilter.Status"/>. Statuses with no translations may be absent or 0.
 /// </param>
@@ -95,11 +96,11 @@ public sealed record ReviewQueuePage(
 /// <summary>One recipe in the queue.</summary>
 /// <param name="RecipeId">Recipe id.</param>
 /// <param name="Slug">Recipe slug.</param>
-/// <param name="TitleBg">The Bulgarian (source) title.</param>
+/// <param name="TitleBg">The Bulgarian title (the source title on original catalogue recipes; a draft on English-source ones). Prefer <see cref="ReviewQueueItem.SourceTitle"/>.</param>
 /// <param name="Course">Course, or null.</param>
 /// <param name="Cuisine">Cuisine code, or null.</param>
 /// <param name="Classification">Where course and cuisine came from.</param>
-/// <param name="Translations">The EN and FI translations that exist (Bulgarian excluded), ordered en, fi.</param>
+/// <param name="Translations">Every translation that exists except the Source one (so Bg and Fi on an English-source recipe), ordered bg, en, fi.</param>
 /// <param name="UpdatedAt">The recipe's <c>UpdatedAt</c> (UTC).</param>
 public sealed record ReviewQueueItem(
     Guid RecipeId,
@@ -109,9 +110,20 @@ public sealed record ReviewQueueItem(
     string? Cuisine,
     ClassificationStatus Classification,
     IReadOnlyList<ReviewQueueTranslation> Translations,
-    DateTime UpdatedAt);
+    DateTime UpdatedAt)
+{
+    /// <summary>
+    /// The language of the recipe's <see cref="TranslationStatus.Source"/> translation (Bg for the original catalogue,
+    /// En for imported English recipes); null = unknown (the handler then assumes Bg, or a Source row in
+    /// <see cref="Translations"/>).
+    /// </summary>
+    public Language? SourceLang { get; init; }
 
-/// <summary>The state of one EN/FI translation in the queue.</summary>
+    /// <summary>The source translation's title; null = use <see cref="TitleBg"/>.</summary>
+    public string? SourceTitle { get; init; }
+}
+
+/// <summary>The state of one non-source translation in the queue.</summary>
 /// <param name="Lang">Language.</param>
 /// <param name="Title">The translated title.</param>
 /// <param name="Status">Review state.</param>

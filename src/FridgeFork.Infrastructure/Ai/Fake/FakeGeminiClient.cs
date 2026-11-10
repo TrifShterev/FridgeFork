@@ -167,6 +167,7 @@ public sealed partial class FakeGeminiClient(
             AiTask.ClassifyProductDiets => ClassifyProductDiets(request.UserContent),
             AiTask.ClassifyRecipeDiets => ClassifyRecipeDiets(request.UserContent),
             AiTask.PickRecipePhoto => PickRecipePhotos(request.UserContent, badPhotoSlugRefs),
+            AiTask.StructureRecipes => StructureRecipes(request.UserContent),
             _ => throw new NotSupportedException($"The fake AI client does not support {request.Task}."),
         };
 
@@ -264,6 +265,13 @@ public sealed partial class FakeGeminiClient(
                 var (category, staple) = FakeClassificationRules.Product(product.Name, glossary);
                 return new ProductClassificationResultPayload(product.Key, category, staple);
             }).ToArray()));
+    }
+
+    /// <summary>Recipe structuring, offline: a naive parse of the ingredient lines plus keyword rules (see <see cref="FakeStructuringRules"/>).</summary>
+    private static string StructureRecipes(string userContent)
+    {
+        var input = AiJson.Deserialize<RecipeStructureInputPayload>(userContent);
+        return AiJson.Serialize(new RecipeStructureOutputPayload(input.Recipes.Select(FakeStructuringRules.Structure).ToArray()));
     }
 
     private static string ClassifyProductDiets(string userContent)

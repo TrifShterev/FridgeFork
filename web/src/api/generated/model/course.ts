@@ -14,4 +14,5 @@ export const Course = {
   main: 'main',
   dessert: 'dessert',
   side: 'side',
+  drink: 'drink',
 } as const;

@@ -31,9 +31,9 @@ export interface BulkApprovePanelProps {
 
 type Confirm = { scope: 'filter' | 'all'; count: number } | null;
 
-/** The languages an approval covers: the reviewed language, or both when the queue shows both. */
+/** The languages an approval covers: the reviewed language, or all three when the queue shows all. */
 function approvalLangs(reviewLang: ReviewLangFilter): Language[] {
-  return reviewLang === 'all' ? [Language.en, Language.fi] : [reviewLang];
+  return reviewLang === 'all' ? [Language.bg, Language.en, Language.fi] : [reviewLang];
 }
 
 /** Drafts the selection holds in the given languages: the count the server must agree with. */

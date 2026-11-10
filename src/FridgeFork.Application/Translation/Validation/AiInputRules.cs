@@ -84,6 +84,46 @@ public static partial class AiInputRules
         };
     }
 
+    /// <summary>
+    /// Normalises a recipe to structure: single-line title and ingredient lines, single-line steps. Empty steps are dropped
+    /// (they carry no signal); empty ingredient lines are kept, because the answer is aligned with the input by index.
+    /// </summary>
+    public static RecipeStructureInput Normalize(RecipeStructureInput recipe)
+    {
+        ArgumentNullException.ThrowIfNull(recipe);
+        return recipe with
+        {
+            Title = PlainTextRules.NormalizeLine(recipe.Title),
+            IngredientLines = recipe.IngredientLines?.Select(PlainTextRules.NormalizeLine).ToArray() ?? [],
+            Steps = recipe.Steps?.Select(PlainTextRules.NormalizeLine).Where(step => step.Length > 0).ToArray() ?? [],
+        };
+    }
+
+    /// <summary>
+    /// Input rules for structuring: a title, 1-60 non-empty ingredient lines of at most 300 characters. An empty line is
+    /// rejected (the importer should drop blank lines before it counts them). Steps are only context and never rejected.
+    /// </summary>
+    public static string? CheckRecipeForStructuring(RecipeStructureInput? recipe)
+    {
+        if (recipe is null)
+        {
+            return "The recipe is missing.";
+        }
+
+        var error = PlainTextRules.Check(recipe.Title, "title", TranslationLimits.MaxTitleLength, allowEmpty: false, allowNewLines: false);
+        if (error is not null)
+        {
+            return error;
+        }
+
+        if (recipe.IngredientLines.Count == 0)
+        {
+            return "ingredientLines is empty.";
+        }
+
+        return CheckList(recipe.IngredientLines, "ingredientLines", RecipeStructuringLimits.MaxIngredientLines, RecipeStructuringLimits.MaxIngredientLineLength, allowNewLines: false);
+    }
+
     public static string? CheckRecipeForDiet(RecipeDietInput? recipe)
     {
         if (recipe is null)

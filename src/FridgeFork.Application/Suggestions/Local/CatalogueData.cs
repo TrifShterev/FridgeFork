@@ -25,10 +25,15 @@ public sealed class IndexedProduct
             .Where(n => !string.IsNullOrWhiteSpace(n.Name) && RecipeVisibility.IsShown(Origin.Catalogue, n.Status))
             .GroupBy(n => n.Lang)
             .ToFrozenDictionary(g => g.Key, g => g.First());
-        FallbackName = row.Names.FirstOrDefault(n => n.Lang == Language.Bg)?.Name
+        SourceLanguage = row.Names.FirstOrDefault(n => n.Status == TranslationStatus.Source && !string.IsNullOrWhiteSpace(n.Name))?.Lang;
+        FallbackName = row.Names.FirstOrDefault(n => n.Status == TranslationStatus.Source && !string.IsNullOrWhiteSpace(n.Name))?.Name
+            ?? row.Names.FirstOrDefault(n => n.Lang == Language.Bg)?.Name
             ?? row.Names.FirstOrDefault()?.Name
             ?? string.Empty;
     }
+
+    /// <summary>The language of the product's Source name (BG for the original catalogue, EN for "en:" products), or null.</summary>
+    private Language? SourceLanguage { get; }
 
     public Guid Id { get; }
 
@@ -55,9 +60,13 @@ public sealed class IndexedProduct
     /// <summary>True when product search lists it in <paramref name="language"/>: Active, with a shown name there.</summary>
     public bool IsSearchable(Language language) => Status == ProductStatus.Active && Names.ContainsKey(language);
 
-    /// <summary>The name in <paramref name="language"/>, else the Bulgarian (source) name.</summary>
+    /// <summary>
+    /// The shown name in <paramref name="language"/>, else the source-language name (Source status: BG for the original
+    /// catalogue, EN for imported English products), else the shown Bulgarian name, else any name.
+    /// </summary>
     public string NameIn(Language language) =>
         Names.TryGetValue(language, out var name) ? name.Name
+        : SourceLanguage is { } source && Names.TryGetValue(source, out var sourceName) ? sourceName.Name
         : Names.TryGetValue(Language.Bg, out var bg) ? bg.Name
         : FallbackName;
 }
