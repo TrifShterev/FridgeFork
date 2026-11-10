@@ -60,6 +60,8 @@ public class FridgeForkDbContext(DbContextOptions<FridgeForkDbContext> options)
 
     public DbSet<UserRecipeSubmission> UserRecipeSubmissions => Set<UserRecipeSubmission>();
 
+    public DbSet<UserConsent> UserConsents => Set<UserConsent>();
+
     public DbSet<Comment> Comments => Set<Comment>();
 
     public DbSet<WebSearchLog> WebSearchLogs => Set<WebSearchLog>();

@@ -17,13 +17,13 @@ public interface IGoLiveStatsReader
 
 /// <summary>Progress per language.</summary>
 /// <param name="TotalRecipes">Catalogue recipes (any visibility).</param>
-/// <param name="Languages">One entry each for En and Fi.</param>
+/// <param name="Languages">One entry each for Bg, En and Fi (Bg may be omitted or have Total 0 when no catalogue recipe has a non-Bulgarian source).</param>
 public sealed record GoLiveStats(int TotalRecipes, IReadOnlyList<GoLiveLanguageStats> Languages);
 
 /// <summary>Progress of one language.</summary>
-/// <param name="Lang">En or Fi.</param>
+/// <param name="Lang">Bg, En or Fi.</param>
 /// <param name="Reviewed">Catalogue translations in this language with status Reviewed.</param>
-/// <param name="Total">Catalogue translations in this language (any status).</param>
+/// <param name="Total">Catalogue translations in this language that need review: every status except Source (the recipe's own source text, BG for the original catalogue and EN for imported English recipes, is never reviewed).</param>
 /// <param name="ApprovalsPerWeek">
 /// Translations currently Reviewed, grouped by the ISO week (Monday, UTC) of their ReviewedAt, from the window start;
 /// weeks without approvals are omitted. Ordered by week.

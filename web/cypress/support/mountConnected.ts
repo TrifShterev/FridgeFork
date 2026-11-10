@@ -39,6 +39,14 @@ export const USER: CurrentUserDto = {
     canModerateComments: false,
   },
   commentEmails: true,
+  emailConfirmed: true,
+  avatar: { kind: 'none', presetId: null, url: null },
+  requestedPlan: 'none',
+  planRequestedAt: null,
+  hasPassword: true,
+  externalLogins: [],
+  legalVersion: '2026-11-06',
+  acceptedLegalVersion: '2026-11-06',
 };
 
 export interface ConnectedOptions {

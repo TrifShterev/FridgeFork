@@ -5,7 +5,9 @@ import type { TFunction } from 'i18next';
 import { getListUsersQueryKey, useChangeUserRole, useCreateUser } from '../../api/generated/endpoints/admin/admin';
 import type { AdminUserDto } from '../../api/generated/model/adminUserDto';
 import { ManagedRole } from '../../api/generated/model/managedRole';
+import { RequestedPlan } from '../../api/generated/model/requestedPlan';
 import { isApiError } from '../../api/problem';
+import { EMAIL_PATTERN } from '../../lib/email';
 import { Button } from '../../ui/Button/Button';
 import { Input } from '../../ui/Input/Input';
 import { Select } from '../../ui/Select/Select';
@@ -14,7 +16,6 @@ import { describeAdminError } from './adminErrors';
 import styles from './AdminUsers.module.css';
 
 const MANAGED_ROLES = Object.values(ManagedRole);
-const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 
 /** The end of the chosen day (UTC) as an ISO instant, or null for an empty field. */
 function expiryFromDate(date: string): string | null {
@@ -268,7 +269,11 @@ export function ChangeRoleForm({ user, onDone }: ChangeRoleFormProps) {
           onChange={(event) => {
             setExpires(event.target.value);
           }}
-          hint={t('admin.users.expiresHint')}
+          hint={
+            user.requestedPlan === RequestedPlan.none
+              ? t('admin.users.expiresHint')
+              : t(`admin.users.expiresDefault.${user.requestedPlan}`)
+          }
           {...(error.expires ? { error: error.expires } : {})}
           data-cy="admin-users-role-expires"
         />

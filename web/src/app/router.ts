@@ -1,6 +1,4 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
-import type { ParseKeys } from 'i18next';
-import type { PlaceholderHandle } from '../features/placeholder/handle';
 import { AppShell } from './AppShell';
 import { NotFoundPage } from './NotFoundPage';
 import { RouteErrorPage } from './RouteErrorPage';
@@ -8,11 +6,6 @@ import { adminIndexLoader, languageLoader, rootRedirectLoader } from './routeLoa
 import { ShellSkeleton } from './ShellSkeleton';
 
 // Every page is a lazy route: its code loads in parallel with the language loader.
-const placeholder = (titleKey: ParseKeys): Pick<RouteObject, 'lazy' | 'handle'> => ({
-  handle: { titleKey } satisfies PlaceholderHandle,
-  lazy: async () => ({ Component: (await import('../features/placeholder/PlaceholderPage')).PlaceholderPage }),
-});
-
 const routes: RouteObject[] = [
   {
     path: '/',
@@ -57,7 +50,23 @@ const routes: RouteObject[] = [
           { path: 'search', lazy: async () => ({ Component: (await import('../features/search/SearchPage')).SearchPage }) },
           { path: 'pro', lazy: async () => ({ Component: (await import('../features/pro/ProPage')).ProPage }) },
           { path: 'login', lazy: async () => ({ Component: (await import('../features/auth/LoginPage')).LoginPage }) },
-          { path: 'signup', ...placeholder('nav.signup') },
+          { path: 'signup', lazy: async () => ({ Component: (await import('../features/auth/signup/SignUpPage')).SignUpPage }) },
+          {
+            path: 'account',
+            lazy: async () => ({ Component: (await import('../features/account/AccountPage')).AccountPage }),
+          },
+          {
+            path: 'confirm-email',
+            lazy: async () => ({ Component: (await import('../features/auth/ConfirmEmailPage')).ConfirmEmailPage }),
+          },
+          {
+            path: 'auth/external/done',
+            lazy: async () => ({ Component: (await import('../features/auth/AuthExternalDonePage')).AuthExternalDonePage }),
+          },
+          { path: 'terms', lazy: async () => ({ Component: (await import('../features/legal/TermsPage')).TermsPage }) },
+          { path: 'privacy', lazy: async () => ({ Component: (await import('../features/legal/PrivacyPage')).PrivacyPage }) },
+          { path: 'about', lazy: async () => ({ Component: (await import('../features/about/AboutPage')).AboutPage }) },
+          { path: 'contact', lazy: async () => ({ Component: (await import('../features/contact/ContactPage')).ContactPage }) },
           {
             path: 'forgot-password',
             lazy: async () => ({ Component: (await import('../features/auth/ForgotPasswordPage')).ForgotPasswordPage }),

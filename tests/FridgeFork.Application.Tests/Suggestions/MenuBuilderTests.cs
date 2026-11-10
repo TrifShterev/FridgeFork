@@ -25,6 +25,36 @@ public sealed class MenuBuilderTests
     }
 
     [Fact]
+    public void Build_NeverPicksADrink_EvenWhenTheDrinkWouldRankBest()
+    {
+        // The drink needs the fewest products of all, so it would score best in its cuisine if drinks were eligible.
+        var catalogue = new TestCatalogue()
+            .Recipe("a-starter", Course.Starter, "a", Use(3))
+            .Recipe("a-main", Course.Main, "a", Use(3))
+            .Recipe("a-drink", Course.Drink, "a", Use(1))
+            .Recipe("b-dessert", Course.Dessert, "b", Use(2));
+
+        var menus = Build(catalogue);
+
+        menus.SelectMany(m => m.Courses).Select(c => c.Recipe.Id).ShouldNotContain(R("a-drink"));
+        // Cuisine a has no dessert of its own once its drink is ignored, so the dessert is borrowed from b.
+        var menu = menus.ShouldHaveSingleItem();
+        menu.Cuisine.ShouldBe("a");
+        menu.Dessert.Recipe.Id.ShouldBe(R("b-dessert"));
+        menu.BorrowedCourses.ShouldBe([Course.Dessert]);
+    }
+
+    [Fact]
+    public void Build_ACuisineWithOnlyDrinks_MakesNoMenu()
+    {
+        var catalogue = new TestCatalogue()
+            .Recipe("a-drink-1", Course.Drink, "a", Use(1))
+            .Recipe("a-drink-2", Course.Drink, "a", Use(2));
+
+        Build(catalogue).ShouldBeEmpty();
+    }
+
+    [Fact]
     public void Build_RanksCuisinesByTheBestScorePerCourse_NotBySumOfAllRecipes()
     {
         var catalogue = new TestCatalogue()

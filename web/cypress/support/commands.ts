@@ -34,6 +34,12 @@ declare global {
 
       /** Runs axe on the page (or `context`) and fails on serious and critical violations. */
       checkPageA11y(context?: string): Chainable<void>;
+
+      /**
+       * Picks `lang` in the header language dropdown: opens the toggle (`header-lang-toggle`) if it is closed, then
+       * clicks the link `header-lang-<lang>`. The navigation keeps the page, its query and its hash.
+       */
+      switchLanguage(lang: Lang): Chainable<void>;
     }
   }
 }
@@ -96,6 +102,14 @@ Cypress.Commands.add('checkPageA11y', (context) => {
       { log: false },
     );
   });
+});
+
+Cypress.Commands.add('switchLanguage', (lang) => {
+  cy.dataCy('header-lang-toggle').then(($toggle) => {
+    if ($toggle.attr('aria-expanded') !== 'true') cy.wrap($toggle).click();
+  });
+  cy.dataCy('header-lang-toggle').should('have.attr', 'aria-expanded', 'true');
+  cy.dataCy(`header-lang-${lang}`).click();
 });
 
 export {};

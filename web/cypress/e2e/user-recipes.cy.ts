@@ -838,7 +838,8 @@ describe('User recipes (one story: user, admin, user, admin, then guards)', { te
           });
       });
       listMine(token).then((list) => {
-        expect(list.items, 'recipes left for the second user').to.have.length(0);
+        // Only the pending and rejected ones can be deleted; an approved recipe another spec left behind stays.
+        expect(list.items.filter((item) => item.canEdit), 'editable recipes left for the second user').to.have.length(0);
         expect(list.submissionsLast24Hours, 'the usage stays after deletes').to.equal(list.dailyLimit);
       });
     });

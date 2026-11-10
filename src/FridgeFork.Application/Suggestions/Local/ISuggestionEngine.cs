@@ -150,6 +150,7 @@ public sealed record SuggestionsResponse(
 /// <param name="MatchedCount">Required products available (fridge or pantry staple).</param>
 /// <param name="UsedProductIds">Fridge products the recipe uses ("Uses N of your products"); pantry staples excluded.</param>
 /// <param name="Missing">Required products that are missing; optional ingredients and pantry staples are never listed.</param>
+/// <param name="ImageUrl">Path of the recipe's photo (<c>/api/v1/media/recipes/{key}.webp</c>), or null when it has none (the app shows a placeholder).</param>
 public sealed record RecipeCardDto(
     Guid RecipeId,
     string Slug,
@@ -164,7 +165,8 @@ public sealed record RecipeCardDto(
     int RequiredCount,
     int MatchedCount,
     IReadOnlyList<Guid> UsedProductIds,
-    IReadOnlyList<MissingProductDto> Missing);
+    IReadOnlyList<MissingProductDto> Missing,
+    string? ImageUrl = null);
 
 /// <summary>A product a recipe or menu needs that the fridge lacks.</summary>
 /// <param name="ProductId">Product id (so the client can add it to the fridge or a list).</param>

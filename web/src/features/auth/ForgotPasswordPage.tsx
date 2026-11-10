@@ -5,14 +5,13 @@ import { useForgotPassword } from '../../api/generated/endpoints/auth/auth';
 import { isApiError } from '../../api/problem';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
+import { EMAIL_PATTERN } from '../../lib/email';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { CheckCircleIcon, LockIcon } from '../../ui/Icon/icons';
 import { Input } from '../../ui/Input/Input';
 import styles from './Auth.module.css';
 import { readAuthNavState } from './navState';
-
-const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 
 /** Asks for the account e-mail and sends a reset link. The answer is always neutral (no account enumeration). */
 export function ForgotPasswordPage() {

@@ -1,3 +1,4 @@
+using FridgeFork.Application.Users;
 using FridgeFork.Domain.Common;
 
 namespace FridgeFork.Application.Suggestions.Local;
@@ -122,7 +123,8 @@ public sealed class LocalSuggestionEngine(CatalogueIndex index, MatchingEngine m
             recipe.Required.Count,
             match.MatchedRequired,
             match.UsedFridge,
-            ToMissing(match.MissingRequired, data, served));
+            ToMissing(match.MissingRequired, data, served),
+            MediaKeys.PublicPathOrNull(recipe.ImageKey));
     }
 
     private static MenuCardDto ToMenuCard(Menu menu, CatalogueData data, Language language) => new(

@@ -6,6 +6,7 @@ using FridgeFork.Application.Abstractions.Auditing;
 using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Users;
 using FridgeFork.Domain.Common;
 
 namespace FridgeFork.Application.Admin.Users;
@@ -33,7 +34,8 @@ public static class UserProblemCodes
 /// <param name="Role">Only accounts at exactly this level (user, pro, admin, superAdmin), or null.</param>
 /// <param name="Page">1-based page (default 1).</param>
 /// <param name="PageSize">1..100 (default 25).</param>
-public sealed record AdminUserListRequest(string? Q, RoleLevel? Role, int? Page, int? PageSize)
+/// <param name="RequestedPlan">Only accounts with a pending Pro request: <c>any</c>, <c>proMonthly</c> or <c>proYearly</c>; null for all.</param>
+public sealed record AdminUserListRequest(string? Q, RoleLevel? Role, int? Page, int? PageSize, PlanRequestFilter? RequestedPlan = null)
 {
     public const int DefaultPageSize = 25;
     public const int MaxPageSize = 100;
@@ -49,6 +51,7 @@ public sealed class AdminUserListRequestValidator : AbstractValidator<AdminUserL
         RuleFor(r => r.Role).IsInEnum().NotEqual(RoleLevel.None).When(r => r.Role is not null);
         RuleFor(r => r.Page).InclusiveBetween(1, 100_000).When(r => r.Page is not null);
         RuleFor(r => r.PageSize).InclusiveBetween(1, AdminUserListRequest.MaxPageSize).When(r => r.PageSize is not null);
+        RuleFor(r => r.RequestedPlan).IsInEnum().When(r => r.RequestedPlan is not null);
     }
 }
 
@@ -61,6 +64,8 @@ public sealed class AdminUserListRequestValidator : AbstractValidator<AdminUserL
 /// <param name="TwoFactorEnabled">An authenticator is enrolled (Admins enrol at their first sign-in).</param>
 /// <param name="CreatedAt">Created (UTC).</param>
 /// <param name="LockedOut">Locked out right now (too many failed sign-ins).</param>
+/// <param name="RequestedPlan">A pending Pro request (<c>none</c>, <c>proMonthly</c>, <c>proYearly</c>): grant it with <c>PUT /admin/users/{id}/role</c> (<c>pro</c>).</param>
+/// <param name="PlanRequestedAt">When the Pro request was made (UTC), or null.</param>
 public sealed record AdminUserDto(
     Guid Id,
     string Email,
@@ -69,7 +74,9 @@ public sealed record AdminUserDto(
     DateTimeOffset? ProExpiresAt,
     bool TwoFactorEnabled,
     DateTimeOffset CreatedAt,
-    bool LockedOut)
+    bool LockedOut,
+    Domain.Users.RequestedPlan RequestedPlan,
+    DateTimeOffset? PlanRequestedAt)
 {
     public static AdminUserDto From(ManagedUser user, DateTimeOffset now)
     {
@@ -82,7 +89,9 @@ public sealed record AdminUserDto(
             Utc.From(user.ProExpiresAt),
             user.TwoFactorEnabled,
             Utc.From(user.CreatedAt),
-            user.LockoutEnd > now);
+            user.LockoutEnd > now,
+            user.RequestedPlan,
+            Utc.From(user.PlanRequestedAt));
     }
 }
 
@@ -207,7 +216,7 @@ public sealed class ListUsersHandler(IUserAdministration users, ICurrentUser cal
         var page = request.Page ?? 1;
         var pageSize = request.PageSize ?? AdminUserListRequest.DefaultPageSize;
         var text = string.IsNullOrWhiteSpace(request.Q) ? null : request.Q.Trim();
-        var result = await users.ListAsync(new ManagedUserQuery(text, request.Role, page, pageSize), cancellationToken);
+        var result = await users.ListAsync(new ManagedUserQuery(text, request.Role, page, pageSize, request.RequestedPlan), cancellationToken);
         var now = timeProvider.GetUtcNow();
         return new AdminUserListResponse([.. result.Items.Select(u => AdminUserDto.From(u, now))], page, pageSize, result.TotalCount);
     }
@@ -284,6 +293,8 @@ public sealed class CreateUserHandler(IUserAdministration users, IAuditLogWriter
 /// for Pro.</item>
 /// <item>Every session of the account ends (refresh tokens revoked, access tokens rejected at once), so the next
 /// sign-in carries the new role.</item>
+/// <item>Granting <c>pro</c> to an account with a pending Pro request clears the request; without a <c>proExpiresAt</c> the
+/// requested period applies (+1 month for <c>proMonthly</c>, +1 year for <c>proYearly</c>).</item>
 /// <item>Audited as <c>auth.role-changed</c> with the levels before and after.</item>
 /// </list>
 /// </summary>
@@ -314,7 +325,16 @@ public sealed class ChangeUserRoleHandler(
 
         var level = command.Body.Role.ToLevel();
         var proExpiresAt = ManagedRoles.CheckProExpiry(command.Body.ProExpiresAt, now);
-        var updated = await users.SetRoleAsync(command.UserId, level, proExpiresAt, cancellationToken)
+
+        // Granting Pro answers a pending request: it is cleared, and without an explicit expiry the requested period
+        // (+1 month or +1 year from now) is used.
+        var grantsRequest = level == RoleLevel.Pro && target.RequestedPlan != Domain.Users.RequestedPlan.None;
+        if (grantsRequest && proExpiresAt is null)
+        {
+            proExpiresAt = target.RequestedPlan.DefaultProExpiry(now)?.UtcDateTime;
+        }
+
+        var updated = await users.SetRoleAsync(command.UserId, level, proExpiresAt, clearPlanRequest: level == RoleLevel.Pro, cancellationToken)
             ?? throw new EntityNotFoundException("User", command.UserId.ToString());
 
         var families = await refreshTokens.RevokeAllForUserAsync(command.UserId, cancellationToken);
@@ -336,6 +356,9 @@ public sealed class ChangeUserRoleHandler(
                     ["to"] = level.WireName(),
                     ["proExpiresAtBefore"] = Utc.From(target.ProExpiresAt),
                     ["proExpiresAt"] = Utc.From(proExpiresAt),
+                    ["grantedPlanRequest"] = grantsRequest
+                        ? JsonNamingPolicy.CamelCase.ConvertName(target.RequestedPlan.ToString())
+                        : null,
                     ["sessionsEnded"] = families.Count,
                 })),
             cancellationToken);

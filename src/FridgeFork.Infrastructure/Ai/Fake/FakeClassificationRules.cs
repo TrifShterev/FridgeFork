@@ -26,9 +26,17 @@ public static class FakeClassificationRules
         (ClassificationVocabulary.Cuisine.Mexican, ["мексиканск", "тако", "буррито", "начос"]),
     ];
 
+    private static readonly string[] DrinkKeywords =
+        ["коктейл", "напитк", "лимонад", "смути", "глинтвайн", "ликьор", "cocktail", "lemonade", "smoothie", "punch", "mulled", "sangria", "margarita", "martini", "mojito"];
+
     public static string Course(string title, string sourceCategory)
     {
         var text = Normalize(title) + " " + Normalize(sourceCategory);
+        if (ContainsAny(text, DrinkKeywords))
+        {
+            return ClassificationVocabulary.Course.Drink;
+        }
+
         if (ContainsAny(text, StarterKeywords) && !ContainsAny(text, ["крем карамел"]))
         {
             return ClassificationVocabulary.Course.Starter;

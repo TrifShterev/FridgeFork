@@ -15,6 +15,16 @@ export type ErrorType<TProblem> = ApiError<TProblem>;
 /** Request body type Orval uses for generated mutations. */
 export type BodyType<TBody> = TBody;
 
+/** An absolute URL for an API path, for browser navigations (e.g. the social sign-in links) that must not go through fetch. */
+export function apiUrl(path: string): string {
+  return resolveUrl(path);
+}
+
+/** The browser URL of an API-served image (/api/v1/media/...); undefined when the recipe has no photo. */
+export function mediaUrl(path: string | null | undefined): string | undefined {
+  return path ? resolveUrl(path) : undefined;
+}
+
 function resolveUrl(url: string): string {
   return /^https?:\/\//i.test(url) ? url : `${API_BASE_URL}${url}`;
 }

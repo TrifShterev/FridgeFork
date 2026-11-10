@@ -60,6 +60,27 @@ public sealed class RecipeVisibilityTests
     public void IsListed_Catalogue_NeedsBulgarianAndBothReviewedTranslations(Status bg, Status en, Status fi, bool expected) =>
         RecipeVisibility.IsListed(Origin.Catalogue, Visibility.Public, Statuses(bg, en, fi)).ShouldBe(expected);
 
+    // ---- catalogue recipes with an English source (Epicurious imports): EN Source, BG and FI Reviewed
+
+    [Theory]
+    [InlineData(Status.Reviewed, Status.Source, Status.Reviewed, true)]   // the English source, both others reviewed
+    [InlineData(Status.Draft, Status.Source, Status.Reviewed, false)]     // a Bulgarian draft still to review
+    [InlineData(Status.Reviewed, Status.Source, Status.Draft, false)]     // a Finnish draft still to review
+    [InlineData(Status.Reviewed, Status.Source, Status.Source, false)]    // two source rows: a recipe has one source language
+    [InlineData(Status.Machine, Status.Source, Status.Reviewed, false)]   // machine text never lists a catalogue recipe
+    [InlineData(Status.Reviewed, Status.Source, Status.Machine, false)]
+    [InlineData(Status.Source, Status.Source, Status.Reviewed, false)]    // two source rows (BG and EN)
+    public void IsListed_Catalogue_EnglishSource_NeedsBgAndFiReviewed_AndExactlyOneSource(Status bg, Status en, Status fi, bool expected) =>
+        RecipeVisibility.IsListed(Origin.Catalogue, Visibility.Public, Statuses(bg, en, fi)).ShouldBe(expected);
+
+    [Fact]
+    public void ServedLanguage_Catalogue_EnglishSource_FallsBackToEnglishWhenFinnishIsNotShown()
+    {
+        var statuses = Statuses(Status.Draft, Status.Source, Status.Draft);
+
+        RecipeVisibility.ServedLanguage(Origin.Catalogue, statuses, Language.Fi).ShouldBe(Language.En);
+    }
+
     [Fact]
     public void IsListed_Catalogue_MissingATranslationRow_IsNotListed()
     {

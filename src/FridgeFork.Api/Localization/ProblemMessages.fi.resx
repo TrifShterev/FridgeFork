@@ -138,4 +138,25 @@
   <data name="Title.CommentUnavailable" xml:space="preserve">
     <value>Tämä kommentti ei ole enää saatavilla.</value>
   </data>
+  <data name="Title.WrongPassword" xml:space="preserve">
+    <value>Salasana on väärä.</value>
+  </data>
+  <data name="Title.WrongCode" xml:space="preserve">
+    <value>Koodi on väärä tai jo käytetty.</value>
+  </data>
+  <data name="Title.SmsSendLimit" xml:space="preserve">
+    <value>Koodeja on pyydetty liian monta.</value>
+  </data>
+  <data name="Detail.SmsSendLimit" xml:space="preserve">
+    <value>Odota hetki ennen kuin pyydät uuden koodin.</value>
+  </data>
+  <data name="Detail.TwoFactorSmsNotAllowedForRole" xml:space="preserve">
+    <value>Ylläpitäjätilit käyttävät todennussovellusta; tekstiviestikoodit eivät ole käytettävissä.</value>
+  </data>
+  <data name="Title.EmailUnavailable" xml:space="preserve">
+    <value>Viestiäsi ei voitu lähettää.</value>
+  </data>
+  <data name="Detail.EmailUnavailable" xml:space="preserve">
+    <value>Yritä uudelleen muutaman minuutin kuluttua tai kirjoita meille suoraan sähköpostilla.</value>
+  </data>
 </root>

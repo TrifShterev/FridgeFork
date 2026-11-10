@@ -12,7 +12,8 @@ using FridgeFork.Domain.Recipes;
 namespace FridgeFork.Application.UserRecipes;
 
 /// <summary>
-/// Use case: submit a new recipe (<c>POST /me/recipes</c>). User level and above. Order: the daily limit (429), the products
+/// Use case: submit a new recipe (<c>POST /me/recipes</c>). User level and above with a confirmed e-mail (403
+/// <c>email-not-confirmed</c>). Order: the daily limit (429), the products
 /// (400), then one AI call that detects the language and translates, <b>before</b> anything is stored:
 /// <list type="bullet">
 /// <item>unsupported language → only a submission row is stored (it counts toward the limit) and 422 <c>unsupported-language</c>;</item>
@@ -27,6 +28,7 @@ public sealed class SubmitUserRecipeHandler(
     IUserRecipeTranslator translator,
     CatalogueIndex index,
     ICurrentUser caller,
+    IUserAccounts accounts,
     UserRecipesOptions options,
     TimeProvider time)
 {
@@ -34,6 +36,7 @@ public sealed class SubmitUserRecipeHandler(
     {
         ArgumentNullException.ThrowIfNull(request);
         var userId = caller.RequireLevel(RoleLevel.User);
+        await UserRecipeWrites.RequireCanSubmitAsync(accounts, userId, cancellationToken);
         await UserRecipeWrites.CheckDailyLimitAsync(store, userId, options, time, cancellationToken);
         await UserRecipeWrites.CheckProductsAsync(editor, request, cancellationToken);
 
@@ -58,7 +61,8 @@ public sealed class SubmitUserRecipeHandler(
 
 /// <summary>
 /// Use case: the author edits a recipe (<c>PUT /me/recipes/{id}</c>), with <c>If-Match</c>. Author only (another user's id
-/// is 404), Pending or Rejected only (409 <c>recipe-not-editable</c>). Counts toward the daily limit. The existence, state and
+/// is 404), Pending or Rejected only (409 <c>recipe-not-editable</c>), confirmed e-mail (403 <c>email-not-confirmed</c>).
+/// Counts toward the daily limit. The existence, state and
 /// version are checked before the AI call; then the language is detected and the recipe translated again, as on submit.
 /// Unsupported language → a submission row, nothing changed, 422. Otherwise the whole content and translation set are
 /// replaced (failed translation: the source row only), the recipe is Pending again and the rejection note cleared.
@@ -69,6 +73,7 @@ public sealed class UpdateUserRecipeHandler(
     IUserRecipeTranslator translator,
     CatalogueIndex index,
     ICurrentUser caller,
+    IUserAccounts accounts,
     UserRecipesOptions options,
     TimeProvider time)
 {
@@ -76,6 +81,7 @@ public sealed class UpdateUserRecipeHandler(
     {
         ArgumentNullException.ThrowIfNull(command);
         var userId = caller.RequireLevel(RoleLevel.User);
+        await UserRecipeWrites.RequireCanSubmitAsync(accounts, userId, cancellationToken);
         var expected = AdminRecipeWrites.RequireVersion(command.IfMatch);
 
         var record = await store.GetAsync(command.RecipeId, userId, cancellationToken)

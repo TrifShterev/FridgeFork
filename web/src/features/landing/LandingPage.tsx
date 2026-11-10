@@ -1,35 +1,23 @@
-import type { ParseKeys } from 'i18next';
 import { Trans, useTranslation } from 'react-i18next';
 import { paths } from '../../app/paths';
+import { getGetFeaturedRecipesQueryKey, useGetFeaturedRecipes } from '../../api/generated/endpoints/recipes/recipes';
+import { mediaUrl } from '../../api/http';
 import { useLanguage } from '../../i18n/useLanguage';
 import { DIETS } from '../../lib/diets';
 import { Tag } from '../../ui/Tag/Tag';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
-import type { Course, Difficulty } from '../../ui/catalogue';
+import { toCourse } from '../../ui/catalogue';
 import { CookingTimeFilter } from '../../ui/CookingTimeFilter/CookingTimeFilter';
 import { cx } from '../../ui/cx';
 import { ArrowRightIcon, CheckCircleIcon, LockIcon } from '../../ui/Icon/icons';
-import { LanguageSwitcher } from '../../ui/LanguageSwitcher/LanguageSwitcher';
 import { RecipeCard } from '../../ui/RecipeCard/RecipeCard';
+import { RecipeCardSkeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { useCookingTime } from '../search/cookingTimeStore';
 import styles from './LandingPage.module.css';
 
-interface ExampleDish {
-  id: string;
-  titleKey: ParseKeys;
-  bodyKey: ParseKeys;
-  course: Course;
-  minutes: number;
-  difficulty: Difficulty;
-}
-
-// Example dishes from the design. Real recipes come from the API in Phase 2; source photos are not
-// imported, so these use the no-photo card.
-const EXAMPLES: readonly ExampleDish[] = [
-  { id: 'omelette', titleKey: 'examples.omeletteTitle', bodyKey: 'examples.omeletteBody', course: 'main', minutes: 35, difficulty: 'medium' },
-  { id: 'pasta', titleKey: 'examples.pastaTitle', bodyKey: 'examples.pastaBody', course: 'main', minutes: 20, difficulty: 'easy' },
-  { id: 'soup', titleKey: 'examples.soupTitle', bodyKey: 'examples.soupBody', course: 'starter', minutes: 40, difficulty: 'easy' },
-];
+/** How many random photo recipes the landing page shows. */
+const FEATURED_COUNT = 3;
+const FEATURED_PARAMS = { count: FEATURED_COUNT } as const;
 
 const STEPS = [
   { n: '01', titleKey: 'landing.step1Title', bodyKey: 'landing.step1Body' },
@@ -45,6 +33,22 @@ export function LandingPage() {
   const { t } = useTranslation();
   const lang = useLanguage();
   const [cookingTime, setCookingTime] = useCookingTime();
+
+  // Random recipes that have a photo. The language is part of the key (it is sent as Accept-Language), so a
+  // language switch refetches; otherwise the picks stay put for the whole visit (no flicker on refocus).
+  // A failure (403 prelaunch, 503 catalogue not loaded, network) or an empty answer hides the section.
+  const featured = useGetFeaturedRecipes(FEATURED_PARAMS, {
+    query: {
+      queryKey: [...getGetFeaturedRecipesQueryKey(FEATURED_PARAMS), lang],
+      staleTime: Infinity,
+      gcTime: Infinity,
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
+      retry: false,
+    },
+  });
+  const dishes = featured.data?.items ?? [];
+  const showDishes = featured.isPending || dishes.length > 0;
 
   return (
     <div data-cy="landing">
@@ -73,30 +77,42 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section className={styles.section} aria-labelledby="landing-dishes">
-        <div className={styles.sectionHead}>
-          <p className={styles.eyebrow}>{t('landing.dishesEyebrow')}</p>
-          <h2 id="landing-dishes" className={styles.h2}>
-            {t('landing.dishesTitle')}
-          </h2>
-          <p className={styles.sub}>{t('landing.dishesSubtitle')}</p>
-        </div>
-        <ul className={styles.grid} data-cy="landing-examples">
-          {EXAMPLES.map((dish) => (
-            <li key={dish.id}>
-              <RecipeCard
-                title={t(dish.titleKey)}
-                description={t(dish.bodyKey)}
-                href={paths.fridge(lang)}
-                course={dish.course}
-                totalMinutes={dish.minutes}
-                difficulty={dish.difficulty}
-                data-cy="landing-example"
-              />
-            </li>
-          ))}
-        </ul>
-      </section>
+      {showDishes ? (
+        <section className={styles.section} aria-labelledby="landing-dishes" data-cy="landing-dishes">
+          <div className={styles.sectionHead}>
+            <p className={styles.eyebrow}>{t('landing.dishesEyebrow')}</p>
+            <h2 id="landing-dishes" className={styles.h2}>
+              {t('landing.dishesTitle')}
+            </h2>
+            <p className={styles.sub}>{t('landing.dishesSubtitle')}</p>
+          </div>
+          {featured.isPending ? (
+            <SkeletonGroup label={t('common.loading')} className={styles.grid} data-cy="landing-examples-loading">
+              <RecipeCardSkeleton />
+              <RecipeCardSkeleton />
+              <RecipeCardSkeleton />
+            </SkeletonGroup>
+          ) : (
+            <ul className={styles.grid} data-cy="landing-examples">
+              {dishes.map((recipe) => (
+                <li key={recipe.recipeId}>
+                  <RecipeCard
+                    title={recipe.title}
+                    href={paths.recipe(lang, recipe.slug)}
+                    course={toCourse(recipe.course)}
+                    imageUrl={mediaUrl(recipe.imageUrl)}
+                    totalMinutes={recipe.minutes}
+                    {...(recipe.difficulty ? { difficulty: recipe.difficulty } : {})}
+                    isWebRecipe={recipe.origin === 'web'}
+                    isMachineTranslated={recipe.origin === 'web' && recipe.language !== lang}
+                    data-cy="landing-example"
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
 
       <section className={styles.section} aria-labelledby="landing-how">
         <h2 id="landing-how" className={styles.h2}>
@@ -170,14 +186,6 @@ export function LandingPage() {
           </ButtonLink>
         </div>
       </section>
-
-      <footer className={styles.footer} data-cy="footer">
-        <div className={styles.footerInner}>
-          <span className={styles.footerBrand}>{t('common.appName')}</span>
-          <LanguageSwitcher variant="long" onSurface data-cy="footer-lang" />
-          <span>{t('common.copyright')}</span>
-        </div>
-      </footer>
     </div>
   );
 }

@@ -185,14 +185,17 @@ public sealed class GoLiveStatusTests
         reader.RequestedSince.ShouldBe(ThisMonday.AddDays(-49).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
     }
 
-    [Fact]
-    public async Task Languages_AreEnglishAndFinnishOnly_BulgarianIsTheSource()
+    [Theory]
+    [InlineData(10, true)]  // English-source imports leave Bulgarian drafts to review: BG is listed
+    [InlineData(0, false)]  // Bulgarian-source recipes only: Total excludes the Source rows, so BG is not listed
+    public async Task Languages_BulgarianIsListedOnlyWhenItHasTranslationsToReview(int bgTotal, bool bgListed)
     {
-        var stats = new GoLiveStats(10, [Lang(Language.Bg, 10, 10), Lang(Language.Fi, 0, 10), Lang(Language.En, 0, 10)]);
+        var stats = new GoLiveStats(10, [Lang(Language.Bg, 0, bgTotal), Lang(Language.Fi, 0, 10), Lang(Language.En, 0, 10)]);
 
         var response = await RunAsync(stats);
 
-        response.Languages.Select(l => l.Lang).ShouldBe([Language.En, Language.Fi]);
+        var expected = bgListed ? new[] { Language.Bg, Language.En, Language.Fi } : new[] { Language.En, Language.Fi };
+        response.Languages.Select(l => l.Lang).ShouldBe(expected);
     }
 
     [Fact]

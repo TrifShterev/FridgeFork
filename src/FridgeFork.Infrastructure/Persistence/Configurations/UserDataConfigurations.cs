@@ -14,6 +14,36 @@ internal sealed class ApplicationUserConfiguration : IEntityTypeConfiguration<Ap
         builder.Property(u => u.ProExpiresAt).HasColumnType("datetime2");
         builder.Property(u => u.FailedLoginWindowStartedAt).HasColumnType("datetime2");
         builder.Property(u => u.CommentEmails).HasDefaultValue(true);
+        builder.Property(u => u.PhoneNumber).HasMaxLength(32);
+        builder.Property(u => u.AddressLine).HasMaxLength(200);
+        builder.Property(u => u.City).HasMaxLength(100);
+        builder.Property(u => u.PostCode).HasMaxLength(20);
+        builder.Property(u => u.CountryCode).HasMaxLength(2).IsFixedLength().IsUnicode(false);
+        builder.Property(u => u.TwoFactorMethod).HasConversion<string>().HasMaxLength(20).IsUnicode(false);
+        builder.Property(u => u.AvatarPresetId).HasMaxLength(40).IsUnicode(false);
+        builder.Property(u => u.AvatarImageKey).HasMaxLength(200).IsUnicode(false);
+        builder.Property(u => u.PlanRequestedAt).HasColumnType("datetime2");
+
+        // Enums by name, like the rest of the model. The default matters for rows that exist before the migration.
+        builder.Property(u => u.AvatarKind).HasConversion<string>().HasMaxLength(16).IsUnicode(false)
+            .HasDefaultValue(AvatarKind.None);
+        builder.Property(u => u.RequestedPlan).HasConversion<string>().HasMaxLength(16).IsUnicode(false)
+            .HasDefaultValue(RequestedPlan.None);
+    }
+}
+
+internal sealed class UserConsentConfiguration : IEntityTypeConfiguration<UserConsent>
+{
+    public void Configure(EntityTypeBuilder<UserConsent> builder)
+    {
+        builder.ToTable("UserConsents");
+        builder.HasKey(c => c.Id);
+        builder.Property(c => c.Kind).HasConversion<string>().HasMaxLength(16).IsUnicode(false);
+        builder.Property(c => c.DocumentVersion).HasMaxLength(20).IsUnicode(false).IsRequired();
+        builder.Property(c => c.AcceptedAt).HasColumnType("datetime2");
+
+        builder.HasIndex(c => new { c.UserId, c.Kind });
+        builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 

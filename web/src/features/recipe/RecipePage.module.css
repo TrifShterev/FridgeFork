@@ -39,6 +39,43 @@
   box-shadow: var(--ff-shadow-photo);
 }
 
+/* Photo cover: fills the same box as the tinted cover; the course moves to the first tag in the tags row. */
+.photoFigure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  min-width: 0;
+  margin: 0;
+}
+
+.coverPhoto {
+  display: block;
+  width: 100%;
+  height: 320px;
+  border-radius: var(--ff-radius-3xl);
+  box-shadow: var(--ff-shadow-photo);
+  object-fit: cover;
+}
+
+.credit {
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-xs);
+}
+
+.creditLink {
+  color: inherit;
+  text-underline-offset: 2px;
+}
+
+.creditLink:hover {
+  color: var(--ff-color-text);
+}
+
+.creditLink:focus-visible {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
 .courseLabel {
   font-family: var(--ff-font-display);
   font-size: var(--ff-text-display-sm);
@@ -63,6 +100,27 @@
 }
 
 .courseOther {
+  background: var(--ff-course-other-bg);
+  color: var(--ff-course-other-text);
+}
+
+/* Course-tinted tag: outranks the Tag tone colours (two classes against one). */
+.tags .courseTag.courseStarter {
+  background: var(--ff-course-starter-bg);
+  color: var(--ff-course-starter-text);
+}
+
+.tags .courseTag.courseMain {
+  background: var(--ff-course-main-bg);
+  color: var(--ff-course-main-text);
+}
+
+.tags .courseTag.courseDessert {
+  background: var(--ff-course-dessert-bg);
+  color: var(--ff-course-dessert-text);
+}
+
+.tags .courseTag.courseOther {
   background: var(--ff-course-other-bg);
   color: var(--ff-course-other-text);
 }
@@ -247,6 +305,10 @@
     min-height: 180px;
     padding: var(--ff-space-5);
   }
+
+  .coverPhoto {
+    height: 220px;
+  }
 }
 
 @media (width <= 768px) {
@@ -293,6 +355,11 @@
 
   .courseLabel {
     font-size: var(--ff-text-2xl);
+  }
+
+  .coverPhoto {
+    height: 200px;
+    box-shadow: none;
   }
 
   .ingredients,

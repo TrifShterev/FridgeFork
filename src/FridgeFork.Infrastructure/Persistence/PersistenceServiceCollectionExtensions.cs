@@ -56,6 +56,7 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<FridgeFork.Application.Abstractions.Comments.ICommentStore, CommentStore>();
         services.AddScoped<FridgeFork.Application.Abstractions.Comments.ICommentReader, CommentReader>();
         services.AddScoped<FridgeFork.Application.Abstractions.Comments.ICommentRecipientsReader, CommentRecipientsReader>();
+        services.AddScoped<FridgeFork.Application.Abstractions.RecipeImages.IRecipeImageQueue, RecipeImageQueue>();
 
         return services;
     }

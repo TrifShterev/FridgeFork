@@ -25,6 +25,7 @@ const COURSE_CLASS: Record<Course, string> = {
   main: styles.courseMain ?? '',
   dessert: styles.courseDessert ?? '',
   side: styles.courseOther ?? '',
+  drink: styles.courseOther ?? '',
   other: styles.courseOther ?? '',
 };
 

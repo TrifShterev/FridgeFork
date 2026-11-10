@@ -1,4 +1,5 @@
 using FridgeFork.Domain.Common;
+using FridgeFork.Domain.Users;
 using Microsoft.AspNetCore.Identity;
 
 namespace FridgeFork.Infrastructure.Persistence;
@@ -30,4 +31,34 @@ public class ApplicationUser : IdentityUser<Guid>
     /// means no window is open.
     /// </summary>
     public DateTime? FailedLoginWindowStartedAt { get; set; }
+
+    /// <summary>Optional street address. The phone number is Identity's <c>PhoneNumber</c>.</summary>
+    public string? AddressLine { get; set; }
+
+    public string? City { get; set; }
+
+    public string? PostCode { get; set; }
+
+    /// <summary>ISO 3166-1 alpha-2 country code (upper case), for example <c>BG</c>.</summary>
+    public string? CountryCode { get; set; }
+
+    /// <summary>
+    /// The second-factor method. Null means not set; users who had 2FA before this column existed were backfilled
+    /// to Authenticator.
+    /// </summary>
+    public TwoFactorMethod? TwoFactorMethod { get; set; }
+
+    public AvatarKind AvatarKind { get; set; } = AvatarKind.None;
+
+    /// <summary>The preset id when <see cref="AvatarKind"/> is Preset.</summary>
+    public string? AvatarPresetId { get; set; }
+
+    /// <summary>The storage key of the processed image when <see cref="AvatarKind"/> is Upload.</summary>
+    public string? AvatarImageKey { get; set; }
+
+    /// <summary>The Pro plan the user asked for; None when there is no pending request.</summary>
+    public RequestedPlan RequestedPlan { get; set; } = RequestedPlan.None;
+
+    /// <summary>When the Pro plan was requested (UTC); null when there is no pending request.</summary>
+    public DateTime? PlanRequestedAt { get; set; }
 }

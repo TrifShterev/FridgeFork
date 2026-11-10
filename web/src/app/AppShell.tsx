@@ -1,18 +1,29 @@
 import { useTranslation } from 'react-i18next';
-import { Outlet, ScrollRestoration, useLocation, useNavigation } from 'react-router';
+import { Outlet, ScrollRestoration, useLocation, useNavigation, type Location } from 'react-router';
 import { useIsBootstrapping, useIsSignedIn } from '../api/authToken';
 import { useGetSiteStatus } from '../api/generated/endpoints/site/site';
+import { EmailConfirmBanner } from '../features/auth/EmailConfirmBanner';
 import { SaveGateProvider } from '../features/auth/SaveGateProvider';
 import { isAdminUser, useCapabilities, useCurrentUser, useSignOut } from '../features/auth/session';
 import { BottomTabBar } from '../ui/BottomTabBar/BottomTabBar';
 import { Header } from '../ui/Header/Header';
+import { SiteFooter } from '../ui/SiteFooter/SiteFooter';
 import { ToastProvider } from '../ui/Toast/ToastProvider';
 import styles from './AppShell.module.css';
 import { ColdStartNotice } from './ColdStartNotice';
 import { ComingSoonPage } from './ComingSoonPage';
 
 /** Auth pages stay reachable while the site is closed, so staff can log in. */
-const OPEN_WHILE_CLOSED = /\/(login|signup|password|forgot-password|reset-password|admin|diets)(\/|$)/;
+const OPEN_WHILE_CLOSED = /\/(login|signup|password|forgot-password|reset-password|admin|diets|terms|privacy|about|contact|confirm-email|auth)(\/|$)/;
+
+/**
+ * Scroll positions are saved per history entry (location.key). A page that was loaded directly has the key
+ * "default" for every URL, so it is keyed by its address instead: otherwise a reload of any page restores the
+ * scroll of whichever page was open before (a long page then pushes a short one down).
+ */
+function scrollKey(location: Location): string {
+  return location.key === 'default' ? `${location.pathname}${location.search}` : location.key;
+}
 
 /** Layout for every /:lang route: header, page outlet, mobile tab bar, toasts and cold-start notice. */
 export function AppShell() {
@@ -45,6 +56,7 @@ export function AppShell() {
                     isAdmin: isAdminUser(user),
                     canSearch: canSearchCatalogue,
                     canSubmitRecipes,
+                    ...(user ? { avatar: { kind: user.avatar.kind, presetId: user.avatar.presetId, url: user.avatar.url } } : {}),
                   }
                 : null
             }
@@ -52,13 +64,15 @@ export function AppShell() {
               void signOut();
             }}
           />
+          {signedIn && user && !user.emailConfirmed ? <EmailConfirmBanner email={user.email} /> : null}
           <main id="main" tabIndex={-1} className={styles.main} data-cy="main">
             {closed ? <ComingSoonPage /> : <Outlet />}
           </main>
+          <SiteFooter />
           <BottomTabBar signedIn={signedIn} canSearch={canSearchCatalogue} />
           <ColdStartNotice />
         </div>
-        <ScrollRestoration />
+        <ScrollRestoration getKey={scrollKey} />
       </SaveGateProvider>
     </ToastProvider>
   );

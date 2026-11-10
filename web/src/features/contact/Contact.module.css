@@ -1,0 +1,279 @@
+/* ---------- Hero ---------- */
+.hero {
+  background: var(--ff-color-surface-hero);
+}
+
+.heroInner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+  max-width: var(--ff-content-max);
+  margin: 0 auto;
+  padding: clamp(32px, 6vw, 72px) var(--ff-gutter) clamp(32px, 5vw, 64px);
+}
+
+.heroCopy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+}
+
+.heroImage,
+.supportImage,
+.partnerPhoto {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.heroImage {
+  border-radius: var(--ff-radius-3xl);
+  box-shadow: var(--ff-shadow-photo);
+}
+
+.supportImage {
+  border-radius: var(--ff-radius-2xl);
+}
+
+/* Four photos of the partner types: two per row, four in a row on wide screens. */
+.partnerPhotos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ff-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.partnerPhoto {
+  border-radius: var(--ff-radius-xl);
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-3);
+  color: var(--ff-color-accent-hover);
+  font-size: var(--ff-text-xs);
+  font-weight: var(--ff-weight-bold);
+  letter-spacing: var(--ff-tracking-eyebrow);
+  text-transform: uppercase;
+}
+
+.eyebrow::before {
+  flex: none;
+  width: var(--ff-space-8);
+  height: 2px;
+  background: var(--ff-color-accent);
+  content: "";
+}
+
+.title {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-display-lg);
+  font-weight: var(--ff-weight-medium);
+  line-height: 1.02;
+  letter-spacing: var(--ff-tracking-display);
+  text-wrap: balance;
+}
+
+.lead {
+  max-width: 720px;
+  font-size: var(--ff-text-lead);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.heroText {
+  max-width: 720px;
+  color: var(--ff-color-text-soft);
+  font-size: var(--ff-text-lg);
+}
+
+/* ---------- Support and partners ---------- */
+.blocks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--ff-space-6);
+  max-width: var(--ff-content-max);
+  margin: 0 auto;
+  padding: var(--ff-section-y) var(--ff-gutter) 0;
+}
+
+.support,
+.partners,
+.formSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+  padding: clamp(24px, 3vw, 36px);
+  border-radius: var(--ff-radius-3xl);
+}
+
+/* The lighter card. */
+.support {
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  background: var(--ff-color-surface);
+  color: var(--ff-color-text-soft);
+}
+
+/* The partners block carries more visual weight: a tinted surface, an accent border and a larger heading.
+ * scroll-margin keeps the sticky header from covering it when the page jumps to #partners. */
+.partners {
+  scroll-margin-top: calc(var(--ff-header-height) + var(--ff-space-4));
+  border: var(--ff-border-width-strong) solid var(--ff-color-accent);
+  background: var(--ff-color-surface-hero);
+  box-shadow: var(--ff-shadow-raised);
+  color: var(--ff-color-text-soft);
+}
+
+.h2 {
+  color: var(--ff-color-text);
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-4xl);
+  font-weight: var(--ff-weight-semibold);
+  line-height: var(--ff-leading-snug);
+  text-wrap: balance;
+}
+
+.partnersTitle {
+  color: var(--ff-color-text);
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-display-sm);
+  font-weight: var(--ff-weight-medium);
+  line-height: var(--ff-leading-tight);
+  letter-spacing: var(--ff-tracking-display);
+  text-wrap: balance;
+}
+
+.strong {
+  color: var(--ff-color-text);
+  font-size: var(--ff-text-lg);
+  font-weight: var(--ff-weight-bold);
+}
+
+.interests {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2-5);
+  margin: 0;
+  padding-inline-start: var(--ff-space-5);
+}
+
+.interests strong {
+  color: var(--ff-color-text);
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  margin: 0;
+}
+
+.detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ff-space-1) var(--ff-space-2);
+}
+
+.detail dt {
+  color: var(--ff-color-text);
+  font-weight: var(--ff-weight-bold);
+}
+
+.detail dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ff-control-md);
+  color: var(--ff-color-link);
+  font-weight: var(--ff-weight-semibold);
+  text-decoration: underline;
+}
+
+/* ---------- Form ---------- */
+.formSection {
+  width: calc(100% - 2 * var(--ff-gutter));
+  max-width: var(--ff-content-max);
+  margin: var(--ff-section-y) auto 0;
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  background: var(--ff-color-surface);
+  box-shadow: var(--ff-shadow-card);
+}
+
+.formIntro {
+  max-width: 720px;
+  color: var(--ff-color-text-soft);
+  font-size: var(--ff-text-lg);
+}
+
+/* ---------- Stay connected ---------- */
+.social {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ff-space-4);
+  max-width: var(--ff-content-max);
+  margin: 0 auto;
+  padding: var(--ff-section-y) var(--ff-gutter);
+}
+
+.socialList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.socialLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ff-control-md);
+  padding: 0 var(--ff-space-5);
+  border: var(--ff-border-width-strong) solid var(--ff-color-border-strong);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-surface);
+  color: var(--ff-color-text);
+  font-weight: var(--ff-weight-bold);
+  text-decoration: none;
+}
+
+.socialLink:hover {
+  border-color: var(--ff-color-accent);
+  color: var(--ff-color-accent-hover);
+}
+
+.signature {
+  color: var(--ff-color-accent-hover);
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-xl);
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+@media (width >= 1025px) {
+  .blocks {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  }
+
+  .heroInner {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--ff-space-12);
+  }
+
+  .partnerPhotos {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

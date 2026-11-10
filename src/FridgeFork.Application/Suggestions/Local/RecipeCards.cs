@@ -1,3 +1,4 @@
+using FridgeFork.Application.Users;
 using FridgeFork.Domain.Common;
 
 namespace FridgeFork.Application.Suggestions.Local;
@@ -28,6 +29,7 @@ public static class RecipeCards
             recipe.Required.Count,
             0,
             [],
-            []);
+            [],
+            MediaKeys.PublicPathOrNull(recipe.ImageKey));
     }
 }

@@ -55,7 +55,8 @@
 
 /*
  * The list column stays in view while the page scrolls, and scrolls inside itself when it is taller than the
- * screen, so no product is ever out of reach. On a short screen it is a normal block instead.
+ * screen, so no product is ever out of reach. It leaves room for the page footer, so it still fits above it at the
+ * end of the page. On a short screen it is a normal block instead.
  */
 .list {
   grid-area: list;
@@ -66,7 +67,7 @@
   .list {
     position: sticky;
     top: calc(var(--ff-header-height) + var(--ff-space-4));
-    max-height: calc(100dvh - var(--ff-header-height) - var(--ff-space-8));
+    max-height: calc(100dvh - var(--ff-header-height) - var(--ff-space-8) - var(--ff-footer-reserve));
     padding: var(--ff-space-1);
     overflow-y: auto;
     overscroll-behavior: contain;

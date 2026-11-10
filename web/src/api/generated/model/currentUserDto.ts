@@ -5,7 +5,10 @@
  * FridgeFork REST API. All routes live under /api/v1. The response language comes from `?lang=bg|en|fi`, then `Accept-Language`, then `bg`, and is echoed in `Content-Language`. Errors are RFC 7807 Problem Details with a stable `type` URI under https://fridgefork.app/problems/ and a `traceId`.
  * OpenAPI spec version: v1
  */
+import type { AvatarDto } from './avatarDto';
 import type { CapabilitiesDto } from './capabilitiesDto';
+import type { ExternalProvider } from './externalProvider';
+import type { RequestedPlan } from './requestedPlan';
 import type { RoleLevel } from './roleLevel';
 
 /**
@@ -39,4 +42,26 @@ export interface CurrentUserDto {
   capabilities: CapabilitiesDto;
   /** E-mail me when someone replies to my comment or comments on my recipe (`PUT /me/preferences`). */
   commentEmails: boolean;
+  /** The e-mail is confirmed. Until then `capabilities.canSubmitRecipes` is false; resend the link with `POST /me/email/confirm/resend`. */
+  emailConfirmed: boolean;
+  /** The avatar to show. */
+  avatar: AvatarDto;
+  /** A pending Pro request (`none`, `proMonthly`, `proYearly`); a SuperAdmin (later, payment) activates it. */
+  requestedPlan: RequestedPlan;
+  /**
+     * When the pending Pro request was made (UTC), or null.
+     * @nullable
+     */
+  planRequestedAt: string | null;
+  /** The account has a password (false for Google- or Facebook-only accounts). */
+  hasPassword: boolean;
+  /** The linked external providers. */
+  externalLogins: ExternalProvider[];
+  /** The version of the legal documents in force. */
+  legalVersion: string;
+  /**
+     * The newest version the user accepted, or null (accounts created before sign-up existed).
+     * @nullable
+     */
+  acceptedLegalVersion: string | null;
 }

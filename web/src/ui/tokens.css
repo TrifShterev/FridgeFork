@@ -171,12 +171,19 @@
   --ff-icon-sm: 16px;
   --ff-icon-md: 20px;
   --ff-icon-lg: 22px;
+  --ff-avatar-sm: 32px;
+  --ff-avatar-md: 44px;
+  --ff-avatar-lg: 72px;
+  --ff-avatar-xl: 112px;
   --ff-dot: 10px;
   --ff-border-width: 1px;
   --ff-border-width-strong: 1.5px;
   --ff-focus-ring-width: 3px;
   --ff-tabbar-height: 76px;
   --ff-header-height: 69px;
+
+  /* Room the sticky side columns leave for the page footer, so they still fit above it at the end of the page. */
+  --ff-footer-reserve: 200px;
 
   /* ---------- Radii ---------- */
   --ff-radius-xs: 8px;

@@ -1,7 +1,9 @@
 // Language prefixes, the language switcher, the 404 page, the "Coming soon" page while the site is closed,
 // and the header/footer navigation a guest sees.
 import { THREE_PRODUCTS } from '../support/e2eData';
+import { stubFeatured } from '../support/featuredFixtures';
 import { LANGS, t } from '../support/i18n';
+import { stubPhotoLoads } from '../support/recipePhotos';
 
 describe('Language prefixes and switcher', () => {
   it('/ → redirects to a language prefix', () => {
@@ -30,7 +32,7 @@ describe('Language prefixes and switcher', () => {
         cy.visit(`/${from}/fridge`);
         cy.dataCy('fridge-title').should('have.text', t(from, 'fridge.title'));
 
-        cy.dataCy(`header-lang-${to}`).click();
+        cy.switchLanguage(to);
 
         cy.location('pathname').should('eq', `/${to}/fridge`);
         cy.get('html').should('have.attr', 'lang', to);
@@ -44,7 +46,7 @@ describe('Language prefixes and switcher', () => {
     cy.visit('/en/recipes/potatoes-eggs-cheese');
     cy.dataCy('recipe-title').should('have.text', 'Potatoes with eggs and cheese');
 
-    cy.dataCy('header-lang-bg').click();
+    cy.switchLanguage('bg');
 
     cy.location('pathname').should('eq', '/bg/recipes/potatoes-eggs-cheese');
     cy.dataCy('recipe-title').should('have.text', 'Картофи с яйца и сирене');
@@ -54,7 +56,7 @@ describe('Language prefixes and switcher', () => {
     cy.visit('/en/fridge');
     cy.addProducts('en', ['egg', 'potato', 'sirene']);
 
-    cy.dataCy('header-lang-fi').click();
+    cy.switchLanguage('fi');
 
     cy.location('pathname').should('eq', '/fi/fridge');
     cy.dataCy('fridge-item').should('have.length', 3);
@@ -95,8 +97,11 @@ describe('Navigation', () => {
   });
 
   it('landing examples and the member plan call to action', () => {
+    stubFeatured('featured');
+    stubPhotoLoads();
     cy.visit('/bg');
 
+    cy.wait('@featured');
     cy.dataCy('landing-example').should('have.length', 3);
     cy.dataCy('landing-signup').should('have.attr', 'href', '/bg/signup');
     cy.dataCy('landing-guest').should('be.visible');

@@ -2,6 +2,7 @@ using FluentValidation;
 using FridgeFork.Application.Abstractions.Recipes;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Suggestions.Local;
+using FridgeFork.Application.Users;
 using FridgeFork.Domain.Catalogue;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Recipes;
@@ -18,7 +19,7 @@ public sealed class GetRecipeQueryValidator : AbstractValidator<GetRecipeQuery>
 {
     public GetRecipeQueryValidator()
     {
-        RuleFor(q => q.Slug).NotEmpty().MaximumLength(Slug.MaxLength).Matches("^[a-z0-9]+(?:-[a-z0-9]+)*$");
+        RuleFor(q => q.Slug).NotEmpty().MaximumLength(Slug.MaxLength).Matches(@"\A[a-z0-9]+(?:-[a-z0-9]+)*\z");
         RuleFor(q => q.Servings)
             .InclusiveBetween(ServingsScaler.MinServings, ServingsScaler.MaxServings)
             .When(q => q.Servings is not null);
@@ -45,6 +46,8 @@ public sealed class GetRecipeQueryValidator : AbstractValidator<GetRecipeQuery>
 /// <param name="Languages">Languages the recipe can be read in.</param>
 /// <param name="Ingredients">Ingredient lines in display order.</param>
 /// <param name="Steps">The numbered method.</param>
+/// <param name="ImageUrl">Path of the recipe's photo (<c>/api/v1/media/recipes/{key}.webp</c>), or null when it has none (the app shows a placeholder).</param>
+/// <param name="ImageCredit">Who to credit for the photo, or null when there is no photo or no usable credit.</param>
 public sealed record RecipeDetailDto(
     Guid Id,
     string Slug,
@@ -64,7 +67,14 @@ public sealed record RecipeDetailDto(
     IReadOnlyList<string> Diets,
     IReadOnlyList<Language> Languages,
     IReadOnlyList<RecipeIngredientDto> Ingredients,
-    IReadOnlyList<RecipeStepDto> Steps);
+    IReadOnlyList<RecipeStepDto> Steps,
+    string? ImageUrl = null,
+    ImageCreditDto? ImageCredit = null);
+
+/// <summary>The credit line of a recipe photo.</summary>
+/// <param name="Name">The source's name, e.g. "FoodiesFeed".</param>
+/// <param name="Url">The photo's page at the source: an absolute https URL (render it with <c>rel="noopener noreferrer nofollow ugc"</c>).</param>
+public sealed record ImageCreditDto(string Name, string Url);
 
 /// <summary>An ingredient line. The client marks "In fridge" from its own fridge by <c>productId</c>, and "Pantry" from <c>isPantryStaple</c>.</summary>
 /// <param name="ProductId">Product id.</param>
@@ -131,6 +141,7 @@ public sealed class GetRecipeHandler(IRecipeDetailReader reader, CatalogueIndex 
             .Where(l => record.Statuses.TryGetValue(l, out var status) && RecipeVisibility.IsShown(record.Origin, status))
             .ToList();
 
+        var imageUrl = MediaKeys.PublicPathOrNull(record.ImageKey);
         return new RecipeDetailDto(
             record.Id,
             record.Slug,
@@ -150,8 +161,19 @@ public sealed class GetRecipeHandler(IRecipeDetailReader reader, CatalogueIndex 
             DietsOf(record.Id),
             languages,
             [.. text.Ingredients.OrderBy(i => i.Position).Select(i => ToDto(i, baseServings, servings))],
-            [.. text.Steps.OrderBy(s => s.Order).Select((s, index) => new RecipeStepDto(index + 1, s.Text))]);
+            [.. text.Steps.OrderBy(s => s.Order).Select((s, index) => new RecipeStepDto(index + 1, s.Text))],
+            imageUrl,
+            imageUrl is null ? null : CreditOf(record.ImageAttribution, record.ImageSourceUrl));
     }
+
+    /// <summary>The credit, only when the attribution is present and the page URL is an absolute https URL.</summary>
+    private static ImageCreditDto? CreditOf(string? attribution, string? sourceUrl) =>
+        !string.IsNullOrWhiteSpace(attribution)
+        && Uri.TryCreate(sourceUrl, UriKind.Absolute, out var url)
+        && url.Scheme == Uri.UriSchemeHttps
+        && string.IsNullOrEmpty(url.UserInfo)
+            ? new ImageCreditDto(attribution.Trim(), url.AbsoluteUri)
+            : null;
 
     /// <summary>The recipe's diet codes from the index snapshot; empty when not indexed or not loaded (never throws).</summary>
     private IReadOnlyList<string> DietsOf(Guid recipeId) =>

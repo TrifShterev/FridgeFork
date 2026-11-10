@@ -3,8 +3,10 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { getGetRecipeQueryKey, useGetRecipe } from '../../api/generated/endpoints/recipes/recipes';
+import type { ImageCreditDto } from '../../api/generated/model/imageCreditDto';
 import { Origin } from '../../api/generated/model/origin';
 import type { RecipeIngredientDto } from '../../api/generated/model/recipeIngredientDto';
+import { mediaUrl } from '../../api/http';
 import { paths } from '../../app/paths';
 import { QueryErrorView } from '../../app/QueryErrorView';
 import { useLanguage } from '../../i18n/useLanguage';
@@ -47,8 +49,66 @@ const courseClass: Record<Course, string | undefined> = {
   main: styles.courseMain,
   dessert: styles.courseDessert,
   side: styles.courseOther,
+  drink: styles.courseOther,
   other: styles.courseOther,
 };
+
+/** Photo credit link: only https URLs are linked (AGENTS rule 8); the name is plain text. */
+function isHttps(url: string): boolean {
+  return url.startsWith('https://');
+}
+
+interface RecipeCoverProps {
+  course: Course;
+  /** The photo to show; undefined when there is none or it failed to load (the parent tracks that). */
+  photoUrl: string | undefined;
+  onPhotoError: (url: string) => void;
+  credit: ImageCreditDto | null | undefined;
+}
+
+/**
+ * The hero cover: the recipe photo with its credit line, or the tinted course panel when there is no photo
+ * (also when the photo fails to load). Remembering the failed URL resets the fallback for another recipe.
+ */
+function RecipeCover({ course, photoUrl, onPhotoError, credit }: RecipeCoverProps) {
+  const { t } = useTranslation();
+
+  if (photoUrl === undefined) {
+    return (
+      <div className={cx(styles.cover, courseClass[course])} aria-hidden="true" data-cy="recipe-cover">
+        <span className={styles.courseLabel}>{t(`course.${course}`)}</span>
+      </div>
+    );
+  }
+  return (
+    <figure className={styles.photoFigure} data-cy="recipe-cover">
+      <img
+        className={styles.coverPhoto}
+        src={photoUrl}
+        alt=""
+        decoding="async"
+        fetchPriority="high"
+        onError={() => {
+          onPhotoError(photoUrl);
+        }}
+        data-cy="recipe-photo"
+      />
+      {credit && isHttps(credit.url) ? (
+        <figcaption className={styles.credit}>
+          <a
+            href={credit.url}
+            target="_blank"
+            rel="noopener noreferrer nofollow ugc"
+            className={styles.creditLink}
+            data-cy="recipe-photo-credit"
+          >
+            {t('recipe.photoCredit', { name: credit.name })}
+          </a>
+        </figcaption>
+      ) : null}
+    </figure>
+  );
+}
 
 /** Screen 6 — Recipe detail: hero facts, servings stepper with scaled ingredients, numbered method. */
 export function RecipePage() {
@@ -61,6 +121,8 @@ export function RecipePage() {
   const { items } = useFridge();
   // null = the recipe's own servings. The stepper updates at once; the request waits for a pause.
   const [requested, setRequested] = useState<number | null>(null);
+  // The cover photo URL that failed to load: the cover, course tag and credit all fall back together.
+  const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   // A recipe that is on the user's list opens at the list's servings, unless the stepper was moved.
   const listedServings = useListedServings(slug);
   const wanted = requested ?? listedServings ?? null;
@@ -102,6 +164,8 @@ export function RecipePage() {
   const usedCount = recipe.ingredients.filter((ingredient) => !ingredient.isPantryStaple && fridgeIds.has(ingredient.productId)).length;
   const isWeb = recipe.origin === Origin.web;
   const course = toCourse(recipe.course);
+  const imageUrl = mediaUrl(recipe.imageUrl);
+  const photoUrl = imageUrl !== undefined && imageUrl !== failedPhoto ? imageUrl : undefined;
   // recipe.servings is the scaled count the API returned; baseServings is what the recipe is written for.
   const shownServings = wanted ?? recipe.baseServings;
   const isSaved = savedIds.recipes.has(recipe.id);
@@ -116,11 +180,14 @@ export function RecipePage() {
       </Link>
 
       <header className={styles.hero}>
-        <div className={cx(styles.cover, courseClass[course])} aria-hidden="true" data-cy="recipe-cover">
-          <span className={styles.courseLabel}>{t(`course.${course}`)}</span>
-        </div>
+        <RecipeCover course={course} photoUrl={photoUrl} onPhotoError={setFailedPhoto} credit={recipe.imageCredit} />
         <div className={styles.heroText}>
           <div className={styles.tags}>
+            {photoUrl ? (
+              <Tag size="large" className={cx(styles.courseTag, courseClass[course])} data-cy="recipe-course">
+                {t(`course.${course}`)}
+              </Tag>
+            ) : null}
             {usedCount > 0 ? (
               <Tag tone="success" size="large" data-cy="recipe-uses">
                 {t('recipeCard.uses', { count: usedCount })}

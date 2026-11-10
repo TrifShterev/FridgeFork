@@ -138,4 +138,25 @@
   <data name="Title.CommentUnavailable" xml:space="preserve">
     <value>Този коментар вече не е достъпен.</value>
   </data>
+  <data name="Title.WrongPassword" xml:space="preserve">
+    <value>Паролата е грешна.</value>
+  </data>
+  <data name="Title.WrongCode" xml:space="preserve">
+    <value>Кодът е грешен или вече е използван.</value>
+  </data>
+  <data name="Title.SmsSendLimit" xml:space="preserve">
+    <value>Поискани са твърде много кодове.</value>
+  </data>
+  <data name="Detail.SmsSendLimit" xml:space="preserve">
+    <value>Изчакайте малко, преди да поискате нов код.</value>
+  </data>
+  <data name="Detail.TwoFactorSmsNotAllowedForRole" xml:space="preserve">
+    <value>Администраторските профили използват приложение за удостоверяване; SMS кодове не са налични.</value>
+  </data>
+  <data name="Title.EmailUnavailable" xml:space="preserve">
+    <value>Съобщението ви не можа да бъде изпратено.</value>
+  </data>
+  <data name="Detail.EmailUnavailable" xml:space="preserve">
+    <value>Опитайте отново след няколко минути или ни пишете директно по имейл.</value>
+  </data>
 </root>

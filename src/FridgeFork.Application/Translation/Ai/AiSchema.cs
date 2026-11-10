@@ -54,6 +54,12 @@ public sealed record AiSchema
 
     public static AiSchema Flag() => new() { Type = AiSchemaType.Boolean };
 
+    /// <summary>A whole number. The value range is not part of the schema subset: the caller's validator checks it.</summary>
+    public static AiSchema Whole() => new() { Type = AiSchemaType.Integer };
+
+    /// <summary>A decimal number. The value range is not part of the schema subset: the caller's validator checks it.</summary>
+    public static AiSchema Decimal() => new() { Type = AiSchemaType.Number };
+
     public static AiSchema ListOf(AiSchema items, int maxItems, int minItems = 0) =>
         new() { Type = AiSchemaType.Array, Items = items, MaxItems = maxItems, MinItems = minItems > 0 ? minItems : null };
 }

@@ -13,8 +13,8 @@ namespace FridgeFork.Application.Abstractions.Admin;
 /// <para>
 /// <b>Every command runs in one database transaction</b> (serializable, or repeatable-read with update locks on the
 /// selected rows), including its audit row: either everything is applied or nothing is. Only catalogue recipes
-/// (<see cref="Origin.Catalogue"/>) that are not soft-deleted (<c>Recipe.DeletedAt</c> null) and only EN/FI
-/// translations are ever touched.
+/// (<see cref="Origin.Catalogue"/>) that are not soft-deleted (<c>Recipe.DeletedAt</c> null) and only Draft/Reviewed
+/// translations (any language, Bg included: English-source recipes review Bg and Fi) are ever touched; a Source translation never changes status.
 /// </para>
 /// </summary>
 public interface ITranslationApprovalStore
@@ -79,7 +79,7 @@ public interface ITranslationApprovalStore
 /// fields are ignored; <see cref="Langs"/> and the command decide);
 /// <see cref="ApprovalScope.All"/>: every catalogue recipe.
 /// </param>
-/// <param name="Langs">The languages to change: En, Fi or both (never Bg; validated, distinct, non-empty).</param>
+/// <param name="Langs">The languages to change: any of Bg, En, Fi (validated, distinct, non-empty). Do not filter Bg out: only Draft/Reviewed rows are selected, so Source rows are never touched.</param>
 /// <param name="RecipeIds">Selection only: distinct recipe ids (validated 1..500). Ids that are not catalogue recipes are ignored.</param>
 /// <param name="Filter">Filter only: the review-queue filter the admin confirmed.</param>
 public sealed record ApprovalTarget(

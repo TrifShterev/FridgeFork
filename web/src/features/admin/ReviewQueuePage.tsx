@@ -42,6 +42,7 @@ function parseStatus(value: string | null): StatusTab {
 
 function parseReviewLang(value: string | null): ReviewLangFilter {
   if (value === 'fi') return Language.fi;
+  if (value === 'bg') return Language.bg;
   if (value === 'all') return 'all';
   return Language.en;
 }
@@ -172,6 +173,7 @@ export function ReviewQueuePage() {
     ...CLASSIFICATIONS.map((value) => ({ value, label: t(`admin.classification.${value}`) })),
   ];
   const langOptions = [
+    { value: Language.bg, label: t('language.bg') },
     { value: Language.en, label: t('language.en') },
     { value: Language.fi, label: t('language.fi') },
     { value: 'all', label: t('admin.queue.bothLanguages') },
@@ -390,12 +392,12 @@ function QueueRow({ item, lang, checked, onToggle, cuisineLabel }: QueueRowProps
         onChange={() => {
           onToggle(item.recipeId);
         }}
-        aria-label={t('admin.queue.selectRecipe', { title: item.titleBg })}
+        aria-label={t('admin.queue.selectRecipe', { title: item.sourceTitle })}
         data-cy="admin-queue-row-select"
       />
       <div className={styles.rowMain}>
         <Link to={paths.adminRecipe(lang, item.recipeId)} className={styles.rowTitle} data-cy="admin-queue-row-open">
-          {item.titleBg}
+          {item.sourceTitle}
         </Link>
         <p className={styles.rowMeta}>
           {item.course ? t(`course.${item.course}`) : t('admin.queue.noCourse')}
@@ -406,6 +408,9 @@ function QueueRow({ item, lang, checked, onToggle, cuisineLabel }: QueueRowProps
         </p>
       </div>
       <div className={styles.rowTags}>
+        <Tag tone="neutral" data-cy="admin-queue-row-source-lang">
+          {t('admin.queue.sourceBadge', { lang: item.sourceLang.toUpperCase() })}
+        </Tag>
         {item.translations.map((translation) => (
           <Tag
             key={translation.lang}

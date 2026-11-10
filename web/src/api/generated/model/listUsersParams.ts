@@ -5,6 +5,7 @@
  * FridgeFork REST API. All routes live under /api/v1. The response language comes from `?lang=bg|en|fi`, then `Accept-Language`, then `bg`, and is echoed in `Content-Language`. Errors are RFC 7807 Problem Details with a stable `type` URI under https://fridgefork.app/problems/ and a `traceId`.
  * OpenAPI spec version: v1
  */
+import type { PlanRequestFilter } from './planRequestFilter';
 import type { RoleLevel } from './roleLevel';
 
 export type ListUsersParams = {
@@ -12,4 +13,5 @@ q?: string;
 role?: RoleLevel;
 page?: number;
 pageSize?: number;
+requestedPlan?: PlanRequestFilter;
 };

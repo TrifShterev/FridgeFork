@@ -52,6 +52,30 @@ public static class AuditActions
     public const string RoleChanged = "auth.role-changed";
     public const string UserCreated = "users.create";
 
+    /// <summary>A person signed up (details: plan, provider; never the e-mail or phone).</summary>
+    public const string UserRegistered = "user.registered";
+
+    /// <summary>The owner confirmed the account's e-mail with the link.</summary>
+    public const string EmailConfirmed = "auth.email-confirmed";
+
+    /// <summary>A user turned on 2FA (self-service).</summary>
+    public const string TwoFactorEnabled = "auth.2fa-enabled";
+
+    /// <summary>A user turned off 2FA (self-service; never Admin+).</summary>
+    public const string TwoFactorDisabled = "auth.2fa-disabled";
+
+    /// <summary>A user replaced their recovery codes.</summary>
+    public const string RecoveryCodesGenerated = "auth.recovery-codes-generated";
+
+    /// <summary>An SMS code was sent (details: purpose <c>enrolment</c> or <c>sign-in</c>; never the number or the code).</summary>
+    public const string TwoFactorSmsSent = "auth.2fa-sms-sent";
+
+    /// <summary>A sign-in used a recovery code instead of a TOTP code.</summary>
+    public const string RecoveryCodeUsed = "auth.recovery-code-used";
+
+    /// <summary>An external sign-in was refused (Admin+ account, disabled account, or an e-mail that belongs to a local account).</summary>
+    public const string ExternalLoginRefused = "auth.external-refused";
+
     public const string TranslationEdit = "translations.edit";
     public const string TranslationsApprove = "translations.approve";
     public const string TranslationsUnapprove = "translations.unapprove";

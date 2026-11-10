@@ -460,9 +460,25 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(64)")
                         .UseCollation("Latin1_General_100_BIN2");
 
+                    b.Property<string>("ImageAttribution")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<string>("ImageKey")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("ImageSearchStatus")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<DateTimeOffset?>("ImageSearchedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ImageSourceUrl")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
 
                     b.Property<bool?>("IsMediterranean")
                         .HasColumnType("bit");
@@ -530,6 +546,10 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("IX_Recipes_DeletedAt_UpdatedAt");
 
                     SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("DeletedAt", "UpdatedAt"), new[] { "Origin", "Visibility", "Course", "Cuisine", "Difficulty", "ClassificationStatus", "Minutes" });
+
+                    b.HasIndex("ImageSearchStatus", "ImageSearchedAt")
+                        .HasDatabaseName("IX_Recipes_ImageSearchStatus_ImageSearchedAt")
+                        .HasFilter("[ImageKey] IS NULL AND [DeletedAt] IS NULL");
 
                     b.HasIndex("Origin", "ExternalId")
                         .IsUnique()
@@ -973,6 +993,37 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.ToTable("ShoppingListRecipes", (string)null);
                 });
 
+            modelBuilder.Entity("FridgeFork.Domain.Users.UserConsent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("AcceptedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DocumentVersion")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Kind");
+
+                    b.ToTable("UserConsents", (string)null);
+                });
+
             modelBuilder.Entity("FridgeFork.Domain.Users.UserFridgeItem", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -1046,6 +1097,32 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("int");
 
+                    b.Property<string>("AddressLine")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("AvatarImageKey")
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<string>("AvatarKind")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)")
+                        .HasDefaultValue("None");
+
+                    b.Property<string>("AvatarPresetId")
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<string>("City")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<bool>("CommentEmails")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
@@ -1054,6 +1131,12 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CountryCode")
+                        .HasMaxLength(2)
+                        .IsUnicode(false)
+                        .HasColumnType("char(2)")
+                        .IsFixedLength();
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -1090,10 +1173,18 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("PhoneNumber")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("bit");
+
+                    b.Property<DateTime?>("PlanRequestedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PostCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("PreferredLanguage")
                         .HasMaxLength(2)
@@ -1103,11 +1194,24 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ProExpiresAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("RequestedPlan")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)")
+                        .HasDefaultValue("None");
+
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("bit");
+
+                    b.Property<string>("TwoFactorMethod")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
 
                     b.Property<string>("UserName")
                         .HasMaxLength(256)
@@ -1514,6 +1618,15 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("FridgeFork.Infrastructure.Persistence.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Users.UserConsent", b =>
+                {
                     b.HasOne("FridgeFork.Infrastructure.Persistence.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")

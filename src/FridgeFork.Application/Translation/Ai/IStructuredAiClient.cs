@@ -28,6 +28,12 @@ public enum AiTask
 
     /// <summary>Language detection plus translation of one user recipe into the two other languages, in one call (synchronous, instant model).</summary>
     TranslateUserRecipe = 6,
+
+    /// <summary>Choosing the stock photo that shows each recipe's dish from a short list of candidates, for up to 20 recipes per call (synchronous, classification model).</summary>
+    PickRecipePhoto = 7,
+
+    /// <summary>Turning English free-text ingredient lines into structured rows, plus course, cuisine, difficulty, time and servings, for up to 25 recipes per call (synchronous, classification model).</summary>
+    StructureRecipes = 8,
 }
 
 /// <summary>
@@ -38,6 +44,9 @@ public enum AiTask
 /// <item><c>UserContent</c> is the JSON payload (see <c>Translation.Wire</c>). All source text goes here.</item>
 /// <item><c>ResponseSchema</c> is sent to the provider as its response schema.</item>
 /// <item><c>MaxOutputTokens</c> is a hint, which the client caps with its own configured limit.</item>
+/// <item><c>Tier</c> picks the model. <see cref="AiModelTier.Primary"/> (the default) is the task's own model, with the
+/// client's automatic one-shot fallback. <see cref="AiModelTier.Fallback"/> sends the request straight to the configured
+/// fallback model, with no further fallback: the caller asks for it when its own check of a valid answer fails.</item>
 /// </list>
 /// </summary>
 public sealed record AiJsonRequest(
@@ -45,7 +54,21 @@ public sealed record AiJsonRequest(
     string SystemInstruction,
     string UserContent,
     AiSchema ResponseSchema,
-    int MaxOutputTokens);
+    int MaxOutputTokens,
+    AiModelTier Tier = AiModelTier.Primary);
+
+/// <summary>Which model a request asks for. See <see cref="AiJsonRequest"/>.</summary>
+public enum AiModelTier
+{
+    /// <summary>The task's own model. A failed or schema-invalid answer is retried once on the fallback model by the client.</summary>
+    Primary = 0,
+
+    /// <summary>
+    /// The configured fallback model (<c>Ai:OpenRouter:FallbackModel</c>), straight away. The client throws
+    /// <see cref="AiFallbackUnavailableException"/> without sending anything when there is no distinct fallback model.
+    /// </summary>
+    Fallback = 1,
+}
 
 /// <summary>How the model stopped.</summary>
 public enum AiFinishReason
@@ -63,8 +86,12 @@ public enum AiFinishReason
     Other = 3,
 }
 
-/// <summary>The raw answer. <c>Json</c> is untrusted text: parse it with <c>AiJson</c> and validate every field.</summary>
-public sealed record AiJsonResponse(string Json, AiFinishReason FinishReason, AiUsage Usage);
+/// <summary>
+/// The raw answer. <c>Json</c> is untrusted text: parse it with <c>AiJson</c> and validate every field.
+/// <c>FromFallback</c> is true when the client already had to retry the request on the fallback model (or the request asked
+/// for it), so a caller must not send the same work to the fallback model again.
+/// </summary>
+public sealed record AiJsonResponse(string Json, AiFinishReason FinishReason, AiUsage Usage, bool FromFallback = false);
 
 /// <summary>The provider or transport failed after retries (HTTP error, timeout, bad envelope, not configured).</summary>
 public class AiClientException : Exception
@@ -85,6 +112,27 @@ public class AiClientException : Exception
 
     /// <summary>The HTTP status code, when the provider answered with an error.</summary>
     public int? StatusCode { get; init; }
+}
+
+/// <summary>
+/// <see cref="AiModelTier.Fallback"/> was requested but the client has no fallback model to use (none configured, it
+/// equals the primary model, or the provider has no second model). No request was sent.
+/// </summary>
+public sealed class AiFallbackUnavailableException : AiClientException
+{
+    public AiFallbackUnavailableException()
+    {
+    }
+
+    public AiFallbackUnavailableException(string message)
+        : base(message)
+    {
+    }
+
+    public AiFallbackUnavailableException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
 }
 
 /// <summary>

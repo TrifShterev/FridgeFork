@@ -68,7 +68,14 @@ public sealed record RecipeDetailRecord(
     string? SourceUrl,
     IReadOnlyDictionary<Language, TranslationStatus> Statuses,
     DateTime UpdatedAt,
-    RecipeDetailText? Text);
+    RecipeDetailText? Text)
+{
+    /// <summary><see cref="Recipe.ImageAttribution"/> (e.g. "FoodiesFeed"), or null. Set by the reader next to <c>ImageKey</c>.</summary>
+    public string? ImageAttribution { get; init; }
+
+    /// <summary><see cref="Recipe.ImageSourceUrl"/> (the photo's page), or null. Set by the reader next to <c>ImageKey</c>.</summary>
+    public string? ImageSourceUrl { get; init; }
+}
 
 /// <summary>The texts of one language.</summary>
 /// <param name="Lang">The language of every text below.</param>

@@ -31,7 +31,7 @@ public sealed record SavesOptions
 /// <param name="CanSaveMenus">Save menus (and the full dashboard). Pro and above.</param>
 /// <param name="CanPrint">Print a recipe or the dashboard. User and above.</param>
 /// <param name="CanUseShoppingList">The shopping list (<c>/me/shopping-list</c>): add missing products, tick them off, remove them. User and above.</param>
-/// <param name="CanSubmitRecipes">Write recipes for the catalogue (<c>/me/recipes</c>); each one waits for an admin's approval. User and above.</param>
+/// <param name="CanSubmitRecipes">Write recipes for the catalogue (<c>/me/recipes</c>); each one waits for an admin's approval. User and above, with a confirmed e-mail.</param>
 /// <param name="CanSearchCatalogue">Catalogue search (<c>GET /recipes/search</c>). Pro and above.</param>
 /// <param name="CanWebSearch">AI web search (Phase 4). Pro and above.</param>
 /// <param name="CanManageRecipes">Recipe management and translation review (<c>/admin</c>). Admin and above.</param>
@@ -60,8 +60,12 @@ public sealed record CapabilitiesDto(
 /// </summary>
 public static class Capabilities
 {
-    /// <summary>The capabilities of <paramref name="level"/>, with <paramref name="freeRecipeLimit"/> as the User-level cap.</summary>
-    public static CapabilitiesDto For(RoleLevel level, int freeRecipeLimit = SavesOptions.DefaultFreeRecipeLimit) => new(
+    /// <summary>
+    /// The capabilities of <paramref name="level"/>, with <paramref name="freeRecipeLimit"/> as the User-level cap.
+    /// <paramref name="emailConfirmed"/>: the account's e-mail is confirmed (writing recipes needs it). Every signed-in
+    /// caller passes the account's real value (<see cref="For(Abstractions.Auth.UserAccount, SavesOptions)"/>).
+    /// </summary>
+    public static CapabilitiesDto For(RoleLevel level, int freeRecipeLimit = SavesOptions.DefaultFreeRecipeLimit, bool emailConfirmed = true) => new(
         CanSpinMenus: level >= RoleLevel.User,
         CanSpinRecipes: level >= RoleLevel.Pro,
         CanSaveRecipes: level >= RoleLevel.User,
@@ -69,7 +73,7 @@ public static class Capabilities
         CanSaveMenus: level >= RoleLevel.Pro,
         CanPrint: level >= RoleLevel.User,
         CanUseShoppingList: level >= RoleLevel.User,
-        CanSubmitRecipes: level >= RoleLevel.User,
+        CanSubmitRecipes: level >= RoleLevel.User && emailConfirmed,
         CanSearchCatalogue: level >= RoleLevel.Pro,
         CanWebSearch: level >= RoleLevel.Pro,
         CanManageRecipes: level >= RoleLevel.Admin,
@@ -82,6 +86,14 @@ public static class Capabilities
     {
         ArgumentNullException.ThrowIfNull(options);
         return For(level, options.FreeRecipeLimit);
+    }
+
+    /// <summary>The capabilities of an account: its effective level, the configured cap and its e-mail confirmation.</summary>
+    public static CapabilitiesDto For(Abstractions.Auth.UserAccount account, SavesOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        ArgumentNullException.ThrowIfNull(options);
+        return For(account.Level, options.FreeRecipeLimit, account.EmailConfirmed);
     }
 
     /// <summary>The saved-recipe cap: null (none) from Pro up, the free limit for User, 0 below (guests cannot save).</summary>

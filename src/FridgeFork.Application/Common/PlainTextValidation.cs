@@ -11,8 +11,9 @@ namespace FridgeFork.Application.Common;
 public static class PlainTextValidation
 {
     // C0 and C1 controls except LF (multi-line only), DEL, and the bidi controls LRM, RLM, ALM, LRE..RLO, LRI..PDI.
-    private const string SingleLinePattern = @"^[^\u0000-\u001F\u007F-\u009F؜‎‏‪-‮⁦-⁩]*$";
-    private const string MultiLinePattern = @"^[^\u0000-\u0009\u000B-\u001F\u007F-\u009F؜‎‏‪-‮⁦-⁩]*$";
+    // Anchored with \A and \z: `$` would also match before a final "\n", letting "Ana\n" pass as one line.
+    private const string SingleLinePattern = @"\A[^\u0000-\u001F\u007F-\u009F؜‎‏‪-‮⁦-⁩]*\z";
+    private const string MultiLinePattern = @"\A[^\u0000-\u0009\u000B-\u001F\u007F-\u009F؜‎‏‪-‮⁦-⁩]*\z";
 
     /// <summary>One line of plain text (titles, names, notes).</summary>
     public static IRuleBuilderOptions<T, string?> PlainTextLine<T>(this IRuleBuilder<T, string?> rule) =>

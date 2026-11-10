@@ -21,7 +21,7 @@ export interface AdminRecipeSummaryDto {
   id: string;
   /** Slug. */
   slug: string;
-  /** The title in the request language, or the Bulgarian one (then the first present) when missing. */
+  /** The title in the request language, or the source-language one (then the Bulgarian one, then the first present) when missing. */
   title: string;
   /** The language Title is in. */
   titleLang: Language;

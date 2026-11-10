@@ -8,19 +8,19 @@
 import type { GoLiveLanguageDto } from './goLiveLanguageDto';
 
 /**
- * The launch gate: 100% of EN and FI reviewed.
+ * The launch gate: 100% of every non-source translation reviewed (EN and FI; BG for English-source recipes).
  */
 export interface GoLiveStatusResponse {
   /** Catalogue recipes. */
   totalRecipes: number;
-  /** en and fi. */
+  /** en and fi, plus bg when it has translations to review. */
   languages: GoLiveLanguageDto[];
   /**
      * The later of the languages' dates; null when one cannot be estimated.
      * @nullable
      */
   estimatedFinishDate: string | null;
-  /** True when every EN and FI translation is reviewed (and there is at least one recipe). */
+  /** True when every non-source translation in the listed languages is reviewed (and there is at least one recipe). */
   launchGateMet: boolean;
   /** When this was computed. */
   generatedAt: string;

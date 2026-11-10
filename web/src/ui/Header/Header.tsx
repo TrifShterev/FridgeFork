@@ -2,14 +2,23 @@ import { useTranslation } from 'react-i18next';
 import { Link, NavLink } from 'react-router';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
+import { Avatar, type AvatarKind } from '../Avatar/Avatar';
 import { Button } from '../Button/Button';
 import { ButtonLink } from '../Button/ButtonLink';
 import { LanguageSwitcher } from '../LanguageSwitcher/LanguageSwitcher';
 import { Logo } from '../Logo/Logo';
 import styles from './Header.module.css';
 
+export interface HeaderAvatar {
+  kind: AvatarKind;
+  presetId?: string | null;
+  url?: string | null;
+}
+
 export interface HeaderUser {
   displayName: string;
+  /** The chosen avatar. Without it the first letter of the name is shown. */
+  avatar?: HeaderAvatar;
   /** Shows the Admin link. */
   isAdmin?: boolean;
   /** Shows the Search link (catalogue search is Pro and above). */
@@ -32,7 +41,6 @@ export interface HeaderProps {
 export function Header({ user, onLogout }: HeaderProps) {
   const { t } = useTranslation();
   const lang = useLanguage();
-  const initial = user?.displayName.trim().charAt(0).toUpperCase() ?? '';
 
   return (
     <header className={styles.header} data-cy="header">
@@ -73,13 +81,23 @@ export function Header({ user, onLogout }: HeaderProps) {
               {t('nav.admin')}
             </NavLink>
           ) : null}
+          <NavLink to={paths.about(lang)} className={styles.navLink} data-cy="header-nav-about">
+            {t('nav.about')}
+          </NavLink>
         </nav>
         <div className={styles.end}>
           <LanguageSwitcher data-cy="header-lang" />
           {user ? (
             <>
-              <Link to={paths.dashboard(lang)} className={styles.avatar} aria-label={t('nav.account')} data-cy="header-avatar">
-                <span aria-hidden="true">{initial}</span>
+              <Link to={paths.account(lang)} className={styles.avatar} aria-label={t('nav.account')} data-cy="header-avatar">
+                <Avatar
+                  kind={user.avatar?.kind ?? 'none'}
+                  presetId={user.avatar?.presetId}
+                  url={user.avatar?.url}
+                  name={user.displayName}
+                  size="md"
+                  decorative
+                />
               </Link>
               {onLogout ? (
                 <Button variant="outline" size="sm" onClick={onLogout} data-cy="header-logout">

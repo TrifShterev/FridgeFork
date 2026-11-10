@@ -29,6 +29,8 @@ public sealed partial class FakeGeminiClient(
     private int _fallbackCallCount;
     private string? _lastServedModel;
     private FakePrimaryFailure? _primaryFailure;
+    private IReadOnlyCollection<string>? _photoPickBadSlugRefs;
+    private readonly List<AiModelTier> _tiers = [];
 
     /// <summary>The number of calls served so far (for tests).</summary>
     public int CallCount => Volatile.Read(ref _callCount);
@@ -49,13 +51,61 @@ public sealed partial class FakeGeminiClient(
         set => _primaryFailure = value;
     }
 
+    /// <summary>The recipe references that get an out-of-list slug with <see cref="FakePrimaryFailure.OutOfListPhotoSlug"/>; empty means every recipe. Starts from <c>Ai:Fake:PhotoPickBadSlugRefs</c>.</summary>
+    public IReadOnlyCollection<string> PhotoPickBadSlugRefs
+    {
+        get => _photoPickBadSlugRefs ?? (IReadOnlyCollection<string>?)options?.Value.Fake?.PhotoPickBadSlugRefs.ToArray() ?? [];
+        set => _photoPickBadSlugRefs = value;
+    }
+
+    /// <summary>The model tier each request asked for, in call order (for tests). Batch-path calls are not listed.</summary>
+    public IReadOnlyList<AiModelTier> RequestedTiers
+    {
+        get
+        {
+            lock (_tiers)
+            {
+                return [.. _tiers];
+            }
+        }
+    }
+
+    /// <summary>The tier the last request asked for, or null before the first call (for tests).</summary>
+    public AiModelTier? LastRequestedTier
+    {
+        get
+        {
+            lock (_tiers)
+            {
+                return _tiers.Count == 0 ? null : _tiers[^1];
+            }
+        }
+    }
+
     public async Task<AiJsonResponse> GenerateJsonAsync(AiJsonRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
 
+        lock (_tiers)
+        {
+            _tiers.Add(request.Tier);
+        }
+
         var router = options?.Value.OpenRouter ?? new OpenRouterOptions();
         var primary = router.ModelFor(request.Task);
+
+        // Asked for the fallback model directly: one call, nothing before it and no further fallback.
+        if (request.Tier == AiModelTier.Fallback)
+        {
+            if (!AiModelFallback.HasFallback(primary, router.FallbackModel))
+            {
+                throw new AiFallbackUnavailableException("No fallback model is configured for this task.");
+            }
+
+            return Serve(request, router.FallbackModel, primary, hasFallback: true) with { FromFallback = true };
+        }
+
         return await AiModelFallback.RunAsync(
             logger,
             request.Task,
@@ -92,13 +142,20 @@ public sealed partial class FakeGeminiClient(
                     throw new AiClientException($"Simulated failure of primary model {primary}.") { StatusCode = 404 };
                 case FakePrimaryFailure.InvalidOutput:
                     return new AiJsonResponse("{}", AiFinishReason.Completed, new AiUsage(1, EstimateTokens(request.UserContent), 1));
+                case FakePrimaryFailure.Truncated:
+                    return new AiJsonResponse("{\"picks\":[", AiFinishReason.Truncated, new AiUsage(1, EstimateTokens(request.UserContent), 1));
+                case FakePrimaryFailure.OutOfListPhotoSlug when request.Task == AiTask.PickRecipePhoto:
+                    return Answer(request, PhotoPickBadSlugRefs);
             }
         }
 
         return Answer(request);
     }
 
-    private AiJsonResponse Answer(AiJsonRequest request)
+    /// <summary>The slug the fake primary model returns for a recipe it gets wrong: valid text, but in nobody's candidate list.</summary>
+    public const string OutOfListSlug = "fake-out-of-list-slug";
+
+    private AiJsonResponse Answer(AiJsonRequest request, IReadOnlyCollection<string>? badPhotoSlugRefs = null)
     {
         var json = request.Task switch
         {
@@ -109,6 +166,8 @@ public sealed partial class FakeGeminiClient(
             AiTask.ClassifyProducts => ClassifyProducts(request.UserContent),
             AiTask.ClassifyProductDiets => ClassifyProductDiets(request.UserContent),
             AiTask.ClassifyRecipeDiets => ClassifyRecipeDiets(request.UserContent),
+            AiTask.PickRecipePhoto => PickRecipePhotos(request.UserContent, badPhotoSlugRefs),
+            AiTask.StructureRecipes => StructureRecipes(request.UserContent),
             _ => throw new NotSupportedException($"The fake AI client does not support {request.Task}."),
         };
 
@@ -208,6 +267,13 @@ public sealed partial class FakeGeminiClient(
             }).ToArray()));
     }
 
+    /// <summary>Recipe structuring, offline: a naive parse of the ingredient lines plus keyword rules (see <see cref="FakeStructuringRules"/>).</summary>
+    private static string StructureRecipes(string userContent)
+    {
+        var input = AiJson.Deserialize<RecipeStructureInputPayload>(userContent);
+        return AiJson.Serialize(new RecipeStructureOutputPayload(input.Recipes.Select(FakeStructuringRules.Structure).ToArray()));
+    }
+
     private static string ClassifyProductDiets(string userContent)
     {
         var input = AiJson.Deserialize<ProductClassificationInputPayload>(userContent);
@@ -222,6 +288,23 @@ public sealed partial class FakeGeminiClient(
         return AiJson.Serialize(new RecipeDietOutputPayload(
             input.Recipes.Select(recipe =>
                 new RecipeDietResultPayload(recipe.Key, FakeClassificationRules.IsMediterranean(recipe.Title, recipe.Ingredients))).ToArray()));
+    }
+
+    /// <summary>
+    /// Photo picking, offline: the FIRST candidate of every recipe (an empty slug, meaning none, for a recipe without
+    /// candidates). With <paramref name="badSlugRefs"/> set (the simulated primary failure), those recipes (all of them
+    /// when the collection is empty) get <see cref="OutOfListSlug"/> instead.
+    /// </summary>
+    private static string PickRecipePhotos(string userContent, IReadOnlyCollection<string>? badSlugRefs)
+    {
+        var input = AiJson.Deserialize<RecipePhotoInputPayload>(userContent);
+        return AiJson.Serialize(new RecipePhotoOutputPayload(
+            input.Recipes.Select(recipe =>
+            {
+                var bad = badSlugRefs is not null && (badSlugRefs.Count == 0 || badSlugRefs.Contains(recipe.RecipeRef));
+                var slug = bad ? OutOfListSlug : recipe.Candidates.Count > 0 ? recipe.Candidates[0].Slug : string.Empty;
+                return new RecipePhotoPickPayload(recipe.RecipeRef, slug);
+            }).ToArray()));
     }
 
     private static long EstimateTokens(string text) => (text.Length + 3) / 4;

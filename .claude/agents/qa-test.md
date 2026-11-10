@@ -2,7 +2,7 @@
 name: qa-test
 description: Use for all FridgeFork test code — xUnit unit tests (matching engine, menu builder, servings scaling, validators, AI result validator, importer mapping), integration tests with WebApplicationFactory + Testcontainers SQL Server (auth, guest-to-user fridge upload, IDOR, rate limits), architecture tests for the Clean Architecture dependency rule, and Cypress E2E and component tests in web/cypress. Also use to run test suites and report defects.
 tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell
-model: sonnet
+model: haiku
 skills:
   - dotnet-xunit
   - cypress-author

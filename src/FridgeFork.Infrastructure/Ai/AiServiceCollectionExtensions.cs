@@ -19,7 +19,9 @@ public static partial class AiServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the AI layer: <see cref="ITranslationService"/>, <see cref="ICatalogueClassifier"/>,
-    /// <see cref="IUserRecipeTranslator"/> (language check plus instant translation of user recipes), and the
+    /// <see cref="IUserRecipeTranslator"/> (language check plus instant translation of user recipes),
+    /// <see cref="IRecipePhotoPicker"/> (stock photo choice for the recipe image backfill),
+    /// <see cref="IRecipeStructurer"/> (English ingredient lines and recipe fields, for the English CSV import), and the
     /// <see cref="IStructuredAiClient"/> chosen by <c>Ai:Provider</c>. Fake is the default; Gemini is used only when
     /// configured explicitly.
     /// <para>
@@ -155,6 +157,8 @@ public static partial class AiServiceCollectionExtensions
         services.TryAddSingleton<IUserRecipeTranslator, UserRecipeTranslator>();
         services.TryAddSingleton<IBatchTranslationService, BatchTranslationService>();
         services.TryAddSingleton<ICatalogueClassifier, CatalogueClassifier>();
+        services.TryAddSingleton<IRecipePhotoPicker, RecipePhotoPicker>();
+        services.TryAddSingleton<IRecipeStructurer, RecipeStructurer>();
 
         return services;
     }

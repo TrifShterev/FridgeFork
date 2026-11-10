@@ -2,6 +2,7 @@ import { keepPreviousData } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
+import { mediaUrl } from '../../api/http';
 import { useIsBootstrapping, useIsSignedIn } from '../../api/authToken';
 import { getSearchCatalogueQueryKey, useSearchCatalogue } from '../../api/generated/endpoints/recipes/recipes';
 import { Course } from '../../api/generated/model/course';
@@ -269,6 +270,7 @@ function CatalogueSearch() {
                   title={recipe.title}
                   href={paths.recipe(lang, recipe.slug)}
                   course={toCourse(recipe.course)}
+                  imageUrl={mediaUrl(recipe.imageUrl)}
                   totalMinutes={recipe.minutes}
                   {...(recipe.difficulty ? { difficulty: recipe.difficulty } : {})}
                   isWebRecipe={recipe.origin === 'web'}

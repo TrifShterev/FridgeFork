@@ -7,10 +7,10 @@
  */
 
 /**
- * Number of EN/FI translations per status.
+ * Number of non-source translations per status.
  */
 export interface StatusCountsDto {
-  /** Source (not used for EN/FI catalogue translations; normally 0). */
+  /** Source (source-language rows are not counted; normally 0). */
   source: number;
   /** Waiting for review. */
   draft: number;

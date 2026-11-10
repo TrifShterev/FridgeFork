@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480" role="img">
+  <!-- TODO: placeholder illustration. Replace with the real photo (jpg/webp, 4:3) and update AboutPage.tsx. -->
+  <title>Fresh ingredients on a kitchen counter</title>
+  <rect width="640" height="480" fill="#fbf4ea"/>
+  <circle cx="500" cy="90" r="150" fill="#f2a93b" opacity=".22"/>
+  <!-- wall tiles -->
+  <g stroke="#f0dcc8" stroke-width="2" fill="none">
+    <path d="M0 80h640M0 160h640M0 240h640"/>
+    <path d="M80 0v80M240 0v80M400 0v80M560 0v80M160 80v80M320 80v80M480 80v80M80 160v80M240 160v80M400 160v80M560 160v80"/>
+  </g>
+  <!-- counter -->
+  <rect y="316" width="640" height="164" fill="#e3c7ae"/>
+  <rect y="316" width="640" height="14" fill="#c9a888"/>
+  <!-- cutting board -->
+  <rect x="150" y="352" width="340" height="86" rx="14" fill="#f2d9b6"/>
+  <rect x="150" y="352" width="340" height="86" rx="14" fill="none" stroke="#e0b98a" stroke-width="3"/>
+  <circle cx="470" cy="395" r="9" fill="#e3c7ae"/>
+  <!-- tomato -->
+  <circle cx="230" cy="324" r="46" fill="#c63d1f"/>
+  <path d="M210 284q20 12 40 0q-8 18-20 16q-12 2-20-16z" fill="#4f7a2a"/>
+  <ellipse cx="214" cy="308" rx="10" ry="6" fill="#fff" opacity=".28"/>
+  <!-- lemon -->
+  <ellipse cx="330" cy="342" rx="42" ry="32" fill="#f2a93b"/>
+  <ellipse cx="318" cy="332" rx="12" ry="6" fill="#fff" opacity=".3"/>
+  <!-- carrot -->
+  <path d="M400 330l70 22l-76 16z" fill="#e8742a"/>
+  <path d="M396 332l-22-20m8 26l-28-8m26 14l-24 6" stroke="#4f7a2a" stroke-width="7" stroke-linecap="round"/>
+  <!-- bottle -->
+  <rect x="68" y="196" width="46" height="126" rx="12" fill="#4f7a2a"/>
+  <rect x="82" y="168" width="18" height="34" rx="5" fill="#3b5e1f"/>
+  <rect x="68" y="236" width="46" height="46" fill="#fffbf5"/>
+  <!-- herb pot -->
+  <path d="M540 274h72l-10 48h-52z" fill="#c63d1f"/>
+  <path d="M576 274c-4-30-24-44-34-48c0 24 12 40 34 48zm0 0c4-34 22-52 36-56c2 28-10 48-36 56zm0 0c-2-24-2-44 0-62c8 20 8 40 0 62z" fill="#4f7a2a"/>
+  <!-- egg -->
+  <ellipse cx="146" cy="316" rx="20" ry="26" fill="#fffbf5" stroke="#e3c7ae" stroke-width="3"/>
+</svg>

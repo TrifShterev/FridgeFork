@@ -39,7 +39,7 @@ public sealed partial class PickupFolderEmailSender(
 }
 
 /// <summary>
-/// The fail-safe transport (<c>Email:Mode=None</c>, the default until a provider is chosen): sends nothing and logs a
+/// The fail-safe transport (<c>Email:Mode=None</c>, the default when no transport is configured): sends nothing and logs a
 /// warning, never the recipient or body. Never throws, so callers answer exactly as if the message had been sent.
 /// </summary>
 public sealed partial class NullEmailSender(ILogger<NullEmailSender> logger) : IEmailSender

@@ -1,0 +1,97 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+}
+
+.list {
+  display: flex;
+  gap: var(--ff-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--ff-space-2);
+  min-width: 0;
+  padding-block-start: var(--ff-space-3);
+  border-block-start: var(--ff-space-1) solid var(--ff-color-border-strong);
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.complete {
+  border-block-start-color: var(--ff-color-success);
+  color: var(--ff-color-success-text);
+}
+
+.current {
+  border-block-start-color: var(--ff-color-accent);
+  color: var(--ff-color-text);
+}
+
+.marker {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--ff-space-6);
+  height: var(--ff-space-6);
+  border: var(--ff-border-width-strong) solid var(--ff-color-border-strong);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-surface);
+  font-size: var(--ff-text-xs);
+  font-weight: var(--ff-weight-bold);
+}
+
+.complete .marker {
+  border-color: var(--ff-color-success);
+  background: var(--ff-color-success);
+  color: var(--ff-color-text-on-accent);
+}
+
+.current .marker {
+  border-color: var(--ff-color-accent);
+  background: var(--ff-color-accent);
+  color: var(--ff-color-text-on-accent);
+}
+
+.label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.counter {
+  display: none;
+  margin: 0;
+  color: var(--ff-color-text-soft);
+  font-size: var(--ff-text-sm);
+}
+
+/* Compact on phones: markers only, plus a "Step 2 of 4 · Profile" line. */
+@media (width <= 600px) {
+  /* Visually hidden, not removed: screen readers still hear every step name. */
+  .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .item {
+    justify-content: center;
+  }
+
+  .counter {
+    display: block;
+  }
+}

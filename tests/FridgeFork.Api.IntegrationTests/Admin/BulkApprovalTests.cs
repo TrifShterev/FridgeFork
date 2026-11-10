@@ -163,6 +163,36 @@ public sealed class BulkApprovalTests(SqlServerFixture database) : DatabaseTest(
         ProductStatus(db, _soup, Language.En).ShouldBe(TranslationStatus.Draft);
     }
 
+    [Fact]
+    public async Task ApprovingBulgarianAndFinnish_OfAnEnglishSourceRecipe_ListsItForGuests()
+    {
+        SeededRecipe lemon = null!;
+        await StartAsync(async db =>
+        {
+            lemon = await CatalogueSeed.AddEnglishSourceRecipeAsync(db, "lemon-pasta");
+        });
+        _admin = await App.CreateUserAsync(Roles.Admin);
+        _token = (await App.LoginAdminAsync(_admin)).AccessToken;
+        (await GuestStatusAsync("lemon-pasta", "en")).ShouldBe(HttpStatusCode.NotFound, "the Bulgarian and Finnish drafts keep it hidden");
+
+        using var preview = await App.PostAsync(
+            "/api/v1/admin/translations/preview", new { action = "approve", scope = "selection", langs = new[] { "bg", "fi" }, recipeIds = new[] { lemon.Id } }, _token);
+        var count = (await TestApp.JsonAsync(preview)).GetProperty("count").GetInt32();
+
+        using var response = await SelectionAsync(Approve, count, ["bg", "fi"], lemon);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        count.ShouldBe(2, "the Bulgarian and the Finnish recipe drafts");
+        (await GuestStatusAsync("lemon-pasta", "en")).ShouldBe(HttpStatusCode.OK);
+        (await GuestStatusAsync("lemon-pasta", "bg")).ShouldBe(HttpStatusCode.OK);
+        (await GuestStatusAsync("lemon-pasta", "fi")).ShouldBe(HttpStatusCode.OK);
+        await using var db = Database.CreateDbContext();
+        var rows = db.RecipeTranslations.AsNoTracking().Where(t => t.RecipeId == lemon.Id).ToList();
+        rows.Single(t => t.Lang == Language.En).Status.ShouldBe(TranslationStatus.Source, "the English source is never changed by approval");
+        rows.Single(t => t.Lang == Language.Bg).Status.ShouldBe(TranslationStatus.Reviewed);
+        rows.Single(t => t.Lang == Language.Fi).Status.ShouldBe(TranslationStatus.Reviewed);
+    }
+
     private static TranslationStatus ProductStatus(FridgeFork.Infrastructure.Persistence.FridgeForkDbContext db, SeededRecipe recipe, Language lang) =>
         db.ProductTranslations.AsNoTracking().Single(p => p.ProductId == recipe.ProductId && p.Lang == lang).Status;
 
@@ -295,7 +325,6 @@ public sealed class BulkApprovalTests(SqlServerFixture database) : DatabaseTest(
     [InlineData("""{"scope":"selection","langs":["en"],"expectedCount":0}""", "recipeIds")]
     [InlineData("""{"scope":"filter","langs":["en"],"expectedCount":0}""", "filter")]
     [InlineData("""{"scope":"all","langs":[],"expectedCount":0}""", "langs")]
-    [InlineData("""{"scope":"all","langs":["bg"],"expectedCount":0}""", "langs[0]")]
     [InlineData("""{"scope":"all","langs":["en"],"expectedCount":-1}""", "expectedCount")]
     [InlineData("""{"scope":"all","langs":["en"],"recipeIds":["11111111-2222-3333-4444-555555555555"],"expectedCount":0}""", "recipeIds")]
     public async Task AnInvalidApprovalRequest_Is400_NamingTheField(string json, string field)

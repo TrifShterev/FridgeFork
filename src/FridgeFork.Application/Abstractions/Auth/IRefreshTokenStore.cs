@@ -29,6 +29,15 @@ public interface IRefreshTokenStore
     /// stop working at once.
     /// </summary>
     Task<IReadOnlyList<Guid>> RevokeAllForUserAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Like <see cref="RevokeAllForUserAsync(Guid, CancellationToken)"/>, but keeps the session <paramref name="keepFamilyId"/>
+    /// (the caller's own, when it changes a security setting): only the user's <b>other</b> sessions end.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> RevokeOtherSessionsAsync(Guid userId, Guid? keepFamilyId, CancellationToken cancellationToken);
+
+    /// <summary>When the session (token family) started: the creation time (UTC) of its first token, or null when unknown.</summary>
+    Task<DateTime?> GetSessionStartAsync(Guid familyId, CancellationToken cancellationToken);
 }
 
 /// <summary>A token that was just issued.</summary>

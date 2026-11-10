@@ -22,6 +22,7 @@ internal static class ProductKeys
 
 internal static class StageNames
 {
+    public const string StructureRecipes = "structure-recipes";
     public const string ClassifyRecipes = "classify-recipes";
     public const string ClassifyProducts = "classify-products";
     public const string ClassifyProductDiets = "classify-product-diets";

@@ -1,3 +1,4 @@
+/* ---------- Inline variant (footer, auth screen) ---------- */
 .group {
   display: inline-flex;
   gap: var(--ff-space-0-5);
@@ -36,4 +37,93 @@
 
 .onSurface {
   background: var(--ff-color-surface);
+}
+
+/* ---------- Dropdown variant (header) ---------- */
+.dropdown {
+  position: relative;
+  display: inline-flex;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ff-space-2);
+  min-width: var(--ff-control-md);
+  min-height: var(--ff-control-md);
+  padding: 0 var(--ff-space-3);
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-sm);
+  background: var(--ff-color-surface-page);
+  color: var(--ff-color-text);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-bold);
+  cursor: pointer;
+}
+
+.toggle:hover {
+  border-color: var(--ff-color-border-strong);
+}
+
+/* A CSS chevron: it points down when closed and up when open. */
+.toggle::after {
+  width: var(--ff-space-1-5);
+  height: var(--ff-space-1-5);
+  margin-top: calc(var(--ff-space-1) * -1);
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  content: "";
+  transform: rotate(45deg);
+  transition: transform var(--ff-duration-fast) var(--ff-ease);
+}
+
+.toggle[aria-expanded="true"]::after {
+  margin-top: var(--ff-space-1);
+  transform: rotate(-135deg);
+}
+
+.panel {
+  position: absolute;
+  top: calc(100% + var(--ff-space-1-5));
+  right: 0;
+  z-index: var(--ff-z-float);
+  display: flex;
+  flex-direction: column;
+  min-width: 190px;
+  margin: 0;
+  padding: var(--ff-space-1);
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-md);
+  background: var(--ff-color-surface);
+  box-shadow: var(--ff-shadow-raised);
+  list-style: none;
+}
+
+/* display:flex above would otherwise override the hidden attribute. */
+.panel[hidden] {
+  display: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  min-height: var(--ff-control-md);
+  padding: 0 var(--ff-space-3);
+  border-radius: var(--ff-radius-xs);
+  color: var(--ff-color-text-soft);
+  font-size: var(--ff-text-md);
+  font-weight: var(--ff-weight-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.item:hover {
+  background: var(--ff-color-surface-subtle);
+  color: var(--ff-color-text);
+}
+
+.item[aria-current="true"] {
+  background: var(--ff-color-dark);
+  color: var(--ff-color-text-on-dark);
 }

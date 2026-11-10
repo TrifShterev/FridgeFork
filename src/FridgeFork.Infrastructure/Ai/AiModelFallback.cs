@@ -12,7 +12,8 @@ namespace FridgeFork.Infrastructure.Ai;
 /// <item>No fallback for a used-up budget, for a bad key (401) or for no credits (402), because the fallback model would
 /// fail the same way, or for a truncated or blocked answer, which the caller handles.</item>
 /// <item>Skipped when the fallback is not set or equals the primary model.</item>
-/// <item>The fallback's answer is returned as it is: when it is bad too, the caller reports the item as failed.</item>
+/// <item>The fallback's answer is returned as it is (flagged <see cref="AiJsonResponse.FromFallback"/>): when it is bad too,
+/// the caller reports the item as failed.</item>
 /// </list>
 /// </summary>
 public static partial class AiModelFallback
@@ -44,7 +45,7 @@ public static partial class AiModelFallback
         catch (AiClientException ex) when (ShouldFallBack(ex) && !cancellationToken.IsCancellationRequested)
         {
             LogFallback(logger, task, primaryModel, fallbackModel!, Describe(ex));
-            return await send(fallbackModel!, cancellationToken);
+            return (await send(fallbackModel!, cancellationToken)) with { FromFallback = true };
         }
 
         var problem = Problem(response, schema);
@@ -54,7 +55,7 @@ public static partial class AiModelFallback
         }
 
         LogFallback(logger, task, primaryModel, fallbackModel!, problem);
-        return await send(fallbackModel!, cancellationToken);
+        return (await send(fallbackModel!, cancellationToken)) with { FromFallback = true };
     }
 
     /// <summary>True when there is a different model to fall back to.</summary>

@@ -1,6 +1,8 @@
 using FridgeFork.Application.Abstractions.Admin;
 using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Users.Auth;
+using FridgeFork.Application.Abstractions.Users;
+using FridgeFork.Infrastructure.Auth.External;
 using FridgeFork.Infrastructure.Auth.Identity;
 using FridgeFork.Infrastructure.Auth.Sessions;
 using FridgeFork.Infrastructure.Auth.Tokens;
@@ -53,10 +55,13 @@ public static class AuthServiceCollectionExtensions
                 // DefaultLockoutTimeSpan) is never triggered: IdentityUserAccounts counts failures itself and sets LockoutEnd
                 // from LoginThrottlePolicy (progressive delays in a 24-hour window); it never calls AccessFailedAsync.
                 identity.Lockout.AllowedForNewUsers = true;
+                // E-mail confirmation links use their own provider (3 days), not the 1-hour password-reset lifespan.
+                identity.Tokens.EmailConfirmationTokenProvider = EmailConfirmationTokenProviderOptions.ProviderName;
             })
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<FridgeForkDbContext>()
-            .AddDefaultTokenProviders();
+            .AddDefaultTokenProviders()
+            .AddTokenProvider<EmailConfirmationTokenProvider>(EmailConfirmationTokenProviderOptions.ProviderName);
 
         // Only the Data Protection token provider ("Default": password reset, and e-mail confirmation/change once they
         // exist) reads this lifespan. The authenticator (TOTP) provider and the sign-in challenge tokens are unaffected.
@@ -73,6 +78,9 @@ public static class AuthServiceCollectionExtensions
         services.TryAddScoped<IRefreshTokenStore, EfRefreshTokenStore>();
         services.TryAddScoped<IUserAdministration, IdentityUserAdministration>();
         services.TryAddScoped<IPasswordResets, IdentityPasswordResets>();
+        services.TryAddScoped<IEmailConfirmations, IdentityEmailConfirmations>();
+        services.TryAddScoped<IUserRegistrations, IdentityUserRegistrations>();
+        services.TryAddScoped<IUserProfiles, IdentityUserProfiles>();
 
         // Turnstile: Fake by default in Development and Testing, Cloudflare elsewhere.
         var turnstile = configuration.GetSection(TurnstileOptions.SectionName).Get<TurnstileOptions>() ?? new TurnstileOptions();
@@ -91,7 +99,11 @@ public static class AuthServiceCollectionExtensions
         services.AddHostedService<AuthStartupCheck>();
 
         // JWT bearer: claims keep their JWT names (sub, role, amr, sid).
-        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+        var authentication = services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+
+        // Google / Facebook (each only when Auth:External:{Provider}:ClientId and ClientSecret are set) and the short-lived
+        // external cookie they sign into. The JWT bearer stays the default scheme.
+        services.AddExternalLogins(authentication, configuration);
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
             .Configure<JwtSigningKey, IOptions<AuthOptions>>((bearer, key, auth) =>
             {

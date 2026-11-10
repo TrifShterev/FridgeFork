@@ -104,6 +104,36 @@ public sealed class EfRefreshTokenStore(DbContextOptions<FridgeForkDbContext> op
         return families;
     }
 
+    public async Task<IReadOnlyList<Guid>> RevokeOtherSessionsAsync(Guid userId, Guid? keepFamilyId, CancellationToken cancellationToken)
+    {
+        if (keepFamilyId is not { } keep)
+        {
+            return await RevokeAllForUserAsync(userId, cancellationToken);
+        }
+
+        var now = Now();
+        await using var db = new FridgeForkDbContext(options);
+        var families = await db.RefreshTokens
+            .AsNoTracking()
+            .Where(t => t.UserId == userId && t.RevokedAt == null && t.FamilyId != keep)
+            .Select(t => t.FamilyId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        await db.RefreshTokens
+            .Where(t => t.UserId == userId && t.RevokedAt == null && t.FamilyId != keep)
+            .ExecuteUpdateAsync(set => set.SetProperty(t => t.RevokedAt, now), cancellationToken);
+        return families;
+    }
+
+    public async Task<DateTime?> GetSessionStartAsync(Guid familyId, CancellationToken cancellationToken)
+    {
+        await using var db = new FridgeForkDbContext(options);
+        return await db.RefreshTokens
+            .AsNoTracking()
+            .Where(t => t.FamilyId == familyId)
+            .MinAsync(t => (DateTime?)t.CreatedAt, cancellationToken);
+    }
+
     /// <summary>Lower-case hex SHA-256 of the raw token (64 chars).</summary>
     public static string Hash(string token) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 

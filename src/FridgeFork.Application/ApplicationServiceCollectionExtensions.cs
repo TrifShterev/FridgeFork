@@ -10,7 +10,9 @@ using FridgeFork.Application.Admin.Users;
 using FridgeFork.Application.Admin.UserSubmissions;
 using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Contact;
 using FridgeFork.Application.Products.SearchProducts;
+using FridgeFork.Application.Recipes.GetFeaturedRecipes;
 using FridgeFork.Application.Recipes.GetRecipe;
 using FridgeFork.Application.Recipes.SearchCatalogue;
 using FridgeFork.Application.Saved;
@@ -20,7 +22,10 @@ using FridgeFork.Application.Suggestions;
 using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Application.Suggestions.Local.GetSuggestions;
 using FridgeFork.Application.Users;
+using FridgeFork.Application.Users.Account;
 using FridgeFork.Application.Users.Auth;
+using FridgeFork.Application.Users.Registration;
+using FridgeFork.Application.Users.Security;
 using FridgeFork.Application.UserRecipes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -54,6 +59,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<SearchProductsHandler>();
         services.TryAddScoped<GetSuggestionsHandler>();
         services.TryAddScoped<GetRecipeHandler>();
+        services.TryAddScoped(sp => new GetFeaturedRecipesHandler(sp.GetRequiredService<CatalogueIndex>()));
         services.TryAddScoped<GetSiteStatusHandler>();
 
         // Auth (Phase 2 core). The ports (IUserAccounts, IRefreshTokenStore, ICurrentUser, ...) and AuthSettings come from AddAuth().
@@ -72,6 +78,51 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<PasswordResetThrottle>();
         services.TryAddScoped<ForgotPasswordHandler>();
         services.TryAddScoped<ResetPasswordHandler>();
+
+        // Contact form. ITurnstileVerifier / ICurrentUser come from AddAuth(), IEmailSender from AddEmail(); ContactOptions
+        // is bound by the API (Contact:*) and registered first, this is the fallback (the default inboxes).
+        services.TryAddSingleton(new ContactOptions());
+        services.TryAddScoped<SendContactMessageHandler>();
+
+        // Sign-up, e-mail confirmation, external sign-in. IUserRegistrations, IEmailConfirmations, IExternalSignUpTickets and
+        // IExternalLoginProviders come from AddAuth(). PlansOptions: the API registers the configured value first
+        // (Plans:*); this is the fallback.
+        services.TryAddSingleton(new PlansOptions());
+        services.TryAddSingleton<EmailConfirmationThrottle>();
+        services.TryAddScoped<EmailConfirmationSender>();
+        services.TryAddScoped<RegistrationFlow>();
+        services.TryAddScoped<RegisterHandler>();
+        services.TryAddScoped<RegisterExternalHandler>();
+        services.TryAddScoped<ReadExternalTicketHandler>();
+        services.TryAddScoped<GetExternalProvidersHandler>();
+        services.TryAddScoped<ExternalSignInHandler>();
+        services.TryAddScoped<ConfirmEmailHandler>();
+        services.TryAddScoped<ResendEmailConfirmationHandler>();
+        services.TryAddScoped<GetPlansHandler>();
+
+        // The account: profile, avatar, Pro request, self-service 2FA. IUserProfiles comes from AddAuth(), IImageStore and
+        // IImageProcessor from AddStorage().
+        services.TryAddScoped<GetProfileHandler>();
+        services.TryAddScoped<UpdateProfileHandler>();
+        services.TryAddScoped<RequestPlanHandler>();
+        services.TryAddScoped<AvatarChanges>();
+        services.TryAddScoped<UploadAvatarHandler>();
+        services.TryAddScoped<SetAvatarPresetHandler>();
+        services.TryAddScoped<RemoveAvatarHandler>();
+        services.TryAddScoped<GetMediaHandler>();
+        services.TryAddScoped<StartTwoFactorHandler>();
+        services.TryAddScoped<ConfirmTwoFactorHandler>();
+        services.TryAddScoped<DisableTwoFactorHandler>();
+        services.TryAddScoped<RegenerateRecoveryCodesHandler>();
+
+        // SMS 2FA (hidden; User / Pro only). TwoFactorSmsOptions: the API registers the configured value first
+        // (TwoFactor:Sms:Enabled); this is the fallback (off). ISmsSender comes from AddSms().
+        services.TryAddSingleton(new TwoFactorSmsOptions());
+        services.TryAddSingleton<SmsSendThrottle>();
+        services.TryAddScoped<SmsCodeDispatcher>();
+        services.TryAddScoped<StartSmsEnrolmentHandler>();
+        services.TryAddScoped<ConfirmSmsEnrolmentHandler>();
+        services.TryAddScoped<SendLoginSmsCodeHandler>();
 
         // Admin review. Every handler checks the role itself (AdminAccess.RequireAdmin).
         services.TryAddScoped<CatalogueIndexUpdater>();
@@ -152,6 +203,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<SearchProductsQuery>, SearchProductsQueryValidator>();
         services.TryAddSingleton<IValidator<SuggestionsRequest>, SuggestionsRequestValidator>();
         services.TryAddSingleton<IValidator<GetRecipeQuery>, GetRecipeQueryValidator>();
+        services.TryAddSingleton<IValidator<GetFeaturedRecipesQuery>, GetFeaturedRecipesQueryValidator>();
         services.TryAddSingleton<IValidator<QuantityDto>, QuantityDtoValidator>();
         services.TryAddSingleton<IValidator<LoginRequest>, LoginRequestValidator>();
         services.TryAddSingleton<IValidator<TwoFactorCodeRequest>, TwoFactorCodeRequestValidator>();
@@ -159,6 +211,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<RefreshSessionCommand>, RefreshSessionCommandValidator>();
         services.TryAddSingleton<IValidator<ForgotPasswordRequest>, ForgotPasswordRequestValidator>();
         services.TryAddSingleton<IValidator<ResetPasswordRequest>, ResetPasswordRequestValidator>();
+        services.TryAddSingleton<IValidator<SendContactMessageRequest>, SendContactMessageRequestValidator>();
         services.TryAddSingleton<IValidator<ReviewQueueRequest>, ReviewQueueRequestValidator>();
         services.TryAddSingleton<IValidator<AdminRecipeQuery>, AdminRecipeQueryValidator>();
         services.TryAddSingleton<IValidator<SaveTranslationCommand>, SaveTranslationCommandValidator>();
@@ -200,6 +253,20 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<CommentIdCommand>, CommentIdCommandValidator>();
         services.TryAddSingleton<IValidator<UpdatePreferencesRequest>, UpdatePreferencesRequestValidator>();
         services.TryAddSingleton<IValidator<AdminCommentListRequest>, AdminCommentListRequestValidator>();
+        services.TryAddSingleton<IValidator<RegisterRequest>, RegisterRequestValidator>();
+        services.TryAddSingleton<IValidator<ExternalRegisterRequest>, ExternalRegisterRequestValidator>();
+        services.TryAddSingleton<IValidator<ExternalTicketRequest>, ExternalTicketRequestValidator>();
+        services.TryAddSingleton<IValidator<ConfirmEmailRequest>, ConfirmEmailRequestValidator>();
+        services.TryAddSingleton<IValidator<UpdateProfileRequest>, UpdateProfileRequestValidator>();
+        services.TryAddSingleton<IValidator<PlanRequestRequest>, PlanRequestRequestValidator>();
+        services.TryAddSingleton<IValidator<SetAvatarPresetRequest>, SetAvatarPresetRequestValidator>();
+        services.TryAddSingleton<IValidator<UploadAvatarCommand>, UploadAvatarCommandValidator>();
+        services.TryAddSingleton<IValidator<MediaQuery>, MediaQueryValidator>();
+        services.TryAddSingleton<IValidator<StartTwoFactorRequest>, StartTwoFactorRequestValidator>();
+        services.TryAddSingleton<IValidator<TotpCodeRequest>, TotpCodeRequestValidator>();
+        services.TryAddSingleton<IValidator<DisableTwoFactorRequest>, DisableTwoFactorRequestValidator>();
+        services.TryAddSingleton<IValidator<SmsCodeRequest>, SmsCodeRequestValidator>();
+        services.TryAddSingleton<IValidator<ExternalStartQuery>, ExternalStartQueryValidator>();
 
         return services;
     }

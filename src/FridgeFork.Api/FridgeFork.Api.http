@@ -86,6 +86,13 @@ Content-Type: application/json
 
 { "items": [], "diets": ["Vegan", "paleo", "keto", "keto"] }
 
+### Featured recipes for the landing page: random, with a photo, shown in the request language (different every call)
+GET {{baseUrl}}/api/v1/recipes/featured?count=3
+Accept-Language: en
+
+### Featured recipes: count out of 1..12 -> 400 validation
+GET {{baseUrl}}/api/v1/recipes/featured?count=13&lang=fi
+
 ### Recipe page, scaled to 6 servings
 GET {{baseUrl}}/api/v1/recipes/shopska-salata?servings=6
 Accept-Language: en
@@ -662,3 +669,26 @@ Authorization: Bearer {{adminToken}}
 ###
 POST {{baseUrl}}/api/v1/admin/comments/{{newComment.response.body.$.id}}/restore
 Authorization: Bearer {{adminToken}}
+
+# ---------------------------------------------------------------- SMS 2FA (hidden)
+# 404 unless TwoFactor:Sms:Enabled=true. In Development (Sms:Mode=File) the code is in .local/sms/*.txt.
+
+### SMS 2FA: start (User / Pro; Admin → 403 two-factor-sms-not-allowed-for-role)
+POST {{baseUrl}}/api/v1/me/2fa/sms/start
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "password": "paste-the-password" }
+
+### SMS 2FA: confirm with the texted code → recovery codes
+POST {{baseUrl}}/api/v1/me/2fa/sms/confirm
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "code": "123456" }
+
+### SMS 2FA: text the sign-in code (challenge.token from POST /auth/login), then POST /auth/login/2fa with it
+POST {{baseUrl}}/api/v1/auth/login/2fa/sms/send
+Content-Type: application/json
+
+{ "challengeToken": "paste-challenge-token" }

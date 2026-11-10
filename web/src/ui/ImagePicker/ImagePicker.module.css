@@ -1,0 +1,98 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  min-width: 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-4);
+}
+
+.preview,
+.placeholder {
+  flex: none;
+  width: var(--ff-avatar-lg);
+  height: var(--ff-avatar-lg);
+  border-radius: var(--ff-radius-pill);
+}
+
+.preview {
+  object-fit: cover;
+}
+
+.placeholder {
+  border: var(--ff-border-width-strong) dashed var(--ff-color-border-strong);
+  background: var(--ff-color-surface-subtle);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-2);
+}
+
+.trigger {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.disabled {
+  cursor: not-allowed;
+}
+
+/* Clipped, not display:none, so the input stays focusable and keyboard-operable. */
+.input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  opacity: 0;
+  clip-path: inset(50%);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--ff-control-md);
+  padding: 0 var(--ff-space-4);
+  border: var(--ff-border-width-strong) solid var(--ff-color-border-strong);
+  border-radius: var(--ff-radius-sm);
+  background: var(--ff-color-surface);
+  color: var(--ff-color-text);
+  font-weight: var(--ff-weight-semibold);
+  transition: border-color var(--ff-duration-fast) var(--ff-ease);
+}
+
+.trigger:hover .button {
+  border-color: var(--ff-color-text-muted);
+}
+
+.input:focus-visible + .button {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
+.input:disabled + .button {
+  border-color: var(--ff-color-border);
+  background: var(--ff-color-surface-neutral);
+  color: var(--ff-color-text-muted);
+}
+
+.hint {
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+}
+
+.error {
+  color: var(--ff-color-danger);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-semibold);
+}

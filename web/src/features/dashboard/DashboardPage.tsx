@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useLocation } from 'react-router';
+import { mediaUrl } from '../../api/http';
 import { useIsBootstrapping, useIsSignedIn } from '../../api/authToken';
 import {
   getGetDashboardQueryKey,
@@ -140,6 +141,10 @@ export function DashboardPage() {
               : t('dashboard.countLimit', { count: data.savedRecipeCount, limit })}
           </p>
         </div>
+        <div className={cx(styles.headActions, styles.noPrint)}>
+          <ButtonLink to={paths.account(lang)} variant="outline" size="lg" data-cy="dashboard-account-link">
+            {t('dashboard.accountLink')}
+          </ButtonLink>
         {capabilities.canPrint && !nothingSaved ? (
           <Button
             variant="outline"
@@ -153,6 +158,7 @@ export function DashboardPage() {
             {t('dashboard.print')}
           </Button>
         ) : null}
+        </div>
       </header>
 
       {/* The shopping list, first: the "View list" toast and the fridge link land here (#shopping-list). */}
@@ -220,6 +226,7 @@ export function DashboardPage() {
                   title={recipe.title}
                   href={paths.recipe(lang, recipe.slug)}
                   course={toCourse(recipe.course)}
+                  imageUrl={mediaUrl(recipe.imageUrl)}
                   totalMinutes={recipe.minutes}
                   {...(recipe.difficulty ? { difficulty: recipe.difficulty } : {})}
                   isWebRecipe={recipe.origin === 'web'}

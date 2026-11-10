@@ -16,12 +16,15 @@ public abstract class DatabaseTest(SqlServerFixture database) : IAsyncLifetime
 
     protected TestApp App { get; private set; } = null!;
 
-    protected async Task StartAsync(Func<FridgeForkDbContext, Task>? seed = null, IReadOnlyDictionary<string, string?>? settings = null) =>
-        App = await TestApp.StartAsync(Database, seed, settings);
+    protected async Task StartAsync(
+        Func<FridgeForkDbContext, Task>? seed = null,
+        IReadOnlyDictionary<string, string?>? settings = null,
+        Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>? configureServices = null) =>
+        App = await TestApp.StartAsync(Database, seed, settings, configureServices);
 
     public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
-    public async ValueTask DisposeAsync()
+    public virtual async ValueTask DisposeAsync()
     {
         if (App is not null)
         {

@@ -13,14 +13,12 @@ import { describeAuthError } from './authErrors';
 import { deadlineIn } from './countdown';
 import { LockoutNotice } from './LockoutNotice';
 import { QrCode } from './QrCode';
+import { groupKey } from './sharedKey';
 import { useCountdown } from './useCountdown';
 
 const CODE_PATTERN = /^\d{6,8}$/;
-
-/** Splits the shared key into groups of four for manual entry: "ABCD EFGH ...". */
-function groupKey(sharedKey: string): string {
-  return (sharedKey.replace(/\s+/g, '').match(/.{1,4}/g) ?? []).join(' ');
-}
+/** A recovery code is two groups of five letters or digits: XXXXX-XXXXX (the dash is optional when typing). */
+const RECOVERY_PATTERN = /^[A-Z0-9]{10}$/;
 
 interface StepProps {
   challengeToken: string;
@@ -60,7 +58,9 @@ function useStepFailures(onRestart: StepProps['onRestart']) {
   return { error, setError, lockedSeconds, handleFailure };
 }
 
-interface CodeFormProps {
+export interface CodeFormProps {
+  /** Offers a "Use a recovery code" toggle (login and turning off 2FA accept recovery codes). */
+  allowRecovery?: boolean;
   submitLabel: string;
   pending: boolean;
   error: string | null;
@@ -70,10 +70,11 @@ interface CodeFormProps {
   prefix: string;
 }
 
-function CodeForm({ submitLabel, pending, error, lockedSeconds, onSubmit, prefix }: CodeFormProps) {
+export function CodeForm({ submitLabel, pending, error, lockedSeconds, onSubmit, prefix, allowRecovery = false }: CodeFormProps) {
   const { t } = useTranslation();
   const [code, setCode] = useState('');
   const [invalid, setInvalid] = useState(false);
+  const [recovery, setRecovery] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -83,6 +84,17 @@ function CodeForm({ submitLabel, pending, error, lockedSeconds, onSubmit, prefix
   const submit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
     if (lockedSeconds > 0) return;
+    if (recovery) {
+      const clean = code.replace(/[\s-]+/g, '').toUpperCase();
+      if (!RECOVERY_PATTERN.test(clean)) {
+        setInvalid(true);
+        inputRef.current?.focus();
+        return;
+      }
+      setInvalid(false);
+      onSubmit(`${clean.slice(0, 5)}-${clean.slice(5)}`);
+      return;
+    }
     const clean = code.replace(/\s+/g, '');
     if (!CODE_PATTERN.test(clean)) {
       setInvalid(true);
@@ -93,21 +105,29 @@ function CodeForm({ submitLabel, pending, error, lockedSeconds, onSubmit, prefix
     onSubmit(clean);
   };
 
+  const toggleRecovery = () => {
+    setRecovery((value) => !value);
+    setCode('');
+    setInvalid(false);
+  };
+
   return (
     <form className={styles.form} onSubmit={submit} noValidate data-cy={`${prefix}-form`}>
       <Input
         ref={inputRef}
-        label={t('auth.code.label')}
-        hint={t('auth.code.hint')}
+        label={recovery ? t('auth.code.recoveryLabel') : t('auth.code.label')}
+        hint={recovery ? t('auth.code.recoveryHint') : t('auth.code.hint')}
         value={code}
         onChange={(event) => {
           setCode(event.target.value);
         }}
-        inputMode="numeric"
+        inputMode={recovery ? 'text' : 'numeric'}
         autoComplete="one-time-code"
-        maxLength={10}
+        autoCapitalize={recovery ? 'characters' : undefined}
+        spellCheck={false}
+        maxLength={recovery ? 12 : 10}
         required
-        error={invalid ? t('auth.code.invalid') : undefined}
+        error={invalid ? (recovery ? t('auth.code.recoveryInvalid') : t('auth.code.invalid')) : undefined}
         data-cy={`${prefix}-code`}
       />
       {error ? (
@@ -127,6 +147,11 @@ function CodeForm({ submitLabel, pending, error, lockedSeconds, onSubmit, prefix
       >
         {submitLabel}
       </Button>
+      {allowRecovery ? (
+        <Button variant="link" size="sm" onClick={toggleRecovery} aria-pressed={recovery} data-cy={`${prefix}-toggle-recovery`}>
+          {recovery ? t('auth.code.useAuthenticator') : t('auth.code.useRecovery')}
+        </Button>
+      ) : null}
     </form>
   );
 }
@@ -153,6 +178,7 @@ export function CodeStep({ challengeToken, onSignedIn, onRestart }: StepProps) {
       <p className={styles.lead}>{t('auth.code.lead')}</p>
       <CodeForm
         prefix="auth-code"
+        allowRecovery
         submitLabel={t('auth.code.submit')}
         pending={mutation.isPending}
         error={error}

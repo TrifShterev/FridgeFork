@@ -22,6 +22,7 @@
   margin: var(--ff-space-3) var(--ff-space-3) 0;
   border-radius: var(--ff-radius-lg);
   overflow: hidden;
+  container-type: inline-size;
 }
 
 .photo {
@@ -76,6 +77,33 @@
 .courseOther {
   background: var(--ff-course-other-bg);
   color: var(--ff-course-other-text);
+}
+
+/* Photo variant: the course moves from the big label to a small solid pill at the top-left, clear of Save. */
+.courseChip {
+  position: absolute;
+  top: var(--ff-space-3);
+  left: var(--ff-space-3);
+  z-index: 1;
+  max-width: calc(50% - var(--ff-space-3));
+  overflow: hidden;
+  padding: var(--ff-space-1) var(--ff-space-3);
+  border-radius: var(--ff-radius-pill);
+  box-shadow: var(--ff-shadow-tab);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-bold);
+  line-height: var(--ff-leading-snug);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The small compact media can be too narrow for chip and Save side by side: the chip drops to the bottom-left. */
+@container (max-width: 260px) {
+  .compact .courseChip {
+    top: auto;
+    bottom: var(--ff-space-3);
+    max-width: calc(100% - 2 * var(--ff-space-3));
+  }
 }
 
 .save {

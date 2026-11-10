@@ -44,4 +44,9 @@ export interface RecipeCardDto {
   usedProductIds: string[];
   /** Required products that are missing; optional ingredients and pantry staples are never listed. */
   missing: MissingProductDto[];
+  /**
+     * Path of the recipe's photo (`/api/v1/media/recipes/{key}.webp`), or null when it has none (the app shows a placeholder).
+     * @nullable
+     */
+  imageUrl?: string | null;
 }

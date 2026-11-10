@@ -7,6 +7,7 @@
  */
 import type { ClassificationStatus } from './classificationStatus';
 import type { Course } from './course';
+import type { Language } from './language';
 import type { ReviewQueueTranslationDto } from './reviewQueueTranslationDto';
 
 /**
@@ -17,8 +18,12 @@ export interface ReviewQueueItemDto {
   recipeId: string;
   /** Recipe slug. */
   slug: string;
-  /** Bulgarian (source) title. */
+  /** Bulgarian title. Deprecated: on English-source recipes it is a draft; show `sourceTitle` instead. */
   titleBg: string;
+  /** The recipe's source language (bg for the original catalogue, en for imported English recipes). */
+  sourceLang: Language;
+  /** The source-language title: the text reviewers compare the translations against. */
+  sourceTitle: string;
   course: null | Course;
   /**
      * Cuisine code, or null.
@@ -27,7 +32,7 @@ export interface ReviewQueueItemDto {
   cuisine: string | null;
   /** Where course and cuisine came from. */
   classification: ClassificationStatus;
-  /** EN and FI translations (en first). */
+  /** Every translation except the source one, ordered bg, en, fi. */
   translations: ReviewQueueTranslationDto[];
   /** Last change. */
   updatedAt: string;

@@ -1,10 +1,12 @@
 using FridgeFork.Api.Http;
 using FridgeFork.Api.Localization;
 using FridgeFork.Application.Abstractions.Persistence;
+using FridgeFork.Application.Abstractions.Storage;
 using FridgeFork.Application.Admin.Recipes;
 using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.UserRecipes;
+using FridgeFork.Application.Users.Auth;
 using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
@@ -48,10 +50,13 @@ internal sealed partial class ApiExceptionHandler(
             SubmissionLimitException limit => SubmissionLimit(limit, extensions),
             CommentLimitException commentLimit => CommentLimit(commentLimit, extensions),
             CommentUnavailableException => CommentUnavailable(extensions),
+            SmsSendLimitException smsLimit => SmsSendLimit(smsLimit, extensions),
             UnsupportedLanguageException unsupported => Unsupported(unsupported, extensions),
             TranslationFailedException => (StatusCodes.Status503ServiceUnavailable, ProblemTypes.TranslationFailed,
                 ProblemMessages.TitleTranslationFailed, ProblemMessages.DetailTranslationFailed),
             StateConflictException conflict => Conflict(conflict, extensions),
+            ActionForbiddenException forbidden => Forbidden(forbidden, extensions),
+            ImageRejectedException image => Image(image, extensions),
             EntityNotFoundException => (StatusCodes.Status404NotFound, ProblemTypes.NotFound, ProblemMessages.TitleNotFound, null),
             AccessDeniedException { IsAuthenticated: false } => (StatusCodes.Status401Unauthorized, ProblemTypes.Unauthorized,
                 ProblemMessages.TitleUnauthorized, null),
@@ -78,6 +83,10 @@ internal sealed partial class ApiExceptionHandler(
         else if (exception is TranslationFailedException)
         {
             httpContext.Response.Headers.RetryAfter = TranslationRetryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+        else if (exception is SmsSendLimitException smsLimitHit)
+        {
+            httpContext.Response.Headers.RetryAfter = RetryAfterSeconds(smsLimitHit.RetryAfter).ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
         else if (exception is CommentLimitException commentLimitHit)
         {
@@ -171,6 +180,31 @@ internal sealed partial class ApiExceptionHandler(
         var status = badRequest.StatusCode is >= 400 and < 500 ? badRequest.StatusCode : StatusCodes.Status400BadRequest;
         var (type, titleKey) = ProblemTypes.ForStatus(status);
         return (status, type, titleKey, null);
+    }
+
+    private static (int, string, string, string?) Forbidden(ActionForbiddenException forbidden, Dictionary<string, object?> extensions)
+    {
+        extensions["code"] = forbidden.Code;
+        var detail = forbidden.Code == ForbiddenCodes.TwoFactorSmsNotAllowedForRole ? ProblemMessages.DetailTwoFactorSmsNotAllowedForRole : null;
+        return (StatusCodes.Status403Forbidden, ProblemTypes.Forbidden, ProblemMessages.TitleForbidden, detail);
+    }
+
+    private static (int, string, string, string?) SmsSendLimit(SmsSendLimitException limit, Dictionary<string, object?> extensions)
+    {
+        extensions["code"] = "sms-send-limit";
+        extensions["retryAfterSeconds"] = RetryAfterSeconds(limit.RetryAfter);
+        return (StatusCodes.Status429TooManyRequests, ProblemTypes.SmsSendLimit, ProblemMessages.TitleSmsSendLimit, ProblemMessages.DetailSmsSendLimit);
+    }
+
+    private static (int, string, string, string?) Image(ImageRejectedException image, Dictionary<string, object?> extensions)
+    {
+        extensions["code"] = image.Code;
+        return image.Rejection switch
+        {
+            ImageRejection.TooLarge => (StatusCodes.Status413PayloadTooLarge, ProblemTypes.PayloadTooLarge, ProblemMessages.TitlePayloadTooLarge, null),
+            ImageRejection.Empty => (StatusCodes.Status400BadRequest, ProblemTypes.BadRequest, ProblemMessages.TitleBadRequest, null),
+            _ => (StatusCodes.Status415UnsupportedMediaType, ProblemTypes.UnsupportedMediaType, ProblemMessages.TitleUnsupportedMediaType, null),
+        };
     }
 
     private static (int, string, string, string?) Conflict(StateConflictException conflict, Dictionary<string, object?> extensions)

@@ -2,6 +2,7 @@ using FluentValidation;
 using FridgeFork.Application.Abstractions.Auditing;
 using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Domain.Common;
+using FridgeFork.Domain.Users;
 
 namespace FridgeFork.Application.Users.Auth;
 
@@ -10,7 +11,10 @@ namespace FridgeFork.Application.Users.Auth;
 /// (<c>POST /api/v1/auth/2fa/enrol/confirm</c>).
 /// </summary>
 /// <param name="ChallengeToken">The <c>challenge.token</c> from <c>POST /auth/login</c>.</param>
-/// <param name="Code">The 6-digit code from the authenticator app.</param>
+/// <param name="Code">
+/// The 6-digit code from the authenticator app (or from the text message, for accounts with SMS two-factor). At the sign-in step (<c>/auth/login/2fa</c>) a recovery code
+/// (<c>XXXXX-XXXXX</c>, the dash optional, any case) works too, once.
+/// </param>
 public sealed record TwoFactorCodeRequest(string ChallengeToken, string Code);
 
 /// <summary>Rules for <see cref="TwoFactorCodeRequest"/>.</summary>
@@ -19,7 +23,7 @@ public sealed class TwoFactorCodeRequestValidator : AbstractValidator<TwoFactorC
     public TwoFactorCodeRequestValidator()
     {
         RuleFor(r => r.ChallengeToken).NotEmpty().MaximumLength(ChallengeRequestValidator.MaxTokenLength);
-        RuleFor(r => r.Code).NotEmpty().Matches("^[0-9]{6}$");
+        RuleFor(r => r.Code).NotEmpty().Must(TwoFactorCodes.IsWellFormed).WithMessage("'code' must be a 6-digit code or a recovery code.");
     }
 }
 
@@ -69,7 +73,15 @@ public sealed class LoginTwoFactorHandler(
             return AuthResult<SessionResponse>.Fail(AuthFailure.InvalidChallenge);
         }
 
-        var check = await accounts.CheckAuthenticatorCodeAsync(user.Id, request.Code, cancellationToken);
+        // SMS users (User / Pro with the method Sms) send the code from POST /auth/login/2fa/sms/send; everyone else the
+        // authenticator's. Recovery codes work for both.
+        var isRecoveryCode = TwoFactorCodes.IsRecoveryCode(request.Code);
+        var usesSms = !isRecoveryCode && user.UsesSmsTwoFactor;
+        var check = isRecoveryCode
+            ? await accounts.RedeemRecoveryCodeAsync(user.Id, TwoFactorCodes.NormalizeRecoveryCode(request.Code), cancellationToken)
+            : usesSms
+                ? await accounts.CheckSmsCodeAsync(user.Id, SmsCodePurpose.SignIn, request.Code, cancellationToken)
+                : await accounts.CheckAuthenticatorCodeAsync(user.Id, request.Code, cancellationToken);
         var failure = await AuthAudit.FailureAsync(audit, caller, timeProvider, user.Id, check, "bad-code", cancellationToken);
         if (failure is not null)
         {
@@ -78,8 +90,48 @@ public sealed class LoginTwoFactorHandler(
 
         await accounts.ResetFailedAttemptsAsync(user.Id, cancellationToken);
         var session = await sessions.StartAsync(user, cancellationToken);
-        await AuthAudit.WriteAsync(audit, caller, AuditActions.Login, user.Id, null, cancellationToken, user.Roles);
+        if (isRecoveryCode)
+        {
+            await AuthAudit.WriteAsync(audit, caller, AuditActions.RecoveryCodeUsed, user.Id, null, cancellationToken);
+        }
+
+        await AuthAudit.WriteAsync(audit, caller, AuditActions.Login, user.Id, null, cancellationToken, user.Roles,
+            method: isRecoveryCode ? "recovery-code" : usesSms ? "sms" : null);
         return session;
+    }
+}
+
+/// <summary>The shapes of second-factor codes: 6-digit TOTP codes and Identity's recovery codes (<c>XXXXX-XXXXX</c>).</summary>
+public static class TwoFactorCodes
+{
+    /// <summary>How many recovery codes a user gets: 10.</summary>
+    public const int RecoveryCodeCount = 10;
+
+    /// <summary>True for a 6-digit code.</summary>
+    public static bool IsTotp(string? code) =>
+        code is { Length: 6 } && code.All(char.IsAsciiDigit);
+
+    /// <summary>True for a recovery code: 10 letters or digits, optionally split 5 + 5 by a dash.</summary>
+    public static bool IsRecoveryCode(string? code)
+    {
+        if (code is null)
+        {
+            return false;
+        }
+
+        var compact = code.Length == 11 && code[5] == '-' ? string.Concat(code.AsSpan(0, 5), code.AsSpan(6)) : code;
+        return compact.Length == 10 && compact.All(char.IsAsciiLetterOrDigit);
+    }
+
+    /// <summary>A TOTP or a recovery code.</summary>
+    public static bool IsWellFormed(string? code) => IsTotp(code) || IsRecoveryCode(code);
+
+    /// <summary>A recovery code as Identity stores it: upper case, <c>XXXXX-XXXXX</c>.</summary>
+    public static string NormalizeRecoveryCode(string code)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+        var compact = code.Replace("-", string.Empty, StringComparison.Ordinal).ToUpperInvariant();
+        return compact.Length == 10 ? string.Concat(compact.AsSpan(0, 5), "-", compact.AsSpan(5)) : compact;
     }
 }
 
@@ -136,7 +188,7 @@ public sealed class ConfirmEnrolmentHandler(
             return AuthResult<SessionResponse>.Fail(failure.Value, check.LockoutEnd);
         }
 
-        await accounts.EnableTwoFactorAsync(user.Id, cancellationToken);
+        await accounts.EnableTwoFactorAsync(user.Id, TwoFactorMethod.Authenticator, cancellationToken);
         await accounts.ResetFailedAttemptsAsync(user.Id, cancellationToken);
         await AuthAudit.WriteAsync(audit, caller, AuditActions.TwoFactorEnrolled, user.Id, null, cancellationToken);
 
@@ -159,6 +211,6 @@ internal static class EnrolmentChallenge
         }
 
         var user = await accounts.FindByIdAsync(userId.Value, cancellationToken);
-        return user is not null && user.IsInRole(Roles.Admin) && !(user.TwoFactorEnabled && user.HasAuthenticatorKey) ? user : null;
+        return user is not null && Roles.AtLeast(user.Roles, RoleLevel.Admin) && !user.UsesAuthenticator ? user : null;
     }
 }

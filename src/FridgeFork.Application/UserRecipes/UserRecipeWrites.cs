@@ -22,6 +22,22 @@ internal static class UserRecipeWrites
     /// <summary>The statuses a visitor can see on a user recipe (<see cref="RecipeVisibility"/>).</summary>
     private static readonly TranslationStatus[] ShownStatuses = [TranslationStatus.Source, TranslationStatus.Reviewed, TranslationStatus.Machine];
 
+    /// <summary>
+    /// The <c>canSubmitRecipes</c> capability, checked on the server from the account (the single rule in
+    /// <see cref="Users.Capabilities"/>): a confirmed e-mail is required, else 403 <c>email-not-confirmed</c>.
+    /// </summary>
+    public static async Task RequireCanSubmitAsync(Abstractions.Auth.IUserAccounts accounts, Guid userId, CancellationToken cancellationToken)
+    {
+        var account = await accounts.FindByIdAsync(userId, cancellationToken)
+            ?? throw new Common.AccessDeniedException(isAuthenticated: false);
+        if (!Users.Capabilities.For(account.Level, emailConfirmed: account.EmailConfirmed).CanSubmitRecipes)
+        {
+            throw account.EmailConfirmed
+                ? new Common.AccessDeniedException(isAuthenticated: true)
+                : new Common.ActionForbiddenException(Common.ForbiddenCodes.EmailNotConfirmed, "Confirm your e-mail before writing recipes.");
+        }
+    }
+
     /// <summary>429 when the user made <see cref="UserRecipesOptions.DailyLimit"/> submissions in the last 24 hours.</summary>
     public static async Task CheckDailyLimitAsync(
         IUserRecipeStore store,

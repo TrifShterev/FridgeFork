@@ -1,5 +1,6 @@
 using FridgeFork.Application.Abstractions.Admin;
 using FridgeFork.Domain.Common;
+using FridgeFork.Domain.Users;
 using FridgeFork.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -41,6 +42,14 @@ public sealed class IdentityUserAdministration(
                 db.UserRoles.Any(ur => ur.UserId == u.Id && db.Roles.Any(r => r.Id == ur.RoleId && atLevel.Contains(r.Name!)))
                 && !db.UserRoles.Any(ur => ur.UserId == u.Id && db.Roles.Any(r => r.Id == ur.RoleId && above.Contains(r.Name!))));
         }
+
+        accounts = query.PlanRequest switch
+        {
+            PlanRequestFilter.Any => accounts.Where(u => u.RequestedPlan != RequestedPlan.None),
+            PlanRequestFilter.ProMonthly => accounts.Where(u => u.RequestedPlan == RequestedPlan.ProMonthly),
+            PlanRequestFilter.ProYearly => accounts.Where(u => u.RequestedPlan == RequestedPlan.ProYearly),
+            _ => accounts,
+        };
 
         var total = await accounts.CountAsync(cancellationToken);
         var page = await accounts
@@ -102,7 +111,7 @@ public sealed class IdentityUserAdministration(
             cancellationToken);
     }
 
-    public async Task<ManagedUser?> SetRoleAsync(Guid userId, RoleLevel level, DateTime? proExpiresAt, CancellationToken cancellationToken)
+    public async Task<ManagedUser?> SetRoleAsync(Guid userId, RoleLevel level, DateTime? proExpiresAt, bool clearPlanRequest, CancellationToken cancellationToken)
     {
         var strategy = db.Database.CreateExecutionStrategy();
         return await strategy.ExecuteAsync(
@@ -134,6 +143,12 @@ public sealed class IdentityUserAdministration(
                 }
 
                 account.ProExpiresAt = level == RoleLevel.Pro ? proExpiresAt : null;
+                if (clearPlanRequest)
+                {
+                    account.RequestedPlan = RequestedPlan.None;
+                    account.PlanRequestedAt = null;
+                }
+
                 Throw(await users.UpdateSecurityStampAsync(account));
                 await transaction.CommitAsync(ct);
 
@@ -173,7 +188,9 @@ public sealed class IdentityUserAdministration(
         user.ProExpiresAt is { } expires ? DateTime.SpecifyKind(expires, DateTimeKind.Utc) : null,
         user.TwoFactorEnabled,
         DateTime.SpecifyKind(user.CreatedAt, DateTimeKind.Utc),
-        user.LockoutEnd);
+        user.LockoutEnd,
+        user.RequestedPlan,
+        user.PlanRequestedAt is { } requested ? DateTime.SpecifyKind(requested, DateTimeKind.Utc) : null);
 
     /// <summary>Identity's error codes → why the account could not be created.</summary>
     private static CreateUserFailure Classify(IEnumerable<IdentityError> errors)

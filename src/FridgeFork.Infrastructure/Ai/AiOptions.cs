@@ -54,6 +54,19 @@ public enum FakePrimaryFailure
 
     /// <summary>The primary model answers with JSON that fails the response schema.</summary>
     InvalidOutput = 2,
+
+    /// <summary>
+    /// The primary model's answer is cut off (finish reason Truncated). Not a schema failure, so the client does not fall
+    /// back by itself: the caller decides (the photo picker retries once on the fallback model).
+    /// </summary>
+    Truncated = 3,
+
+    /// <summary>
+    /// <c>AiTask.PickRecipePhoto</c> only: the primary model's answer is valid, but it names a slug that is not in the
+    /// recipe's candidate list, for the recipes in <see cref="FakeAiOptions.PhotoPickBadSlugRefs"/> (every recipe when that
+    /// list is empty). Other tasks are answered normally. Exercises the photo picker's per-recipe follow-up on the fallback model.
+    /// </summary>
+    OutOfListPhotoSlug = 4,
 }
 
 /// <summary>The <c>Ai:Fake</c> section.</summary>
@@ -61,6 +74,12 @@ public sealed class FakeAiOptions
 {
     /// <summary><c>Ai:Fake:PrimaryFailure</c>: None (default), ProviderError or InvalidOutput.</summary>
     public FakePrimaryFailure PrimaryFailure { get; set; } = FakePrimaryFailure.None;
+
+    /// <summary>
+    /// <c>Ai:Fake:PhotoPickBadSlugRefs</c>: the recipe references that get an out-of-list slug from the primary model when
+    /// <see cref="PrimaryFailure"/> is <see cref="FakePrimaryFailure.OutOfListPhotoSlug"/>. Empty means every recipe.
+    /// </summary>
+    public IList<string> PhotoPickBadSlugRefs { get; set; } = [];
 
     /// <summary>The default for <see cref="FailTitlesContaining"/>.</summary>
     public const string DefaultFailTitlesContaining = "[fail-translation]";
@@ -143,7 +162,9 @@ public sealed class OpenRouterOptions
         FridgeFork.Application.Translation.Ai.AiTask.ClassifyRecipes
             or FridgeFork.Application.Translation.Ai.AiTask.ClassifyProducts
             or FridgeFork.Application.Translation.Ai.AiTask.ClassifyProductDiets
-            or FridgeFork.Application.Translation.Ai.AiTask.ClassifyRecipeDiets => ClassificationModel,
+            or FridgeFork.Application.Translation.Ai.AiTask.ClassifyRecipeDiets
+            or FridgeFork.Application.Translation.Ai.AiTask.PickRecipePhoto
+            or FridgeFork.Application.Translation.Ai.AiTask.StructureRecipes => ClassificationModel,
         _ => InstantModel,
     };
 
@@ -390,9 +411,9 @@ public sealed partial class AiOptionsValidator : IValidateOptions<AiOptions>
         }
     }
 
-    [GeneratedRegex("^[a-z0-9][a-z0-9.-]{0,79}$")]
+    [GeneratedRegex(@"\A[a-z0-9][a-z0-9.-]{0,79}\z")]
     private static partial Regex ModelIdPattern();
 
-    [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9._-]{0,59}/[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$")]
+    [GeneratedRegex(@"\A[A-Za-z0-9][A-Za-z0-9._-]{0,59}/[A-Za-z0-9][A-Za-z0-9._:-]{0,79}\z")]
     private static partial Regex OpenRouterModelPattern();
 }

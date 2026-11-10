@@ -83,7 +83,8 @@ public sealed class TestApp : IAsyncDisposable
     public static async Task<TestApp> StartAsync(
         SqlServerFixture database,
         Func<FridgeForkDbContext, Task>? seed = null,
-        IReadOnlyDictionary<string, string?>? settings = null)
+        IReadOnlyDictionary<string, string?>? settings = null,
+        Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>? configureServices = null)
     {
         var token = TestContext.Current.CancellationToken;
         await database.ResetAsync(token);
@@ -93,7 +94,7 @@ public sealed class TestApp : IAsyncDisposable
             await seed(db);
         }
 
-        var app = new TestApp(database, new DbApiFactory(database, settings));
+        var app = new TestApp(database, new DbApiFactory(database, settings, configureServices));
         await app.WaitUntilReadyAsync();
         return app;
     }

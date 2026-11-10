@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { mediaUrl } from '../../api/http';
 import { useIsSignedIn } from '../../api/authToken';
 import { SuggestionGate } from '../../api/generated/model/suggestionGate';
 import { paths } from '../../app/paths';
@@ -286,6 +287,7 @@ export function ResultsPage() {
                     title={recipe.title}
                     href={paths.recipe(lang, recipe.slug)}
                     course={toCourse(recipe.course)}
+                    imageUrl={mediaUrl(recipe.imageUrl)}
                     totalMinutes={recipe.minutes}
                     {...(recipe.difficulty ? { difficulty: recipe.difficulty } : {})}
                     usedProducts={recipe.usedProductIds.flatMap((id) => {

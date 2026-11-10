@@ -2,6 +2,7 @@ using System.Collections.Frozen;
 using FridgeFork.Application.Abstractions.Catalogue;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Recipes;
+using FridgeFork.Application.Users;
 using FridgeFork.Domain.Catalogue;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Recipes;
@@ -24,10 +25,15 @@ public sealed class IndexedProduct
             .Where(n => !string.IsNullOrWhiteSpace(n.Name) && RecipeVisibility.IsShown(Origin.Catalogue, n.Status))
             .GroupBy(n => n.Lang)
             .ToFrozenDictionary(g => g.Key, g => g.First());
-        FallbackName = row.Names.FirstOrDefault(n => n.Lang == Language.Bg)?.Name
+        SourceLanguage = row.Names.FirstOrDefault(n => n.Status == TranslationStatus.Source && !string.IsNullOrWhiteSpace(n.Name))?.Lang;
+        FallbackName = row.Names.FirstOrDefault(n => n.Status == TranslationStatus.Source && !string.IsNullOrWhiteSpace(n.Name))?.Name
+            ?? row.Names.FirstOrDefault(n => n.Lang == Language.Bg)?.Name
             ?? row.Names.FirstOrDefault()?.Name
             ?? string.Empty;
     }
+
+    /// <summary>The language of the product's Source name (BG for the original catalogue, EN for "en:" products), or null.</summary>
+    private Language? SourceLanguage { get; }
 
     public Guid Id { get; }
 
@@ -54,9 +60,13 @@ public sealed class IndexedProduct
     /// <summary>True when product search lists it in <paramref name="language"/>: Active, with a shown name there.</summary>
     public bool IsSearchable(Language language) => Status == ProductStatus.Active && Names.ContainsKey(language);
 
-    /// <summary>The name in <paramref name="language"/>, else the Bulgarian (source) name.</summary>
+    /// <summary>
+    /// The shown name in <paramref name="language"/>, else the source-language name (Source status: BG for the original
+    /// catalogue, EN for imported English products), else the shown Bulgarian name, else any name.
+    /// </summary>
     public string NameIn(Language language) =>
         Names.TryGetValue(language, out var name) ? name.Name
+        : SourceLanguage is { } source && Names.TryGetValue(source, out var sourceName) ? sourceName.Name
         : Names.TryGetValue(Language.Bg, out var bg) ? bg.Name
         : FallbackName;
 }
@@ -75,6 +85,7 @@ public sealed class IndexedRecipe
         Difficulty = row.Difficulty;
         BaseServings = row.BaseServings;
         ImageKey = row.ImageKey;
+        HasPhoto = MediaKeys.IsValid(row.ImageKey);
 
         Titles = row.Translations
             .Where(t => RecipeVisibility.IsShown(row.Origin, t.Status))
@@ -114,6 +125,13 @@ public sealed class IndexedRecipe
 
     public string? ImageKey { get; }
 
+    /// <summary>
+    /// True when the recipe has a photo the card can show: <see cref="ImageKey"/> is set and well-formed
+    /// (<see cref="MediaKeys.IsValid"/>, the same test that gives the card an <c>imageUrl</c>). Ranking tiebreak and the
+    /// featured-recipes pool.
+    /// </summary>
+    public bool HasPhoto { get; }
+
     /// <summary>Shown titles per language.</summary>
     public IReadOnlyDictionary<Language, string> Titles { get; }
 
@@ -130,6 +148,12 @@ public sealed class IndexedRecipe
     /// the index version is built).
     /// </summary>
     public Diet Diets { get; }
+
+    /// <summary>
+    /// True when the recipe may be shown in <paramref name="language"/> itself (rule 7, <see cref="RecipeVisibility.IsShown"/>:
+    /// that translation is Source or Reviewed, or Machine on a Web/User recipe), with no fallback to another language.
+    /// </summary>
+    public bool IsShownIn(Language language) => Titles.ContainsKey(language);
 
     /// <summary>The language the card is shown in for a request in <paramref name="language"/>.</summary>
     public Language ServedLanguage(Language language)
@@ -161,6 +185,7 @@ public sealed class CatalogueData
 {
     private readonly FrozenDictionary<Language, ProductSearchIndex> _search;
     private readonly FrozenDictionary<Language, Lazy<RecipeTextIndex>> _recipeText;
+    private readonly FrozenDictionary<Language, Lazy<IndexedRecipe[]>> _withPhoto;
 
     internal CatalogueData(
         IReadOnlyDictionary<Guid, CatalogueRecipeRow> recipeRows,
@@ -198,6 +223,9 @@ public sealed class CatalogueData
         _recipeText = LanguageCodes.All.ToFrozenDictionary(
             lang => lang,
             lang => new Lazy<RecipeTextIndex>(() => new RecipeTextIndex(lang, Recipes, Products), LazyThreadSafetyMode.ExecutionAndPublication));
+        _withPhoto = LanguageCodes.All.ToFrozenDictionary(
+            lang => lang,
+            lang => new Lazy<IndexedRecipe[]>(() => [.. listed.Where(r => r.HasPhoto && r.IsShownIn(lang))], LazyThreadSafetyMode.ExecutionAndPublication));
     }
 
     public DateTimeOffset LoadedAt { get; }
@@ -223,6 +251,13 @@ public sealed class CatalogueData
     /// for this index version (a search never folds the whole catalogue again).
     /// </summary>
     public RecipeTextIndex RecipeTextIn(Language language) => _recipeText[language].Value;
+
+    /// <summary>
+    /// Listed recipes (<see cref="Recipes"/>, so already guest-visible: public, not deleted or hidden) that have a photo
+    /// (<see cref="IndexedRecipe.HasPhoto"/>) and are shown in <paramref name="language"/> itself
+    /// (<see cref="IndexedRecipe.IsShownIn"/>), ordered by id. Built on first use for this index version.
+    /// </summary>
+    public IReadOnlyList<IndexedRecipe> WithPhotoIn(Language language) => _withPhoto[language].Value;
 
     private static bool IsListed(CatalogueRecipeRow row)
     {

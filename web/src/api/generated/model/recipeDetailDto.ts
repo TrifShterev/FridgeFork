@@ -8,6 +8,7 @@
 import type { Course } from './course';
 import type { DietCode } from './dietCode';
 import type { Difficulty } from './difficulty';
+import type { ImageCreditDto } from './imageCreditDto';
 import type { Language } from './language';
 import type { Origin } from './origin';
 import type { RecipeIngredientDto } from './recipeIngredientDto';
@@ -68,4 +69,10 @@ export interface RecipeDetailDto {
   ingredients: RecipeIngredientDto[];
   /** The numbered method. */
   steps: RecipeStepDto[];
+  /**
+     * Path of the recipe's photo (`/api/v1/media/recipes/{key}.webp`), or null when it has none (the app shows a placeholder).
+     * @nullable
+     */
+  imageUrl?: string | null;
+  imageCredit?: null | ImageCreditDto;
 }

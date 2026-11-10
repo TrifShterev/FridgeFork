@@ -24,6 +24,11 @@ internal sealed record TranslatedProductRecord(string Key, string Lang, string N
 
 internal sealed record SelectionFile(int Count, List<string> Keys);
 
+// English CSV import (csv/ staging folder): the structurer's answer for one recipe. InputHash = CsvRecipeRow.InputHash it was made from.
+internal sealed record StructuredRowRecord(string Product, decimal? Amount, decimal? AmountMax, string Unit, bool Optional, string? Note, bool Skip);
+
+internal sealed record StructuredRecipeRecord(string Key, string Course, string Cuisine, string Difficulty, int TotalMinutes, int BaseServings, List<StructuredRowRecord> Rows, string InputHash);
+
 internal sealed record FailureRecord(string Stage, string Unit, string Reason, string Detail, int Attempts, bool Permanent);
 
 internal static class StagingJson
@@ -72,7 +77,18 @@ internal sealed class JsonlStore<T>(string path, Func<T, string> keyOf)
         return all;
     }
 
+    // One lock for all stores: stages run batches concurrently and every store is a fresh instance, so it cannot live on the instance.
+    private static readonly object AppendLock = new();
+
     public void Append(IEnumerable<T> items)
+    {
+        lock (AppendLock)
+        {
+            AppendCore(items);
+        }
+    }
+
+    private void AppendCore(IEnumerable<T> items)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
 
@@ -249,6 +265,8 @@ internal sealed class Staging(string directory)
     public string Root { get; } = directory;
 
     public JsonlStore<ClassifiedRecipe> ClassifiedRecipes => new(Path.Combine(Root, "classified-recipes.jsonl"), r => r.Key);
+
+    public JsonlStore<StructuredRecipeRecord> StructuredRecipes => new(Path.Combine(Root, "structured-recipes.jsonl"), r => r.Key);
 
     public JsonlStore<ClassifiedProduct> ClassifiedProducts => new(Path.Combine(Root, "classified-products.jsonl"), p => p.Key);
 

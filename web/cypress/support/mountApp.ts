@@ -10,10 +10,11 @@ import type { Lang } from './i18n';
 /**
  * Loads the language bundle, makes it active, then mounts `element` inside a MemoryRouter. The language switch runs
  * as a queued command (not when `mountApp` is called), so a test that mounts twice in two languages sees each mount
- * in its own language.
+ * in its own language. `path` is the router's first entry (for example '/en/contact?ref=x#partners'); default '/'.
  */
-export function mountApp(lang: Lang, element: ReactElement): Cypress.Chainable {
+export function mountApp(lang: Lang, element: ReactElement, options: { path?: string } = {}): Cypress.Chainable {
+  const routerProps = options.path === undefined ? null : { initialEntries: [options.path] };
   return cy
     .then(() => activateLanguage(lang))
-    .then(() => cy.mount(createElement(MemoryRouter, null, element)));
+    .then(() => cy.mount(createElement(MemoryRouter, routerProps, element)));
 }

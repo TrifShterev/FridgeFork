@@ -13,7 +13,7 @@ internal static class RecipeFilters
     private const int MaxSearchLength = 100;
 
     /// <summary>The languages that are reviewed: everything but the Bulgarian source.</summary>
-    public static readonly Language[] ReviewedLanguages = [Language.En, Language.Fi];
+    public static readonly Language[] ReviewedLanguages = [Language.Bg, Language.En, Language.Fi];
 
     public static IQueryable<Recipe> CatalogueRecipes(this FridgeForkDbContext db) =>
         db.Recipes.Where(r => r.Origin == Origin.Catalogue && r.DeletedAt == null);
@@ -92,7 +92,7 @@ internal static class RecipeFilters
             return recipes.Where(r => r.Translations.Any(t => t.Lang == single && t.Status == status));
         }
 
-        return recipes.Where(r => r.Translations.Any(t => t.Lang != Language.Bg && t.Status == status));
+        return recipes.Where(r => r.Translations.Any(t => t.Status == status));
     }
 
     internal static string LikePattern(string search)

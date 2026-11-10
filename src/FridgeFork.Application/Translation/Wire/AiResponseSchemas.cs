@@ -98,6 +98,51 @@ public static class AiResponseSchemas
                 maxItems: productCount,
                 minItems: productCount)));
 
+    /// <summary>
+    /// The photo-pick answer: <c>{ picks: [{ recipeRef, slug }] }</c>. A pick with an empty <c>slug</c> means "none fits"
+    /// (the schema subset has no nullable type; empty stands for none, as in the other tasks). At most one pick per recipe
+    /// sent; fewer is allowed, because the caller treats a recipe with no pick as undecided.
+    /// </summary>
+    public static AiSchema RecipePhotoPicks(int recipeCount) =>
+        AiSchema.ObjectOf(new AiSchemaProperty(
+            "picks",
+            AiSchema.ListOf(
+                AiSchema.ObjectOf(
+                    new AiSchemaProperty("recipeRef", Key),
+                    new AiSchemaProperty("slug", AiSchema.Text(PhotoPickLimits.MaxSlugLength))),
+                maxItems: recipeCount)));
+
+    /// <summary>
+    /// The structuring answer: one entry per recipe sent, each with its classification, time, servings and one ingredient row
+    /// per input line. The row count per recipe differs, so the schema bounds it only by the maximum; the validator checks the
+    /// exact count. 0 stands for "no amount" and an empty string for "no note" (the schema subset has no nullable type).
+    /// </summary>
+    public static AiSchema RecipeStructure(int recipeCount) =>
+        AiSchema.ObjectOf(new AiSchemaProperty(
+            "recipes",
+            AiSchema.ListOf(
+                AiSchema.ObjectOf(
+                    new AiSchemaProperty("key", Key),
+                    new AiSchemaProperty("course", AiSchema.OneOf(ClassificationVocabulary.Course.All)),
+                    new AiSchemaProperty("cuisine", AiSchema.OneOf(ClassificationVocabulary.Cuisine.All)),
+                    new AiSchemaProperty("difficulty", AiSchema.OneOf(ClassificationVocabulary.Difficulty.All)),
+                    new AiSchemaProperty("totalMinutes", AiSchema.Whole()),
+                    new AiSchemaProperty("baseServings", AiSchema.Whole()),
+                    new AiSchemaProperty(
+                        "ingredients",
+                        AiSchema.ListOf(
+                            AiSchema.ObjectOf(
+                                new AiSchemaProperty("product", AiSchema.Text(RecipeStructuringLimits.MaxProductLength)),
+                                new AiSchemaProperty("amount", AiSchema.Decimal()),
+                                new AiSchemaProperty("amountMax", AiSchema.Decimal()),
+                                new AiSchemaProperty("unit", AiSchema.OneOf(StructuringVocabulary.UnitCodes)),
+                                new AiSchemaProperty("optional", AiSchema.Flag()),
+                                new AiSchemaProperty("note", AiSchema.Text(RecipeStructuringLimits.MaxNoteLength)),
+                                new AiSchemaProperty("skip", AiSchema.Flag())),
+                            RecipeStructuringLimits.MaxIngredientLines))),
+                maxItems: recipeCount,
+                minItems: recipeCount)));
+
     public static AiSchema RecipeDiets(int recipeCount) =>
         AiSchema.ObjectOf(new AiSchemaProperty(
             "recipes",

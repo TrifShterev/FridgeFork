@@ -435,7 +435,7 @@ internal static class AdminEndpoints
             {
                 var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
                 var request = parameters.ToRequest(errors);
-                if (EnumParameter.Problem(context, errors, ("role", typeof(RoleLevel))) is { } unknownValue)
+                if (EnumParameter.Problem(context, errors, ("role", typeof(RoleLevel)), ("requestedPlan", typeof(PlanRequestFilter))) is { } unknownValue)
                 {
                     return unknownValue;
                 }
@@ -452,6 +452,8 @@ internal static class AdminEndpoints
             .WithDescription(
                 "Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). " +
                 "`role` = `user`, `pro`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. " +
+                "`requestedPlan` = `any`, `proMonthly` or `proYearly` keeps accounts with a pending Pro request " +
+                "(`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). " +
                 "Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` whose " +
                 "`proExpiresAt` has passed gets User features until renewed.");
 
@@ -520,7 +522,9 @@ internal static class AdminEndpoints
             .WithSummary("Change an account's role (SuperAdmin)")
             .WithDescription(
                 "`role`: `user`, `pro` or `admin`; `proExpiresAt` only with `pro` (in the future; null = no expiry; any " +
-                "other role clears it). 403 for your own account and for SuperAdmin accounts; 404 unknown id. Every " +
+                "other role clears it). Granting `pro` to an account with a pending Pro request clears the request and, " +
+                "without `proExpiresAt`, uses the requested period (+1 month / +1 year). 403 for your own account and " +
+                "for SuperAdmin accounts; 404 unknown id. Every " +
                 "session of the account ends at once (it signs in again with the new role). Audited " +
                 "(`auth.role-changed`, levels before and after). Returns the account.");
     }
@@ -571,11 +575,13 @@ internal static class AdminEndpoints
         [FromQuery(Name = "q")] string? Q,
         [FromQuery(Name = "role"), EnumParameter(typeof(RoleLevel))] string? Role,
         [FromQuery(Name = "page")] int? Page,
-        [FromQuery(Name = "pageSize")] int? PageSize)
+        [FromQuery(Name = "pageSize")] int? PageSize,
+        [FromQuery(Name = "requestedPlan"), EnumParameter(typeof(PlanRequestFilter))] string? RequestedPlan)
     {
         /// <summary>The request; an unknown <c>role</c> is recorded in <paramref name="errors"/>.</summary>
         public AdminUserListRequest ToRequest(IDictionary<string, string[]> errors) =>
-            new(Q, EnumParameter.Parse<RoleLevel>(Role, "role", errors), Page, PageSize);
+            new(Q, EnumParameter.Parse<RoleLevel>(Role, "role", errors), Page, PageSize,
+                EnumParameter.Parse<PlanRequestFilter>(RequestedPlan, "requestedPlan", errors));
     }
 
     /// <summary>Query string of <c>GET /admin/recipes</c>.</summary>

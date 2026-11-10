@@ -41,6 +41,14 @@ import type {
 } from '../../model/dashboardResponse';
 
 import type {
+  DisableTwoFactorRequest
+} from '../../model/disableTwoFactorRequest';
+
+import type {
+  EnrolmentResponse
+} from '../../model/enrolmentResponse';
+
+import type {
   HttpValidationProblemDetails
 } from '../../model/httpValidationProblemDetails';
 
@@ -53,8 +61,20 @@ import type {
 } from '../../model/myRecipesResponse';
 
 import type {
+  PlanRequestRequest
+} from '../../model/planRequestRequest';
+
+import type {
   ProblemDetails
 } from '../../model/problemDetails';
+
+import type {
+  ProfileDto
+} from '../../model/profileDto';
+
+import type {
+  RecoveryCodesResponse
+} from '../../model/recoveryCodesResponse';
 
 import type {
   RemoveShoppingListItemsRequest
@@ -69,6 +89,10 @@ import type {
 } from '../../model/saveMenuRequest';
 
 import type {
+  SetAvatarPresetRequest
+} from '../../model/setAvatarPresetRequest';
+
+import type {
   SetShoppingListItemCheckedRequest
 } from '../../model/setShoppingListItemCheckedRequest';
 
@@ -81,8 +105,32 @@ import type {
 } from '../../model/shoppingListResponse';
 
 import type {
+  SmsCodeRequest
+} from '../../model/smsCodeRequest';
+
+import type {
+  SmsCodeSentResponse
+} from '../../model/smsCodeSentResponse';
+
+import type {
+  StartTwoFactorRequest
+} from '../../model/startTwoFactorRequest';
+
+import type {
+  TotpCodeRequest
+} from '../../model/totpCodeRequest';
+
+import type {
   UpdatePreferencesRequest
 } from '../../model/updatePreferencesRequest';
+
+import type {
+  UpdateProfileRequest
+} from '../../model/updateProfileRequest';
+
+import type {
+  UploadMyAvatarBody
+} from '../../model/uploadMyAvatarBody';
 
 import type {
   UserRecipeWriteRequest
@@ -120,7 +168,7 @@ export const getGetCurrentUserUrl = () => {
 }
 
 /**
- * Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `admin` < `superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing roles; the server checks every one again). An expired Pro is a `user`. Guests: 401.
+ * Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `admin` < `superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing roles; the server checks every one again), `emailConfirmed` (writing recipes needs it), `avatar` (`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending Pro request), `hasPassword`, `externalLogins` (`google`, `facebook`), `legalVersion` (the documents in force) and `acceptedLegalVersion`. An expired Pro is a `user`. Guests: 401.
  * @summary The signed-in user
  */
 export const getCurrentUser = async ( options?: Parameters<typeof apiFetch>[1]): Promise<CurrentUserDto> => {
@@ -1314,6 +1362,1125 @@ export const useRemoveShoppingListItems = <TError = ErrorType<HttpValidationProb
         TContext
       > => {
       return useMutation(getRemoveShoppingListItemsMutationOptions(options), queryClient);
+    }
+    export const getGetMyProfileUrl = () => {
+
+
+
+
+  return `/api/v1/me/profile`
+}
+
+/**
+ * Name, phone and address fields of the signed-in user (and the e-mail, read-only).
+ * @summary My profile
+ */
+export const getMyProfile = async ( options?: Parameters<typeof apiFetch>[1]): Promise<ProfileDto> => {
+
+  return apiFetch<ProfileDto>(getGetMyProfileUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyProfileQueryKey = () => {
+    return [
+    `/api/v1/me/profile`
+    ] as const;
+    }
+
+
+export const getGetMyProfileQueryOptions = <TData = Awaited<ReturnType<typeof getMyProfile>>, TError = ErrorType<ProblemDetails>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyProfile>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyProfileQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyProfile>>> = ({ signal }) => getMyProfile({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyProfile>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMyProfileQueryResult = NonNullable<Awaited<ReturnType<typeof getMyProfile>>>
+export type GetMyProfileQueryError = ErrorType<ProblemDetails>
+
+
+export function useGetMyProfile<TData = Awaited<ReturnType<typeof getMyProfile>>, TError = ErrorType<ProblemDetails>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyProfile>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyProfile>>,
+          TError,
+          Awaited<ReturnType<typeof getMyProfile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyProfile<TData = Awaited<ReturnType<typeof getMyProfile>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyProfile>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyProfile>>,
+          TError,
+          Awaited<ReturnType<typeof getMyProfile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyProfile<TData = Awaited<ReturnType<typeof getMyProfile>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyProfile>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary My profile
+ */
+
+export function useGetMyProfile<TData = Awaited<ReturnType<typeof getMyProfile>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyProfile>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMyProfileQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getUpdateMyProfileUrl = () => {
+
+
+
+
+  return `/api/v1/me/profile`
+}
+
+/**
+ * Replaces every field: `displayName` and `phone` are required (the sign-up rules), `addressLine`, `city`, `postCode` and `countryCode` may be null to clear. Returns the stored profile (the phone normalised to `+` and digits, the country upper-case). While SMS two-factor is on, changing `phone` is 409 `code` = `phone-used-for-two-factor`.
+ * @summary Change my profile
+ */
+export const updateMyProfile = async (updateProfileRequest: UpdateProfileRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ProfileDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<ProfileDto>(getUpdateMyProfileUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateProfileRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateMyProfileMutationKey = () => ['updateMyProfile'] as const;
+
+export const getUpdateMyProfileMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMyProfile>>, TError,UpdateMyProfileMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateMyProfile>>, TError,UpdateMyProfileMutationVariables, TContext> => {
+
+const mutationKey = getUpdateMyProfileMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateMyProfile>>, UpdateMyProfileMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateMyProfile(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateMyProfileMutationResult = NonNullable<Awaited<ReturnType<typeof updateMyProfile>>>
+    export type UpdateMyProfileMutationBody = BodyType<UpdateProfileRequest>
+    export type UpdateMyProfileMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type UpdateMyProfileMutationVariables = {data: BodyType<UpdateProfileRequest>}
+
+    /**
+ * @summary Change my profile
+ */
+export const useUpdateMyProfile = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMyProfile>>, TError,UpdateMyProfileMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateMyProfile>>,
+        TError,
+        UpdateMyProfileMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateMyProfileMutationOptions(options), queryClient);
+    }
+    export const getUpdateMyPlanRequestUrl = () => {
+
+
+
+
+  return `/api/v1/me/plan-request`
+}
+
+/**
+ * `plan` = `proMonthly` or `proYearly` stores a pending request (no payment yet: a SuperAdmin activates it); `free` cancels it. Admin accounts already have every Pro feature: 403 `code` = `plan-not-applicable`. Returns the signed-in user (`requestedPlan`, `planRequestedAt`).
+ * @summary Ask for Pro, change the period, or cancel the request
+ */
+export const updateMyPlanRequest = async (planRequestRequest: PlanRequestRequest, options?: Parameters<typeof apiFetch>[1]): Promise<CurrentUserDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<CurrentUserDto>(getUpdateMyPlanRequestUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(planRequestRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateMyPlanRequestMutationKey = () => ['updateMyPlanRequest'] as const;
+
+export const getUpdateMyPlanRequestMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMyPlanRequest>>, TError,UpdateMyPlanRequestMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateMyPlanRequest>>, TError,UpdateMyPlanRequestMutationVariables, TContext> => {
+
+const mutationKey = getUpdateMyPlanRequestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateMyPlanRequest>>, UpdateMyPlanRequestMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateMyPlanRequest(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateMyPlanRequestMutationResult = NonNullable<Awaited<ReturnType<typeof updateMyPlanRequest>>>
+    export type UpdateMyPlanRequestMutationBody = BodyType<PlanRequestRequest>
+    export type UpdateMyPlanRequestMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type UpdateMyPlanRequestMutationVariables = {data: BodyType<PlanRequestRequest>}
+
+    /**
+ * @summary Ask for Pro, change the period, or cancel the request
+ */
+export const useUpdateMyPlanRequest = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMyPlanRequest>>, TError,UpdateMyPlanRequestMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateMyPlanRequest>>,
+        TError,
+        UpdateMyPlanRequestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateMyPlanRequestMutationOptions(options), queryClient);
+    }
+    export const getUploadMyAvatarUrl = () => {
+
+
+
+
+  return `/api/v1/me/avatar`
+}
+
+/**
+ * `multipart/form-data` with one file in the field `file`: JPEG, PNG or WebP (checked by the file's signature, not its name or type), at most 5 MB. The photo is re-encoded (EXIF and GPS removed) to a 256 px square WebP under a new random URL; the previous upload is deleted. Errors: 400 `validation` (no or empty file), 413 `code` = `image-too-large`, 415 `code` = `unsupported-image` or `invalid-image`. 20 uploads an hour. Returns the signed-in user (`avatar.url`).
+ * @summary Upload a photo as my avatar
+ */
+export const uploadMyAvatar = async (uploadMyAvatarBody: UploadMyAvatarBody, options?: Parameters<typeof apiFetch>[1]): Promise<CurrentUserDto> => {
+    const formData = new FormData();
+if(uploadMyAvatarBody.file !== undefined) {
+ formData.append(`file`, uploadMyAvatarBody.file);
+ }
+
+  return apiFetch<CurrentUserDto>(getUploadMyAvatarUrl(),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body: formData
+  }
+);}
+
+
+
+
+
+export const getUploadMyAvatarMutationKey = () => ['uploadMyAvatar'] as const;
+
+export const getUploadMyAvatarMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadMyAvatar>>, TError,UploadMyAvatarMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadMyAvatar>>, TError,UploadMyAvatarMutationVariables, TContext> => {
+
+const mutationKey = getUploadMyAvatarMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadMyAvatar>>, UploadMyAvatarMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  uploadMyAvatar(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadMyAvatarMutationResult = NonNullable<Awaited<ReturnType<typeof uploadMyAvatar>>>
+    export type UploadMyAvatarMutationBody = BodyType<UploadMyAvatarBody>
+    export type UploadMyAvatarMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type UploadMyAvatarMutationVariables = {data: BodyType<UploadMyAvatarBody>}
+
+    /**
+ * @summary Upload a photo as my avatar
+ */
+export const useUploadMyAvatar = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadMyAvatar>>, TError,UploadMyAvatarMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof uploadMyAvatar>>,
+        TError,
+        UploadMyAvatarMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUploadMyAvatarMutationOptions(options), queryClient);
+    }
+    export const getRemoveMyAvatarUrl = () => {
+
+
+
+
+  return `/api/v1/me/avatar`
+}
+
+/**
+ * Back to the initial (`avatar.kind` = `none`); a previous upload is deleted. Returns the signed-in user.
+ * @summary Remove my avatar
+ */
+export const removeMyAvatar = async ( options?: Parameters<typeof apiFetch>[1]): Promise<CurrentUserDto> => {
+
+  return apiFetch<CurrentUserDto>(getRemoveMyAvatarUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveMyAvatarMutationKey = () => ['removeMyAvatar'] as const;
+
+export const getRemoveMyAvatarMutationOptions = <TError = ErrorType<ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeMyAvatar>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeMyAvatar>>, TError,void, TContext> => {
+
+const mutationKey = getRemoveMyAvatarMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeMyAvatar>>, void> = () => {
+
+
+          return  removeMyAvatar(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveMyAvatarMutationResult = NonNullable<Awaited<ReturnType<typeof removeMyAvatar>>>
+
+    export type RemoveMyAvatarMutationError = ErrorType<ProblemDetails>
+
+
+    /**
+ * @summary Remove my avatar
+ */
+export const useRemoveMyAvatar = <TError = ErrorType<ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeMyAvatar>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeMyAvatar>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getRemoveMyAvatarMutationOptions(options), queryClient);
+    }
+    export const getSetMyAvatarPresetUrl = () => {
+
+
+
+
+  return `/api/v1/me/avatar/preset`
+}
+
+/**
+ * `presetId`: `tomato`, `avocado`, `carrot`, `egg`, `lemon`, `mushroom`, `pepper`, `broccoli`, `strawberry`, `cheese`, `croissant` or `chef-hat` (400 otherwise). A previous upload is deleted. Returns the signed-in user.
+ * @summary Use a preset avatar
+ */
+export const setMyAvatarPreset = async (setAvatarPresetRequest: SetAvatarPresetRequest, options?: Parameters<typeof apiFetch>[1]): Promise<CurrentUserDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<CurrentUserDto>(getSetMyAvatarPresetUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setAvatarPresetRequest)
+  }
+);}
+
+
+
+
+
+export const getSetMyAvatarPresetMutationKey = () => ['setMyAvatarPreset'] as const;
+
+export const getSetMyAvatarPresetMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMyAvatarPreset>>, TError,SetMyAvatarPresetMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setMyAvatarPreset>>, TError,SetMyAvatarPresetMutationVariables, TContext> => {
+
+const mutationKey = getSetMyAvatarPresetMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setMyAvatarPreset>>, SetMyAvatarPresetMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setMyAvatarPreset(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetMyAvatarPresetMutationResult = NonNullable<Awaited<ReturnType<typeof setMyAvatarPreset>>>
+    export type SetMyAvatarPresetMutationBody = BodyType<SetAvatarPresetRequest>
+    export type SetMyAvatarPresetMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type SetMyAvatarPresetMutationVariables = {data: BodyType<SetAvatarPresetRequest>}
+
+    /**
+ * @summary Use a preset avatar
+ */
+export const useSetMyAvatarPreset = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMyAvatarPreset>>, TError,SetMyAvatarPresetMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setMyAvatarPreset>>,
+        TError,
+        SetMyAvatarPresetMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetMyAvatarPresetMutationOptions(options), queryClient);
+    }
+    export const getResendEmailConfirmationUrl = () => {
+
+
+
+
+  return `/api/v1/me/email/confirm/resend`
+}
+
+/**
+ * 202 (empty). At most one e-mail per 2 minutes (extra requests are accepted quietly) and 5 requests per 15 minutes. Already confirmed: 409 `code` = `email-already-confirmed`. The e-mail's language: `?lang`, then `Accept-Language`, then the account's.
+ * @summary E-mail the confirmation link again
+ */
+export const resendEmailConfirmation = async ( options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getResendEmailConfirmationUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getResendEmailConfirmationMutationKey = () => ['resendEmailConfirmation'] as const;
+
+export const getResendEmailConfirmationMutationOptions = <TError = ErrorType<ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resendEmailConfirmation>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resendEmailConfirmation>>, TError,void, TContext> => {
+
+const mutationKey = getResendEmailConfirmationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resendEmailConfirmation>>, void> = () => {
+
+
+          return  resendEmailConfirmation(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResendEmailConfirmationMutationResult = NonNullable<Awaited<ReturnType<typeof resendEmailConfirmation>>>
+
+    export type ResendEmailConfirmationMutationError = ErrorType<ProblemDetails>
+
+
+    /**
+ * @summary E-mail the confirmation link again
+ */
+export const useResendEmailConfirmation = <TError = ErrorType<ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resendEmailConfirmation>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resendEmailConfirmation>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getResendEmailConfirmationMutationOptions(options), queryClient);
+    }
+    export const getStartMyTwoFactorUrl = () => {
+
+
+
+
+  return `/api/v1/me/2fa/start`
+}
+
+/**
+ * Accounts with a password (`hasPassword`) send it: wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Google/Facebook-only accounts send `{}` but must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required` (sign in again). Returns the shared key and the `otpauth://` URI for the QR code (the same until confirmed). Already on: 409 `code` = `two-factor-already-enabled`.
+ * @summary Start turning on two-factor authentication
+ */
+export const startMyTwoFactor = async (startTwoFactorRequest: StartTwoFactorRequest, options?: Parameters<typeof apiFetch>[1]): Promise<EnrolmentResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<EnrolmentResponse>(getStartMyTwoFactorUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(startTwoFactorRequest)
+  }
+);}
+
+
+
+
+
+export const getStartMyTwoFactorMutationKey = () => ['startMyTwoFactor'] as const;
+
+export const getStartMyTwoFactorMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startMyTwoFactor>>, TError,StartMyTwoFactorMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startMyTwoFactor>>, TError,StartMyTwoFactorMutationVariables, TContext> => {
+
+const mutationKey = getStartMyTwoFactorMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startMyTwoFactor>>, StartMyTwoFactorMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  startMyTwoFactor(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartMyTwoFactorMutationResult = NonNullable<Awaited<ReturnType<typeof startMyTwoFactor>>>
+    export type StartMyTwoFactorMutationBody = BodyType<StartTwoFactorRequest>
+    export type StartMyTwoFactorMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type StartMyTwoFactorMutationVariables = {data: BodyType<StartTwoFactorRequest>}
+
+    /**
+ * @summary Start turning on two-factor authentication
+ */
+export const useStartMyTwoFactor = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startMyTwoFactor>>, TError,StartMyTwoFactorMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof startMyTwoFactor>>,
+        TError,
+        StartMyTwoFactorMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStartMyTwoFactorMutationOptions(options), queryClient);
+    }
+    export const getConfirmMyTwoFactorUrl = () => {
+
+
+
+
+  return `/api/v1/me/2fa/confirm`
+}
+
+/**
+ * Turns 2FA on and returns 10 recovery codes: show them once (they are stored hashed). Every other session of the account ends; this one stays. From the next sign-in a code is required. Wrong code: 400 `wrong-code`. 409 `code` = `two-factor-not-started` (call `/me/2fa/start` first) or `two-factor-already-enabled`.
+ * @summary Turn on two-factor authentication with a first code
+ */
+export const confirmMyTwoFactor = async (totpCodeRequest: TotpCodeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<RecoveryCodesResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<RecoveryCodesResponse>(getConfirmMyTwoFactorUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(totpCodeRequest)
+  }
+);}
+
+
+
+
+
+export const getConfirmMyTwoFactorMutationKey = () => ['confirmMyTwoFactor'] as const;
+
+export const getConfirmMyTwoFactorMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmMyTwoFactor>>, TError,ConfirmMyTwoFactorMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmMyTwoFactor>>, TError,ConfirmMyTwoFactorMutationVariables, TContext> => {
+
+const mutationKey = getConfirmMyTwoFactorMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmMyTwoFactor>>, ConfirmMyTwoFactorMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  confirmMyTwoFactor(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmMyTwoFactorMutationResult = NonNullable<Awaited<ReturnType<typeof confirmMyTwoFactor>>>
+    export type ConfirmMyTwoFactorMutationBody = BodyType<TotpCodeRequest>
+    export type ConfirmMyTwoFactorMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type ConfirmMyTwoFactorMutationVariables = {data: BodyType<TotpCodeRequest>}
+
+    /**
+ * @summary Turn on two-factor authentication with a first code
+ */
+export const useConfirmMyTwoFactor = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmMyTwoFactor>>, TError,ConfirmMyTwoFactorMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmMyTwoFactor>>,
+        TError,
+        ConfirmMyTwoFactorMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmMyTwoFactorMutationOptions(options), queryClient);
+    }
+    export const getDisableMyTwoFactorUrl = () => {
+
+
+
+
+  return `/api/v1/me/2fa/disable`
+}
+
+/**
+ * Send exactly one of `code` (an authenticator code or an unused recovery code) and `password`. The authenticator key and the recovery codes are dropped and every other session ends. Admin and SuperAdmin accounts must keep 2FA: 403 `code` = `two-factor-required-for-role`. Off already: 409 `code` = `two-factor-not-enabled`. Wrong code / password: 400 `wrong-code` / `wrong-password`. Returns the signed-in user.
+ * @summary Turn off two-factor authentication
+ */
+export const disableMyTwoFactor = async (disableTwoFactorRequest: DisableTwoFactorRequest, options?: Parameters<typeof apiFetch>[1]): Promise<CurrentUserDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<CurrentUserDto>(getDisableMyTwoFactorUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(disableTwoFactorRequest)
+  }
+);}
+
+
+
+
+
+export const getDisableMyTwoFactorMutationKey = () => ['disableMyTwoFactor'] as const;
+
+export const getDisableMyTwoFactorMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disableMyTwoFactor>>, TError,DisableMyTwoFactorMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof disableMyTwoFactor>>, TError,DisableMyTwoFactorMutationVariables, TContext> => {
+
+const mutationKey = getDisableMyTwoFactorMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof disableMyTwoFactor>>, DisableMyTwoFactorMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  disableMyTwoFactor(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DisableMyTwoFactorMutationResult = NonNullable<Awaited<ReturnType<typeof disableMyTwoFactor>>>
+    export type DisableMyTwoFactorMutationBody = BodyType<DisableTwoFactorRequest>
+    export type DisableMyTwoFactorMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type DisableMyTwoFactorMutationVariables = {data: BodyType<DisableTwoFactorRequest>}
+
+    /**
+ * @summary Turn off two-factor authentication
+ */
+export const useDisableMyTwoFactor = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disableMyTwoFactor>>, TError,DisableMyTwoFactorMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof disableMyTwoFactor>>,
+        TError,
+        DisableMyTwoFactorMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDisableMyTwoFactorMutationOptions(options), queryClient);
+    }
+    export const getRegenerateMyRecoveryCodesUrl = () => {
+
+
+
+
+  return `/api/v1/me/2fa/recovery-codes`
+}
+
+/**
+ * With a current authenticator code: replaces the recovery codes with 10 new ones (the old ones stop working). Admins too. 2FA off: 409 `code` = `two-factor-not-enabled`. Wrong code: 400 `wrong-code`.
+ * @summary Get new recovery codes
+ */
+export const regenerateMyRecoveryCodes = async (totpCodeRequest: TotpCodeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<RecoveryCodesResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<RecoveryCodesResponse>(getRegenerateMyRecoveryCodesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(totpCodeRequest)
+  }
+);}
+
+
+
+
+
+export const getRegenerateMyRecoveryCodesMutationKey = () => ['regenerateMyRecoveryCodes'] as const;
+
+export const getRegenerateMyRecoveryCodesMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof regenerateMyRecoveryCodes>>, TError,RegenerateMyRecoveryCodesMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof regenerateMyRecoveryCodes>>, TError,RegenerateMyRecoveryCodesMutationVariables, TContext> => {
+
+const mutationKey = getRegenerateMyRecoveryCodesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof regenerateMyRecoveryCodes>>, RegenerateMyRecoveryCodesMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  regenerateMyRecoveryCodes(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegenerateMyRecoveryCodesMutationResult = NonNullable<Awaited<ReturnType<typeof regenerateMyRecoveryCodes>>>
+    export type RegenerateMyRecoveryCodesMutationBody = BodyType<TotpCodeRequest>
+    export type RegenerateMyRecoveryCodesMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RegenerateMyRecoveryCodesMutationVariables = {data: BodyType<TotpCodeRequest>}
+
+    /**
+ * @summary Get new recovery codes
+ */
+export const useRegenerateMyRecoveryCodes = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof regenerateMyRecoveryCodes>>, TError,RegenerateMyRecoveryCodesMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof regenerateMyRecoveryCodes>>,
+        TError,
+        RegenerateMyRecoveryCodesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRegenerateMyRecoveryCodesMutationOptions(options), queryClient);
+    }
+    export const getStartMySmsTwoFactorUrl = () => {
+
+
+
+
+  return `/api/v1/me/2fa/sms/start`
+}
+
+/**
+ * Not available yet: 404 while SMS two-factor is switched off. User and Pro accounts only (Admin and above: 403 `code` = `two-factor-sms-not-allowed-for-role`). Proves who is asking like `/me/2fa/start` (the password, or a sign-in in the last 10 minutes for Google/Facebook-only accounts), then texts a 6-digit code to the profile's phone and returns the masked number. At most 3 codes per 15 minutes, 30 s apart: 429 `sms-send-limit` with `Retry-After`. No phone number: 409 `code` = `phone-number-missing`. Already on: 409 `code` = `two-factor-already-enabled`. Wrong password: 400 `wrong-password`.
+ * @summary Start turning on SMS two-factor authentication
+ */
+export const startMySmsTwoFactor = async (startTwoFactorRequest: StartTwoFactorRequest, options?: Parameters<typeof apiFetch>[1]): Promise<SmsCodeSentResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<SmsCodeSentResponse>(getStartMySmsTwoFactorUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(startTwoFactorRequest)
+  }
+);}
+
+
+
+
+
+export const getStartMySmsTwoFactorMutationKey = () => ['startMySmsTwoFactor'] as const;
+
+export const getStartMySmsTwoFactorMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startMySmsTwoFactor>>, TError,StartMySmsTwoFactorMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startMySmsTwoFactor>>, TError,StartMySmsTwoFactorMutationVariables, TContext> => {
+
+const mutationKey = getStartMySmsTwoFactorMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startMySmsTwoFactor>>, StartMySmsTwoFactorMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  startMySmsTwoFactor(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartMySmsTwoFactorMutationResult = NonNullable<Awaited<ReturnType<typeof startMySmsTwoFactor>>>
+    export type StartMySmsTwoFactorMutationBody = BodyType<StartTwoFactorRequest>
+    export type StartMySmsTwoFactorMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type StartMySmsTwoFactorMutationVariables = {data: BodyType<StartTwoFactorRequest>}
+
+    /**
+ * @summary Start turning on SMS two-factor authentication
+ */
+export const useStartMySmsTwoFactor = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startMySmsTwoFactor>>, TError,StartMySmsTwoFactorMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof startMySmsTwoFactor>>,
+        TError,
+        StartMySmsTwoFactorMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStartMySmsTwoFactorMutationOptions(options), queryClient);
+    }
+    export const getConfirmMySmsTwoFactorUrl = () => {
+
+
+
+
+  return `/api/v1/me/2fa/sms/confirm`
+}
+
+/**
+ * Not available yet: 404 while SMS two-factor is switched off. Marks the phone number confirmed, turns 2FA on with SMS codes and returns 10 recovery codes (show them once). Every other session of the account ends. From the next sign-in, ask for a code with `POST /auth/login/2fa/sms/send`. Wrong or expired code: 400 `wrong-code`. Same 403 / 409 rules as `/me/2fa/sms/start`.
+ * @summary Turn on SMS two-factor authentication with the texted code
+ */
+export const confirmMySmsTwoFactor = async (smsCodeRequest: SmsCodeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<RecoveryCodesResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<RecoveryCodesResponse>(getConfirmMySmsTwoFactorUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(smsCodeRequest)
+  }
+);}
+
+
+
+
+
+export const getConfirmMySmsTwoFactorMutationKey = () => ['confirmMySmsTwoFactor'] as const;
+
+export const getConfirmMySmsTwoFactorMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmMySmsTwoFactor>>, TError,ConfirmMySmsTwoFactorMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmMySmsTwoFactor>>, TError,ConfirmMySmsTwoFactorMutationVariables, TContext> => {
+
+const mutationKey = getConfirmMySmsTwoFactorMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmMySmsTwoFactor>>, ConfirmMySmsTwoFactorMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  confirmMySmsTwoFactor(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmMySmsTwoFactorMutationResult = NonNullable<Awaited<ReturnType<typeof confirmMySmsTwoFactor>>>
+    export type ConfirmMySmsTwoFactorMutationBody = BodyType<SmsCodeRequest>
+    export type ConfirmMySmsTwoFactorMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type ConfirmMySmsTwoFactorMutationVariables = {data: BodyType<SmsCodeRequest>}
+
+    /**
+ * @summary Turn on SMS two-factor authentication with the texted code
+ */
+export const useConfirmMySmsTwoFactor = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmMySmsTwoFactor>>, TError,ConfirmMySmsTwoFactorMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmMySmsTwoFactor>>,
+        TError,
+        ConfirmMySmsTwoFactorMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmMySmsTwoFactorMutationOptions(options), queryClient);
     }
     export const getListMyRecipesUrl = () => {
 

@@ -29,7 +29,12 @@ public interface IUserAdministration
     /// <c>ProExpiresAt</c> (<paramref name="proExpiresAt"/> for Pro, null otherwise), in one transaction. Returns the
     /// account after the change, or null when it does not exist.
     /// </summary>
-    Task<ManagedUser?> SetRoleAsync(Guid userId, RoleLevel level, DateTime? proExpiresAt, CancellationToken cancellationToken);
+    /// <param name="userId">The account.</param>
+    /// <param name="level">The new level.</param>
+    /// <param name="proExpiresAt">The Pro expiry (Pro only).</param>
+    /// <param name="clearPlanRequest">Also clear a pending Pro request (<c>RequestedPlan</c>, <c>PlanRequestedAt</c>): the request was granted.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    Task<ManagedUser?> SetRoleAsync(Guid userId, RoleLevel level, DateTime? proExpiresAt, bool clearPlanRequest, CancellationToken cancellationToken);
 }
 
 /// <summary>The user list query.</summary>
@@ -37,7 +42,17 @@ public interface IUserAdministration
 /// <param name="Level">Only accounts whose <b>stored</b> level is exactly this, or null for all.</param>
 /// <param name="Page">1-based page.</param>
 /// <param name="PageSize">Page size.</param>
-public sealed record ManagedUserQuery(string? Text, RoleLevel? Level, int Page, int PageSize);
+/// <param name="PlanRequest">Only accounts with a pending Pro request (any, monthly or yearly), or null for all.</param>
+public sealed record ManagedUserQuery(string? Text, RoleLevel? Level, int Page, int PageSize, PlanRequestFilter? PlanRequest = null);
+
+/// <summary>The pending-Pro-request filter of the user list. On the wire: <c>any</c>, <c>proMonthly</c>, <c>proYearly</c>.</summary>
+public enum PlanRequestFilter
+{
+    /// <summary>Any pending Pro request.</summary>
+    Any = 1,
+    ProMonthly = 2,
+    ProYearly = 3,
+}
 
 /// <summary>A page of accounts.</summary>
 /// <param name="Items">The page.</param>
@@ -53,6 +68,8 @@ public sealed record ManagedUserPage(IReadOnlyList<ManagedUser> Items, int Total
 /// <param name="TwoFactorEnabled">2FA is on.</param>
 /// <param name="CreatedAt">Created (UTC).</param>
 /// <param name="LockoutEnd">When the current lockout ends, or null.</param>
+/// <param name="RequestedPlan">A pending Pro request, or None.</param>
+/// <param name="PlanRequestedAt">When it was requested (UTC), or null.</param>
 public sealed record ManagedUser(
     Guid Id,
     string Email,
@@ -61,7 +78,9 @@ public sealed record ManagedUser(
     DateTime? ProExpiresAt,
     bool TwoFactorEnabled,
     DateTime CreatedAt,
-    DateTimeOffset? LockoutEnd)
+    DateTimeOffset? LockoutEnd,
+    Domain.Users.RequestedPlan RequestedPlan = Domain.Users.RequestedPlan.None,
+    DateTime? PlanRequestedAt = null)
 {
     /// <summary>The stored level (the highest stored role).</summary>
     public RoleLevel Level => Roles.LevelOf(StoredRoles);

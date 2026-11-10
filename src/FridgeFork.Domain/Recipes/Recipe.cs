@@ -61,6 +61,18 @@ public class Recipe : Entity
     /// <summary>Storage key of the photo, or null for the no-photo card.</summary>
     public string? ImageKey { get; set; }
 
+    /// <summary>Name of the photo's source (for example "FoodiesFeed"), shown as the photo credit. Null when there is no found photo.</summary>
+    public string? ImageAttribution { get; set; }
+
+    /// <summary>The https page of the photo at its source, linked from the credit. Null when there is no found photo.</summary>
+    public string? ImageSourceUrl { get; set; }
+
+    /// <summary>Outcome of the background photo search; <see cref="RecipeImageSearchStatus.NotSearched"/> until it has run.</summary>
+    public RecipeImageSearchStatus ImageSearchStatus { get; set; }
+
+    /// <summary>When the background photo search last ran for this recipe, or null if never.</summary>
+    public DateTimeOffset? ImageSearchedAt { get; set; }
+
     public Origin Origin { get; set; }
 
     /// <summary>The author of a User recipe. Null for catalogue and web recipes.</summary>

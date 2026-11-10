@@ -122,7 +122,7 @@ public sealed record AdminRecipeTitleDto(Language Lang, string Title, Translatio
 /// <summary>A recipe in the admin list.</summary>
 /// <param name="Id">Recipe id (open it with <c>GET /admin/recipes/{id}</c>).</param>
 /// <param name="Slug">Slug.</param>
-/// <param name="Title">The title in the request language, or the Bulgarian one (then the first present) when missing.</param>
+/// <param name="Title">The title in the request language, or the source-language one (then the Bulgarian one, then the first present) when missing.</param>
 /// <param name="TitleLang">The language <paramref name="Title"/> is in.</param>
 /// <param name="Origin">catalogue, web or user.</param>
 /// <param name="Visibility">private, pending, public or rejected.</param>
@@ -189,6 +189,7 @@ public sealed class SearchAdminRecipesHandler(IAdminRecipeSearch search, ICurren
     {
         var titles = item.Translations.OrderBy(t => t.Lang).ToList();
         var shown = titles.FirstOrDefault(t => t.Lang == displayLang)
+            ?? titles.FirstOrDefault(t => t.Status == TranslationStatus.Source)
             ?? titles.FirstOrDefault(t => t.Lang == Language.Bg)
             ?? titles.FirstOrDefault();
 

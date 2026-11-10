@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using FridgeFork.Application.Translation;
 using FridgeFork.Domain.Recipes;
+using FridgeFork.Importer.Csv;
 using FridgeFork.Importer.Loading;
 using FridgeFork.Importer.Mapping;
 using FridgeFork.Infrastructure.Ai;
@@ -389,6 +390,11 @@ internal sealed class PipelineRunner(ImporterSettings settings)
         foreach (var g in groups)
         {
             sb.AppendLine(string.Create(Inv, $"- {g.Key.Stage}: {g.Key.Reason}{(g.Key.Permanent ? " (permanent)" : $", {g.Count(f => f.Attempts >= AiStageRunner.MaxAttempts)} of {g.Count()} out of attempts")}: {g.Count():N0}"));
+        }
+
+        foreach (var line in CsvImportRunner.StatusLines(settings.StagingDirectory))
+        {
+            sb.AppendLine(line);
         }
 
         Console.Write(sb.ToString());

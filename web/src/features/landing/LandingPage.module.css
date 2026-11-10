@@ -256,30 +256,3 @@
   position: relative;
   margin-top: auto;
 }
-
-/* ---------- Footer ---------- */
-.footer {
-  border-top: var(--ff-border-width) solid var(--ff-color-border);
-  background: var(--ff-color-surface-hero);
-}
-
-.footerInner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ff-space-3);
-  max-width: var(--ff-content-max);
-  margin: 0 auto;
-  padding: var(--ff-space-7) var(--ff-gutter);
-  color: var(--ff-color-text-soft);
-  font-size: var(--ff-text-md);
-}
-
-.footerBrand {
-  color: var(--ff-color-text);
-  font-family: var(--ff-font-display);
-  font-size: var(--ff-text-logo-sm);
-  font-style: italic;
-  font-weight: var(--ff-weight-bold);
-}

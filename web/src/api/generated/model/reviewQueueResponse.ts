@@ -12,7 +12,7 @@ import type { StatusCountsDto } from './statusCountsDto';
  * A page of the review queue.
  */
 export interface ReviewQueueResponse {
-  /** The page's recipes, by Bulgarian title. */
+  /** The page's recipes, by source title. */
   items: ReviewQueueItemDto[];
   /** Page number. */
   page: number;

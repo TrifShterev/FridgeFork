@@ -27,9 +27,12 @@ describe('Accessibility of the guest screens (desktop)', () => {
   });
 
   // Regression guard for WCAG 2.5.3 (Label in Name): the short language links ("EN" / "BG" / "FI") must have an
-  // accessible name that starts with their visible text, so voice control ("click EN") works.
-  it('label-content-name-mismatch: the header language links name matches their visible text', () => {
+  // accessible name that starts with their visible text, so voice control ("click EN") works. The dropdown is opened
+  // first: axe skips hidden content, so the links in the panel are only checked while it is open.
+  it('label-content-name-mismatch: the header language toggle and links name match their visible text', () => {
     cy.visit('/en');
+    cy.dataCy('header-lang-toggle').click();
+    cy.dataCy('header-lang-panel').should('be.visible');
     cy.injectAxe();
     cy.checkA11y('[data-cy="header-lang"]', { runOnly: ['label-content-name-mismatch'] });
   });
