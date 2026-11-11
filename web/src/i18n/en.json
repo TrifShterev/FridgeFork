@@ -172,6 +172,9 @@
     "drink": "Drink",
     "other": "Dish"
   },
+  "photo": {
+    "noPictureYet": "No picture yet"
+  },
   "difficulty": {
     "easy": "Easy",
     "medium": "Medium",

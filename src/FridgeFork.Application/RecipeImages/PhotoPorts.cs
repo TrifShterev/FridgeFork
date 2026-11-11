@@ -26,6 +26,67 @@ public interface IPhotoDownloader
     Task<Stream> DownloadAsync(Uri imageUrl, long maxBytes, CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// A stock-photo search API (port; Pixabay is implemented in <c>Infrastructure/Storage/PhotoSearch</c>; Pexels and Openverse
+/// are planned siblings). Singleton. A source is registered only when it is configured (its API key is set), so the worker
+/// may see zero sources.
+/// <list type="bullet">
+/// <item>Only photos whose page and image URLs are plain https on the source's allowed hosts are returned; every
+/// <see cref="StockPhoto.Slug"/> passes <see cref="StockPhotoSlugs.IsValid"/> and is prefixed with the source name
+/// (<c>pixabay-123</c>), every <see cref="StockPhoto.Title"/> is at most 200 characters and every
+/// <see cref="StockPhoto.Attribution"/> at most <see cref="StockPhotoAttribution.MaxLength"/>.</item>
+/// <item>Throws <see cref="PhotoSourceThrottledException"/> when the source answered 429, when its local request budget is
+/// used up, or when its daily download cap (<see cref="PhotoSourceBudget"/>) is reached: the caller skips the source until
+/// <see cref="PhotoSourceThrottledException.RetryAfter"/> has passed. Other failures surface as the transport's
+/// exceptions.</item>
+/// </list>
+/// </summary>
+public interface IPhotoSearchSource
+{
+    /// <summary>The source's short lower-case name, as used in <c>RecipeImages:Search:Order</c> (e.g. "pixabay").</summary>
+    string Name { get; }
+
+    /// <summary>Searches photos for <paramref name="query"/>; at most <paramref name="max"/> results, best first. Empty for a blank query.</summary>
+    Task<IReadOnlyList<StockPhoto>> SearchAsync(string query, int max, CancellationToken ct);
+}
+
+/// <summary>A photo source refused work for now (HTTP 429, the local request budget, or the daily download cap).</summary>
+public sealed class PhotoSourceThrottledException : Exception
+{
+    /// <summary>The default wait when the source gave none.</summary>
+    public static readonly TimeSpan DefaultRetryAfter = TimeSpan.FromSeconds(60);
+
+    public PhotoSourceThrottledException()
+        : this(DefaultRetryAfter)
+    {
+    }
+
+    public PhotoSourceThrottledException(string message)
+        : this(message, DefaultRetryAfter)
+    {
+    }
+
+    public PhotoSourceThrottledException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+        RetryAfter = DefaultRetryAfter;
+    }
+
+    public PhotoSourceThrottledException(TimeSpan retryAfter)
+        : this("The photo source is throttled.", retryAfter)
+    {
+    }
+
+    public PhotoSourceThrottledException(string message, TimeSpan retryAfter)
+        : base(message)
+    {
+        RetryAfter = retryAfter > TimeSpan.Zero ? retryAfter : TimeSpan.FromSeconds(1);
+    }
+
+    /// <summary>How long the caller must leave the source alone (always positive).</summary>
+    public TimeSpan RetryAfter { get; }
+}
+
 /// <summary>A download that the downloader refused or could not accept (not an error of the transport).</summary>
 public sealed class PhotoDownloadException : Exception
 {

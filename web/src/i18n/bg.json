@@ -172,6 +172,9 @@
     "drink": "Напитка",
     "other": "Ястие"
   },
+  "photo": {
+    "noPictureYet": "Все още няма снимка"
+  },
   "difficulty": {
     "easy": "Лесно",
     "medium": "Средно",

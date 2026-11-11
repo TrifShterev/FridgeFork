@@ -172,6 +172,9 @@
     "drink": "Juoma",
     "other": "Ruoka"
   },
+  "photo": {
+    "noPictureYet": "Ei vielä kuvaa"
+  },
   "difficulty": {
     "easy": "Helppo",
     "medium": "Keskitaso",

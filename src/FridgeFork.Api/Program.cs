@@ -219,6 +219,8 @@ try
     // RecipeImages:Enabled (default false; true in Development only): a background worker finds a CC0 FoodiesFeed photo for
     // every recipe without one and stores it through the image store. Registers options, the "foodiesfeed" HTTP client, the
     // sitemap source, the downloader, the photo cache and the handler; the worker returns at once when it is disabled.
+    // RecipeImages:Search (on in Development) adds stock-photo search sources (Pixabay, registered only when
+    // RecipeImages:Search:Pixabay:ApiKey is set in user-secrets / an environment variable).
     builder.Services.AddRecipeImages(builder.Configuration);  // application-api: FridgeFork.Infrastructure.Storage
     builder.Services.AddHostedService<RecipeImageBackfillWorker>();
 

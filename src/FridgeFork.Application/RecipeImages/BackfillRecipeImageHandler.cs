@@ -40,8 +40,8 @@ public sealed partial class BackfillRecipeImageHandler(
     TimeProvider clock,
     ILogger<BackfillRecipeImageHandler> logger)
 {
-    /// <summary>The credit stored on the recipe (<c>Recipe.ImageAttribution</c>).</summary>
-    public const string Attribution = "FoodiesFeed";
+    /// <summary>The default credit (a FoodiesFeed photo); the stored credit is the photo's own <see cref="StockPhoto.Attribution"/>.</summary>
+    public const string Attribution = StockPhotoAttribution.FoodiesFeed;
 
     public async Task<BackfillOutcome> HandleAsync(BackfillRecipeImageCommand command, CancellationToken cancellationToken)
     {
@@ -70,7 +70,7 @@ public sealed partial class BackfillRecipeImageHandler(
             await store.PutAsync(newKey, processed.Content, processed.ContentType ?? "image/webp", cancellationToken);
 
             var previous = await queue.SetImageAsync(
-                command.RecipeId, newKey, Attribution, photo.PageUrl.AbsoluteUri, clock.GetUtcNow(), cancellationToken);
+                command.RecipeId, newKey, StockPhotoAttribution.ForStorage(photo.Attribution), photo.PageUrl.AbsoluteUri, clock.GetUtcNow(), cancellationToken);
             saved = true;
             LogMatched(logger, command.RecipeId, photo.Slug);
 

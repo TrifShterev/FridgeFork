@@ -287,6 +287,7 @@ export function ResultsPage() {
                     title={recipe.title}
                     href={paths.recipe(lang, recipe.slug)}
                     course={toCourse(recipe.course)}
+                    seed={recipe.slug}
                     imageUrl={mediaUrl(recipe.imageUrl)}
                     totalMinutes={recipe.minutes}
                     {...(recipe.difficulty ? { difficulty: recipe.difficulty } : {})}

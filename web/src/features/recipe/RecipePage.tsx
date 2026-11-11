@@ -16,6 +16,7 @@ import { toCourse, type Course } from '../../ui/catalogue';
 import { cx } from '../../ui/cx';
 import { formatDuration } from '../../ui/format';
 import { BookmarkIcon, ChevronLeftIcon, LeafIcon } from '../../ui/Icon/icons';
+import { PlaceholderPhoto } from '../../ui/PlaceholderPhoto/PlaceholderPhoto';
 import { Stepper } from '../../ui/Stepper/Stepper';
 import { Tag } from '../../ui/Tag/Tag';
 import { RecipeComments } from '../comments/RecipeComments';
@@ -60,6 +61,8 @@ function isHttps(url: string): boolean {
 
 interface RecipeCoverProps {
   course: Course;
+  /** Picks which of the course's placeholder photos is shown (the recipe slug). */
+  seed: string;
   /** The photo to show; undefined when there is none or it failed to load (the parent tracks that). */
   photoUrl: string | undefined;
   onPhotoError: (url: string) => void;
@@ -67,16 +70,16 @@ interface RecipeCoverProps {
 }
 
 /**
- * The hero cover: the recipe photo with its credit line, or the tinted course panel when there is no photo
- * (also when the photo fails to load). Remembering the failed URL resets the fallback for another recipe.
+ * The hero cover: the recipe photo with its credit line, or the placeholder photo with its watermark when there is
+ * no photo (also when the photo fails to load). Remembering the failed URL resets the fallback for another recipe.
  */
-function RecipeCover({ course, photoUrl, onPhotoError, credit }: RecipeCoverProps) {
+function RecipeCover({ course, seed, photoUrl, onPhotoError, credit }: RecipeCoverProps) {
   const { t } = useTranslation();
 
   if (photoUrl === undefined) {
     return (
-      <div className={cx(styles.cover, courseClass[course])} aria-hidden="true" data-cy="recipe-cover">
-        <span className={styles.courseLabel}>{t(`course.${course}`)}</span>
+      <div className={styles.cover}>
+        <PlaceholderPhoto course={course} seed={seed} data-cy="recipe-cover" />
       </div>
     );
   }
@@ -180,14 +183,12 @@ export function RecipePage() {
       </Link>
 
       <header className={styles.hero}>
-        <RecipeCover course={course} photoUrl={photoUrl} onPhotoError={setFailedPhoto} credit={recipe.imageCredit} />
+        <RecipeCover course={course} seed={recipe.slug} photoUrl={photoUrl} onPhotoError={setFailedPhoto} credit={recipe.imageCredit} />
         <div className={styles.heroText}>
           <div className={styles.tags}>
-            {photoUrl ? (
-              <Tag size="large" className={cx(styles.courseTag, courseClass[course])} data-cy="recipe-course">
-                {t(`course.${course}`)}
-              </Tag>
-            ) : null}
+            <Tag size="large" className={cx(styles.courseTag, courseClass[course])} data-cy="recipe-course">
+              {t(`course.${course}`)}
+            </Tag>
             {usedCount > 0 ? (
               <Tag tone="success" size="large" data-cy="recipe-uses">
                 {t('recipeCard.uses', { count: usedCount })}

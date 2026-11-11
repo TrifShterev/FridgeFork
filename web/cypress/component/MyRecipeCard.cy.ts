@@ -81,7 +81,10 @@ describe('MyRecipeCard: the status of each recipe', () => {
 
     dc('my-recipes-title').should('have.text', '<b>Bold</b> soup');
     dc('my-recipes-note').should('have.text', '<img src=x onerror=alert(1)> fix it');
-    cy.get('[data-cy="my-recipes-card"] b, [data-cy="my-recipes-card"] img').should('not.exist');
+    // The card's only picture is its decorative placeholder (alt=""); injected markup would add a second image or a bold tag.
+    cy.get('[data-cy="my-recipes-card"] b').should('not.exist');
+    cy.get('[data-cy="my-recipes-card"] img').should('have.length', 1).and('have.attr', 'alt', '');
+    cy.get('[data-cy="my-recipes-card"] img[onerror], [data-cy="my-recipes-card"] img[src="x"]').should('not.exist');
   });
 
   it('approved: the title links to the public recipe page, Edit and Delete are gone', () => {

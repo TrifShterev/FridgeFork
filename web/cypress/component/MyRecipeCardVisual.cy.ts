@@ -47,7 +47,21 @@ function mountCards(width: number, recipes: readonly Parameters<typeof MyRecipeC
     ),
   );
   cy.get('[data-cy="my-recipes-card"]').should('have.length', recipes.length);
+  picturesDecoded();
   freezeAnimations();
+}
+
+/**
+ * Scrolls each placeholder picture into view and waits until it is decoded: the picture is lazy and async, so a snapshot
+ * taken earlier catches a box that is still loading.
+ */
+function picturesDecoded() {
+  cy.get(`[data-cy="${GROUP}"] img`).each(($img) => {
+    cy.wrap($img).scrollIntoView();
+    cy.wrap($img).should(($el) => {
+      expect(($el[0] as HTMLImageElement).naturalWidth, 'decoded placeholder picture').to.be.greaterThan(0);
+    });
+  });
 }
 
 describe('MyRecipeCard visual baselines', () => {

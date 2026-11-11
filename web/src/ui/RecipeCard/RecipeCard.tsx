@@ -6,7 +6,8 @@ import type { Course, Difficulty } from '../catalogue';
 import { Chip } from '../Chip/Chip';
 import { cx } from '../cx';
 import { formatDuration } from '../format';
-import { BookmarkIcon, ForkIcon } from '../Icon/icons';
+import { BookmarkIcon } from '../Icon/icons';
+import { PlaceholderPhoto } from '../PlaceholderPhoto/PlaceholderPhoto';
 import { SourceLink } from '../SourceLink/SourceLink';
 import { Tag } from '../Tag/Tag';
 import styles from './RecipeCard.module.css';
@@ -16,10 +17,12 @@ export interface RecipeCardProps {
   title: string;
   /** Router path of the recipe page, e.g. /en/recipes/spanish-omelette. */
   href: string;
-  /** Drives the no-photo panel tint and its label. */
+  /** Picks the placeholder photo set and the course chip. */
   course: Course;
-  /** When missing, the card shows the no-photo variant: a panel tinted by course with the course label. */
+  /** When missing (or it fails to load), the card shows a placeholder photo with a "No picture yet" watermark and the course chip. */
   imageUrl?: string | null;
+  /** Stable text (the recipe slug) that picks which of the course's placeholder photos is shown. Defaults to href. */
+  seed?: string;
   totalMinutes?: number;
   difficulty?: Difficulty;
   servings?: number;
@@ -47,7 +50,7 @@ export interface RecipeCardProps {
   variant?: 'full' | 'compact';
   className?: string;
   /**
-   * Root selector (default "recipe-card"). Children: `-title`, `-meta`, `-photo` and `-course` (photo variant), `-no-photo`, `-save`, `-uses`,
+   * Root selector (default "recipe-card"). Children: `-title`, `-meta`, `-photo` and `-course` (photo variant), `-no-photo` (placeholder root), `-no-photo-watermark`, `-no-photo-course`, `-save`, `-uses`,
    * `-used-product`, `-missing`, `-tag-web`, `-tag-translated`, `-source`, `-footer-action`, `-view`.
    */
   'data-cy'?: string;
@@ -62,12 +65,13 @@ const courseClass: Record<Course, string | undefined> = {
   other: styles.courseOther,
 };
 
-/** Recipe summary card, with photo or the tinted no-photo variant. */
+/** Recipe summary card, with its photo or the placeholder photo variant. */
 export function RecipeCard({
   title,
   href,
   course,
   imageUrl,
+  seed,
   totalMinutes,
   difficulty,
   servings,
@@ -90,7 +94,7 @@ export function RecipeCard({
   const titleId = useId();
   const compact = variant === 'compact';
   const sel = (suffix: string) => `${dataCy}-${suffix}`;
-  // A photo that fails to load falls back to the tinted no-photo panel. Remembering the failed URL (instead of a flag)
+  // A photo that fails to load falls back to the placeholder photo. Remembering the failed URL (instead of a flag)
   // resets the fallback by itself when the card is given another image.
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const photoUrl = imageUrl && imageUrl !== failedUrl ? imageUrl : null;
@@ -129,10 +133,11 @@ export function RecipeCard({
             </span>
           </>
         ) : (
-          <div className={cx(styles.noPhoto, courseClass[course])} data-cy={sel('no-photo')}>
-            <ForkIcon size={compact ? 22 : 28} className={styles.noPhotoIcon} />
-            <span className={styles.courseLabel}>{t(`course.${course}`)}</span>
-          </div>
+          <PlaceholderPhoto course={course} seed={seed ?? href} compact={compact} data-cy={sel('no-photo')}>
+            <span className={cx(styles.courseChip, courseClass[course])} data-cy={sel('no-photo-course')}>
+              {t(`course.${course}`)}
+            </span>
+          </PlaceholderPhoto>
         )}
         {onToggleSave ? (
           <button

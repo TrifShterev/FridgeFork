@@ -1,0 +1,43 @@
+/* Fills the box its parent gives it, like a real photo would. */
+.root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ff-color-surface-subtle);
+  container-type: inline-size;
+}
+
+.image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Diagonal, semi-transparent label; the shadow keeps it readable on both light and dark photos. */
+.watermark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  width: 90%;
+  color: var(--ff-color-surface);
+  font-family: var(--ff-font-display);
+  font-size: clamp(var(--ff-text-lg), 8cqw, var(--ff-text-5xl));
+  font-style: italic;
+  font-weight: var(--ff-weight-semibold);
+  line-height: var(--ff-leading-snug);
+  opacity: 0.72;
+  pointer-events: none;
+  text-align: center;
+  text-shadow: 0 1px 6px var(--ff-color-overlay);
+  text-wrap: balance;
+  transform: translate(-50%, -50%) rotate(-18deg);
+  user-select: none;
+}
+
+.compact .watermark {
+  font-size: clamp(var(--ff-text-md), 7cqw, var(--ff-text-2xl));
+}

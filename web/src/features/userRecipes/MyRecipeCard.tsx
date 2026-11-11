@@ -6,10 +6,10 @@ import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
-import { toCourse, type Course } from '../../ui/catalogue';
-import { cx } from '../../ui/cx';
+import { toCourse } from '../../ui/catalogue';
 import { formatDate, formatDuration } from '../../ui/format';
 import { TrashIcon } from '../../ui/Icon/icons';
+import { PlaceholderPhoto } from '../../ui/PlaceholderPhoto/PlaceholderPhoto';
 import { Tag, type TagTone } from '../../ui/Tag/Tag';
 import styles from './UserRecipes.module.css';
 
@@ -18,15 +18,6 @@ const STATUS_TONE: Record<MyRecipeStatus, TagTone> = {
   approved: 'success',
   rejected: 'missing',
   hidden: 'neutral',
-};
-
-const COURSE_CLASS: Record<Course, string> = {
-  starter: styles.courseStarter ?? '',
-  main: styles.courseMain ?? '',
-  dessert: styles.courseDessert ?? '',
-  side: styles.courseOther ?? '',
-  drink: styles.courseOther ?? '',
-  other: styles.courseOther ?? '',
 };
 
 export interface MyRecipeCardProps {
@@ -48,7 +39,9 @@ export function MyRecipeCard({ recipe, retrying = false, onRetry, onDelete }: My
 
   return (
     <article className={styles.card} data-cy="my-recipes-card">
-      <div className={cx(styles.cardTint, COURSE_CLASS[course])} aria-hidden="true" />
+      <div className={styles.cardPhoto}>
+        <PlaceholderPhoto course={course} seed={recipe.slug} compact data-cy="my-recipes-no-photo" />
+      </div>
       <div className={styles.cardBody}>
         <div className={styles.cardHead}>
           <h2 className={styles.cardTitle}>

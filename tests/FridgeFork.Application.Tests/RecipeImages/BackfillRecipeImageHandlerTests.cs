@@ -85,6 +85,42 @@ public sealed class BackfillRecipeImageHandlerTests
     }
 
     [Fact]
+    public async Task AStockPhotosOwnCredit_IsStoredCleanedAndCutToFifty()
+    {
+        var credit = "  jane\u0000 " + new string('k', 80) + " / Pixabay  ";
+        var (handler, fakes) = Build();
+
+        await handler.HandleAsync(new BackfillRecipeImageCommand(RecipeId, Photo with { Attribution = credit }), Token);
+
+        var set = fakes.Queue.Sets.ShouldHaveSingleItem();
+        set.Attribution.Length.ShouldBeLessThanOrEqualTo(StockPhotoAttribution.MaxLength);
+        set.Attribution.ShouldStartWith("jane k");
+        set.Attribution.ShouldNotContain("\u0000");
+    }
+
+    [Fact]
+    public async Task APixabayCredit_IsStoredAsItIs()
+    {
+        var (handler, fakes) = Build();
+
+        await handler.HandleAsync(new BackfillRecipeImageCommand(RecipeId, Photo with { Attribution = "jane / Pixabay" }), Token);
+
+        fakes.Queue.Sets.ShouldHaveSingleItem().Attribution.ShouldBe("jane / Pixabay");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task ABlankCredit_IsStoredAsFoodiesFeed(string credit)
+    {
+        var (handler, fakes) = Build();
+
+        await handler.HandleAsync(new BackfillRecipeImageCommand(RecipeId, Photo with { Attribution = credit }), Token);
+
+        fakes.Queue.Sets.ShouldHaveSingleItem().Attribution.ShouldBe("FoodiesFeed");
+    }
+
+    [Fact]
     public async Task ANewKeyIsNeverTheSameAsTheOldOne()
     {
         var old = "recipes/0123456789abcdef0123456789abcdef.webp";

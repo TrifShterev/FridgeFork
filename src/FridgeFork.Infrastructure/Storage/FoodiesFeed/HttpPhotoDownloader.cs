@@ -7,16 +7,19 @@ namespace FridgeFork.Infrastructure.Storage.FoodiesFeed;
 /// <see cref="IPhotoDownloader"/> over the "foodiesfeed" HTTP client. Only https URLs on an allowed image host are fetched
 /// (checked again after any redirect); the response must be <c>image/*</c>; the size limit is enforced from
 /// <c>Content-Length</c> and again while copying into memory, so a lying or missing length cannot make it read more;
-/// reading the body has its own time limit. Singleton.
+/// reading the body has its own time limit. The allowed hosts are the union of the FoodiesFeed hosts and those of every
+/// search source in use (<see cref="RecipeImageOptions.AllowedDownloadHosts"/>). Singleton.
 /// </summary>
 public sealed class HttpPhotoDownloader(IHttpClientFactory clients, RecipeImageOptions options) : IPhotoDownloader
 {
+    private readonly IReadOnlyList<string> _allowedHosts = options.AllowedDownloadHosts();
+
     public async Task<Stream> DownloadAsync(Uri imageUrl, long maxBytes, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(imageUrl);
         ArgumentOutOfRangeException.ThrowIfLessThan(maxBytes, 1);
 
-        var allowedHosts = options.FoodiesFeed.AllowedImageHosts;
+        var allowedHosts = _allowedHosts;
         if (!FoodiesFeedUrlRules.IsAllowedImageUrl(imageUrl, allowedHosts))
         {
             throw new PhotoDownloadException("The image address is not https on an allowed host.");
