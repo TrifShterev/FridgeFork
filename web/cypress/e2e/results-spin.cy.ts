@@ -7,6 +7,7 @@
 import { E2E_USER, SIX_PRODUCTS, type ProductKey } from '../support/e2eData';
 import { signInAsAdminThroughForm, signInThroughForm } from '../support/auth';
 import { LANGS, t, type Lang } from '../support/i18n';
+import { freshAccount } from '../support/shoppingListApi';
 
 type Section = 'recipes' | 'menus';
 const SECTIONS: readonly Section[] = ['recipes', 'menus'];
@@ -110,6 +111,9 @@ function openResultsSignedIn(keys: readonly ProductKey[]) {
 describe('Spin the Fork! for a free account (the seeded e2e user)', () => {
   beforeEach(() => {
     watchSpins();
+    // A signed-in fridge lives on the server: an earlier test's products (eight, for the menu rounds) would be merged in
+    // and give the six-product test more menus. Reset the account first, then sign in.
+    freshAccount(E2E_USER);
     signInThroughForm('en', E2E_USER);
   });
 

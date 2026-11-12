@@ -106,6 +106,21 @@ export default defineConfig({
           }
         },
 
+        // A set-up scan (SnapMyFridge): posts one PNG to POST /me/fridge/scans the way the browser does (multipart field
+        // `file`, Idempotency-Key). Used only to spend quota or create history before a UI step; the spec under test
+        // never goes through here. Owner: qa-test.
+        async snapScanPost(input: { baseUrl: string; token: string; key: string; fileName: string; pngBase64: string }) {
+          const form = new FormData();
+          form.append('file', new Blob([Buffer.from(input.pngBase64, 'base64')], { type: 'image/png' }), input.fileName);
+          const response = await fetch(`${input.baseUrl}/api/v1/me/fridge/scans`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${input.token}`, 'Idempotency-Key': input.key },
+            body: form,
+          });
+          const text = await response.text();
+          return { status: response.status, body: text === '' ? null : JSON.parse(text) };
+        },
+
         async totp(secret: string): Promise<string> {
           const STEP_SECONDS = 30;
           const SAFETY_SECONDS = 3;
