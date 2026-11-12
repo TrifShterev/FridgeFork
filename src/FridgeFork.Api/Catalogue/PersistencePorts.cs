@@ -1,6 +1,7 @@
 using FridgeFork.Application.Abstractions.Admin;
 using FridgeFork.Application.Abstractions.Catalogue;
 using FridgeFork.Application.Abstractions.Comments;
+using FridgeFork.Application.Abstractions.Fridge;
 using FridgeFork.Application.Abstractions.RecipeImages;
 using FridgeFork.Application.Abstractions.Recipes;
 using FridgeFork.Application.Abstractions.Saved;
@@ -24,6 +25,7 @@ internal static class PersistencePorts
         typeof(IAdminRecipeEditor),
         typeof(ISavedItemsStore),
         typeof(IShoppingListStore),
+        typeof(IUserFridgeStore),
         typeof(IRecipeIngredientReader),
         typeof(IUserRecipeStore),
         typeof(IUserSubmissionReader),

@@ -11,9 +11,9 @@ import { Input } from '../../ui/Input/Input';
 import { useToast } from '../../ui/Toast/toastContext';
 import { VisuallyHidden } from '../../ui/VisuallyHidden/VisuallyHidden';
 import styles from './AddProductForm.module.css';
-import { addProduct, useFridge } from './fridgeStore';
 import { fetchProducts, useProductSearch } from './productQueries';
 import { QuickAdd } from './QuickAdd';
+import { useFridge } from './useFridge';
 
 const SEARCH_LIMIT = 8;
 const SEARCH_DELAY_MS = 200;
@@ -33,7 +33,7 @@ export function AddProductForm() {
   const lang = useLanguage();
   const toast = useToast();
   const queryClient = useQueryClient();
-  const { items } = useFridge();
+  const { items, add, maxItems } = useFridge();
   const [text, setText] = useState('');
   const [amount, setAmount] = useState('');
   const [amountError, setAmountError] = useState<string | undefined>();
@@ -48,14 +48,19 @@ export function AddProductForm() {
   const loading = search !== '' && (search !== debounced || results.isFetching);
 
   /** Adds with the amount currently typed; returns whether it worked (the form then resets). */
-  const addWithAmount = (product: ProductDto): boolean => {
+  const addWithAmount = async (product: ProductDto): Promise<boolean> => {
     const quantity = parseQuantity(amount);
     if (quantity === null) {
       setAmountError(t('fridge.amountInvalid'));
       return false;
     }
-    if (!addProduct(product, quantity)) {
-      toast.show({ message: t('fridge.full'), tone: 'error', 'data-cy': 'fridge-full' });
+    try {
+      if ((await add(product, quantity)) === 'full') {
+        toast.show({ message: t('fridge.full', { max: maxItems }), tone: 'error', 'data-cy': 'fridge-full' });
+        return false;
+      }
+    } catch {
+      toast.show({ message: t('errors.generic'), tone: 'error', 'data-cy': 'fridge-add-error' });
       return false;
     }
     setText('');
@@ -84,7 +89,7 @@ export function AddProductForm() {
       setTextError(t('fridge.notFound', { name: typed }));
       return;
     }
-    addWithAmount(match);
+    await addWithAmount(match);
   };
 
   return (
@@ -113,7 +118,7 @@ export function AddProductForm() {
           loading={loading}
           onSelect={(option) => {
             const product = products.find((p) => p.id === option.id);
-            if (product) addWithAmount(product);
+            if (product) void addWithAmount(product);
           }}
           onSubmitText={(typed) => {
             void submitText(typed);
@@ -153,7 +158,7 @@ export function AddProductForm() {
             lang={lang}
             fridgeIds={new Set(items.map((item) => item.productId))}
             onPick={(product) => {
-              addWithAmount(product);
+              void addWithAmount(product);
             }}
           />
         </ul>

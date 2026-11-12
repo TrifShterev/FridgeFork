@@ -17,4 +17,6 @@ export const RequestedPlan = {
   none: 'none',
   proMonthly: 'proMonthly',
   proYearly: 'proYearly',
+  premiumMonthly: 'premiumMonthly',
+  premiumYearly: 'premiumYearly',
 } as const;

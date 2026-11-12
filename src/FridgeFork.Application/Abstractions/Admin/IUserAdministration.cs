@@ -26,13 +26,13 @@ public interface IUserAdministration
 
     /// <summary>
     /// Replaces the account's ladder roles with <see cref="Roles.StoredRolesFor"/>(<paramref name="level"/>) and sets
-    /// <c>ProExpiresAt</c> (<paramref name="proExpiresAt"/> for Pro, null otherwise), in one transaction. Returns the
+    /// <c>ProExpiresAt</c> (<paramref name="proExpiresAt"/> for Pro and Premium, null otherwise), in one transaction. Returns the
     /// account after the change, or null when it does not exist.
     /// </summary>
     /// <param name="userId">The account.</param>
     /// <param name="level">The new level.</param>
-    /// <param name="proExpiresAt">The Pro expiry (Pro only).</param>
-    /// <param name="clearPlanRequest">Also clear a pending Pro request (<c>RequestedPlan</c>, <c>PlanRequestedAt</c>): the request was granted.</param>
+    /// <param name="proExpiresAt">The plan expiry (Pro and Premium only).</param>
+    /// <param name="clearPlanRequest">Also clear a pending plan request (<c>RequestedPlan</c>, <c>PlanRequestedAt</c>): the request was granted.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     Task<ManagedUser?> SetRoleAsync(Guid userId, RoleLevel level, DateTime? proExpiresAt, bool clearPlanRequest, CancellationToken cancellationToken);
 }
@@ -42,16 +42,22 @@ public interface IUserAdministration
 /// <param name="Level">Only accounts whose <b>stored</b> level is exactly this, or null for all.</param>
 /// <param name="Page">1-based page.</param>
 /// <param name="PageSize">Page size.</param>
-/// <param name="PlanRequest">Only accounts with a pending Pro request (any, monthly or yearly), or null for all.</param>
+/// <param name="PlanRequest">Only accounts with a pending plan request (any, or one Pro / Premium period), or null for all.</param>
 public sealed record ManagedUserQuery(string? Text, RoleLevel? Level, int Page, int PageSize, PlanRequestFilter? PlanRequest = null);
 
-/// <summary>The pending-Pro-request filter of the user list. On the wire: <c>any</c>, <c>proMonthly</c>, <c>proYearly</c>.</summary>
+/// <summary>
+/// The pending-plan-request filter of the user list. On the wire: <c>any</c>, <c>proMonthly</c>, <c>proYearly</c>,
+/// <c>premiumMonthly</c>, <c>premiumYearly</c>. Every value except <see cref="Any"/> has the name of the
+/// <see cref="Domain.Users.RequestedPlan"/> it selects.
+/// </summary>
 public enum PlanRequestFilter
 {
-    /// <summary>Any pending Pro request.</summary>
+    /// <summary>Any pending plan request.</summary>
     Any = 1,
     ProMonthly = 2,
     ProYearly = 3,
+    PremiumMonthly = 4,
+    PremiumYearly = 5,
 }
 
 /// <summary>A page of accounts.</summary>
@@ -64,11 +70,11 @@ public sealed record ManagedUserPage(IReadOnlyList<ManagedUser> Items, int Total
 /// <param name="Email">E-mail.</param>
 /// <param name="DisplayName">Display name, or null.</param>
 /// <param name="StoredRoles">Stored Identity role names.</param>
-/// <param name="ProExpiresAt">When Pro ends (UTC), or null.</param>
+/// <param name="ProExpiresAt">When the paid plan (Pro or Premium) ends (UTC), or null.</param>
 /// <param name="TwoFactorEnabled">2FA is on.</param>
 /// <param name="CreatedAt">Created (UTC).</param>
 /// <param name="LockoutEnd">When the current lockout ends, or null.</param>
-/// <param name="RequestedPlan">A pending Pro request, or None.</param>
+/// <param name="RequestedPlan">A pending plan request, or None.</param>
 /// <param name="PlanRequestedAt">When it was requested (UTC), or null.</param>
 public sealed record ManagedUser(
     Guid Id,
@@ -89,9 +95,9 @@ public sealed record ManagedUser(
 /// <summary>A new account.</summary>
 /// <param name="Email">E-mail (trimmed; also the user name).</param>
 /// <param name="DisplayName">Display name, or null.</param>
-/// <param name="Level">User, Pro or Admin (the caller never passes SuperAdmin).</param>
+/// <param name="Level">User, Pro, Premium or Admin (the caller never passes SuperAdmin).</param>
 /// <param name="Password">The first password. Never log or echo it.</param>
-/// <param name="ProExpiresAt">When Pro ends (UTC) for a Pro account, else null.</param>
+/// <param name="ProExpiresAt">When the plan ends (UTC) for a Pro or Premium account, else null.</param>
 public sealed record NewManagedUser(string Email, string? DisplayName, RoleLevel Level, string Password, DateTime? ProExpiresAt)
 {
     /// <summary>Keeps the password out of logs and debugger views.</summary>

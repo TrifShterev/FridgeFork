@@ -10,7 +10,8 @@ import { formatDate } from '../../ui/format';
 import { useCapabilities, useCurrentUser } from '../auth/session';
 import styles from './Pro.module.css';
 
-const BENEFITS = ['spinRecipes', 'saveRecipes', 'saveMenus', 'print', 'search', 'web'] as const;
+const BENEFITS = ['spinRecipes', 'saveRecipes', 'saveMenus', 'print', 'search', 'web', 'snap'] as const;
+const PREMIUM_BENEFITS = ['everythingPro', 'snapUnlimited'] as const;
 
 /** What FridgeFork Pro adds. Payments are not live yet: an admin upgrades accounts by hand. */
 export function ProPage() {
@@ -20,6 +21,7 @@ export function ProPage() {
   const user = useCurrentUser();
   const { canSearchCatalogue } = useCapabilities();
   const prices = usePlanPrices();
+  const isPremium = user?.roleLevel === RoleLevel.premium;
   const isStaff = user?.roleLevel === RoleLevel.admin || user?.roleLevel === RoleLevel.superAdmin;
 
   return (
@@ -58,11 +60,37 @@ export function ProPage() {
         <p className={styles.free}>{t('pro.freeNote')}</p>
       </section>
 
+      <section className={styles.card} aria-labelledby="pro-premium-title" data-cy="pro-premium">
+        <h2 id="pro-premium-title" className={styles.h2}>
+          {t('pro.premiumTitle')}
+        </h2>
+        <p className={styles.free}>{t('pro.premiumLead')}</p>
+        {prices?.premium ? (
+          <ul className={styles.prices} data-cy="pro-premium-prices">
+            <li data-cy="pro-premium-price-monthly">{t('pro.priceMonthly', { price: prices.premium.monthly })}</li>
+            <li data-cy="pro-premium-price-yearly">
+              {t('pro.priceYearly', { price: prices.premium.yearlyPerMonth, percent: prices.premium.savePercent })}
+            </li>
+          </ul>
+        ) : null}
+        <ul className={styles.benefits}>
+          {PREMIUM_BENEFITS.map((benefit) => (
+            <li key={benefit} className={styles.benefit} data-cy={`pro-premium-benefit-${benefit}`}>
+              <CheckCircleIcon size={22} className={styles.check} />
+              <span>{t(`pro.premiumBenefit.${benefit}`)}</span>
+            </li>
+          ))}
+        </ul>
+        <p className={styles.free} data-cy="pro-premium-soon">
+          {t('pro.snapSoon')}
+        </p>
+      </section>
+
       <section className={styles.status} aria-labelledby="pro-status-title" data-cy="pro-status">
         {canSearchCatalogue ? (
           <>
             <h2 id="pro-status-title" className={styles.h2} data-cy="pro-status-title">
-              {t('pro.youArePro')}
+              {isPremium ? t('pro.youArePremium') : t('pro.youArePro')}
             </h2>
             <p className={styles.statusBody}>
               {isStaff

@@ -265,7 +265,7 @@
     "quickAdd": "Quick add",
     "amountInvalid": "Enter an amount like 200 g, 1.5 kg or 6.",
     "notFound": "We couldn't find “{{name}}”. Pick a product from the suggestions.",
-    "full": "Your fridge is full (100 products).",
+    "full": "Your fridge is full ({{max}} products).",
     "added": "{{name}} added",
     "panelTitle": "In your fridge",
     "empty": "Your fridge is empty. Add your first product.",
@@ -279,7 +279,19 @@
     "needMoreMenus_other": "Add {{count}} more products for menus",
     "find": "Find recipes & menus",
     "saveList": "Save list",
-    "clear": "Clear all"
+    "clear": "Clear all",
+    "merged_one": "{{count}} product from this browser was added to your fridge.",
+    "merged_other": "{{count}} products from this browser were added to your fridge.",
+    "mergeFull": "Your account fridge is full, so the products saved in this browser stayed here. Remove a few products and sign in again to add them.",
+    "mergeFailed": "We couldn't add the products from this browser to your fridge. They are still saved here.",
+    "expiry": {
+      "add": "Add expiry date",
+      "label": "Expiry date of {{name}}",
+      "clear": "Remove date",
+      "expires": "Expires {{date}}",
+      "expired": "Expired {{date}}",
+      "error": "We couldn't save the expiry date. Please try again."
+    }
   },
   "results": {
     "editFridge": "Edit my fridge",
@@ -899,16 +911,17 @@
         "user": "User",
         "pro": "Pro",
         "admin": "Admin",
-        "superAdmin": "SuperAdmin"
+        "superAdmin": "SuperAdmin",
+        "premium": "Premium"
       },
       "count_one": "{{count}} account",
       "count_other": "{{count}} accounts",
       "empty": "No accounts match these filters.",
       "noName": "No display name",
       "createdOn": "Created {{date}}",
-      "proUntil": "Pro until {{date}}",
+      "proUntil": "Active until {{date}}",
       "proNoEnd": "No end date",
-      "proExpired": "Pro expired {{date}}",
+      "proExpired": "Expired {{date}}",
       "twoFactorOn": "2FA on",
       "twoFactorOff": "No 2FA yet",
       "lockedOut": "Locked out",
@@ -945,11 +958,15 @@
       "planRequestAny": "Any Pro request",
       "planRequested": {
         "proMonthly": "Pro requested (monthly)",
-        "proYearly": "Pro requested (yearly)"
+        "proYearly": "Pro requested (yearly)",
+        "premiumMonthly": "Premium requested (monthly)",
+        "premiumYearly": "Premium requested (yearly)"
       },
       "expiresDefault": {
         "proMonthly": "Leave empty to give one month of Pro, as requested.",
-        "proYearly": "Leave empty to give one year of Pro, as requested."
+        "proYearly": "Leave empty to give one year of Pro, as requested.",
+        "premiumMonthly": "Leave empty to give one month of Premium, as requested.",
+        "premiumYearly": "Leave empty to give one year of Premium, as requested."
       }
     },
     "submissions": {
@@ -1192,7 +1209,8 @@
       "saveMenus": "Save three-course menus to your kitchen",
       "print": "Print your saved recipes and menus",
       "search": "Search the whole catalogue by name, ingredient, cuisine, time and diet",
-      "web": "Recipe search on the web (coming soon)"
+      "web": "Recipe search on the web (coming soon)",
+      "snap": "SnapMyFridge: 3 photos a day (coming soon)"
     },
     "freeNote": "Free accounts can already spin the fork on menus, save a limited number of recipes and print them.",
     "youArePro": "You're on Pro",
@@ -1204,7 +1222,15 @@
     "comingSoon": "Payments are coming soon. For now, ask for Pro in your account and we'll activate it.",
     "requestCta": "Request Pro in your account",
     "priceMonthly": "{{price}} per month",
-    "priceYearly": "{{price}} per month, billed yearly (save {{percent}}%)"
+    "priceYearly": "{{price}} per month, billed yearly (save {{percent}}%)",
+    "premiumTitle": "FridgeFork Premium",
+    "premiumLead": "Everything in Pro, with the most from your camera.",
+    "premiumBenefit": {
+      "everythingPro": "Everything in Pro",
+      "snapUnlimited": "SnapMyFridge: unlimited photos"
+    },
+    "snapSoon": "SnapMyFridge (turn a photo of your fridge into products) is coming soon.",
+    "youArePremium": "You're on Premium"
   },
   "productPicker": {
     "change": "Change product",
@@ -1374,7 +1400,16 @@
     },
     "save": "Save {{percent}}%",
     "bestValue": "Best value",
-    "vatNote": "All prices exclude VAT."
+    "vatNote": "All prices exclude VAT.",
+    "premiumMonthly": {
+      "title": "Premium monthly",
+      "tagline": "Pro, plus unlimited SnapMyFridge",
+      "price": "{{price}}/month"
+    },
+    "premiumYearly": {
+      "title": "Premium yearly",
+      "price": "{{price}}/month"
+    }
   },
   "legal": {
     "nav": "Legal",
@@ -1600,7 +1635,8 @@
       "request": "Request this plan",
       "savedToast": "Your Pro request is saved.",
       "error": "We couldn't update your plan. Please try again.",
-      "notApplicable": "Your role doesn't need a plan."
+      "notApplicable": "Your role doesn't need a plan.",
+      "currentPremium": "You're on Premium."
     }
   },
   "site": {

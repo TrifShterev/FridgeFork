@@ -43,7 +43,7 @@ export interface RegisterRequest {
      * @nullable
      */
   avatarPresetId: string | null;
-  /** `free`, `proMonthly` or `proYearly`. Pro is stored as a request; the account starts as a free `user`. */
+  /** `free`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly`. A paid plan is stored as a request; the account starts as a free `user`. */
   plan: PlanChoice;
   /** The four agreements (each `true`) and the documents' version. */
   consents: ConsentsDto;

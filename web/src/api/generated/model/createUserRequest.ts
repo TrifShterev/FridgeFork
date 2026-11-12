@@ -18,7 +18,7 @@ export interface CreateUserRequest {
      * @nullable
      */
   displayName: string | null;
-  /** user, pro or admin. New admins enrol an authenticator at their first sign-in. */
+  /** user, pro, premium or admin. New admins enrol an authenticator at their first sign-in. */
   role: ManagedRole;
   /**
      * The first password: 10–128 characters, checked against the password policy. It is never echoed back, logged or
@@ -26,7 +26,7 @@ export interface CreateUserRequest {
      */
   password: string;
   /**
-     * For `pro` only: when Pro ends (UTC, in the future), or null for no expiry.
+     * For `pro` and `premium` only: when the plan ends (UTC, in the future), or null for no expiry.
      * @nullable
      */
   proExpiresAt: string | null;

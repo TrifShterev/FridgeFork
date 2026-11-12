@@ -41,7 +41,7 @@ export interface ExternalRegisterRequest {
      * @nullable
      */
   avatarPresetId: string | null;
-  /** `free`, `proMonthly` or `proYearly`. */
+  /** `free`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly`. */
   plan: PlanChoice;
   /** The four agreements and the version. */
   consents: ConsentsDto;

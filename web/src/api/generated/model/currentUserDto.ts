@@ -25,16 +25,17 @@ export interface CurrentUserDto {
      */
   displayName: string | null;
   /**
-     * Effective role names ("User", "Pro", "Admin", "SuperAdmin"). SuperAdmin accounts also hold "Admin", Pro accounts
-     * also "User"; an expired Pro is left out.
+     * Effective role names ("User", "Pro", "Premium", "Admin", "SuperAdmin"). SuperAdmin accounts also hold "Admin",
+     * Premium accounts also "Pro" and "User", Pro accounts also "User"; an expired Pro or Premium plan leaves out both
+     * "Premium" and "Pro".
      */
   roles: string[];
   /** An authenticator is enrolled. */
   twoFactorEnabled: boolean;
-  /** The highest level on the ladder (user &lt; pro &lt; admin &lt; superAdmin). */
+  /** The highest level on the ladder (user &lt; pro &lt; premium &lt; admin &lt; superAdmin). */
   roleLevel: RoleLevel;
   /**
-     * When Pro access ends (UTC), or null (no expiry, or not a Pro account).
+     * When the paid plan (Pro or Premium) ends (UTC), or null (no expiry, or not a paid plan).
      * @nullable
      */
   proExpiresAt: string | null;
@@ -46,10 +47,13 @@ export interface CurrentUserDto {
   emailConfirmed: boolean;
   /** The avatar to show. */
   avatar: AvatarDto;
-  /** A pending Pro request (`none`, `proMonthly`, `proYearly`); a SuperAdmin (later, payment) activates it. */
+  /**
+     * A pending plan request (`none`, `proMonthly`, `proYearly`, `premiumMonthly`, `premiumYearly`);
+     * a SuperAdmin (later, payment) activates it.
+     */
   requestedPlan: RequestedPlan;
   /**
-     * When the pending Pro request was made (UTC), or null.
+     * When the pending plan request was made (UTC), or null.
      * @nullable
      */
   planRequestedAt: string | null;

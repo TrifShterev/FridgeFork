@@ -159,4 +159,7 @@
   <data name="Detail.EmailUnavailable" xml:space="preserve">
     <value>Please try again in a few minutes, or write to us directly by e-mail.</value>
   </data>
+  <data name="Title.FridgeFull" xml:space="preserve">
+    <value>Your fridge is full. Remove a few products before adding more.</value>
+  </data>
 </root>

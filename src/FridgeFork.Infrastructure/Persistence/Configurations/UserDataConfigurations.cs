@@ -54,6 +54,9 @@ internal sealed class UserFridgeItemConfiguration : IEntityTypeConfiguration<Use
         builder.ToTable("UserFridgeItems");
         builder.HasKey(f => new { f.UserId, f.ProductId });
         builder.ComplexProperty(f => f.Quantity, QuantityMapping.Configure);
+        builder.Property(f => f.ExpiresOn).HasColumnType("date");
+        builder.Property(f => f.Source).HasConversion<string>().HasMaxLength(16).IsRequired();
+        builder.Property(f => f.AddedAt).HasColumnType("datetime2");
 
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(f => f.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Product>().WithMany().HasForeignKey(f => f.ProductId).OnDelete(DeleteBehavior.Restrict);

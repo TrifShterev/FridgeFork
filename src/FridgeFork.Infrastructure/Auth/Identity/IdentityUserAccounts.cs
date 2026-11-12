@@ -627,18 +627,23 @@ public sealed class IdentityUserAccounts(
     }
 
     /// <summary>
-    /// The roles that go into the access token: the stored roles, ordered, without <c>Pro</c> once
-    /// <paramref name="proExpiresAt"/> has passed. Only the Pro role is affected: Admin and SuperAdmin keep every Pro
-    /// feature through the ladder, whatever the expiry says.
+    /// The roles that go into the access token: the stored roles, ordered, without the paid roles (<c>Premium</c> and
+    /// <c>Pro</c>) once <paramref name="proExpiresAt"/> has passed, so an expired Pro or Premium account falls back to
+    /// User. Only the paid roles are affected: Admin and SuperAdmin keep every paid feature through the ladder, whatever
+    /// the expiry says.
     /// </summary>
     public static IReadOnlyList<string> EffectiveRoles(IEnumerable<string> storedRoles, DateTime? proExpiresAt, DateTime nowUtc)
     {
         ArgumentNullException.ThrowIfNull(storedRoles);
         var expired = proExpiresAt is { } expires && DateTime.SpecifyKind(expires, DateTimeKind.Utc) <= nowUtc;
         return [.. storedRoles
-            .Where(role => !(expired && string.Equals(role, Roles.Pro, StringComparison.OrdinalIgnoreCase)))
+            .Where(role => !(expired && IsPaidRole(role)))
             .Order(StringComparer.Ordinal)];
     }
+
+    private static bool IsPaidRole(string role) =>
+        string.Equals(role, Roles.Pro, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(role, Roles.Premium, StringComparison.OrdinalIgnoreCase);
 
     private static string Group(string key)
     {

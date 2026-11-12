@@ -56,8 +56,8 @@ export const getGetPlansUrl = () => {
 }
 
 /**
- * The monthly and yearly Pro prices in `currency` (configured on the server: default €4.99 a month; yearly = 12 months less 10 %, rounded to cents: €53.89, €4.49 a month). Format with `Intl.NumberFormat`. Public, never behind the launch switch.
- * @summary Pro prices
+ * The monthly and yearly Pro and Premium prices in `currency` (configured on the server: Pro default €4.99 a month, Premium default €9.99 a month (a placeholder); yearly = 12 months less 10 %, rounded to cents: Pro €53.89 (€4.49 a month), Premium €107.89 (€8.99 a month)). Format with `Intl.NumberFormat`. Public, never behind the launch switch.
+ * @summary Pro and Premium prices
  */
 export const getPlans = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PlansResponse> => {
 
@@ -128,7 +128,7 @@ export function useGetPlans<TData = Awaited<ReturnType<typeof getPlans>>, TError
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Pro prices
+ * @summary Pro and Premium prices
  */
 
 export function useGetPlans<TData = Awaited<ReturnType<typeof getPlans>>, TError = ErrorType<unknown>>(

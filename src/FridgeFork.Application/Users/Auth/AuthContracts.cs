@@ -8,18 +8,22 @@ namespace FridgeFork.Application.Users.Auth;
 /// <param name="Email">E-mail.</param>
 /// <param name="DisplayName">Display name, or null.</param>
 /// <param name="Roles">
-/// Effective role names ("User", "Pro", "Admin", "SuperAdmin"). SuperAdmin accounts also hold "Admin", Pro accounts
-/// also "User"; an expired Pro is left out.
+/// Effective role names ("User", "Pro", "Premium", "Admin", "SuperAdmin"). SuperAdmin accounts also hold "Admin",
+/// Premium accounts also "Pro" and "User", Pro accounts also "User"; an expired Pro or Premium plan leaves out both
+/// "Premium" and "Pro".
 /// </param>
 /// <param name="TwoFactorEnabled">An authenticator is enrolled.</param>
-/// <param name="RoleLevel">The highest level on the ladder (user &lt; pro &lt; admin &lt; superAdmin).</param>
-/// <param name="ProExpiresAt">When Pro access ends (UTC), or null (no expiry, or not a Pro account).</param>
+/// <param name="RoleLevel">The highest level on the ladder (user &lt; pro &lt; premium &lt; admin &lt; superAdmin).</param>
+/// <param name="ProExpiresAt">When the paid plan (Pro or Premium) ends (UTC), or null (no expiry, or not a paid plan).</param>
 /// <param name="Capabilities">What the user may do; use these instead of comparing roles.</param>
 /// <param name="CommentEmails">E-mail me when someone replies to my comment or comments on my recipe (<c>PUT /me/preferences</c>).</param>
 /// <param name="EmailConfirmed">The e-mail is confirmed. Until then <c>capabilities.canSubmitRecipes</c> is false; resend the link with <c>POST /me/email/confirm/resend</c>.</param>
 /// <param name="Avatar">The avatar to show.</param>
-/// <param name="RequestedPlan">A pending Pro request (<c>none</c>, <c>proMonthly</c>, <c>proYearly</c>); a SuperAdmin (later, payment) activates it.</param>
-/// <param name="PlanRequestedAt">When the pending Pro request was made (UTC), or null.</param>
+/// <param name="RequestedPlan">
+/// A pending plan request (<c>none</c>, <c>proMonthly</c>, <c>proYearly</c>, <c>premiumMonthly</c>, <c>premiumYearly</c>);
+/// a SuperAdmin (later, payment) activates it.
+/// </param>
+/// <param name="PlanRequestedAt">When the pending plan request was made (UTC), or null.</param>
 /// <param name="HasPassword">The account has a password (false for Google- or Facebook-only accounts).</param>
 /// <param name="ExternalLogins">The linked external providers.</param>
 /// <param name="LegalVersion">The version of the legal documents in force.</param>

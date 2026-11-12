@@ -7,16 +7,33 @@ export function formatMoney(lang: string, amount: number, currency: string): str
   return new Intl.NumberFormat(lang, { style: 'currency', currency }).format(amount);
 }
 
-/** Pro prices from GET /plans, formatted for the UI language. Undefined while loading or when the request fails. */
-export function usePlanPrices(): PlanPrices | undefined {
+export interface AllPlanPrices extends PlanPrices {
+  /** The Premium tier, formatted the same way (absent if the API answers without it). */
+  premium?: PlanPrices;
+}
+
+/** Pro and Premium prices from GET /plans, formatted for the UI language. Undefined while loading or when the request fails. */
+export function usePlanPrices(): AllPlanPrices | undefined {
   const lang = useLanguage();
   const query = useGetPlans({ query: { staleTime: 10 * 60_000 } });
   const plans = query.data;
   if (!plans) return undefined;
+  // Typed as present, but an older API build may answer without the Premium tier: show Pro only then.
+  const tier = plans as Partial<Pick<typeof plans, 'premiumMonthly' | 'premiumYearly'>>;
+  const premium: PlanPrices | undefined =
+    tier.premiumMonthly && tier.premiumYearly
+      ? {
+          monthly: formatMoney(lang, tier.premiumMonthly.price, plans.currency),
+          yearly: formatMoney(lang, tier.premiumYearly.price, plans.currency),
+          yearlyPerMonth: formatMoney(lang, tier.premiumYearly.monthlyEquivalent, plans.currency),
+          savePercent: tier.premiumYearly.discountPercent,
+        }
+      : undefined;
   return {
     monthly: formatMoney(lang, plans.proMonthly.price, plans.currency),
     yearly: formatMoney(lang, plans.proYearly.price, plans.currency),
     yearlyPerMonth: formatMoney(lang, plans.proYearly.monthlyEquivalent, plans.currency),
     savePercent: plans.proYearly.discountPercent,
+    ...(premium ? { premium } : {}),
   };
 }

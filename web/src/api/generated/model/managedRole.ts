@@ -16,5 +16,6 @@ export type ManagedRole = typeof ManagedRole[keyof typeof ManagedRole];
 export const ManagedRole = {
   user: 'user',
   pro: 'pro',
+  premium: 'premium',
   admin: 'admin',
 } as const;

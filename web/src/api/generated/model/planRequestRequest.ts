@@ -8,9 +8,12 @@
 import type { PlanChoice } from './planChoice';
 
 /**
- * A Pro request (`PUT /api/v1/me/plan-request`).
+ * A Pro or Premium request (`PUT /api/v1/me/plan-request`).
  */
 export interface PlanRequestRequest {
-  /** `proMonthly` or `proYearly` to ask for Pro (replaces a pending request); `free` cancels the request. */
+  /**
+     * `proMonthly` or `proYearly` to ask for Pro, `premiumMonthly` or `premiumYearly` to ask for Premium
+     *         (replaces a pending request); `free` cancels the request.
+     */
   plan: PlanChoice;
 }

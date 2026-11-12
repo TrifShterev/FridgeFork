@@ -265,7 +265,7 @@
     "quickAdd": "Pikalisäys",
     "amountInvalid": "Anna määrä, esimerkiksi 200 g, 1,5 kg tai 6.",
     "notFound": "Tuotetta ”{{name}}” ei löytynyt. Valitse tuote ehdotuksista.",
-    "full": "Jääkaappi on täynnä (100 tuotetta).",
+    "full": "Jääkaappi on täynnä ({{max}} tuotetta).",
     "added": "{{name}} lisätty",
     "panelTitle": "Jääkaapissa",
     "empty": "Jääkaappi on tyhjä. Lisää ensimmäinen tuote.",
@@ -279,7 +279,19 @@
     "needMoreMenus_other": "Lisää vielä {{count}} tuotetta menuihin",
     "find": "Etsi reseptejä ja menuja",
     "saveList": "Tallenna lista",
-    "clear": "Tyhjennä kaikki"
+    "clear": "Tyhjennä kaikki",
+    "merged_one": "{{count}} tuote tältä selaimelta lisättiin jääkaappiisi.",
+    "merged_other": "{{count}} tuotetta tältä selaimelta lisättiin jääkaappiisi.",
+    "mergeFull": "Tilisi jääkaappi on täynnä, joten tämän selaimen tuotteet jäivät tänne. Poista muutama tuote ja kirjaudu uudelleen sisään lisätäksesi ne.",
+    "mergeFailed": "Tämän selaimen tuotteita ei voitu lisätä jääkaappiisi. Ne ovat edelleen tallessa täällä.",
+    "expiry": {
+      "add": "Lisää viimeinen käyttöpäivä",
+      "label": "Tuotteen {{name}} viimeinen käyttöpäivä",
+      "clear": "Poista päivämäärä",
+      "expires": "Käytettävä {{date}} mennessä",
+      "expired": "Vanhentui {{date}}",
+      "error": "Viimeistä käyttöpäivää ei voitu tallentaa. Yritä uudelleen."
+    }
   },
   "results": {
     "editFridge": "Muokkaa jääkaappia",
@@ -899,16 +911,17 @@
         "user": "Käyttäjä",
         "pro": "Pro",
         "admin": "Ylläpitäjä",
-        "superAdmin": "Pääylläpitäjä"
+        "superAdmin": "Pääylläpitäjä",
+        "premium": "Premium"
       },
       "count_one": "{{count}} tili",
       "count_other": "{{count}} tiliä",
       "empty": "Ei tilejä näillä rajauksilla.",
       "noName": "Ei näyttönimeä",
       "createdOn": "Luotu {{date}}",
-      "proUntil": "Pro {{date}} asti",
+      "proUntil": "Voimassa {{date}} asti",
       "proNoEnd": "Ei päättymispäivää",
-      "proExpired": "Pro päättyi {{date}}",
+      "proExpired": "Vanhentui {{date}}",
       "twoFactorOn": "2FA käytössä",
       "twoFactorOff": "Ei vielä 2FA:ta",
       "lockedOut": "Lukittu",
@@ -945,11 +958,15 @@
       "planRequestAny": "Mikä tahansa Pro-pyyntö",
       "planRequested": {
         "proMonthly": "Pro pyydetty (kuukausi)",
-        "proYearly": "Pro pyydetty (vuosi)"
+        "proYearly": "Pro pyydetty (vuosi)",
+        "premiumMonthly": "Premium pyydetty (kuukausittain)",
+        "premiumYearly": "Premium pyydetty (vuosittain)"
       },
       "expiresDefault": {
         "proMonthly": "Jätä tyhjäksi antaaksesi kuukauden Pro-jakson pyynnön mukaisesti.",
-        "proYearly": "Jätä tyhjäksi antaaksesi vuoden Pro-jakson pyynnön mukaisesti."
+        "proYearly": "Jätä tyhjäksi antaaksesi vuoden Pro-jakson pyynnön mukaisesti.",
+        "premiumMonthly": "Jätä tyhjäksi, niin Premium myönnetään pyydetyn mukaisesti yhdeksi kuukaudeksi.",
+        "premiumYearly": "Jätä tyhjäksi, niin Premium myönnetään pyydetyn mukaisesti yhdeksi vuodeksi."
       }
     },
     "submissions": {
@@ -1192,7 +1209,8 @@
       "saveMenus": "Tallenna kolmen ruokalajin menuja keittiöösi",
       "print": "Tulosta tallennetut reseptit ja menut",
       "search": "Hae koko valikoimasta nimen, ainesosan, keittiön, ajan ja ruokavalion mukaan",
-      "web": "Reseptihaku verkosta (tulossa pian)"
+      "web": "Reseptihaku verkosta (tulossa pian)",
+      "snap": "SnapMyFridge: 3 kuvaa päivässä (tulossa pian)"
     },
     "freeNote": "Ilmaisella tilillä voit jo pyöräyttää haarukkaa menuille, tallentaa rajallisen määrän reseptejä ja tulostaa ne.",
     "youArePro": "Käytössäsi on Pro",
@@ -1204,7 +1222,15 @@
     "comingSoon": "Maksaminen tulee pian käyttöön. Toistaiseksi pyydä Pro-pakettia tililläsi, niin otamme sen käyttöön.",
     "requestCta": "Pyydä Pro-pakettia tililläsi",
     "priceMonthly": "{{price}} kuukaudessa",
-    "priceYearly": "{{price}} kuukaudessa, laskutetaan vuosittain (säästä {{percent}} %)"
+    "priceYearly": "{{price}} kuukaudessa, laskutetaan vuosittain (säästä {{percent}} %)",
+    "premiumTitle": "FridgeFork Premium",
+    "premiumLead": "Kaikki Pro-ominaisuudet ja kamerasta irti kaikki.",
+    "premiumBenefit": {
+      "everythingPro": "Kaikki Pro-ominaisuudet",
+      "snapUnlimited": "SnapMyFridge: rajaton määrä kuvia"
+    },
+    "snapSoon": "SnapMyFridge (jääkaapin kuvasta tuotteiksi) tulossa pian.",
+    "youArePremium": "Käytössäsi on Premium"
   },
   "productPicker": {
     "change": "Vaihda tuote",
@@ -1374,7 +1400,16 @@
     },
     "save": "Säästä {{percent}} %",
     "bestValue": "Edullisin",
-    "vatNote": "Hinnat eivät sisällä ALV:tä."
+    "vatNote": "Hinnat eivät sisällä ALV:tä.",
+    "premiumMonthly": {
+      "title": "Premium kuukausittain",
+      "tagline": "Pro ja rajaton SnapMyFridge",
+      "price": "{{price}}/kk"
+    },
+    "premiumYearly": {
+      "title": "Premium vuosittain",
+      "price": "{{price}}/kk"
+    }
   },
   "legal": {
     "nav": "Oikeudelliset tiedot",
@@ -1600,7 +1635,8 @@
       "request": "Pyydä tätä pakettia",
       "savedToast": "Pro-pyyntösi on tallennettu.",
       "error": "Pakettiasi ei voitu päivittää. Yritä uudelleen.",
-      "notApplicable": "Roolisi ei tarvitse pakettia."
+      "notApplicable": "Roolisi ei tarvitse pakettia.",
+      "currentPremium": "Käytössäsi on Premium."
     }
   },
   "site": {

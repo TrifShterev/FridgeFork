@@ -13,6 +13,7 @@ internal sealed class ProblemMessages
     public const string TitleNotFound = "Title.NotFound";
     public const string TitleMethodNotAllowed = "Title.MethodNotAllowed";
     public const string TitleConflict = "Title.Conflict";
+    public const string TitleFridgeFull = "Title.FridgeFull";
     public const string TitlePreconditionFailed = "Title.PreconditionFailed";
     public const string TitlePayloadTooLarge = "Title.PayloadTooLarge";
     public const string TitleUnsupportedMediaType = "Title.UnsupportedMediaType";

@@ -10,6 +10,7 @@ using FridgeFork.Application;
 using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Contact;
+using FridgeFork.Application.MyFridge;
 using FridgeFork.Application.ShoppingList;
 using FridgeFork.Application.Site;
 using FridgeFork.Application.Users;
@@ -141,6 +142,11 @@ try
     builder.Services.AddSingleton(provider =>
         provider.GetRequiredService<IConfiguration>().GetSection(ShoppingListOptions.SectionName).Get<ShoppingListOptions>()
         ?? new ShoppingListOptions());
+
+    // Fridge:MaxItems (default 100, equal to the matching engine's fridge limit), read lazily so test hosts can override it.
+    builder.Services.AddSingleton(provider =>
+        provider.GetRequiredService<IConfiguration>().GetSection(FridgeOptions.SectionName).Get<FridgeOptions>()
+        ?? new FridgeOptions());
 
     // UserRecipes:DailyLimit (default 5 submissions in any 24 hours; appsettings.Testing.json raises it for the E2E story),
     // read lazily so test hosts can override it.

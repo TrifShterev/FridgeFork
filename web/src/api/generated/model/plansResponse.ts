@@ -8,13 +8,17 @@
 import type { PlanPriceDto } from './planPriceDto';
 
 /**
- * The Pro prices (`GET /api/v1/plans`).
+ * The Pro and Premium prices (`GET /api/v1/plans`).
  */
 export interface PlansResponse {
   /** ISO 4217 currency, e.g. `EUR`. Format the amounts with `Intl.NumberFormat`. */
   currency: string;
-  /** The monthly plan. */
+  /** The monthly Pro plan. */
   proMonthly: PlanPriceDto;
-  /** The yearly plan. */
+  /** The yearly Pro plan. */
   proYearly: PlanPriceDto;
+  /** The monthly Premium plan. */
+  premiumMonthly: PlanPriceDto;
+  /** The yearly Premium plan. */
+  premiumYearly: PlanPriceDto;
 }

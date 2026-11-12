@@ -30,13 +30,20 @@ import { ChangeRoleForm, CreateUserForm } from './UserForms';
 
 const PAGE_SIZE = 20;
 const ANY = '';
-const PLAN_REQUESTS = [PlanRequestFilter.any, PlanRequestFilter.proMonthly, PlanRequestFilter.proYearly] as const;
+const PLAN_REQUESTS = [
+  PlanRequestFilter.any,
+  PlanRequestFilter.proMonthly,
+  PlanRequestFilter.proYearly,
+  PlanRequestFilter.premiumMonthly,
+  PlanRequestFilter.premiumYearly,
+] as const;
 /** The levels an account can have (`none` is not an account). */
-const ROLES = [RoleLevel.user, RoleLevel.pro, RoleLevel.admin, RoleLevel.superAdmin] as const;
+const ROLES = [RoleLevel.user, RoleLevel.pro, RoleLevel.premium, RoleLevel.admin, RoleLevel.superAdmin] as const;
 
 const roleTone: Record<(typeof ROLES)[number], TagTone> = {
   user: 'neutral',
   pro: 'success',
+  premium: 'success',
   admin: 'notice',
   superAdmin: 'notice',
 };
@@ -239,6 +246,8 @@ function UserList() {
             { value: PlanRequestFilter.any, label: t('admin.users.planRequestAny') },
             { value: PlanRequestFilter.proMonthly, label: t('admin.users.planRequested.proMonthly') },
             { value: PlanRequestFilter.proYearly, label: t('admin.users.planRequested.proYearly') },
+            { value: PlanRequestFilter.premiumMonthly, label: t('admin.users.planRequested.premiumMonthly') },
+            { value: PlanRequestFilter.premiumYearly, label: t('admin.users.planRequested.premiumYearly') },
           ]}
           onChange={(event) => {
             update({ requestedPlan: event.target.value });
@@ -307,7 +316,8 @@ function UserRow({ item, isSelf, onChangeRole }: UserRowProps) {
   const reason = isSelf ? t('admin.users.disabledSelf') : isSuperAdmin ? t('admin.users.disabledSuper') : null;
   const reasonId = `admin-users-reason-${item.id}`;
   const level = item.roleLevel === RoleLevel.none ? RoleLevel.user : item.roleLevel;
-  const proExpired = item.roleLevel === RoleLevel.pro && item.proExpiresAt !== null && new Date(item.proExpiresAt) <= new Date();
+  const timeLimited = item.roleLevel === RoleLevel.pro || item.roleLevel === RoleLevel.premium;
+  const proExpired = timeLimited && item.proExpiresAt !== null && new Date(item.proExpiresAt) <= new Date();
 
   return (
     <li className={styles.row} data-cy="admin-users-row">
@@ -324,7 +334,7 @@ function UserRow({ item, isSelf, onChangeRole }: UserRowProps) {
           <Tag tone={roleTone[level]} data-cy="admin-users-row-role">
             {t(`admin.users.role.${level}`)}
           </Tag>
-          {item.roleLevel === RoleLevel.pro ? (
+          {timeLimited ? (
             <Tag tone={proExpired ? 'missing' : 'neutral'} data-cy="admin-users-row-pro">
               {item.proExpiresAt === null
                 ? t('admin.users.proNoEnd')

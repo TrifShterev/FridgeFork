@@ -93,6 +93,8 @@ public sealed class SignUpInputValidator : AbstractValidator<ISignUpInput>
         RuleFor(r => r.AvatarPresetId).Must(AvatarPresets.IsKnown).WithMessage("'avatarPresetId' is not a known preset.")
             .When(r => r.AvatarPresetId is not null);
         RuleFor(r => r.Plan).IsInEnum();
+        RuleFor(r => r.Plan).Must(PlanChoices.IsRequestable).WithMessage("'plan' cannot be requested yet.")
+            .When(r => Enum.IsDefined(r.Plan));
         RuleFor(r => r.Language).NotNull().IsInEnum();
         RuleFor(r => r.TurnstileToken).NotEmpty().MaximumLength(LoginRequestValidator.MaxTurnstileTokenLength);
         RuleFor(r => r.Consents).NotNull();

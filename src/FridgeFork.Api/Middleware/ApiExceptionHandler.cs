@@ -5,6 +5,7 @@ using FridgeFork.Application.Abstractions.Storage;
 using FridgeFork.Application.Admin.Recipes;
 using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.MyFridge;
 using FridgeFork.Application.UserRecipes;
 using FridgeFork.Application.Users.Auth;
 using FluentValidation;
@@ -210,7 +211,8 @@ internal sealed partial class ApiExceptionHandler(
     private static (int, string, string, string?) Conflict(StateConflictException conflict, Dictionary<string, object?> extensions)
     {
         extensions["code"] = conflict.Code;
-        return (StatusCodes.Status409Conflict, ProblemTypes.Conflict, ProblemMessages.TitleConflict, null);
+        var title = conflict.Code == FridgeProblemCodes.FridgeFull ? ProblemMessages.TitleFridgeFull : ProblemMessages.TitleConflict;
+        return (StatusCodes.Status409Conflict, ProblemTypes.Conflict, title, null);
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Mapped {ExceptionType} to HTTP {StatusCode}")]

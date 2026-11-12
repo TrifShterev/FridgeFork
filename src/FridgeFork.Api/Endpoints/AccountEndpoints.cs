@@ -65,8 +65,9 @@ internal static class AccountEndpoints
                 "3166-1 alpha-2, e.g. `FI`), all four `consents` `true` with `consents.version` = the current `legalVersion` " +
                 "(`2026-11-06`), `language` and `turnstileToken`. " +
                 "Optional: `addressLine`, `city`, `postCode`, `avatarPresetId` (one of the 12 " +
-                "presets). `plan` = `proMonthly`/`proYearly` is stored as a pending request (`requestedPlan`); the account " +
-                "stays free until a SuperAdmin activates Pro. A confirmation link is e-mailed (`emailConfirmed` is false " +
+                "presets). `plan` = `proMonthly`/`proYearly`/`premiumMonthly`/`premiumYearly` is stored as a pending request " +
+                "(`requestedPlan`); the account " +
+                "stays free until a SuperAdmin activates the plan. A confirmation link is e-mailed (`emailConfirmed` is false " +
                 "until it is opened; writing recipes needs it). Errors: 400 `validation` (field errors keyed by JSON path, " +
                 "e.g. `consents.privacy`), 400 `turnstile-failed`, 409 `code` = `email-taken`, 403 `prelaunch` before launch.");
 
@@ -235,10 +236,11 @@ internal static class AccountEndpoints
             .RequireRateLimiting(RateLimits.Account)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .WithName("UpdateMyPlanRequest")
-            .WithSummary("Ask for Pro, change the period, or cancel the request")
+            .WithSummary("Ask for Pro or Premium, change the plan, or cancel the request")
             .WithDescription(
-                "`plan` = `proMonthly` or `proYearly` stores a pending request (no payment yet: a SuperAdmin activates it); " +
-                "`free` cancels it. Admin accounts already have every Pro feature: 403 `code` = `plan-not-applicable`. " +
+                "`plan` = `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` stores a pending request (no payment " +
+                "yet: a SuperAdmin activates it); " +
+                "`free` cancels it. Admin accounts already have every paid feature: 403 `code` = `plan-not-applicable`. " +
                 "Returns the signed-in user (`requestedPlan`, `planRequestedAt`).");
 
         me.MapPost("/avatar", async Task<Results<Ok<CurrentUserDto>, ValidationProblem>> (
@@ -422,10 +424,12 @@ internal static class AccountEndpoints
             })
             .WithTags(PlansTag)
             .WithName("GetPlans")
-            .WithSummary("Pro prices")
+            .WithSummary("Pro and Premium prices")
             .WithDescription(
-                "The monthly and yearly Pro prices in `currency` (configured on the server: default €4.99 a month; yearly = " +
-                "12 months less 10 %, rounded to cents: €53.89, €4.49 a month). Format with `Intl.NumberFormat`. Public, " +
+                "The monthly and yearly Pro and Premium prices in `currency` (configured on the server: Pro default €4.99 a " +
+                "month, Premium default €9.99 a month (a placeholder); yearly = " +
+                "12 months less 10 %, rounded to cents: Pro €53.89 (€4.49 a month), Premium €107.89 (€8.99 a month)). Format " +
+                "with `Intl.NumberFormat`. Public, " +
                 "never behind the launch switch.");
 
         v1.MapGet("/media/{**key}", async Task<Results<FileStreamHttpResult, ProblemHttpResult>> (

@@ -30,6 +30,11 @@ function toManagedRole(level: string): ManagedRole {
   return MANAGED_ROLES.find((role) => role === level) ?? ManagedRole.user;
 }
 
+/** Pro and Premium are time-limited grants: they can carry an end date. */
+function hasExpiry(role: ManagedRole): boolean {
+  return role === ManagedRole.pro || role === ManagedRole.premium;
+}
+
 function roleOptions(t: TFunction) {
   return MANAGED_ROLES.map((role) => ({ value: role, label: t(`admin.users.role.${role}`) }));
 }
@@ -94,7 +99,7 @@ export function CreateUserForm({ onDone }: CreateUserFormProps) {
     const trimmedEmail = email.trim();
     if (!EMAIL_PATTERN.test(trimmedEmail)) next.email = t('admin.users.errors.emailInvalid');
     if (password === '') next.password = t('admin.users.errors.passwordRequired');
-    const expiresAt = role === ManagedRole.pro ? expiryFromDate(expires) : null;
+    const expiresAt = hasExpiry(role) ? expiryFromDate(expires) : null;
     if (expiresAt !== null && !isFuture(expiresAt)) next.expires = t('admin.users.errors.expiryPast');
     setErrors(next);
     if (Object.keys(next).length > 0) return;
@@ -161,7 +166,7 @@ export function CreateUserForm({ onDone }: CreateUserFormProps) {
         }}
         data-cy="admin-users-create-role"
       />
-      {role === ManagedRole.pro ? (
+      {hasExpiry(role) ? (
         <Input
           label={t('admin.users.expires')}
           type="date"
@@ -221,7 +226,7 @@ export function ChangeRoleForm({ user, onDone }: ChangeRoleFormProps) {
 
   const submit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
-    const expiresAt = role === ManagedRole.pro ? expiryFromDate(expires) : null;
+    const expiresAt = hasExpiry(role) ? expiryFromDate(expires) : null;
     if (expiresAt !== null && !isFuture(expiresAt)) {
       setError({ expires: t('admin.users.errors.expiryPast') });
       return;
@@ -260,7 +265,7 @@ export function ChangeRoleForm({ user, onDone }: ChangeRoleFormProps) {
         }}
         data-cy="admin-users-role-select"
       />
-      {role === ManagedRole.pro ? (
+      {hasExpiry(role) ? (
         <Input
           label={t('admin.users.expires')}
           type="date"

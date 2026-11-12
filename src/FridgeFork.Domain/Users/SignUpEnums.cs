@@ -22,6 +22,8 @@ public enum RequestedPlan
     None = 0,
     ProMonthly = 1,
     ProYearly = 2,
+    PremiumMonthly = 3,
+    PremiumYearly = 4,
 }
 
 /// <summary>The agreements a user accepts at sign-up. Each is recorded separately, with the document version.</summary>

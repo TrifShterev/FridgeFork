@@ -20,7 +20,7 @@ import { RecipeCardSkeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { useSaveGate } from '../auth/saveGateContext';
 import { useCapabilities, useCurrentUser } from '../auth/session';
 import { useSavedIds } from '../auth/useSavedIds';
-import { useFridge } from '../fridge/fridgeStore';
+import { useFridge } from '../fridge/useFridge';
 import { MENUS_AT, RECIPES_AT } from '../fridge/gates';
 import { useCookingTime } from '../search/cookingTimeStore';
 import { useDiets } from '../search/dietStore';

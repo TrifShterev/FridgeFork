@@ -8,10 +8,10 @@
 import type { PlanChoice } from './planChoice';
 
 /**
- * One Pro price.
+ * One plan price.
  */
 export interface PlanPriceDto {
-  /** proMonthly or proYearly. */
+  /** proMonthly, proYearly, premiumMonthly or premiumYearly. */
   plan: PlanChoice;
   /** What is charged per period (2 decimals). */
   price: number;

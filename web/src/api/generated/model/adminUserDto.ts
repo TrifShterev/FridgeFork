@@ -21,10 +21,13 @@ export interface AdminUserDto {
      * @nullable
      */
   displayName: string | null;
-  /** The stored level. A Pro whose `proExpiresAt` has passed is still `pro` here but gets User features. */
+  /**
+     * The stored level. A Pro or Premium account whose `proExpiresAt` has passed is still `pro` / `premium`
+     * here but gets User features.
+     */
   roleLevel: RoleLevel;
   /**
-     * When Pro ends (UTC), or null (no expiry, or not Pro).
+     * When the paid plan (Pro or Premium) ends (UTC), or null (no expiry, or not a paid plan).
      * @nullable
      */
   proExpiresAt: string | null;
@@ -34,10 +37,13 @@ export interface AdminUserDto {
   createdAt: string;
   /** Locked out right now (too many failed sign-ins). */
   lockedOut: boolean;
-  /** A pending Pro request (`none`, `proMonthly`, `proYearly`): grant it with `PUT /admin/users/{id}/role` (`pro`). */
+  /**
+     * A pending plan request (`none`, `proMonthly`, `proYearly`, `premiumMonthly`, `premiumYearly`):
+     * grant it with `PUT /admin/users/{id}/role` (`pro` or `premium`).
+     */
   requestedPlan: RequestedPlan;
   /**
-     * When the Pro request was made (UTC), or null.
+     * When the plan request was made (UTC), or null.
      * @nullable
      */
   planRequestedAt: string | null;

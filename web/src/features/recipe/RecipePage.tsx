@@ -23,7 +23,7 @@ import { RecipeComments } from '../comments/RecipeComments';
 import { useSaveGate } from '../auth/saveGateContext';
 import { useCapabilities } from '../auth/session';
 import { useSavedIds } from '../auth/useSavedIds';
-import { useFridge } from '../fridge/fridgeStore';
+import { useFridge } from '../fridge/useFridge';
 import { RecipeShoppingList } from '../shoppingList/RecipeShoppingList';
 import { missingFromIngredients } from '../shoppingList/shoppingListModel';
 import { useListedServings, useSetRecipeListServings } from '../shoppingList/useShoppingList';

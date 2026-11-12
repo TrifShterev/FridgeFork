@@ -107,8 +107,11 @@ public sealed class UpdateProfileHandler(IUserProfiles profiles, IUserAccounts a
     }
 }
 
-/// <summary>A Pro request (<c>PUT /api/v1/me/plan-request</c>).</summary>
-/// <param name="Plan"><c>proMonthly</c> or <c>proYearly</c> to ask for Pro (replaces a pending request); <c>free</c> cancels the request.</param>
+/// <summary>A Pro or Premium request (<c>PUT /api/v1/me/plan-request</c>).</summary>
+/// <param name="Plan">
+/// <c>proMonthly</c> or <c>proYearly</c> to ask for Pro, <c>premiumMonthly</c> or <c>premiumYearly</c> to ask for Premium
+/// (replaces a pending request); <c>free</c> cancels the request.
+/// </param>
 public sealed record PlanRequestRequest(PlanChoice Plan);
 
 /// <summary>Rules for <see cref="PlanRequestRequest"/>.</summary>
@@ -117,13 +120,15 @@ public sealed class PlanRequestRequestValidator : AbstractValidator<PlanRequestR
     public PlanRequestRequestValidator()
     {
         RuleFor(r => r.Plan).IsInEnum();
+        RuleFor(r => r.Plan).Must(PlanChoices.IsRequestable).WithMessage("'plan' cannot be requested yet.")
+            .When(r => Enum.IsDefined(r.Plan));
     }
 }
 
 /// <summary>
-/// Use case: ask for Pro, change the period, or cancel (<c>free</c>). No payment yet: a SuperAdmin activates it (granting
-/// Pro clears the request). Admin and SuperAdmin already have every Pro feature: asking for Pro is 403
-/// <c>plan-not-applicable</c> (cancelling is allowed). Returns the signed-in user.
+/// Use case: ask for Pro or Premium, change the plan or period, or cancel (<c>free</c>). No payment yet: a SuperAdmin
+/// activates it (granting Pro or Premium clears the request). Admin and SuperAdmin already have every paid feature: asking
+/// for a plan is 403 <c>plan-not-applicable</c> (cancelling is allowed). Returns the signed-in user.
 /// </summary>
 public sealed class RequestPlanHandler(IUserProfiles profiles, IUserAccounts accounts, ICurrentUser caller, SavesOptions saves, TimeProvider timeProvider)
 {

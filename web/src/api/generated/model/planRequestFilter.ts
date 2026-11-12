@@ -7,7 +7,9 @@
  */
 
 /**
- * The pending-Pro-request filter of the user list. On the wire: `any`, `proMonthly`, `proYearly`.
+ * The pending-plan-request filter of the user list. On the wire: `any`, `proMonthly`, `proYearly`,
+ * `premiumMonthly`, `premiumYearly`. Every value except PlanRequestFilter.Any has the name of the
+ * RequestedPlan it selects.
  */
 export type PlanRequestFilter = typeof PlanRequestFilter[keyof typeof PlanRequestFilter];
 
@@ -16,4 +18,6 @@ export const PlanRequestFilter = {
   any: 'any',
   proMonthly: 'proMonthly',
   proYearly: 'proYearly',
+  premiumMonthly: 'premiumMonthly',
+  premiumYearly: 'premiumYearly',
 } as const;

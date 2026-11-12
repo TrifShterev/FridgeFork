@@ -6,7 +6,7 @@ import { cx } from '../../ui/cx';
 import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { useToast } from '../../ui/Toast/toastContext';
 import { useCapabilities } from '../auth/session';
-import { addBoughtProducts, useFridge } from '../fridge/fridgeStore';
+import { isFridgeFull, useFridge } from '../fridge/useFridge';
 import { toFridgeItem } from './shoppingListModel';
 import { formatShoppingListText } from './shoppingListText';
 import styles from './ShoppingList.module.css';
@@ -50,7 +50,7 @@ export function ShoppingList({ variant, fill = false, focusToken }: ShoppingList
   const toast = useToast();
   const signedIn = useIsSignedIn();
   const { canPrint } = useCapabilities();
-  const { items: fridgeItems } = useFridge();
+  const { items: fridgeItems, addBought, maxItems } = useFridge();
   const query = useShoppingList(signedIn);
   const actions = useShoppingListActions();
   const list = query.data;
@@ -92,10 +92,21 @@ export function ShoppingList({ variant, fill = false, focusToken }: ShoppingList
     }
   };
 
-  const moveToFridge = () => {
+  const moveToFridge = async () => {
     const bought = list.items.filter((item) => item.isChecked);
     if (bought.length === 0) return;
-    const { moved, skipped } = addBoughtProducts(bought.map(toFridgeItem));
+    let result;
+    try {
+      result = await addBought(bought.map(toFridgeItem));
+    } catch (error) {
+      toast.show({
+        message: isFridgeFull(error) ? t('fridge.full', { max: maxItems }) : t('errors.generic'),
+        tone: 'error',
+        'data-cy': 'shopping-list-error-toast',
+      });
+      return;
+    }
+    const { moved, skipped } = result;
     if (moved.length > 0) actions.removeMany(moved);
     const movedText = moved.length > 0 ? t('shoppingList.moved', { count: moved.length }) : '';
     const fullText = skipped.length > 0 ? t('shoppingList.movedSomeFull', { count: skipped.length }) : '';
@@ -131,7 +142,9 @@ export function ShoppingList({ variant, fill = false, focusToken }: ShoppingList
       {...(focusToken === undefined ? {} : { focusToken })}
       onToggle={actions.setChecked}
       onRemove={actions.remove}
-      onMoveToFridge={moveToFridge}
+      onMoveToFridge={() => {
+        void moveToFridge();
+      }}
       onClearChecked={clearChecked}
       onCopy={() => {
         void copy();

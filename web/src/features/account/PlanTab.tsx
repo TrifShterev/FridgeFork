@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { getGetCurrentUserQueryKey, useUpdateMyPlanRequest } from '../../api/generated/endpoints/me/me';
 import type { CurrentUserDto } from '../../api/generated/model/currentUserDto';
 import { PlanChoice } from '../../api/generated/model/planChoice';
+import { RoleLevel } from '../../api/generated/model/roleLevel';
 import { RequestedPlan } from '../../api/generated/model/requestedPlan';
 import { isApiError } from '../../api/problem';
 import { useLanguage } from '../../i18n/useLanguage';
@@ -19,7 +20,22 @@ export interface PlanTabProps {
   user: CurrentUserDto;
 }
 
-type ProChoice = typeof PlanChoice.proMonthly | typeof PlanChoice.proYearly;
+type PaidChoice =
+  | typeof PlanChoice.proMonthly
+  | typeof PlanChoice.proYearly
+  | typeof PlanChoice.premiumMonthly
+  | typeof PlanChoice.premiumYearly;
+
+const PAID_CHOICES: readonly PaidChoice[] = [
+  PlanChoice.proMonthly,
+  PlanChoice.proYearly,
+  PlanChoice.premiumMonthly,
+  PlanChoice.premiumYearly,
+];
+
+function isPaidChoice(value: string): value is PaidChoice {
+  return (PAID_CHOICES as readonly string[]).includes(value);
+}
 
 /** Plan tab: what the account has now, the pending Pro request (change or cancel) and how to ask for Pro. */
 export function PlanTab({ user }: PlanTabProps) {
@@ -29,11 +45,13 @@ export function PlanTab({ user }: PlanTabProps) {
   const queryClient = useQueryClient();
   const prices = usePlanPrices();
   const update = useUpdateMyPlanRequest();
-  const [choice, setChoice] = useState<ProChoice>(PlanChoice.proYearly);
+  const [choice, setChoice] = useState<PaidChoice>(user.capabilities.canSearchCatalogue ? PlanChoice.premiumYearly : PlanChoice.proYearly);
   const [error, setError] = useState<string | null>(null);
   const isStaff = user.capabilities.canManageRecipes;
   const isPro = user.capabilities.canSearchCatalogue;
   const requested = user.requestedPlan;
+  // Display only (which plans to offer); what a plan allows always comes from capabilities.
+  const isPremium = user.roleLevel === RoleLevel.premium;
   const pending = requested !== RequestedPlan.none;
 
   const send = (plan: PlanChoice, message: string) => {
@@ -60,7 +78,13 @@ export function PlanTab({ user }: PlanTabProps) {
           {t('account.plan.title')}
         </h2>
         <p className={styles.status} data-cy="account-plan-status">
-          {isStaff ? t('account.plan.staff') : isPro ? t('account.plan.currentPro') : t('account.plan.currentFree')}
+          {isStaff
+            ? t('account.plan.staff')
+            : isPremium
+              ? t('account.plan.currentPremium')
+              : isPro
+                ? t('account.plan.currentPro')
+                : t('account.plan.currentFree')}
         </p>
         {isPro && !isStaff && user.proExpiresAt ? (
           <p className={styles.muted} data-cy="account-plan-until">
@@ -96,7 +120,7 @@ export function PlanTab({ user }: PlanTabProps) {
         ) : null}
       </section>
 
-      {!isStaff && !isPro ? (
+      {!isStaff && !isPremium ? (
         <section className={styles.card} aria-labelledby="account-plan-choose-title" data-cy="account-plan-choose">
           <h2 id="account-plan-choose-title" className={styles.h2}>
             {t('account.plan.choose')}
@@ -108,10 +132,12 @@ export function PlanTab({ user }: PlanTabProps) {
             name="account-plan"
             value={choice}
             onChange={(value) => {
-              if (value === PlanChoice.proMonthly || value === PlanChoice.proYearly) setChoice(value);
+              if (isPaidChoice(value)) setChoice(value);
             }}
             data-cy="account-plan-options"
           >
+            {isPro ? null : (
+              <>
             <RadioCard
               value={PlanChoice.proMonthly}
               title={t('plans.proMonthly.title')}
@@ -126,6 +152,22 @@ export function PlanTab({ user }: PlanTabProps) {
               badge={prices ? t('plans.bestValue') : undefined}
               description={prices ? t('plans.save', { percent: prices.savePercent }) : undefined}
               data-cy="account-plan-pro-yearly"
+            />
+              </>
+            )}
+            <RadioCard
+              value={PlanChoice.premiumMonthly}
+              title={t('plans.premiumMonthly.title')}
+              price={prices?.premium ? t('plans.premiumMonthly.price', { price: prices.premium.monthly }) : undefined}
+              description={t('plans.premiumMonthly.tagline')}
+              data-cy="account-plan-premium-monthly"
+            />
+            <RadioCard
+              value={PlanChoice.premiumYearly}
+              title={t('plans.premiumYearly.title')}
+              price={prices?.premium ? t('plans.premiumYearly.price', { price: prices.premium.yearlyPerMonth }) : undefined}
+              description={prices?.premium ? t('plans.save', { percent: prices.premium.savePercent }) : undefined}
+              data-cy="account-plan-premium-yearly"
             />
           </RadioCardGroup>
           <div className={styles.actions}>

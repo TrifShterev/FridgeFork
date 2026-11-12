@@ -4,6 +4,7 @@ import { useIsBootstrapping, useIsSignedIn } from '../api/authToken';
 import { useGetSiteStatus } from '../api/generated/endpoints/site/site';
 import { EmailConfirmBanner } from '../features/auth/EmailConfirmBanner';
 import { SaveGateProvider } from '../features/auth/SaveGateProvider';
+import { GuestFridgeMerge } from '../features/fridge/GuestFridgeMerge';
 import { isAdminUser, useCapabilities, useCurrentUser, useSignOut } from '../features/auth/session';
 import { BottomTabBar } from '../ui/BottomTabBar/BottomTabBar';
 import { Header } from '../ui/Header/Header';
@@ -43,6 +44,7 @@ export function AppShell() {
   return (
     <ToastProvider>
       <SaveGateProvider>
+        <GuestFridgeMerge />
         <div className={styles.shell}>
           <a href="#main" className={styles.skip} data-cy="skip-to-content">
             {t('nav.skipToContent')}

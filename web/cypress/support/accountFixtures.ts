@@ -63,12 +63,30 @@ export const PRO_USER: CurrentUserDto = {
   capabilities: { ...USER.capabilities, canSpinRecipes: true, canSaveMenus: true, canSearchCatalogue: true, canWebSearch: true, savedRecipeLimit: null },
 };
 
-/** The `GET /plans` answer with the default prices. */
+/** A Premium member until a date: everything Pro has, plus Premium. */
+export const PREMIUM_USER: CurrentUserDto = {
+  ...PRO_USER,
+  id: 'u-premium',
+  roles: ['User', 'Pro', 'Premium'],
+  roleLevel: 'premium',
+  proExpiresAt: '2027-11-06T09:00:00Z',
+};
+
+/** The `GET /plans` answer with the default prices (Pro and Premium). */
 export const PLANS: PlansResponse = {
   currency: 'EUR',
   proMonthly: { plan: 'proMonthly', price: 4.99, period: 'month', monthlyEquivalent: 4.99, discountPercent: 0 },
   proYearly: { plan: 'proYearly', price: 53.89, period: 'year', monthlyEquivalent: 4.49, discountPercent: 10 },
+  premiumMonthly: { plan: 'premiumMonthly', price: 9.99, period: 'month', monthlyEquivalent: 9.99, discountPercent: 0 },
+  premiumYearly: { plan: 'premiumYearly', price: 107.89, period: 'year', monthlyEquivalent: 8.99, discountPercent: 10 },
 };
+
+/** A `GET /plans` answer from an API build without the Premium tier (the web app then shows Pro prices only). */
+export const PLANS_WITHOUT_PREMIUM = {
+  currency: PLANS.currency,
+  proMonthly: PLANS.proMonthly,
+  proYearly: PLANS.proYearly,
+} as unknown as PlansResponse;
 
 /** What `POST /auth/register` answers: a session for `user`. */
 export function sessionOf(user: CurrentUserDto): SessionResponse {

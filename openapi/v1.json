@@ -34,7 +34,7 @@
           "Me"
         ],
         "summary": "The signed-in user",
-        "description": "Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `admin` < `superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing roles; the server checks every one again), `emailConfirmed` (writing recipes needs it), `avatar` (`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending Pro request), `hasPassword`, `externalLogins` (`google`, `facebook`), `legalVersion` (the documents in force) and `acceptedLegalVersion`. An expired Pro is a `user`. Guests: 401.",
+        "description": "Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `premium` < `admin` < `superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing roles; the server checks every one again), `emailConfirmed` (writing recipes needs it), `avatar` (`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending plan request), `hasPassword`, `externalLogins` (`google`, `facebook`), `legalVersion` (the documents in force) and `acceptedLegalVersion`. An expired Pro or Premium is a `user`. Guests: 401.",
         "operationId": "GetCurrentUser",
         "responses": {
           "200": {
@@ -70,8 +70,8 @@
         "tags": [
           "Plans"
         ],
-        "summary": "Pro prices",
-        "description": "The monthly and yearly Pro prices in `currency` (configured on the server: default €4.99 a month; yearly = 12 months less 10 %, rounded to cents: €53.89, €4.49 a month). Format with `Intl.NumberFormat`. Public, never behind the launch switch.",
+        "summary": "Pro and Premium prices",
+        "description": "The monthly and yearly Pro and Premium prices in `currency` (configured on the server: Pro default €4.99 a month, Premium default €9.99 a month (a placeholder); yearly = 12 months less 10 %, rounded to cents: Pro €53.89 (€4.49 a month), Premium €107.89 (€8.99 a month)). Format with `Intl.NumberFormat`. Public, never behind the launch switch.",
         "operationId": "GetPlans",
         "responses": {
           "200": {
@@ -2477,7 +2477,7 @@
           "Admin"
         ],
         "summary": "List accounts (SuperAdmin)",
-        "description": "Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly` or `proYearly` keeps accounts with a pending Pro request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` whose `proExpiresAt` has passed gets User features until renewed.",
+        "description": "Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `premium`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a pending plan request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose `proExpiresAt` has passed gets User features until renewed.",
         "operationId": "ListUsers",
         "parameters": [
           {
@@ -2570,8 +2570,8 @@
         "tags": [
           "Admin"
         ],
-        "summary": "Create a User, Pro or Admin account (SuperAdmin)",
-        "description": "`role`: `user`, `pro` or `admin` (SuperAdmin accounts are created only with the importer). The e-mail is the sign-in name and counts as confirmed. `password` (10–128 characters, the password policy applies; 400 on `password` when it is rejected) is never echoed, logged or audited. `proExpiresAt` only with `pro` (in the future; null = no expiry). New admins enrol an authenticator at their first sign-in. 409 `email-taken`. Audited (`users.create`). Returns 201 with `Location` and the account.",
+        "summary": "Create a User, Pro, Premium or Admin account (SuperAdmin)",
+        "description": "`role`: `user`, `pro`, `premium` or `admin` (SuperAdmin accounts are created only with the importer). The e-mail is the sign-in name and counts as confirmed. `password` (10–128 characters, the password policy applies; 400 on `password` when it is rejected) is never echoed, logged or audited. `proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry). New admins enrol an authenticator at their first sign-in. 409 `email-taken`. Audited (`users.create`). Returns 201 with `Location` and the account.",
         "operationId": "CreateUser",
         "requestBody": {
           "content": {
@@ -2726,7 +2726,7 @@
           "Admin"
         ],
         "summary": "Change an account's role (SuperAdmin)",
-        "description": "`role`: `user`, `pro` or `admin`; `proExpiresAt` only with `pro` (in the future; null = no expiry; any other role clears it). Granting `pro` to an account with a pending Pro request clears the request and, without `proExpiresAt`, uses the requested period (+1 month / +1 year). 403 for your own account and for SuperAdmin accounts; 404 unknown id. Every session of the account ends at once (it signs in again with the new role). Audited (`auth.role-changed`, levels before and after). Returns the account.",
+        "description": "`role`: `user`, `pro`, `premium` or `admin`; `proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry; any other role clears it; an expired Premium falls back to User, like an expired Pro). Granting `pro` or `premium` to an account with a pending plan request clears the request and, without `proExpiresAt`, uses the requested period (+1 month / +1 year). 403 for your own account and for SuperAdmin accounts; 404 unknown id. Every session of the account ends at once (it signs in again with the new role). Audited (`auth.role-changed`, levels before and after). Returns the account.",
         "operationId": "ChangeUserRole",
         "parameters": [
           {
@@ -3659,13 +3659,295 @@
         ]
       }
     },
+    "/api/v1/me/fridge": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "My fridge",
+        "description": "Every item, oldest first, with the product name and category in the request language, whether it is a pantry staple, its `quantity` (null when none was given), `expiresOn` (`yyyy-MM-dd` or null), `source` (`manual`, `scan`, `shoppingList`, `guestMerge`) and `addedAt`. `maxItems` is the cap (default 100). Any signed-in account.",
+        "operationId": "GetMyFridge",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FridgeResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Empty my fridge",
+        "description": "Removes every item. Idempotent (204 also when the fridge is empty). Any signed-in account.",
+        "operationId": "ClearMyFridge",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/fridge/items": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Add products to my fridge",
+        "description": "User level and above. `items`: 1–100, no duplicate `productId`; each must be an active catalogue product (400 on `items[i].productId` otherwise). Optional `quantity` (validated like every quantity) and `expiresOn` (2000-01-01 to 10 years ahead). A product not in the fridge yet is added (`added`). For a product already there, a given `quantity` or `expiresOn` replaces the stored one and a missing one keeps it (`updated` when something changed, `unchanged` otherwise). With `guestMerge` = true (the browser's guest fridge after sign-in) products already there are left untouched and new ones are marked `guestMerge`. Nothing is ever removed or lowered by an add. When the new products would take the fridge over its cap (`maxItems`, default 100) the answer is 409 with `code` = `fridge-full` and nothing is added.",
+        "operationId": "AddMyFridgeItems",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddFridgeItemsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddFridgeItemsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/fridge/items/{productId}": {
+      "patch": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Set or clear an item's quantity or expiry",
+        "description": "Quantity and expiry change independently: `quantity` sets it, `clearQuantity` = true removes it; `expiresOn` sets it (2000-01-01 to 10 years ahead), `clearExpiresOn` = true removes it. Fields left out stay as they are; at least one change is required and a value cannot be combined with its clear flag (400). 204 on success, also when nothing changed; 404 when the product is not in the caller's fridge. Any signed-in account.",
+        "operationId": "UpdateMyFridgeItem",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFridgeItemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Remove an item from my fridge",
+        "description": "Idempotent (204 even when the product was not in the fridge). Any signed-in account.",
+        "operationId": "RemoveMyFridgeItem",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/auth/register": {
       "post": {
         "tags": [
           "Auth"
         ],
         "summary": "Sign up with e-mail and password",
-        "description": "Creates a free `user` account and signs it in (the refresh cookie is set; same `SessionResponse` as login). Required: `email`, `password` (10–128 characters with a lower-case and an upper-case letter, a digit and a symbol), `displayName`, `phone` (`+`, digits, spaces, brackets, dashes; 7+ digits), `countryCode` (ISO 3166-1 alpha-2, e.g. `FI`), all four `consents` `true` with `consents.version` = the current `legalVersion` (`2026-11-06`), `language` and `turnstileToken`. Optional: `addressLine`, `city`, `postCode`, `avatarPresetId` (one of the 12 presets). `plan` = `proMonthly`/`proYearly` is stored as a pending request (`requestedPlan`); the account stays free until a SuperAdmin activates Pro. A confirmation link is e-mailed (`emailConfirmed` is false until it is opened; writing recipes needs it). Errors: 400 `validation` (field errors keyed by JSON path, e.g. `consents.privacy`), 400 `turnstile-failed`, 409 `code` = `email-taken`, 403 `prelaunch` before launch.",
+        "description": "Creates a free `user` account and signs it in (the refresh cookie is set; same `SessionResponse` as login). Required: `email`, `password` (10–128 characters with a lower-case and an upper-case letter, a digit and a symbol), `displayName`, `phone` (`+`, digits, spaces, brackets, dashes; 7+ digits), `countryCode` (ISO 3166-1 alpha-2, e.g. `FI`), all four `consents` `true` with `consents.version` = the current `legalVersion` (`2026-11-06`), `language` and `turnstileToken`. Optional: `addressLine`, `city`, `postCode`, `avatarPresetId` (one of the 12 presets). `plan` = `proMonthly`/`proYearly`/`premiumMonthly`/`premiumYearly` is stored as a pending request (`requestedPlan`); the account stays free until a SuperAdmin activates the plan. A confirmation link is e-mailed (`emailConfirmed` is false until it is opened; writing recipes needs it). Errors: 400 `validation` (field errors keyed by JSON path, e.g. `consents.privacy`), 400 `turnstile-failed`, 409 `code` = `email-taken`, 403 `prelaunch` before launch.",
         "operationId": "Register",
         "requestBody": {
           "content": {
@@ -4143,8 +4425,8 @@
         "tags": [
           "Me"
         ],
-        "summary": "Ask for Pro, change the period, or cancel the request",
-        "description": "`plan` = `proMonthly` or `proYearly` stores a pending request (no payment yet: a SuperAdmin activates it); `free` cancels it. Admin accounts already have every Pro feature: 403 `code` = `plan-not-applicable`. Returns the signed-in user (`requestedPlan`, `planRequestedAt`).",
+        "summary": "Ask for Pro or Premium, change the plan, or cancel the request",
+        "description": "`plan` = `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` stores a pending request (no payment yet: a SuperAdmin activates it); `free` cancels it. Admin accounts already have every paid feature: 403 `code` = `plan-not-applicable`. Returns the signed-in user (`requestedPlan`, `planRequestedAt`).",
         "operationId": "UpdateMyPlanRequest",
         "requestBody": {
           "content": {
@@ -6697,6 +6979,92 @@
   },
   "components": {
     "schemas": {
+      "AddFridgeItemDto": {
+        "required": [
+          "productId"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "An active catalogue product.",
+            "format": "uuid"
+          },
+          "quantity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Optional quantity. On a product already in the fridge it replaces the stored one (except in a guest merge).",
+                "$ref": "#/components/schemas/QuantityDto"
+              }
+            ]
+          },
+          "expiresOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Optional best-before date (2000-01-01 to 10 years ahead). On a product already in the fridge it replaces the stored one (except in a guest merge).",
+            "format": "date"
+          }
+        },
+        "description": "One product to add (`POST /api/v1/me/fridge/items`)."
+      },
+      "AddFridgeItemsRequest": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AddFridgeItemDto"
+            },
+            "description": "1–100 products, no duplicate `productId`."
+          },
+          "guestMerge": {
+            "type": "boolean",
+            "description": "True when merging the browser's guest fridge at sign-in: products already in the server fridge are left untouched and\r\nnew ones are marked `guestMerge`. False (default): a normal add; given values replace stored ones.",
+            "default": false
+          }
+        },
+        "description": "The body of `POST /api/v1/me/fridge/items`."
+      },
+      "AddFridgeItemsResponse": {
+        "required": [
+          "added",
+          "updated",
+          "unchanged",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "integer",
+            "description": "Products that were not in the fridge and now are.",
+            "format": "int32"
+          },
+          "updated": {
+            "type": "integer",
+            "description": "Products already there whose quantity or expiry changed.",
+            "format": "int32"
+          },
+          "unchanged": {
+            "type": "integer",
+            "description": "Products already there that the add did not change.",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "The number of items in the fridge now.",
+            "format": "int32"
+          }
+        },
+        "description": "What an add did."
+      },
       "AddShoppingListItemsRequest": {
         "required": [
           "recipeIds",
@@ -7748,7 +8116,7 @@
             "description": "Display name, or null."
           },
           "roleLevel": {
-            "description": "The stored level. A Pro whose `proExpiresAt` has passed is still `pro` here but gets User features.",
+            "description": "The stored level. A Pro or Premium account whose `proExpiresAt` has passed is still `pro` / `premium`\r\nhere but gets User features.",
             "$ref": "#/components/schemas/RoleLevel"
           },
           "proExpiresAt": {
@@ -7756,7 +8124,7 @@
               "null",
               "string"
             ],
-            "description": "When Pro ends (UTC), or null (no expiry, or not Pro).",
+            "description": "When the paid plan (Pro or Premium) ends (UTC), or null (no expiry, or not a paid plan).",
             "format": "date-time"
           },
           "twoFactorEnabled": {
@@ -7773,7 +8141,7 @@
             "description": "Locked out right now (too many failed sign-ins)."
           },
           "requestedPlan": {
-            "description": "A pending Pro request (`none`, `proMonthly`, `proYearly`): grant it with `PUT /admin/users/{id}/role` (`pro`).",
+            "description": "A pending plan request (`none`, `proMonthly`, `proYearly`, `premiumMonthly`, `premiumYearly`):\r\ngrant it with `PUT /admin/users/{id}/role` (`pro` or `premium`).",
             "$ref": "#/components/schemas/RequestedPlan"
           },
           "planRequestedAt": {
@@ -7781,7 +8149,7 @@
               "null",
               "string"
             ],
-            "description": "When the Pro request was made (UTC), or null.",
+            "description": "When the plan request was made (UTC), or null.",
             "format": "date-time"
           }
         },
@@ -8270,7 +8638,7 @@
         "type": "object",
         "properties": {
           "role": {
-            "description": "user, pro or admin.",
+            "description": "user, pro, premium or admin.",
             "$ref": "#/components/schemas/ManagedRole"
           },
           "proExpiresAt": {
@@ -8278,7 +8646,7 @@
               "null",
               "string"
             ],
-            "description": "For `pro` only: when Pro ends (UTC, in the future), or null for no expiry.",
+            "description": "For `pro` and `premium` only: when the plan ends (UTC, in the future), or null for no expiry.",
             "format": "date-time"
           }
         },
@@ -8571,7 +8939,7 @@
             "description": "Display name (max 80, plain text), or null."
           },
           "role": {
-            "description": "user, pro or admin. New admins enrol an authenticator at their first sign-in.",
+            "description": "user, pro, premium or admin. New admins enrol an authenticator at their first sign-in.",
             "$ref": "#/components/schemas/ManagedRole"
           },
           "password": {
@@ -8583,7 +8951,7 @@
               "null",
               "string"
             ],
-            "description": "For `pro` only: when Pro ends (UTC, in the future), or null for no expiry.",
+            "description": "For `pro` and `premium` only: when the plan ends (UTC, in the future), or null for no expiry.",
             "format": "date-time"
           }
         },
@@ -8632,14 +9000,14 @@
             "items": {
               "type": "string"
             },
-            "description": "Effective role names (\"User\", \"Pro\", \"Admin\", \"SuperAdmin\"). SuperAdmin accounts also hold \"Admin\", Pro accounts\r\nalso \"User\"; an expired Pro is left out."
+            "description": "Effective role names (\"User\", \"Pro\", \"Premium\", \"Admin\", \"SuperAdmin\"). SuperAdmin accounts also hold \"Admin\",\r\nPremium accounts also \"Pro\" and \"User\", Pro accounts also \"User\"; an expired Pro or Premium plan leaves out both\r\n\"Premium\" and \"Pro\"."
           },
           "twoFactorEnabled": {
             "type": "boolean",
             "description": "An authenticator is enrolled."
           },
           "roleLevel": {
-            "description": "The highest level on the ladder (user &lt; pro &lt; admin &lt; superAdmin).",
+            "description": "The highest level on the ladder (user &lt; pro &lt; premium &lt; admin &lt; superAdmin).",
             "$ref": "#/components/schemas/RoleLevel"
           },
           "proExpiresAt": {
@@ -8647,7 +9015,7 @@
               "null",
               "string"
             ],
-            "description": "When Pro access ends (UTC), or null (no expiry, or not a Pro account).",
+            "description": "When the paid plan (Pro or Premium) ends (UTC), or null (no expiry, or not a paid plan).",
             "format": "date-time"
           },
           "capabilities": {
@@ -8667,7 +9035,7 @@
             "$ref": "#/components/schemas/AvatarDto"
           },
           "requestedPlan": {
-            "description": "A pending Pro request (`none`, `proMonthly`, `proYearly`); a SuperAdmin (later, payment) activates it.",
+            "description": "A pending plan request (`none`, `proMonthly`, `proYearly`, `premiumMonthly`, `premiumYearly`);\r\na SuperAdmin (later, payment) activates it.",
             "$ref": "#/components/schemas/RequestedPlan"
           },
           "planRequestedAt": {
@@ -8675,7 +9043,7 @@
               "null",
               "string"
             ],
-            "description": "When the pending Pro request was made (UTC), or null.",
+            "description": "When the pending plan request was made (UTC), or null.",
             "format": "date-time"
           },
           "hasPassword": {
@@ -8934,7 +9302,7 @@
             "description": "A preset avatar id, optional."
           },
           "plan": {
-            "description": "`free`, `proMonthly` or `proYearly`.",
+            "description": "`free`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly`.",
             "$ref": "#/components/schemas/PlanChoice"
           },
           "consents": {
@@ -9051,6 +9419,38 @@
           }
         },
         "description": "One product in the fridge."
+      },
+      "FridgeItemSource": {
+        "enum": [
+          "manual",
+          "scan",
+          "shoppingList",
+          "guestMerge"
+        ],
+        "type": "string",
+        "description": "Where a fridge item came from."
+      },
+      "FridgeResponse": {
+        "required": [
+          "items",
+          "maxItems"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserFridgeItemDto"
+            },
+            "description": "The items, oldest first (`addedAt`, then `productId`), names in the request language."
+          },
+          "maxItems": {
+            "type": "integer",
+            "description": "The most items the fridge may hold; adding more answers 409 `fridge-full`.",
+            "format": "int32"
+          }
+        },
+        "description": "The caller's fridge (`GET /api/v1/me/fridge`)."
       },
       "GoLiveLanguageDto": {
         "required": [
@@ -9343,6 +9743,7 @@
         "enum": [
           "user",
           "pro",
+          "premium",
           "admin"
         ],
         "type": "string",
@@ -9779,10 +10180,12 @@
         "enum": [
           "free",
           "proMonthly",
-          "proYearly"
+          "proYearly",
+          "premiumMonthly",
+          "premiumYearly"
         ],
         "type": "string",
-        "description": "The plan chosen at sign-up or in the account. On the wire: `free`, `proMonthly`, `proYearly`."
+        "description": "The plan chosen at sign-up or in the account. On the wire: `free`, `proMonthly`, `proYearly`,\r\n`premiumMonthly`, `premiumYearly`."
       },
       "PlanPriceDto": {
         "required": [
@@ -9795,7 +10198,7 @@
         "type": "object",
         "properties": {
           "plan": {
-            "description": "proMonthly or proYearly.",
+            "description": "proMonthly, proYearly, premiumMonthly or premiumYearly.",
             "$ref": "#/components/schemas/PlanChoice"
           },
           "price": {
@@ -9818,16 +10221,18 @@
             "format": "double"
           }
         },
-        "description": "One Pro price."
+        "description": "One plan price."
       },
       "PlanRequestFilter": {
         "enum": [
           "any",
           "proMonthly",
-          "proYearly"
+          "proYearly",
+          "premiumMonthly",
+          "premiumYearly"
         ],
         "type": "string",
-        "description": "The pending-Pro-request filter of the user list. On the wire: `any`, `proMonthly`, `proYearly`."
+        "description": "The pending-plan-request filter of the user list. On the wire: `any`, `proMonthly`, `proYearly`,\r\n`premiumMonthly`, `premiumYearly`. Every value except PlanRequestFilter.Any has the name of the\r\nRequestedPlan it selects."
       },
       "PlanRequestRequest": {
         "required": [
@@ -9836,17 +10241,19 @@
         "type": "object",
         "properties": {
           "plan": {
-            "description": "`proMonthly` or `proYearly` to ask for Pro (replaces a pending request); `free` cancels the request.",
+            "description": "`proMonthly` or `proYearly` to ask for Pro, `premiumMonthly` or `premiumYearly` to ask for Premium\r\n        (replaces a pending request); `free` cancels the request.",
             "$ref": "#/components/schemas/PlanChoice"
           }
         },
-        "description": "A Pro request (`PUT /api/v1/me/plan-request`)."
+        "description": "A Pro or Premium request (`PUT /api/v1/me/plan-request`)."
       },
       "PlansResponse": {
         "required": [
           "currency",
           "proMonthly",
-          "proYearly"
+          "proYearly",
+          "premiumMonthly",
+          "premiumYearly"
         ],
         "type": "object",
         "properties": {
@@ -9855,15 +10262,23 @@
             "description": "ISO 4217 currency, e.g. `EUR`. Format the amounts with `Intl.NumberFormat`."
           },
           "proMonthly": {
-            "description": "The monthly plan.",
+            "description": "The monthly Pro plan.",
             "$ref": "#/components/schemas/PlanPriceDto"
           },
           "proYearly": {
-            "description": "The yearly plan.",
+            "description": "The yearly Pro plan.",
+            "$ref": "#/components/schemas/PlanPriceDto"
+          },
+          "premiumMonthly": {
+            "description": "The monthly Premium plan.",
+            "$ref": "#/components/schemas/PlanPriceDto"
+          },
+          "premiumYearly": {
+            "description": "The yearly Premium plan.",
             "$ref": "#/components/schemas/PlanPriceDto"
           }
         },
-        "description": "The Pro prices (`GET /api/v1/plans`)."
+        "description": "The Pro and Premium prices (`GET /api/v1/plans`)."
       },
       "PostCommentRequest": {
         "required": [
@@ -10550,7 +10965,7 @@
             "description": "A preset avatar id (`tomato`, `avocado`, ...), optional. Upload a photo after sign-up with `POST /me/avatar`."
           },
           "plan": {
-            "description": "`free`, `proMonthly` or `proYearly`. Pro is stored as a request; the account starts as a free `user`.",
+            "description": "`free`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly`. A paid plan is stored as a request; the account starts as a free `user`.",
             "$ref": "#/components/schemas/PlanChoice"
           },
           "consents": {
@@ -10623,7 +11038,9 @@
         "enum": [
           "none",
           "proMonthly",
-          "proYearly"
+          "proYearly",
+          "premiumMonthly",
+          "premiumYearly"
         ],
         "type": "string",
         "description": "The Pro plan a user asked for at sign-up (or later). Pro is not activated by this; a SuperAdmin or a payment\r\nprovider does that and clears the request."
@@ -10801,11 +11218,12 @@
           "none",
           "user",
           "pro",
+          "premium",
           "admin",
           "superAdmin"
         ],
         "type": "string",
-        "description": "The role levels, ordered: each level inherits everything below it (SuperAdmin ⊃ Admin ⊃ Pro ⊃ User).\r\nRoleLevel.None is a caller with no recognised role (a guest)."
+        "description": "The role levels, ordered: each level inherits everything below it (SuperAdmin ⊃ Admin ⊃ Premium ⊃ Pro ⊃ User).\r\nRoleLevel.None is a caller with no recognised role (a guest)."
       },
       "SavedMenuDto": {
         "required": [
@@ -11718,6 +12136,41 @@
         "type": "string",
         "description": "Units for ingredient and fridge amounts. Bulgarian kitchen measures keep their own units\r\n(a \"чаена чаша\" is not exactly a US cup), so the import loses no precision.\r\nStored by name, so the numeric values may change without a migration."
       },
+      "UpdateFridgeItemRequest": {
+        "type": "object",
+        "properties": {
+          "quantity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "A new quantity, or null to keep it.",
+                "$ref": "#/components/schemas/QuantityDto"
+              }
+            ]
+          },
+          "clearQuantity": {
+            "type": "boolean",
+            "description": "True to remove the quantity (not together with `quantity`).",
+            "default": false
+          },
+          "expiresOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A new best-before date (2000-01-01 to 10 years ahead), or null to keep it.",
+            "format": "date"
+          },
+          "clearExpiresOn": {
+            "type": "boolean",
+            "description": "True to remove the best-before date (not together with `expiresOn`).",
+            "default": false
+          }
+        },
+        "description": "The body of `PATCH /api/v1/me/fridge/items/{productId}`. Quantity and expiry change independently; a field left\r\nout (or null) with its `clear*` flag false stays as it is. At least one change is required."
+      },
       "UpdatePreferencesRequest": {
         "required": [
           "commentEmails"
@@ -11783,6 +12236,67 @@
           }
         },
         "description": "A profile change (`PUT /api/v1/me/profile`): every field is replaced; name and phone are required."
+      },
+      "UserFridgeItemDto": {
+        "required": [
+          "productId",
+          "name",
+          "category",
+          "isPantryStaple",
+          "quantity",
+          "expiresOn",
+          "source",
+          "addedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "The product (the id to change or remove it with).",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The product name in the request language (the Bulgarian name when it has none there)."
+          },
+          "category": {
+            "description": "The product group.",
+            "$ref": "#/components/schemas/ProductCategory"
+          },
+          "isPantryStaple": {
+            "type": "boolean",
+            "description": "A pantry staple (salt, oil, ...): matching counts it as available anyway."
+          },
+          "quantity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The quantity, or null when none was given.",
+                "$ref": "#/components/schemas/QuantityDto"
+              }
+            ]
+          },
+          "expiresOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The best-before date (`yyyy-MM-dd`), or null.",
+            "format": "date"
+          },
+          "source": {
+            "description": "How it first reached the fridge: `manual`, `scan`, `shoppingList` or `guestMerge`.",
+            "$ref": "#/components/schemas/FridgeItemSource"
+          },
+          "addedAt": {
+            "type": "string",
+            "description": "When it was first added (UTC).",
+            "format": "date-time"
+          }
+        },
+        "description": "One product in the fridge."
       },
       "UserRecipeIngredientRequest": {
         "required": [

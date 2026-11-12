@@ -9,13 +9,17 @@ import { CategoryDot } from '../../ui/CategoryDot/CategoryDot';
 import { CookingTimeFilter } from '../../ui/CookingTimeFilter/CookingTimeFilter';
 import { DietFilter } from '../../ui/DietFilter/DietFilter';
 import { CloseIcon, LockIcon } from '../../ui/Icon/icons';
+import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
+import { useToast } from '../../ui/Toast/toastContext';
 import { ProgressBar } from '../../ui/ProgressBar/ProgressBar';
 import { useSaveGate } from '../auth/saveGateContext';
 import { useCookingTime } from '../search/cookingTimeStore';
 import { useDiets } from '../search/dietStore';
 import styles from './FridgePanel.module.css';
-import { clearFridge, removeProduct, useFridge, type FridgeItem } from './fridgeStore';
+import { ExpiryEditor } from './ExpiryEditor';
+import type { FridgeItem } from './fridgeStore';
 import { MENUS_AT, RECIPES_AT } from './gates';
+import { useFridge } from './useFridge';
 
 function groupByCategory(items: readonly FridgeItem[]): [ProductCategory, FridgeItem[]][] {
   const groups = new Map<ProductCategory, FridgeItem[]>();
@@ -35,11 +39,15 @@ export function FridgePanel() {
   const { t } = useTranslation();
   const lang = useLanguage();
   const { requestSave } = useSaveGate();
-  const { items } = useFridge();
+  const { items, loading, isAccount, remove, clear, setExpiry } = useFridge();
+  const toast = useToast();
   const [cookingTime, setCookingTime] = useCookingTime();
   const [diets, setDiets] = useDiets();
   const count = items.length;
   const groups = groupByCategory(items);
+  const showError = () => {
+    toast.show({ message: t('errors.generic'), tone: 'error', 'data-cy': 'fridge-error' });
+  };
 
   return (
     <aside className={styles.panel} aria-labelledby="fridge-panel-title" data-cy="fridge-panel">
@@ -53,7 +61,13 @@ export function FridgePanel() {
       </div>
 
       <div className={styles.list}>
-        {count === 0 ? (
+        {loading ? (
+          <SkeletonGroup label={t('common.loading')} data-cy="fridge-loading">
+            <Skeleton shape="text" width="lg" />
+            <Skeleton shape="text" width="md" />
+            <Skeleton shape="text" width="lg" />
+          </SkeletonGroup>
+        ) : count === 0 ? (
           <p className={styles.empty} data-cy="fridge-empty">
             {t('fridge.empty')}
           </p>
@@ -69,9 +83,19 @@ export function FridgePanel() {
                   const amount = formatQuantity(t, lang, item.quantity);
                   return (
                     <li key={item.productId} className={styles.item} data-cy="fridge-item">
-                      <span className={styles.name} data-cy="fridge-item-name">
-                        {item.name}
-                      </span>
+                      <div className={styles.nameBlock}>
+                        <span className={styles.name} data-cy="fridge-item-name">
+                          {item.name}
+                        </span>
+                        {isAccount ? (
+                          <ExpiryEditor
+                            name={item.name}
+                            lang={lang}
+                            expiresOn={item.expiresOn}
+                            onChange={(value) => setExpiry(item.productId, value)}
+                          />
+                        ) : null}
+                      </div>
                       {amount ? (
                         <span className={styles.amount} data-cy="fridge-item-amount">
                           {amount}
@@ -82,7 +106,7 @@ export function FridgePanel() {
                         className={styles.remove}
                         aria-label={t('common.remove', { name: item.name })}
                         onClick={() => {
-                          removeProduct(item.productId);
+                          remove(item.productId).catch(showError);
                         }}
                         data-cy="fridge-item-remove"
                       >
@@ -145,7 +169,9 @@ export function FridgePanel() {
           >
             {t('fridge.saveList')}
           </Button>
-          <Button variant="outline" size="lg" block disabled={count === 0} onClick={clearFridge} data-cy="fridge-clear">
+          <Button variant="outline" size="lg" block disabled={count === 0} onClick={() => {
+              clear().catch(showError);
+            }} data-cy="fridge-clear">
             {t('fridge.clear')}
           </Button>
         </div>

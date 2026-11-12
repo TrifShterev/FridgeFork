@@ -1413,7 +1413,7 @@ export const useReloadCatalogue = <TError = ErrorType<ProblemDetails>,
 }
 
 /**
- * Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly` or `proYearly` keeps accounts with a pending Pro request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` whose `proExpiresAt` has passed gets User features until renewed.
+ * Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `premium`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a pending plan request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose `proExpiresAt` has passed gets User features until renewed.
  * @summary List accounts (SuperAdmin)
  */
 export const listUsers = async (params?: ListUsersParams, options?: Parameters<typeof apiFetch>[1]): Promise<AdminUserListResponse> => {
@@ -1514,8 +1514,8 @@ export const getCreateUserUrl = () => {
 }
 
 /**
- * `role`: `user`, `pro` or `admin` (SuperAdmin accounts are created only with the importer). The e-mail is the sign-in name and counts as confirmed. `password` (10–128 characters, the password policy applies; 400 on `password` when it is rejected) is never echoed, logged or audited. `proExpiresAt` only with `pro` (in the future; null = no expiry). New admins enrol an authenticator at their first sign-in. 409 `email-taken`. Audited (`users.create`). Returns 201 with `Location` and the account.
- * @summary Create a User, Pro or Admin account (SuperAdmin)
+ * `role`: `user`, `pro`, `premium` or `admin` (SuperAdmin accounts are created only with the importer). The e-mail is the sign-in name and counts as confirmed. `password` (10–128 characters, the password policy applies; 400 on `password` when it is rejected) is never echoed, logged or audited. `proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry). New admins enrol an authenticator at their first sign-in. 409 `email-taken`. Audited (`users.create`). Returns 201 with `Location` and the account.
+ * @summary Create a User, Pro, Premium or Admin account (SuperAdmin)
  */
 export const createUser = async (createUserRequest: CreateUserRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminUserDto> => {
 
@@ -1581,7 +1581,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateUserMutationVariables = {data: BodyType<CreateUserRequest>}
 
     /**
- * @summary Create a User, Pro or Admin account (SuperAdmin)
+ * @summary Create a User, Pro, Premium or Admin account (SuperAdmin)
  */
 export const useCreateUser = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createUser>>, TError,CreateUserMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
@@ -1703,7 +1703,7 @@ export const getChangeUserRoleUrl = (id: string,) => {
 }
 
 /**
- * `role`: `user`, `pro` or `admin`; `proExpiresAt` only with `pro` (in the future; null = no expiry; any other role clears it). Granting `pro` to an account with a pending Pro request clears the request and, without `proExpiresAt`, uses the requested period (+1 month / +1 year). 403 for your own account and for SuperAdmin accounts; 404 unknown id. Every session of the account ends at once (it signs in again with the new role). Audited (`auth.role-changed`, levels before and after). Returns the account.
+ * `role`: `user`, `pro`, `premium` or `admin`; `proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry; any other role clears it; an expired Premium falls back to User, like an expired Pro). Granting `pro` or `premium` to an account with a pending plan request clears the request and, without `proExpiresAt`, uses the requested period (+1 month / +1 year). 403 for your own account and for SuperAdmin accounts; 404 unknown id. Every session of the account ends at once (it signs in again with the new role). Audited (`auth.role-changed`, levels before and after). Returns the account.
  * @summary Change an account's role (SuperAdmin)
  */
 export const changeUserRole = async (id: string,

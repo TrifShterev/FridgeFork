@@ -8,7 +8,7 @@
 import { enterCredentials, signInThroughForm } from '../support/auth';
 import { E2E_ADMIN, SIX_PRODUCTS } from '../support/e2eData';
 import { LANGS, t, type Lang } from '../support/i18n';
-import { checkProduct, fillList, freshAccount, readList, REFERENCE_PRODUCTS, resetAccount } from '../support/shoppingListApi';
+import { checkProduct, fillList, freshAccount, readList, REFERENCE_PRODUCTS, resetAccount, visitWithAccountFridge } from '../support/shoppingListApi';
 
 const MOBILE = [390, 844] as const;
 const SEPARATOR = ' · ';
@@ -49,7 +49,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
 
   it('a recipe card → "Add missing" → one summary toast; "View list" opens the dashboard list; back on the card the button reads "On your list"', () => {
     signInThroughForm('en');
-    cy.visitWithFridge('/en/recipes', 'en', SIX_PRODUCTS);
+    visitWithAccountFridge(token, '/en/recipes', 'en', SIX_PRODUCTS);
     cy.dataCy('results-recipe').should('have.length', 3);
 
     // With this fridge only the Greek salad lacks something: olives.
@@ -79,7 +79,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
   LANGS.forEach((lang) => {
     it(`/${lang}: add from a card → the toast, the list and its group titles are in ${lang}; switching language re-reads the list`, () => {
       signInThroughForm(lang);
-      cy.visitWithFridge(`/${lang}/recipes`, lang, SIX_PRODUCTS);
+      visitWithAccountFridge(token, `/${lang}/recipes`, lang, SIX_PRODUCTS);
       cy.dataCy('results-recipe-add-to-list').should('have.length', 1).and('contain.text', t(lang, 'shoppingList.addMissing', { count: 1 })).click();
 
       cy.dataCy('shopping-list-added-toast').should('contain.text', t(lang, 'shoppingList.toastAdded', { count: 1 }));
@@ -106,7 +106,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
   it('"Add all missing" with one product already listed → the summary counts what was added and what was already there', () => {
     fillList(token, [{ recipe: 'greek-salad', products: ['Olives'] }]);
     signInThroughForm('en');
-    cy.visitWithFridge('/en/recipes', 'en', SIX_PRODUCTS);
+    visitWithAccountFridge(token, '/en/recipes', 'en', SIX_PRODUCTS);
     cy.dataCy('menu-card').should('have.length', 3);
     cy.dataCy('results-recipe-add-to-list-on-list').should('be.visible');
 
@@ -417,7 +417,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
 
   it('the recipe page → "Add missing" puts the missing products on the list and the button turns into "On your list"', () => {
     signInThroughForm('en');
-    cy.visitWithFridge('/en/recipes/greek-salad', 'en', SIX_PRODUCTS);
+    visitWithAccountFridge(token, '/en/recipes/greek-salad', 'en', SIX_PRODUCTS);
 
     cy.dataCy('recipe-add-to-list').should('contain.text', t('en', 'recipe.listAdd')).click();
 
@@ -431,7 +431,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
 
   it('Save on the recipe page → one combined toast ("Recipe saved. 1 product added") and the missing product is on the list', () => {
     signInThroughForm('en');
-    cy.visitWithFridge('/en/recipes/greek-salad', 'en', SIX_PRODUCTS);
+    visitWithAccountFridge(token, '/en/recipes/greek-salad', 'en', SIX_PRODUCTS);
 
     cy.dataCy('recipe-save').click();
 
@@ -449,7 +449,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
 
   it('Save on a recipe that misses nothing → the plain "Recipe saved" toast and no list toast', () => {
     signInThroughForm('en');
-    cy.visitWithFridge('/en/recipes/shopska-salad', 'en', SIX_PRODUCTS);
+    visitWithAccountFridge(token, '/en/recipes/shopska-salad', 'en', SIX_PRODUCTS);
 
     cy.dataCy('recipe-save').click();
 
@@ -468,7 +468,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
       headers: { 'content-type': 'application/problem+json' },
       body: { type: 'https://fridgefork.app/problems/conflict', title: 'Conflict', status: 409, code: 'shopping-list-full' },
     }).as('add');
-    cy.visitWithFridge('/en/recipes', 'en', SIX_PRODUCTS);
+    visitWithAccountFridge(token, '/en/recipes', 'en', SIX_PRODUCTS);
 
     cy.dataCy('results-recipe-add-to-list').click();
 
@@ -517,7 +517,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
       fillList(token);
       cy.viewport(width, height);
       signInThroughForm('en');
-      cy.visitWithFridge('/en/fridge', 'en', SIX_PRODUCTS);
+      visitWithAccountFridge(token, '/en/fridge', 'en', SIX_PRODUCTS);
       cy.dataCy('fridge-list-column').find('[data-cy="shopping-list-item"]').should('have.length', 5);
 
       boxOf('fridge-add').then((add) => {
@@ -548,7 +548,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
     fillList(token);
     cy.viewport(1440, 720);
     signInThroughForm('en');
-    cy.visitWithFridge('/en/fridge', 'en', SIX_PRODUCTS);
+    visitWithAccountFridge(token, '/en/fridge', 'en', SIX_PRODUCTS);
     cy.dataCy('fridge-list-column').find('[data-cy="shopping-list-item"]').should('have.length', 5);
 
     cy.dataCy('fridge-list-column').should('have.css', 'position', 'sticky').and('have.css', 'overflow-y', 'auto');
@@ -564,7 +564,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
     fillList(token);
     cy.viewport(1280, 500);
     signInThroughForm('en');
-    cy.visitWithFridge('/en/fridge', 'en', SIX_PRODUCTS);
+    visitWithAccountFridge(token, '/en/fridge', 'en', SIX_PRODUCTS);
     cy.dataCy('fridge-list-column').find('[data-cy="shopping-list-item"]').should('have.length', 5);
 
     cy.dataCy('fridge-list-column').should('have.css', 'position', 'static');
@@ -629,7 +629,8 @@ describe('Shopping list: saving a menu as Admin (Pro and above may save menus)',
         cy.wrap(adminToken, { log: false }).as('adminToken');
       });
 
-    cy.visitWithFridge('/en/recipes', 'en', SIX_PRODUCTS);
+    // The admin's own account fridge (a different account from the other describe blocks).
+    cy.get<string>('@adminToken').then((adminToken) => visitWithAccountFridge(adminToken, '/en/recipes', 'en', SIX_PRODUCTS));
     cy.dataCy('menu-card').should('have.length', 3);
     // The first menu is the Bulgarian one; the only thing it lacks is milk for the pancakes.
     cy.dataCy('menu-card').first().find('[data-cy="menu-card-add-to-list"]').should('contain.text', t('en', 'shoppingList.addMissing', { count: 1 }));

@@ -8,8 +8,8 @@ using Microsoft.AspNetCore.Http.HttpResults;
 namespace FridgeFork.Api.Endpoints;
 
 /// <summary>
-/// The signed-in user's saved recipes, saved menus, dashboard and shopping list (<c>/me/*</c>; the shopping list is in
-/// <see cref="ShoppingListEndpoints"/>). Guests get 401. The owner is always
+/// The signed-in user's saved recipes, saved menus, dashboard, shopping list and fridge (<c>/me/*</c>; the shopping list
+/// is in <see cref="ShoppingListEndpoints"/>, the fridge in <see cref="FridgeEndpoints"/>). Guests get 401. The owner is always
 /// the caller from the access token; ids in the URL only name the recipe or menu. Every response is <c>no-store</c>.
 /// Not behind the launch switch (like <c>GET /me</c>).
 /// </summary>
@@ -152,6 +152,7 @@ internal static class MeEndpoints
                 "comment or comments on my recipe. Returns the signed-in user, as `GET /me`.");
 
         me.MapShoppingList();
+        me.MapFridge();
 
         return v1;
     }

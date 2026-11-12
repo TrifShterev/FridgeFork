@@ -213,12 +213,12 @@ internal static class AuthEndpoints
             .WithTags(MeTag)
             .WithSummary("The signed-in user")
             .WithDescription(
-                "Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `admin` < " +
+                "Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `premium` < `admin` < " +
                 "`superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing " +
                 "roles; the server checks every one again), `emailConfirmed` (writing recipes needs it), `avatar` " +
-                "(`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending Pro request), " +
+                "(`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending plan request), " +
                 "`hasPassword`, `externalLogins` (`google`, `facebook`), `legalVersion` (the documents in force) and " +
-                "`acceptedLegalVersion`. An expired Pro is a `user`. Guests: 401.");
+                "`acceptedLegalVersion`. An expired Pro or Premium is a `user`. Guests: 401.");
 
         return v1;
     }

@@ -159,4 +159,7 @@
   <data name="Detail.EmailUnavailable" xml:space="preserve">
     <value>Опитайте отново след няколко минути или ни пишете директно по имейл.</value>
   </data>
+  <data name="Title.FridgeFull" xml:space="preserve">
+    <value>Хладилникът ви е пълен. Премахнете няколко продукта, преди да добавите още.</value>
+  </data>
 </root>

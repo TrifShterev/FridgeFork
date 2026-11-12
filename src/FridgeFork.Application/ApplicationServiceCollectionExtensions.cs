@@ -11,6 +11,7 @@ using FridgeFork.Application.Admin.UserSubmissions;
 using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Contact;
+using FridgeFork.Application.MyFridge;
 using FridgeFork.Application.Products.SearchProducts;
 using FridgeFork.Application.Recipes.GetFeaturedRecipes;
 using FridgeFork.Application.Recipes.GetRecipe;
@@ -167,6 +168,15 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<RemoveShoppingListItemsHandler>();
         services.TryAddScoped<DeleteShoppingListHandler>();
 
+        // Server fridge (/me/fridge). FridgeOptions: the API registers the configured value first (Fridge:MaxItems);
+        // this is the fallback. IUserFridgeStore comes from AddPersistence().
+        services.TryAddSingleton(new FridgeOptions());
+        services.TryAddScoped<GetFridgeHandler>();
+        services.TryAddScoped<AddFridgeItemsHandler>();
+        services.TryAddScoped<UpdateFridgeItemHandler>();
+        services.TryAddScoped<RemoveFridgeItemHandler>();
+        services.TryAddScoped<ClearFridgeHandler>();
+
         // User-submitted recipes. UserRecipesOptions: the API registers the configured value first (UserRecipes:DailyLimit);
         // this is the fallback. IUserRecipeStore / IUserSubmissionReader come from AddPersistence(), IUserRecipeTranslator
         // from AddAi().
@@ -237,6 +247,9 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<SetShoppingListRecipeServingsCommand>, SetShoppingListRecipeServingsCommandValidator>();
         services.TryAddSingleton<IValidator<ShoppingListItemCommand>, ShoppingListItemCommandValidator>();
         services.TryAddSingleton<IValidator<RemoveShoppingListItemsRequest>, RemoveShoppingListItemsRequestValidator>();
+        services.TryAddSingleton<IValidator<AddFridgeItemsRequest>, AddFridgeItemsRequestValidator>();
+        services.TryAddSingleton<IValidator<UpdateFridgeItemCommand>, UpdateFridgeItemCommandValidator>();
+        services.TryAddSingleton<IValidator<FridgeItemCommand>, FridgeItemCommandValidator>();
         services.TryAddSingleton<IValidator<UserRecipeWriteRequest>, UserRecipeWriteRequestValidator>();
         services.TryAddSingleton<IValidator<UpdateUserRecipeCommand>, UpdateUserRecipeCommandValidator>();
         services.TryAddSingleton<IValidator<DeleteUserRecipeCommand>, DeleteUserRecipeCommandValidator>();

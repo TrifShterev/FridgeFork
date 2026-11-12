@@ -159,4 +159,7 @@
   <data name="Detail.EmailUnavailable" xml:space="preserve">
     <value>Yritä uudelleen muutaman minuutin kuluttua tai kirjoita meille suoraan sähköpostilla.</value>
   </data>
+  <data name="Title.FridgeFull" xml:space="preserve">
+    <value>Jääkaappisi on täynnä. Poista muutama tuote ennen kuin lisäät uusia.</value>
+  </data>
 </root>

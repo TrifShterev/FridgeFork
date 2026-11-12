@@ -21,7 +21,7 @@ namespace FridgeFork.Application.Users.Registration;
 /// <param name="PostCode">Postcode (max 20), optional.</param>
 /// <param name="CountryCode">ISO 3166-1 alpha-2 (e.g. <c>BG</c>), required.</param>
 /// <param name="AvatarPresetId">A preset avatar id (<c>tomato</c>, <c>avocado</c>, ...), optional. Upload a photo after sign-up with <c>POST /me/avatar</c>.</param>
-/// <param name="Plan"><c>free</c>, <c>proMonthly</c> or <c>proYearly</c>. Pro is stored as a request; the account starts as a free <c>user</c>.</param>
+/// <param name="Plan"><c>free</c>, <c>proMonthly</c>, <c>proYearly</c>, <c>premiumMonthly</c> or <c>premiumYearly</c>. A paid plan is stored as a request; the account starts as a free <c>user</c>.</param>
 /// <param name="Consents">The four agreements (each <c>true</c>) and the documents' version.</param>
 /// <param name="Language">The UI language (<c>bg</c>, <c>en</c>, <c>fi</c>): remembered, and the confirmation e-mail's language.</param>
 /// <param name="TurnstileToken">The Cloudflare Turnstile widget's token.</param>
@@ -63,7 +63,7 @@ public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest
 /// <param name="PostCode">Postcode, optional.</param>
 /// <param name="CountryCode">ISO 3166-1 alpha-2 (e.g. <c>FI</c>), required.</param>
 /// <param name="AvatarPresetId">A preset avatar id, optional.</param>
-/// <param name="Plan"><c>free</c>, <c>proMonthly</c> or <c>proYearly</c>.</param>
+/// <param name="Plan"><c>free</c>, <c>proMonthly</c>, <c>proYearly</c>, <c>premiumMonthly</c> or <c>premiumYearly</c>.</param>
 /// <param name="Consents">The four agreements and the version.</param>
 /// <param name="Language">The UI language.</param>
 /// <param name="TurnstileToken">The Turnstile token.</param>

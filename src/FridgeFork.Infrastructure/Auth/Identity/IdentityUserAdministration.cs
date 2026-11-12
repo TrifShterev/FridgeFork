@@ -1,4 +1,5 @@
 using FridgeFork.Application.Abstractions.Admin;
+using FridgeFork.Application.Users;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Users;
 using FridgeFork.Infrastructure.Persistence;
@@ -43,13 +44,18 @@ public sealed class IdentityUserAdministration(
                 && !db.UserRoles.Any(ur => ur.UserId == u.Id && db.Roles.Any(r => r.Id == ur.RoleId && above.Contains(r.Name!))));
         }
 
-        accounts = query.PlanRequest switch
+        if (query.PlanRequest is PlanRequestFilter.Any)
         {
-            PlanRequestFilter.Any => accounts.Where(u => u.RequestedPlan != RequestedPlan.None),
-            PlanRequestFilter.ProMonthly => accounts.Where(u => u.RequestedPlan == RequestedPlan.ProMonthly),
-            PlanRequestFilter.ProYearly => accounts.Where(u => u.RequestedPlan == RequestedPlan.ProYearly),
-            _ => accounts,
-        };
+            accounts = accounts.Where(u => u.RequestedPlan != RequestedPlan.None);
+        }
+        else if (query.PlanRequest is { } filter)
+        {
+            // Every other filter value is named after the RequestedPlan it selects. A plan the stored enum does not
+            // know (yet) matches nobody.
+            accounts = Enum.TryParse<RequestedPlan>(filter.ToString(), ignoreCase: false, out var wanted) && Enum.IsDefined(wanted)
+                ? accounts.Where(u => u.RequestedPlan == wanted)
+                : accounts.Where(u => false);
+        }
 
         var total = await accounts.CountAsync(cancellationToken);
         var page = await accounts
@@ -92,7 +98,7 @@ public sealed class IdentityUserAdministration(
                     EmailConfirmed = true,
                     DisplayName = user.DisplayName,
                     CreatedAt = timeProvider.GetUtcNow().UtcDateTime,
-                    ProExpiresAt = user.Level == RoleLevel.Pro ? user.ProExpiresAt : null,
+                    ProExpiresAt = PlanLevels.HasPlanExpiry(user.Level) ? user.ProExpiresAt : null,
                 };
 
                 var created = await users.CreateAsync(account, user.Password);
@@ -142,7 +148,7 @@ public sealed class IdentityUserAdministration(
                     Throw(await users.AddToRolesAsync(account, add));
                 }
 
-                account.ProExpiresAt = level == RoleLevel.Pro ? proExpiresAt : null;
+                account.ProExpiresAt = PlanLevels.HasPlanExpiry(level) ? proExpiresAt : null;
                 if (clearPlanRequest)
                 {
                     account.RequestedPlan = RequestedPlan.None;

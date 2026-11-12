@@ -19,7 +19,8 @@ public enum ManagedRole
 {
     User = 1,
     Pro = 2,
-    Admin = 3,
+    Premium = 3,
+    Admin = 4,
 }
 
 /// <summary>Problem codes of user management.</summary>
@@ -31,10 +32,13 @@ public static class UserProblemCodes
 
 /// <summary>User list input (<c>GET /api/v1/admin/users</c>).</summary>
 /// <param name="Q">Free text (max 100 chars), matched against e-mail and display name (contains, case-insensitive).</param>
-/// <param name="Role">Only accounts at exactly this level (user, pro, admin, superAdmin), or null.</param>
+/// <param name="Role">Only accounts at exactly this level (user, pro, premium, admin, superAdmin), or null.</param>
 /// <param name="Page">1-based page (default 1).</param>
 /// <param name="PageSize">1..100 (default 25).</param>
-/// <param name="RequestedPlan">Only accounts with a pending Pro request: <c>any</c>, <c>proMonthly</c> or <c>proYearly</c>; null for all.</param>
+/// <param name="RequestedPlan">
+/// Only accounts with a pending plan request: <c>any</c>, <c>proMonthly</c>, <c>proYearly</c>, <c>premiumMonthly</c> or
+/// <c>premiumYearly</c>; null for all.
+/// </param>
 public sealed record AdminUserListRequest(string? Q, RoleLevel? Role, int? Page, int? PageSize, PlanRequestFilter? RequestedPlan = null)
 {
     public const int DefaultPageSize = 25;
@@ -59,13 +63,19 @@ public sealed class AdminUserListRequestValidator : AbstractValidator<AdminUserL
 /// <param name="Id">User id.</param>
 /// <param name="Email">E-mail.</param>
 /// <param name="DisplayName">Display name, or null.</param>
-/// <param name="RoleLevel">The stored level. A Pro whose <c>proExpiresAt</c> has passed is still <c>pro</c> here but gets User features.</param>
-/// <param name="ProExpiresAt">When Pro ends (UTC), or null (no expiry, or not Pro).</param>
+/// <param name="RoleLevel">
+/// The stored level. A Pro or Premium account whose <c>proExpiresAt</c> has passed is still <c>pro</c> / <c>premium</c>
+/// here but gets User features.
+/// </param>
+/// <param name="ProExpiresAt">When the paid plan (Pro or Premium) ends (UTC), or null (no expiry, or not a paid plan).</param>
 /// <param name="TwoFactorEnabled">An authenticator is enrolled (Admins enrol at their first sign-in).</param>
 /// <param name="CreatedAt">Created (UTC).</param>
 /// <param name="LockedOut">Locked out right now (too many failed sign-ins).</param>
-/// <param name="RequestedPlan">A pending Pro request (<c>none</c>, <c>proMonthly</c>, <c>proYearly</c>): grant it with <c>PUT /admin/users/{id}/role</c> (<c>pro</c>).</param>
-/// <param name="PlanRequestedAt">When the Pro request was made (UTC), or null.</param>
+/// <param name="RequestedPlan">
+/// A pending plan request (<c>none</c>, <c>proMonthly</c>, <c>proYearly</c>, <c>premiumMonthly</c>, <c>premiumYearly</c>):
+/// grant it with <c>PUT /admin/users/{id}/role</c> (<c>pro</c> or <c>premium</c>).
+/// </param>
+/// <param name="PlanRequestedAt">When the plan request was made (UTC), or null.</param>
 public sealed record AdminUserDto(
     Guid Id,
     string Email,
@@ -118,12 +128,12 @@ public sealed class AdminUserQueryValidator : AbstractValidator<AdminUserQuery>
 /// <summary>A new account (<c>POST /api/v1/admin/users</c>).</summary>
 /// <param name="Email">E-mail, also the sign-in name (max 256).</param>
 /// <param name="DisplayName">Display name (max 80, plain text), or null.</param>
-/// <param name="Role">user, pro or admin. New admins enrol an authenticator at their first sign-in.</param>
+/// <param name="Role">user, pro, premium or admin. New admins enrol an authenticator at their first sign-in.</param>
 /// <param name="Password">
 /// The first password: 10–128 characters, checked against the password policy. It is never echoed back, logged or
 /// audited; hand it to the person over a secure channel.
 /// </param>
-/// <param name="ProExpiresAt">For <c>pro</c> only: when Pro ends (UTC, in the future), or null for no expiry.</param>
+/// <param name="ProExpiresAt">For <c>pro</c> and <c>premium</c> only: when the plan ends (UTC, in the future), or null for no expiry.</param>
 public sealed record CreateUserRequest(string Email, string? DisplayName, ManagedRole Role, string Password, DateTimeOffset? ProExpiresAt)
 {
     /// <summary>Keeps the password out of logs and debugger views.</summary>
@@ -144,14 +154,14 @@ public sealed class CreateUserRequestValidator : AbstractValidator<CreateUserReq
         RuleFor(r => r.DisplayName).MaximumLength(MaxDisplayNameLength).PlainTextLine().When(r => r.DisplayName is not null);
         RuleFor(r => r.Role).IsInEnum();
         RuleFor(r => r.Password).NotEmpty().MinimumLength(MinPasswordLength).MaximumLength(MaxPasswordLength);
-        RuleFor(r => r.ProExpiresAt).Null().When(r => r.Role != ManagedRole.Pro)
-            .WithMessage("'proExpiresAt' is only for the pro role.");
+        RuleFor(r => r.ProExpiresAt).Null().When(r => !r.Role.HasPlanExpiry())
+            .WithMessage("'proExpiresAt' is only for the pro and premium roles.");
     }
 }
 
 /// <summary>A role change (<c>PUT /api/v1/admin/users/{id}/role</c>).</summary>
-/// <param name="Role">user, pro or admin.</param>
-/// <param name="ProExpiresAt">For <c>pro</c> only: when Pro ends (UTC, in the future), or null for no expiry.</param>
+/// <param name="Role">user, pro, premium or admin.</param>
+/// <param name="ProExpiresAt">For <c>pro</c> and <c>premium</c> only: when the plan ends (UTC, in the future), or null for no expiry.</param>
 public sealed record ChangeUserRoleRequest(ManagedRole Role, DateTimeOffset? ProExpiresAt);
 
 /// <summary>The role change of one account: the route's id and the body.</summary>
@@ -167,8 +177,8 @@ public sealed class ChangeUserRoleCommandValidator : AbstractValidator<ChangeUse
         RuleFor(c => c.UserId).NotEmpty();
         RuleFor(c => c.Body).NotNull();
         RuleFor(c => c.Body.Role).IsInEnum().OverridePropertyName("role").When(c => c.Body is not null);
-        RuleFor(c => c.Body.ProExpiresAt).Null().When(c => c.Body is not null && c.Body.Role != ManagedRole.Pro)
-            .WithMessage("'proExpiresAt' is only for the pro role.")
+        RuleFor(c => c.Body.ProExpiresAt).Null().When(c => c.Body is not null && !c.Body.Role.HasPlanExpiry())
+            .WithMessage("'proExpiresAt' is only for the pro and premium roles.")
             .OverridePropertyName("proExpiresAt");
     }
 }
@@ -180,9 +190,13 @@ internal static class ManagedRoles
     {
         ManagedRole.User => RoleLevel.User,
         ManagedRole.Pro => RoleLevel.Pro,
+        ManagedRole.Premium => RoleLevel.Premium,
         ManagedRole.Admin => RoleLevel.Admin,
         _ => throw new ArgumentOutOfRangeException(nameof(role), role, "Unknown role."),
     };
+
+    /// <summary>True for the paid roles (Pro, Premium), the only ones that carry a <c>proExpiresAt</c>.</summary>
+    public static bool HasPlanExpiry(this ManagedRole role) => role is ManagedRole.Pro or ManagedRole.Premium;
 
     /// <summary>A Pro expiry must lie in the future (400 otherwise); returns it as UTC.</summary>
     public static DateTime? CheckProExpiry(DateTimeOffset? proExpiresAt, DateTimeOffset now)
@@ -235,7 +249,7 @@ public sealed class GetUserHandler(IUserAdministration users, ICurrentUser calle
 }
 
 /// <summary>
-/// Use case: create a User, Pro or Admin account with a confirmed e-mail. SuperAdmin only. A taken e-mail is 409
+/// Use case: create a User, Pro, Premium or Admin account with a confirmed e-mail. SuperAdmin only. A taken e-mail is 409
 /// <c>email-taken</c>; a password the policy rejects is 400 on <c>password</c>. Audited as <c>users.create</c> (role
 /// only: never the e-mail or password).
 /// </summary>
@@ -285,16 +299,16 @@ public sealed class CreateUserHandler(IUserAdministration users, IAuditLogWriter
 }
 
 /// <summary>
-/// Use case: change an account's role (User, Pro, Admin) and Pro expiry. SuperAdmin only.
+/// Use case: change an account's role (User, Pro, Premium, Admin) and plan expiry. SuperAdmin only.
 /// <list type="bullet">
 /// <item>Nobody changes their own role, and SuperAdmin accounts cannot be changed through the API: 403.</item>
 /// <item>Unknown account: 404.</item>
 /// <item>The stored roles become <see cref="Roles.StoredRolesFor"/> of the new level; <c>proExpiresAt</c> is kept only
-/// for Pro.</item>
+/// for the paid levels (Pro, Premium: <see cref="PlanLevels.HasPlanExpiry"/>).</item>
 /// <item>Every session of the account ends (refresh tokens revoked, access tokens rejected at once), so the next
 /// sign-in carries the new role.</item>
-/// <item>Granting <c>pro</c> to an account with a pending Pro request clears the request; without a <c>proExpiresAt</c> the
-/// requested period applies (+1 month for <c>proMonthly</c>, +1 year for <c>proYearly</c>).</item>
+/// <item>Granting <c>pro</c> or <c>premium</c> to an account with a pending plan request clears the request; without a
+/// <c>proExpiresAt</c> the requested period applies (+1 month for a monthly plan, +1 year for a yearly one).</item>
 /// <item>Audited as <c>auth.role-changed</c> with the levels before and after.</item>
 /// </list>
 /// </summary>
@@ -326,15 +340,16 @@ public sealed class ChangeUserRoleHandler(
         var level = command.Body.Role.ToLevel();
         var proExpiresAt = ManagedRoles.CheckProExpiry(command.Body.ProExpiresAt, now);
 
-        // Granting Pro answers a pending request: it is cleared, and without an explicit expiry the requested period
-        // (+1 month or +1 year from now) is used.
-        var grantsRequest = level == RoleLevel.Pro && target.RequestedPlan != Domain.Users.RequestedPlan.None;
+        // Granting a paid level (Pro or Premium) answers a pending request: it is cleared, and without an explicit expiry
+        // the requested period (+1 month or +1 year from now) is used.
+        var grantsPlan = PlanLevels.HasPlanExpiry(level);
+        var grantsRequest = grantsPlan && target.RequestedPlan != Domain.Users.RequestedPlan.None;
         if (grantsRequest && proExpiresAt is null)
         {
             proExpiresAt = target.RequestedPlan.DefaultProExpiry(now)?.UtcDateTime;
         }
 
-        var updated = await users.SetRoleAsync(command.UserId, level, proExpiresAt, clearPlanRequest: level == RoleLevel.Pro, cancellationToken)
+        var updated = await users.SetRoleAsync(command.UserId, level, proExpiresAt, clearPlanRequest: grantsPlan, cancellationToken)
             ?? throw new EntityNotFoundException("User", command.UserId.ToString());
 
         var families = await refreshTokens.RevokeAllForUserAsync(command.UserId, cancellationToken);
