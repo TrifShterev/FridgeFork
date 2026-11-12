@@ -56,4 +56,13 @@ internal sealed class ProblemMessages
     public const string DetailTwoFactorSmsNotAllowedForRole = "Detail.TwoFactorSmsNotAllowedForRole";
     public const string TitleEmailUnavailable = "Title.EmailUnavailable";
     public const string DetailEmailUnavailable = "Detail.EmailUnavailable";
+    public const string TitleScanQuotaExceeded = "Title.ScanQuotaExceeded";
+    public const string DetailScanQuotaExceeded = "Detail.ScanQuotaExceeded";
+    public const string TitleScanUnavailable = "Title.ScanUnavailable";
+    public const string DetailScanUnavailable = "Detail.ScanUnavailable";
+    public const string TitleScanAlreadyConfirmed = "Title.ScanAlreadyConfirmed";
+    public const string TitleScanNotConfirmable = "Title.ScanNotConfirmable";
+    public const string TitleInvalidImage = "Title.InvalidImage";
+    public const string DetailFeatureRequiresPro = "Detail.FeatureRequiresPro";
+    public const string DetailFeatureDisabled = "Detail.FeatureDisabled";
 }

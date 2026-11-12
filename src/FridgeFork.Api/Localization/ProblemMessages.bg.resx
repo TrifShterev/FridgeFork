@@ -162,4 +162,31 @@
   <data name="Title.FridgeFull" xml:space="preserve">
     <value>Хладилникът ви е пълен. Премахнете няколко продукта, преди да добавите още.</value>
   </data>
+  <data name="Title.ScanQuotaExceeded" xml:space="preserve">
+    <value>Използвахте днешните си сканирания на снимки.</value>
+  </data>
+  <data name="Detail.ScanQuotaExceeded" xml:space="preserve">
+    <value>Дневните сканирания се подновяват в полунощ (UTC). Premium няма дневен лимит.</value>
+  </data>
+  <data name="Title.ScanUnavailable" xml:space="preserve">
+    <value>Снимката не можа да бъде анализирана в момента.</value>
+  </data>
+  <data name="Detail.ScanUnavailable" xml:space="preserve">
+    <value>Това не се отчете към дневния ви лимит. Опитайте отново по-късно.</value>
+  </data>
+  <data name="Title.ScanAlreadyConfirmed" xml:space="preserve">
+    <value>Това сканиране вече е добавено в хладилника ви.</value>
+  </data>
+  <data name="Title.ScanNotConfirmable" xml:space="preserve">
+    <value>Това сканиране няма резултат за потвърждаване.</value>
+  </data>
+  <data name="Title.InvalidImage" xml:space="preserve">
+    <value>Изображението не може да бъде прочетено.</value>
+  </data>
+  <data name="Detail.FeatureRequiresPro" xml:space="preserve">
+    <value>SnapMyFridge изисква план Pro или Premium.</value>
+  </data>
+  <data name="Detail.FeatureDisabled" xml:space="preserve">
+    <value>Тази функция в момента не е достъпна.</value>
+  </data>
 </root>

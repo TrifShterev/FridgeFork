@@ -17,6 +17,7 @@ namespace FridgeFork.Api.IntegrationTests.Database;
 public sealed class PremiumMigrationTests(SqlServerFixture database) : DatabaseTest(database)
 {
     private const string S1Migration = "20261112142847_SnapFridgeS1_PremiumAndFridgeFields";
+    private const string S2Migration = "20261112180425_SnapFridgeS2_FridgeScans";
 
     [Fact]
     public async Task ACleanDatabase_MigratedFromScratch_HasThePremiumRoleExactlyOnce()
@@ -54,13 +55,17 @@ public sealed class PremiumMigrationTests(SqlServerFixture database) : DatabaseT
     }
 
     [Fact]
-    public async Task TheS1Migration_IsTheLatest_AndFollowsTheRecipeImageStep()
+    public async Task TheS1Migration_FollowsTheRecipeImageStep_AndTheS2MigrationFollowsIt()
     {
+        // S2 (SnapMyFridge scans) is the newest migration; S1 sits between the recipe image step and it.
         await using var db = Database.CreateDbContext();
         var migrations = db.Database.GetMigrations().ToList();
+        var s1 = migrations.IndexOf(S1Migration);
 
-        migrations.Last().ShouldBe(S1Migration);
-        migrations[^2].ShouldBe("20261107101248_20261107_RecipeImageSearch");
+        s1.ShouldBeGreaterThan(0);
+        migrations[s1 - 1].ShouldBe("20261107101248_20261107_RecipeImageSearch");
+        migrations[s1 + 1].ShouldBe(S2Migration);
+        migrations.Last().ShouldBe(S2Migration);
     }
 
     [Fact]
@@ -82,7 +87,7 @@ public sealed class PremiumMigrationTests(SqlServerFixture database) : DatabaseT
             await using (var db = new FridgeForkDbContext(options))
             {
                 var all = db.Database.GetMigrations().ToList();
-                var before = all[^2];
+                var before = all[all.IndexOf(S1Migration) - 1];
                 await ((IInfrastructure<IServiceProvider>)db.Database).GetService<IMigrator>().MigrateAsync(before, Token);
 
                 // Foreign keys are not what this test is about; the row is a plain pre-S1 fridge row.

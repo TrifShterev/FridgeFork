@@ -10,7 +10,8 @@ namespace FridgeFork.Application.Tests.Vision;
 
 /// <summary>
 /// The offline vision answer (the default Fake provider) through the real <see cref="IFridgeVisionService"/> wiring from
-/// <c>AddAi</c>. No network, no key.
+/// <c>AddAi</c>. No network, no key. The fake calls a photo "not food" when its longest side is under 32 px (read from the
+/// JPEG SOF or PNG IHDR header), or, when the header cannot be read, when it is under 1,024 bytes.
 /// </summary>
 public sealed class FridgeVisionFakeTests
 {
@@ -27,10 +28,12 @@ public sealed class FridgeVisionFakeTests
         return new ServiceCollection().AddAi(configuration).BuildServiceProvider(validateScopes: true);
     }
 
-    private static FridgeVisionImage Photo(int bytes) => new(new byte[bytes], "image/jpeg");
+    private static FridgeVisionImage Jpeg(int size) => new(VisionPhotos.Jpeg(size, size), "image/jpeg");
 
     private static AiJsonRequest DetectRequest(params AiImagePart[] images) =>
         new(AiTask.DetectFridgeProducts, FridgeVisionPrompts.SystemInstruction, FridgeVisionPrompts.UserText, FridgeVisionPrompts.Schema, FridgeVisionPrompts.MaxOutputTokens, AiModelTier.Primary, images);
+
+    private static byte[] Image(string format, int size) => format == "png" ? VisionPhotos.Png(size, size) : VisionPhotos.Jpeg(size, size);
 
     // 1. Served answer --------------------------------------------------------------------------------------------------
 
@@ -40,7 +43,7 @@ public sealed class FridgeVisionFakeTests
         using var provider = Build();
         var service = provider.GetRequiredService<IFridgeVisionService>();
 
-        var result = await service.DetectAsync(Photo(500), Token);
+        var result = await service.DetectAsync(Jpeg(64), Token);
 
         result.ImageQuality.ShouldBe(ScanImageQuality.Ok);
         result.Items.Select(item => item.Name).ShouldBe(FixedNames);
@@ -52,7 +55,7 @@ public sealed class FridgeVisionFakeTests
     public async Task TheFixedItemNames_AllPassTheValidatorUnchanged()
     {
         using var provider = Build();
-        var result = await provider.GetRequiredService<IFridgeVisionService>().DetectAsync(Photo(500), Token);
+        var result = await provider.GetRequiredService<IFridgeVisionService>().DetectAsync(Jpeg(64), Token);
 
         foreach (var item in result.Items)
         {
@@ -61,24 +64,70 @@ public sealed class FridgeVisionFakeTests
     }
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(99)]
-    public async Task AnImageUnderOneHundredBytes_IsNotFood_WithNoItems(int bytes)
+    [InlineData("jpeg", 1)]
+    [InlineData("png", 1)]
+    [InlineData("jpeg", 31)]
+    [InlineData("png", 31)]
+    public async Task AnImageWhoseLongestSideIsUnder32Px_IsTiny_NotFood_WithNoItems(string format, int size)
+    {
+        using var provider = Build();
+        var photo = new FridgeVisionImage(Image(format, size), format == "png" ? "image/png" : "image/jpeg");
+
+        var result = await provider.GetRequiredService<IFridgeVisionService>().DetectAsync(photo, Token);
+
+        result.ImageQuality.ShouldBe(ScanImageQuality.NotFood);
+        result.Items.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("jpeg", 32)]
+    [InlineData("png", 32)]
+    [InlineData("jpeg", 64)]
+    public async Task AnImageWhoseLongestSideIsAtLeast32Px_IsNotTiny_AndListsFiveItems(string format, int size)
+    {
+        using var provider = Build();
+        var photo = new FridgeVisionImage(Image(format, size), format == "png" ? "image/png" : "image/jpeg");
+
+        var result = await provider.GetRequiredService<IFridgeVisionService>().DetectAsync(photo, Token);
+
+        result.ImageQuality.ShouldBe(ScanImageQuality.Ok);
+        result.Items.Count.ShouldBe(5);
+    }
+
+    [Fact]
+    public async Task AReadableImage_IsNotTinyBecauseOfItsFileSize()
+    {
+        // A solid 32 px JPEG is well under 1,024 bytes; the size rule applies only when the header cannot be read.
+        var bytes = VisionPhotos.Jpeg(32, 32);
+        bytes.Length.ShouldBeLessThan(1024);
+        using var provider = Build();
+
+        var result = await provider.GetRequiredService<IFridgeVisionService>()
+            .DetectAsync(new FridgeVisionImage(bytes, "image/jpeg"), Token);
+
+        result.ImageQuality.ShouldBe(ScanImageQuality.Ok);
+        result.Items.Count.ShouldBe(5);
+    }
+
+    [Fact]
+    public async Task AnUnreadableImageUnderOneKilobyte_IsNotFood()
     {
         using var provider = Build();
 
-        var result = await provider.GetRequiredService<IFridgeVisionService>().DetectAsync(Photo(bytes), Token);
+        var result = await provider.GetRequiredService<IFridgeVisionService>()
+            .DetectAsync(new FridgeVisionImage(new byte[500], "image/jpeg"), Token);
 
         result.ImageQuality.ShouldBe(ScanImageQuality.NotFood);
         result.Items.ShouldBeEmpty();
     }
 
     [Fact]
-    public async Task AnImageOfExactlyOneHundredBytes_IsNotTiny()
+    public async Task AnUnreadableImageOfOneKilobyteOrMore_IsNotTiny()
     {
         using var provider = Build();
 
-        var result = await provider.GetRequiredService<IFridgeVisionService>().DetectAsync(Photo(100), Token);
+        var result = await provider.GetRequiredService<IFridgeVisionService>()
+            .DetectAsync(new FridgeVisionImage(new byte[1024], "image/jpeg"), Token);
 
         result.ImageQuality.ShouldBe(ScanImageQuality.Ok);
         result.Items.Count.ShouldBe(5);
@@ -111,7 +160,7 @@ public sealed class FridgeVisionFakeTests
     {
         using var provider = Build(new Dictionary<string, string?> { ["Ai:Fake:PrimaryFailure"] = failure });
 
-        var result = await provider.GetRequiredService<IFridgeVisionService>().DetectAsync(Photo(500), Token);
+        var result = await provider.GetRequiredService<IFridgeVisionService>().DetectAsync(Jpeg(64), Token);
 
         result.Model.ShouldBe(Fallback);
         result.FromFallback.ShouldBeTrue();
@@ -124,11 +173,21 @@ public sealed class FridgeVisionFakeTests
         using var provider = Build(new Dictionary<string, string?> { ["Ai:Fake:PrimaryFailure"] = "Truncated" });
         var client = provider.GetRequiredService<FakeGeminiClient>();
 
-        var result = await provider.GetRequiredService<IFridgeVisionService>().DetectAsync(Photo(500), Token);
+        var result = await provider.GetRequiredService<IFridgeVisionService>().DetectAsync(Jpeg(64), Token);
 
         client.RequestedTiers.ShouldBe([AiModelTier.Primary, AiModelTier.Fallback]);
         result.Model.ShouldBe(Fallback);
         result.FromFallback.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task BothVisionModelsFailing_ThrowsFridgeVisionUnavailable()
+    {
+        // The scan handler turns this into a failed scan (503 scan-unavailable, no quota used).
+        using var provider = Build(new Dictionary<string, string?> { ["Ai:Fake:VisionFailure"] = "Both" });
+
+        await Should.ThrowAsync<FridgeVisionUnavailableException>(() =>
+            provider.GetRequiredService<IFridgeVisionService>().DetectAsync(Jpeg(64), Token));
     }
 
     [Fact]
@@ -141,7 +200,7 @@ public sealed class FridgeVisionFakeTests
             ["Ai:OpenRouter:VisionFallbackModel"] = string.Empty,
         });
 
-        var result = await provider.GetRequiredService<IFridgeVisionService>().DetectAsync(Photo(500), Token);
+        var result = await provider.GetRequiredService<IFridgeVisionService>().DetectAsync(Jpeg(64), Token);
 
         result.Model.ShouldBe(Primary);
         result.FromFallback.ShouldBeFalse();
@@ -157,7 +216,7 @@ public sealed class FridgeVisionFakeTests
         });
 
         // Truncation is only simulated when a fallback exists, so the primary answer is valid and no fallback is needed.
-        var result = await provider.GetRequiredService<IFridgeVisionService>().DetectAsync(Photo(500), Token);
+        var result = await provider.GetRequiredService<IFridgeVisionService>().DetectAsync(Jpeg(64), Token);
         result.FromFallback.ShouldBeFalse();
 
         var client = provider.GetRequiredService<FakeGeminiClient>();
@@ -182,7 +241,7 @@ public sealed class FridgeVisionFakeTests
         using var provider = Build();
         var client = provider.GetRequiredService<FakeGeminiClient>();
 
-        var response = await client.GenerateJsonAsync(DetectRequest(new AiImagePart(new byte[500], "image/jpeg")), Token);
+        var response = await client.GenerateJsonAsync(DetectRequest(new AiImagePart(VisionPhotos.Jpeg(64, 64), "image/jpeg")), Token);
 
         response.Model.ShouldBe(Primary);
     }

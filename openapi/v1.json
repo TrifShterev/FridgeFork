@@ -3941,6 +3941,502 @@
         ]
       }
     },
+    "/api/v1/me/fridge/scans": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Scan a fridge photo (SnapMyFridge)",
+        "description": "`multipart/form-data` with one photo in the field `file`: JPEG, PNG or WebP (checked by its signature), at most 5 MB and 50 megapixels. Optional header `Idempotency-Key` (1–64 printable ASCII characters, one per photo): a retry with the same key returns the same scan. The photo is re-encoded in memory (EXIF and GPS removed, longest edge 1,280 px), sent once to the AI and never stored; only its fingerprint is kept. The same photo again within 24 hours returns the earlier scan (`repeated` = true) with no AI call and no quota used. Returns the proposals for review: nothing is added to the fridge until `POST .../confirm`. Pro and above. Errors: 400 `validation` (no or empty file, bad key), 400 `code` = `invalid-image` (unreadable), 403 `code` = `feature-requires-pro`, 413 `code` = `image-too-large`, 415 `code` = `unsupported-image`, 429 `code` = `scan-quota-exceeded` (Pro: 3 a UTC day; with `Retry-After`, `limit`, `used`, `resetsAt`) or 429 `too-many-requests` (6 a minute), 503 `code` = `scan-unavailable` with `Retry-After` (the photo could not be analysed, or the monthly capacity is used up; no quota used). Image errors never use quota.",
+        "operationId": "ScanMyFridgePhoto",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FridgeScanDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "My scan history",
+        "description": "Newest first; `page` from 1, `pageSize` 1–50 (default 20). Completed, confirmed and discarded scans; history is kept for 90 days. Pro and above.",
+        "operationId": "ListMyScans",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FridgeScanListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/fridge/scans/quota": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "My SnapMyFridge quota today",
+        "description": "`dailyLimit` (3 for Pro; null for Premium and above), `usedToday`, `remaining` (null without a limit) and `resetsAt` (the next UTC midnight). Pro and above (403 `code` = `feature-requires-pro` below).",
+        "operationId": "GetMyScanQuota",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanQuotaDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/fridge/scans/{id}": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "One of my scans",
+        "description": "The scan with its detections (product names in the request language) and `alreadyInFridge` as the fridge is now. 404 for an unknown id or another user's scan. Pro and above.",
+        "operationId": "GetMyScan",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FridgeScanDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Delete a scan from my history",
+        "description": "Removes the history entry only; the fridge is never touched. 404 for an unknown id or another user's scan. Pro and above.",
+        "operationId": "DeleteMyScan",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/fridge/scans/{id}/confirm": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Put the ticked products of a scan in my fridge",
+        "description": "`items`: the ticked products only (0–100, no product or detection twice). Each has the `detectionId` it comes from (null for a product the AI missed), an active catalogue `productId` (400 on `items[i].productId` otherwise; an unmatched detection needs a product the user picked), and optional `quantity` and `expiresOn` typed by the user. Products not in the fridge are added (source `scan`); a product already there keeps its row and changes only where a new `quantity` or `expiresOn` was sent. Nothing is ever removed or lowered. Detections not listed are recorded as rejected. 404 unknown scan; 409 `code` = `scan-already-confirmed`, `scan-not-confirmable` (still processing or failed) or `fridge-full` (nothing added). Pro and above.",
+        "operationId": "ConfirmMyScan",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmScanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmScanResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/auth/register": {
       "post": {
         "tags": [
@@ -6975,6 +7471,81 @@
           }
         ]
       }
+    },
+    "/api/v1/admin/fridge-scans/stats": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "SnapMyFridge statistics",
+        "description": "Per UTC day over the last `days` (1–90, default 30): scans, failures, fallbacks, poor photos, confirmations, cost, average latency, and the failure, fallback, acceptance, edit and rejection rates (the Ready tier's acceptance separately). Also the month-to-date count against the monthly cap and the `top` (1–100, default 25) labels that matched no catalogue product. Admin and above.",
+        "operationId": "GetFridgeScanStats",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "top",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FridgeScanStatsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -8471,7 +9042,9 @@
           "canManageRecipes",
           "canManageUsers",
           "canComment",
-          "canModerateComments"
+          "canModerateComments",
+          "canSnapFridge",
+          "snapFridgeDailyLimit"
         ],
         "type": "object",
         "properties": {
@@ -8534,6 +9107,18 @@
           "canModerateComments": {
             "type": "boolean",
             "description": "Admin → Comments: edit, hide, delete and restore any comment. Admin and above."
+          },
+          "canSnapFridge": {
+            "type": "boolean",
+            "description": "SnapMyFridge: scan a fridge photo (`/me/fridge/scans`). Pro and above while the feature is on (the beta may raise the level)."
+          },
+          "snapFridgeDailyLimit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Scans per UTC day: 3 for Pro (configurable), null (no daily limit) for Premium and above, 0 when the caller cannot scan.",
+            "format": "int32"
           }
         },
         "description": "What the signed-in user may do. Computed on the server from the role level (`Capabilities.For`), so the\r\nweb app never re-derives the rules; the server checks them again on every request."
@@ -8861,6 +9446,96 @@
         },
         "description": "The confirmation link's values (`POST /api/v1/auth/email/confirm`)."
       },
+      "ConfirmScanItem": {
+        "required": [
+          "detectionId",
+          "productId"
+        ],
+        "type": "object",
+        "properties": {
+          "detectionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The detection it comes from; null for a product the AI missed and the user added.",
+            "format": "uuid"
+          },
+          "productId": {
+            "type": "string",
+            "description": "An active catalogue product (the proposed one, an alternative, or one the user searched for).",
+            "format": "uuid"
+          },
+          "quantity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Optional quantity, set by the user. On a product already in the fridge it replaces the stored one; left out, the stored one stays.",
+                "$ref": "#/components/schemas/QuantityDto"
+              }
+            ]
+          },
+          "expiresOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Optional best-before date (2000-01-01 to 10 years ahead), set by the user. Same merge rule as `quantity`.",
+            "format": "date"
+          }
+        },
+        "description": "One product to put in the fridge from a scan."
+      },
+      "ConfirmScanRequest": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConfirmScanItem"
+            },
+            "description": "0–100 items; no product twice, no detection twice."
+          }
+        },
+        "description": "The body of `POST /api/v1/me/fridge/scans/{id}/confirm`: the ticked items only. Detections not listed are recorded as\r\nrejected. May be empty (everything rejected)."
+      },
+      "ConfirmScanResponse": {
+        "required": [
+          "added",
+          "updated",
+          "unchanged",
+          "fridgeCount"
+        ],
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "integer",
+            "description": "Products that were not in the fridge and now are.",
+            "format": "int32"
+          },
+          "updated": {
+            "type": "integer",
+            "description": "Products already there whose quantity or expiry the user changed.",
+            "format": "int32"
+          },
+          "unchanged": {
+            "type": "integer",
+            "description": "Products already there that stayed as they were.",
+            "format": "int32"
+          },
+          "fridgeCount": {
+            "type": "integer",
+            "description": "Items in the fridge now.",
+            "format": "int32"
+          }
+        },
+        "description": "What a confirm did to the fridge (it never removes or lowers anything)."
+      },
       "ConsentsDto": {
         "required": [
           "terms",
@@ -9127,6 +9802,64 @@
         ],
         "type": "string",
         "description": "How the list treats soft-deleted recipes."
+      },
+      "DetectionCategory": {
+        "enum": [
+          "dairyAndEggs",
+          "vegetables",
+          "fruit",
+          "meatAndFish",
+          "pantry",
+          "drinks",
+          "other"
+        ],
+        "type": "string",
+        "description": "Mirror of the vision categories (same numeric values as Application `VisionCategory`)."
+      },
+      "DetectionConfidence": {
+        "enum": [
+          "high",
+          "medium",
+          "low"
+        ],
+        "type": "string",
+        "description": "Same numeric values as Application `DetectionConfidence`."
+      },
+      "DetectionEvidence": {
+        "enum": [
+          "itemVisible",
+          "labelReadable",
+          "partlyHidden",
+          "packagingOnly"
+        ],
+        "type": "string",
+        "description": "Same numeric values as Application `VisionEvidence`."
+      },
+      "DetectionMatchKind": {
+        "enum": [
+          "exact",
+          "synonym",
+          "generalised",
+          "fuzzy",
+          "none"
+        ],
+        "type": "string"
+      },
+      "DetectionOutcome": {
+        "enum": [
+          "accepted",
+          "edited",
+          "rejected"
+        ],
+        "type": "string"
+      },
+      "DetectionReview": {
+        "enum": [
+          "ready",
+          "needsReview",
+          "unmatched"
+        ],
+        "type": "string"
       },
       "DietCode": {
         "enum": [
@@ -9451,6 +10184,292 @@
           }
         },
         "description": "The caller's fridge (`GET /api/v1/me/fridge`)."
+      },
+      "FridgeScanDayStatsDto": {
+        "required": [
+          "day",
+          "scans",
+          "failed",
+          "fromFallback",
+          "poorPhotos",
+          "confirmed",
+          "costUsd",
+          "averageLatencyMs",
+          "failureRate",
+          "fallbackRate",
+          "acceptanceRate",
+          "editRate",
+          "rejectionRate",
+          "readyAcceptanceRate"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "description": "The UTC date.",
+            "format": "date"
+          },
+          "scans": {
+            "type": "integer",
+            "description": "All scans.",
+            "format": "int32"
+          },
+          "failed": {
+            "type": "integer",
+            "description": "Failed scans (no quota used).",
+            "format": "int32"
+          },
+          "fromFallback": {
+            "type": "integer",
+            "description": "Scans answered by the fallback model.",
+            "format": "int32"
+          },
+          "poorPhotos": {
+            "type": "integer",
+            "description": "Scans with no items and a photo problem.",
+            "format": "int32"
+          },
+          "confirmed": {
+            "type": "integer",
+            "description": "Confirmed scans.",
+            "format": "int32"
+          },
+          "costUsd": {
+            "type": "number",
+            "description": "Provider cost in USD.",
+            "format": "double"
+          },
+          "averageLatencyMs": {
+            "type": "integer",
+            "description": "Average vision latency of successful scans.",
+            "format": "int32"
+          },
+          "failureRate": {
+            "type": "number",
+            "description": "Failed ÷ scans (0–1).",
+            "format": "double"
+          },
+          "fallbackRate": {
+            "type": "number",
+            "description": "From fallback ÷ scans (0–1).",
+            "format": "double"
+          },
+          "acceptanceRate": {
+            "type": "number",
+            "description": "Accepted ÷ detections shown in confirmed scans (0–1; 0 when none).",
+            "format": "double"
+          },
+          "editRate": {
+            "type": "number",
+            "description": "Edited ÷ detections shown in confirmed scans.",
+            "format": "double"
+          },
+          "rejectionRate": {
+            "type": "number",
+            "description": "Rejected ÷ detections shown in confirmed scans.",
+            "format": "double"
+          },
+          "readyAcceptanceRate": {
+            "type": "number",
+            "description": "Accepted ÷ Ready detections shown in confirmed scans (the Ready tier's precision proxy).",
+            "format": "double"
+          }
+        },
+        "description": "One UTC day of scans."
+      },
+      "FridgeScanDto": {
+        "required": [
+          "id",
+          "status",
+          "createdAt",
+          "imageQuality",
+          "detections",
+          "quota",
+          "confirmedAt",
+          "repeated"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The scan id (confirm, read or delete it with this).",
+            "format": "uuid"
+          },
+          "status": {
+            "description": "`processing` (another request is still analysing the same photo), `completed` (ready for review), `confirmed`, `discarded` or `failed`.",
+            "$ref": "#/components/schemas/FridgeScanStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When the photo was sent (UTC).",
+            "format": "date-time"
+          },
+          "imageQuality": {
+            "description": "A photo problem the AI reported: `none`, `blurry`, `tooDark`, `noFoodVisible` or `partlyVisible`. With no detections and a problem, show the photo tips.",
+            "$ref": "#/components/schemas/ScanImageQuality"
+          },
+          "detections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScanDetectionDto"
+            },
+            "description": "The proposals, in the AI's order (duplicates of one product already merged). Nothing is in the fridge until the scan is confirmed."
+          },
+          "quota": {
+            "description": "The caller's daily quota after this scan.",
+            "$ref": "#/components/schemas/ScanQuotaDto"
+          },
+          "confirmedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it was confirmed (UTC), or null.",
+            "format": "date-time"
+          },
+          "repeated": {
+            "type": "boolean",
+            "description": "True when this is an earlier scan returned again (same `Idempotency-Key`, or the same photo within 24 hours): no AI call and no quota used."
+          }
+        },
+        "description": "One fridge photo scan: what the AI saw, how it matched the catalogue, and the caller's quota."
+      },
+      "FridgeScanListResponse": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FridgeScanSummaryDto"
+            },
+            "description": "The scans on this page."
+          },
+          "page": {
+            "type": "integer",
+            "description": "The page number (from 1).",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "The page size.",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Listed scans overall.",
+            "format": "int32"
+          }
+        },
+        "description": "A page of the caller's scan history (newest first). Only completed, confirmed and discarded scans are listed."
+      },
+      "FridgeScanStatsResponse": {
+        "required": [
+          "days",
+          "monthToDate",
+          "monthlyCap",
+          "daily",
+          "topUnmatchedLabels"
+        ],
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "integer",
+            "description": "Days covered (the window ends today, UTC).",
+            "format": "int32"
+          },
+          "monthToDate": {
+            "type": "integer",
+            "description": "Scans of all users since the start of the UTC month.",
+            "format": "int32"
+          },
+          "monthlyCap": {
+            "type": "integer",
+            "description": "The configured monthly cap.",
+            "format": "int32"
+          },
+          "daily": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FridgeScanDayStatsDto"
+            },
+            "description": "Per UTC day with scans, oldest first."
+          },
+          "topUnmatchedLabels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnmatchedLabelDto"
+            },
+            "description": "The most frequent labels that matched no catalogue product (catalogue gaps)."
+          }
+        },
+        "description": "Admin statistics of SnapMyFridge (`GET /api/v1/admin/fridge-scans/stats`)."
+      },
+      "FridgeScanStatus": {
+        "enum": [
+          "processing",
+          "completed",
+          "confirmed",
+          "discarded",
+          "failed"
+        ],
+        "type": "string"
+      },
+      "FridgeScanSummaryDto": {
+        "required": [
+          "id",
+          "createdAt",
+          "status",
+          "imageQuality",
+          "detectionCount",
+          "addedCount",
+          "confirmedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The scan id.",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was made (UTC).",
+            "format": "date-time"
+          },
+          "status": {
+            "description": "`completed`, `confirmed` or `discarded`.",
+            "$ref": "#/components/schemas/FridgeScanStatus"
+          },
+          "imageQuality": {
+            "description": "The photo problem the AI reported.",
+            "$ref": "#/components/schemas/ScanImageQuality"
+          },
+          "detectionCount": {
+            "type": "integer",
+            "description": "Products the AI proposed.",
+            "format": "int32"
+          },
+          "addedCount": {
+            "type": "integer",
+            "description": "Proposals the user kept when confirming (accepted or edited).",
+            "format": "int32"
+          },
+          "confirmedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it was confirmed (UTC), or null.",
+            "format": "date-time"
+          }
+        },
+        "description": "One scan in the history list."
       },
       "GoLiveLanguageDto": {
         "required": [
@@ -11412,6 +12431,182 @@
         },
         "description": "The edited text of one translation, i.e. any language but the recipe's source\r\n(`PUT /api/v1/admin/recipes/{id}/translations/{lang}`, with `If-Match`)."
       },
+      "ScanDetectionDto": {
+        "required": [
+          "id",
+          "label",
+          "category",
+          "confidence",
+          "evidence",
+          "review",
+          "match",
+          "alternatives",
+          "visibleCount",
+          "alreadyInFridge",
+          "currentQuantity",
+          "outcome",
+          "finalProduct"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The detection id (send it back in the confirm request).",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "description": "The AI's generic English name (\"cherry tomato\"); plain text, 2–60 characters."
+          },
+          "category": {
+            "description": "The AI's product group.",
+            "$ref": "#/components/schemas/DetectionCategory"
+          },
+          "confidence": {
+            "description": "`high`, `medium` or `low`.",
+            "$ref": "#/components/schemas/DetectionConfidence"
+          },
+          "evidence": {
+            "description": "`itemVisible`, `labelReadable`, `partlyHidden` or `packagingOnly`.",
+            "$ref": "#/components/schemas/DetectionEvidence"
+          },
+          "review": {
+            "description": "`ready` (tick by default, unless `alreadyInFridge`), `needsReview` (\"Check this\": unticked, offer `alternatives`) or `unmatched` (cannot be ticked until the user picks a product).",
+            "$ref": "#/components/schemas/DetectionReview"
+          },
+          "match": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The proposed catalogue product and how the label matched it; null when unmatched.",
+                "$ref": "#/components/schemas/ScanProductMatchDto"
+              }
+            ]
+          },
+          "alternatives": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductDto"
+            },
+            "description": "Up to 3 other catalogue products to offer."
+          },
+          "visibleCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "A one-tap quantity suggestion (\"3 pieces?\") for a countable product seen with high confidence (1–12); null otherwise. Never applied automatically.",
+            "format": "int32"
+          },
+          "alreadyInFridge": {
+            "type": "boolean",
+            "description": "True when the proposed (or, after confirm, the chosen) product is already in the caller's fridge: unticked by default, labelled \"Already in your fridge\"."
+          },
+          "currentQuantity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The quantity stored in the fridge for that product, or null.",
+                "$ref": "#/components/schemas/QuantityDto"
+              }
+            ]
+          },
+          "outcome": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "After confirm: `accepted`, `edited` (another product chosen) or `rejected`; null before.",
+                "$ref": "#/components/schemas/DetectionOutcome"
+              }
+            ]
+          },
+          "finalProduct": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "After confirm: the product that was added for it; null otherwise.",
+                "$ref": "#/components/schemas/ProductDto"
+              }
+            ]
+          }
+        },
+        "description": "One product the AI proposes. Plain text only. The AI never supplies product ids, brands, weights, volumes or dates:\r\n`match` and `alternatives` come from the catalogue, and quantity and expiry stay empty until the user sets them."
+      },
+      "ScanImageQuality": {
+        "enum": [
+          "none",
+          "blurry",
+          "tooDark",
+          "noFoodVisible",
+          "partlyVisible"
+        ],
+        "type": "string",
+        "description": "Mirror of the vision `photo_issue` values. Same numeric values as the Application enum `ScanImageQuality` (None = Ok, NoFoodVisible = NotFood)."
+      },
+      "ScanProductMatchDto": {
+        "required": [
+          "product",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "product": {
+            "description": "The product, named in the request language (`matchedSynonym` is always null here).",
+            "$ref": "#/components/schemas/ProductDto"
+          },
+          "kind": {
+            "description": "`exact`, `synonym`, `generalised` (\"cherry tomato\" → tomato) or `fuzzy`.",
+            "$ref": "#/components/schemas/DetectionMatchKind"
+          }
+        },
+        "description": "A catalogue product proposed for a detection."
+      },
+      "ScanQuotaDto": {
+        "required": [
+          "dailyLimit",
+          "usedToday",
+          "remaining",
+          "resetsAt"
+        ],
+        "type": "object",
+        "properties": {
+          "dailyLimit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Scans allowed per UTC day (3 for Pro); null when there is no daily limit (Premium and above).",
+            "format": "int32"
+          },
+          "usedToday": {
+            "type": "integer",
+            "description": "Scans that counted today (failed scans, repeats and up to 3 poor photos do not count).",
+            "format": "int32"
+          },
+          "remaining": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Scans left today; null when there is no daily limit.",
+            "format": "int32"
+          },
+          "resetsAt": {
+            "type": "string",
+            "description": "The next UTC midnight, when the count starts again.",
+            "format": "date-time"
+          }
+        },
+        "description": "The caller's SnapMyFridge quota for the current UTC day."
+      },
       "SendContactMessageRequest": {
         "required": [
           "name",
@@ -12135,6 +13330,25 @@
         ],
         "type": "string",
         "description": "Units for ingredient and fridge amounts. Bulgarian kitchen measures keep their own units\r\n(a \"чаена чаша\" is not exactly a US cup), so the import loses no precision.\r\nStored by name, so the numeric values may change without a migration."
+      },
+      "UnmatchedLabelDto": {
+        "required": [
+          "label",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "The lower-cased label (plain text)."
+          },
+          "count": {
+            "type": "integer",
+            "description": "Occurrences.",
+            "format": "int32"
+          }
+        },
+        "description": "An unmatched label and how often the AI reported it."
       },
       "UpdateFridgeItemRequest": {
         "type": "object",

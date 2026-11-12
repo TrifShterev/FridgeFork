@@ -312,16 +312,27 @@ public sealed partial class FakeGeminiClient(
             }).ToArray()));
     }
 
-    /// <summary>An image smaller than this many bytes is "not food" for the fake vision answer.</summary>
-    public const int TinyImageBytes = 100;
+    /// <summary>Fallback trigger: an image whose size cannot be read as JPEG/PNG is "not food" when smaller than this many bytes.</summary>
+    public const int TinyImageBytes = 1024;
+
+    /// <summary>Primary trigger: an image whose longest side is below this many pixels is "not food" (so a 1x1 JPEG is, a 64x64 one is not).</summary>
+    public const int TinyImageDimension = 32;
 
     /// <summary>
     /// Fridge vision, offline: five fixed items (milk, egg, cherry tomato, cheddar cheese and a misspelled "yoghurt"), or an
-    /// empty list with photo_issue no_food_visible when the image is smaller than <see cref="TinyImageBytes"/> bytes (or missing).
+    /// empty list with photo_issue no_food_visible. "Tiny" means: no image, or every image has a longest side under
+    /// <see cref="TinyImageDimension"/> px (read from the JPEG SOF or PNG IHDR header), or, when the header is unreadable,
+    /// is under <see cref="TinyImageBytes"/> bytes. File size does not matter for a readable JPEG/PNG.
+    /// With <c>Ai:Fake:VisionFailure=Both</c> every vision call fails on both tiers.
     /// </summary>
-    private static string DetectFridgeProducts(AiJsonRequest request)
+    private string DetectFridgeProducts(AiJsonRequest request)
     {
-        var tiny = request.Images is not { Count: > 0 } images || images.All(image => image.Bytes.Length < TinyImageBytes);
+        if (options?.Value.Fake?.VisionFailure == FakeVisionFailure.Both)
+        {
+            throw new AiClientException("Simulated failure of both vision models.") { StatusCode = 503 };
+        }
+
+        var tiny = request.Images is not { Count: > 0 } images || images.All(image => IsTiny(image.Bytes.Span));
         if (tiny)
         {
             return AiJson.Serialize(new VisionOutputPayload([], "no_food_visible"));
@@ -336,6 +347,55 @@ public sealed partial class FakeGeminiClient(
                 new VisionItemPayload("yoghurt", "dairy_and_eggs", "medium", "label_readable", 0),
             ],
             "none"));
+    }
+
+    private static bool IsTiny(ReadOnlySpan<byte> b)
+    {
+        // PNG: signature, then IHDR width/height as big-endian ints at offsets 16 and 20.
+        if (b.Length >= 24 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47)
+        {
+            var w = (b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19];
+            var h = (b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23];
+            return Math.Max(w, h) < TinyImageDimension;
+        }
+
+        // JPEG: walk the segments to the first SOFn marker (height then width, big-endian 16-bit).
+        if (b.Length >= 4 && b[0] == 0xFF && b[1] == 0xD8)
+        {
+            var i = 2;
+            while (i + 9 < b.Length)
+            {
+                if (b[i] != 0xFF)
+                {
+                    i++;
+                    continue;
+                }
+
+                var marker = b[i + 1];
+                if (marker == 0xFF)
+                {
+                    i++;
+                    continue;
+                }
+
+                if (marker is >= 0xC0 and <= 0xCF and not 0xC4 and not 0xC8 and not 0xCC)
+                {
+                    var h = (b[i + 5] << 8) | b[i + 6];
+                    var w = (b[i + 7] << 8) | b[i + 8];
+                    return Math.Max(w, h) < TinyImageDimension;
+                }
+
+                if (marker is 0xD8 or 0x01 or (>= 0xD0 and <= 0xD7))
+                {
+                    i += 2;
+                    continue;
+                }
+
+                i += 2 + ((b[i + 2] << 8) | b[i + 3]);
+            }
+        }
+
+        return b.Length < TinyImageBytes;
     }
 
     private static long EstimateTokens(string text) => (text.Length + 3) / 4;

@@ -130,7 +130,13 @@ public sealed class PlanRequestRequestValidator : AbstractValidator<PlanRequestR
 /// activates it (granting Pro or Premium clears the request). Admin and SuperAdmin already have every paid feature: asking
 /// for a plan is 403 <c>plan-not-applicable</c> (cancelling is allowed). Returns the signed-in user.
 /// </summary>
-public sealed class RequestPlanHandler(IUserProfiles profiles, IUserAccounts accounts, ICurrentUser caller, SavesOptions saves, TimeProvider timeProvider)
+public sealed class RequestPlanHandler(
+    IUserProfiles profiles,
+    IUserAccounts accounts,
+    ICurrentUser caller,
+    SavesOptions saves,
+    TimeProvider timeProvider,
+    MyFridge.Scans.SnapFridgeOptions? snapFridge = null)
 {
     public async Task<CurrentUserDto> HandleAsync(PlanRequestRequest request, CancellationToken cancellationToken)
     {
@@ -145,7 +151,7 @@ public sealed class RequestPlanHandler(IUserProfiles profiles, IUserAccounts acc
         await profiles.SetRequestedPlanAsync(
             userId, plan, plan == RequestedPlan.None ? null : timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
         var user = await accounts.FindByIdAsync(userId, cancellationToken) ?? throw new AccessDeniedException(isAuthenticated: false);
-        return CurrentUserDto.From(user, saves);
+        return CurrentUserDto.From(user, saves, snapFridge);
     }
 }
 
@@ -183,7 +189,8 @@ public sealed partial class AvatarChanges(
     IUserAccounts accounts,
     IImageStore store,
     SavesOptions saves,
-    ILogger<AvatarChanges> logger)
+    ILogger<AvatarChanges> logger,
+    MyFridge.Scans.SnapFridgeOptions? snapFridge = null)
 {
     /// <summary>Stores the change, deletes the previous upload (best effort) and returns the signed-in user.</summary>
     public async Task<CurrentUserDto> ApplyAsync(Guid userId, AvatarKind kind, string? presetId, string? imageKey, CancellationToken cancellationToken)
@@ -203,7 +210,7 @@ public sealed partial class AvatarChanges(
         }
 
         var user = await accounts.FindByIdAsync(userId, cancellationToken) ?? throw new AccessDeniedException(isAuthenticated: false);
-        return CurrentUserDto.From(user, saves);
+        return CurrentUserDto.From(user, saves, snapFridge);
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The previous avatar image could not be deleted ({ExceptionType})")]

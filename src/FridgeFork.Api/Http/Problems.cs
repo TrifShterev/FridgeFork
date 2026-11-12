@@ -64,6 +64,12 @@ internal static class ProblemTypes
     // Contact form (POST /contact): the mail transport failed, nothing was sent (503; try again later).
     public const string EmailUnavailable = Base + "email-unavailable";
 
+    // SnapMyFridge (/me/fridge/scans): the daily scan limit (429 with Retry-After), and photo analysis unavailable (AI failure
+    // after the fallback, or the monthly cap; 503 with Retry-After; no quota used).
+    public const string ScanQuotaExceeded = Base + "scan-quota-exceeded";
+    public const string ScanUnavailable = Base + "scan-unavailable";
+    public const string InvalidImage = Base + "invalid-image";
+
     /// <summary>The generic type and title key for a status code.</summary>
     public static (string Type, string TitleKey) ForStatus(int status) => status switch
     {

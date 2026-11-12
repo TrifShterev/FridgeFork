@@ -6,6 +6,8 @@ using FridgeFork.Application.Admin.Recipes;
 using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.MyFridge;
+using FridgeFork.Application.MyFridge.Scans;
+using FridgeFork.Application.Vision;
 using FridgeFork.Application.UserRecipes;
 using FridgeFork.Application.Users.Auth;
 using FluentValidation;
@@ -30,6 +32,9 @@ internal sealed partial class ApiExceptionHandler(
     /// <summary>Retry-After of a failed translation retry (503 <c>translation-failed</c>).</summary>
     public const int TranslationRetryAfterSeconds = 60;
 
+    /// <summary>Retry-After when no vision model could analyse a fridge photo (503 <c>scan-unavailable</c>).</summary>
+    public const int ScanRetryAfterSeconds = 30;
+
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(httpContext);
@@ -52,6 +57,9 @@ internal sealed partial class ApiExceptionHandler(
             CommentLimitException commentLimit => CommentLimit(commentLimit, extensions),
             CommentUnavailableException => CommentUnavailable(extensions),
             SmsSendLimitException smsLimit => SmsSendLimit(smsLimit, extensions),
+            ScanQuotaExceededException scanQuota => ScanQuota(scanQuota, extensions),
+            ScanUnavailableException scanUnavailable => ScanUnavailable(scanUnavailable.RetryAfter, extensions),
+            FridgeVisionUnavailableException => ScanUnavailable(TimeSpan.FromSeconds(ScanRetryAfterSeconds), extensions),
             UnsupportedLanguageException unsupported => Unsupported(unsupported, extensions),
             TranslationFailedException => (StatusCodes.Status503ServiceUnavailable, ProblemTypes.TranslationFailed,
                 ProblemMessages.TitleTranslationFailed, ProblemMessages.DetailTranslationFailed),
@@ -88,6 +96,18 @@ internal sealed partial class ApiExceptionHandler(
         else if (exception is SmsSendLimitException smsLimitHit)
         {
             httpContext.Response.Headers.RetryAfter = RetryAfterSeconds(smsLimitHit.RetryAfter).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+        else if (exception is ScanQuotaExceededException scanQuotaHit)
+        {
+            httpContext.Response.Headers.RetryAfter = RetryAfterSeconds(scanQuotaHit.RetryAfter).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+        else if (exception is ScanUnavailableException scanUnavailableHit)
+        {
+            httpContext.Response.Headers.RetryAfter = RetryAfterSeconds(scanUnavailableHit.RetryAfter).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+        else if (exception is FridgeVisionUnavailableException)
+        {
+            httpContext.Response.Headers.RetryAfter = ScanRetryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
         else if (exception is CommentLimitException commentLimitHit)
         {
@@ -186,8 +206,31 @@ internal sealed partial class ApiExceptionHandler(
     private static (int, string, string, string?) Forbidden(ActionForbiddenException forbidden, Dictionary<string, object?> extensions)
     {
         extensions["code"] = forbidden.Code;
-        var detail = forbidden.Code == ForbiddenCodes.TwoFactorSmsNotAllowedForRole ? ProblemMessages.DetailTwoFactorSmsNotAllowedForRole : null;
+        var detail = forbidden.Code switch
+        {
+            ForbiddenCodes.TwoFactorSmsNotAllowedForRole => ProblemMessages.DetailTwoFactorSmsNotAllowedForRole,
+            ForbiddenCodes.FeatureRequiresPro => ProblemMessages.DetailFeatureRequiresPro,
+            ForbiddenCodes.FeatureDisabled => ProblemMessages.DetailFeatureDisabled,
+            _ => null,
+        };
         return (StatusCodes.Status403Forbidden, ProblemTypes.Forbidden, ProblemMessages.TitleForbidden, detail);
+    }
+
+    private static (int, string, string, string?) ScanQuota(ScanQuotaExceededException limit, Dictionary<string, object?> extensions)
+    {
+        extensions["code"] = ScanProblemCodes.ScanQuotaExceeded;
+        extensions["limit"] = limit.Limit;
+        extensions["used"] = limit.Used;
+        extensions["resetsAt"] = limit.ResetsAt;
+        extensions["retryAfterSeconds"] = RetryAfterSeconds(limit.RetryAfter);
+        return (StatusCodes.Status429TooManyRequests, ProblemTypes.ScanQuotaExceeded, ProblemMessages.TitleScanQuotaExceeded, ProblemMessages.DetailScanQuotaExceeded);
+    }
+
+    private static (int, string, string, string?) ScanUnavailable(TimeSpan retryAfter, Dictionary<string, object?> extensions)
+    {
+        extensions["code"] = ScanProblemCodes.ScanUnavailable;
+        extensions["retryAfterSeconds"] = RetryAfterSeconds(retryAfter);
+        return (StatusCodes.Status503ServiceUnavailable, ProblemTypes.ScanUnavailable, ProblemMessages.TitleScanUnavailable, ProblemMessages.DetailScanUnavailable);
     }
 
     private static (int, string, string, string?) SmsSendLimit(SmsSendLimitException limit, Dictionary<string, object?> extensions)
@@ -204,6 +247,8 @@ internal sealed partial class ApiExceptionHandler(
         {
             ImageRejection.TooLarge => (StatusCodes.Status413PayloadTooLarge, ProblemTypes.PayloadTooLarge, ProblemMessages.TitlePayloadTooLarge, null),
             ImageRejection.Empty => (StatusCodes.Status400BadRequest, ProblemTypes.BadRequest, ProblemMessages.TitleBadRequest, null),
+            ImageRejection.Invalid when image.InvalidIsBadRequest =>
+                (StatusCodes.Status400BadRequest, ProblemTypes.InvalidImage, ProblemMessages.TitleInvalidImage, null),
             _ => (StatusCodes.Status415UnsupportedMediaType, ProblemTypes.UnsupportedMediaType, ProblemMessages.TitleUnsupportedMediaType, null),
         };
     }
@@ -211,7 +256,13 @@ internal sealed partial class ApiExceptionHandler(
     private static (int, string, string, string?) Conflict(StateConflictException conflict, Dictionary<string, object?> extensions)
     {
         extensions["code"] = conflict.Code;
-        var title = conflict.Code == FridgeProblemCodes.FridgeFull ? ProblemMessages.TitleFridgeFull : ProblemMessages.TitleConflict;
+        var title = conflict.Code switch
+        {
+            FridgeProblemCodes.FridgeFull => ProblemMessages.TitleFridgeFull,
+            ScanProblemCodes.ScanAlreadyConfirmed => ProblemMessages.TitleScanAlreadyConfirmed,
+            ScanProblemCodes.ScanNotConfirmable => ProblemMessages.TitleScanNotConfirmable,
+            _ => ProblemMessages.TitleConflict,
+        };
         return (StatusCodes.Status409Conflict, ProblemTypes.Conflict, title, null);
     }
 

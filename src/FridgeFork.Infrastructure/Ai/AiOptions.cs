@@ -69,9 +69,22 @@ public enum FakePrimaryFailure
     OutOfListPhotoSlug = 4,
 }
 
+/// <summary>How the offline fake simulates failing fridge-vision models.</summary>
+public enum FakeVisionFailure
+{
+    /// <summary>Vision works (subject to <c>Ai:Fake:PrimaryFailure</c>). The default.</summary>
+    None = 0,
+
+    /// <summary>Both the primary and the fallback vision call fail with a provider error (HTTP 503), so the scan ends as unavailable.</summary>
+    Both = 1,
+}
+
 /// <summary>The <c>Ai:Fake</c> section.</summary>
 public sealed class FakeAiOptions
 {
+    /// <summary><c>Ai:Fake:VisionFailure</c>: None (default) or Both (every DetectFridgeProducts call fails on both tiers).</summary>
+    public FakeVisionFailure VisionFailure { get; set; } = FakeVisionFailure.None;
+
     /// <summary><c>Ai:Fake:PrimaryFailure</c>: None (default), ProviderError or InvalidOutput.</summary>
     public FakePrimaryFailure PrimaryFailure { get; set; } = FakePrimaryFailure.None;
 

@@ -47,7 +47,7 @@ public sealed record CurrentUserDto(
     string LegalVersion,
     string? AcceptedLegalVersion)
 {
-    public static CurrentUserDto From(UserAccount account, SavesOptions saves)
+    public static CurrentUserDto From(UserAccount account, SavesOptions saves, MyFridge.Scans.SnapFridgeOptions? snapFridge = null)
     {
         ArgumentNullException.ThrowIfNull(account);
         ArgumentNullException.ThrowIfNull(saves);
@@ -60,7 +60,7 @@ public sealed record CurrentUserDto(
             account.TwoFactorEnabled,
             level,
             account.ProExpiresAt,
-            Users.Capabilities.For(account, saves),
+            Users.Capabilities.For(account, saves, snapFridge),
             account.CommentEmails,
             account.EmailConfirmed,
             AvatarDto.From(account),
@@ -217,7 +217,8 @@ public sealed class AuthSessionIssuer(
     ISessionActivity activity,
     AuthSettings settings,
     SavesOptions saves,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    MyFridge.Scans.SnapFridgeOptions? snapFridge = null)
 {
     /// <summary>The <c>amr</c> values for an account: admins and 2FA users only ever sign in with a TOTP code.</summary>
     public static IReadOnlyCollection<string> MethodsFor(UserAccount user)
@@ -264,7 +265,7 @@ public sealed class AuthSessionIssuer(
             access.Token,
             new DateTimeOffset(access.ExpiresAt, TimeSpan.Zero),
             isAdmin ? (int)settings.AdminIdleTimeout.TotalMinutes : null,
-            CurrentUserDto.From(user, saves));
+            CurrentUserDto.From(user, saves, snapFridge));
         return AuthResult<SessionResponse>.Ok(session, new RefreshCookie(issued.Token, new DateTimeOffset(issued.ExpiresAt, TimeSpan.Zero)));
     }
 }

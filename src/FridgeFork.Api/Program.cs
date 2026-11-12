@@ -6,11 +6,13 @@ using FridgeFork.Api.Endpoints;
 using FridgeFork.Api.Http;
 using FridgeFork.Api.Middleware;
 using FridgeFork.Api.RecipeImages;
+using FridgeFork.Api.Scans;
 using FridgeFork.Application;
 using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Contact;
 using FridgeFork.Application.MyFridge;
+using FridgeFork.Application.MyFridge.Scans;
 using FridgeFork.Application.ShoppingList;
 using FridgeFork.Application.Site;
 using FridgeFork.Application.Users;
@@ -148,6 +150,12 @@ try
         provider.GetRequiredService<IConfiguration>().GetSection(FridgeOptions.SectionName).Get<FridgeOptions>()
         ?? new FridgeOptions());
 
+    // SnapFridge:* (SnapMyFridge: Enabled, MinLevel, ProDailyLimit 3, PoorPhotoAllowance 3, MonthlyCap 20,000, MaxImageEdge 1,280,
+    // HistoryRetentionDays 90), read lazily so test hosts can override it. Also feeds the capabilities on GET /me.
+    builder.Services.AddSingleton(provider =>
+        provider.GetRequiredService<IConfiguration>().GetSection(SnapFridgeOptions.SectionName).Get<SnapFridgeOptions>()
+        ?? new SnapFridgeOptions());
+
     // UserRecipes:DailyLimit (default 5 submissions in any 24 hours; appsettings.Testing.json raises it for the E2E story),
     // read lazily so test hosts can override it.
     builder.Services.AddSingleton(provider =>
@@ -239,6 +247,10 @@ try
     // ---------------------------------------------------------------- Catalogue index
     // Loaded by a hosted service after start-up (never during it): build-time OpenAPI generation makes no DB call.
     builder.Services.AddHostedService<CatalogueIndexWarmup>();
+
+    // ---------------------------------------------------------------- SnapMyFridge retention
+    // Daily: deletes scan history older than SnapFridge:HistoryRetentionDays (default 90). First run 10 minutes after start.
+    builder.Services.AddHostedService<FridgeScanRetentionWorker>();
 
     // ---------------------------------------------------------------- DI validation
     // Development validates the container on build. Until AddPersistence() registers the persistence ports, the

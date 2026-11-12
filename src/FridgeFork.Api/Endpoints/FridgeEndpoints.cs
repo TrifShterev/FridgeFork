@@ -111,6 +111,9 @@ internal static class FridgeEndpoints
             .WithSummary("Empty my fridge")
             .WithDescription("Removes every item. Idempotent (204 also when the fridge is empty). Any signed-in account.");
 
+        // SnapMyFridge: /me/fridge/scans.
+        fridge.MapFridgeScans();
+
         return me;
     }
 }

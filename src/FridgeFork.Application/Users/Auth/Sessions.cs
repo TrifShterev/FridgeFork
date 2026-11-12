@@ -151,7 +151,11 @@ public sealed class LogoutHandler(
 }
 
 /// <summary>Use case: the signed-in user (<c>GET /api/v1/me</c>). Guests get 401.</summary>
-public sealed class GetCurrentUserHandler(IUserAccounts accounts, ICurrentUser caller, SavesOptions saves)
+public sealed class GetCurrentUserHandler(
+    IUserAccounts accounts,
+    ICurrentUser caller,
+    SavesOptions saves,
+    MyFridge.Scans.SnapFridgeOptions? snapFridge = null)
 {
     public async Task<CurrentUserDto> HandleAsync(CancellationToken cancellationToken)
     {
@@ -162,6 +166,6 @@ public sealed class GetCurrentUserHandler(IUserAccounts accounts, ICurrentUser c
 
         var user = await accounts.FindByIdAsync(userId, cancellationToken)
             ?? throw new AccessDeniedException(isAuthenticated: false);
-        return CurrentUserDto.From(user, saves);
+        return CurrentUserDto.From(user, saves, snapFridge);
     }
 }

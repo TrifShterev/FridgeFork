@@ -24,7 +24,12 @@ public sealed class UpdatePreferencesRequestValidator : AbstractValidator<Update
 /// Use case: change the caller's preferences. User level and above (401 guests); always the caller's own account (from the
 /// access token). Returns the updated <see cref="CurrentUserDto"/>.
 /// </summary>
-public sealed class UpdatePreferencesHandler(ICommentStore comments, IUserAccounts accounts, ICurrentUser caller, SavesOptions saves)
+public sealed class UpdatePreferencesHandler(
+    ICommentStore comments,
+    IUserAccounts accounts,
+    ICurrentUser caller,
+    SavesOptions saves,
+    MyFridge.Scans.SnapFridgeOptions? snapFridge = null)
 {
     public async Task<CurrentUserDto> HandleAsync(UpdatePreferencesRequest request, CancellationToken cancellationToken)
     {
@@ -39,7 +44,7 @@ public sealed class UpdatePreferencesHandler(ICommentStore comments, IUserAccoun
             ?? throw new AccessDeniedException(isAuthenticated: false);
 
         // The store writes on its own unit of work; echo the value just written in case the account read was cached.
-        var current = CurrentUserDto.From(user, saves);
+        var current = CurrentUserDto.From(user, saves, snapFridge);
         return request.CommentEmails is { } written ? current with { CommentEmails = written } : current;
     }
 }

@@ -692,3 +692,65 @@ POST {{baseUrl}}/api/v1/auth/login/2fa/sms/send
 Content-Type: application/json
 
 { "challengeToken": "paste-challenge-token" }
+
+### ---------------------------------------------------------------- SnapMyFridge (Pro and above)
+@scanId = 00000000-0000-0000-0000-000000000000
+
+### Scan a fridge photo (multipart field "file"; Idempotency-Key makes a retry safe) -> 200 FridgeScanDto
+### Errors: 400 invalid-image, 403 feature-requires-pro, 413, 415, 429 scan-quota-exceeded (Retry-After), 503 scan-unavailable
+POST {{baseUrl}}/api/v1/me/fridge/scans
+Authorization: Bearer {{proToken}}
+Idempotency-Key: 3f9a2c1e-7b4d-4e8a-9c5f-1a2b3c4d5e6f
+Content-Type: multipart/form-data; boundary=snap
+
+--snap
+Content-Disposition: form-data; name="file"; filename="fridge.jpg"
+Content-Type: image/jpeg
+
+< ./fridge.jpg
+--snap--
+
+### Same photo as a free user -> 403 feature-requires-pro
+POST {{baseUrl}}/api/v1/me/fridge/scans
+Authorization: Bearer {{userToken}}
+Content-Type: multipart/form-data; boundary=snap
+
+--snap
+Content-Disposition: form-data; name="file"; filename="fridge.jpg"
+Content-Type: image/jpeg
+
+< ./fridge.jpg
+--snap--
+
+### My quota today -> { dailyLimit, usedToday, remaining, resetsAt }
+GET {{baseUrl}}/api/v1/me/fridge/scans/quota
+Authorization: Bearer {{proToken}}
+
+### My scan history (newest first)
+GET {{baseUrl}}/api/v1/me/fridge/scans?page=1&pageSize=20
+Authorization: Bearer {{proToken}}
+
+### One scan (404 for another user's scan)
+GET {{baseUrl}}/api/v1/me/fridge/scans/{{scanId}}?lang=en
+Authorization: Bearer {{proToken}}
+
+### Confirm: ticked items only; detectionId null = a product the AI missed -> { added, updated, unchanged, fridgeCount }
+### 409 scan-already-confirmed / scan-not-confirmable / fridge-full
+POST {{baseUrl}}/api/v1/me/fridge/scans/{{scanId}}/confirm
+Authorization: Bearer {{proToken}}
+Content-Type: application/json
+
+{
+  "items": [
+    { "detectionId": "00000000-0000-0000-0000-000000000001", "productId": "00000000-0000-0000-0000-000000000002" },
+    { "detectionId": null, "productId": "00000000-0000-0000-0000-000000000003", "quantity": { "unit": "piece", "amount": 3 }, "expiresOn": "2026-11-20" }
+  ]
+}
+
+### Delete a scan from the history (the fridge is not touched) -> 204
+DELETE {{baseUrl}}/api/v1/me/fridge/scans/{{scanId}}
+Authorization: Bearer {{proToken}}
+
+### Admin: SnapMyFridge statistics
+GET {{baseUrl}}/api/v1/admin/fridge-scans/stats?days=30&top=25
+Authorization: Bearer {{adminToken}}

@@ -42,6 +42,42 @@ public interface IImageProcessor
     Task<ImageProcessingResult> ProcessRecipePhotoAsync(Stream download, CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// Normalises a SnapMyFridge photo in memory (SkiaSharp, <c>Infrastructure/Storage</c>, singleton; the same
+/// <c>SkiaImageProcessor</c> as <see cref="IImageProcessor"/>). Nothing is written to disk, storage or logs. A separate
+/// port from <see cref="IImageProcessor"/> so existing image-processor fakes need no change.
+/// </summary>
+public interface IScanPhotoProcessor
+{
+    /// <summary>
+    /// Checks and re-encodes a fridge photo: at most <see cref="ImageLimits.MaxUploadBytes"/> (else
+    /// <see cref="ImageRejection.TooLarge"/>), not empty (<see cref="ImageRejection.Empty"/>), a JPEG, PNG or WebP signature
+    /// (<see cref="ImageRejection.UnsupportedType"/>), at most <see cref="ImageLimits.MaxPixels"/> before decoding and a
+    /// successful decode (<see cref="ImageRejection.Invalid"/>). Then: EXIF orientation applied, scaled down so the longest
+    /// edge is at most <paramref name="maxEdge"/> px (never up), re-encoded as JPEG quality 80 from pixels only, so no
+    /// metadata (EXIF, GPS, ICC, XMP) survives.
+    /// </summary>
+    /// <param name="upload">The uploaded file (read once, up to the cap).</param>
+    /// <param name="maxEdge">The longest edge of the output in px (<c>SnapFridge:MaxImageEdge</c>, 256–4096).</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    Task<ScanPhotoResult> ProcessScanPhotoAsync(Stream upload, int maxEdge, CancellationToken cancellationToken);
+}
+
+/// <summary>The outcome of <see cref="IScanPhotoProcessor.ProcessScanPhotoAsync"/>: a JPEG, or why it was refused.</summary>
+/// <param name="Jpeg">The re-encoded JPEG, when accepted.</param>
+/// <param name="Width">Its width in px (0 when refused).</param>
+/// <param name="Height">Its height in px (0 when refused).</param>
+/// <param name="Rejection">Why it was refused, or null.</param>
+public sealed record ScanPhotoResult(byte[]? Jpeg, int Width, int Height, ImageRejection? Rejection)
+{
+    /// <summary>The MIME type of <see cref="Jpeg"/>.</summary>
+    public const string ContentType = "image/jpeg";
+
+    public static ScanPhotoResult Accepted(byte[] jpeg, int width, int height) => new(jpeg, width, height, null);
+
+    public static ScanPhotoResult Rejected(ImageRejection rejection) => new(null, 0, 0, rejection);
+}
+
 /// <summary>Upload limits.</summary>
 public static class ImageLimits
 {

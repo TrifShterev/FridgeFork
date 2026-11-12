@@ -127,7 +127,28 @@ public sealed class UserFridgeStore(DbContextOptions<FridgeForkDbContext> option
     {
         db.ChangeTracker.Clear();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var outcome = await ApplyAdditionsAsync(db, userId, additions, limit, mode, now, cancellationToken);
+        if (!outcome.LimitReached)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
 
+        return outcome;
+    }
+
+    /// <summary>
+    /// The merge itself, inside a transaction the caller has begun and commits (shared with the scan confirm so both follow
+    /// exactly the same rules, lock and cap). Writes nothing when <c>LimitReached</c> is true.
+    /// </summary>
+    internal static async Task<AddFridgeOutcome> ApplyAdditionsAsync(
+        FridgeForkDbContext db,
+        Guid userId,
+        IReadOnlyList<FridgeAddition> additions,
+        int limit,
+        FridgeMergeMode mode,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
         // First statement: lock and read the user's product ids.
         var existingIds = await db.Database
             .SqlQuery<Guid>($"SELECT ProductId AS [Value] FROM UserFridgeItems WITH (UPDLOCK, HOLDLOCK) WHERE UserId = {userId}")
@@ -202,7 +223,6 @@ public sealed class UserFridgeStore(DbContextOptions<FridgeForkDbContext> option
         }
 
         await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
         return new AddFridgeOutcome(false, added, updated, unchanged, existing.Count + added);
     }
 }

@@ -1,3 +1,4 @@
+using FridgeFork.Application.MyFridge.Scans;
 using FridgeFork.Domain.Common;
 
 namespace FridgeFork.Application.Users;
@@ -38,6 +39,8 @@ public sealed record SavesOptions
 /// <param name="CanManageUsers">User management (<c>/admin/users</c>). SuperAdmin only.</param>
 /// <param name="CanComment">Post comments and replies on recipes, and edit or delete one's own. User and above.</param>
 /// <param name="CanModerateComments">Admin → Comments: edit, hide, delete and restore any comment. Admin and above.</param>
+/// <param name="CanSnapFridge">SnapMyFridge: scan a fridge photo (<c>/me/fridge/scans</c>). Pro and above while the feature is on (the beta may raise the level).</param>
+/// <param name="SnapFridgeDailyLimit">Scans per UTC day: 3 for Pro (configurable), null (no daily limit) for Premium and above, 0 when the caller cannot scan.</param>
 public sealed record CapabilitiesDto(
     bool CanSpinMenus,
     bool CanSpinRecipes,
@@ -52,7 +55,9 @@ public sealed record CapabilitiesDto(
     bool CanManageRecipes,
     bool CanManageUsers,
     bool CanComment,
-    bool CanModerateComments);
+    bool CanModerateComments,
+    bool CanSnapFridge,
+    int? SnapFridgeDailyLimit);
 
 /// <summary>
 /// The capability matrix, the single source of truth (docs/implementation-plan.md, "Roles &amp; Pro"). Each level
@@ -63,9 +68,13 @@ public static class Capabilities
     /// <summary>
     /// The capabilities of <paramref name="level"/>, with <paramref name="freeRecipeLimit"/> as the User-level cap.
     /// <paramref name="emailConfirmed"/>: the account's e-mail is confirmed (writing recipes needs it). Every signed-in
-    /// caller passes the account's real value (<see cref="For(Abstractions.Auth.UserAccount, SavesOptions)"/>).
+    /// caller passes the account's real value (<see cref="For(Abstractions.Auth.UserAccount, SavesOptions, SnapFridgeOptions)"/>).
     /// </summary>
-    public static CapabilitiesDto For(RoleLevel level, int freeRecipeLimit = SavesOptions.DefaultFreeRecipeLimit, bool emailConfirmed = true) => new(
+    public static CapabilitiesDto For(
+        RoleLevel level,
+        int freeRecipeLimit = SavesOptions.DefaultFreeRecipeLimit,
+        bool emailConfirmed = true,
+        SnapFridgeOptions? snapFridge = null) => new(
         CanSpinMenus: level >= RoleLevel.User,
         CanSpinRecipes: level >= RoleLevel.Pro,
         CanSaveRecipes: level >= RoleLevel.User,
@@ -79,21 +88,26 @@ public static class Capabilities
         CanManageRecipes: level >= RoleLevel.Admin,
         CanManageUsers: level >= RoleLevel.SuperAdmin,
         CanComment: level >= RoleLevel.User,
-        CanModerateComments: level >= RoleLevel.Admin);
+        CanModerateComments: level >= RoleLevel.Admin,
+        CanSnapFridge: SnapFridgeRules.CanSnap(level, snapFridge ?? DefaultSnapFridge),
+        SnapFridgeDailyLimit: SnapFridgeRules.DailyLimitFor(level, snapFridge ?? DefaultSnapFridge));
+
+    /// <summary>The SnapMyFridge defaults used when no configured options are passed (on, Pro and above, 3 a day for Pro).</summary>
+    private static readonly SnapFridgeOptions DefaultSnapFridge = new();
 
     /// <summary>The capabilities of <paramref name="level"/> with the configured cap.</summary>
-    public static CapabilitiesDto For(RoleLevel level, SavesOptions options)
+    public static CapabilitiesDto For(RoleLevel level, SavesOptions options, SnapFridgeOptions? snapFridge = null)
     {
         ArgumentNullException.ThrowIfNull(options);
-        return For(level, options.FreeRecipeLimit);
+        return For(level, options.FreeRecipeLimit, snapFridge: snapFridge);
     }
 
     /// <summary>The capabilities of an account: its effective level, the configured cap and its e-mail confirmation.</summary>
-    public static CapabilitiesDto For(Abstractions.Auth.UserAccount account, SavesOptions options)
+    public static CapabilitiesDto For(Abstractions.Auth.UserAccount account, SavesOptions options, SnapFridgeOptions? snapFridge = null)
     {
         ArgumentNullException.ThrowIfNull(account);
         ArgumentNullException.ThrowIfNull(options);
-        return For(account.Level, options.FreeRecipeLimit, account.EmailConfirmed);
+        return For(account.Level, options.FreeRecipeLimit, account.EmailConfirmed, snapFridge);
     }
 
     /// <summary>The saved-recipe cap: null (none) from Pro up, the free limit for User, 0 below (guests cannot save).</summary>

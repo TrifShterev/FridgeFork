@@ -162,4 +162,31 @@
   <data name="Title.FridgeFull" xml:space="preserve">
     <value>Jääkaappisi on täynnä. Poista muutama tuote ennen kuin lisäät uusia.</value>
   </data>
+  <data name="Title.ScanQuotaExceeded" xml:space="preserve">
+    <value>Olet käyttänyt tämän päivän kuvaskannaukset.</value>
+  </data>
+  <data name="Detail.ScanQuotaExceeded" xml:space="preserve">
+    <value>Päivittäiset skannaukset nollautuvat keskiyöllä (UTC). Premiumissa ei ole päivärajaa.</value>
+  </data>
+  <data name="Title.ScanUnavailable" xml:space="preserve">
+    <value>Kuvaa ei voitu analysoida juuri nyt.</value>
+  </data>
+  <data name="Detail.ScanUnavailable" xml:space="preserve">
+    <value>Sitä ei laskettu päivärajaasi. Yritä myöhemmin uudelleen.</value>
+  </data>
+  <data name="Title.ScanAlreadyConfirmed" xml:space="preserve">
+    <value>Tämä skannaus on jo lisätty jääkaappiisi.</value>
+  </data>
+  <data name="Title.ScanNotConfirmable" xml:space="preserve">
+    <value>Tällä skannauksella ei ole vahvistettavaa tulosta.</value>
+  </data>
+  <data name="Title.InvalidImage" xml:space="preserve">
+    <value>Kuvaa ei voitu lukea.</value>
+  </data>
+  <data name="Detail.FeatureRequiresPro" xml:space="preserve">
+    <value>SnapMyFridge vaatii Pro- tai Premium-tilauksen.</value>
+  </data>
+  <data name="Detail.FeatureDisabled" xml:space="preserve">
+    <value>Tämä ominaisuus ei ole juuri nyt käytettävissä.</value>
+  </data>
 </root>

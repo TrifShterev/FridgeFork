@@ -26,6 +26,7 @@ internal static class PersistencePorts
         typeof(ISavedItemsStore),
         typeof(IShoppingListStore),
         typeof(IUserFridgeStore),
+        typeof(IFridgeScanStore),
         typeof(IRecipeIngredientReader),
         typeof(IUserRecipeStore),
         typeof(IUserSubmissionReader),

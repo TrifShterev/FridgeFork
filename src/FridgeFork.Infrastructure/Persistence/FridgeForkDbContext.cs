@@ -2,6 +2,7 @@ using FridgeFork.Domain.Auth;
 using FridgeFork.Domain.Catalogue;
 using FridgeFork.Domain.Comments;
 using FridgeFork.Domain.Common;
+using FridgeFork.Domain.Fridge;
 using FridgeFork.Domain.Moderation;
 using FridgeFork.Domain.Recipes;
 using FridgeFork.Domain.Search;
@@ -43,6 +44,10 @@ public class FridgeForkDbContext(DbContextOptions<FridgeForkDbContext> options)
     public DbSet<RecipeStepTranslation> RecipeStepTranslations => Set<RecipeStepTranslation>();
 
     public DbSet<UserFridgeItem> UserFridgeItems => Set<UserFridgeItem>();
+
+    public DbSet<FridgeScan> FridgeScans => Set<FridgeScan>();
+
+    public DbSet<FridgeScanDetection> FridgeScanDetections => Set<FridgeScanDetection>();
 
     public DbSet<ProductList> ProductLists => Set<ProductList>();
 

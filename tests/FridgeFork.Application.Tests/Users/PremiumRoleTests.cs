@@ -79,10 +79,15 @@ public sealed class PremiumRoleTests
         PlanLevels.HasPlanExpiry(level).ShouldBe(expected);
 
     [Fact]
-    public void Capabilities_OfPremium_EqualProEverywhere()
+    public void Capabilities_OfPremium_EqualProEverywhereExceptTheScanLimit()
     {
-        // No capability is Premium-only yet: Premium inherits the Pro matrix unchanged.
-        Capabilities.For(RoleLevel.Premium).ShouldBe(Capabilities.For(RoleLevel.Pro));
+        // Premium inherits the Pro matrix. The one difference is SnapMyFridge's daily limit: 3 for Pro, none for Premium.
+        var premium = Capabilities.For(RoleLevel.Premium);
+        var pro = Capabilities.For(RoleLevel.Pro);
+
+        pro.SnapFridgeDailyLimit.ShouldBe(3);
+        premium.SnapFridgeDailyLimit.ShouldBeNull();
+        (premium with { SnapFridgeDailyLimit = pro.SnapFridgeDailyLimit }).ShouldBe(pro);
     }
 
     [Theory]

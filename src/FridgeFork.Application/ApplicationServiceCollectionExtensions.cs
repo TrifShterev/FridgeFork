@@ -12,6 +12,8 @@ using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Contact;
 using FridgeFork.Application.MyFridge;
+using FridgeFork.Application.MyFridge.Scans;
+using FridgeFork.Application.Products.Matching;
 using FridgeFork.Application.Products.SearchProducts;
 using FridgeFork.Application.Recipes.GetFeaturedRecipes;
 using FridgeFork.Application.Recipes.GetRecipe;
@@ -177,6 +179,21 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<RemoveFridgeItemHandler>();
         services.TryAddScoped<ClearFridgeHandler>();
 
+        // SnapMyFridge (/me/fridge/scans, /admin/fridge-scans/stats). SnapFridgeOptions: the API registers the configured value
+        // first (SnapFridge:*); this is the fallback. IFridgeScanStore comes from AddPersistence(), IFridgeVisionService from
+        // AddAi(), IScanPhotoProcessor from AddStorage(). The resolver is in memory over the catalogue index.
+        services.TryAddSingleton(new SnapFridgeOptions());
+        services.TryAddSingleton<IProductNameResolver, ProductNameResolver>();
+        services.TryAddSingleton<ScanMonthlyCap>();
+        services.TryAddScoped<ScanFridgePhotoHandler>();
+        services.TryAddScoped<GetScanQuotaHandler>();
+        services.TryAddScoped<ListScansHandler>();
+        services.TryAddScoped<GetScanHandler>();
+        services.TryAddScoped<ConfirmScanHandler>();
+        services.TryAddScoped<DeleteScanHandler>();
+        services.TryAddScoped<FridgeScanStatsHandler>();
+        services.TryAddScoped<PurgeScanHistoryHandler>();
+
         // User-submitted recipes. UserRecipesOptions: the API registers the configured value first (UserRecipes:DailyLimit);
         // this is the fallback. IUserRecipeStore / IUserSubmissionReader come from AddPersistence(), IUserRecipeTranslator
         // from AddAi().
@@ -250,6 +267,11 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<AddFridgeItemsRequest>, AddFridgeItemsRequestValidator>();
         services.TryAddSingleton<IValidator<UpdateFridgeItemCommand>, UpdateFridgeItemCommandValidator>();
         services.TryAddSingleton<IValidator<FridgeItemCommand>, FridgeItemCommandValidator>();
+        services.TryAddSingleton<IValidator<ScanFridgePhotoCommand>, ScanFridgePhotoCommandValidator>();
+        services.TryAddSingleton<IValidator<ListScansQuery>, ListScansQueryValidator>();
+        services.TryAddSingleton<IValidator<ScanIdQuery>, ScanIdQueryValidator>();
+        services.TryAddSingleton<IValidator<ConfirmScanCommand>, ConfirmScanCommandValidator>();
+        services.TryAddSingleton<IValidator<FridgeScanStatsQuery>, FridgeScanStatsQueryValidator>();
         services.TryAddSingleton<IValidator<UserRecipeWriteRequest>, UserRecipeWriteRequestValidator>();
         services.TryAddSingleton<IValidator<UpdateUserRecipeCommand>, UpdateUserRecipeCommandValidator>();
         services.TryAddSingleton<IValidator<DeleteUserRecipeCommand>, DeleteUserRecipeCommandValidator>();
