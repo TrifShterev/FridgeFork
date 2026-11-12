@@ -1,5 +1,6 @@
 using FridgeFork.Api.Auth;
 using FridgeFork.Api.Http;
+using FridgeFork.Api.Localization;
 using FridgeFork.Application.MyFridge.Scans;
 using FridgeFork.Infrastructure.Auth;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -21,18 +22,48 @@ internal static class FridgeScanEndpoints
     /// <summary>The header that makes a scan upload safe to retry.</summary>
     public const string IdempotencyKeyHeader = "Idempotency-Key";
 
+    /// <summary>The multipart field that carries the photo.</summary>
+    public const string ScanFileField = "file";
+
     public static RouteGroupBuilder MapFridgeScans(this RouteGroupBuilder fridge)
     {
         ArgumentNullException.ThrowIfNull(fridge);
         var scans = fridge.MapGroup("/scans");
 
-        scans.MapPost(string.Empty, async Task<Results<Ok<FridgeScanDto>, ValidationProblem>> (
-                IFormFile? file,
+        // The form is read by hand, after the access check: binding IFormFile would make routing answer 415 to a
+        // non-multipart body before authentication (guests 401) and the level check (403) had run.
+        scans.MapPost(string.Empty, async Task<Results<Ok<FridgeScanDto>, ValidationProblem, ProblemHttpResult>> (
                 [FromHeader(Name = IdempotencyKeyHeader)] string? idempotencyKey,
                 ScanFridgePhotoHandler handler,
                 HttpContext context,
                 CancellationToken cancellationToken) =>
             {
+                handler.EnsureAccess();
+                if (!context.Request.HasFormContentType)
+                {
+                    return Problems.Create(
+                        context,
+                        StatusCodes.Status415UnsupportedMediaType,
+                        ProblemTypes.UnsupportedMediaType,
+                        ProblemMessages.TitleUnsupportedMediaType);
+                }
+
+                IFormFile? file;
+                try
+                {
+                    file = (await context.Request.ReadFormAsync(cancellationToken)).Files.GetFile(ScanFileField);
+                }
+                catch (InvalidDataException)
+                {
+                    // Over the multipart limits (what form binding answered with 413).
+                    return Problems.Create(
+                        context,
+                        StatusCodes.Status413PayloadTooLarge,
+                        ProblemTypes.PayloadTooLarge,
+                        ProblemMessages.TitlePayloadTooLarge,
+                        extensions: new Dictionary<string, object?>(StringComparer.Ordinal) { ["code"] = "image-too-large" });
+                }
+
                 await using var content = file?.OpenReadStream() ?? Stream.Null;
                 var command = new ScanFridgePhotoCommand(content, file?.Length ?? 0, idempotencyKey);
                 if (await ValidationFilter<ScanFridgePhotoCommand>.CheckAsync(context, command) is { } invalid)
@@ -49,6 +80,7 @@ internal static class FridgeScanEndpoints
                 multipartBodyLengthLimit: MaxScanRequestBytes,
                 memoryBufferThreshold: (int)MaxScanRequestBytes)
             .RequireRateLimiting(RateLimits.FridgeScan)
+            .AddOpenApiOperationTransformer(OpenApiTransformers.MultipartFileBody(ScanFileField))
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
             .ProducesProblem(StatusCodes.Status415UnsupportedMediaType)

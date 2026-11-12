@@ -45,6 +45,28 @@ describe('SnapHistory: the list', () => {
     cy.get('[data-cy="snap-history-list"]').should('not.exist');
   });
 
+  it('while the list loads it shows the list skeleton (not the page skeleton), then gives way to the rows', () => {
+    // The reply waits until the test releases it, so the loading state is observable without a fixed wait.
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    cy.intercept({ method: 'GET', pathname: '/api/v1/me/fridge/scans' }, async (req) => {
+      await released;
+      req.reply({ body: listPage(HISTORY_ITEMS, HISTORY_ITEMS.length) });
+    }).as('history');
+    mountConnected('en', createElement(SnapHistoryPage), { user: SNAP_USER });
+
+    cy.get('[data-cy="snap-history-list-loading"]').should('exist');
+    cy.get('[data-cy="snap-history-loading"]').should('not.exist');
+    cy.get(ROW).should('not.exist');
+
+    cy.then(() => release());
+    cy.wait('@history');
+    cy.get('[data-cy="snap-history-list-loading"]').should('not.exist');
+    cy.get(ROW).should('have.length', 3);
+  });
+
   it('a single page has no pager', () => {
     stubHistory(listPage(HISTORY_ITEMS, HISTORY_ITEMS.length));
     mountConnected('en', createElement(SnapHistoryPage), { user: SNAP_USER });

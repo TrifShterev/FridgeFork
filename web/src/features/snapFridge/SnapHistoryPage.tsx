@@ -212,7 +212,7 @@ function HistoryList() {
   }
   if (!list.data) {
     return (
-      <SkeletonGroup label={t('common.loading')} data-cy="snap-history-loading">
+      <SkeletonGroup label={t('common.loading')} data-cy="snap-history-list-loading">
         <Skeleton shape="block" />
         <Skeleton shape="block" />
       </SkeletonGroup>

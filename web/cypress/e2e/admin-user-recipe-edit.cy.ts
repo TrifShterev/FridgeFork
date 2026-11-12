@@ -393,9 +393,25 @@ describe('Admin edits a user recipe before approval (one story)', { testIsolatio
 
   // ---------------------------------------------------------------- phase 5: the catalogue is unchanged (regression)
 
-  it('14. a catalogue recipe still has a Bulgarian source: the form and the review page are as before', () => {
-    cy.request<{ id: string }>('/api/v1/recipes/potatoes-eggs-cheese').then((response) => {
-      catalogueId = response.body.id;
+  it('14. a catalogue recipe with a Bulgarian source and draft EN and FI: the form and the review page offer approve-both', () => {
+    // The e2e seed gives "mushroom-risotto" EN and FI drafts. "potatoes-eggs-cheese" has none (both Reviewed), so the
+    // approve-both bar is correctly hidden there; the draft is the precondition this step needs.
+    // Found through the admin list: a recipe with draft translations is not public, so the public endpoint answers 404.
+    cy.then(() =>
+      cy.request<{ items: { id: string; slug: string }[] }>({
+        url: ADMIN_RECIPES,
+        qs: { q: 'mushroom-risotto', pageSize: 5 },
+        headers: bearer(adminToken),
+      }),
+    ).then((response) => {
+      const seeded = response.body.items.find((item) => item.slug === 'mushroom-risotto');
+      expect(seeded, 'the seeded draft recipe').to.not.equal(undefined);
+      catalogueId = seeded?.id ?? '';
+    });
+    cy.then(() => adminRecipe(adminToken, catalogueId)).then((recipe) => {
+      expect(recipe.sourceLang, 'source language').to.equal('bg');
+      expect(recipe.translations.find((entry) => entry.lang === 'en')?.status, 'EN draft').to.equal('draft');
+      expect(recipe.translations.find((entry) => entry.lang === 'fi')?.status, 'FI draft').to.equal('draft');
     });
     cy.intercept({ method: 'GET', url: '**/api/v1/admin/recipes/*' }).as('adminRecipe');
     cy.then(() => {
@@ -419,11 +435,11 @@ describe('Admin edits a user recipe before approval (one story)', { testIsolatio
     });
     cy.dataCy('admin-recipe').should('be.visible');
     cy.dataCy('admin-recipe-bg').find('h2').should('have.text', t('en', 'admin.recipe.sourceHeading', { language: t('en', 'language.bg') }));
-    cy.dataCy('admin-recipe-bg-title').should('have.text', 'Картофи с яйца и сирене');
+    cy.dataCy('admin-recipe-bg-title').should('have.text', 'Ризото с гъби');
     cy.dataCy('admin-recipe-approve-both').should('exist');
     cy.dataCy('admin-recipe-en').should('be.visible');
     cy.dataCy('admin-recipe-fi').should('be.visible');
-    cy.dataCy('admin-recipe-en').should('contain.text', t('en', 'admin.recipe.source', { lang: 'BG', text: 'Картофи с яйца и сирене' }));
+    cy.dataCy('admin-recipe-en').should('contain.text', t('en', 'admin.recipe.source', { lang: 'BG', text: 'Ризото с гъби' }));
   });
 
   // ---------------------------------------------------------------- phase 6: guards through the API, then clean-up

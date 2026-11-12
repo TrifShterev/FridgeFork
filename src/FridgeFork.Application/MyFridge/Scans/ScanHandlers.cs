@@ -46,6 +46,13 @@ public sealed partial class ScanFridgePhotoHandler(
     TimeProvider timeProvider,
     ILogger<ScanFridgePhotoHandler> logger)
 {
+    /// <summary>
+    /// The access check alone (<see cref="SnapFridgeAccess"/>): guests 401, feature off 403 <c>feature-disabled</c>, below
+    /// Pro 403 <c>feature-requires-pro</c>. The endpoint calls it before it reads the upload, so a caller who may not scan
+    /// never gets a body or media-type error (413 / 415 / 400). <see cref="HandleAsync"/> runs it again.
+    /// </summary>
+    public void EnsureAccess() => SnapFridgeAccess.Require(caller, options);
+
     public async Task<FridgeScanDto> HandleAsync(ScanFridgePhotoCommand command, Language language, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);

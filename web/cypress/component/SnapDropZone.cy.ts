@@ -144,3 +144,53 @@ describe('SnapDropZone: disabled while the quota is used up', () => {
     expect(onFile).to.not.have.been.called;
   });
 });
+
+describe('SnapDropZone: the drag state (data-dragging)', () => {
+  it('is "false" at rest', () => {
+    mountApp('en', createElement(SnapDropZone, { onFile: cy.stub() }));
+
+    cy.get(DROP).should('have.attr', 'data-dragging', 'false');
+  });
+
+  it('becomes "true" on dragenter and stays "true" over dragover', () => {
+    mountApp('en', createElement(SnapDropZone, { onFile: cy.stub() }));
+
+    cy.get(DROP).trigger('dragenter');
+    cy.get(DROP).should('have.attr', 'data-dragging', 'true');
+
+    cy.get(DROP).trigger('dragover');
+    cy.get(DROP).should('have.attr', 'data-dragging', 'true');
+  });
+
+  it('returns to "false" on dragleave', () => {
+    mountApp('en', createElement(SnapDropZone, { onFile: cy.stub() }));
+
+    cy.get(DROP).trigger('dragenter');
+    cy.get(DROP).should('have.attr', 'data-dragging', 'true');
+
+    cy.get(DROP).trigger('dragleave');
+    cy.get(DROP).should('have.attr', 'data-dragging', 'false');
+  });
+
+  it('returns to "false" on drop, and the dropped file is still handed on', () => {
+    const onFile = cy.stub().as('onFile');
+    mountApp('en', createElement(SnapDropZone, { onFile }));
+
+    cy.get(DROP).trigger('dragenter');
+    cy.get(DROP).should('have.attr', 'data-dragging', 'true');
+
+    dropFile(new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], 'dropped.jpg', { type: 'image/jpeg' }));
+
+    cy.get(DROP).should('have.attr', 'data-dragging', 'false');
+    cy.get('@onFile').should('have.been.calledOnce');
+  });
+
+  it('stays "false" while disabled, even when something is dragged over it', () => {
+    mountApp('en', createElement(SnapDropZone, { onFile: cy.stub(), disabled: true }));
+
+    cy.get(DROP).trigger('dragenter');
+    cy.get(DROP).trigger('dragover');
+
+    cy.get(DROP).should('have.attr', 'data-dragging', 'false');
+  });
+});

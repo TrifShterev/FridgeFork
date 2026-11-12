@@ -61,6 +61,7 @@ export function SnapDropZone({ onFile, disabled = false }: SnapDropZoneProps) {
         }}
         onDrop={drop}
         data-cy="snap-drop-zone"
+        data-dragging={dragging ? 'true' : 'false'}
       >
         <span className={styles.dropIcon} aria-hidden="true">
           <CameraIcon size={28} />
