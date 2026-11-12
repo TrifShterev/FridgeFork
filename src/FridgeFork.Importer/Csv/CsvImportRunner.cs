@@ -31,7 +31,7 @@ internal sealed record CsvImportOptions(
     int TranslateBatch = 10);
 
 /// <summary>
-/// The <c>import-csv</c> verb: the English CSV (Epicurious) into the catalogue. English is the Source language; BG and FI
+/// The <c>import-csv</c> verb: the English CSV (Kaggle "Food Ingredients and Recipe Dataset with Images", CC BY-SA 3.0) into the catalogue. English is the Source language; BG and FI
 /// are AI drafts. Stages (each resumable, state in <c>.local/importer/csv/</c>): read, structure (course, cuisine, difficulty,
 /// minutes, servings and one canonical ingredient row per line), products (match existing by EN name/synonym; new ones are
 /// classified and translated), translate (recipes to BG and FI), load (idempotent by ExternalId "epi:N"), photos.
