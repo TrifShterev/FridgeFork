@@ -34,7 +34,13 @@ public enum AiTask
 
     /// <summary>Turning English free-text ingredient lines into structured rows, plus course, cuisine, difficulty, time and servings, for up to 25 recipes per call (synchronous, classification model).</summary>
     StructureRecipes = 8,
+
+    /// <summary>Listing the food products visible in one fridge photo (SnapMyFridge). Sends an image; synchronous, user-facing, vision model.</summary>
+    DetectFridgeProducts = 9,
 }
+
+/// <summary>One image sent with a request (vision tasks). The bytes are never logged.</summary>
+public sealed record AiImagePart(ReadOnlyMemory<byte> Bytes, string ContentType);
 
 /// <summary>
 /// One structured-output request.
@@ -55,7 +61,8 @@ public sealed record AiJsonRequest(
     string UserContent,
     AiSchema ResponseSchema,
     int MaxOutputTokens,
-    AiModelTier Tier = AiModelTier.Primary);
+    AiModelTier Tier = AiModelTier.Primary,
+    IReadOnlyList<AiImagePart>? Images = null);
 
 /// <summary>Which model a request asks for. See <see cref="AiJsonRequest"/>.</summary>
 public enum AiModelTier
@@ -91,7 +98,8 @@ public enum AiFinishReason
 /// <c>FromFallback</c> is true when the client already had to retry the request on the fallback model (or the request asked
 /// for it), so a caller must not send the same work to the fallback model again.
 /// </summary>
-public sealed record AiJsonResponse(string Json, AiFinishReason FinishReason, AiUsage Usage, bool FromFallback = false);
+/// <remarks><c>Model</c> is the model slug the request was sent to (null when unknown). Token counts and the provider's reported cost are in <c>Usage</c>.</remarks>
+public sealed record AiJsonResponse(string Json, AiFinishReason FinishReason, AiUsage Usage, bool FromFallback = false, string? Model = null);
 
 /// <summary>The provider or transport failed after retries (HTTP error, timeout, bad envelope, not configured).</summary>
 public class AiClientException : Exception

@@ -31,6 +31,9 @@ public sealed partial class OpenRouterClient(
     /// <summary>The same pipeline with the tighter user-recipe timeouts (see <see cref="UserRecipeTimeoutOptions"/>).</summary>
     public const string UserRecipeHttpClientName = "FridgeFork.OpenRouter.UserRecipe";
 
+    /// <summary>The same pipeline with the vision timeouts and one transient retry (see <see cref="VisionTimeoutOptions"/>).</summary>
+    public const string VisionHttpClientName = "FridgeFork.OpenRouter.Vision";
+
     public async Task<AiJsonResponse> GenerateJsonAsync(AiJsonRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -39,30 +42,32 @@ public sealed partial class OpenRouterClient(
 
         var router = ai.OpenRouter;
         var primaryModel = router.ModelFor(request.Task);
+        var fallbackModel = router.FallbackFor(request.Task);
 
         // The caller asked for the fallback model itself (its own check of a valid primary answer failed): one call, no more fallback.
         if (request.Tier == AiModelTier.Fallback)
         {
-            if (!AiModelFallback.HasFallback(primaryModel, router.FallbackModel))
+            if (!AiModelFallback.HasFallback(primaryModel, fallbackModel))
             {
-                throw new AiFallbackUnavailableException("No fallback model is configured for this task (Ai:OpenRouter:FallbackModel).");
+                throw new AiFallbackUnavailableException("No fallback model is configured for this task (Ai:OpenRouter:FallbackModel / VisionFallbackModel).");
             }
 
-            return (await SendAsync(request, router.FallbackModel, cancellationToken)) with { FromFallback = true };
+            return (await SendAsync(request, fallbackModel!, cancellationToken)) with { FromFallback = true };
         }
 
         Task<AiJsonResponse> Run(CancellationToken ct) => AiModelFallback.RunAsync(
             logger,
             request.Task,
             primaryModel,
-            router.FallbackModel,
+            fallbackModel,
             request.ResponseSchema,
             (model, token) => SendAsync(request, model, token),
             ct);
 
-        // The instant user-recipe path runs inside the user's HTTP request: one tight deadline covers primary plus fallback.
+        // The user-facing paths (instant user-recipe translation, fridge vision) run inside the user's HTTP request:
+        // one tight deadline covers primary plus fallback.
         return AiCallBudget.IsUserFacing(request.Task)
-            ? await AiCallBudget.RunAsync(router.UserRecipe.TotalTimeout, "OpenRouter", cancellationToken, Run)
+            ? await AiCallBudget.RunAsync(AiCallBudget.TotalFor(request.Task, router), "OpenRouter", cancellationToken, Run)
             : await Run(cancellationToken);
     }
 
@@ -84,7 +89,10 @@ public sealed partial class OpenRouterClient(
             OpenRouterRequestBuilder.Serialize(OpenRouterRequestBuilder.BuildChat(request, router, model)));
 
         var started = timeProvider.GetTimestamp();
-        var http = httpClientFactory.CreateClient(AiCallBudget.IsUserFacing(request.Task) ? UserRecipeHttpClientName : HttpClientName);
+        var http = httpClientFactory.CreateClient(
+            request.Task == AiTask.DetectFridgeProducts ? VisionHttpClientName
+            : AiCallBudget.IsUserFacing(request.Task) ? UserRecipeHttpClientName
+            : HttpClientName);
         HttpResponseMessage response;
         try
         {
@@ -122,7 +130,7 @@ public sealed partial class OpenRouterClient(
                 parsed.Cost ?? 0m,
                 parsed.RawFinishReason ?? "none",
                 elapsedMs);
-            return parsed.Response;
+            return parsed.Response with { Model = model };
         }
     }
 

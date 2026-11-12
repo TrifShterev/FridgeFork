@@ -19,6 +19,14 @@ public static class OpenRouterRetryPolicy
     public static HttpRetryStrategyOptions CreateTransientOptions(OpenRouterOptions router) =>
         Create(router, null);
 
+    /// <summary>The vision path: the transient policy with <c>Vision.TransientRetries</c> retries (default 1).</summary>
+    public static HttpRetryStrategyOptions CreateVisionOptions(OpenRouterOptions router)
+    {
+        var options = Create(router, null);
+        options.MaxRetryAttempts = Math.Max(1, router.Vision.TransientRetries);
+        return options;
+    }
+
     public static HttpRetryStrategyOptions CreateSubmitOptions(OpenRouterOptions router) =>
         Create(router, static args => ValueTask.FromResult(args.Outcome.Result?.StatusCode == HttpStatusCode.TooManyRequests));
 

@@ -3,6 +3,7 @@ using FridgeFork.Application.Translation;
 using FridgeFork.Application.Translation.Ai;
 using FridgeFork.Application.Translation.Glossary;
 using FridgeFork.Application.Translation.Wire;
+using FridgeFork.Application.Vision;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -98,21 +99,21 @@ public sealed partial class FakeGeminiClient(
         // Asked for the fallback model directly: one call, nothing before it and no further fallback.
         if (request.Tier == AiModelTier.Fallback)
         {
-            if (!AiModelFallback.HasFallback(primary, router.FallbackModel))
+            if (!AiModelFallback.HasFallback(primary, router.FallbackFor(request.Task)))
             {
                 throw new AiFallbackUnavailableException("No fallback model is configured for this task.");
             }
 
-            return Serve(request, router.FallbackModel, primary, hasFallback: true) with { FromFallback = true };
+            return Serve(request, router.FallbackFor(request.Task)!, primary, hasFallback: true) with { FromFallback = true };
         }
 
         return await AiModelFallback.RunAsync(
             logger,
             request.Task,
             primary,
-            router.FallbackModel,
+            router.FallbackFor(request.Task),
             request.ResponseSchema,
-            (model, _) => Task.FromResult(Serve(request, model, primary, AiModelFallback.HasFallback(primary, router.FallbackModel))),
+            (model, _) => Task.FromResult(Serve(request, model, primary, AiModelFallback.HasFallback(primary, router.FallbackFor(request.Task)))),
             cancellationToken);
     }
 
@@ -122,10 +123,13 @@ public sealed partial class FakeGeminiClient(
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
         var router = options?.Value.OpenRouter ?? new OpenRouterOptions();
-        return Task.FromResult(Serve(request, router.FallbackModel, router.ModelFor(request.Task), hasFallback: true));
+        return Task.FromResult(Serve(request, router.FallbackFor(request.Task)!, router.ModelFor(request.Task), hasFallback: true));
     }
 
-    private AiJsonResponse Serve(AiJsonRequest request, string model, string primary, bool hasFallback)
+    private AiJsonResponse Serve(AiJsonRequest request, string model, string primary, bool hasFallback) =>
+        ServeCore(request, model, primary, hasFallback) with { Model = model };
+
+    private AiJsonResponse ServeCore(AiJsonRequest request, string model, string primary, bool hasFallback)
     {
         Volatile.Write(ref _lastServedModel, model);
         var isPrimary = string.Equals(model, primary, StringComparison.OrdinalIgnoreCase);
@@ -168,6 +172,7 @@ public sealed partial class FakeGeminiClient(
             AiTask.ClassifyRecipeDiets => ClassifyRecipeDiets(request.UserContent),
             AiTask.PickRecipePhoto => PickRecipePhotos(request.UserContent, badPhotoSlugRefs),
             AiTask.StructureRecipes => StructureRecipes(request.UserContent),
+            AiTask.DetectFridgeProducts => DetectFridgeProducts(request),
             _ => throw new NotSupportedException($"The fake AI client does not support {request.Task}."),
         };
 
@@ -305,6 +310,32 @@ public sealed partial class FakeGeminiClient(
                 var slug = bad ? OutOfListSlug : recipe.Candidates.Count > 0 ? recipe.Candidates[0].Slug : string.Empty;
                 return new RecipePhotoPickPayload(recipe.RecipeRef, slug);
             }).ToArray()));
+    }
+
+    /// <summary>An image smaller than this many bytes is "not food" for the fake vision answer.</summary>
+    public const int TinyImageBytes = 100;
+
+    /// <summary>
+    /// Fridge vision, offline: five fixed items (milk, egg, cherry tomato, cheddar cheese and a misspelled "yoghurt"), or an
+    /// empty list with photo_issue no_food_visible when the image is smaller than <see cref="TinyImageBytes"/> bytes (or missing).
+    /// </summary>
+    private static string DetectFridgeProducts(AiJsonRequest request)
+    {
+        var tiny = request.Images is not { Count: > 0 } images || images.All(image => image.Bytes.Length < TinyImageBytes);
+        if (tiny)
+        {
+            return AiJson.Serialize(new VisionOutputPayload([], "no_food_visible"));
+        }
+
+        return AiJson.Serialize(new VisionOutputPayload(
+            [
+                new VisionItemPayload("milk", "dairy_and_eggs", "high", "item_visible", 0),
+                new VisionItemPayload("egg", "dairy_and_eggs", "high", "item_visible", 6),
+                new VisionItemPayload("cherry tomato", "vegetables", "medium", "partly_hidden", 0),
+                new VisionItemPayload("cheddar cheese", "dairy_and_eggs", "low", "packaging_only", 0),
+                new VisionItemPayload("yoghurt", "dairy_and_eggs", "medium", "label_readable", 0),
+            ],
+            "none"));
     }
 
     private static long EstimateTokens(string text) => (text.Length + 3) / 4;

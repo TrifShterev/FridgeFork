@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Manual model benchmark for SnapMyFridge (docs/snapmyfridge-plan.md, section 14). Owner: qa-test.
+       It is NOT in FridgeFork.sln: dotnet test and CI never build or run it. It refuses to run unless
+       FRIDGEFORK_VISION_BENCHMARK=1 is set, and it makes real OpenRouter calls with the key from the
+       user-secrets of src/FridgeFork.Api. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>FridgeFork.Vision.Benchmark</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\FridgeFork.Application\FridgeFork.Application.csproj" />
+    <ProjectReference Include="..\..\src\FridgeFork.Infrastructure\FridgeFork.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Brings Microsoft.Extensions.Configuration.UserSecrets (the same way the Importer gets it). Version lives in Directory.Packages.props. -->
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+
+</Project>

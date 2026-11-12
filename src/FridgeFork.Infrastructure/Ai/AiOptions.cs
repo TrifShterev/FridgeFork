@@ -111,6 +111,21 @@ public sealed class UserRecipeTimeoutOptions
 }
 
 /// <summary>
+/// The time budget of the vision path (<c>AiTask.DetectFridgeProducts</c>), which runs inside the user's scan request.
+/// </summary>
+public sealed class VisionTimeoutOptions
+{
+    /// <summary>One HTTP attempt.</summary>
+    public TimeSpan AttemptTimeout { get; set; } = TimeSpan.FromSeconds(20);
+
+    /// <summary>The whole scan call: primary model, its retry and the fallback model together.</summary>
+    public TimeSpan TotalTimeout { get; set; } = TimeSpan.FromSeconds(45);
+
+    /// <summary>Transient retries (429, 5xx, timeout) of one model call.</summary>
+    public int TransientRetries { get; set; } = 1;
+}
+
+/// <summary>
 /// The <c>Ai:OpenRouter</c> section. Defaults are conservative. The key belongs in user-secrets or the
 /// <c>Ai__OpenRouter__ApiKey</c> environment variable, never in appsettings or the repo.
 /// </summary>
@@ -156,9 +171,38 @@ public sealed class OpenRouterOptions
     /// </summary>
     public string FallbackModel { get; set; } = "openai/gpt-6-luna-pro";
 
+    /// <summary>The model that reads fridge photos (<c>AiTask.DetectFridgeProducts</c>). Pinned by the S0 benchmark (240 photos): best F1, first-party Google infrastructure.</summary>
+    public string VisionModel { get; set; } = "google/gemini-3.5-flash-lite";
+
+    /// <summary>
+    /// The one-shot fallback of the vision task (Gemma, a different provider family from the primary). Empty, or equal to <see cref="VisionModel"/>, means no fallback (the
+    /// benchmark relies on this to test one model at a time).
+    /// </summary>
+    public string VisionFallbackModel { get; set; } = "google/gemma-4-31b-it";
+
+    /// <summary>True puts the image part before the text part in the user message. Default false (text first); the benchmark compares both.</summary>
+    public bool VisionImageFirst { get; set; }
+
+    /// <summary>
+    /// Vision requests to a model whose slug starts with one of these send <c>reasoning: {enabled: false}</c>. Decided per
+    /// request on the model used. Measured on 12 Nov 2026: every endpoint of the six candidate models lists <c>reasoning</c>
+    /// (so <c>require_parameters</c> keeps all endpoints), Gemma 4 does not think by default (no switch needed), the Qwen
+    /// models spend the whole 2,000-token budget on thinking (finish "length", no JSON) without it, and gpt-6-luna-pro cuts
+    /// 41 s to 7 s. <c>google/gemini-3.5-flash-lite</c> answers HTTP 400 "Reasoning is mandatory", so it is NOT listed.
+    /// </summary>
+    public IList<string> VisionDisableReasoningForModelPrefixes { get; set; } = ["qwen/", "openai/gpt-6"];
+
+    /// <summary><c>Ai:OpenRouter:Vision:*</c>: timeouts and retry of the vision task.</summary>
+    public VisionTimeoutOptions Vision { get; set; } = new();
+
+    /// <summary>The fallback model of a task: <see cref="VisionFallbackModel"/> for vision, <see cref="FallbackModel"/> for the rest.</summary>
+    public string? FallbackFor(FridgeFork.Application.Translation.Ai.AiTask task) =>
+        task == FridgeFork.Application.Translation.Ai.AiTask.DetectFridgeProducts ? VisionFallbackModel : FallbackModel;
+
     /// <summary>The primary model for a synchronous task: classification uses <see cref="ClassificationModel"/>, translation <see cref="InstantModel"/>.</summary>
     public string ModelFor(FridgeFork.Application.Translation.Ai.AiTask task) => task switch
     {
+        FridgeFork.Application.Translation.Ai.AiTask.DetectFridgeProducts => VisionModel,
         FridgeFork.Application.Translation.Ai.AiTask.ClassifyRecipes
             or FridgeFork.Application.Translation.Ai.AiTask.ClassifyProducts
             or FridgeFork.Application.Translation.Ai.AiTask.ClassifyProductDiets
@@ -184,7 +228,7 @@ public sealed class OpenRouterOptions
     /// <c>provider.require_parameters</c> an unsupported parameter leaves no routable endpoint. Verify against the
     /// model's page when changing models.
     /// </summary>
-    public IList<string> OmitTemperatureForModelPrefixes { get; set; } = ["openai/gpt-6"];
+    public IList<string> OmitTemperatureForModelPrefixes { get; set; } = ["openai/gpt-6", "google/gemini-3.5"];
 
     /// <summary>A hard cap on output tokens per synchronous call. Each request's own hint is capped by this value.</summary>
     public int MaxOutputTokens { get; set; } = 32_768;
@@ -354,6 +398,11 @@ public sealed partial class AiOptionsValidator : IValidateOptions<AiOptions>
             RequireModel(failures, "ClassificationModel", router.ClassificationModel, "google/gemma-4-31b-it");
             RequireModel(failures, "WebSearchModel", router.WebSearchModel, "google/gemma-4-31b-it");
             RequireModel(failures, "FallbackModel", router.FallbackModel, "openai/gpt-6-luna-pro");
+            RequireModel(failures, "VisionModel", router.VisionModel, "google/gemini-3.5-flash-lite");
+            if (!string.IsNullOrWhiteSpace(router.VisionFallbackModel))
+            {
+                RequireModel(failures, "VisionFallbackModel", router.VisionFallbackModel, "google/gemma-4-31b-it");
+            }
         }
 
         if (router.BaseUrl is null || !router.BaseUrl.IsAbsoluteUri || router.BaseUrl.Scheme != Uri.UriSchemeHttps)
@@ -372,6 +421,16 @@ public sealed partial class AiOptionsValidator : IValidateOptions<AiOptions>
         Duration(failures, "OpenRouter:AttemptTimeout", router.AttemptTimeout, TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(30));
         Duration(failures, "OpenRouter:TotalTimeout", router.TotalTimeout, router.AttemptTimeout, TimeSpan.FromHours(2));
         ValidateUserRecipe(failures, "OpenRouter:UserRecipe", router.UserRecipe);
+        if (router.Vision is null)
+        {
+            failures.Add("Ai:OpenRouter:Vision is missing.");
+        }
+        else
+        {
+            Duration(failures, "OpenRouter:Vision:AttemptTimeout", router.Vision.AttemptTimeout, TimeSpan.FromSeconds(2), TimeSpan.FromMinutes(4));
+            Duration(failures, "OpenRouter:Vision:TotalTimeout", router.Vision.TotalTimeout, router.Vision.AttemptTimeout, TimeSpan.FromMinutes(4));
+            Range(failures, "OpenRouter:Vision:TransientRetries", router.Vision.TransientRetries, 1, 5);
+        }
     }
 
     private static void ValidateUserRecipe(List<string> failures, string prefix, UserRecipeTimeoutOptions? budget)

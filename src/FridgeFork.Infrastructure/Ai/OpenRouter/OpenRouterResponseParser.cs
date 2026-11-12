@@ -73,9 +73,9 @@ public static class OpenRouterResponseParser
         var reasoningTokens = usage.CompletionTokensDetails?.ReasoningTokens ?? 0;
 
         // completion_tokens already includes reasoning tokens, which are billed as output.
-        var aiUsage = new AiUsage(1, usage.PromptTokens, usage.CompletionTokens);
+        var aiUsage = new AiUsage(1, usage.PromptTokens, usage.CompletionTokens, usage.Cost);
         return new OpenRouterParsedCompletion(
-            new AiJsonResponse(text, MapFinishReason(choice?.FinishReason), aiUsage),
+            new AiJsonResponse(text, MapFinishReason(choice?.FinishReason), aiUsage, false, envelope.Model),
             choice?.FinishReason,
             usage.PromptTokens,
             usage.CompletionTokens,

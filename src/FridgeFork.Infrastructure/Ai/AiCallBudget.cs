@@ -11,7 +11,11 @@ namespace FridgeFork.Infrastructure.Ai;
 internal static class AiCallBudget
 {
     /// <summary>True for the tasks that run inside a user's HTTP request and get the tighter budget.</summary>
-    public static bool IsUserFacing(AiTask task) => task == AiTask.TranslateUserRecipe;
+    public static bool IsUserFacing(AiTask task) => task is AiTask.TranslateUserRecipe or AiTask.DetectFridgeProducts;
+
+    /// <summary>The total deadline for a user-facing task (vision has its own block, the user-recipe path the other).</summary>
+    public static TimeSpan TotalFor(AiTask task, OpenRouterOptions router) =>
+        task == AiTask.DetectFridgeProducts ? router.Vision.TotalTimeout : router.UserRecipe.TotalTimeout;
 
     public static async Task<AiJsonResponse> RunAsync(
         TimeSpan total,

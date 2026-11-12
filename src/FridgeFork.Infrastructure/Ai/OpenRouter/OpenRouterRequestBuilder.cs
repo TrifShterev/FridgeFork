@@ -31,10 +31,28 @@ public static class OpenRouterRequestBuilder
         ArgumentException.ThrowIfNullOrWhiteSpace(model);
         var body = BuildBody(request, options, options.MaxOutputTokens, model);
         body["model"] = model;
+        var provider = new JsonObject();
         if (options.StructuredOutputs)
         {
             // Route only to providers that really support the json_schema response format.
-            body["provider"] = new JsonObject { ["require_parameters"] = true };
+            provider["require_parameters"] = true;
+        }
+
+        if (request.Task == AiTask.DetectFridgeProducts)
+        {
+            // Fridge photos are personal data: only providers that do not store or train on prompts may serve them.
+            provider["data_collection"] = "deny";
+        }
+
+        if (provider.Count > 0)
+        {
+            body["provider"] = provider;
+        }
+
+        if (request.Task == AiTask.DetectFridgeProducts
+            && options.VisionDisableReasoningForModelPrefixes.Any(prefix => model.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+        {
+            body["reasoning"] = new JsonObject { ["enabled"] = false };
         }
 
         return body;
@@ -87,7 +105,7 @@ public static class OpenRouterRequestBuilder
         {
             ["messages"] = new JsonArray(
                 new JsonObject { ["role"] = "system", ["content"] = request.SystemInstruction },
-                new JsonObject { ["role"] = "user", ["content"] = request.UserContent }),
+                new JsonObject { ["role"] = "user", ["content"] = UserContent(request, options) }),
             ["response_format"] = ResponseFormat(request.ResponseSchema, options.StructuredOutputs),
         };
 
@@ -96,12 +114,56 @@ public static class OpenRouterRequestBuilder
         // Decided per request on the model used: Gemma (the primary) keeps the temperature.
         if (!options.OmitTemperatureForModelPrefixes.Any(prefix => model.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
         {
-            body["temperature"] = options.Temperature;
+            // Detection should be repeatable: vision runs at temperature 0.
+            body["temperature"] = request.Task == AiTask.DetectFridgeProducts ? 0d : options.Temperature;
         }
 
         body["max_tokens"] = Math.Clamp(request.MaxOutputTokens, 1, maxOutputTokens);
         body["stream"] = false;
         return body;
+    }
+
+    /// <summary>
+    /// The user message content: the plain payload string, or, when the request has images, a parts array with one text part
+    /// and one <c>image_url</c> data-URI part per image (image parts first when <c>VisionImageFirst</c> is set).
+    /// </summary>
+    private static JsonNode UserContent(AiJsonRequest request, OpenRouterOptions options)
+    {
+        if (request.Images is not { Count: > 0 } images)
+        {
+            return JsonValue.Create(request.UserContent)!;
+        }
+
+        var text = new JsonObject { ["type"] = "text", ["text"] = request.UserContent };
+        var imageParts = images.Select(image => (JsonNode)new JsonObject
+        {
+            ["type"] = "image_url",
+            ["image_url"] = new JsonObject
+            {
+                ["url"] = $"data:{image.ContentType};base64,{Convert.ToBase64String(image.Bytes.Span)}",
+            },
+        });
+
+        var parts = new JsonArray();
+        if (options.VisionImageFirst)
+        {
+            foreach (var part in imageParts)
+            {
+                parts.Add(part);
+            }
+
+            parts.Add(text);
+        }
+        else
+        {
+            parts.Add(text);
+            foreach (var part in imageParts)
+            {
+                parts.Add(part);
+            }
+        }
+
+        return parts;
     }
 
     private static JsonObject ResponseFormat(AiSchema schema, bool structuredOutputs) =>
