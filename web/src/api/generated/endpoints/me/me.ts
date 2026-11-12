@@ -41,6 +41,14 @@ import type {
 } from '../../model/addShoppingListItemsResponse';
 
 import type {
+  ConfirmScanRequest
+} from '../../model/confirmScanRequest';
+
+import type {
+  ConfirmScanResponse
+} from '../../model/confirmScanResponse';
+
+import type {
   CurrentUserDto
 } from '../../model/currentUserDto';
 
@@ -61,8 +69,20 @@ import type {
 } from '../../model/fridgeResponse';
 
 import type {
+  FridgeScanDto
+} from '../../model/fridgeScanDto';
+
+import type {
+  FridgeScanListResponse
+} from '../../model/fridgeScanListResponse';
+
+import type {
   HttpValidationProblemDetails
 } from '../../model/httpValidationProblemDetails';
+
+import type {
+  ListMyScansParams
+} from '../../model/listMyScansParams';
 
 import type {
   MyRecipeDto
@@ -99,6 +119,14 @@ import type {
 import type {
   SaveMenuRequest
 } from '../../model/saveMenuRequest';
+
+import type {
+  ScanMyFridgePhotoBody
+} from '../../model/scanMyFridgePhotoBody';
+
+import type {
+  ScanQuotaDto
+} from '../../model/scanQuotaDto';
 
 import type {
   SetAvatarPresetRequest
@@ -1804,6 +1832,557 @@ export const useRemoveMyFridgeItem = <TError = ErrorType<HttpValidationProblemDe
         TContext
       > => {
       return useMutation(getRemoveMyFridgeItemMutationOptions(options), queryClient);
+    }
+    export const getScanMyFridgePhotoUrl = () => {
+
+
+
+
+  return `/api/v1/me/fridge/scans`
+}
+
+/**
+ * `multipart/form-data` with one photo in the field `file`: JPEG, PNG or WebP (checked by its signature), at most 5 MB and 50 megapixels. Optional header `Idempotency-Key` (1–64 printable ASCII characters, one per photo): a retry with the same key returns the same scan. The photo is re-encoded in memory (EXIF and GPS removed, longest edge 1,280 px), sent once to the AI and never stored; only its fingerprint is kept. The same photo again within 24 hours returns the earlier scan (`repeated` = true) with no AI call and no quota used. Returns the proposals for review: nothing is added to the fridge until `POST .../confirm`. Pro and above. Errors: 400 `validation` (no or empty file, bad key), 400 `code` = `invalid-image` (unreadable), 403 `code` = `feature-requires-pro`, 413 `code` = `image-too-large`, 415 `code` = `unsupported-image`, 429 `code` = `scan-quota-exceeded` (Pro: 3 a UTC day; with `Retry-After`, `limit`, `used`, `resetsAt`) or 429 `too-many-requests` (6 a minute), 503 `code` = `scan-unavailable` with `Retry-After` (the photo could not be analysed, or the monthly capacity is used up; no quota used). Image errors never use quota.
+ * @summary Scan a fridge photo (SnapMyFridge)
+ */
+export const scanMyFridgePhoto = async (scanMyFridgePhotoBody: ScanMyFridgePhotoBody, options?: Parameters<typeof apiFetch>[1]): Promise<FridgeScanDto> => {
+    const formData = new FormData();
+if(scanMyFridgePhotoBody.file !== undefined) {
+ formData.append(`file`, scanMyFridgePhotoBody.file);
+ }
+
+  return apiFetch<FridgeScanDto>(getScanMyFridgePhotoUrl(),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body: formData
+  }
+);}
+
+
+
+
+
+export const getScanMyFridgePhotoMutationKey = () => ['scanMyFridgePhoto'] as const;
+
+export const getScanMyFridgePhotoMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof scanMyFridgePhoto>>, TError,ScanMyFridgePhotoMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof scanMyFridgePhoto>>, TError,ScanMyFridgePhotoMutationVariables, TContext> => {
+
+const mutationKey = getScanMyFridgePhotoMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof scanMyFridgePhoto>>, ScanMyFridgePhotoMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  scanMyFridgePhoto(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ScanMyFridgePhotoMutationResult = NonNullable<Awaited<ReturnType<typeof scanMyFridgePhoto>>>
+    export type ScanMyFridgePhotoMutationBody = BodyType<ScanMyFridgePhotoBody>
+    export type ScanMyFridgePhotoMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type ScanMyFridgePhotoMutationVariables = {data: BodyType<ScanMyFridgePhotoBody>}
+
+    /**
+ * @summary Scan a fridge photo (SnapMyFridge)
+ */
+export const useScanMyFridgePhoto = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof scanMyFridgePhoto>>, TError,ScanMyFridgePhotoMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof scanMyFridgePhoto>>,
+        TError,
+        ScanMyFridgePhotoMutationVariables,
+        TContext
+      > => {
+      return useMutation(getScanMyFridgePhotoMutationOptions(options), queryClient);
+    }
+    export const getListMyScansUrl = (params?: ListMyScansParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/me/fridge/scans?${stringifiedParams}` : `/api/v1/me/fridge/scans`
+}
+
+/**
+ * Newest first; `page` from 1, `pageSize` 1–50 (default 20). Completed, confirmed and discarded scans; history is kept for 90 days. Pro and above.
+ * @summary My scan history
+ */
+export const listMyScans = async (params?: ListMyScansParams, options?: Parameters<typeof apiFetch>[1]): Promise<FridgeScanListResponse> => {
+
+  return apiFetch<FridgeScanListResponse>(getListMyScansUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMyScansQueryKey = (params?: ListMyScansParams,) => {
+    return [
+    `/api/v1/me/fridge/scans`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListMyScansQueryOptions = <TData = Awaited<ReturnType<typeof listMyScans>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: ListMyScansParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyScans>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyScansQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyScans>>> = ({ signal }) => listMyScans(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyScans>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMyScansQueryResult = NonNullable<Awaited<ReturnType<typeof listMyScans>>>
+export type ListMyScansQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useListMyScans<TData = Awaited<ReturnType<typeof listMyScans>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  ListMyScansParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyScans>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyScans>>,
+          TError,
+          Awaited<ReturnType<typeof listMyScans>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMyScans<TData = Awaited<ReturnType<typeof listMyScans>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListMyScansParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyScans>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyScans>>,
+          TError,
+          Awaited<ReturnType<typeof listMyScans>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMyScans<TData = Awaited<ReturnType<typeof listMyScans>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListMyScansParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyScans>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary My scan history
+ */
+
+export function useListMyScans<TData = Awaited<ReturnType<typeof listMyScans>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListMyScansParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyScans>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMyScansQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getGetMyScanQuotaUrl = () => {
+
+
+
+
+  return `/api/v1/me/fridge/scans/quota`
+}
+
+/**
+ * `dailyLimit` (3 for Pro; null for Premium and above), `usedToday`, `remaining` (null without a limit) and `resetsAt` (the next UTC midnight). Pro and above (403 `code` = `feature-requires-pro` below).
+ * @summary My SnapMyFridge quota today
+ */
+export const getMyScanQuota = async ( options?: Parameters<typeof apiFetch>[1]): Promise<ScanQuotaDto> => {
+
+  return apiFetch<ScanQuotaDto>(getGetMyScanQuotaUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyScanQuotaQueryKey = () => {
+    return [
+    `/api/v1/me/fridge/scans/quota`
+    ] as const;
+    }
+
+
+export const getGetMyScanQuotaQueryOptions = <TData = Awaited<ReturnType<typeof getMyScanQuota>>, TError = ErrorType<ProblemDetails>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyScanQuota>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyScanQuotaQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyScanQuota>>> = ({ signal }) => getMyScanQuota({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyScanQuota>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMyScanQuotaQueryResult = NonNullable<Awaited<ReturnType<typeof getMyScanQuota>>>
+export type GetMyScanQuotaQueryError = ErrorType<ProblemDetails>
+
+
+export function useGetMyScanQuota<TData = Awaited<ReturnType<typeof getMyScanQuota>>, TError = ErrorType<ProblemDetails>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyScanQuota>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyScanQuota>>,
+          TError,
+          Awaited<ReturnType<typeof getMyScanQuota>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyScanQuota<TData = Awaited<ReturnType<typeof getMyScanQuota>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyScanQuota>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyScanQuota>>,
+          TError,
+          Awaited<ReturnType<typeof getMyScanQuota>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyScanQuota<TData = Awaited<ReturnType<typeof getMyScanQuota>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyScanQuota>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary My SnapMyFridge quota today
+ */
+
+export function useGetMyScanQuota<TData = Awaited<ReturnType<typeof getMyScanQuota>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyScanQuota>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMyScanQuotaQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getGetMyScanUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/me/fridge/scans/${id}`
+}
+
+/**
+ * The scan with its detections (product names in the request language) and `alreadyInFridge` as the fridge is now. 404 for an unknown id or another user's scan. Pro and above.
+ * @summary One of my scans
+ */
+export const getMyScan = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<FridgeScanDto> => {
+
+  return apiFetch<FridgeScanDto>(getGetMyScanUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyScanQueryKey = (id: string,) => {
+    return [
+    `/api/v1/me/fridge/scans/${id}`
+    ] as const;
+    }
+
+
+export const getGetMyScanQueryOptions = <TData = Awaited<ReturnType<typeof getMyScan>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyScan>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyScanQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyScan>>> = ({ signal }) => getMyScan(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyScan>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMyScanQueryResult = NonNullable<Awaited<ReturnType<typeof getMyScan>>>
+export type GetMyScanQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useGetMyScan<TData = Awaited<ReturnType<typeof getMyScan>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyScan>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyScan>>,
+          TError,
+          Awaited<ReturnType<typeof getMyScan>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyScan<TData = Awaited<ReturnType<typeof getMyScan>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyScan>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyScan>>,
+          TError,
+          Awaited<ReturnType<typeof getMyScan>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyScan<TData = Awaited<ReturnType<typeof getMyScan>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyScan>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary One of my scans
+ */
+
+export function useGetMyScan<TData = Awaited<ReturnType<typeof getMyScan>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyScan>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMyScanQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getDeleteMyScanUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/me/fridge/scans/${id}`
+}
+
+/**
+ * Removes the history entry only; the fridge is never touched. 404 for an unknown id or another user's scan. Pro and above.
+ * @summary Delete a scan from my history
+ */
+export const deleteMyScan = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getDeleteMyScanUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteMyScanMutationKey = () => ['deleteMyScan'] as const;
+
+export const getDeleteMyScanMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMyScan>>, TError,DeleteMyScanMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteMyScan>>, TError,DeleteMyScanMutationVariables, TContext> => {
+
+const mutationKey = getDeleteMyScanMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteMyScan>>, DeleteMyScanMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteMyScan(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteMyScanMutationResult = NonNullable<Awaited<ReturnType<typeof deleteMyScan>>>
+
+    export type DeleteMyScanMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type DeleteMyScanMutationVariables = {id: string}
+
+    /**
+ * @summary Delete a scan from my history
+ */
+export const useDeleteMyScan = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMyScan>>, TError,DeleteMyScanMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteMyScan>>,
+        TError,
+        DeleteMyScanMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteMyScanMutationOptions(options), queryClient);
+    }
+    export const getConfirmMyScanUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/me/fridge/scans/${id}/confirm`
+}
+
+/**
+ * `items`: the ticked products only (0–100, no product or detection twice). Each has the `detectionId` it comes from (null for a product the AI missed), an active catalogue `productId` (400 on `items[i].productId` otherwise; an unmatched detection needs a product the user picked), and optional `quantity` and `expiresOn` typed by the user. Products not in the fridge are added (source `scan`); a product already there keeps its row and changes only where a new `quantity` or `expiresOn` was sent. Nothing is ever removed or lowered. Detections not listed are recorded as rejected. 404 unknown scan; 409 `code` = `scan-already-confirmed`, `scan-not-confirmable` (still processing or failed) or `fridge-full` (nothing added). Pro and above.
+ * @summary Put the ticked products of a scan in my fridge
+ */
+export const confirmMyScan = async (id: string,
+    confirmScanRequest: ConfirmScanRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ConfirmScanResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<ConfirmScanResponse>(getConfirmMyScanUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(confirmScanRequest)
+  }
+);}
+
+
+
+
+
+export const getConfirmMyScanMutationKey = () => ['confirmMyScan'] as const;
+
+export const getConfirmMyScanMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmMyScan>>, TError,ConfirmMyScanMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmMyScan>>, TError,ConfirmMyScanMutationVariables, TContext> => {
+
+const mutationKey = getConfirmMyScanMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmMyScan>>, ConfirmMyScanMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  confirmMyScan(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmMyScanMutationResult = NonNullable<Awaited<ReturnType<typeof confirmMyScan>>>
+    export type ConfirmMyScanMutationBody = BodyType<ConfirmScanRequest>
+    export type ConfirmMyScanMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type ConfirmMyScanMutationVariables = {id: string;data: BodyType<ConfirmScanRequest>}
+
+    /**
+ * @summary Put the ticked products of a scan in my fridge
+ */
+export const useConfirmMyScan = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmMyScan>>, TError,ConfirmMyScanMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmMyScan>>,
+        TError,
+        ConfirmMyScanMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmMyScanMutationOptions(options), queryClient);
     }
     export const getGetMyProfileUrl = () => {
 

@@ -27,6 +27,10 @@ const routes: RouteObject[] = [
             lazy: async () => ({ Component: (await import('../features/landing/LandingPage')).LandingPage }),
           },
           { path: 'fridge', lazy: async () => ({ Component: (await import('../features/fridge/FridgePage')).FridgePage }) },
+          {
+            path: 'fridge/scans',
+            lazy: async () => ({ Component: (await import('../features/snapFridge/SnapHistoryPage')).SnapHistoryPage }),
+          },
           { path: 'recipes', lazy: async () => ({ Component: (await import('../features/results/ResultsPage')).ResultsPage }) },
           { path: 'recipes/:slug', lazy: async () => ({ Component: (await import('../features/recipe/RecipePage')).RecipePage }) },
           { path: 'diets', lazy: async () => ({ Component: (await import('../features/diets/DietsPage')).DietsPage }) },
@@ -112,6 +116,10 @@ const routes: RouteObject[] = [
               {
                 path: 'comments',
                 lazy: async () => ({ Component: (await import('../features/admin/CommentsPage')).CommentsPage }),
+              },
+              {
+                path: 'scans',
+                lazy: async () => ({ Component: (await import('../features/admin/ScanStatsPage')).ScanStatsPage }),
               },
               {
                 path: 'go-live',

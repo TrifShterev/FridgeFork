@@ -1,0 +1,32 @@
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { paths } from '../../app/paths';
+import { useLanguage } from '../../i18n/useLanguage';
+import { Button } from '../../ui/Button/Button';
+import styles from './SnapCapture.module.css';
+
+/** First-use notice: what is sent, to whom, that the photo is not kept. The user must accept before the first photo. */
+export function SnapPrivacyNotice({ onAccept }: { onAccept: () => void }) {
+  const { t } = useTranslation();
+  const lang = useLanguage();
+  return (
+    <section className={styles.privacy} aria-labelledby="snap-privacy-title" data-cy="snap-privacy">
+      <h3 id="snap-privacy-title" className={styles.privacyTitle} data-cy="snap-privacy-title">
+        {t('snap.privacy.title')}
+      </h3>
+      <ul className={styles.privacyList}>
+        <li data-cy="snap-privacy-sent">{t('snap.privacy.sent')}</li>
+        <li data-cy="snap-privacy-kept">{t('snap.privacy.notKept')}</li>
+        <li data-cy="snap-privacy-avoid">{t('snap.privacy.avoid')}</li>
+      </ul>
+      <p className={styles.privacyMore}>
+        <Link to={paths.privacy(lang)} className={styles.link} data-cy="snap-privacy-link">
+          {t('snap.privacy.link')}
+        </Link>
+      </p>
+      <Button variant="dark" size="lg" onClick={onAccept} data-cy="snap-privacy-accept">
+        {t('snap.privacy.accept')}
+      </Button>
+    </section>
+  );
+}

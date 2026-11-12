@@ -49,6 +49,8 @@ export const GUEST_CAPABILITIES: CapabilitiesDto = {
   canManageUsers: false,
   canComment: false,
   canModerateComments: false,
+  canSnapFridge: false,
+  snapFridgeDailyLimit: 0,
 };
 
 /** The signed-in user's capabilities from GET /me (guest defaults while signed out or loading). Never compare role strings for features. */

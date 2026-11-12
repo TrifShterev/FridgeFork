@@ -4,8 +4,10 @@ using FridgeFork.Api.IntegrationTests.ShoppingList;
 using FridgeFork.Application.Abstractions.Fridge;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Infrastructure.Persistence;
+using FridgeFork.Infrastructure.Persistence.Stores;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Users;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FridgeFork.Api.IntegrationTests.Fridge;
@@ -35,6 +37,20 @@ public sealed class UserFridgeStoreTests(SqlServerFixture database) : DatabaseTe
         await using var scope = App.Factory.Services.CreateAsyncScope();
         return await action(scope.ServiceProvider.GetRequiredService<IUserFridgeStore>());
     }
+
+    /// <summary>
+    /// A store over the runtime connection with retry off, for the concurrency tests: a deadlock victim or a lost race
+    /// must fail the test rather than be retried by EF. Built on the same clock as the API.
+    /// </summary>
+    private IUserFridgeStore NoRetryStore()
+    {
+        var builder = new DbContextOptionsBuilder<FridgeForkDbContext>();
+        builder.UseFridgeForkSqlServer(Database.ApiConnectionString, enableRetryOnFailure: false);
+        return new UserFridgeStore(builder.Options, App.Clock);
+    }
+
+    private Task<AddFridgeOutcome> AddWithoutRetryAsync(Guid user, int limit, params FridgeAddition[] additions) =>
+        NoRetryStore().AddAsync(user, additions, limit, FridgeMergeMode.Replace, Token);
 
     private Task<AddFridgeOutcome> AddAsync(Guid user, int limit, FridgeMergeMode mode, params FridgeAddition[] additions) =>
         WithStoreAsync(store => store.AddAsync(user, additions, limit, mode, Token));
@@ -307,7 +323,7 @@ public sealed class UserFridgeStoreTests(SqlServerFixture database) : DatabaseTe
         const int limit = 3;
         var products = new[] { ShoppingSeed.Tomato, ShoppingSeed.Flour, ShoppingSeed.Milk, ShoppingSeed.Egg, ShoppingSeed.Salt, ShoppingSeed.Basil };
 
-        var outcomes = await Task.WhenAll(products.Select(p => ReplaceAsync(_user, limit, Manual(p))));
+        var outcomes = await Task.WhenAll(products.Select(p => AddWithoutRetryAsync(_user, limit, Manual(p))));
 
         outcomes.Count(o => o.LimitReached).ShouldBe(3);
         outcomes.Count(o => o.Added == 1).ShouldBe(3);
@@ -319,11 +335,39 @@ public sealed class UserFridgeStoreTests(SqlServerFixture database) : DatabaseTe
     {
         await StartWithUsersAsync();
 
-        var outcomes = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => ReplaceAsync(_user, 10, Manual(ShoppingSeed.Tomato))));
+        var outcomes = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => AddWithoutRetryAsync(_user, 10, Manual(ShoppingSeed.Tomato))));
 
         outcomes.Sum(o => o.Added).ShouldBe(1);
         outcomes.Count(o => o.Added == 0 && !o.LimitReached).ShouldBe(3);
         (await RowsOfAsync(_user)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task ConcurrentAdds_ToAUserWithRows_StopAtTheCap_WithRetryOff()
+    {
+        await StartWithUsersAsync();
+        await ReplaceAsync(_user, 4, Manual(ShoppingSeed.Tomato), Manual(ShoppingSeed.Salt));
+        var products = new[] { ShoppingSeed.Flour, ShoppingSeed.Milk, ShoppingSeed.Egg, ShoppingSeed.Basil, ShoppingSeed.Sugar };
+
+        var outcomes = await Task.WhenAll(products.Select(p => AddWithoutRetryAsync(_user, 4, Manual(p))));
+
+        outcomes.Sum(o => o.Added).ShouldBe(2, "two free slots of four");
+        outcomes.Count(o => o.LimitReached).ShouldBe(3);
+        outcomes.All(o => o.TotalCount <= 4).ShouldBeTrue();
+        (await RowsOfAsync(_user)).ShouldBe(4);
+    }
+
+    [Fact]
+    public async Task ConcurrentAddsOfTheSameProduct_ToAUserWithRows_WithRetryOff_DoNotCollide()
+    {
+        await StartWithUsersAsync();
+        await ReplaceAsync(_user, 10, Manual(ShoppingSeed.Salt));
+
+        var outcomes = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => AddWithoutRetryAsync(_user, 10, Manual(ShoppingSeed.Tomato))));
+
+        outcomes.Sum(o => o.Added).ShouldBe(1);
+        outcomes.Count(o => o.Added == 0 && !o.LimitReached).ShouldBe(3);
+        (await RowsOfAsync(_user)).ShouldBe(2);
     }
 
     // ---------------------------------------------------------------- update

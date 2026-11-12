@@ -639,7 +639,8 @@
       "goLive": "Go-live progress",
       "recipes": "All recipes",
       "users": "Users",
-      "comments": "Comments"
+      "comments": "Comments",
+      "scans": "Photo scans"
     },
     "forbidden": {
       "eyebrow": "Error 403",
@@ -1045,6 +1046,44 @@
       "restoreTitle": "Restore this comment?",
       "restoreBody": "It will be shown on the recipe page again.",
       "restoreConfirm": "Restore comment"
+    },
+    "scans": {
+      "title": "SnapMyFridge statistics",
+      "lead": "Photo scans per UTC day, what they cost, how often the fallback model answered and how many proposals users kept.",
+      "days": "Period",
+      "daysOption_one": "Last {{count}} day",
+      "daysOption_other": "Last {{count}} days",
+      "top": "Unmatched labels to show",
+      "summary": {
+        "month": "Scans this month / cap",
+        "scans": "Scans in period",
+        "cost": "Cost in period",
+        "failure": "Failure rate",
+        "fallback": "Fallback rate",
+        "acceptance": "Acceptance rate"
+      },
+      "daily": {
+        "title": "Per day",
+        "day": "Day (UTC)",
+        "scans": "Scans",
+        "failed": "Failed",
+        "poor": "Poor photos",
+        "confirmed": "Confirmed",
+        "cost": "Cost",
+        "latency": "Avg time",
+        "fallback": "Fallback",
+        "acceptance": "Accepted",
+        "readyAcceptance": "Ready accepted",
+        "ms": "{{value}} ms"
+      },
+      "empty": "No scans in this period.",
+      "unmatched": {
+        "title": "Top unmatched labels",
+        "hint": "Foods the AI saw that match nothing in the catalogue: candidates for new products or synonyms.",
+        "label": "Label",
+        "count": "Times seen",
+        "empty": "Every label found a product."
+      }
     }
   },
   "placeholder": {
@@ -1821,6 +1860,166 @@
     },
     "social": {
       "intro": "Follow FridgeFork for new recipes, ideas, features and news about the platform's development."
+    }
+  },
+  "snap": {
+    "title": "SnapMyFridge",
+    "lead": "Take a photo of your fridge and we'll list the food we can see. You check the list before anything is added.",
+    "scanning": "Analysing your photo…",
+    "scanningHint": "This usually takes a few seconds.",
+    "nothingFound": "We couldn't find any food in that photo. Try again with the tips below.",
+    "alreadyConfirmed": "This photo was already added to your fridge.",
+    "repeated": "You sent this photo before, so here is the earlier result. It didn't use another photo from your limit.",
+    "locked": {
+      "title": "Turn a photo of your fridge into a product list",
+      "body": "Snap your fridge, check what we found and add it in one go. Pro includes 3 photos a day. Premium has no daily limit.",
+      "getPro": "Get Pro: 3 photos a day",
+      "goPremium": "Go Premium: unlimited"
+    },
+    "tips": {
+      "title": "Tips for a good photo",
+      "body": "Keep every product fully visible. For the best result, take the products out and lay them on a table or another wide, flat surface in good light. Don't stack items or hide labels.",
+      "show": "Photo tips"
+    },
+    "quality": {
+      "blurry": "The last photo was blurry.",
+      "tooDark": "The last photo was too dark.",
+      "noFoodVisible": "We couldn't see any food in the last photo.",
+      "partlyVisible": "Some products in the last photo were partly hidden."
+    },
+    "privacy": {
+      "title": "Before your first photo",
+      "sent": "The photo you choose is sent to an AI image-analysis service (we use OpenRouter, which passes it to its model provider) so it can name the food it sees.",
+      "notKept": "FridgeFork does not keep the photo. It is analysed and then discarded. Only the list of products found is saved in your scan history.",
+      "avoid": "Don't photograph people, documents or medicine.",
+      "link": "Read our privacy policy",
+      "accept": "I understand, continue"
+    },
+    "drop": {
+      "drag": "Drag a photo here",
+      "or": "or use one of the buttons below.",
+      "take": "Take a photo",
+      "choose": "Choose a photo",
+      "formats": "JPEG, PNG or WebP. Large photos are made smaller before they are sent.",
+      "errors": {
+        "type": "Use a JPEG, PNG or WebP photo.",
+        "size": "That photo is too large. Choose a smaller one."
+      }
+    },
+    "quota": {
+      "unlimited": "Unlimited photos",
+      "left": "{{left}} of {{limit}} left today",
+      "used": "{{limit}} of {{limit}} used today",
+      "resets": "Resets at {{time}}"
+    },
+    "review": {
+      "title": "Check what we found",
+      "lead": "Nothing is added to your fridge until you press the button. Amounts and dates are optional, and we never guess them.",
+      "checkThis": "Check this",
+      "inFridge": "Already in your fridge",
+      "inFridgeWith": "Already in your fridge: {{quantity}}",
+      "addedByYou": "Added by you",
+      "seenAs": "Seen as “{{label}}”",
+      "skipped": "Skipped. This one will not be added.",
+      "undoSkip": "Undo",
+      "pickProduct": "We could not match this to a product. Search for the right one, or skip it.",
+      "alternatives": "It could also be",
+      "searchLabel": "Search for a product instead of {{name}}",
+      "searchPlaceholder": "Search the catalogue",
+      "searchOther": "Search for another product",
+      "skip": "Skip",
+      "amount": "Amount (optional)",
+      "expiry": "Best before (optional)",
+      "countSuggestion_one": "{{count}} piece?",
+      "countSuggestion_other": "{{count}} pieces?",
+      "duplicate": "{{name}} is ticked twice. Untick one of them.",
+      "removeAdded": "Remove",
+      "groups": {
+        "ready": {
+          "title": "Ready to add",
+          "hint": "We're confident about these, so they are ticked."
+        },
+        "check": {
+          "title": "Check these",
+          "hint": "We are not sure about these, so they are unticked. Tick the ones that are right."
+        },
+        "unmatched": {
+          "title": "Not in the catalogue",
+          "hint": "Pick a product from the catalogue to add one, or skip it."
+        },
+        "added": {
+          "title": "Added by you",
+          "hint": "Products you added because we missed them."
+        }
+      },
+      "addMissed": {
+        "title": "Did we miss something?",
+        "label": "Add a product we missed",
+        "placeholder": "Search the catalogue"
+      },
+      "selected": "Selected: {{count}}",
+      "cancel": "Cancel",
+      "confirm": "Add to my fridge ({{count}})",
+      "fixIssues": "Fix the highlighted items to continue."
+    },
+    "done": {
+      "toast": "{{added}} added, {{updated}} updated",
+      "summary": "Your fridge is updated: {{added}} added, {{updated}} updated. There are now {{total}} products in your fridge.",
+      "another": "Scan another photo"
+    },
+    "errors": {
+      "timeout": "The photo took too long to analyse. Try again: the same photo will not be counted twice.",
+      "generic": "Something went wrong with the photo. Please try again.",
+      "processing": "This photo is still being analysed. Try again in a moment.",
+      "quota": "{{limit}} of {{limit}} used today. Resets at {{time}}.",
+      "quotaNoTime": "{{limit}} of {{limit}} used today. The count starts again at midnight UTC.",
+      "quotaGeneric": "You've used all of today's photos.",
+      "unavailable": "Could not analyse the photo. It did not count towards your limit.",
+      "locked": "Your plan does not include SnapMyFridge right now.",
+      "tooLarge": "That photo is too large. Choose a smaller one.",
+      "unsupported": "Use a JPEG, PNG or WebP photo.",
+      "invalid": "We couldn't read that photo. Try taking it again.",
+      "alreadyConfirmed": "This photo was already added to your fridge.",
+      "notConfirmable": "This scan can't be added. Take the photo again.",
+      "fridgeFull": "Your fridge would go over its limit. Untick some items and try again.",
+      "notFound": "We couldn't find that scan. It may have been deleted.",
+      "rateLimit": "Too many photos in a short time. Wait a moment and try again.",
+      "retry": "Try again",
+      "goPremium": "Go Premium for unlimited photos"
+    },
+    "history": {
+      "link": "Photo history",
+      "title": "SnapMyFridge history",
+      "lead": "Your recent photo scans and what you kept from them. History is kept for 90 days. The photos themselves are never stored.",
+      "back": "Back to my fridge",
+      "empty": "No scans yet. Take a photo of your fridge to get started.",
+      "summary": "{{found}} found, {{added}} kept",
+      "status": {
+        "processing": "Analysing",
+        "completed": "Not added yet",
+        "confirmed": "Added to fridge",
+        "discarded": "Discarded",
+        "failed": "Failed"
+      },
+      "quality": {
+        "blurry": "Blurry",
+        "tooDark": "Too dark",
+        "noFoodVisible": "No food seen",
+        "partlyVisible": "Partly hidden"
+      },
+      "outcome": {
+        "accepted": "Added",
+        "edited": "Added, changed",
+        "rejected": "Not added"
+      },
+      "show": "Show items",
+      "hide": "Hide items",
+      "delete": "Delete",
+      "deleteTitle": "Delete this scan",
+      "deleteBody": "Delete this scan from your history? Your fridge will not change.",
+      "deleteConfirm": "Delete scan",
+      "deleted": "Scan deleted from your history.",
+      "noDetections": "Nothing was found in this photo."
     }
   }
 }

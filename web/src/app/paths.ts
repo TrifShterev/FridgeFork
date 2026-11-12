@@ -4,6 +4,8 @@ import type { Language } from '../i18n/languages';
 export const paths = {
   home: (lang: Language) => `/${lang}`,
   fridge: (lang: Language) => `/${lang}/fridge`,
+  /** SnapMyFridge scan history (Pro and above). */
+  snapHistory: (lang: Language) => `/${lang}/fridge/scans`,
   recipes: (lang: Language) => `/${lang}/recipes`,
   recipe: (lang: Language, slug: string) => `/${lang}/recipes/${encodeURIComponent(slug)}`,
   diets: (lang: Language) => `/${lang}/diets`,
@@ -41,5 +43,6 @@ export const paths = {
   adminRecipeEditFromSubmission: (lang: Language, id: string) => `/${lang}/admin/recipes/${encodeURIComponent(id)}?from=submission`,
   adminUsers: (lang: Language) => `/${lang}/admin/users`,
   adminComments: (lang: Language) => `/${lang}/admin/comments`,
+  adminScanStats: (lang: Language) => `/${lang}/admin/scans`,
   adminGoLive: (lang: Language) => `/${lang}/admin/go-live`,
 } as const;

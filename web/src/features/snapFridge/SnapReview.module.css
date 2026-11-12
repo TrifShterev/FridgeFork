@@ -1,0 +1,263 @@
+/* The SnapMyFridge review screen: three groups of proposals, the add-missed search and the confirm bar. */
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-6);
+}
+
+.reviewHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-1);
+}
+
+.reviewTitle {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-2xl);
+  font-weight: var(--ff-weight-medium);
+}
+
+.muted {
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+  text-wrap: pretty;
+}
+
+.group,
+.addMissed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+}
+
+.groupHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-0-5);
+}
+
+.groupTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-2);
+  font-size: var(--ff-text-lg);
+  font-weight: var(--ff-weight-bold);
+}
+
+.groupCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--ff-space-6);
+  padding: 0 var(--ff-space-2);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-surface-track);
+  color: var(--ff-color-chip-text);
+  font-size: var(--ff-text-xs);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  padding: var(--ff-space-3) var(--ff-space-4);
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-surface);
+}
+
+.rowTicked {
+  border-color: var(--ff-color-success);
+  background: var(--ff-color-surface-raised);
+}
+
+.rowSkipped {
+  background: var(--ff-color-surface-neutral);
+}
+
+.rowHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ff-space-2);
+}
+
+.rowCheck {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.rowName {
+  font-weight: var(--ff-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.seenAs {
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+  overflow-wrap: anywhere;
+}
+
+.tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-1-5);
+}
+
+.rowBody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ff-space-3);
+  padding-left: var(--ff-space-10);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-2);
+}
+
+.choice {
+  min-height: var(--ff-control-sm);
+  padding: 0 var(--ff-space-3);
+  border: var(--ff-border-width-strong) solid var(--ff-color-border-strong);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-surface);
+  color: var(--ff-color-chip-text);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-semibold);
+  cursor: pointer;
+}
+
+.choiceOn {
+  border-color: var(--ff-color-dark);
+  background: var(--ff-color-dark);
+  color: var(--ff-color-text-on-dark);
+}
+
+.choice:focus-visible {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--ff-space-2);
+  width: 100%;
+}
+
+.search > :first-child {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.inlineButton {
+  padding-left: 0;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--ff-space-3);
+  align-items: start;
+  width: 100%;
+  max-width: 460px;
+}
+
+.amount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ff-space-2);
+  min-width: 0;
+}
+
+.amount > :first-child {
+  width: 100%;
+}
+
+.expiry {
+  min-width: 0;
+}
+
+.issue {
+  color: var(--ff-color-danger);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.failure {
+  padding: var(--ff-space-3) var(--ff-space-4);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-missing-bg);
+  color: var(--ff-color-missing-text);
+  font-weight: var(--ff-weight-semibold);
+}
+
+/* Stays in view while the list scrolls, so Confirm is always reachable. */
+.bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ff-space-3);
+  padding: var(--ff-space-3) var(--ff-space-4);
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-surface-raised);
+  box-shadow: var(--ff-shadow-raised);
+}
+
+.barCount {
+  font-weight: var(--ff-weight-bold);
+}
+
+.barActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-2);
+}
+
+.barIssue {
+  flex-basis: 100%;
+  color: var(--ff-color-danger);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-semibold);
+}
+
+@media (width <= 768px) {
+  /* Above the sticky bottom tab bar. */
+  .bar {
+    bottom: var(--ff-tabbar-height);
+  }
+
+  .barActions {
+    flex: 1 1 100%;
+  }
+
+  .barActions > * {
+    flex: 1;
+  }
+
+  .rowBody {
+    padding-left: 0;
+  }
+
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: none;
+  }
+}

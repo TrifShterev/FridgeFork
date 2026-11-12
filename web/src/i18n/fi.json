@@ -639,7 +639,8 @@
       "goLive": "Julkaisun edistyminen",
       "recipes": "Kaikki reseptit",
       "users": "Käyttäjät",
-      "comments": "Kommentit"
+      "comments": "Kommentit",
+      "scans": "Kuvaskannaukset"
     },
     "forbidden": {
       "eyebrow": "Virhe 403",
@@ -1045,6 +1046,44 @@
       "restoreTitle": "Palautetaanko kommentti?",
       "restoreBody": "Se näytetään taas reseptisivulla.",
       "restoreConfirm": "Palauta kommentti"
+    },
+    "scans": {
+      "title": "SnapMyFridge-tilastot",
+      "lead": "Kuvaskannaukset UTC-päivittäin, niiden kustannukset, kuinka usein varamalli vastasi ja kuinka moni ehdotus säilytettiin.",
+      "days": "Jakso",
+      "daysOption_one": "Viimeinen {{count}} päivä",
+      "daysOption_other": "Viimeiset {{count}} päivää",
+      "top": "Tunnistamattomien nimien määrä",
+      "summary": {
+        "month": "Skannauksia tässä kuussa / raja",
+        "scans": "Skannauksia jaksolla",
+        "cost": "Kustannus jaksolla",
+        "failure": "Epäonnistumisosuus",
+        "fallback": "Varamallin osuus",
+        "acceptance": "Hyväksymisosuus"
+      },
+      "daily": {
+        "title": "Päivittäin",
+        "day": "Päivä (UTC)",
+        "scans": "Skannauksia",
+        "failed": "Epäonnistui",
+        "poor": "Huonot kuvat",
+        "confirmed": "Vahvistettu",
+        "cost": "Kustannus",
+        "latency": "Keskim. aika",
+        "fallback": "Varamalli",
+        "acceptance": "Hyväksytty",
+        "readyAcceptance": "Valmiista hyväksytty",
+        "ms": "{{value}} ms"
+      },
+      "empty": "Ei skannauksia tällä jaksolla.",
+      "unmatched": {
+        "title": "Yleisimmät tunnistamattomat nimet",
+        "hint": "Ruoat, jotka tekoäly näki mutta joita ei löydy valikoimasta: ehdokkaita uusiksi tuotteiksi tai synonyymeiksi.",
+        "label": "Nimi",
+        "count": "Kertaa",
+        "empty": "Jokaiselle nimelle löytyi tuote."
+      }
     }
   },
   "placeholder": {
@@ -1821,6 +1860,166 @@
     },
     "social": {
       "intro": "Seuraa FridgeForkia saadaksesi uusia reseptejä, ideoita, ominaisuuksia ja uutisia alustan kehityksestä."
+    }
+  },
+  "snap": {
+    "title": "SnapMyFridge",
+    "lead": "Ota kuva jääkaapistasi, niin listaamme näkemämme ruoat. Tarkistat listan ennen kuin mitään lisätään.",
+    "scanning": "Analysoidaan kuvaa…",
+    "scanningHint": "Tämä kestää yleensä muutaman sekunnin.",
+    "nothingFound": "Kuvasta ei löytynyt ruokaa. Yritä uudelleen alla olevien vinkkien avulla.",
+    "alreadyConfirmed": "Tämä kuva on jo lisätty jääkaappiisi.",
+    "repeated": "Lähetit tämän kuvan jo aiemmin, joten näytämme aiemman tuloksen. Se ei kuluttanut uutta kuvaa rajastasi.",
+    "locked": {
+      "title": "Muuta jääkaapin kuva tuotelistaksi",
+      "body": "Ota kuva jääkaapistasi, tarkista mitä löysimme ja lisää kaikki kerralla. Pro sisältää 3 kuvaa päivässä, Premiumissa ei ole päivärajaa.",
+      "getPro": "Hanki Pro: 3 kuvaa päivässä",
+      "goPremium": "Siirry Premiumiin: rajattomasti"
+    },
+    "tips": {
+      "title": "Vinkkejä hyvään kuvaan",
+      "body": "Pidä jokainen tuote kokonaan näkyvissä. Parhaan tuloksen saat, kun otat tuotteet ulos ja asetat ne pöydälle tai muulle leveälle, tasaiselle alustalle hyvässä valossa. Älä pinoa tuotteita äläkä peitä etikettejä.",
+      "show": "Kuvausvinkit"
+    },
+    "quality": {
+      "blurry": "Viimeisin kuva oli epätarkka.",
+      "tooDark": "Viimeisin kuva oli liian tumma.",
+      "noFoodVisible": "Viimeisimmässä kuvassa ei näkynyt ruokaa.",
+      "partlyVisible": "Osa viimeisimmän kuvan tuotteista oli osittain piilossa."
+    },
+    "privacy": {
+      "title": "Ennen ensimmäistä kuvaa",
+      "sent": "Valitsemasi kuva lähetetään tekoälyyn perustuvalle kuva-analyysipalvelulle (käytämme OpenRouteria, joka välittää sen mallin tarjoajalle), jotta se osaa nimetä näkemänsä ruoat.",
+      "notKept": "FridgeFork ei säilytä kuvaa. Se analysoidaan ja hävitetään heti. Skannaushistoriaasi tallentuu vain löydettyjen tuotteiden lista.",
+      "avoid": "Älä kuvaa ihmisiä, asiakirjoja tai lääkkeitä.",
+      "link": "Lue tietosuojaseloste",
+      "accept": "Ymmärrän, jatka"
+    },
+    "drop": {
+      "drag": "Vedä kuva tähän",
+      "or": "tai käytä jotakin alla olevista painikkeista.",
+      "take": "Ota kuva",
+      "choose": "Valitse kuva",
+      "formats": "JPEG, PNG tai WebP. Suuret kuvat pienennetään ennen lähettämistä.",
+      "errors": {
+        "type": "Käytä JPEG-, PNG- tai WebP-kuvaa.",
+        "size": "Kuva on liian suuri. Valitse pienempi."
+      }
+    },
+    "quota": {
+      "unlimited": "Rajattomasti kuvia",
+      "left": "{{left}}/{{limit}} jäljellä tänään",
+      "used": "{{limit}}/{{limit}} käytetty tänään",
+      "resets": "Nollautuu klo {{time}}"
+    },
+    "review": {
+      "title": "Tarkista löydetyt tuotteet",
+      "lead": "Jääkaappiisi ei lisätä mitään ennen kuin painat painiketta. Määrät ja päivämäärät ovat vapaaehtoisia, emmekä koskaan arvaa niitä.",
+      "checkThis": "Tarkista",
+      "inFridge": "On jo jääkaapissasi",
+      "inFridgeWith": "On jo jääkaapissasi: {{quantity}}",
+      "addedByYou": "Lisäsit itse",
+      "seenAs": "Tunnistettu nimellä ”{{label}}”",
+      "skipped": "Ohitettu. Tätä ei lisätä.",
+      "undoSkip": "Kumoa",
+      "pickProduct": "Tätä ei voitu yhdistää tuotteeseen. Hae oikea tuote tai ohita se.",
+      "alternatives": "Voi olla myös",
+      "searchLabel": "Hae tuote tilalle: {{name}}",
+      "searchPlaceholder": "Hae valikoimasta",
+      "searchOther": "Hae toinen tuote",
+      "skip": "Ohita",
+      "amount": "Määrä (valinnainen)",
+      "expiry": "Parasta ennen (valinnainen)",
+      "countSuggestion_one": "{{count}} kpl?",
+      "countSuggestion_other": "{{count}} kpl?",
+      "duplicate": "{{name}} on valittu kahdesti. Poista valinta toisesta.",
+      "removeAdded": "Poista",
+      "groups": {
+        "ready": {
+          "title": "Valmiina lisättäväksi",
+          "hint": "Näistä olemme varmoja, joten ne on valittu valmiiksi."
+        },
+        "check": {
+          "title": "Tarkista nämä",
+          "hint": "Näistä emme ole varmoja, joten niitä ei ole valittu. Valitse oikeat."
+        },
+        "unmatched": {
+          "title": "Ei valikoimassa",
+          "hint": "Valitse tuote valikoimasta lisätäksesi sen tai ohita se."
+        },
+        "added": {
+          "title": "Lisäsit itse",
+          "hint": "Tuotteet, jotka lisäsit, koska emme huomanneet niitä."
+        }
+      },
+      "addMissed": {
+        "title": "Jäikö jotain huomaamatta?",
+        "label": "Lisää tuote, jota emme huomanneet",
+        "placeholder": "Hae valikoimasta"
+      },
+      "selected": "Valittu: {{count}}",
+      "cancel": "Peruuta",
+      "confirm": "Lisää jääkaappiin ({{count}})",
+      "fixIssues": "Korjaa merkityt tuotteet jatkaaksesi."
+    },
+    "done": {
+      "toast": "{{added}} lisätty, {{updated}} päivitetty",
+      "summary": "Jääkaappisi on päivitetty: {{added}} lisätty, {{updated}} päivitetty. Jääkaapissasi on nyt {{total}} tuotetta.",
+      "another": "Skannaa toinen kuva"
+    },
+    "errors": {
+      "timeout": "Kuvan analysointi kesti liian kauan. Yritä uudelleen: samaa kuvaa ei lasketa kahdesti.",
+      "generic": "Kuvan kanssa tapahtui virhe. Yritä uudelleen.",
+      "processing": "Tätä kuvaa analysoidaan vielä. Yritä hetken kuluttua uudelleen.",
+      "quota": "{{limit}}/{{limit}} käytetty tänään. Nollautuu klo {{time}}.",
+      "quotaNoTime": "{{limit}}/{{limit}} käytetty tänään. Laskuri nollautuu UTC-ajan keskiyöllä.",
+      "quotaGeneric": "Olet käyttänyt kaikki tämän päivän kuvat.",
+      "unavailable": "Kuvaa ei voitu analysoida. Se ei kuluttanut rajaasi.",
+      "locked": "Nykyinen tilauksesi ei tällä hetkellä sisällä SnapMyFridgeä.",
+      "tooLarge": "Kuva on liian suuri. Valitse pienempi.",
+      "unsupported": "Käytä JPEG-, PNG- tai WebP-kuvaa.",
+      "invalid": "Kuvaa ei voitu lukea. Yritä ottaa se uudelleen.",
+      "alreadyConfirmed": "Tämä kuva on jo lisätty jääkaappiisi.",
+      "notConfirmable": "Tätä skannausta ei voi lisätä. Ota kuva uudelleen.",
+      "fridgeFull": "Jääkaappisi ylittäisi rajansa. Poista valinta joistakin tuotteista ja yritä uudelleen.",
+      "notFound": "Skannausta ei löytynyt. Se on voitu poistaa.",
+      "rateLimit": "Liian monta kuvaa lyhyessä ajassa. Odota hetki ja yritä uudelleen.",
+      "retry": "Yritä uudelleen",
+      "goPremium": "Siirry Premiumiin rajattomia kuvia varten"
+    },
+    "history": {
+      "link": "Kuvahistoria",
+      "title": "SnapMyFridge-historia",
+      "lead": "Viimeisimmät kuvaskannauksesi ja se, mitä niistä säilytit. Historia säilyy 90 päivää. Itse kuvia ei koskaan tallenneta.",
+      "back": "Takaisin jääkaappiin",
+      "empty": "Ei vielä skannauksia. Ota kuva jääkaapistasi aloittaaksesi.",
+      "summary": "{{found}} löydetty, {{added}} säilytetty",
+      "status": {
+        "processing": "Analysoidaan",
+        "completed": "Ei vielä lisätty",
+        "confirmed": "Lisätty jääkaappiin",
+        "discarded": "Hylätty",
+        "failed": "Epäonnistui"
+      },
+      "quality": {
+        "blurry": "Epätarkka",
+        "tooDark": "Liian tumma",
+        "noFoodVisible": "Ei näkyvää ruokaa",
+        "partlyVisible": "Osittain piilossa"
+      },
+      "outcome": {
+        "accepted": "Lisätty",
+        "edited": "Lisätty, muokattu",
+        "rejected": "Ei lisätty"
+      },
+      "show": "Näytä tuotteet",
+      "hide": "Piilota tuotteet",
+      "delete": "Poista",
+      "deleteTitle": "Poista skannaus",
+      "deleteBody": "Poistetaanko tämä skannaus historiastasi? Jääkaappisi ei muutu.",
+      "deleteConfirm": "Poista skannaus",
+      "deleted": "Skannaus poistettu historiastasi.",
+      "noDetections": "Tästä kuvasta ei löytynyt mitään."
     }
   }
 }

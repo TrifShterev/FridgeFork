@@ -37,6 +37,8 @@ export const USER: CurrentUserDto = {
     canSubmitRecipes: true,
     canComment: true,
     canModerateComments: false,
+    canSnapFridge: false,
+    snapFridgeDailyLimit: 0,
   },
   commentEmails: true,
   emailConfirmed: true,

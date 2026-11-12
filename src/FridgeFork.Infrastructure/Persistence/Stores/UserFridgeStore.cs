@@ -127,6 +127,7 @@ public sealed class UserFridgeStore(DbContextOptions<FridgeForkDbContext> option
     {
         db.ChangeTracker.Clear();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await LockUserAsync(db, userId, cancellationToken);
         var outcome = await ApplyAdditionsAsync(db, userId, additions, limit, mode, now, cancellationToken);
         if (!outcome.LimitReached)
         {
@@ -135,6 +136,16 @@ public sealed class UserFridgeStore(DbContextOptions<FridgeForkDbContext> option
 
         return outcome;
     }
+
+    /// <summary>
+    /// The first statement of every per-user critical section (fridge add, scan reserve, poor-photo complete, scan confirm):
+    /// a key-range lock on the user's <c>AspNetUsers</c> row, held to the end of the transaction. All callers take it before
+    /// any other lock, so they queue behind each other rather than deadlocking, and it works for a user with no rows yet.
+    /// </summary>
+    internal static Task LockUserAsync(FridgeForkDbContext db, Guid userId, CancellationToken cancellationToken) =>
+        db.Database
+            .SqlQuery<int>($"SELECT 1 AS [Value] FROM AspNetUsers WITH (UPDLOCK, HOLDLOCK) WHERE Id = {userId}")
+            .ToListAsync(cancellationToken);
 
     /// <summary>
     /// The merge itself, inside a transaction the caller has begun and commits (shared with the scan confirm so both follow

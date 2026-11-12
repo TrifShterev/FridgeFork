@@ -42,4 +42,11 @@ export interface CapabilitiesDto {
   canComment: boolean;
   /** Admin → Comments: edit, hide, delete and restore any comment. Admin and above. */
   canModerateComments: boolean;
+  /** SnapMyFridge: scan a fridge photo (`/me/fridge/scans`). Pro and above while the feature is on (the beta may raise the level). */
+  canSnapFridge: boolean;
+  /**
+     * Scans per UTC day: 3 for Pro (configurable), null (no daily limit) for Premium and above, 0 when the caller cannot scan.
+     * @nullable
+     */
+  snapFridgeDailyLimit: number | null;
 }

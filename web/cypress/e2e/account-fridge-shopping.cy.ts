@@ -23,7 +23,7 @@ describe('Shopping list: move bought products to the account fridge', () => {
         })
           .its('status')
           .should('eq', 200);
-        checkProduct(token, productIds.Milk, true);
+        checkProduct(token, productIds.Milk!, true);
       });
     });
 

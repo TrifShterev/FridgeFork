@@ -20,6 +20,7 @@ import { toCourse } from '../../ui/catalogue';
 import { DietFilter } from '../../ui/DietFilter/DietFilter';
 import { SearchIcon } from '../../ui/Icon/icons';
 import { Input } from '../../ui/Input/Input';
+import { LockedFeature } from '../../ui/LockedFeature/LockedFeature';
 import { RecipeCard } from '../../ui/RecipeCard/RecipeCard';
 import { Select } from '../../ui/Select/Select';
 import { RecipeCardSkeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
@@ -68,27 +69,28 @@ export function SearchPage() {
 
   if (!canSearchCatalogue) {
     return (
-      <section className={styles.page} aria-labelledby="search-upsell-title" data-cy="search-upsell">
-        <div className={styles.upsell}>
-          <span className={styles.upsellIcon} aria-hidden="true">
-            <SearchIcon size={26} />
-          </span>
-          <h1 id="search-upsell-title" className={styles.title} data-cy="search-upsell-title">
-            {t('search.upsellTitle')}
-          </h1>
-          <p className={styles.lead}>{t('search.upsellBody')}</p>
-          <div className={styles.upsellActions}>
-            <ButtonLink to={paths.pro(lang)} variant="primary" size="lg" data-cy="search-upsell-pro">
-              {t('upsell.cta')}
-            </ButtonLink>
-            {signedIn ? null : (
-              <ButtonLink to={paths.login(lang)} variant="outline" size="lg" data-cy="search-upsell-login">
-                {t('nav.login')}
+      <div className={styles.page}>
+        <LockedFeature
+          size="page"
+          headingLevel="h1"
+          icon={<SearchIcon size={26} />}
+          title={t('search.upsellTitle')}
+          body={t('search.upsellBody')}
+          actions={
+            <>
+              <ButtonLink to={paths.pro(lang)} variant="primary" size="lg" data-cy="search-upsell-pro">
+                {t('upsell.cta')}
               </ButtonLink>
-            )}
-          </div>
-        </div>
-      </section>
+              {signedIn ? null : (
+                <ButtonLink to={paths.login(lang)} variant="outline" size="lg" data-cy="search-upsell-login">
+                  {t('nav.login')}
+                </ButtonLink>
+              )}
+            </>
+          }
+          data-cy="search-upsell"
+        />
+      </div>
     );
   }
 
@@ -164,15 +166,20 @@ function CatalogueSearch() {
   // 403 means the role lost Pro while the page was open.
   if (result.isError && isApiError(result.error) && result.error.status === 403) {
     return (
-      <section className={styles.page} data-cy="search-upsell">
-        <div className={styles.upsell}>
-          <h1 className={styles.title}>{t('search.upsellTitle')}</h1>
-          <p className={styles.lead}>{t('search.upsellBody')}</p>
-          <ButtonLink to={paths.pro(lang)} variant="primary" size="lg" data-cy="search-upsell-pro">
-            {t('upsell.cta')}
-          </ButtonLink>
-        </div>
-      </section>
+      <div className={styles.page}>
+        <LockedFeature
+          size="page"
+          headingLevel="h1"
+          title={t('search.upsellTitle')}
+          body={t('search.upsellBody')}
+          actions={
+            <ButtonLink to={paths.pro(lang)} variant="primary" size="lg" data-cy="search-upsell-pro">
+              {t('upsell.cta')}
+            </ButtonLink>
+          }
+          data-cy="search-upsell"
+        />
+      </div>
     );
   }
 

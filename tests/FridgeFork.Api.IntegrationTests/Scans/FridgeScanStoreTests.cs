@@ -33,9 +33,10 @@ public sealed class FridgeScanStoreTests(SqlServerFixture database) : IAsyncLife
     public async ValueTask InitializeAsync()
     {
         await Database.ResetAsync(Token);
-        // The runtime login (no schema rights), as the API runs in production.
+        // The runtime login (no schema rights), as the API runs in production. Retry is off: a deadlock or a lost
+        // race must surface as a failure here, not be silently retried away (the per-user lock must prevent it).
         var builder = new DbContextOptionsBuilder<FridgeForkDbContext>();
-        builder.UseFridgeForkSqlServer(Database.ApiConnectionString);
+        builder.UseFridgeForkSqlServer(Database.ApiConnectionString, enableRetryOnFailure: false);
         _options = builder.Options;
 
         await using var db = Database.CreateDbContext();
@@ -865,6 +866,60 @@ public sealed class FridgeScanStoreTests(SqlServerFixture database) : IAsyncLife
 
         IsForeignKeyViolation(ex).ShouldBeTrue(ex.ToString());
         (await WithDbAsync(db => db.Products.CountAsync(p => p.Id == ShoppingSeed.Milk, Token))).ShouldBe(1);
+    }
+
+    // ---------------------------------------------------------------- 11b. mixed parallel work for one user (D1 follow-up)
+
+    [Fact]
+    public async Task MixedParallelWork_ForOneUser_ReserveComplete_ConfirmAndFridgeAdd_NoDeadlock_CountsExact()
+    {
+        // Each round: a new user, a poor photo waiting to be completed, a Completed scan waiting to be confirmed, and
+        // then a Reserve, a poor-photo Complete, a Confirm and a fridge AddAsync started together on the same user.
+        // Retry is off, so a deadlock victim would fail the round instead of being retried.
+        for (var round = 0; round < 5; round++)
+        {
+            var user = await NewUserAsync();
+            var poor = await ReservedAsync(user, Sha($"mixed-poor-{round}"), limit: null);
+            var toConfirm = await ReservedAsync(user, Sha($"mixed-confirm-{round}"), limit: null);
+            await CompleteAsync(toConfirm, Completed(Detection(ShoppingSeed.Egg)));
+            var detectionId = (await RecordAsync(user, toConfirm)).Detections[0].Id;
+
+            var reserve = ReserveAsync(user, Sha($"mixed-new-{round}"), limit: 100);
+            var complete = CompleteAsync(poor, PoorPhoto(), allowance: 3);
+            var confirm = Scans.ConfirmAsync(
+                user,
+                toConfirm,
+                new ScanConfirmation([Added(ShoppingSeed.Egg, Quantity.Of(6, Unit.Piece))], [new DetectionDecision(detectionId, DetectionOutcome.Accepted, ShoppingSeed.Egg)]),
+                100,
+                Token);
+            var add = Fridge.AddAsync(user, [Added(ShoppingSeed.Tomato, Quantity.Of(200, Unit.Gram))], 100, FridgeMergeMode.Replace, Token);
+
+            await Task.WhenAll(reserve, complete, confirm, add);
+            var reservation = await reserve;
+            var counted = await complete;
+            var confirmed = await confirm;
+            var added = await add;
+
+            reservation.Kind.ShouldBe(ScanReservationKind.Reserved, $"round {round}");
+            counted.ShouldBeFalse($"round {round}: the first poor photo is let off");
+            confirmed.Status.ShouldBe(ConfirmScanStatus.Confirmed, $"round {round}");
+            confirmed.Added.ShouldBe(1);
+            added.LimitReached.ShouldBeFalse();
+            added.Added.ShouldBe(1);
+
+            (await RecordAsync(user, poor)).Status.ShouldBe(FridgeScanStatus.Completed);
+            (await RecordAsync(user, toConfirm)).Status.ShouldBe(FridgeScanStatus.Confirmed);
+            (await RecordAsync(user, reservation.ScanId)).Status.ShouldBe(FridgeScanStatus.Processing);
+
+            var fridge = await FridgeOf(user);
+            fridge.Count.ShouldBe(2, $"round {round}: Egg from the confirm and Tomato from the add, nothing else");
+            fridge.Single(i => i.ProductId == ShoppingSeed.Egg).Quantity.Amount.ShouldBe(6m);
+            fridge.Single(i => i.ProductId == ShoppingSeed.Tomato).Quantity.Amount.ShouldBe(200m);
+
+            (await WithDbAsync(db => db.FridgeScans.CountAsync(s => s.UserId == user, Token))).ShouldBe(3, $"round {round}");
+            var usage = await Scans.GetUsageAsync(user, SnapFridgeRules.DayStart(Now), Now.AddMinutes(-5), Token);
+            usage.UsedToday.ShouldBe(2, "the Completed-then-confirmed scan and the new Processing scan count; the let-off poor photo does not");
+        }
     }
 
     // ---------------------------------------------------------------- 12. the retention purge and the monthly count

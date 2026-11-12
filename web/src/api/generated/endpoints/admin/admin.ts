@@ -85,6 +85,14 @@ import type {
 } from '../../model/editCommentRequest';
 
 import type {
+  FridgeScanStatsResponse
+} from '../../model/fridgeScanStatsResponse';
+
+import type {
+  GetFridgeScanStatsParams
+} from '../../model/getFridgeScanStatsParams';
+
+import type {
   GetReviewQueueParams
 } from '../../model/getReviewQueueParams';
 
@@ -2731,3 +2739,111 @@ export const useRestoreComment = <TError = ErrorType<HttpValidationProblemDetail
       > => {
       return useMutation(getRestoreCommentMutationOptions(options), queryClient);
     }
+    export const getGetFridgeScanStatsUrl = (params?: GetFridgeScanStatsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/fridge-scans/stats?${stringifiedParams}` : `/api/v1/admin/fridge-scans/stats`
+}
+
+/**
+ * Per UTC day over the last `days` (1–90, default 30): scans, failures, fallbacks, poor photos, confirmations, cost, average latency, and the failure, fallback, acceptance, edit and rejection rates (the Ready tier's acceptance separately). Also the month-to-date count against the monthly cap and the `top` (1–100, default 25) labels that matched no catalogue product. Admin and above.
+ * @summary SnapMyFridge statistics
+ */
+export const getFridgeScanStats = async (params?: GetFridgeScanStatsParams, options?: Parameters<typeof apiFetch>[1]): Promise<FridgeScanStatsResponse> => {
+
+  return apiFetch<FridgeScanStatsResponse>(getGetFridgeScanStatsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFridgeScanStatsQueryKey = (params?: GetFridgeScanStatsParams,) => {
+    return [
+    `/api/v1/admin/fridge-scans/stats`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetFridgeScanStatsQueryOptions = <TData = Awaited<ReturnType<typeof getFridgeScanStats>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: GetFridgeScanStatsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFridgeScanStats>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFridgeScanStatsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFridgeScanStats>>> = ({ signal }) => getFridgeScanStats(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFridgeScanStats>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetFridgeScanStatsQueryResult = NonNullable<Awaited<ReturnType<typeof getFridgeScanStats>>>
+export type GetFridgeScanStatsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useGetFridgeScanStats<TData = Awaited<ReturnType<typeof getFridgeScanStats>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  GetFridgeScanStatsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFridgeScanStats>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFridgeScanStats>>,
+          TError,
+          Awaited<ReturnType<typeof getFridgeScanStats>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFridgeScanStats<TData = Awaited<ReturnType<typeof getFridgeScanStats>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: GetFridgeScanStatsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFridgeScanStats>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFridgeScanStats>>,
+          TError,
+          Awaited<ReturnType<typeof getFridgeScanStats>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFridgeScanStats<TData = Awaited<ReturnType<typeof getFridgeScanStats>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: GetFridgeScanStatsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFridgeScanStats>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary SnapMyFridge statistics
+ */
+
+export function useGetFridgeScanStats<TData = Awaited<ReturnType<typeof getFridgeScanStats>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: GetFridgeScanStatsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFridgeScanStats>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetFridgeScanStatsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+

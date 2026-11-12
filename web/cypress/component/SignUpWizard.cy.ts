@@ -464,6 +464,7 @@ describe('Sign-up wizard: the plan step', () => {
 
   it('the displayed prices are exactly what the API said, so a changed price is shown without a code change', () => {
     stubPlans({
+      ...PLANS,
       currency: 'EUR',
       proMonthly: { plan: 'proMonthly', price: 6, period: 'month', monthlyEquivalent: 6, discountPercent: 0 },
       proYearly: { plan: 'proYearly', price: 57.6, period: 'year', monthlyEquivalent: 4.8, discountPercent: 20 },

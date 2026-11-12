@@ -7,8 +7,8 @@ namespace FridgeFork.Infrastructure.Persistence.Stores;
 
 /// <summary>
 /// SnapMyFridge scan ledger and the transactional confirm into the fridge. Each call runs on a private context.
-/// Writes that need mutual exclusion lock first with <c>UPDLOCK, HOLDLOCK</c> (a key-range lock on the user's scans, so it
-/// also serialises a user with no rows yet) and run through the execution strategy, which repeats the whole unit on a
+/// Writes that need mutual exclusion first lock the user's <c>AspNetUsers</c> row with <c>UPDLOCK, HOLDLOCK</c> (one fixed
+/// lock order, shared with <see cref="UserFridgeStore"/>, which also serialises a user with no rows yet) and run through the execution strategy, which repeats the whole unit on a
 /// transient failure. Confirm shares the fridge merge with <see cref="UserFridgeStore"/>. All values are SQL parameters.
 /// </summary>
 public sealed class FridgeScanStore(DbContextOptions<FridgeForkDbContext> options, TimeProvider time) : IFridgeScanStore
@@ -416,7 +416,9 @@ public sealed class FridgeScanStore(DbContextOptions<FridgeForkDbContext> option
         db.ChangeTracker.Clear();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
-        // Lock the scan row first; a concurrent confirm waits here and then sees Confirmed.
+        // The user lock first (same order as reserve, poor-photo complete and the fridge add), then the scan row;
+        // a concurrent confirm waits here and then sees Confirmed.
+        await LockUserScansAsync(db, userId, cancellationToken);
         var locked = await db.Database
             .SqlQuery<Guid>($"SELECT Id AS [Value] FROM FridgeScans WITH (UPDLOCK, ROWLOCK) WHERE Id = {scanId} AND UserId = {userId}")
             .ToListAsync(cancellationToken);
@@ -465,10 +467,10 @@ public sealed class FridgeScanStore(DbContextOptions<FridgeForkDbContext> option
 
     // ----- helpers -----
 
-    private static Task<List<Guid>> LockUserScansAsync(FridgeForkDbContext db, Guid userId, CancellationToken cancellationToken) =>
-        db.Database
-            .SqlQuery<Guid>($"SELECT Id AS [Value] FROM FridgeScans WITH (UPDLOCK, HOLDLOCK) WHERE UserId = {userId}")
-            .ToListAsync(cancellationToken);
+    // Every per-user critical section starts here: one fixed first lock (the user's row), so concurrent callers queue
+    // instead of taking scan and fridge ranges in different orders (which deadlocked under parallel reserves).
+    private static Task LockUserScansAsync(FridgeForkDbContext db, Guid userId, CancellationToken cancellationToken) =>
+        UserFridgeStore.LockUserAsync(db, userId, cancellationToken);
 
     private static Task<int> CountQuotaAsync(
         FridgeForkDbContext db,
