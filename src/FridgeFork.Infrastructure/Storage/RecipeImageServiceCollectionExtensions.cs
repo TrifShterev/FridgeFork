@@ -17,9 +17,11 @@ public static class RecipeImageServiceCollectionExtensions
     /// Registers everything the recipe-photo backfill needs except the worker itself (the Api project hosts that) and the
     /// persistence port <c>IRecipeImageQueue</c> (domain-data): the <c>RecipeImages</c> options (checked at start-up), the
     /// "foodiesfeed" HTTP client with the standard resilience pipeline (retry with jitter, circuit breaker, timeouts) and the
-    /// bot's User-Agent, the sitemap source, the downloader, the photo catalogue cache, the per-source download budget
+    /// bot's User-Agent, the "photo-download" client (the same, but a 429 is not retried), the sitemap source, the downloader,
+    /// the photo catalogue cache, the per-source download budget
     /// (singletons) and the handler (scoped). Each photo search source (<see cref="IPhotoSearchSource"/>) is registered only
-    /// when its API key is configured: Pixabay with <c>RecipeImages:Search:Pixabay:ApiKey</c>, over the "pixabay" client.
+    /// when it is configured: Pixabay with <c>RecipeImages:Search:Pixabay:ApiKey</c>, over the "pixabay" client; Wikimedia
+    /// Commons (no key) with <c>RecipeImages:Search:Wikimedia:Enabled</c>, over the "wikimedia" client and its own User-Agent.
     /// Registering touches no network and no database. Needs <c>AddStorage()</c> (the image store and processor).
     /// </summary>
     public static IServiceCollection AddRecipeImages(this IServiceCollection services, IConfiguration configuration)
@@ -34,7 +36,11 @@ public static class RecipeImageServiceCollectionExtensions
         services.TryAddSingleton(provider => provider.GetRequiredService<IOptions<RecipeImageOptions>>().Value);
         services.TryAddSingleton(TimeProvider.System);
 
-        AddBotClient(services, FoodiesFeedSitemapSource.HttpClientName, retryTooManyRequests: true);
+        AddBotClient(services, FoodiesFeedSitemapSource.HttpClientName, retryTooManyRequests: true, BotUserAgent);
+
+        // Image downloads: a 429 is not retried, so the worker can pause that photo's source at once. The downloader sends the
+        // Wikimedia User-Agent per request for files on Wikimedia's image hosts.
+        AddBotClient(services, HttpPhotoDownloader.HttpClientName, retryTooManyRequests: false, BotUserAgent);
 
         services.TryAddSingleton<IPhotoCatalogSource, FoodiesFeedSitemapSource>();
         services.TryAddSingleton<IPhotoDownloader, HttpPhotoDownloader>();
@@ -47,27 +53,42 @@ public static class RecipeImageServiceCollectionExtensions
         if (!string.IsNullOrWhiteSpace(pixabayKey))
         {
             // No request logging on this client: the API key travels in the query string.
-            AddBotClient(services, PixabayPhotoSource.HttpClientName, retryTooManyRequests: false).RemoveAllLoggers();
+            AddBotClient(services, PixabayPhotoSource.HttpClientName, retryTooManyRequests: false, BotUserAgent).RemoveAllLoggers();
             services.TryAddSingleton<PixabayPhotoSource>();
             services.TryAddEnumerable(ServiceDescriptor.Singleton<IPhotoSearchSource, PixabayPhotoSource>(
                 provider => provider.GetRequiredService<PixabayPhotoSource>()));
         }
 
+        // Wikimedia Commons needs no key: it is registered when switched on.
+        if (configuration.GetValue<bool>($"{RecipeImageOptions.SectionName}:Search:Wikimedia:Enabled"))
+        {
+            AddBotClient(services, WikimediaPhotoSource.HttpClientName, retryTooManyRequests: false, options => options.Search.Wikimedia.UserAgent);
+            services.TryAddSingleton<WikimediaPhotoSource>();
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<IPhotoSearchSource, WikimediaPhotoSource>(
+                provider => provider.GetRequiredService<WikimediaPhotoSource>()));
+        }
+
         return services;
     }
 
+    private static string BotUserAgent(RecipeImageOptions options) => options.FoodiesFeed.UserAgent;
+
     /// <summary>
-    /// A named client for the photo bot: no client timeout (the resilience pipeline owns the time limits), the bot's
-    /// User-Agent, at most 3 redirects, and the standard resilience handler with the FoodiesFeed request timeout. With
-    /// <paramref name="retryTooManyRequests"/> false a 429 is neither retried nor counted by the circuit breaker, so the
-    /// caller sees it at once and backs off itself.
+    /// A named client for the photo bot: no client timeout (the resilience pipeline owns the time limits), the User-Agent
+    /// chosen by <paramref name="userAgentOf"/>, at most 3 redirects, and the standard resilience handler with the FoodiesFeed
+    /// request timeout. With <paramref name="retryTooManyRequests"/> false a 429 is neither retried nor counted by the circuit
+    /// breaker, so the caller sees it at once and backs off itself.
     /// </summary>
-    private static IHttpClientBuilder AddBotClient(IServiceCollection services, string name, bool retryTooManyRequests)
+    private static IHttpClientBuilder AddBotClient(
+        IServiceCollection services,
+        string name,
+        bool retryTooManyRequests,
+        Func<RecipeImageOptions, string> userAgentOf)
     {
         var builder = services.AddHttpClient(name, (provider, http) =>
             {
                 http.Timeout = Timeout.InfiniteTimeSpan;
-                var userAgent = provider.GetRequiredService<IOptions<RecipeImageOptions>>().Value.FoodiesFeed.UserAgent;
+                var userAgent = userAgentOf(provider.GetRequiredService<IOptions<RecipeImageOptions>>().Value);
                 if (!http.DefaultRequestHeaders.UserAgent.TryParseAdd(userAgent))
                 {
                     http.DefaultRequestHeaders.UserAgent.ParseAdd("FridgeForkImageBot/1.0");

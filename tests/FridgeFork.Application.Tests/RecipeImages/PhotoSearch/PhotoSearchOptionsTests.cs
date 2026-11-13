@@ -121,7 +121,7 @@ public sealed class PhotoSearchOptionsTests
     {
         var options = Valid();
 
-        options.Search.EffectiveOrder().ShouldBe(["pixabay"]);
+        options.Search.EffectiveOrder().ShouldBe(["pixabay", "wikimedia"]);
         Errors(options).ShouldBeEmpty();
     }
 

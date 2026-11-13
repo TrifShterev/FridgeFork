@@ -18,7 +18,9 @@ namespace FridgeFork.Api.RecipeImages;
 /// <see cref="PhotoSourceBudget"/>, counted here after every download attempt), then let the picker choose (one call per
 /// batch; the model sees only the candidates);</item>
 /// <item>per recipe, in its own scope, run <see cref="BackfillRecipeImageHandler"/> (download, re-encode, store, save), pausing
-/// <see cref="RecipeImageOptions.ThrottleDelay"/> after each download;</item>
+/// <see cref="RecipeImageOptions.ThrottleDelay"/> after each download; a download of a search source's photo that the image
+/// host throttles (429, never retried) pauses that source for its Retry-After, leaves the recipe undecided (not marked) and
+/// is not counted against the budget;</item>
 /// <item>after a batch that stored photos, refresh those recipes in the catalogue index so cards show them;</item>
 /// <item>stop when nothing is left (a read returns no recipe that is not already undecided in this run), then sleep
 /// <see cref="RecipeImageOptions.IdleInterval"/>; or stop at <see cref="RecipeImageOptions.MaxRecipesPerRun"/> (work is
@@ -161,6 +163,10 @@ internal sealed partial class RecipeImageBackfillWorker(
         // Recipes left undecided this run (the picker skipped them, or a search source could not run): not asked again until
         // the next run.
         var undecided = new HashSet<Guid>();
+
+        // Sources whose image host answered 429 to a download in this run: their later picks are not downloaded while the
+        // source is paused (a pick from a source paused only for its search API is still downloaded, as before).
+        var throttledDownloads = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         while (handled < settings.MaxRecipesPerRun)
         {
             var take = Math.Min(settings.BatchSize, settings.MaxRecipesPerRun - handled);
@@ -246,7 +252,9 @@ internal sealed partial class RecipeImageBackfillWorker(
                         continue;
                     }
 
-                    var source = photo is null ? null : gathered.SourceBySlug.GetValueOrDefault(photo.Slug);
+                    var source = photo is null
+                        ? null
+                        : gathered.SourceBySlug.GetValueOrDefault(photo.Slug) ?? PhotoSearchSourceNames.OfSlug(photo.Slug);
                     if (source is not null && _budget is not null && !_budget.HasDownloadsLeft(source))
                     {
                         // The source's daily download cap is reached: the recipe waits for another day.
@@ -257,7 +265,26 @@ internal sealed partial class RecipeImageBackfillWorker(
                         continue;
                     }
 
-                    var outcome = await HandleAsync(new BackfillRecipeImageCommand(recipe.RecipeId, photo), cancellationToken);
+                    if (source is not null && throttledDownloads.Contains(source) && IsPaused(source))
+                    {
+                        // An earlier download in this batch was throttled by the source's image host: do not knock again.
+                        undecided.Add(recipe.RecipeId);
+                        continue;
+                    }
+
+                    var (outcome, throttle) = await HandleOrThrottleAsync(new BackfillRecipeImageCommand(recipe.RecipeId, photo), cancellationToken);
+                    if (throttle is not null)
+                    {
+                        // The image host answered 429: pause the photo's source, leave the recipe undecided (not marked) and do
+                        // not count the download against the budget.
+                        var paused = source ?? PhotoSearchSourceNames.OfSlug(photo?.Slug) ?? string.Empty;
+                        Pause(paused, throttle.RetryAfter);
+                        throttledDownloads.Add(paused);
+                        LogDownloadThrottled(logger, paused, throttle.RetryAfter.TotalMinutes);
+                        undecided.Add(recipe.RecipeId);
+                        continue;
+                    }
+
                     handled++;
                     if (source is not null && outcome != BackfillOutcome.NoMatch)
                     {
@@ -300,12 +327,14 @@ internal sealed partial class RecipeImageBackfillWorker(
     }
 
     /// <summary>
-    /// The candidates of one recipe: the FoodiesFeed shortlist, then, when search is on, each search source in
-    /// <c>Search:Order</c> that is not paused. Per source: the full-title query, and the core-dish query only when the full
-    /// title kept fewer than <see cref="CoreQueryBelow"/>; each answer is re-scored against the title with a throwaway
-    /// <see cref="PhotoCandidateIndex"/> (<c>Search:PerSourceMax</c>, <c>Search:MinScore</c>) to drop junk. Merged in that
-    /// order, deduplicated by slug, at most <see cref="PhotoPickLimits.MaxCandidates"/>. <c>Incomplete</c> is true when a
-    /// source that should have been asked was paused, throttled or failed.
+    /// The candidates of one recipe: the FoodiesFeed shortlist, then, when search is on, the hits of <b>every</b> search
+    /// source in <c>Search:Order</c> that is not paused (a source is asked even when earlier ones already found plenty; the
+    /// sources are skipped only when the shortlist alone fills the cap). Per source: the full-title query, and the core-dish
+    /// query only when the full title kept fewer than <see cref="CoreQueryBelow"/>; each answer is re-scored against the
+    /// title with a throwaway <see cref="PhotoCandidateIndex"/> (<c>Search:PerSourceMax</c>, <c>Search:MinScore</c>) to drop
+    /// junk. The shortlist comes first, then the sources' hits round-robin by rank in source order; deduplicated by slug, at
+    /// most <see cref="PhotoPickLimits.MaxCandidates"/>. <c>Incomplete</c> is true when a source that should have been
+    /// asked was paused, throttled or failed.
     /// </summary>
     private async Task<GatheredCandidates> GatherCandidatesAsync(
         PendingRecipeImage recipe,
@@ -322,15 +351,19 @@ internal sealed partial class RecipeImageBackfillWorker(
         var merged = new List<ScoredPhoto>(shortlist.Take(PhotoPickLimits.MaxCandidates));
         var slugs = new HashSet<string>(merged.Select(c => c.Photo.Slug), StringComparer.Ordinal);
         var sourceBySlug = new Dictionary<string, string>(StringComparer.Ordinal);
-        var incomplete = false;
         var queries = PhotoSearchQuery.Build(recipe.TitleEn);
+        if (merged.Count >= PhotoPickLimits.MaxCandidates || queries.Count == 0)
+        {
+            // No room for a search hit (the shortlist alone fills the cap), or nothing to search for.
+            return new GatheredCandidates(merged, EmptySources, Incomplete: false);
+        }
+
+        // Every usable source is asked, whatever the others found: a recipe searched again has usually failed on the
+        // first source already, so the later ones must always get their turn.
+        var incomplete = false;
+        var perSource = new List<(string Source, IReadOnlyList<ScoredPhoto> Kept)>(_sources.Count);
         foreach (var source in _sources)
         {
-            if (merged.Count >= PhotoPickLimits.MaxCandidates || queries.Count == 0)
-            {
-                break;
-            }
-
             if (IsPaused(source.Name))
             {
                 incomplete = true;
@@ -339,17 +372,25 @@ internal sealed partial class RecipeImageBackfillWorker(
 
             var (kept, complete) = await SearchSourceAsync(source, recipe.TitleEn, queries, settings.Search, cancellationToken);
             incomplete |= !complete;
-            foreach (var hit in kept)
+            perSource.Add((source.Name, kept));
+        }
+
+        // Merged round-robin (each source's best, then each source's second, ...), so that no source crowds the others out of
+        // the cap.
+        var rounds = perSource.Count == 0 ? 0 : perSource.Max(s => s.Kept.Count);
+        for (var rank = 0; rank < rounds && merged.Count < PhotoPickLimits.MaxCandidates; rank++)
+        {
+            foreach (var (name, kept) in perSource)
             {
                 if (merged.Count >= PhotoPickLimits.MaxCandidates)
                 {
                     break;
                 }
 
-                if (slugs.Add(hit.Photo.Slug))
+                if (rank < kept.Count && slugs.Add(kept[rank].Photo.Slug))
                 {
-                    merged.Add(hit);
-                    sourceBySlug[hit.Photo.Slug] = source.Name;
+                    merged.Add(kept[rank]);
+                    sourceBySlug[kept[rank].Photo.Slug] = name;
                 }
             }
         }
@@ -519,24 +560,37 @@ internal sealed partial class RecipeImageBackfillWorker(
     }
 
     /// <summary>Runs the handler for one recipe in its own scope. A failure is logged and counts as Failed; cancellation escapes.</summary>
-    private async Task<BackfillOutcome> HandleAsync(BackfillRecipeImageCommand command, CancellationToken cancellationToken)
+    private async Task<BackfillOutcome> HandleAsync(BackfillRecipeImageCommand command, CancellationToken cancellationToken) =>
+        (await HandleOrThrottleAsync(command, cancellationToken)).Outcome;
+
+    /// <summary>
+    /// <see cref="HandleAsync"/>, except that a throttled download of a search source's photo (the handler did not mark the
+    /// recipe) is returned as <c>Throttle</c> (its Outcome is then meaningless) instead of counting as Failed.
+    /// </summary>
+    private async Task<(BackfillOutcome Outcome, PhotoSourceThrottledException? Throttle)> HandleOrThrottleAsync(
+        BackfillRecipeImageCommand command,
+        CancellationToken cancellationToken)
     {
         try
         {
             await using var scope = scopes.CreateAsyncScope();
             var handler = scope.ServiceProvider.GetRequiredService<BackfillRecipeImageHandler>();
-            return await handler.HandleAsync(command, cancellationToken);
+            return (await handler.HandleAsync(command, cancellationToken), null);
         }
         catch (OperationCanceledException)
         {
             throw;
+        }
+        catch (PhotoSourceThrottledException ex)
+        {
+            return (BackfillOutcome.Failed, ex);
         }
 #pragma warning disable CA1031 // One recipe must never stop the run.
         catch (Exception ex)
 #pragma warning restore CA1031
         {
             LogRecipeFailed(logger, ex, command.RecipeId);
-            return BackfillOutcome.Failed;
+            return (BackfillOutcome.Failed, null);
         }
     }
 
@@ -594,7 +648,7 @@ internal sealed partial class RecipeImageBackfillWorker(
     [LoggerMessage(Level = LogLevel.Information, Message = "Recipe photo search uses {Count} sources: {Sources}")]
     private static partial void LogSearchSources(ILogger logger, int count, string sources);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Photo search source {Source} is in RecipeImages:Search:Order but not configured (no API key); skipped")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "Photo search source {Source} is in RecipeImages:Search:Order but not configured (no API key, or not enabled); skipped")]
     private static partial void LogSourceNotConfigured(ILogger logger, string source);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Photo search source {Source} is throttled; waiting {Seconds:F0} s")]
@@ -605,6 +659,9 @@ internal sealed partial class RecipeImageBackfillWorker(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Photo search source {Source} failed; skipped for {Minutes:F0} min")]
     private static partial void LogSourceFailed(ILogger logger, Exception exception, string source, double minutes);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The image host of photo search source {Source} is throttled; the source is paused for {Minutes:F1} min and its picks stay undecided")]
+    private static partial void LogDownloadThrottled(ILogger logger, string source, double minutes);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Photo search source {Source} reached its daily download cap; its picks wait {Hours:F1} h")]
     private static partial void LogDownloadCapReached(ILogger logger, string source, double hours);

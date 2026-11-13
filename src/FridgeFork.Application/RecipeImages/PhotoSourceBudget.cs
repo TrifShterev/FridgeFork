@@ -23,10 +23,20 @@ public sealed class PhotoSourceBudget(RecipeImageOptions options, TimeProvider c
     private DateOnly _day;
 
     /// <summary>The daily cap of <paramref name="source"/>, or null when it has none.</summary>
-    public int? LimitFor(string source) =>
-        string.Equals(source, PhotoSearchSourceNames.Pixabay, StringComparison.OrdinalIgnoreCase)
-            ? options.Search.Pixabay.MaxDownloadsPerDay
-            : null;
+    public int? LimitFor(string source)
+    {
+        if (string.Equals(source, PhotoSearchSourceNames.Pixabay, StringComparison.OrdinalIgnoreCase))
+        {
+            return options.Search.Pixabay.MaxDownloadsPerDay;
+        }
+
+        if (string.Equals(source, PhotoSearchSourceNames.Wikimedia, StringComparison.OrdinalIgnoreCase))
+        {
+            return options.Search.Wikimedia.MaxDownloadsPerDay;
+        }
+
+        return null;
+    }
 
     /// <summary>True when <paramref name="source"/> may still download a photo today.</summary>
     public bool HasDownloadsLeft(string source)

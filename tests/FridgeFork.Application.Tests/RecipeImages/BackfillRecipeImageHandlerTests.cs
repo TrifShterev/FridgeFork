@@ -237,9 +237,54 @@ public sealed class BackfillRecipeImageHandlerTests
         outcome.ShouldBe(BackfillOutcome.NoMatch);
     }
 
+    [Theory]
+    [InlineData("wikimedia-4242")]
+    [InlineData("pixabay-9")]
+    public async Task AThrottledSearchSourcePhoto_RethrowsTheThrottle_AndLeavesTheRecipeUnmarked(string slug)
+    {
+        var (handler, fakes) = Build(f => f.FailAt = FailAt.Throttle);
+
+        var ex = await Should.ThrowAsync<PhotoSourceThrottledException>(() =>
+            handler.HandleAsync(new BackfillRecipeImageCommand(RecipeId, Photo with { Slug = slug }), Token));
+
+        ex.RetryAfter.ShouldBe(TimeSpan.FromMinutes(7));
+        fakes.Queue.Marks.ShouldBeEmpty("the recipe stays undecided so the worker can try it later");
+        fakes.Queue.MarkAttempts.ShouldBe(0);
+        fakes.Queue.Sets.ShouldBeEmpty();
+        fakes.Store.Puts.ShouldBeEmpty();
+        fakes.Store.Deleted.ShouldBeEmpty("no file was stored, so there is nothing to clean up");
+    }
+
+    [Fact]
+    public async Task AThrottledFoodiesFeedPhoto_IsFailedAndMarked_NotRethrown()
+    {
+        var (handler, fakes) = Build(f => f.FailAt = FailAt.Throttle);
+
+        var outcome = await handler.HandleAsync(new BackfillRecipeImageCommand(RecipeId, Photo), Token);
+
+        outcome.ShouldBe(BackfillOutcome.Failed);
+        var mark = fakes.Queue.Marks.ShouldHaveSingleItem();
+        mark.RecipeId.ShouldBe(RecipeId);
+        mark.Status.ShouldBe(RecipeImageSearchStatus.Failed);
+        fakes.Queue.Sets.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task AThrottledPhotoWithNoPrefix_IsFailedAndMarked_NotRethrown()
+    {
+        // A slug that names no search source is a FoodiesFeed photo, whatever the exception says.
+        var (handler, fakes) = Build(f => f.FailAt = FailAt.Throttle);
+
+        var outcome = await handler.HandleAsync(new BackfillRecipeImageCommand(RecipeId, Photo with { Slug = "wikimediafoo-1" }), Token);
+
+        outcome.ShouldBe(BackfillOutcome.Failed);
+        fakes.Queue.Marks.ShouldHaveSingleItem().Status.ShouldBe(RecipeImageSearchStatus.Failed);
+    }
+
     public enum FailAt
     {
         None,
+        Throttle,
         Download,
         Processor,
         ProcessorRefuses,
@@ -285,6 +330,11 @@ public sealed class BackfillRecipeImageHandlerTests
             {
                 Calls++;
                 owner.Events.Add("download");
+                if (owner.FailAt == FailAt.Throttle)
+                {
+                    throw new PhotoSourceThrottledException("The image host answered 429 Too Many Requests.", TimeSpan.FromMinutes(7));
+                }
+
                 if (owner.FailAt == FailAt.Download)
                 {
                     throw new PhotoDownloadException("The image is not an image.");

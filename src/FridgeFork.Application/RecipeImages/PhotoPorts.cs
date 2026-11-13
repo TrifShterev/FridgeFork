@@ -20,16 +20,17 @@ public interface IPhotoDownloader
     /// <summary>
     /// Downloads <paramref name="imageUrl"/> into memory. Throws <see cref="PhotoDownloadException"/> for an address that is
     /// not allowed (not https, host not allowed), a response that is not an image, or one larger than
-    /// <paramref name="maxBytes"/> (by its declared length or while reading); other failures surface as the transport's
-    /// exceptions. The caller disposes the returned stream.
+    /// <paramref name="maxBytes"/> (by its declared length or while reading); <see cref="PhotoSourceThrottledException"/> when
+    /// the image host answered 429 (never retried; Retry-After honoured, default 60 s, at most 1 h); other failures surface
+    /// as the transport's exceptions. The caller disposes the returned stream.
     /// </summary>
     Task<Stream> DownloadAsync(Uri imageUrl, long maxBytes, CancellationToken cancellationToken);
 }
 
 /// <summary>
-/// A stock-photo search API (port; Pixabay is implemented in <c>Infrastructure/Storage/PhotoSearch</c>; Pexels and Openverse
-/// are planned siblings). Singleton. A source is registered only when it is configured (its API key is set), so the worker
-/// may see zero sources.
+/// A stock-photo search API (port; Pixabay and Wikimedia Commons are implemented in <c>Infrastructure/Storage/PhotoSearch</c>;
+/// Pexels and Openverse are planned siblings). Singleton. A source is registered only when it is configured (Pixabay: its API
+/// key is set; Wikimedia: <c>Search:Wikimedia:Enabled</c>), so the worker may see zero sources.
 /// <list type="bullet">
 /// <item>Only photos whose page and image URLs are plain https on the source's allowed hosts are returned; every
 /// <see cref="StockPhoto.Slug"/> passes <see cref="StockPhotoSlugs.IsValid"/> and is prefixed with the source name
@@ -50,7 +51,7 @@ public interface IPhotoSearchSource
     Task<IReadOnlyList<StockPhoto>> SearchAsync(string query, int max, CancellationToken ct);
 }
 
-/// <summary>A photo source refused work for now (HTTP 429, the local request budget, or the daily download cap).</summary>
+/// <summary>A photo source refused work for now (HTTP 429 from its API or image host, the local request budget, or the daily download cap).</summary>
 public sealed class PhotoSourceThrottledException : Exception
 {
     /// <summary>The default wait when the source gave none.</summary>
