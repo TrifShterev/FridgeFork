@@ -29,13 +29,13 @@ public sealed class PremiumPlanTests(SqlServerFixture database) : AccountTestBas
 
         var premiumMonthly = json.GetProperty("premiumMonthly");
         premiumMonthly.GetProperty("plan").GetString().ShouldBe("premiumMonthly");
-        premiumMonthly.GetProperty("price").GetDecimal().ShouldBe(9.99m);
+        premiumMonthly.GetProperty("price").GetDecimal().ShouldBe(99m);
         premiumMonthly.GetProperty("period").GetString().ShouldBe("month");
 
         var premiumYearly = json.GetProperty("premiumYearly");
         premiumYearly.GetProperty("plan").GetString().ShouldBe("premiumYearly");
-        premiumYearly.GetProperty("price").GetDecimal().ShouldBe(107.89m);
-        premiumYearly.GetProperty("monthlyEquivalent").GetDecimal().ShouldBe(8.99m);
+        premiumYearly.GetProperty("price").GetDecimal().ShouldBe(1069.20m);
+        premiumYearly.GetProperty("monthlyEquivalent").GetDecimal().ShouldBe(89.10m);
         premiumYearly.GetProperty("discountPercent").GetDecimal().ShouldBe(10m);
 
         json.GetProperty("proMonthly").GetProperty("price").GetDecimal().ShouldBe(4.99m);

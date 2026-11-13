@@ -17,10 +17,10 @@ public sealed record PlansOptions
     public decimal MonthlyPrice { get; init; } = 4.99m;
 
     /// <summary>
-    /// Premium monthly price (<c>Plans:PremiumMonthlyPrice</c>, default 9.99). A <b>placeholder</b> until payments and
-    /// the Premium pricing decision arrive.
+    /// Premium monthly price (<c>Plans:PremiumMonthlyPrice</c>, default 99). The yearly Premium plan keeps the yearly
+    /// discount; its full yearly amount is meant to be shown only at checkout (the app shows the monthly equivalent).
     /// </summary>
-    public decimal PremiumMonthlyPrice { get; init; } = 9.99m;
+    public decimal PremiumMonthlyPrice { get; init; } = 99m;
 
     /// <summary>
     /// The yearly plans' discount on 12 months, in percent (<c>Plans:YearlyDiscountPercent</c>, default 10). Applies to
@@ -122,7 +122,7 @@ public sealed record PlansResponse(
 /// <summary>
 /// Use case: the Pro and Premium prices. For each tier, yearly = round(monthly × 12 × (1 − discount ÷ 100), 2) and its
 /// monthly equivalent = round(yearly ÷ 12, 2), both rounded half away from zero on <see cref="decimal"/> (no binary
-/// floating point): with the defaults Pro 4.99 → 53.89 a year, 4.49 a month; Premium 9.99 → 107.89 a year, 8.99 a month.
+/// floating point): with the defaults Pro 4.99 → 53.89 a year, 4.49 a month; Premium 99 → 1069.20 a year, 89.10 a month.
 /// Also whether the plans include SnapMyFridge today (<see cref="SnapFridgeRules.AvailableToPro"/>; the defaults when
 /// <paramref name="snapFridge"/> is null).
 /// </summary>

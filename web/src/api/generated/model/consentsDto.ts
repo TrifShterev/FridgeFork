@@ -18,6 +18,6 @@ export interface ConsentsDto {
   contentLicence: boolean;
   /** I have read the Privacy Notice and agree to the processing of my data under GDPR. */
   privacy: boolean;
-  /** The version of the documents shown (`legalVersion`, today `2026-11-06`). */
+  /** The version of the documents shown (`legalVersion`, today `2026-11-13`). */
   version: string;
 }

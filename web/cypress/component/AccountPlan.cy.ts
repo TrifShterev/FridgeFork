@@ -62,9 +62,9 @@ describe('Account Plan tab: asking for Pro or Premium', () => {
       cy.wait('@getPlans');
       dc('account-plan-pro-yearly-price').should('be.visible');
 
-      dc('account-plan-choose').invoke('text').should('not.match', /(53|107)[.,]89/);
+      dc('account-plan-choose').invoke('text').should('not.match', /(53[.,]89|1\s?069[.,]20)/);
       dc('account-plan-choose').invoke('text').should('not.match', /\/\s?(year|vuosi|година)/i);
-      cy.get('[data-cy="account-plan"]').invoke('text').should('not.match', /(53|107)[.,]89/);
+      cy.get('[data-cy="account-plan"]').invoke('text').should('not.match', /(53[.,]89|1\s?069[.,]20)/);
       dc('signup-plan-vat-note').should('not.exist');
       cy.contains(t(lang, 'plans.vatNote')).should('not.exist');
     });

@@ -10,7 +10,7 @@ public static class LegalDocuments
     /// The version of the documents in force. Sign-up must send exactly this; when it changes, users are asked to accept
     /// again at their next sign-in (follow-up).
     /// </summary>
-    public const string CurrentVersion = "2026-11-06";
+    public const string CurrentVersion = "2026-11-13";
 
     /// <summary>Every agreement, each recorded separately (<c>UserConsent</c>).</summary>
     public static IReadOnlyList<ConsentKind> AllConsents { get; } =

@@ -1517,23 +1517,23 @@
         },
         "data": {
           "title": "Data we collect",
-          "body": "- Account data: your name, email address and phone number, and your password (stored only as a salted hash).\n- Optional profile data: postal address, city, postcode and country, and your avatar (a preset or a photo you upload).\n- Content you create: recipes, comments, saved recipes, menus, product lists and fridge contents.\n- Preferences: language, diets and settings.\n- Technical data: IP address, device and browser information, and security and error logs.\n\nIf you sign in with Google or Facebook, we receive your name, email address and an account identifier from them. We do not receive your password.\n\nAs a guest, your fridge stays in your browser (local storage). It is not sent to us until you create an account."
+          "body": "- Account data: your name, email address and phone number, and your password (stored only as a salted hash).\n- Optional profile data: postal address, city, postcode and country, and your avatar (a preset or a photo you upload).\n- Content you create: recipes, comments, saved recipes, menus, product lists and fridge contents.\n- Preferences: language, diets and settings.\n- Technical data: IP address, device and browser information, and security and error logs.\n- SnapMyFridge (Pro and Premium): the photo you choose is analysed and not stored. We keep the result: the products found, what you confirmed or changed, and technical details (time, AI model used, cost).\n\nIf you sign in with Google or Facebook, we receive your name, email address and an account identifier from them. We do not receive your password.\n\nAs a guest, your fridge stays in your browser (local storage). It is not sent to us until you create an account."
         },
         "purposes": {
           "title": "Why we use your data and our legal basis",
-          "body": "- To create and run your account and to provide the features you ask for, such as saving recipes, menus and lists: performance of a contract (Art. 6(1)(b) GDPR).\n- To keep the service secure, prevent abuse and spam, fix errors and moderate content: our legitimate interest (Art. 6(1)(f)).\n- To send service emails such as email confirmation, password reset and security notices: contract and legitimate interest.\n- To translate and review recipes and comments, including with AI: legitimate interest, and contract for content you submit.\n- For optional things, such as emails when someone replies to your comment: your consent (Art. 6(1)(a)), which you can withdraw at any time.\n- To meet legal obligations: Art. 6(1)(c).\n\nYour phone number is collected for account contact and security. We do not verify it by SMS today and we do not use it for marketing."
+          "body": "- To create and run your account and to provide the features you ask for, such as saving recipes, menus and lists: performance of a contract (Art. 6(1)(b) GDPR).\n- To keep the service secure, prevent abuse and spam, fix errors and moderate content: our legitimate interest (Art. 6(1)(f)).\n- To send service emails such as email confirmation, password reset and security notices: contract and legitimate interest.\n- To translate and review recipes and comments, including with AI: legitimate interest, and contract for content you submit.\n- For optional things, such as emails when someone replies to your comment: your consent (Art. 6(1)(a)), which you can withdraw at any time.\n- To run SnapMyFridge when you use it: performance of a contract (Art. 6(1)(b) GDPR).\n- To meet legal obligations: Art. 6(1)(c).\n\nYour phone number is collected for account contact and security. We do not verify it by SMS today and we do not use it for marketing."
         },
         "processors": {
           "title": "Who receives your data (processors)",
-          "body": "We use carefully chosen providers who process data on our instructions:\n- Hosting and database providers that run the service.\n- OpenRouter and the AI model providers it routes requests to. Recipe and comment text (never your email, phone number or password) may be sent for translation, classification and web recipe search.\n- Cloudflare, for Turnstile human verification (it receives technical data such as your IP address) and content delivery.\n- Google and Facebook (Meta), only if you choose to sign in with them.\n- An email provider that delivers our service emails.\n\nWe do not sell your personal data."
+          "body": "We use carefully chosen providers who process data on our instructions:\n- Hosting and database providers that run the service.\n- OpenRouter and the AI model providers it routes requests to. Recipe and comment text, and the photos you send with SnapMyFridge, may be sent for translation, classification, web recipe search and food recognition. We never send your email, phone number or password. For photos we only use providers that do not keep them or train on them.\n- Cloudflare, for Turnstile human verification (it receives technical data such as your IP address) and content delivery.\n- Google and Facebook (Meta), only if you choose to sign in with them.\n- An email provider that delivers our service emails.\n\nWe do not sell your personal data."
         },
         "transfers": {
           "title": "Transfers outside the EEA",
-          "body": "Some providers are based outside the European Economic Area. Where that happens we rely on an adequacy decision or on Standard Contractual Clauses, together with other safeguards."
+          "body": "Some providers are based outside the European Economic Area. Where that happens we rely on an adequacy decision or on Standard Contractual Clauses, together with other safeguards. OpenRouter and some AI model providers are in the United States."
         },
         "retention": {
           "title": "How long we keep data",
-          "body": "- Account data: as long as your account exists. It is deleted when you delete your account; backups are overwritten after a short period.\n- Recipes, comments and other content you uploaded: they become part of the FridgeFork database under the Terms of Use. Personal data linked to them is removed or anonymised when you delete your account.\n- Security and error logs: a limited period (to be confirmed before launch).\n- Records we must keep by law: for as long as the law requires."
+          "body": "- Account data: as long as your account exists. It is deleted when you delete your account; backups are overwritten after a short period.\n- Recipes, comments and other content you uploaded: they become part of the FridgeFork database under the Terms of Use. Personal data linked to them is removed or anonymised when you delete your account.\n- SnapMyFridge: photos are not stored. Scan history is kept for 90 days, or until you delete the scan or your account.\n- Security and error logs: a limited period (to be confirmed before launch).\n- Records we must keep by law: for as long as the law requires."
         },
         "rights": {
           "title": "Your rights",
@@ -1541,7 +1541,7 @@
         },
         "storage": {
           "title": "Cookies and local storage",
-          "body": "We use one strictly necessary, HttpOnly cookie to keep you signed in. Your guest fridge, your language and a random browser id are stored in your browser's local storage. Cloudflare Turnstile may set its own technical cookies."
+          "body": "We use one strictly necessary, HttpOnly cookie to keep you signed in. Your guest fridge, your language and a random browser id are stored in your browser's local storage. Cloudflare Turnstile may set its own technical cookies. We also remember on your device that you have read the SnapMyFridge notice."
         },
         "children": {
           "title": "Children",
@@ -1894,9 +1894,9 @@
     },
     "privacy": {
       "title": "Before your first photo",
-      "sent": "The photo you choose is sent to an AI image-analysis service (we use OpenRouter, which passes it to its model provider) so it can name the food it sees.",
-      "notKept": "FridgeFork does not keep the photo. It is analysed and then discarded. Only the list of products found is saved in your scan history.",
-      "avoid": "Don't photograph people, documents or medicine.",
+      "sent": "Your photo is sent to OpenRouter, an AI service in the United States, which passes it to an AI model provider so it can name the food it sees. We only use providers that do not keep the photo or train on it.",
+      "notKept": "FridgeFork does not keep the photo, and location and camera details are removed before it is sent. Only the list of products found is saved in your scan history. It is deleted after 90 days, and you can delete a scan sooner.",
+      "avoid": "Only photograph food. Keep people, documents, medicine and anything else personal out of the shot.",
       "link": "Read our privacy policy",
       "accept": "I understand, continue"
     },

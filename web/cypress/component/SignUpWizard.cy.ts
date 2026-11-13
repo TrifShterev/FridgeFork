@@ -603,7 +603,7 @@ describe('Sign-up wizard: submitting', () => {
       countryCode: 'BG',
       avatarPresetId: 'tomato',
       plan: 'proYearly',
-      consents: { terms: true, conduct: true, contentLicence: true, privacy: true, version: '2026-11-06' },
+      consents: { terms: true, conduct: true, contentLicence: true, privacy: true, version: '2026-11-13' },
       language: 'en',
       turnstileToken: 'turnstile-not-configured',
     });

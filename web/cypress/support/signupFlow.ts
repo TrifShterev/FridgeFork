@@ -10,7 +10,7 @@ export const SIGNUP_PASSWORD = 'E2e-Signup-Passw0rd!';
 /** The Turnstile value the Testing API accepts (fake verifier). */
 const TURNSTILE_TEST_TOKEN = 'turnstile-not-configured';
 
-export const LEGAL_VERSION = '2026-11-06';
+export const LEGAL_VERSION = '2026-11-13';
 
 /** A new, never used e-mail address. */
 export function uniqueEmail(prefix = 'signup'): string {

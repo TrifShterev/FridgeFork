@@ -1517,23 +1517,23 @@
         },
         "data": {
           "title": "Mitä tietoja keräämme",
-          "body": "- Tilitiedot: nimesi, sähköpostiosoitteesi ja puhelinnumerosi sekä salasanasi (tallennetaan vain suolattuna tiivisteenä).\n- Valinnaiset profiilitiedot: postiosoite, kaupunki, postinumero ja maa sekä avatarisi (valmis avatar tai lataamasi kuva).\n- Luomasi sisältö: reseptit, kommentit, tallennetut reseptit, menut, tuotelistat ja jääkaapin sisältö.\n- Asetukset: kieli, ruokavaliot ja muut asetukset.\n- Tekniset tiedot: IP-osoite, laite- ja selaintiedot sekä tietoturva- ja virhelokit.\n\nJos kirjaudut Googlella tai Facebookilla, saamme heiltä nimesi, sähköpostiosoitteesi ja tilitunnisteen. Emme saa salasanaasi.\n\nVierailijana jääkaappisi pysyy selaimessasi (paikallinen tallennustila). Se ei tule meille ennen kuin luot tilin."
+          "body": "- Tilitiedot: nimesi, sähköpostiosoitteesi ja puhelinnumerosi sekä salasanasi (tallennetaan vain suolattuna tiivisteenä).\n- Valinnaiset profiilitiedot: postiosoite, kaupunki, postinumero ja maa sekä avatarisi (valmis avatar tai lataamasi kuva).\n- Luomasi sisältö: reseptit, kommentit, tallennetut reseptit, menut, tuotelistat ja jääkaapin sisältö.\n- Asetukset: kieli, ruokavaliot ja muut asetukset.\n- Tekniset tiedot: IP-osoite, laite- ja selaintiedot sekä tietoturva- ja virhelokit.\n- SnapMyFridge (Pro ja Premium): valitsemasi kuva analysoidaan, eikä sitä tallenneta. Säilytämme tuloksen: löydetyt tuotteet, mitä vahvistit tai muutit, sekä tekniset tiedot (aika, käytetty tekoälymalli, kustannus).\n\nJos kirjaudut Googlella tai Facebookilla, saamme heiltä nimesi, sähköpostiosoitteesi ja tilitunnisteen. Emme saa salasanaasi.\n\nVierailijana jääkaappisi pysyy selaimessasi (paikallinen tallennustila). Se ei tule meille ennen kuin luot tilin."
         },
         "purposes": {
           "title": "Miksi käytämme tietojasi ja millä perusteella",
-          "body": "- Tilisi luomiseksi ja ylläpitämiseksi sekä pyytämiesi toimintojen tarjoamiseksi, kuten reseptien, menujen ja listojen tallentamiseksi: sopimuksen täyttäminen (GDPR 6 artiklan 1 kohdan b alakohta).\n- Palvelun turvallisuuden varmistamiseksi, väärinkäytösten ja roskapostin estämiseksi, virheiden korjaamiseksi ja sisällön moderoimiseksi: oikeutettu etumme (6 artiklan 1 kohdan f alakohta).\n- Palveluviestien, kuten sähköpostin vahvistuksen, salasanan palautuksen ja tietoturvailmoitusten, lähettämiseksi: sopimus ja oikeutettu etu.\n- Reseptien ja kommenttien kääntämiseksi ja tarkistamiseksi, myös tekoälyn avulla: oikeutettu etu, ja lähettämäsi sisällön osalta sopimus.\n- Valinnaisiin asioihin, kuten sähköposti kun joku vastaa kommenttiisi: suostumuksesi (6 artiklan 1 kohdan a alakohta), jonka voit peruuttaa milloin tahansa.\n- Lakisääteisten velvoitteiden täyttämiseksi: 6 artiklan 1 kohdan c alakohta.\n\nPuhelinnumerosi kerätään tilin yhteydenpitoa ja turvallisuutta varten. Emme vahvista sitä tekstiviestillä tällä hetkellä emmekä käytä sitä markkinointiin."
+          "body": "- Tilisi luomiseksi ja ylläpitämiseksi sekä pyytämiesi toimintojen tarjoamiseksi, kuten reseptien, menujen ja listojen tallentamiseksi: sopimuksen täyttäminen (GDPR 6 artiklan 1 kohdan b alakohta).\n- Palvelun turvallisuuden varmistamiseksi, väärinkäytösten ja roskapostin estämiseksi, virheiden korjaamiseksi ja sisällön moderoimiseksi: oikeutettu etumme (6 artiklan 1 kohdan f alakohta).\n- Palveluviestien, kuten sähköpostin vahvistuksen, salasanan palautuksen ja tietoturvailmoitusten, lähettämiseksi: sopimus ja oikeutettu etu.\n- Reseptien ja kommenttien kääntämiseksi ja tarkistamiseksi, myös tekoälyn avulla: oikeutettu etu, ja lähettämäsi sisällön osalta sopimus.\n- Valinnaisiin asioihin, kuten sähköposti kun joku vastaa kommenttiisi: suostumuksesi (6 artiklan 1 kohdan a alakohta), jonka voit peruuttaa milloin tahansa.\n- SnapMyFridge-toiminnon tarjoamiseksi, kun käytät sitä: sopimuksen täyttäminen (GDPR 6 artiklan 1 kohdan b alakohta).\n- Lakisääteisten velvoitteiden täyttämiseksi: 6 artiklan 1 kohdan c alakohta.\n\nPuhelinnumerosi kerätään tilin yhteydenpitoa ja turvallisuutta varten. Emme vahvista sitä tekstiviestillä tällä hetkellä emmekä käytä sitä markkinointiin."
         },
         "processors": {
           "title": "Kuka saa tietosi (henkilötietojen käsittelijät)",
-          "body": "Käytämme huolella valittuja palveluntarjoajia, jotka käsittelevät tietoja ohjeidemme mukaan:\n- palvelua ylläpitävät hosting- ja tietokantapalvelut;\n- OpenRouter ja tekoälymallien tarjoajat, joille se ohjaa pyyntöjä. Reseptien ja kommenttien tekstiä (ei koskaan sähköpostiosoitettasi, puhelinnumeroasi tai salasanaasi) voidaan lähettää käännettäväksi, luokiteltavaksi ja verkosta tehtävää reseptihakua varten;\n- Cloudflare Turnstile-ihmisyystarkistusta (saa teknisiä tietoja, kuten IP-osoitteesi) ja sisällönjakelua varten;\n- Google ja Facebook (Meta), vain jos valitset kirjautumisen niillä;\n- sähköpostipalvelu, joka toimittaa palveluviestimme.\n\nEmme myy henkilötietojasi."
+          "body": "Käytämme huolella valittuja palveluntarjoajia, jotka käsittelevät tietoja ohjeidemme mukaan:\n- palvelua ylläpitävät hosting- ja tietokantapalvelut;\n- OpenRouter ja tekoälymallien tarjoajat, joille se ohjaa pyyntöjä. Reseptien ja kommenttien tekstiä sekä SnapMyFridge-toiminnolla lähettämiäsi kuvia voidaan lähettää käännettäväksi, luokiteltavaksi, verkosta tehtävää reseptihakua ja ruoan tunnistusta varten. Emme koskaan lähetä sähköpostiosoitettasi, puhelinnumeroasi tai salasanaasi. Kuvia varten käytämme vain tarjoajia, jotka eivät säilytä niitä eivätkä kouluta niillä malleja;\n- Cloudflare Turnstile-ihmisyystarkistusta (saa teknisiä tietoja, kuten IP-osoitteesi) ja sisällönjakelua varten;\n- Google ja Facebook (Meta), vain jos valitset kirjautumisen niillä;\n- sähköpostipalvelu, joka toimittaa palveluviestimme.\n\nEmme myy henkilötietojasi."
         },
         "transfers": {
           "title": "Siirrot ETA-alueen ulkopuolelle",
-          "body": "Osa palveluntarjoajista sijaitsee Euroopan talousalueen ulkopuolella. Tällöin turvaudumme tietosuojan riittävyyttä koskevaan päätökseen tai vakiolausekkeisiin sekä muihin suojatoimiin."
+          "body": "Osa palveluntarjoajista sijaitsee Euroopan talousalueen ulkopuolella. Tällöin turvaudumme tietosuojan riittävyyttä koskevaan päätökseen tai vakiolausekkeisiin sekä muihin suojatoimiin. OpenRouter ja jotkin tekoälymallien tarjoajat sijaitsevat Yhdysvalloissa."
         },
         "retention": {
           "title": "Kuinka kauan säilytämme tietoja",
-          "body": "- Tilitiedot: niin kauan kuin tilisi on olemassa. Ne poistetaan, kun poistat tilisi; varmuuskopiot ylikirjoitetaan lyhyen ajan kuluessa.\n- Reseptit, kommentit ja muu lataamasi sisältö: niistä tulee osa FridgeForkin tietokantaa käyttöehtojen mukaisesti. Niihin liittyvät henkilötiedot poistetaan tai anonymisoidaan, kun poistat tilisi.\n- Tietoturva- ja virhelokit: rajoitetun ajan (vahvistetaan ennen julkaisua).\n- Tiedot, jotka meidän on lain mukaan säilytettävä: niin kauan kuin laki vaatii."
+          "body": "- Tilitiedot: niin kauan kuin tilisi on olemassa. Ne poistetaan, kun poistat tilisi; varmuuskopiot ylikirjoitetaan lyhyen ajan kuluessa.\n- Reseptit, kommentit ja muu lataamasi sisältö: niistä tulee osa FridgeForkin tietokantaa käyttöehtojen mukaisesti. Niihin liittyvät henkilötiedot poistetaan tai anonymisoidaan, kun poistat tilisi.\n- SnapMyFridge: kuvia ei tallenneta. Skannaushistoriaa säilytetään 90 päivää tai kunnes poistat skannauksen tai tilisi.\n- Tietoturva- ja virhelokit: rajoitetun ajan (vahvistetaan ennen julkaisua).\n- Tiedot, jotka meidän on lain mukaan säilytettävä: niin kauan kuin laki vaatii."
         },
         "rights": {
           "title": "Oikeutesi",
@@ -1541,7 +1541,7 @@
         },
         "storage": {
           "title": "Evästeet ja paikallinen tallennustila",
-          "body": "Käytämme yhtä ehdottoman välttämätöntä HttpOnly-evästettä, jotta pysyt kirjautuneena. Vierailijan jääkaappi, kielesi ja satunnainen selaimen tunniste tallennetaan selaimesi paikalliseen tallennustilaan. Cloudflare Turnstile voi asettaa omia teknisiä evästeitään."
+          "body": "Käytämme yhtä ehdottoman välttämätöntä HttpOnly-evästettä, jotta pysyt kirjautuneena. Vierailijan jääkaappi, kielesi ja satunnainen selaimen tunniste tallennetaan selaimesi paikalliseen tallennustilaan. Cloudflare Turnstile voi asettaa omia teknisiä evästeitään. Muistamme laitteellasi myös, että olet lukenut SnapMyFridge-ilmoituksen."
         },
         "children": {
           "title": "Lapset",
@@ -1894,9 +1894,9 @@
     },
     "privacy": {
       "title": "Ennen ensimmäistä kuvaa",
-      "sent": "Valitsemasi kuva lähetetään tekoälyyn perustuvalle kuva-analyysipalvelulle (käytämme OpenRouteria, joka välittää sen mallin tarjoajalle), jotta se osaa nimetä näkemänsä ruoat.",
-      "notKept": "FridgeFork ei säilytä kuvaa. Se analysoidaan ja hävitetään heti. Skannaushistoriaasi tallentuu vain löydettyjen tuotteiden lista.",
-      "avoid": "Älä kuvaa ihmisiä, asiakirjoja tai lääkkeitä.",
+      "sent": "Valitsemasi kuva lähetetään OpenRouterille, Yhdysvalloissa toimivalle tekoälypalvelulle, joka välittää sen tekoälymallin tarjoajalle, jotta se osaa nimetä näkemänsä ruoat. Käytämme vain tarjoajia, jotka eivät säilytä kuvaa eivätkä kouluta sillä malleja.",
+      "notKept": "FridgeFork ei säilytä kuvaa, ja sijainti- ja kameratiedot poistetaan ennen lähettämistä. Skannaushistoriaasi tallentuu vain löydettyjen tuotteiden lista. Se poistetaan 90 päivän kuluttua, ja voit poistaa skannauksen jo aiemmin.",
+      "avoid": "Kuvaa vain ruokaa. Pidä ihmiset, asiakirjat, lääkkeet ja muu henkilökohtainen poissa kuvasta.",
       "link": "Lue tietosuojaseloste",
       "accept": "Ymmärrän, jatka"
     },

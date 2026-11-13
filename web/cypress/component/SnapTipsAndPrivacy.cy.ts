@@ -139,4 +139,29 @@ describe('the privacy acceptance is remembered per user', () => {
       expect(hasAcceptedSnapPrivacy(SNAP_USER.id)).to.equal(true);
     });
   });
+
+  it('an acceptance of the previous notice (the v1 key) does not skip the notice: v2 is required', () => {
+    stubQuota(QUOTA_LEFT);
+    cy.window().then((win) => {
+      win.localStorage.setItem(`ff.snap.privacy.v1.${SNAP_USER.id}`, '1');
+    });
+    cy.then(() => {
+      expect(hasAcceptedSnapPrivacy(SNAP_USER.id)).to.equal(false);
+    });
+    mountConnected('en', createElement(SnapFlow, { userId: SNAP_USER.id }), { user: SNAP_USER });
+
+    cy.get('[data-cy="snap-privacy"]').should('be.visible');
+    cy.get('[data-cy="snap-drop-zone"]').should('not.exist');
+  });
+
+  it('accepting the notice stores the acceptance under the v2 key', () => {
+    stubQuota(QUOTA_LEFT);
+    mountConnected('en', createElement(SnapFlow, { userId: SNAP_USER.id }), { user: SNAP_USER });
+
+    cy.get('[data-cy="snap-privacy-accept"]').click();
+    cy.window().then((win) => {
+      expect(win.localStorage.getItem(`ff.snap.privacy.v2.${SNAP_USER.id}`)).to.equal('1');
+      expect(win.localStorage.getItem(`ff.snap.privacy.v1.${SNAP_USER.id}`)).to.equal(null);
+    });
+  });
 });

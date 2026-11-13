@@ -77,8 +77,8 @@ export const PLANS: PlansResponse = {
   currency: 'EUR',
   proMonthly: { plan: 'proMonthly', price: 4.99, period: 'month', monthlyEquivalent: 4.99, discountPercent: 0 },
   proYearly: { plan: 'proYearly', price: 53.89, period: 'year', monthlyEquivalent: 4.49, discountPercent: 10 },
-  premiumMonthly: { plan: 'premiumMonthly', price: 9.99, period: 'month', monthlyEquivalent: 9.99, discountPercent: 0 },
-  premiumYearly: { plan: 'premiumYearly', price: 107.89, period: 'year', monthlyEquivalent: 8.99, discountPercent: 10 },
+  premiumMonthly: { plan: 'premiumMonthly', price: 99, period: 'month', monthlyEquivalent: 99, discountPercent: 0 },
+  premiumYearly: { plan: 'premiumYearly', price: 1069.20, period: 'year', monthlyEquivalent: 89.10, discountPercent: 10 },
   snapFridgeAvailable: true,
 };
 

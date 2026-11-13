@@ -56,7 +56,7 @@ export const getGetPlansUrl = () => {
 }
 
 /**
- * The monthly and yearly Pro and Premium prices in `currency` (configured on the server: Pro default €4.99 a month, Premium default €9.99 a month (a placeholder); yearly = 12 months less 10 %, rounded to cents: Pro €53.89 (€4.49 a month), Premium €107.89 (€8.99 a month)). Format with `Intl.NumberFormat`. `snapFridgeAvailable`: the plans include SnapMyFridge today (false while it is switched off or in a limited beta; then do not list it as a benefit). Public, never behind the launch switch.
+ * The monthly and yearly Pro and Premium prices in `currency` (configured on the server: Pro default €4.99 a month, Premium default €99 a month; yearly = 12 months less 10 %, rounded to cents: Pro €53.89 (€4.49 a month), Premium €1069.20 (€89.10 a month)). Format with `Intl.NumberFormat`. `snapFridgeAvailable`: the plans include SnapMyFridge today (false while it is switched off or in a limited beta; then do not list it as a benefit). Public, never behind the launch switch.
  * @summary Pro and Premium prices
  */
 export const getPlans = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PlansResponse> => {

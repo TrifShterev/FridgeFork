@@ -12,15 +12,15 @@ public sealed class PremiumPlansTests
         var plans = GetPlansHandler.Compute(new PlansOptions());
 
         plans.PremiumMonthly.Plan.ShouldBe(PlanChoice.PremiumMonthly);
-        plans.PremiumMonthly.Price.ShouldBe(9.99m);
+        plans.PremiumMonthly.Price.ShouldBe(99m);
         plans.PremiumMonthly.Period.ShouldBe("month");
-        plans.PremiumMonthly.MonthlyEquivalent.ShouldBe(9.99m);
+        plans.PremiumMonthly.MonthlyEquivalent.ShouldBe(99m);
         plans.PremiumMonthly.DiscountPercent.ShouldBe(0m);
 
         plans.PremiumYearly.Plan.ShouldBe(PlanChoice.PremiumYearly);
-        plans.PremiumYearly.Price.ShouldBe(107.89m);
+        plans.PremiumYearly.Price.ShouldBe(1069.20m);
         plans.PremiumYearly.Period.ShouldBe("year");
-        plans.PremiumYearly.MonthlyEquivalent.ShouldBe(8.99m);
+        plans.PremiumYearly.MonthlyEquivalent.ShouldBe(89.10m);
         plans.PremiumYearly.DiscountPercent.ShouldBe(10m);
     }
 
@@ -50,9 +50,9 @@ public sealed class PremiumPlansTests
     {
         var plans = GetPlansHandler.Compute(new PlansOptions { YearlyDiscountPercent = 0m });
 
-        plans.PremiumYearly.Price.ShouldBe(119.88m);
+        plans.PremiumYearly.Price.ShouldBe(1188m);
         plans.PremiumYearly.DiscountPercent.ShouldBe(0m);
-        plans.PremiumYearly.MonthlyEquivalent.ShouldBe(9.99m);
+        plans.PremiumYearly.MonthlyEquivalent.ShouldBe(99m);
     }
 
     [Theory]

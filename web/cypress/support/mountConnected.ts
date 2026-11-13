@@ -48,8 +48,8 @@ export const USER: CurrentUserDto = {
   planRequestedAt: null,
   hasPassword: true,
   externalLogins: [],
-  legalVersion: '2026-11-06',
-  acceptedLegalVersion: '2026-11-06',
+  legalVersion: '2026-11-13',
+  acceptedLegalVersion: '2026-11-13',
 };
 
 export interface ConnectedOptions {

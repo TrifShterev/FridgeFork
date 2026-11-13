@@ -616,6 +616,25 @@ A Pro user at the daily limit costs under $0.20 a month against a €4.99 subscr
 - The table photo returned only one item. Watch table-layout recall during the beta, and tune the prompt if users report thin results.
 - `FridgeScans.CostUsd` stores 6 decimals; logs show 7.
 
+**Real-photo benchmark (13 Nov 2026).** The user supplied 44 real photos (`.local/vision-dataset/real pics/`). Claude labelled them as a silver standard (`ground-truth.real.json`, not human-verified), and the S0 harness ran them with real calls. Total spend was $0.046. Results are in `.local/vision-dataset/results/real-2026-11-13/`.
+
+The set is mostly out of scope: restaurant plates and buffets, shop chillers and shelves, and 12 no-food photos. Only 1 home open fridge, 3 cold rooms and 1 table layout are in scope. **In-fridge accuracy is therefore still not established.**
+
+| | Gemini 3.5 flash-lite (primary) | Gemma 4 31B (fallback) |
+|---|---|---|
+| Schema-valid | 100% | 97.7% |
+| Precision / recall (clear) / F1 | 74.2% / 83.3% / 0.785 | 61.3% / 71.1% / 0.658 |
+| Recall, open fridge + cold rooms (n=4) | 100% (15/15) | 66.7% |
+| High-confidence (Ready proxy) precision | 79.3% | 70.8% |
+| Invented items per no-food photo | 0.17 | 0.08 |
+| Latency p50 / p95 | 4.8 s / 11.0 s | 4.7 s / 14.3 s |
+| Cost per scan | $0.00093 | $0.00012 |
+
+- The model pinning holds. Gemini's lead over Gemma grew from 3.5 F1 points in S0 to 13 here.
+- Both models fail the Ready-tier precision gate (≥ 95%) on this mixed set. Many "false positives" are probably real sauces and garnishes that the conservative labels left out.
+- Ready still requires an Exact or Synonym catalogue match, and every item needs user confirmation. **Watch Ready acceptance during the beta.**
+- Still needed: about 30 real home open-fridge photos.
+
 Execution notes: the orchestrator first edits `AGENTS.md` (new owned folder `Application/Vision/**` for ai-integration, the Premium rung in rule 5, a SnapMyFridge row in the phase table) and saves this plan as `docs/snapmyfridge-plan.md`. Agents run in the main checkout, one .NET agent at a time (worktree isolation is broken on this machine).
 
 ---
