@@ -189,4 +189,10 @@
   <data name="Detail.FeatureDisabled" xml:space="preserve">
     <value>This feature is not available right now.</value>
   </data>
+  <data name="Title.FeatureInBeta" xml:space="preserve">
+    <value>This feature is in beta.</value>
+  </data>
+  <data name="Detail.FeatureInBeta" xml:space="preserve">
+    <value>SnapMyFridge is in a limited beta. It will open to your plan soon.</value>
+  </data>
 </root>

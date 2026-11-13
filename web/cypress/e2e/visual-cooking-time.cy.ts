@@ -48,14 +48,16 @@ function stubSuggestions(recipes: unknown[]) {
 }
 
 /**
- * Waits for web fonts (a snapshot must never catch a fallback face) and hides the sticky header and the phone tab bar:
- * they would overlap the element being photographed. `visibility: hidden` keeps the layout unchanged.
+ * Waits for web fonts (a snapshot must never catch a fallback face) and hides the sticky header, the phone tab bar and
+ * the toast region: they would overlap the element being photographed (a toast such as "3 products from this browser
+ * were added to your fridge" appears at sign-in and is transient, so it is not part of any baseline).
+ * `visibility: hidden` keeps the layout unchanged.
  */
 function fontsReady() {
   cy.document().its('fonts.status').should('eq', 'loaded');
   cy.document().then((doc) => {
     const style = doc.createElement('style');
-    style.textContent = '[data-cy="header"], [data-cy="tabbar"] { visibility: hidden !important; }';
+    style.textContent = '[data-cy="header"], [data-cy="tabbar"], [data-cy="toast-region"] { visibility: hidden !important; }';
     doc.head.appendChild(style);
   });
 }

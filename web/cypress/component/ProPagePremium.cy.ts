@@ -37,7 +37,8 @@ describe('Pro page: the Premium section', () => {
     });
 
     it(`/${lang}: lists the Premium benefits and the SnapMyFridge note, and the Pro benefits still include the scanner`, () => {
-      mountPro(lang);
+      // SnapMyFridge held back by the beta (snapFridgeAvailable false): the "coming soon" note and copy show.
+      mountPro(lang, undefined, { ...PLANS, snapFridgeAvailable: false });
       cy.wait('@getPlans');
 
       dc('pro-premium-benefit-everythingPro').should('have.text', t(lang, 'pro.premiumBenefit.everythingPro'));

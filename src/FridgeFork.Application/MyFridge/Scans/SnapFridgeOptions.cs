@@ -76,6 +76,23 @@ public static class SnapFridgeRules
         return options.Enabled && level >= options.RequiredLevel;
     }
 
+    /// <summary>
+    /// True when SnapMyFridge is on but held back for a beta: <paramref name="level"/> is Pro or above (the plan includes
+    /// the feature) yet below <see cref="SnapFridgeOptions.RequiredLevel"/> (e.g. <c>SnapFridge:MinLevel</c> = Admin).
+    /// </summary>
+    public static bool InBeta(RoleLevel level, SnapFridgeOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return options.Enabled && level >= RoleLevel.Pro && level < options.RequiredLevel;
+    }
+
+    /// <summary>True when the Pro plan includes SnapMyFridge today: the feature is on and its required level is Pro.</summary>
+    public static bool AvailableToPro(SnapFridgeOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return options.Enabled && options.RequiredLevel <= RoleLevel.Pro;
+    }
+
     /// <summary>The daily limit of <paramref name="level"/>: 0 when it may not scan, null (none) from Premium up, else the Pro limit.</summary>
     public static int? DailyLimitFor(RoleLevel level, SnapFridgeOptions options)
     {
@@ -100,7 +117,8 @@ public static class SnapFridgeAccess
 {
     /// <summary>
     /// The caller's id and level when they may scan. Guests: 401. Feature off: 403 <c>feature-disabled</c>. Below the
-    /// required level (Pro, or <see cref="SnapFridgeOptions.MinLevel"/>): 403 <c>feature-requires-pro</c>.
+    /// required level: 403 <c>feature-in-beta</c> for Pro and above while a beta raises <see cref="SnapFridgeOptions.MinLevel"/>
+    /// (<see cref="SnapFridgeRules.InBeta"/>), otherwise 403 <c>feature-requires-pro</c>.
     /// </summary>
     public static (Guid UserId, RoleLevel Level) Require(ICurrentUser caller, SnapFridgeOptions options)
     {
@@ -113,6 +131,11 @@ public static class SnapFridgeAccess
         }
 
         var level = caller.Level();
+        if (SnapFridgeRules.InBeta(level, options))
+        {
+            throw new ActionForbiddenException(ForbiddenCodes.FeatureInBeta, "SnapMyFridge is in a limited beta and not open to this plan yet.");
+        }
+
         if (level < options.RequiredLevel)
         {
             throw new ActionForbiddenException(ForbiddenCodes.FeatureRequiresPro, "SnapMyFridge needs a Pro or Premium plan.");

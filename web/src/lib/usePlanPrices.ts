@@ -12,6 +12,12 @@ export interface AllPlanPrices extends PlanPrices {
   premium?: PlanPrices;
 }
 
+/** True when the Pro plan already includes SnapMyFridge (GET /plans). False while loading, so "coming soon" is the safe default. */
+export function useSnapFridgeAvailable(): boolean {
+  const query = useGetPlans({ query: { staleTime: 10 * 60_000 } });
+  return query.data?.snapFridgeAvailable === true;
+}
+
 /** Pro and Premium prices from GET /plans, formatted for the UI language. Undefined while loading or when the request fails. */
 export function usePlanPrices(): AllPlanPrices | undefined {
   const lang = useLanguage();

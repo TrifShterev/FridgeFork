@@ -697,7 +697,8 @@ Content-Type: application/json
 @scanId = 00000000-0000-0000-0000-000000000000
 
 ### Scan a fridge photo (multipart field "file"; Idempotency-Key makes a retry safe) -> 200 FridgeScanDto
-### Errors: 400 invalid-image, 403 feature-requires-pro, 413, 415, 429 scan-quota-exceeded (Retry-After), 503 scan-unavailable
+### Errors: 400 invalid-image, 403 feature-requires-pro (below Pro) or feature-in-beta (Pro/Premium while the beta sets
+### SnapFridge__MinLevel=Admin), 413, 415, 429 scan-quota-exceeded (Retry-After), 503 scan-unavailable
 POST {{baseUrl}}/api/v1/me/fridge/scans
 Authorization: Bearer {{proToken}}
 Idempotency-Key: 3f9a2c1e-7b4d-4e8a-9c5f-1a2b3c4d5e6f

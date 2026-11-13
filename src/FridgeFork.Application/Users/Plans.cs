@@ -1,3 +1,4 @@
+using FridgeFork.Application.MyFridge.Scans;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Users;
 
@@ -106,30 +107,43 @@ public sealed record PlanPriceDto(PlanChoice Plan, decimal Price, string Period,
 /// <param name="ProYearly">The yearly Pro plan.</param>
 /// <param name="PremiumMonthly">The monthly Premium plan.</param>
 /// <param name="PremiumYearly">The yearly Premium plan.</param>
+/// <param name="SnapFridgeAvailable">
+/// True when Pro (and so Premium) includes SnapMyFridge today: the feature is on and open from Pro. False while it is off
+/// or in a limited beta (<c>SnapFridge:MinLevel</c> above Pro): then do not list it as a plan benefit.
+/// </param>
 public sealed record PlansResponse(
     string Currency,
     PlanPriceDto ProMonthly,
     PlanPriceDto ProYearly,
     PlanPriceDto PremiumMonthly,
-    PlanPriceDto PremiumYearly);
+    PlanPriceDto PremiumYearly,
+    bool SnapFridgeAvailable);
 
 /// <summary>
 /// Use case: the Pro and Premium prices. For each tier, yearly = round(monthly × 12 × (1 − discount ÷ 100), 2) and its
 /// monthly equivalent = round(yearly ÷ 12, 2), both rounded half away from zero on <see cref="decimal"/> (no binary
 /// floating point): with the defaults Pro 4.99 → 53.89 a year, 4.49 a month; Premium 9.99 → 107.89 a year, 8.99 a month.
+/// Also whether the plans include SnapMyFridge today (<see cref="SnapFridgeRules.AvailableToPro"/>; the defaults when
+/// <paramref name="snapFridge"/> is null).
 /// </summary>
-public sealed class GetPlansHandler(PlansOptions options)
+public sealed class GetPlansHandler(PlansOptions options, SnapFridgeOptions? snapFridge = null)
 {
-    public PlansResponse Handle() => Compute(options);
+    public PlansResponse Handle() => Compute(options, snapFridge);
 
-    public static PlansResponse Compute(PlansOptions options)
+    public static PlansResponse Compute(PlansOptions options, SnapFridgeOptions? snapFridge = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         var discount = Math.Clamp(options.YearlyDiscountPercent, 0m, 100m);
         var (proMonthly, proYearly) = Tier(options.MonthlyPrice, discount, PlanChoice.ProMonthly, PlanChoice.ProYearly);
         var (premiumMonthly, premiumYearly) = Tier(
             options.PremiumMonthlyPrice, discount, PlanChoice.PremiumMonthly, PlanChoice.PremiumYearly);
-        return new PlansResponse(options.Currency, proMonthly, proYearly, premiumMonthly, premiumYearly);
+        return new PlansResponse(
+            options.Currency,
+            proMonthly,
+            proYearly,
+            premiumMonthly,
+            premiumYearly,
+            SnapFridgeRules.AvailableToPro(snapFridge ?? new SnapFridgeOptions()));
     }
 
     private static (PlanPriceDto Monthly, PlanPriceDto Yearly) Tier(

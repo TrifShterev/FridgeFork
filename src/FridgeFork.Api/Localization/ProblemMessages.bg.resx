@@ -189,4 +189,10 @@
   <data name="Detail.FeatureDisabled" xml:space="preserve">
     <value>Тази функция в момента не е достъпна.</value>
   </data>
+  <data name="Title.FeatureInBeta" xml:space="preserve">
+    <value>Тази функция е в бета версия.</value>
+  </data>
+  <data name="Detail.FeatureInBeta" xml:space="preserve">
+    <value>SnapMyFridge е в ограничена бета версия. Скоро ще бъде достъпна и за вашия план.</value>
+  </data>
 </root>

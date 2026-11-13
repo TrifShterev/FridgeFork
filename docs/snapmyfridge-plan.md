@@ -591,6 +591,31 @@ A Pro user at the daily limit costs under $0.20 a month against a €4.99 subscr
 | 5 Mobile | React Native client on the same contract | (new) | Parity checklist passes |
 | Later | Several photos per scan, printed-date reading, vocabulary hints, async processing, product suggestions for unmatched labels | — | — |
 
+### Status (13 Nov 2026)
+
+| Phase | Status | Commit |
+|---|---|---|
+| S0 | Done; primary `google/gemini-3.5-flash-lite`, fallback `google/gemma-4-31b-it` | dc65e70 |
+| S1 | Done | f5ba82f |
+| S2 | Done; integration tests green with the fake | 5dd113b |
+| S3 | Done; Cypress E2E green | f279e7d, b0d0acd, aa376f6 |
+| S4 | Beta tooling ready, not yet deployed | this commit |
+
+**S4 beta switch.** Set `SnapFridge__MinLevel=Admin` in the deployed environment. Admins can scan. Pro and Premium users get `capabilities.snapFridgeInBeta = true`, see a "closed beta" card (no upsell), and receive 403 `feature-in-beta` from the scan routes. `GET /plans` returns `snapFridgeAvailable = false`, so the Pro page keeps its "coming soon" copy. To open the feature to Pro and Premium, set `MinLevel` back to `Pro` (or remove the variable). The plans response is cached publicly for 5 minutes. CI must run `cypress/e2e/snap-beta.cy.ts` as a separate step with `SnapFridge__MinLevel=Admin`.
+
+**S4 real-model smoke (13 Nov 2026).** Two scans ran through the API with the real provider, against the E2E database on the QA build.
+
+| Photo | Model | Fallback | Tokens (in / out) | Cost | Model latency | Items | Review |
+|---|---|---|---|---|---|---|---|
+| Table layout | gemini-3.5-flash-lite | no | 1,738 / 74 | $0.0007 | 3.3 s | 1 | 1 needs review |
+| Full open fridge | gemini-3.5-flash-lite | no | 1,711 / 877 | $0.0027 | 3.6 s | 17 | 6 ready, 1 needs review, 10 unmatched (E2E catalogue of 42 products) |
+
+- Confirming 2 ticked items added exactly those 2 to the fridge.
+- No image file was written anywhere.
+- A full fridge costs about 3× the §15 blended estimate of $0.0009, but stays close to the $0.002 planning figure.
+- The table photo returned only one item. Watch table-layout recall during the beta, and tune the prompt if users report thin results.
+- `FridgeScans.CostUsd` stores 6 decimals; logs show 7.
+
 Execution notes: the orchestrator first edits `AGENTS.md` (new owned folder `Application/Vision/**` for ai-integration, the Premium rung in rule 5, a SnapMyFridge row in the phase table) and saves this plan as `docs/snapmyfridge-plan.md`. Agents run in the main checkout, one .NET agent at a time (worktree isolation is broken on this machine).
 
 ---

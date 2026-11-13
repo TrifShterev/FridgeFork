@@ -40,6 +40,7 @@ public sealed record SavesOptions
 /// <param name="CanComment">Post comments and replies on recipes, and edit or delete one's own. User and above.</param>
 /// <param name="CanModerateComments">Admin → Comments: edit, hide, delete and restore any comment. Admin and above.</param>
 /// <param name="CanSnapFridge">SnapMyFridge: scan a fridge photo (<c>/me/fridge/scans</c>). Pro and above while the feature is on (the beta may raise the level).</param>
+/// <param name="SnapFridgeInBeta">SnapMyFridge is in a limited beta that does not include the caller yet, although their plan (Pro and above) will: show "coming soon to your plan", not an upsell. False when <c>canSnapFridge</c> is true, when the feature is off, and below Pro.</param>
 /// <param name="SnapFridgeDailyLimit">Scans per UTC day: 3 for Pro (configurable), null (no daily limit) for Premium and above, 0 when the caller cannot scan.</param>
 public sealed record CapabilitiesDto(
     bool CanSpinMenus,
@@ -57,7 +58,8 @@ public sealed record CapabilitiesDto(
     bool CanComment,
     bool CanModerateComments,
     bool CanSnapFridge,
-    int? SnapFridgeDailyLimit);
+    int? SnapFridgeDailyLimit,
+    bool SnapFridgeInBeta);
 
 /// <summary>
 /// The capability matrix, the single source of truth (docs/implementation-plan.md, "Roles &amp; Pro"). Each level
@@ -90,7 +92,8 @@ public static class Capabilities
         CanComment: level >= RoleLevel.User,
         CanModerateComments: level >= RoleLevel.Admin,
         CanSnapFridge: SnapFridgeRules.CanSnap(level, snapFridge ?? DefaultSnapFridge),
-        SnapFridgeDailyLimit: SnapFridgeRules.DailyLimitFor(level, snapFridge ?? DefaultSnapFridge));
+        SnapFridgeDailyLimit: SnapFridgeRules.DailyLimitFor(level, snapFridge ?? DefaultSnapFridge),
+        SnapFridgeInBeta: SnapFridgeRules.InBeta(level, snapFridge ?? DefaultSnapFridge));
 
     /// <summary>The SnapMyFridge defaults used when no configured options are passed (on, Pro and above, 3 a day for Pro).</summary>
     private static readonly SnapFridgeOptions DefaultSnapFridge = new();

@@ -69,6 +69,7 @@ describe('snapErrors: quota', () => {
 describe('snapErrors: every API code', () => {
   const cases: { code: string; kind: SnapFailureKind; status: number; key: string; flags?: Partial<Record<'offerUpgrade' | 'showTips' | 'retryable' | 'refreshFridge', boolean>> }[] = [
     { code: 'scan-unavailable', kind: 'unavailable', status: 503, key: 'snap.errors.unavailable', flags: { retryable: true } },
+    { code: 'feature-in-beta', kind: 'beta', status: 403, key: 'snap.errors.beta' },
     { code: 'feature-requires-pro', kind: 'locked', status: 403, key: 'snap.errors.locked' },
     { code: 'feature-disabled', kind: 'locked', status: 404, key: 'snap.errors.locked' },
     { code: 'image-too-large', kind: 'tooLarge', status: 413, key: 'snap.errors.tooLarge' },

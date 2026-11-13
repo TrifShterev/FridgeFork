@@ -17,6 +17,7 @@ import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { Tag, type TagTone } from '../../ui/Tag/Tag';
 import { useToast } from '../../ui/Toast/toastContext';
 import { useCapabilities, useCurrentUser } from '../auth/session';
+import { SnapBeta } from './SnapBeta';
 import { describeSnapFailure, isPoorPhoto } from './snapErrors';
 import { formatScanDate } from './scanTime';
 import styles from './SnapHistory.module.css';
@@ -281,7 +282,7 @@ export function SnapHistoryPage() {
   const signedIn = useIsSignedIn();
   const bootstrapping = useIsBootstrapping();
   const user = useCurrentUser();
-  const { canSnapFridge } = useCapabilities();
+  const { canSnapFridge, snapFridgeInBeta } = useCapabilities();
 
   if (bootstrapping || (signedIn && user === null)) {
     return (
@@ -290,6 +291,14 @@ export function SnapHistoryPage() {
           <Skeleton shape="heading" width="md" />
           <Skeleton shape="block" />
         </SkeletonGroup>
+      </div>
+    );
+  }
+
+  if (!canSnapFridge && snapFridgeInBeta) {
+    return (
+      <div className={styles.page}>
+        <SnapBeta size="page" />
       </div>
     );
   }

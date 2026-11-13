@@ -9,6 +9,7 @@ import { LockedFeature } from '../../ui/LockedFeature/LockedFeature';
 import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { useCapabilities, useCurrentUser } from '../auth/session';
 import styles from './SnapCapture.module.css';
+import { SnapBeta } from './SnapBeta';
 
 // The photo flow (capture, review, image resizing) loads only for people whose plan includes it.
 const SnapFlow = lazy(() => import('./SnapFlow').then((module) => ({ default: module.SnapFlow })));
@@ -33,9 +34,11 @@ export function SnapFridgeCard() {
   const signedIn = useIsSignedIn();
   const bootstrapping = useIsBootstrapping();
   const user = useCurrentUser();
-  const { canSnapFridge } = useCapabilities();
+  const { canSnapFridge, snapFridgeInBeta } = useCapabilities();
 
   if (bootstrapping || (signedIn && user === null)) return <SnapCardSkeleton />;
+
+  if (!canSnapFridge && snapFridgeInBeta) return <SnapBeta />;
 
   if (!canSnapFridge || user === null) {
     return (

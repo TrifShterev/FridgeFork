@@ -11,6 +11,7 @@ export type SnapFailureKind =
   | 'unsupported'
   | 'invalid'
   | 'locked'
+  | 'beta'
   | 'timeout'
   | 'network'
   | 'fridgeFull'
@@ -66,6 +67,8 @@ export function describeSnapFailure(t: TFunction, lang: string, error: unknown):
     }
     case 'scan-unavailable':
       return failure('unavailable', t('snap.errors.unavailable'), { retryable: true });
+    case 'feature-in-beta':
+      return failure('beta', t('snap.errors.beta'));
     case 'feature-requires-pro':
     case 'feature-disabled':
       return failure('locked', t('snap.errors.locked'));

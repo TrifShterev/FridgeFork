@@ -57,6 +57,12 @@ public static class ForbiddenCodes
 
     /// <summary>The feature is switched off in configuration (e.g. <c>SnapFridge:Enabled</c> = false).</summary>
     public const string FeatureDisabled = "feature-disabled";
+
+    /// <summary>
+    /// The caller's plan includes the feature, but a beta holds it back for now (SnapMyFridge with <c>SnapFridge:MinLevel</c>
+    /// above Pro). Not an upsell: the caller already pays.
+    /// </summary>
+    public const string FeatureInBeta = "feature-in-beta";
 }
 
 /// <summary>

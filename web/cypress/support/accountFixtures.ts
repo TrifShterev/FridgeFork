@@ -79,6 +79,7 @@ export const PLANS: PlansResponse = {
   proYearly: { plan: 'proYearly', price: 53.89, period: 'year', monthlyEquivalent: 4.49, discountPercent: 10 },
   premiumMonthly: { plan: 'premiumMonthly', price: 9.99, period: 'month', monthlyEquivalent: 9.99, discountPercent: 0 },
   premiumYearly: { plan: 'premiumYearly', price: 107.89, period: 'year', monthlyEquivalent: 8.99, discountPercent: 10 },
+  snapFridgeAvailable: true,
 };
 
 /** A `GET /plans` answer from an API build without the Premium tier (the web app then shows Pro prices only). */
@@ -86,6 +87,7 @@ export const PLANS_WITHOUT_PREMIUM = {
   currency: PLANS.currency,
   proMonthly: PLANS.proMonthly,
   proYearly: PLANS.proYearly,
+  snapFridgeAvailable: PLANS.snapFridgeAvailable,
 } as unknown as PlansResponse;
 
 /** What `POST /auth/register` answers: a session for `user`. */

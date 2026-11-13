@@ -38,6 +38,24 @@ export const PREMIUM_SNAP_USER: CurrentUserDto = {
   capabilities: { ...SNAP_USER.capabilities, snapFridgeDailyLimit: null },
 };
 
+/** Signed in, Pro, during the closed beta (`SnapFridge:MinLevel` = Admin): no scan, no limit, the beta note instead of an upsell. */
+export const BETA_USER: CurrentUserDto = {
+  ...USER,
+  id: 'u-beta',
+  roles: ['User', 'Pro'],
+  roleLevel: 'pro',
+  capabilities: { ...USER.capabilities, canSnapFridge: false, snapFridgeDailyLimit: 0, snapFridgeInBeta: true },
+};
+
+/** Signed in, Premium, during the closed beta: the same as a Pro in the beta (the beta holds Premium back too). */
+export const PREMIUM_BETA_USER: CurrentUserDto = {
+  ...BETA_USER,
+  id: 'u-premium-beta',
+  roles: ['User', 'Pro', 'Premium'],
+  roleLevel: 'premium',
+  proExpiresAt: '2027-11-06T09:00:00Z',
+};
+
 /** Signed in, Admin (the stats page). */
 export const ADMIN_SNAP_USER: CurrentUserDto = {
   ...SNAP_USER,

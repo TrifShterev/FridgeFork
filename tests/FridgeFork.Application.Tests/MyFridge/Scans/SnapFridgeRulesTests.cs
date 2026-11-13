@@ -187,12 +187,159 @@ public sealed class SnapFridgeRulesTests
     }
 
     [Fact]
-    public void MinLevelAdmin_RefusesAProWithFeatureRequiresPro_AndAdmitsAnAdmin()
+    public void MinLevelAdmin_RefusesAProWithFeatureInBeta_AndAdmitsAnAdmin()
     {
+        // A Pro account already pays for the feature: during the beta it is told "in beta", not "needs Pro".
         var options = Options(minLevel: RoleLevel.Admin);
 
         Should.Throw<ActionForbiddenException>(() => SnapFridgeAccess.Require(TestCaller.At(RoleLevel.Pro), options))
-            .Code.ShouldBe(ForbiddenCodes.FeatureRequiresPro);
+            .Code.ShouldBe(ForbiddenCodes.FeatureInBeta);
         SnapFridgeAccess.Require(TestCaller.At(RoleLevel.Admin), options).Level.ShouldBe(RoleLevel.Admin);
+    }
+
+    [Fact]
+    public void MinLevelAdmin_RefusesAPremiumWithFeatureInBeta_TooAndAUserWithFeatureRequiresPro()
+    {
+        var options = Options(minLevel: RoleLevel.Admin);
+
+        Should.Throw<ActionForbiddenException>(() => SnapFridgeAccess.Require(TestCaller.At(RoleLevel.Premium), options))
+            .Code.ShouldBe(ForbiddenCodes.FeatureInBeta);
+        Should.Throw<ActionForbiddenException>(() => SnapFridgeAccess.Require(TestCaller.At(RoleLevel.User), options))
+            .Code.ShouldBe(ForbiddenCodes.FeatureRequiresPro);
+    }
+
+    [Fact]
+    public void TheSwitchOff_WinsOverTheBeta_AndAProIsRefusedWithFeatureDisabled()
+    {
+        var options = Options(enabled: false, minLevel: RoleLevel.Admin);
+
+        Should.Throw<ActionForbiddenException>(() => SnapFridgeAccess.Require(TestCaller.At(RoleLevel.Pro), options))
+            .Code.ShouldBe(ForbiddenCodes.FeatureDisabled);
+    }
+
+    // ---------------------------------------------------------------- the beta truth table (InBeta)
+
+    /// <summary>
+    /// Every level × MinLevel × Enabled. Written out by hand, not derived from the rule under test: a Pro or Premium
+    /// account is in the beta only when the feature is on and the required level is above its own.
+    /// </summary>
+    public static TheoryData<RoleLevel, RoleLevel, bool, bool> BetaTable => new()
+    {
+        // MinLevel Pro (the launch setting): nobody is in the beta.
+        { RoleLevel.None, RoleLevel.Pro, true, false },
+        { RoleLevel.User, RoleLevel.Pro, true, false },
+        { RoleLevel.Pro, RoleLevel.Pro, true, false },
+        { RoleLevel.Premium, RoleLevel.Pro, true, false },
+        { RoleLevel.Admin, RoleLevel.Pro, true, false },
+        { RoleLevel.SuperAdmin, RoleLevel.Pro, true, false },
+        { RoleLevel.None, RoleLevel.Pro, false, false },
+        { RoleLevel.User, RoleLevel.Pro, false, false },
+        { RoleLevel.Pro, RoleLevel.Pro, false, false },
+        { RoleLevel.Premium, RoleLevel.Pro, false, false },
+        { RoleLevel.Admin, RoleLevel.Pro, false, false },
+        { RoleLevel.SuperAdmin, RoleLevel.Pro, false, false },
+        // MinLevel Premium: Pro is held back, Premium and above scan.
+        { RoleLevel.None, RoleLevel.Premium, true, false },
+        { RoleLevel.User, RoleLevel.Premium, true, false },
+        { RoleLevel.Pro, RoleLevel.Premium, true, true },
+        { RoleLevel.Premium, RoleLevel.Premium, true, false },
+        { RoleLevel.Admin, RoleLevel.Premium, true, false },
+        { RoleLevel.SuperAdmin, RoleLevel.Premium, true, false },
+        { RoleLevel.None, RoleLevel.Premium, false, false },
+        { RoleLevel.User, RoleLevel.Premium, false, false },
+        { RoleLevel.Pro, RoleLevel.Premium, false, false },
+        { RoleLevel.Premium, RoleLevel.Premium, false, false },
+        { RoleLevel.Admin, RoleLevel.Premium, false, false },
+        { RoleLevel.SuperAdmin, RoleLevel.Premium, false, false },
+        // MinLevel Admin: Pro and Premium are in the beta; Admin and above scan.
+        { RoleLevel.None, RoleLevel.Admin, true, false },
+        { RoleLevel.User, RoleLevel.Admin, true, false },
+        { RoleLevel.Pro, RoleLevel.Admin, true, true },
+        { RoleLevel.Premium, RoleLevel.Admin, true, true },
+        { RoleLevel.Admin, RoleLevel.Admin, true, false },
+        { RoleLevel.SuperAdmin, RoleLevel.Admin, true, false },
+        { RoleLevel.None, RoleLevel.Admin, false, false },
+        { RoleLevel.User, RoleLevel.Admin, false, false },
+        { RoleLevel.Pro, RoleLevel.Admin, false, false },
+        { RoleLevel.Premium, RoleLevel.Admin, false, false },
+        { RoleLevel.Admin, RoleLevel.Admin, false, false },
+        { RoleLevel.SuperAdmin, RoleLevel.Admin, false, false },
+    };
+
+    [Theory]
+    [MemberData(nameof(BetaTable))]
+    public void InBeta_IsTrueOnlyForProAndAboveHeldBackByTheMinLevel(RoleLevel level, RoleLevel minLevel, bool enabled, bool expected)
+    {
+        SnapFridgeRules.InBeta(level, Options(enabled: enabled, minLevel: minLevel)).ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData(RoleLevel.None)]
+    [InlineData(RoleLevel.User)]
+    [InlineData(RoleLevel.Pro)]
+    [InlineData(RoleLevel.Premium)]
+    [InlineData(RoleLevel.Admin)]
+    [InlineData(RoleLevel.SuperAdmin)]
+    public void InBeta_NeverTrueForAGuestOrAUserOrWhenTheSwitchIsOff(RoleLevel level)
+    {
+        // Below Pro the plan does not include the feature, so it is not "in beta" for them at any MinLevel.
+        foreach (var minLevel in new[] { RoleLevel.Pro, RoleLevel.Premium, RoleLevel.Admin })
+        {
+            SnapFridgeRules.InBeta(level, Options(enabled: false, minLevel: minLevel)).ShouldBeFalse();
+        }
+
+        if (level < RoleLevel.Pro)
+        {
+            SnapFridgeRules.InBeta(level, Options(minLevel: RoleLevel.Admin)).ShouldBeFalse();
+        }
+    }
+
+    [Theory]
+    [InlineData(RoleLevel.None)]
+    [InlineData(RoleLevel.User)]
+    [InlineData(RoleLevel.Pro)]
+    [InlineData(RoleLevel.Premium)]
+    [InlineData(RoleLevel.Admin)]
+    [InlineData(RoleLevel.SuperAdmin)]
+    public void InBeta_AndCanSnap_AreNeverBothTrue_ForEveryMinLevelAndSwitch(RoleLevel level)
+    {
+        foreach (var minLevel in new[] { RoleLevel.Pro, RoleLevel.Premium, RoleLevel.Admin })
+        {
+            foreach (var enabled in new[] { true, false })
+            {
+                var options = Options(enabled: enabled, minLevel: minLevel);
+                (SnapFridgeRules.InBeta(level, options) && SnapFridgeRules.CanSnap(level, options)).ShouldBeFalse();
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- AvailableToPro
+
+    [Theory]
+    [InlineData(RoleLevel.None, true)]
+    [InlineData(RoleLevel.User, true)]
+    [InlineData(RoleLevel.Pro, true)]
+    [InlineData(RoleLevel.Premium, false)]
+    [InlineData(RoleLevel.Admin, false)]
+    [InlineData(RoleLevel.SuperAdmin, false)]
+    public void AvailableToPro_IsTrueOnlyWhileTheRequiredLevelIsPro(RoleLevel minLevel, bool expected)
+    {
+        // Below Pro counts as Pro, so a MinLevel of None or User is still "available to Pro".
+        SnapFridgeRules.AvailableToPro(Options(minLevel: minLevel)).ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData(RoleLevel.None)]
+    [InlineData(RoleLevel.Pro)]
+    [InlineData(RoleLevel.Admin)]
+    public void AvailableToPro_IsFalseWhenTheSwitchIsOff(RoleLevel minLevel)
+    {
+        SnapFridgeRules.AvailableToPro(Options(enabled: false, minLevel: minLevel)).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void AvailableToPro_IsTrueByDefault()
+    {
+        SnapFridgeRules.AvailableToPro(new SnapFridgeOptions()).ShouldBeTrue();
     }
 }

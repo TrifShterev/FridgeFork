@@ -49,4 +49,6 @@ export interface CapabilitiesDto {
      * @nullable
      */
   snapFridgeDailyLimit: number | null;
+  /** SnapMyFridge is in a limited beta that does not include the caller yet, although their plan (Pro and above) will: show "coming soon to your plan", not an upsell. False when `canSnapFridge` is true, when the feature is off, and below Pro. */
+  snapFridgeInBeta: boolean;
 }

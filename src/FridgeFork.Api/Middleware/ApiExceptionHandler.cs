@@ -211,9 +211,11 @@ internal sealed partial class ApiExceptionHandler(
             ForbiddenCodes.TwoFactorSmsNotAllowedForRole => ProblemMessages.DetailTwoFactorSmsNotAllowedForRole,
             ForbiddenCodes.FeatureRequiresPro => ProblemMessages.DetailFeatureRequiresPro,
             ForbiddenCodes.FeatureDisabled => ProblemMessages.DetailFeatureDisabled,
+            ForbiddenCodes.FeatureInBeta => ProblemMessages.DetailFeatureInBeta,
             _ => null,
         };
-        return (StatusCodes.Status403Forbidden, ProblemTypes.Forbidden, ProblemMessages.TitleForbidden, detail);
+        var title = forbidden.Code == ForbiddenCodes.FeatureInBeta ? ProblemMessages.TitleFeatureInBeta : ProblemMessages.TitleForbidden;
+        return (StatusCodes.Status403Forbidden, ProblemTypes.Forbidden, title, detail);
     }
 
     private static (int, string, string, string?) ScanQuota(ScanQuotaExceededException limit, Dictionary<string, object?> extensions)

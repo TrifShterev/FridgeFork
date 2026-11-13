@@ -65,4 +65,6 @@ internal sealed class ProblemMessages
     public const string TitleInvalidImage = "Title.InvalidImage";
     public const string DetailFeatureRequiresPro = "Detail.FeatureRequiresPro";
     public const string DetailFeatureDisabled = "Detail.FeatureDisabled";
+    public const string TitleFeatureInBeta = "Title.FeatureInBeta";
+    public const string DetailFeatureInBeta = "Detail.FeatureInBeta";
 }

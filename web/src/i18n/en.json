@@ -1249,7 +1249,8 @@
       "print": "Print your saved recipes and menus",
       "search": "Search the whole catalogue by name, ingredient, cuisine, time and diet",
       "web": "Recipe search on the web (coming soon)",
-      "snap": "SnapMyFridge: 3 photos a day (coming soon)"
+      "snap": "SnapMyFridge: 3 photos a day (coming soon)",
+      "snapLive": "SnapMyFridge: 3 photos a day"
     },
     "freeNote": "Free accounts can already spin the fork on menus, save a limited number of recipes and print them.",
     "youArePro": "You're on Pro",
@@ -1876,6 +1877,10 @@
       "getPro": "Get Pro: 3 photos a day",
       "goPremium": "Go Premium: unlimited"
     },
+    "beta": {
+      "title": "SnapMyFridge is in a closed beta",
+      "body": "SnapMyFridge is in a closed beta. It will open for your plan soon."
+    },
     "tips": {
       "title": "Tips for a good photo",
       "body": "Keep every product fully visible. For the best result, take the products out and lay them on a table or another wide, flat surface in good light. Don't stack items or hide labels.",
@@ -1975,6 +1980,7 @@
       "quotaNoTime": "{{limit}} of {{limit}} used today. The count starts again at midnight UTC.",
       "quotaGeneric": "You've used all of today's photos.",
       "unavailable": "Could not analyse the photo. It did not count towards your limit.",
+      "beta": "SnapMyFridge is in a closed beta. It will open for your plan soon.",
       "locked": "Your plan does not include SnapMyFridge right now.",
       "tooLarge": "That photo is too large. Choose a smaller one.",
       "unsupported": "Use a JPEG, PNG or WebP photo.",

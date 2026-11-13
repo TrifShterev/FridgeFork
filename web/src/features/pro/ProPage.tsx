@@ -3,7 +3,7 @@ import { useIsSignedIn } from '../../api/authToken';
 import { RoleLevel } from '../../api/generated/model/roleLevel';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
-import { usePlanPrices } from '../../lib/usePlanPrices';
+import { usePlanPrices, useSnapFridgeAvailable } from '../../lib/usePlanPrices';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { CheckCircleIcon } from '../../ui/Icon/icons';
 import { formatDate } from '../../ui/format';
@@ -21,6 +21,7 @@ export function ProPage() {
   const user = useCurrentUser();
   const { canSearchCatalogue } = useCapabilities();
   const prices = usePlanPrices();
+  const snapAvailable = useSnapFridgeAvailable();
   const isPremium = user?.roleLevel === RoleLevel.premium;
   const isStaff = user?.roleLevel === RoleLevel.admin || user?.roleLevel === RoleLevel.superAdmin;
 
@@ -53,7 +54,7 @@ export function ProPage() {
           {BENEFITS.map((benefit) => (
             <li key={benefit} className={styles.benefit} data-cy={`pro-benefit-${benefit}`}>
               <CheckCircleIcon size={22} className={styles.check} />
-              <span>{t(`pro.benefit.${benefit}`)}</span>
+              <span>{t(benefit === 'snap' && snapAvailable ? 'pro.benefit.snapLive' : `pro.benefit.${benefit}`)}</span>
             </li>
           ))}
         </ul>
@@ -81,9 +82,11 @@ export function ProPage() {
             </li>
           ))}
         </ul>
-        <p className={styles.free} data-cy="pro-premium-soon">
-          {t('pro.snapSoon')}
-        </p>
+        {snapAvailable ? null : (
+          <p className={styles.free} data-cy="pro-premium-soon">
+            {t('pro.snapSoon')}
+          </p>
+        )}
       </section>
 
       <section className={styles.status} aria-labelledby="pro-status-title" data-cy="pro-status">

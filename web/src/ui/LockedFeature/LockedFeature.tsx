@@ -46,7 +46,9 @@ export function LockedFeature({
       <Heading id={titleId} className={cx(styles.title, size === 'card' && styles.cardTitle)} data-cy={dataCy ? `${dataCy}-title` : undefined}>
         {title}
       </Heading>
-      <p className={styles.body}>{body}</p>
+      <p className={styles.body} data-cy={dataCy ? `${dataCy}-body` : undefined}>
+        {body}
+      </p>
       {children}
       {actions ? <div className={styles.actions}>{actions}</div> : null}
     </section>

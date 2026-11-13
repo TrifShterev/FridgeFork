@@ -71,7 +71,7 @@
           "Plans"
         ],
         "summary": "Pro and Premium prices",
-        "description": "The monthly and yearly Pro and Premium prices in `currency` (configured on the server: Pro default €4.99 a month, Premium default €9.99 a month (a placeholder); yearly = 12 months less 10 %, rounded to cents: Pro €53.89 (€4.49 a month), Premium €107.89 (€8.99 a month)). Format with `Intl.NumberFormat`. Public, never behind the launch switch.",
+        "description": "The monthly and yearly Pro and Premium prices in `currency` (configured on the server: Pro default €4.99 a month, Premium default €9.99 a month (a placeholder); yearly = 12 months less 10 %, rounded to cents: Pro €53.89 (€4.49 a month), Premium €107.89 (€8.99 a month)). Format with `Intl.NumberFormat`. `snapFridgeAvailable`: the plans include SnapMyFridge today (false while it is switched off or in a limited beta; then do not list it as a benefit). Public, never behind the launch switch.",
         "operationId": "GetPlans",
         "responses": {
           "200": {
@@ -3947,7 +3947,7 @@
           "Me"
         ],
         "summary": "Scan a fridge photo (SnapMyFridge)",
-        "description": "`multipart/form-data` with one photo in the field `file`: JPEG, PNG or WebP (checked by its signature), at most 5 MB and 50 megapixels. Optional header `Idempotency-Key` (1–64 printable ASCII characters, one per photo): a retry with the same key returns the same scan. The photo is re-encoded in memory (EXIF and GPS removed, longest edge 1,280 px), sent once to the AI and never stored; only its fingerprint is kept. The same photo again within 24 hours returns the earlier scan (`repeated` = true) with no AI call and no quota used. Returns the proposals for review: nothing is added to the fridge until `POST .../confirm`. Pro and above. Errors: 400 `validation` (no or empty file, bad key), 400 `code` = `invalid-image` (unreadable), 403 `code` = `feature-requires-pro`, 413 `code` = `image-too-large`, 415 `code` = `unsupported-image`, 429 `code` = `scan-quota-exceeded` (Pro: 3 a UTC day; with `Retry-After`, `limit`, `used`, `resetsAt`) or 429 `too-many-requests` (6 a minute), 503 `code` = `scan-unavailable` with `Retry-After` (the photo could not be analysed, or the monthly capacity is used up; no quota used). Image errors never use quota.",
+        "description": "`multipart/form-data` with one photo in the field `file`: JPEG, PNG or WebP (checked by its signature), at most 5 MB and 50 megapixels. Optional header `Idempotency-Key` (1–64 printable ASCII characters, one per photo): a retry with the same key returns the same scan. The photo is re-encoded in memory (EXIF and GPS removed, longest edge 1,280 px), sent once to the AI and never stored; only its fingerprint is kept. The same photo again within 24 hours returns the earlier scan (`repeated` = true) with no AI call and no quota used. Returns the proposals for review: nothing is added to the fridge until `POST .../confirm`. Pro and above. Errors: 400 `validation` (no or empty file, bad key), 400 `code` = `invalid-image` (unreadable), 403 `code` = `feature-requires-pro` (below Pro) or `feature-in-beta` (Pro and above while a limited beta holds the feature back; see `capabilities.snapFridgeInBeta`), 403 `code` = `feature-disabled` (switched off), 413 `code` = `image-too-large`, 415 `code` = `unsupported-image`, 429 `code` = `scan-quota-exceeded` (Pro: 3 a UTC day; with `Retry-After`, `limit`, `used`, `resetsAt`) or 429 `too-many-requests` (6 a minute), 503 `code` = `scan-unavailable` with `Retry-After` (the photo could not be analysed, or the monthly capacity is used up; no quota used). Image errors never use quota.",
         "operationId": "ScanMyFridgePhoto",
         "parameters": [
           {
@@ -4141,7 +4141,7 @@
           "Me"
         ],
         "summary": "My SnapMyFridge quota today",
-        "description": "`dailyLimit` (3 for Pro; null for Premium and above), `usedToday`, `remaining` (null without a limit) and `resetsAt` (the next UTC midnight). Pro and above (403 `code` = `feature-requires-pro` below).",
+        "description": "`dailyLimit` (3 for Pro; null for Premium and above), `usedToday`, `remaining` (null without a limit) and `resetsAt` (the next UTC midnight). Pro and above (403 `code` = `feature-requires-pro` below, `feature-in-beta` during a limited beta).",
         "operationId": "GetMyScanQuota",
         "responses": {
           "401": {
@@ -9044,7 +9044,8 @@
           "canComment",
           "canModerateComments",
           "canSnapFridge",
-          "snapFridgeDailyLimit"
+          "snapFridgeDailyLimit",
+          "snapFridgeInBeta"
         ],
         "type": "object",
         "properties": {
@@ -9119,6 +9120,10 @@
             ],
             "description": "Scans per UTC day: 3 for Pro (configurable), null (no daily limit) for Premium and above, 0 when the caller cannot scan.",
             "format": "int32"
+          },
+          "snapFridgeInBeta": {
+            "type": "boolean",
+            "description": "SnapMyFridge is in a limited beta that does not include the caller yet, although their plan (Pro and above) will: show \"coming soon to your plan\", not an upsell. False when `canSnapFridge` is true, when the feature is off, and below Pro."
           }
         },
         "description": "What the signed-in user may do. Computed on the server from the role level (`Capabilities.For`), so the\r\nweb app never re-derives the rules; the server checks them again on every request."
@@ -11272,7 +11277,8 @@
           "proMonthly",
           "proYearly",
           "premiumMonthly",
-          "premiumYearly"
+          "premiumYearly",
+          "snapFridgeAvailable"
         ],
         "type": "object",
         "properties": {
@@ -11295,6 +11301,10 @@
           "premiumYearly": {
             "description": "The yearly Premium plan.",
             "$ref": "#/components/schemas/PlanPriceDto"
+          },
+          "snapFridgeAvailable": {
+            "type": "boolean",
+            "description": "True when Pro (and so Premium) includes SnapMyFridge today: the feature is on and open from Pro. False while it is off\r\nor in a limited beta (`SnapFridge:MinLevel` above Pro): then do not list it as a plan benefit."
           }
         },
         "description": "The Pro and Premium prices (`GET /api/v1/plans`)."

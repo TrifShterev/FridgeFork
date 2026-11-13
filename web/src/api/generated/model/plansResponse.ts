@@ -21,4 +21,9 @@ export interface PlansResponse {
   premiumMonthly: PlanPriceDto;
   /** The yearly Premium plan. */
   premiumYearly: PlanPriceDto;
+  /**
+     * True when Pro (and so Premium) includes SnapMyFridge today: the feature is on and open from Pro. False while it is off
+     * or in a limited beta (`SnapFridge:MinLevel` above Pro): then do not list it as a plan benefit.
+     */
+  snapFridgeAvailable: boolean;
 }

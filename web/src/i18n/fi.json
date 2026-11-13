@@ -1249,7 +1249,8 @@
       "print": "Tulosta tallennetut reseptit ja menut",
       "search": "Hae koko valikoimasta nimen, ainesosan, keittiön, ajan ja ruokavalion mukaan",
       "web": "Reseptihaku verkosta (tulossa pian)",
-      "snap": "SnapMyFridge: 3 kuvaa päivässä (tulossa pian)"
+      "snap": "SnapMyFridge: 3 kuvaa päivässä (tulossa pian)",
+      "snapLive": "SnapMyFridge: 3 kuvaa päivässä"
     },
     "freeNote": "Ilmaisella tilillä voit jo pyöräyttää haarukkaa menuille, tallentaa rajallisen määrän reseptejä ja tulostaa ne.",
     "youArePro": "Käytössäsi on Pro",
@@ -1876,6 +1877,10 @@
       "getPro": "Hanki Pro: 3 kuvaa päivässä",
       "goPremium": "Siirry Premiumiin: rajattomasti"
     },
+    "beta": {
+      "title": "SnapMyFridge on suljetussa betassa",
+      "body": "SnapMyFridge on suljetussa betassa. Se aukeaa pian myös tilauksellesi."
+    },
     "tips": {
       "title": "Vinkkejä hyvään kuvaan",
       "body": "Pidä jokainen tuote kokonaan näkyvissä. Parhaan tuloksen saat, kun otat tuotteet ulos ja asetat ne pöydälle tai muulle leveälle, tasaiselle alustalle hyvässä valossa. Älä pinoa tuotteita äläkä peitä etikettejä.",
@@ -1975,6 +1980,7 @@
       "quotaNoTime": "{{limit}}/{{limit}} käytetty tänään. Laskuri nollautuu UTC-ajan keskiyöllä.",
       "quotaGeneric": "Olet käyttänyt kaikki tämän päivän kuvat.",
       "unavailable": "Kuvaa ei voitu analysoida. Se ei kuluttanut rajaasi.",
+      "beta": "SnapMyFridge on suljetussa betassa. Se aukeaa pian myös tilauksellesi.",
       "locked": "Nykyinen tilauksesi ei tällä hetkellä sisällä SnapMyFridgeä.",
       "tooLarge": "Kuva on liian suuri. Valitse pienempi.",
       "unsupported": "Käytä JPEG-, PNG- tai WebP-kuvaa.",

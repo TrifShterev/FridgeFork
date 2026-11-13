@@ -1842,7 +1842,7 @@ export const useRemoveMyFridgeItem = <TError = ErrorType<HttpValidationProblemDe
 }
 
 /**
- * `multipart/form-data` with one photo in the field `file`: JPEG, PNG or WebP (checked by its signature), at most 5 MB and 50 megapixels. Optional header `Idempotency-Key` (1–64 printable ASCII characters, one per photo): a retry with the same key returns the same scan. The photo is re-encoded in memory (EXIF and GPS removed, longest edge 1,280 px), sent once to the AI and never stored; only its fingerprint is kept. The same photo again within 24 hours returns the earlier scan (`repeated` = true) with no AI call and no quota used. Returns the proposals for review: nothing is added to the fridge until `POST .../confirm`. Pro and above. Errors: 400 `validation` (no or empty file, bad key), 400 `code` = `invalid-image` (unreadable), 403 `code` = `feature-requires-pro`, 413 `code` = `image-too-large`, 415 `code` = `unsupported-image`, 429 `code` = `scan-quota-exceeded` (Pro: 3 a UTC day; with `Retry-After`, `limit`, `used`, `resetsAt`) or 429 `too-many-requests` (6 a minute), 503 `code` = `scan-unavailable` with `Retry-After` (the photo could not be analysed, or the monthly capacity is used up; no quota used). Image errors never use quota.
+ * `multipart/form-data` with one photo in the field `file`: JPEG, PNG or WebP (checked by its signature), at most 5 MB and 50 megapixels. Optional header `Idempotency-Key` (1–64 printable ASCII characters, one per photo): a retry with the same key returns the same scan. The photo is re-encoded in memory (EXIF and GPS removed, longest edge 1,280 px), sent once to the AI and never stored; only its fingerprint is kept. The same photo again within 24 hours returns the earlier scan (`repeated` = true) with no AI call and no quota used. Returns the proposals for review: nothing is added to the fridge until `POST .../confirm`. Pro and above. Errors: 400 `validation` (no or empty file, bad key), 400 `code` = `invalid-image` (unreadable), 403 `code` = `feature-requires-pro` (below Pro) or `feature-in-beta` (Pro and above while a limited beta holds the feature back; see `capabilities.snapFridgeInBeta`), 403 `code` = `feature-disabled` (switched off), 413 `code` = `image-too-large`, 415 `code` = `unsupported-image`, 429 `code` = `scan-quota-exceeded` (Pro: 3 a UTC day; with `Retry-After`, `limit`, `used`, `resetsAt`) or 429 `too-many-requests` (6 a minute), 503 `code` = `scan-unavailable` with `Retry-After` (the photo could not be analysed, or the monthly capacity is used up; no quota used). Image errors never use quota.
  * @summary Scan a fridge photo (SnapMyFridge)
  */
 export const scanMyFridgePhoto = async (scanMyFridgePhotoBody: ScanMyFridgePhotoBody, options?: Parameters<typeof apiFetch>[1]): Promise<FridgeScanDto> => {
@@ -2028,7 +2028,7 @@ export const getGetMyScanQuotaUrl = () => {
 }
 
 /**
- * `dailyLimit` (3 for Pro; null for Premium and above), `usedToday`, `remaining` (null without a limit) and `resetsAt` (the next UTC midnight). Pro and above (403 `code` = `feature-requires-pro` below).
+ * `dailyLimit` (3 for Pro; null for Premium and above), `usedToday`, `remaining` (null without a limit) and `resetsAt` (the next UTC midnight). Pro and above (403 `code` = `feature-requires-pro` below, `feature-in-beta` during a limited beta).
  * @summary My SnapMyFridge quota today
  */
 export const getMyScanQuota = async ( options?: Parameters<typeof apiFetch>[1]): Promise<ScanQuotaDto> => {

@@ -151,7 +151,10 @@ try
         ?? new FridgeOptions());
 
     // SnapFridge:* (SnapMyFridge: Enabled, MinLevel, ProDailyLimit 3, PoorPhotoAllowance 3, MonthlyCap 20,000, MaxImageEdge 1,280,
-    // HistoryRetentionDays 90), read lazily so test hosts can override it. Also feeds the capabilities on GET /me.
+    // HistoryRetentionDays 90), read lazily so test hosts can override it. Also feeds the capabilities on GET /me and
+    // snapFridgeAvailable on GET /plans. The defaults (Enabled, MinLevel Pro) keep dev and E2E working. The beta (plan §17,
+    // row 4) sets SnapFridge__MinLevel=Admin in the deployed environment: Pro/Premium then get canSnapFridge=false,
+    // snapFridgeInBeta=true and 403 feature-in-beta; /plans answers snapFridgeAvailable=false. Opening it = MinLevel=Pro.
     builder.Services.AddSingleton(provider =>
         provider.GetRequiredService<IConfiguration>().GetSection(SnapFridgeOptions.SectionName).Get<SnapFridgeOptions>()
         ?? new SnapFridgeOptions());

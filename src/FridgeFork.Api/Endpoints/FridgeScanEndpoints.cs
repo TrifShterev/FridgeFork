@@ -11,7 +11,8 @@ namespace FridgeFork.Api.Endpoints;
 /// <summary>
 /// SnapMyFridge (<c>/me/fridge/scans</c>): fridge photo → AI detections → user review → My Fridge. Mapped on the
 /// <c>/me/fridge</c> group, so signed-in users only (guests 401), <c>no-store</c>, tag <c>Me</c>. Every handler checks the
-/// level itself: Pro and above (403 <c>feature-requires-pro</c> below). The owner is always the caller from the access
+/// level itself: Pro and above (403 <c>feature-requires-pro</c> below; 403 <c>feature-in-beta</c> for Pro and above while a
+/// beta raises <c>SnapFridge:MinLevel</c>). The owner is always the caller from the access
 /// token; another user's scan id answers 404. Also the admin statistics (<c>/admin/fridge-scans/stats</c>).
 /// </summary>
 internal static class FridgeScanEndpoints
@@ -96,7 +97,9 @@ internal static class FridgeScanEndpoints
                 "same photo again within 24 hours returns the earlier scan (`repeated` = true) with no AI call and no quota " +
                 "used. Returns the proposals for review: nothing is added to the fridge until `POST .../confirm`. Pro and " +
                 "above. Errors: 400 `validation` (no or empty file, bad key), 400 `code` = `invalid-image` (unreadable), " +
-                "403 `code` = `feature-requires-pro`, 413 `code` = `image-too-large`, 415 `code` = `unsupported-image`, " +
+                "403 `code` = `feature-requires-pro` (below Pro) or `feature-in-beta` (Pro and above while a limited beta " +
+                "holds the feature back; see `capabilities.snapFridgeInBeta`), 403 `code` = `feature-disabled` (switched " +
+                "off), 413 `code` = `image-too-large`, 415 `code` = `unsupported-image`, " +
                 "429 `code` = `scan-quota-exceeded` (Pro: 3 a UTC day; with `Retry-After`, `limit`, `used`, `resetsAt`) " +
                 "or 429 `too-many-requests` (6 a minute), 503 `code` = `scan-unavailable` with `Retry-After` (the photo " +
                 "could not be analysed, or the monthly capacity is used up; no quota used). Image errors never use quota.");
@@ -108,7 +111,8 @@ internal static class FridgeScanEndpoints
             .WithSummary("My SnapMyFridge quota today")
             .WithDescription(
                 "`dailyLimit` (3 for Pro; null for Premium and above), `usedToday`, `remaining` (null without a limit) and " +
-                "`resetsAt` (the next UTC midnight). Pro and above (403 `code` = `feature-requires-pro` below).");
+                "`resetsAt` (the next UTC midnight). Pro and above (403 `code` = `feature-requires-pro` below, " +
+                "`feature-in-beta` during a limited beta).");
 
         scans.MapGet(string.Empty, async Task<Results<Ok<FridgeScanListResponse>, ValidationProblem>> (
                 [FromQuery(Name = "page")] int? page,

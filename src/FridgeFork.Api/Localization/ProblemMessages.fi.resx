@@ -189,4 +189,10 @@
   <data name="Detail.FeatureDisabled" xml:space="preserve">
     <value>Tämä ominaisuus ei ole juuri nyt käytettävissä.</value>
   </data>
+  <data name="Title.FeatureInBeta" xml:space="preserve">
+    <value>Tämä ominaisuus on beetavaiheessa.</value>
+  </data>
+  <data name="Detail.FeatureInBeta" xml:space="preserve">
+    <value>SnapMyFridge on rajatussa beetavaiheessa. Se avautuu pian myös sinun tilauksellesi.</value>
+  </data>
 </root>
