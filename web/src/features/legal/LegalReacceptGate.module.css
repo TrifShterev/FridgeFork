@@ -1,0 +1,34 @@
+.docs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+}
+
+.doc {
+  padding: var(--ff-space-3);
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-md);
+}
+
+.changed {
+  color: var(--ff-color-text-muted);
+}
+
+.link {
+  color: var(--ff-color-link);
+  font-weight: var(--ff-weight-semibold);
+  text-decoration: underline;
+}
+
+.error {
+  margin: 0;
+  color: var(--ff-color-danger);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-3);
+}

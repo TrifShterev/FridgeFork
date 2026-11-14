@@ -80,7 +80,7 @@ public sealed partial class ScanFridgePhotoHandler(
         await monthlyCap.EnsureAvailableAsync(scans, now, cancellationToken);
 
         // 3. Reserve: repeat, quota, or a new Processing row.
-        var dayStart = SnapFridgeRules.DayStart(now);
+        var windowStart = SnapFridgeRules.WindowStart(now);
         var staleBefore = now - SnapFridgeRules.StaleProcessingAfter;
         var reservation = await scans.ReserveAsync(
             new ScanReservationRequest(
@@ -91,7 +91,7 @@ public sealed partial class ScanFridgePhotoHandler(
                 command.IdempotencyKey,
                 dailyLimit,
                 now,
-                dayStart,
+                windowStart,
                 now - SnapFridgeRules.DuplicateWindow,
                 staleBefore),
             cancellationToken);
@@ -101,9 +101,9 @@ public sealed partial class ScanFridgePhotoHandler(
             case ScanReservationKind.QuotaExceeded:
             {
                 SnapFridgeTelemetry.CountScan("quota-exceeded");
-                var resetsAt = dayStart.AddDays(1);
-                LogQuotaExceeded(logger, reservation.UsedToday, dailyLimit ?? 0);
-                throw new ScanQuotaExceededException(dailyLimit ?? 0, reservation.UsedToday, Utc.From(resetsAt), resetsAt - now);
+                var resetsAt = SnapFridgeRules.ResetsAt(reservation.OldestCountedInWindow, now);
+                LogQuotaExceeded(logger, reservation.UsedInWindow, dailyLimit ?? 0);
+                throw new ScanQuotaExceededException(dailyLimit ?? 0, reservation.UsedInWindow, Utc.From(resetsAt), resetsAt - now);
             }
 
             case ScanReservationKind.Existing when reservation.Existing is { } existing:
@@ -158,7 +158,7 @@ public sealed partial class ScanFridgePhotoHandler(
 
         // The answer is paid for: store it even if the client has gone.
         var countsTowardQuota = await scans.CompleteAsync(
-            scanId, completion, Math.Max(0, options.PoorPhotoAllowance), dayStart, CancellationToken.None);
+            scanId, completion, Math.Max(0, options.PoorPhotoAllowance), windowStart, CancellationToken.None);
 
         SnapFridgeTelemetry.CountScan("completed");
         SnapFridgeTelemetry.Latency.Record(latencyMs);
@@ -218,14 +218,14 @@ public sealed partial class ScanFridgePhotoHandler(
         bool repeated,
         CancellationToken cancellationToken)
     {
-        var usage = await scans.GetUsageAsync(userId, SnapFridgeRules.DayStart(now), staleBefore, cancellationToken);
+        var usage = await scans.GetUsageAsync(userId, SnapFridgeRules.WindowStart(now), staleBefore, cancellationToken);
         var items = await fridge.ListAsync(userId, cancellationToken);
         return ScanDetections.ToDto(
             scan,
             index.Current,
             language,
             items.ToDictionary(i => i.ProductId),
-            ScanDetections.Quota(dailyLimit, usage.UsedToday, now),
+            ScanDetections.Quota(dailyLimit, usage, now),
             repeated);
     }
 
@@ -274,15 +274,15 @@ public sealed partial class ScanFridgePhotoHandler(
     private static partial void LogImageRejected(ILogger logger, ImageRejection rejection);
 }
 
-/// <summary>Use case: the caller's quota for today (<c>GET /me/fridge/scans/quota</c>). Pro and above.</summary>
+/// <summary>Use case: the caller's quota over the rolling 24-hour window (<c>GET /me/fridge/scans/quota</c>). Pro and above.</summary>
 public sealed class GetScanQuotaHandler(IFridgeScanStore scans, ICurrentUser caller, SnapFridgeOptions options, TimeProvider timeProvider)
 {
     public async Task<ScanQuotaDto> HandleAsync(CancellationToken cancellationToken)
     {
         var (userId, level) = SnapFridgeAccess.Require(caller, options);
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        var usage = await scans.GetUsageAsync(userId, SnapFridgeRules.DayStart(now), now - SnapFridgeRules.StaleProcessingAfter, cancellationToken);
-        return ScanDetections.Quota(SnapFridgeRules.DailyLimitFor(level, options), usage.UsedToday, now);
+        var usage = await scans.GetUsageAsync(userId, SnapFridgeRules.WindowStart(now), now - SnapFridgeRules.StaleProcessingAfter, cancellationToken);
+        return ScanDetections.Quota(SnapFridgeRules.DailyLimitFor(level, options), usage, now);
     }
 }
 
@@ -326,14 +326,14 @@ public sealed class GetScanHandler(
             ?? throw new EntityNotFoundException("FridgeScan", query.ScanId.ToString());
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        var usage = await scans.GetUsageAsync(userId, SnapFridgeRules.DayStart(now), now - SnapFridgeRules.StaleProcessingAfter, cancellationToken);
+        var usage = await scans.GetUsageAsync(userId, SnapFridgeRules.WindowStart(now), now - SnapFridgeRules.StaleProcessingAfter, cancellationToken);
         var items = await fridge.ListAsync(userId, cancellationToken);
         return ScanDetections.ToDto(
             scan,
             catalogue,
             language,
             items.ToDictionary(i => i.ProductId),
-            ScanDetections.Quota(SnapFridgeRules.DailyLimitFor(level, options), usage.UsedToday, now),
+            ScanDetections.Quota(SnapFridgeRules.DailyLimitFor(level, options), usage, now),
             repeated: false);
     }
 }
@@ -530,14 +530,22 @@ public sealed class FridgeScanStatsHandler(IFridgeScanStore scans, ICurrentUser 
 
 /// <summary>
 /// Use case: the daily retention purge (a background job, no caller): deletes scan history older than
-/// <see cref="SnapFridgeOptions.HistoryRetentionDays"/> (default 90). Never touches fridge items. Returns the number of scans deleted.
+/// <see cref="SnapFridgeOptions.HistoryRetentionDays"/> (default 90). Never touches fridge items. The same job also
+/// deletes spin-ledger rows older than <see cref="Spins.SpinRules.Retention"/> (3 days; the spin limits only look at the
+/// last 24 hours). Returns the number of scans deleted.
 /// </summary>
-public sealed class PurgeScanHistoryHandler(IFridgeScanStore scans, SnapFridgeOptions options, TimeProvider timeProvider)
+public sealed class PurgeScanHistoryHandler(
+    IFridgeScanStore scans,
+    Abstractions.Spins.ISpinUsageStore spins,
+    SnapFridgeOptions options,
+    TimeProvider timeProvider)
 {
-    public Task<int> HandleAsync(CancellationToken cancellationToken)
+    public async Task<int> HandleAsync(CancellationToken cancellationToken)
     {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
         var days = Math.Max(1, options.HistoryRetentionDays);
-        var cutoff = timeProvider.GetUtcNow().UtcDateTime.AddDays(-days);
-        return scans.PurgeOlderThanAsync(cutoff, cancellationToken);
+        var deleted = await scans.PurgeOlderThanAsync(now.AddDays(-days), cancellationToken);
+        await spins.PurgeOlderThanAsync(now - Spins.SpinRules.Retention, cancellationToken);
+        return deleted;
     }
 }

@@ -8,7 +8,7 @@ namespace FridgeFork.Application.MyFridge.Scans;
 /// <summary>Problem codes of the SnapMyFridge use cases (sent as the Problem Details <c>code</c> extension).</summary>
 public static class ScanProblemCodes
 {
-    /// <summary>429: today's scans are used up (Pro: 3 a UTC day). With <c>Retry-After</c>.</summary>
+    /// <summary>429: the scans of the rolling 24-hour window are used up (Pro: 3 per 24 hours). With <c>Retry-After</c>.</summary>
     public const string ScanQuotaExceeded = "scan-quota-exceeded";
 
     /// <summary>503: the photo could not be analysed (AI failure after the fallback) or the monthly cap is reached. No quota used. With <c>Retry-After</c>.</summary>
@@ -24,13 +24,13 @@ public static class ScanProblemCodes
 // ---------------------------------------------------------------- Exceptions
 
 /// <summary>
-/// The caller's daily scan limit is used up. Maps to <b>429</b> <c>scan-quota-exceeded</c> with <c>Retry-After</c> (seconds
-/// to the next UTC midnight) and the <c>limit</c>, <c>used</c> and <c>resetsAt</c> extensions.
+/// The caller's scan limit of the rolling 24-hour window is used up. Maps to <b>429</b> <c>scan-quota-exceeded</c> with
+/// <c>Retry-After</c> (seconds until the oldest counted scan is 24 hours old) and the <c>limit</c>, <c>used</c> and <c>resetsAt</c> extensions.
 /// </summary>
 public sealed class ScanQuotaExceededException : Exception
 {
     public ScanQuotaExceededException(int limit, int used, DateTimeOffset resetsAt, TimeSpan retryAfter)
-        : base($"The daily scan limit ({limit}) is used up.")
+        : base($"The scan limit ({limit}) of the last 24 hours is used up.")
     {
         Limit = limit;
         Used = used;
@@ -100,7 +100,7 @@ public sealed class ScanUnavailableException : Exception
 /// <param name="CreatedAt">When the photo was sent (UTC).</param>
 /// <param name="ImageQuality">A photo problem the AI reported: <c>none</c>, <c>blurry</c>, <c>tooDark</c>, <c>noFoodVisible</c> or <c>partlyVisible</c>. With no detections and a problem, show the photo tips.</param>
 /// <param name="Detections">The proposals, in the AI's order (duplicates of one product already merged). Nothing is in the fridge until the scan is confirmed.</param>
-/// <param name="Quota">The caller's daily quota after this scan.</param>
+/// <param name="Quota">The caller's quota (rolling 24 hours) after this scan.</param>
 /// <param name="ConfirmedAt">When it was confirmed (UTC), or null.</param>
 /// <param name="Repeated">True when this is an earlier scan returned again (same <c>Idempotency-Key</c>, or the same photo within 24 hours): no AI call and no quota used.</param>
 public sealed record FridgeScanDto(
@@ -150,11 +150,14 @@ public sealed record ScanDetectionDto(
 /// <param name="Kind"><c>exact</c>, <c>synonym</c>, <c>generalised</c> ("cherry tomato" → tomato) or <c>fuzzy</c>.</param>
 public sealed record ScanProductMatchDto(ProductDto Product, DetectionMatchKind Kind);
 
-/// <summary>The caller's SnapMyFridge quota for the current UTC day.</summary>
-/// <param name="DailyLimit">Scans allowed per UTC day (3 for Pro); null when there is no daily limit (Premium and above).</param>
-/// <param name="UsedToday">Scans that counted today (failed scans, repeats and up to 3 poor photos do not count).</param>
-/// <param name="Remaining">Scans left today; null when there is no daily limit.</param>
-/// <param name="ResetsAt">The next UTC midnight, when the count starts again.</param>
+/// <summary>
+/// The caller's SnapMyFridge quota over a <b>rolling 24-hour window</b> (not a calendar day): a scan counts for 24 hours
+/// after it was made. The field names stay from the earlier per-day quota.
+/// </summary>
+/// <param name="DailyLimit">Scans allowed per rolling 24 hours (3 for Pro); null when there is no limit (Premium and above).</param>
+/// <param name="UsedToday">Scans that counted in the last 24 hours (failed scans, repeats and up to 3 poor photos do not count).</param>
+/// <param name="Remaining">Scans left now; null when there is no limit.</param>
+/// <param name="ResetsAt">When one more scan is free: the oldest counted scan of the last 24 hours + 24 h (now + 24 h when none is counted).</param>
 public sealed record ScanQuotaDto(int? DailyLimit, int UsedToday, int? Remaining, DateTimeOffset ResetsAt);
 
 /// <summary>A page of the caller's scan history (newest first). Only completed, confirmed and discarded scans are listed.</summary>

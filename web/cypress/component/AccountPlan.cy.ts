@@ -43,7 +43,7 @@ describe('Account Plan tab: asking for Pro or Premium', () => {
 
       dc('account-plan-status').should('have.text', t(lang, 'account.plan.currentFree'));
       dc('account-plan-requested').should('not.exist');
-      dc('account-plan-cancel').should('not.exist');
+      dc('account-plan-request-cancel').should('not.exist');
       cy.get(RADIO_SELECTOR).should('have.length', 4);
       dc('account-plan-pro-yearly').should('be.checked');
       dc('account-plan-pro-monthly-price').should('have.text', t(lang, 'plans.proMonthly.price', { price: money(lang, PLANS.proMonthly.price) }));
@@ -80,7 +80,7 @@ describe('Account Plan tab: asking for Pro or Premium', () => {
     cy.wait('@request').its('request.body').should('deep.equal', { plan: 'proMonthly' });
     dc('account-plan-toast').should('contain.text', t('en', 'account.plan.savedToast'));
     dc('account-plan-requested').should('contain.text', t('en', 'plans.proMonthly.title'));
-    dc('account-plan-cancel').should('be.visible');
+    dc('account-plan-request-cancel').should('be.visible');
     dc('account-plan-status').should('have.text', t('en', 'account.plan.currentFree'));
   });
 
@@ -124,12 +124,12 @@ describe('Account Plan tab: asking for Pro or Premium', () => {
     cy.intercept({ method: 'PUT', pathname: PLAN_REQUEST }, { body: { ...NEW_USER, requestedPlan: 'none', planRequestedAt: null } }).as('request');
     mountPlan(NEW_USER);
 
-    dc('account-plan-cancel').click();
+    dc('account-plan-request-cancel').click();
 
     cy.wait('@request').its('request.body').should('deep.equal', { plan: 'free' });
     dc('account-plan-toast').should('contain.text', t('en', 'account.plan.cancelled'));
     dc('account-plan-requested').should('not.exist');
-    dc('account-plan-cancel').should('not.exist');
+    dc('account-plan-request-cancel').should('not.exist');
     dc('account-plan-request').should('be.enabled');
   });
 

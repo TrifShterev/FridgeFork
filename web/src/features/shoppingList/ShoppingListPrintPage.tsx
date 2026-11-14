@@ -40,7 +40,7 @@ export function ShoppingListPrintPage() {
   const query = useShoppingList(signedIn);
   const printed = useRef(false);
   const list = query.data;
-  const canPrint = user?.capabilities.canPrint === true;
+  const canPrint = user?.capabilities.canPrintShoppingList === true;
 
   // Only what is still to buy goes on paper.
   const groups = useMemo(() => groupItems((list?.items ?? []).filter((item) => !item.isChecked)), [list]);

@@ -37,17 +37,21 @@ describe('Accessibility of the guest screens (desktop)', () => {
     cy.checkA11y('[data-cy="header-lang"]', { runOnly: ['label-content-name-mismatch'] });
   });
 
-  it('the Log in to save modal passes axe and its controls are reachable by keyboard', () => {
+  // A guest's Save goes to the plans gate page (/pro?gate=save), not to a modal (the save gate dialog is for signed-in
+  // users whose session ended). The gate page passes axe, and its two actions are reachable by keyboard.
+  it('a guest Save lands on the plans gate page, which passes axe and whose actions are reachable by keyboard', () => {
     cy.visit(`/en/recipes/${POTATO_EGG_RECIPE.slug}`);
     cy.dataCy('recipe-save').click();
-    cy.dataCy('save-gate').should('be.visible');
+    cy.location('pathname').should('eq', '/en/pro');
+    cy.location('search').should('contain', 'gate=save');
+    cy.dataCy('pro-gate').should('be.visible');
+    cy.dataCy('save-gate').should('not.exist');
 
-    cy.checkPageA11y('[data-cy="save-gate"]');
-    // Focus moved into the dialog, and Tab walks its controls (the native <dialog> hides the page behind it).
-    cy.focused().closest('[data-cy="save-gate"]').should('exist');
+    cy.checkPageA11y();
+    // Tab walks the page's controls from the top: each stop is a visible, focusable element.
     for (let press = 0; press < 3; press += 1) {
       cy.press(Cypress.Keyboard.Keys.TAB);
-      cy.focused().closest('[data-cy="save-gate"]').should('exist');
+      cy.focused().should('be.visible');
     }
   });
 
@@ -146,17 +150,18 @@ describe(`Mobile layout at ${MOBILE[0]} px`, () => {
     cy.dataCy('recipe-save').invoke('outerHeight').should('be.at.least', 40);
   });
 
-  it('the Log in to save modal fits a phone and can be dismissed', () => {
+  it('the plans gate reached by a guest Save fits a phone, and its actions are at least 40 px tall', () => {
     cy.visit(`/en/recipes/${POTATO_EGG_RECIPE.slug}`);
 
     cy.dataCy('recipe-save').click();
-    cy.dataCy('save-gate').should('be.visible').then(($dialog) => {
-      const box = $dialog[0]?.getBoundingClientRect();
-      expect(box?.left ?? -1, 'dialog left').to.be.at.least(0);
-      expect(box?.right ?? 999, 'dialog right').to.be.at.most(MOBILE[0]);
+    cy.location('pathname').should('eq', '/en/pro');
+    cy.dataCy('pro-gate').should('be.visible').then(($gate) => {
+      const box = $gate[0]?.getBoundingClientRect();
+      expect(box?.left ?? -1, 'gate left').to.be.at.least(0);
+      expect(box?.right ?? 999, 'gate right').to.be.at.most(MOBILE[0]);
     });
-    cy.dataCy('save-gate-dismiss').click();
-    cy.dataCy('save-gate').should('not.be.visible');
+    cy.dataCy('pro-signup').invoke('outerHeight').should('be.at.least', 40);
+    cy.dataCy('pro-login').invoke('outerHeight').should('be.at.least', 40);
   });
 
   it('accessibility at 390 px: fridge, results and recipe pass axe', () => {

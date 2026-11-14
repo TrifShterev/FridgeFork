@@ -1,0 +1,60 @@
+import { useGetPlans } from '../api/generated/endpoints/plans/plans';
+import type { PlanLimitsDto } from '../api/generated/model/planLimitsDto';
+
+/** What one plan allows. null means unlimited, 0 not included. */
+export interface TierLimits {
+  /** Recipe spins and menu spins every 24 hours (each). */
+  spins: number | null;
+  savedRecipes: number | null;
+  savedMenus: number | null;
+  /** SnapMyFridge photos every 24 hours; 0 when the plan does not include it. */
+  snapPhotos: number | null;
+}
+
+export interface PlanLimits {
+  free: TierLimits;
+  pro: TierLimits;
+  premium: TierLimits;
+}
+
+function tier(dto: PlanLimitsDto): TierLimits {
+  return { spins: dto.recipeSpins, savedRecipes: dto.savedRecipes, savedMenus: dto.savedMenus, snapPhotos: dto.snapPhotos };
+}
+
+/**
+ * Shown only until GET /plans answers. Not the real rules: it holds no numbers (0 everywhere), so no wrong figure is ever
+ * rendered as a plan benefit. Callers that print numbers should wait for {@link usePlanLimits} to return a value.
+ */
+const LOADING_LIMITS: PlanLimits = {
+  free: { spins: 0, savedRecipes: 0, savedMenus: 0, snapPhotos: 0 },
+  pro: { spins: 0, savedRecipes: 0, savedMenus: 0, snapPhotos: 0 },
+  premium: { spins: 0, savedRecipes: 0, savedMenus: 0, snapPhotos: 0 },
+};
+
+/** The plan limits to show in benefit copy, from GET /plans. `undefined` while loading or when the request fails. */
+export function usePlanLimitsOrUndefined(): PlanLimits | undefined {
+  const query = useGetPlans({ query: { staleTime: 10 * 60_000 } });
+  const limits = query.data?.limits;
+  if (!limits) return undefined;
+  return { free: tier(limits.free), pro: tier(limits.pro), premium: tier(limits.premium) };
+}
+
+/** The plan limits for benefit copy: the server's numbers, or an all-zero placeholder while they load. */
+export function usePlanLimits(): PlanLimits {
+  return usePlanLimitsOrUndefined() ?? LOADING_LIMITS;
+}
+
+/** Interpolation values for the `{{spins}}`, `{{recipes}}`, `{{menus}}` and `{{photos}}` placeholders of one tier. */
+export function tierParams(t: TierLimits): { spins: number; recipes: number; menus: number; photos: number } {
+  return {
+    spins: t.spins ?? 0,
+    recipes: t.savedRecipes ?? 0,
+    menus: t.savedMenus ?? 0,
+    photos: t.snapPhotos ?? 0,
+  };
+}
+
+/** Interpolation values for the upsell strings that compare tiers: `{{free}}`, `{{pro}}` and `{{premium}}`. */
+export function compareParams(limits: PlanLimits, pick: 'spins' | 'savedRecipes' | 'savedMenus') {
+  return { free: limits.free[pick] ?? 0, pro: limits.pro[pick] ?? 0, premium: limits.premium[pick] ?? 0 };
+}

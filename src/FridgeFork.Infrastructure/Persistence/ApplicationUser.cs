@@ -61,4 +61,13 @@ public class ApplicationUser : IdentityUser<Guid>
 
     /// <summary>When the Pro plan was requested (UTC); null when there is no pending request.</summary>
     public DateTime? PlanRequestedAt { get; set; }
+
+    /// <summary>When an admin soft-deleted the account (UTC); null for a live account.</summary>
+    public DateTime? DeletedAt { get; set; }
+
+    /// <summary>The admin who soft-deleted the account.</summary>
+    public Guid? DeletedBy { get; set; }
+
+    /// <summary>The plan (role name) the saved items were last synced to; null until the first sync.</summary>
+    public string? SavedItemsPlan { get; set; }
 }

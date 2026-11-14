@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation, useNavigate } from 'react-router';
 import { useIsSignedIn } from '../../api/authToken';
 import {
   getGetDashboardQueryKey,
@@ -14,8 +15,9 @@ import type { AddShoppingListItemsResponse } from '../../api/generated/model/add
 import type { CapabilitiesDto } from '../../api/generated/model/capabilitiesDto';
 import type { CurrentUserDto } from '../../api/generated/model/currentUserDto';
 import { isApiError } from '../../api/problem';
-import { paths } from '../../app/paths';
+import { paths, type GateReason } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
+import { compareParams, usePlanLimitsOrUndefined, type PlanLimits } from '../../lib/planLimits';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { BookmarkIcon, SpinIcon } from '../../ui/Icon/icons';
@@ -38,7 +40,8 @@ import {
 } from './saveGateContext';
 import { useCapabilities } from './session';
 
-type Dialog = { type: 'login'; reason: LoginReason } | { type: 'upsell'; feature: UpsellFeature };
+/** `login` is only for a signed-in user whose session ended (a guest goes to the plans page instead). */
+type Dialog = { type: 'login' } | { type: 'upsell'; feature: UpsellFeature };
 
 /**
  * Screen 4: the "Log in to save" modal (Create free account, Log in, Not now), plus the real saves for
@@ -48,9 +51,12 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const lang = useLanguage();
   const signedIn = useIsSignedIn();
+  const navigate = useNavigate();
+  const location = useLocation();
   const capabilities = useCapabilities();
   const toast = useToast();
   const queryClient = useQueryClient();
+  const limits = usePlanLimitsOrUndefined();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const { mutateAsync: saveRecipe } = useSaveRecipe();
   const { mutateAsync: removeRecipe } = useRemoveSavedRecipe();
@@ -65,12 +71,17 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
         if (error.status === 401) {
           // The session is gone (refresh failed): ask to log in again and keep the request.
           rememberPendingSave(pending);
-          setDialog({ type: 'login', reason: 'save' });
+          setDialog({ type: 'login' });
           return;
         }
         if (error.status === 409 && error.problem.code === 'saved-limit-reached') {
+          // `kind` says what hit its cap; an older answer without it reads as the generic text.
+          const { kind, limit } = error.problem;
           toast.show({
-            message: t('saved.limitReached'),
+            message:
+              kind === undefined || limit === undefined
+                ? t('saved.limitReached')
+                : t(kind === 'menu' ? 'saved.limitReachedMenu' : 'saved.limitReachedRecipe', { limit }),
             tone: 'info',
             durationMs: 9000,
             action: { label: t('saved.limitAction'), to: paths.pro(lang) },
@@ -83,15 +94,27 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
           return;
         }
         if (error.status === 404) {
-          toast.show({ message: t('saved.notListed'), tone: 'error', 'data-cy': 'saved-error' });
+          toast.show({
+            message: t('saved.notListed'),
+            tone: 'error',
+            'data-cy': 'saved-error',
+          });
           return;
         }
         if (error.kind === 'network') {
-          toast.show({ message: t('errors.network'), tone: 'error', 'data-cy': 'saved-error' });
+          toast.show({
+            message: t('errors.network'),
+            tone: 'error',
+            'data-cy': 'saved-error',
+          });
           return;
         }
       }
-      toast.show({ message: t('errors.generic'), tone: 'error', 'data-cy': 'saved-error' });
+      toast.show({
+        message: t('errors.generic'),
+        tone: 'error',
+        'data-cy': 'saved-error',
+      });
     },
     [lang, t, toast],
   );
@@ -105,10 +128,19 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
     (result: AddShoppingListItemsResponse, options: { saved?: string; trimmedTo?: number }) => {
       const summary = addSummary(t, result, options.trimmedTo);
       toast.show({
-        message: options.saved === undefined ? summary : t('shoppingList.toastSavedAndAdded', { saved: options.saved, added: summary }),
+        message:
+          options.saved === undefined
+            ? summary
+            : t('shoppingList.toastSavedAndAdded', {
+                saved: options.saved,
+                added: summary,
+              }),
         tone: 'success',
         durationMs: 8000,
-        action: { label: t('shoppingList.viewList'), to: paths.shoppingList(lang) },
+        action: {
+          label: t('shoppingList.viewList'),
+          to: paths.shoppingList(lang),
+        },
         'data-cy': 'shopping-list-added-toast',
       });
     },
@@ -119,7 +151,7 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
     (error: unknown, pending: PendingSave) => {
       if (isApiError(error) && error.status === 401) {
         rememberPendingSave(pending);
-        setDialog({ type: 'login', reason: 'save' });
+        setDialog({ type: 'login' });
         return;
       }
       listFailure(error, 'add');
@@ -173,7 +205,10 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
               return;
             }
             const [starterId, mainId, dessertId] = pending.recipeIds;
-            await saveMenu({ menuId: pending.menuId, data: { starterId, mainId, dessertId, theme: pending.theme } });
+            await saveMenu({
+              menuId: pending.menuId,
+              data: { starterId, mainId, dessertId, theme: pending.theme },
+            });
             message = t('saved.menuSaved');
             dataCy = 'saved-menu-toast';
             listRecipeIds = pending.recipeIds;
@@ -184,7 +219,11 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
             return;
           case 'fridgeList':
             // The product-list endpoints are not part of this release.
-            toast.show({ message: t('gate.notYet'), tone: 'info', 'data-cy': 'gate-not-yet' });
+            toast.show({
+              message: t('gate.notYet'),
+              tone: 'info',
+              'data-cy': 'gate-not-yet',
+            });
             return;
         }
         refreshDashboard();
@@ -196,7 +235,9 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
           return;
         }
         try {
-          listAdded(await addProducts(listRecipeIds, missing), { saved: message });
+          listAdded(await addProducts(listRecipeIds, missing), {
+            saved: message,
+          });
         } catch (error) {
           // The save went through: keep its toast and report the list part on its own.
           toast.show({ message, tone: 'success', 'data-cy': dataCy });
@@ -209,16 +250,30 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
     [addProducts, addToList, failed, listAdded, listFailed, refreshDashboard, saveMenu, saveRecipe, t, toast],
   );
 
+  /** A guest is sent to the plans page with the reason and the way back (the current localized path). */
+  const sendToPlans = useCallback(
+    (reason: GateReason) => {
+      void navigate(
+        paths.pro(lang, {
+          gate: reason,
+          next: `${location.pathname}${location.search}${location.hash}`,
+        }),
+      );
+    },
+    [lang, location.hash, location.pathname, location.search, navigate],
+  );
+
   const requestSave = useCallback(
     (pending: PendingSave) => {
       if (!signedIn) {
+        // Remembered in memory: the login replays it after the guest comes back.
         rememberPendingSave(pending);
-        setDialog({ type: 'login', reason: 'save' });
+        sendToPlans('save');
         return;
       }
       void save(pending, capabilities);
     },
-    [capabilities, save, signedIn],
+    [capabilities, save, sendToPlans, signedIn],
   );
 
   const unsave = useCallback(
@@ -226,10 +281,18 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
       try {
         if (target.kind === 'recipe') {
           await removeRecipe({ recipeId: target.recipeId });
-          toast.show({ message: t('saved.recipeRemoved'), tone: 'success', 'data-cy': 'saved-recipe-toast' });
+          toast.show({
+            message: t('saved.recipeRemoved'),
+            tone: 'success',
+            'data-cy': 'saved-recipe-toast',
+          });
         } else {
           await removeMenu({ menuId: target.menuId });
-          toast.show({ message: t('saved.menuRemoved'), tone: 'success', 'data-cy': 'saved-menu-toast' });
+          toast.show({
+            message: t('saved.menuRemoved'),
+            tone: 'success',
+            'data-cy': 'saved-menu-toast',
+          });
         }
         refreshDashboard();
       } catch (error) {
@@ -243,17 +306,20 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
     async (target: ShoppingListTarget): Promise<boolean> => {
       if (!signedIn) {
         rememberPendingSave({ kind: 'shoppingList', ...target });
-        setDialog({ type: 'login', reason: 'save' });
+        sendToPlans('save');
         return false;
       }
       return addToList(target);
     },
-    [addToList, signedIn],
+    [addToList, sendToPlans, signedIn],
   );
 
-  const requestLogin = useCallback((reason: LoginReason) => {
-    setDialog({ type: 'login', reason });
-  }, []);
+  const requestLogin = useCallback(
+    (reason: LoginReason) => {
+      sendToPlans(reason);
+    },
+    [sendToPlans],
+  );
 
   const requestUpsell = useCallback((feature: UpsellFeature) => {
     setDialog({ type: 'upsell', feature });
@@ -287,37 +353,40 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
   return (
     <SaveGateContext value={api}>
       {children}
-      <Modal
-        open={dialog !== null}
-        onClose={close}
-        title={dialogTitle(t, dialog)}
-        {...dialogDescription(t, dialog)}
-        icon={dialog?.type === 'login' && dialog.reason === 'save' ? <BookmarkIcon size={24} /> : <SpinIcon size={24} />}
-        data-cy={dialog?.type === 'upsell' ? 'pro-upsell' : 'save-gate'}
-      >
-        {dialog?.type === 'upsell' ? (
-          <div className={styles.actions}>
-            <ButtonLink to={paths.pro(lang)} variant="primary" size="lg" block onClick={close} data-cy="pro-upsell-link">
-              {t('upsell.cta')}
-            </ButtonLink>
-            <Button variant="ghost" size="md" block onClick={close} data-cy="pro-upsell-dismiss">
-              {t('gate.notNow')}
-            </Button>
-          </div>
-        ) : (
-          <div className={styles.actions}>
-            <ButtonLink to={paths.signup(lang)} variant="primary" size="lg" block onClick={close} data-cy="save-gate-signup">
-              {t('gate.createAccount')}
-            </ButtonLink>
-            <ButtonLink to={paths.login(lang)} variant="outline" size="lg" block onClick={close} data-cy="save-gate-login">
-              {t('gate.login')}
-            </ButtonLink>
-            <Button variant="ghost" size="md" block onClick={close} data-cy="save-gate-dismiss">
-              {t('gate.notNow')}
-            </Button>
-          </div>
-        )}
-      </Modal>
+      {/* Mounted only while open: a guest never gets this dialog (they go to the plans page), so no `save-gate` exists for them. */}
+      {dialog === null ? null : (
+        <Modal
+          open
+          onClose={close}
+          title={dialogTitle(t, dialog)}
+          {...dialogDescription(t, dialog, limits)}
+          icon={dialog.type === 'login' ? <BookmarkIcon size={24} /> : <SpinIcon size={24} />}
+          data-cy={dialog.type === 'upsell' ? 'pro-upsell' : 'save-gate'}
+        >
+          {dialog.type === 'upsell' ? (
+            <div className={styles.actions}>
+              <ButtonLink to={paths.pro(lang)} variant="primary" size="lg" block onClick={close} data-cy="pro-upsell-link">
+                {t('upsell.cta')}
+              </ButtonLink>
+              <Button variant="ghost" size="md" block onClick={close} data-cy="pro-upsell-dismiss">
+                {t('gate.notNow')}
+              </Button>
+            </div>
+          ) : (
+            <div className={styles.actions}>
+              <ButtonLink to={paths.signup(lang)} variant="primary" size="lg" block onClick={close} data-cy="save-gate-signup">
+                {t('gate.createAccount')}
+              </ButtonLink>
+              <ButtonLink to={paths.login(lang)} variant="outline" size="lg" block onClick={close} data-cy="save-gate-login">
+                {t('gate.login')}
+              </ButtonLink>
+              <Button variant="ghost" size="md" block onClick={close} data-cy="save-gate-dismiss">
+                {t('gate.notNow')}
+              </Button>
+            </div>
+          )}
+        </Modal>
+      )}
     </SaveGateContext>
   );
 }
@@ -326,14 +395,26 @@ type Translate = TFunction;
 
 function dialogTitle(t: Translate, dialog: Dialog | null): string {
   if (dialog === null) return '';
-  if (dialog.type === 'upsell') return dialog.feature === 'saveMenu' ? t('upsell.saveMenuTitle') : t('upsell.spinRecipesTitle');
-  return dialog.reason === 'spin' ? t('gate.spinTitle') : t('gate.title');
+  if (dialog.type === 'upsell') {
+    if (dialog.feature === 'saveMenu') return t('upsell.saveMenuTitle');
+    return dialog.feature === 'print' ? t('upsell.printTitle') : t('upsell.spinRecipesTitle');
+  }
+  return t('gate.title');
 }
 
-function dialogDescription(t: Translate, dialog: Dialog | null): { description?: string } {
+function dialogDescription(t: Translate, dialog: Dialog | null, limits: PlanLimits | undefined): { description?: string } {
   if (dialog === null) return {};
   if (dialog.type === 'upsell') {
-    return { description: dialog.feature === 'saveMenu' ? t('upsell.saveMenuBody') : t('upsell.spinRecipesBody') };
+    if (dialog.feature === 'print') return { description: t('upsell.printBody') };
+    // The other texts print plan numbers: without the server's figures they are left out rather than shown as 0.
+    if (limits === undefined) return {};
+    if (dialog.feature === 'saveMenu')
+      return {
+        description: t('upsell.saveMenuBody', compareParams(limits, 'savedMenus')),
+      };
+    return {
+      description: t('upsell.spinRecipesBody', compareParams(limits, 'spins')),
+    };
   }
-  return { description: dialog.reason === 'spin' ? t('gate.spinBody') : t('gate.body') };
+  return { description: t('gate.body') };
 }

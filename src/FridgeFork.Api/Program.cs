@@ -135,10 +135,12 @@ try
     builder.Services.AddPersistence(builder.Configuration);  // domain-data
     builder.Services.AddAi(builder.Configuration);           // ai-integration (Ai:Provider defaults to Fake)
 
-    // Saves:FreeRecipeLimit (default 10), read lazily so test hosts can override it. Registered before AddApplication(),
-    // whose default registration then stays out.
+    // Limits:{Free,Pro,Premium}:{RecipeSpins,MenuSpins,SavedRecipes,SavedMenus} (defaults 1/1/1/1, 5/5/3/3, ∞/∞/99/99;
+    // null = unlimited), read lazily so test hosts can override it. Registered before AddApplication(), whose default
+    // registration then stays out. Feeds the capabilities, the spin and save handlers and GET /plans.
     builder.Services.AddSingleton(provider =>
-        provider.GetRequiredService<IConfiguration>().GetSection(SavesOptions.SectionName).Get<SavesOptions>() ?? new SavesOptions());
+        provider.GetRequiredService<IConfiguration>().GetSection(PlanLimitsOptions.SectionName).Get<PlanLimitsOptions>()
+        ?? new PlanLimitsOptions());
 
     // ShoppingList:MaxItems (default 200), read lazily so test hosts can override it (integration tests use 3).
     builder.Services.AddSingleton(provider =>
@@ -216,6 +218,8 @@ try
     builder.Services.AddFridgeForkAuthorization();
     builder.Services.AddFridgeForkRateLimits(builder.Configuration, builder.Environment);
     builder.Services.AddSingleton<OriginCheck>();
+    // The legal re-acceptance gate caches "this account is up to date" per user (LegalAcceptanceMiddleware).
+    builder.Services.AddMemoryCache();
 
     // ---------------------------------------------------------------- E-mail
     // Email:Mode = None (default: log a warning, send nothing) | Pickup (Development: .eml files under .local/mail) |
@@ -296,6 +300,9 @@ try
     app.UseAuthentication();
     app.UseAuthorization();
     app.UseRateLimiter();
+    // Changed Terms / Privacy not yet accepted: /me and /admin writes answer 403 legal-acceptance-required (reads and
+    // POST /me/legal-acceptance stay open).
+    app.UseLegalAcceptanceGate();
 
     app.MapHealthChecks("/health");
     app.MapHealthChecks("/health/ready", new HealthCheckOptions

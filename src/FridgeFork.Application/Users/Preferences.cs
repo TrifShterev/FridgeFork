@@ -28,7 +28,7 @@ public sealed class UpdatePreferencesHandler(
     ICommentStore comments,
     IUserAccounts accounts,
     ICurrentUser caller,
-    SavesOptions saves,
+    PlanLimitsOptions limits,
     MyFridge.Scans.SnapFridgeOptions? snapFridge = null)
 {
     public async Task<CurrentUserDto> HandleAsync(UpdatePreferencesRequest request, CancellationToken cancellationToken)
@@ -44,7 +44,7 @@ public sealed class UpdatePreferencesHandler(
             ?? throw new AccessDeniedException(isAuthenticated: false);
 
         // The store writes on its own unit of work; echo the value just written in case the account read was cached.
-        var current = CurrentUserDto.From(user, saves, snapFridge);
+        var current = CurrentUserDto.From(user, limits, snapFridge);
         return request.CommentEmails is { } written ? current with { CommentEmails = written } : current;
     }
 }

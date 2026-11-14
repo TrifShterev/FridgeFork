@@ -32,7 +32,8 @@ namespace FridgeFork.Application.Abstractions.Fridge;
 public interface IFridgeScanStore
 {
     /// <summary>
-    /// Atomically, per user, either finds an earlier scan to reuse, refuses because the daily quota is used up, or inserts a
+    /// Atomically, per user, either finds an earlier scan to reuse, refuses because the quota of the rolling 24-hour window
+    /// is used up, or inserts a
     /// new <see cref="FridgeScanStatus.Processing"/> row. Runs in one transaction that first locks the user's scan rows
     /// (e.g. <c>WITH (UPDLOCK, HOLDLOCK)</c> on the <c>(UserId, CreatedAt)</c> key range, so it also serializes a user with
     /// no rows yet): two parallel requests of one user can never both pass a limit of N when N - 1 are used.
@@ -51,19 +52,20 @@ public interface IFridgeScanStore
     /// <see cref="FridgeScanStatus.Confirmed"/>, or <see cref="FridgeScanStatus.Processing"/> with <c>CreatedAt</c> &gt;=
     /// <see cref="ScanReservationRequest.StaleProcessingBeforeUtc"/>: return <see cref="ScanReservationKind.Existing"/>
     /// with the newest such scan. Failed and Discarded scans never match.</item>
-    /// <item><b>Daily quota</b> (only when <see cref="ScanReservationRequest.DailyLimit"/> is not null). Let <c>used</c> be
-    /// the number of the user's scans with <c>CountsTowardQuota</c> = true and <c>CreatedAt</c> &gt;=
-    /// <see cref="ScanReservationRequest.DayStartUtc"/>, not counting <see cref="FridgeScanStatus.Processing"/> rows created
-    /// before <see cref="ScanReservationRequest.StaleProcessingBeforeUtc"/> (left behind by a crash). When <c>used</c> &gt;=
-    /// <c>DailyLimit</c>, return <see cref="ScanReservationKind.QuotaExceeded"/> with <c>UsedToday</c> = <c>used</c> and
-    /// write nothing.</item>
+    /// <item><b>Quota</b> (only when <see cref="ScanReservationRequest.DailyLimit"/> is not null). Let the <b>counted</b>
+    /// scans be the user's scans with <c>CountsTowardQuota</c> = true and <c>CreatedAt</c> &gt;=
+    /// <see cref="ScanReservationRequest.WindowStartUtc"/>, not counting <see cref="FridgeScanStatus.Processing"/> rows
+    /// created before <see cref="ScanReservationRequest.StaleProcessingBeforeUtc"/> (left behind by a crash), and <c>used</c>
+    /// their number. When <c>used</c> &gt;= <c>DailyLimit</c>, return <see cref="ScanReservationKind.QuotaExceeded"/> with
+    /// <c>UsedInWindow</c> = <c>used</c> and <c>OldestCountedInWindow</c> = the smallest <c>CreatedAt</c> of the counted
+    /// scans, and write nothing.</item>
     /// <item><b>Insert</b> a scan: a new id (<see cref="Guid.CreateVersion7()"/>), the <c>UserId</c>, <c>CreatedAt</c> =
     /// <see cref="ScanReservationRequest.NowUtc"/>, <c>Status</c> = Processing, <c>ImageSha256</c>, <c>ImageWidth</c>,
     /// <c>ImageHeight</c>, <c>ClientKey</c>, <c>CountsTowardQuota</c> = <b>true</b> (a scan in flight holds its quota slot;
     /// <see cref="FailAsync"/> and the poor-photo rule of <see cref="CompleteAsync"/> give it back),
     /// <c>ImageQuality</c> = None, every usage column 0 / null, no detections. Return
-    /// <see cref="ScanReservationKind.Reserved"/> with the new id and <c>UsedToday</c> = <c>used</c> + 1 (or 0 when
-    /// <c>DailyLimit</c> is null).</item>
+    /// <see cref="ScanReservationKind.Reserved"/> with the new id and <c>UsedInWindow</c> = <c>used</c> + 1 (or 0 when
+    /// <c>DailyLimit</c> is null; <c>OldestCountedInWindow</c> is then not needed and may be null).</item>
     /// </list>
     /// </summary>
     /// <param name="request">The user, the image fingerprint and the windows (see <see cref="ScanReservationRequest"/>).</param>
@@ -78,7 +80,7 @@ public interface IFridgeScanStore
     /// <c>FinalProductId</c> null).
     /// <para>
     /// <b>Poor-photo allowance.</b> When <see cref="ScanCompletion.IsPoorPhoto"/> is true, count the same user's scans with
-    /// <c>CreatedAt</c> &gt;= <paramref name="dayStartUtc"/>, status Completed or Confirmed, <c>CountsTowardQuota</c> = false
+    /// <c>CreatedAt</c> &gt;= <paramref name="windowStartUtc"/>, status Completed or Confirmed, <c>CountsTowardQuota</c> = false
     /// and <c>ImageQuality</c> other than None (earlier poor photos that were let off). When that count is below
     /// <paramref name="poorPhotoAllowance"/>, set <c>CountsTowardQuota</c> = false on this scan; otherwise it stays true.
     /// When <c>IsPoorPhoto</c> is false, <c>CountsTowardQuota</c> stays true. Take the same per-user lock as
@@ -92,15 +94,15 @@ public interface IFridgeScanStore
     /// </summary>
     /// <param name="scanId">The scan reserved for this request.</param>
     /// <param name="completion">The result to store.</param>
-    /// <param name="poorPhotoAllowance">How many poor photos a user may have let off per UTC day (at least 0).</param>
-    /// <param name="dayStartUtc">Start of the current UTC day (00:00).</param>
+    /// <param name="poorPhotoAllowance">How many poor photos a user may have let off per rolling 24-hour window (at least 0).</param>
+    /// <param name="windowStartUtc">Start of the rolling quota window (now − 24 h).</param>
     /// <param name="cancellationToken">Cancellation.</param>
     /// <returns>The scan's final <c>CountsTowardQuota</c>.</returns>
     Task<bool> CompleteAsync(
         Guid scanId,
         ScanCompletion completion,
         int poorPhotoAllowance,
-        DateTime dayStartUtc,
+        DateTime windowStartUtc,
         CancellationToken cancellationToken);
 
     /// <summary>
@@ -138,16 +140,18 @@ public interface IFridgeScanStore
     Task<FridgeScanPage> ListAsync(Guid userId, int skip, int take, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The user's quota usage for the day: <see cref="ScanUsage.UsedToday"/> counts exactly as step 3 of
-    /// <see cref="ReserveAsync"/> does (<c>CountsTowardQuota</c> = true, <c>CreatedAt</c> &gt;= <paramref name="dayStartUtc"/>,
-    /// stale Processing rows left out); <see cref="ScanUsage.PoorPhotosLetOff"/> counts as the poor-photo rule of
+    /// The user's quota usage in the rolling window: <see cref="ScanUsage.UsedInWindow"/> counts exactly as step 3 of
+    /// <see cref="ReserveAsync"/> does (<c>CountsTowardQuota</c> = true, <c>CreatedAt</c> &gt;=
+    /// <paramref name="windowStartUtc"/>, stale Processing rows left out) and <see cref="ScanUsage.OldestCountedInWindow"/>
+    /// is the smallest <c>CreatedAt</c> of those same scans (null when none), so the caller can compute
+    /// <c>resetsAt</c> = oldest + 24 h; <see cref="ScanUsage.PoorPhotosLetOff"/> counts as the poor-photo rule of
     /// <see cref="CompleteAsync"/> does. Read-only, no lock.
     /// </summary>
     /// <param name="userId">The owner.</param>
-    /// <param name="dayStartUtc">Start of the current UTC day.</param>
+    /// <param name="windowStartUtc">Start of the rolling quota window (now − 24 h).</param>
     /// <param name="staleProcessingBeforeUtc">Processing rows created before this do not count.</param>
     /// <param name="cancellationToken">Cancellation.</param>
-    Task<ScanUsage> GetUsageAsync(Guid userId, DateTime dayStartUtc, DateTime staleProcessingBeforeUtc, CancellationToken cancellationToken);
+    Task<ScanUsage> GetUsageAsync(Guid userId, DateTime windowStartUtc, DateTime staleProcessingBeforeUtc, CancellationToken cancellationToken);
 
     /// <summary>
     /// Confirms a scan: in <b>one transaction</b>, adds or merges <see cref="ScanConfirmation.Additions"/> into the user's
@@ -231,9 +235,9 @@ public interface IFridgeScanStore
 /// <param name="ImageWidth">Width of the re-encoded image in px.</param>
 /// <param name="ImageHeight">Height of the re-encoded image in px.</param>
 /// <param name="ClientKey">The request's <c>Idempotency-Key</c> (1–64 printable ASCII characters), or null.</param>
-/// <param name="DailyLimit">The user's daily limit, or null for no limit (Premium and above).</param>
+/// <param name="DailyLimit">The user's limit per rolling 24-hour window, or null for no limit (Premium and above).</param>
 /// <param name="NowUtc">The request's "now": <c>CreatedAt</c> of a new scan.</param>
-/// <param name="DayStartUtc">Start of the current UTC day (00:00): the quota window.</param>
+/// <param name="WindowStartUtc">Start of the rolling quota window (now − 24 h).</param>
 /// <param name="DuplicateSinceUtc">Same-photo window start (now − 24 h).</param>
 /// <param name="StaleProcessingBeforeUtc">Processing rows created before this are treated as abandoned (now − 5 min).</param>
 public sealed record ScanReservationRequest(
@@ -244,7 +248,7 @@ public sealed record ScanReservationRequest(
     string? ClientKey,
     int? DailyLimit,
     DateTime NowUtc,
-    DateTime DayStartUtc,
+    DateTime WindowStartUtc,
     DateTime DuplicateSinceUtc,
     DateTime StaleProcessingBeforeUtc);
 
@@ -257,7 +261,7 @@ public enum ScanReservationKind
     /// <summary>An earlier scan (same Idempotency-Key, or same photo within 24 h) is reused: <see cref="ScanReservation.Existing"/>.</summary>
     Existing = 1,
 
-    /// <summary>The daily limit is used up; nothing was written.</summary>
+    /// <summary>The limit of the rolling window is used up; nothing was written.</summary>
     QuotaExceeded = 2,
 }
 
@@ -265,10 +269,16 @@ public enum ScanReservationKind
 /// <param name="Kind">What happened.</param>
 /// <param name="ScanId">The new scan's id when <see cref="ScanReservationKind.Reserved"/>; the reused scan's id when Existing; <see cref="Guid.Empty"/> otherwise.</param>
 /// <param name="Existing">The reused scan (with detections) when <see cref="ScanReservationKind.Existing"/>; otherwise null.</param>
-/// <param name="UsedToday">Scans counting toward today's quota after the call (see <see cref="IFridgeScanStore.ReserveAsync"/>); 0 for Existing.</param>
-public sealed record ScanReservation(ScanReservationKind Kind, Guid ScanId, FridgeScanRecord? Existing, int UsedToday)
+/// <param name="UsedInWindow">Scans counting toward the rolling window's quota after the call (see <see cref="IFridgeScanStore.ReserveAsync"/>); 0 for Existing.</param>
+/// <param name="OldestCountedInWindow">For <see cref="ScanReservationKind.QuotaExceeded"/>: the oldest counted scan's <c>CreatedAt</c> (UTC), so the caller can compute <c>resetsAt</c> = oldest + 24 h; null otherwise.</param>
+public sealed record ScanReservation(
+    ScanReservationKind Kind,
+    Guid ScanId,
+    FridgeScanRecord? Existing,
+    int UsedInWindow,
+    DateTime? OldestCountedInWindow = null)
 {
-    public static ScanReservation Reserved(Guid scanId, int usedToday) => new(ScanReservationKind.Reserved, scanId, null, usedToday);
+    public static ScanReservation Reserved(Guid scanId, int usedInWindow) => new(ScanReservationKind.Reserved, scanId, null, usedInWindow);
 
     public static ScanReservation Reused(FridgeScanRecord existing)
     {
@@ -276,7 +286,8 @@ public sealed record ScanReservation(ScanReservationKind Kind, Guid ScanId, Frid
         return new(ScanReservationKind.Existing, existing.Id, existing, 0);
     }
 
-    public static ScanReservation OverQuota(int usedToday) => new(ScanReservationKind.QuotaExceeded, Guid.Empty, null, usedToday);
+    public static ScanReservation OverQuota(int usedInWindow, DateTime? oldestCountedInWindow) =>
+        new(ScanReservationKind.QuotaExceeded, Guid.Empty, null, usedInWindow, oldestCountedInWindow);
 }
 
 /// <summary>The vision result to store (see <see cref="IFridgeScanStore.CompleteAsync"/>).</summary>
@@ -383,9 +394,10 @@ public sealed record FridgeScanSummary(
     DateTime? ConfirmedAt);
 
 /// <summary>A user's quota usage (see <see cref="IFridgeScanStore.GetUsageAsync"/>).</summary>
-/// <param name="UsedToday">Scans counting toward today's quota.</param>
-/// <param name="PoorPhotosLetOff">Poor photos today that did not count.</param>
-public sealed record ScanUsage(int UsedToday, int PoorPhotosLetOff);
+/// <param name="UsedInWindow">Scans counting toward the quota in the rolling 24-hour window.</param>
+/// <param name="PoorPhotosLetOff">Poor photos in the window that did not count.</param>
+/// <param name="OldestCountedInWindow">The oldest of the counted scans (UTC <c>CreatedAt</c>), or null when <paramref name="UsedInWindow"/> is 0.</param>
+public sealed record ScanUsage(int UsedInWindow, int PoorPhotosLetOff, DateTime? OldestCountedInWindow);
 
 /// <summary>Input of <see cref="IFridgeScanStore.ConfirmAsync"/>.</summary>
 /// <param name="Additions">The products to add, distinct product ids, each with <c>Source</c> = <c>Scan</c> (may be empty: the user rejected everything).</param>

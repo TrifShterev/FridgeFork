@@ -3,7 +3,9 @@ using System.Security.Cryptography;
 using System.Text;
 using FridgeFork.Domain.Catalogue;
 using FridgeFork.Domain.Common;
+using FridgeFork.Application.Users;
 using FridgeFork.Domain.Recipes;
+using FridgeFork.Domain.Users;
 using FridgeFork.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -24,7 +26,11 @@ internal sealed record SeedOptions(
     string User2Password = "E2e-User2-Passw0rd!",
     string SuperAdminEmail = "superadmin@e2e.fridgefork.test",
     string SuperAdminPassword = "E2e-SuperAdmin-Passw0rd!",
-    string SuperAdminTotpKey = "FRIDGEFORKE2ESUPERKEY234567ABCDE");
+    string SuperAdminTotpKey = "FRIDGEFORKE2ESUPERKEY234567ABCDE",
+    string ProEmail = "pro@e2e.fridgefork.test",
+    string ProPassword = "E2e-Pro-Passw0rd!",
+    string PremiumEmail = "premium@e2e.fridgefork.test",
+    string PremiumPassword = "E2e-Premium-Passw0rd!");
 
 internal sealed record SeedResult(
     int ProductsInserted, int ProductsUpdated, int ProductsUnchanged,
@@ -60,6 +66,22 @@ internal static class E2eSeeder
 
         var usersChanged = await SeedUsersAsync(scope.ServiceProvider, options, ct);
         var adminId = SeedIds.User(options.AdminEmail);
+
+        // The e2e accounts have accepted the current legal documents, so the re-accept gate never blocks them.
+        var consentsAdded = await SeedConsentsAsync(db, options, ct);
+        if (consentsAdded > 0)
+        {
+            log.WriteLine($"consents: {consentsAdded} row(s) added at {LegalDocuments.CurrentVersion}");
+        }
+
+        // Every run empties the spin ledger of the e2e accounts, so Free-limit spin specs are repeatable.
+        var e2eUserIds = new[] { options.AdminEmail, options.UserEmail, options.User2Email, options.SuperAdminEmail, options.ProEmail, options.PremiumEmail }
+            .Select(SeedIds.User).ToList();
+        var spinsCleared = await db.SpinUses.Where(s => e2eUserIds.Contains(s.UserId)).ExecuteDeleteAsync(ct);
+        if (spinsCleared > 0)
+        {
+            log.WriteLine($"spin ledger: {spinsCleared} row(s) cleared");
+        }
 
         if (options.Reset)
         {
@@ -103,6 +125,9 @@ internal static class E2eSeeder
         changed += await EnsureUserAsync(users, keyStore, options.SuperAdminEmail, options.SuperAdminPassword, "E2E Super Admin", Roles.StoredRolesFor(RoleLevel.SuperAdmin), options.SuperAdminTotpKey, ct);
         changed += await EnsureUserAsync(users, keyStore, options.UserEmail, options.UserPassword, "E2E User", Roles.StoredRolesFor(RoleLevel.User), null, ct);
         changed += await EnsureUserAsync(users, keyStore, options.User2Email, options.User2Password, "E2E User Two", Roles.StoredRolesFor(RoleLevel.User), null, ct);
+        // Pro and Premium without an expiry (ProExpiresAt stays null).
+        changed += await EnsureUserAsync(users, keyStore, options.ProEmail, options.ProPassword, "E2E Pro", Roles.StoredRolesFor(RoleLevel.Pro), null, ct);
+        changed += await EnsureUserAsync(users, keyStore, options.PremiumEmail, options.PremiumPassword, "E2E Premium", Roles.StoredRolesFor(RoleLevel.Premium), null, ct);
         return changed;
     }
 
@@ -179,6 +204,36 @@ internal static class E2eSeeder
         }
 
         return changed ? 1 : 0;
+    }
+
+    private static async Task<int> SeedConsentsAsync(FridgeForkDbContext db, SeedOptions options, CancellationToken ct)
+    {
+        var userIds = new[] { options.AdminEmail, options.SuperAdminEmail, options.UserEmail, options.User2Email, options.ProEmail, options.PremiumEmail }
+            .Select(SeedIds.User).ToList();
+        var have = await db.UserConsents
+            .Where(c => userIds.Contains(c.UserId) && c.DocumentVersion == LegalDocuments.CurrentVersion)
+            .Select(c => new { c.UserId, c.Kind })
+            .ToListAsync(ct);
+        var present = have.Select(h => (h.UserId, h.Kind)).ToHashSet();
+        var now = DateTime.UtcNow;
+        var added = 0;
+        foreach (var userId in userIds)
+        {
+            foreach (var kind in LegalDocuments.AllConsents)
+            {
+                if (present.Add((userId, kind)))
+                {
+                    db.UserConsents.Add(new UserConsent
+                    {
+                        Id = Guid.NewGuid(), UserId = userId, Kind = kind, DocumentVersion = LegalDocuments.CurrentVersion, AcceptedAt = now,
+                    });
+                    added++;
+                }
+            }
+        }
+
+        await db.SaveChangesAsync(ct);
+        return added;
     }
 
     // ------------------------------------------------------------------ products

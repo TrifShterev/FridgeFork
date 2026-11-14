@@ -99,8 +99,8 @@ export const getSearchCatalogueUrl = (params?: SearchCatalogueParams,) => {
 }
 
 /**
- * Pro, Admin and SuperAdmin (401 guests, 403 below Pro). In memory over the listed catalogue: only recipes guests may see, in shown languages. `q` (max 100 chars): every word must appear in the title or in a product name of the recipe, in the served language; accent- and case-insensitive. Filters: `course`, `cuisine` (lower-case code), `maxMinutes` (1–1440, inclusive total time; unknown times left out), `diets` (repeat the parameter; every diet must fit). Title matches come first, then ingredient matches, each by title. Paged: `page`, `pageSize` 1–50 (default 20). Cards carry no fridge match (`coverage` 0).
- * @summary Search the catalogue (Pro)
+ * Every signed-in user (401 guests). In memory over the listed catalogue: only recipes guests may see, in shown languages. `q` (max 100 chars): every word must appear in the title or in a product name of the recipe, in the served language; accent- and case-insensitive. Filters: `course`, `cuisine` (lower-case code), `maxMinutes` (1–1440, inclusive total time; unknown times left out), `diets` (repeat the parameter; every diet must fit). Title matches come first, then ingredient matches, each by title. Paged: `page`, `pageSize` 1–50 (default 20). Cards carry no fridge match (`coverage` 0).
+ * @summary Search the catalogue (signed-in users)
  */
 export const searchCatalogue = async (params?: SearchCatalogueParams, options?: Parameters<typeof apiFetch>[1]): Promise<CatalogueSearchResponse> => {
 
@@ -171,7 +171,7 @@ export function useSearchCatalogue<TData = Awaited<ReturnType<typeof searchCatal
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Search the catalogue (Pro)
+ * @summary Search the catalogue (signed-in users)
  */
 
 export function useSearchCatalogue<TData = Awaited<ReturnType<typeof searchCatalogue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(

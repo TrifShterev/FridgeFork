@@ -14,7 +14,7 @@ import { Input } from '../../ui/Input/Input';
 import { LockIcon } from '../../ui/Icon/icons';
 import styles from './Auth.module.css';
 import { describeAuthError, describeExternalError } from './authErrors';
-import { deadlineIn } from './countdown';
+import { deadlineIn } from '../../lib/countdown';
 import { useProviderHrefs } from './externalProviders';
 import { LockoutNotice } from './LockoutNotice';
 import { readAuthNavState } from './navState';
@@ -24,7 +24,7 @@ import { SocialButtons } from './SocialButtons';
 import { isAdminUser, useCompleteSignIn } from './session';
 import { NO_WIDGET_TOKEN, TurnstileWidget } from './TurnstileWidget';
 import { CodeStep, EnrolStep } from './TwoFactorSteps';
-import { useCountdown } from './useCountdown';
+import { useCountdown } from '../../lib/useCountdown';
 
 type Step =
   | { name: 'credentials' }

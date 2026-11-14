@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import { isApiError } from '../../api/problem';
-import { formatCountdown } from './countdown';
+import { formatCountdown } from '../../lib/countdown';
 
 /** The 2FA challenge lives 5 minutes; a longer wait means the challenge dies first, so the user must start over. */
 const CHALLENGE_LIFETIME_SECONDS = 280;

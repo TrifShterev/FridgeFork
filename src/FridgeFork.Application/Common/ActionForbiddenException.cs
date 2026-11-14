@@ -63,6 +63,12 @@ public static class ForbiddenCodes
     /// above Pro). Not an upsell: the caller already pays.
     /// </summary>
     public const string FeatureInBeta = "feature-in-beta";
+
+    /// <summary>
+    /// Changed legal documents are waiting to be accepted (<c>pendingLegal</c> on <c>GET /me</c>): every write under
+    /// <c>/me</c> and <c>/admin</c> is refused until <c>POST /me/legal-acceptance</c>.
+    /// </summary>
+    public const string LegalAcceptanceRequired = "legal-acceptance-required";
 }
 
 /// <summary>

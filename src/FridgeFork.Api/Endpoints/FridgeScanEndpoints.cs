@@ -100,7 +100,7 @@ internal static class FridgeScanEndpoints
                 "403 `code` = `feature-requires-pro` (below Pro) or `feature-in-beta` (Pro and above while a limited beta " +
                 "holds the feature back; see `capabilities.snapFridgeInBeta`), 403 `code` = `feature-disabled` (switched " +
                 "off), 413 `code` = `image-too-large`, 415 `code` = `unsupported-image`, " +
-                "429 `code` = `scan-quota-exceeded` (Pro: 3 a UTC day; with `Retry-After`, `limit`, `used`, `resetsAt`) " +
+                "429 `code` = `scan-quota-exceeded` (Pro: 3 per rolling 24 hours; with `Retry-After`, `limit`, `used`, `resetsAt` = the oldest counted scan + 24 h) " +
                 "or 429 `too-many-requests` (6 a minute), 503 `code` = `scan-unavailable` with `Retry-After` (the photo " +
                 "could not be analysed, or the monthly capacity is used up; no quota used). Image errors never use quota.");
 
@@ -108,10 +108,12 @@ internal static class FridgeScanEndpoints
                 TypedResults.Ok(await handler.HandleAsync(cancellationToken)))
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .WithName("GetMyScanQuota")
-            .WithSummary("My SnapMyFridge quota today")
+            .WithSummary("My SnapMyFridge quota (rolling 24 hours)")
             .WithDescription(
-                "`dailyLimit` (3 for Pro; null for Premium and above), `usedToday`, `remaining` (null without a limit) and " +
-                "`resetsAt` (the next UTC midnight). Pro and above (403 `code` = `feature-requires-pro` below, " +
+                "A rolling 24-hour window, not a calendar day: a scan counts for 24 hours after it was made. `dailyLimit` " +
+                "(scans per 24 hours: 3 for Pro; null for Premium and above), `usedToday` (scans counted in the last 24 " +
+                "hours), `remaining` (null without a limit) and `resetsAt` (the oldest counted scan + 24 h, when one more " +
+                "scan is free; now + 24 h when none is counted). Pro and above (403 `code` = `feature-requires-pro` below, " +
                 "`feature-in-beta` during a limited beta).");
 
         scans.MapGet(string.Empty, async Task<Results<Ok<FridgeScanListResponse>, ValidationProblem>> (

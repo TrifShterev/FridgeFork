@@ -52,8 +52,8 @@ function DashboardSkeleton({ label }: { label: string }) {
 
 /**
  * The signed-in user's saved recipes and menus, with remove and print. Guests are sent to the login
- * page and come back here. The count shows the free limit; saved menus need Pro (and stay removable
- * after a downgrade); recipes that were taken off the site are listed so they can be removed.
+ * page and come back here. Recipes and menus each show a count and the plan's cap; saves hidden by a
+ * downgrade are kept and announced in a banner; recipes that were taken off the site are listed so they can be removed.
  */
 export function DashboardPage() {
   const { t } = useTranslation();
@@ -95,7 +95,8 @@ export function DashboardPage() {
   const limit = data.savedRecipeLimit;
   const atLimit = limit !== null && data.savedRecipeCount >= limit;
   const nothingSaved = data.recipes.length === 0 && data.unavailableRecipeIds.length === 0 && data.menus.length === 0;
-  const showMenus = capabilities.canSaveMenus || data.menus.length > 0;
+  const menuLimit = data.savedMenuLimit;
+  const menusAtLimit = menuLimit !== null && data.savedMenuCount >= menuLimit;
 
   const removed = (message: string) => {
     toast.show({ message, tone: 'success', 'data-cy': 'dashboard-removed-toast' });
@@ -145,7 +146,7 @@ export function DashboardPage() {
           <ButtonLink to={paths.account(lang)} variant="outline" size="lg" data-cy="dashboard-account-link">
             {t('dashboard.accountLink')}
           </ButtonLink>
-        {capabilities.canPrint && !nothingSaved ? (
+        {capabilities.recipePrint !== 'none' && !nothingSaved ? (
           <Button
             variant="outline"
             size="lg"
@@ -193,6 +194,15 @@ export function DashboardPage() {
             </ButtonLink>
           </div>
         </section>
+      ) : null}
+
+      {data.hiddenCount.total > 0 ? (
+        <p className={cx(styles.banner, styles.noPrint)} role="status" data-cy="dashboard-hidden-banner">
+          {t('dashboard.hiddenBanner', { count: data.hiddenCount.total })}{' '}
+          <Link to={paths.pro(lang)} className={styles.bannerLink} data-cy="dashboard-hidden-banner-upgrade">
+            {t('dashboard.limitCta')}
+          </Link>
+        </p>
       ) : null}
 
       {atLimit ? (
@@ -287,11 +297,23 @@ export function DashboardPage() {
         </section>
       ) : null}
 
-      {showMenus ? (
-        <section className={styles.section} aria-labelledby="dashboard-menus-title" data-cy="dashboard-menus">
+      <section className={styles.section} aria-labelledby="dashboard-menus-title" data-cy="dashboard-menus">
           <h2 id="dashboard-menus-title" className={styles.h2}>
             {t('dashboard.menusTitle')}
           </h2>
+          <p className={styles.savedOn} data-cy="dashboard-menus-count">
+            {menuLimit === null
+              ? t('dashboard.menusCount', { count: data.savedMenuCount })
+              : t('dashboard.menusCountLimit', { count: data.savedMenuCount, limit: menuLimit })}
+          </p>
+          {menusAtLimit ? (
+            <p className={cx(styles.banner, styles.noPrint)} data-cy="dashboard-menus-limit">
+              {t('dashboard.limitFullMenus', { limit: menuLimit })}{' '}
+              <Link to={paths.pro(lang)} className={styles.bannerLink} data-cy="dashboard-menus-limit-pro">
+                {t('dashboard.limitCta')}
+              </Link>
+            </p>
+          ) : null}
           {data.menus.length === 0 ? (
             <p className={styles.sectionLead} data-cy="dashboard-menus-empty">
               {t('dashboard.menusEmpty')}
@@ -311,32 +333,7 @@ export function DashboardPage() {
               ))}
             </ul>
           )}
-          {!capabilities.canSaveMenus ? (
-            <p className={cx(styles.banner, styles.noPrint)} data-cy="dashboard-menus-upsell">
-              {t('dashboard.menusDowngraded')}{' '}
-              <Link to={paths.pro(lang)} className={styles.bannerLink} data-cy="dashboard-menus-upsell-pro">
-                {t('dashboard.limitCta')}
-              </Link>
-            </p>
-          ) : null}
-        </section>
-      ) : (
-        <section
-          className={cx(styles.banner, styles.noPrint)}
-          aria-labelledby="dashboard-menus-upsell-title"
-          data-cy="dashboard-menus-upsell"
-        >
-          <h2 id="dashboard-menus-upsell-title" className={styles.bannerTitle}>
-            {t('dashboard.menusUpsellTitle')}
-          </h2>
-          <p>
-            {t('dashboard.menusUpsellBody')}{' '}
-            <Link to={paths.pro(lang)} className={styles.bannerLink} data-cy="dashboard-menus-upsell-pro">
-              {t('dashboard.limitCta')}
-            </Link>
-          </p>
-        </section>
-      )}
+      </section>
     </div>
   );
 }

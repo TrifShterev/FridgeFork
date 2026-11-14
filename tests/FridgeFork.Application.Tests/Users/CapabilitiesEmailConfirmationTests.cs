@@ -44,15 +44,15 @@ public sealed class CapabilitiesEmailConfirmationTests
     [Fact]
     public void ForAnAccount_UsesItsRealConfirmation()
     {
-        Capabilities.For(Account(Roles.User, emailConfirmed: false), new SavesOptions()).CanSubmitRecipes.ShouldBeFalse();
-        Capabilities.For(Account(Roles.User, emailConfirmed: true), new SavesOptions()).CanSubmitRecipes.ShouldBeTrue();
+        Capabilities.For(Account(Roles.User, emailConfirmed: false), new PlanLimitsOptions()).CanSubmitRecipes.ShouldBeFalse();
+        Capabilities.For(Account(Roles.User, emailConfirmed: true), new PlanLimitsOptions()).CanSubmitRecipes.ShouldBeTrue();
     }
 
     [Fact]
     public void TheCurrentUserDto_ExposesTheConfirmation_AndTheCapabilityFollowsIt()
     {
-        var unconfirmed = CurrentUserDto.From(Account(Roles.User, emailConfirmed: false), new SavesOptions());
-        var confirmed = CurrentUserDto.From(Account(Roles.User, emailConfirmed: true), new SavesOptions());
+        var unconfirmed = CurrentUserDto.From(Account(Roles.User, emailConfirmed: false), new PlanLimitsOptions());
+        var confirmed = CurrentUserDto.From(Account(Roles.User, emailConfirmed: true), new PlanLimitsOptions());
 
         unconfirmed.EmailConfirmed.ShouldBeFalse();
         unconfirmed.Capabilities.CanSubmitRecipes.ShouldBeFalse();

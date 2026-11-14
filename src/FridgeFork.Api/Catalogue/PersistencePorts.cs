@@ -6,7 +6,9 @@ using FridgeFork.Application.Abstractions.RecipeImages;
 using FridgeFork.Application.Abstractions.Recipes;
 using FridgeFork.Application.Abstractions.Saved;
 using FridgeFork.Application.Abstractions.ShoppingList;
+using FridgeFork.Application.Abstractions.Spins;
 using FridgeFork.Application.Abstractions.UserRecipes;
+using FridgeFork.Application.Abstractions.Users;
 
 namespace FridgeFork.Api.Catalogue;
 
@@ -27,6 +29,8 @@ internal static class PersistencePorts
         typeof(IShoppingListStore),
         typeof(IUserFridgeStore),
         typeof(IFridgeScanStore),
+        typeof(ISpinUsageStore),
+        typeof(IUserContentEraser),
         typeof(IRecipeIngredientReader),
         typeof(IUserRecipeStore),
         typeof(IUserSubmissionReader),

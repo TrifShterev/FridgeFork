@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import type { GateReason } from '../../app/paths';
 import type { CurrentUserDto } from '../../api/generated/model/currentUserDto';
 
 /**
@@ -38,27 +39,27 @@ export type PendingSave =
 
 export type UnsaveTarget = { kind: 'recipe'; recipeId: string } | { kind: 'menu'; menuId: string };
 
-/** Why the login modal opens: a guest tapped Save, or tapped "Spin the fork!". */
-export type LoginReason = 'save' | 'spin';
+/** Why a guest is stopped: they tapped Save, "Spin the fork!", Search or Print. */
+export type LoginReason = GateReason;
 
 /** A Pro-only feature a signed-in user ran into: the upsell modal explains it and links to the Pro page. */
-export type UpsellFeature = 'spinRecipes' | 'saveMenu';
+export type UpsellFeature = 'spinRecipes' | 'saveMenu' | 'print';
 
 export interface SaveGateApi {
   /**
-   * Call when the user taps a Save control. A guest sees the "Log in to save" modal and the request is
-   * remembered in memory; a signed-in user gets the save (idempotent on the server).
+   * Call when the user taps a Save control. A guest is sent to the plans page with the log-in banner and the
+   * request is remembered in memory (replayed after login); a signed-in user gets the save (idempotent on the server).
    */
   requestSave: (pending: PendingSave) => void;
   /**
-   * Call when the user taps an "Add to shopping list" control. A guest sees the "Log in to save" modal and the add is
+   * Call when the user taps an "Add to shopping list" control. A guest is sent to the plans page and the add is
    * replayed after login (resolves false). A signed-in user gets the add and a summary toast; resolves true when it
    * went through, false when it was refused (the reason is already shown).
    */
   requestAddToList: (target: ShoppingListTarget) => Promise<boolean>;
   /** Removes a saved recipe or menu (the Saved toggle on a card that is already saved). */
   requestUnsave: (target: UnsaveTarget) => void;
-  /** Opens the login modal for an action that needs an account but is not a save (e.g. "Spin the fork!"). */
+  /** Sends a guest to the plans page (`/pro?gate=<reason>&next=<here>`) for an action that needs an account. */
   requestLogin: (reason: LoginReason) => void;
   /** Opens the Pro upsell for a feature the signed-in user's role does not include. */
   requestUpsell: (feature: UpsellFeature) => void;

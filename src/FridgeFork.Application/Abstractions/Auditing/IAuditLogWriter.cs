@@ -52,6 +52,24 @@ public static class AuditActions
     public const string RoleChanged = "auth.role-changed";
     public const string UserCreated = "users.create";
 
+    /// <summary>An admin soft-deleted an account (it can no longer sign in; details: its level).</summary>
+    public const string UserSoftDeleted = "users.soft-delete";
+
+    /// <summary>A SuperAdmin restored a soft-deleted account.</summary>
+    public const string UserRestored = "users.restore";
+
+    /// <summary>
+    /// A SuperAdmin permanently erased a soft-deleted account (details: its level and content counts only; never the
+    /// e-mail, name or any other personal data). The target id stays as the entity id.
+    /// </summary>
+    public const string UserErased = "users.erase";
+
+    /// <summary>A Pro or Premium user moved their own plan down (details: levels before and after).</summary>
+    public const string PlanDowngraded = "account.plan-downgraded";
+
+    /// <summary>A user accepted changed legal documents (details: the version and the documents; no personal data).</summary>
+    public const string LegalAccepted = "account.legal-accepted";
+
     /// <summary>A person signed up (details: plan, provider; never the e-mail or phone).</summary>
     public const string UserRegistered = "user.registered";
 

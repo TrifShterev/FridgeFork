@@ -7,8 +7,9 @@
  */
 
 /**
- * A role the SuperAdmin can give through the API. SuperAdmin is not one of them: it is created only with the
- * importer (`create-admin --role SuperAdmin`).
+ * A role user management can give through the API. Admins give `user`, `pro` and `premium`; only the
+ * SuperAdmin also gives `admin`. SuperAdmin is not one of them: it is created only with the importer
+ * (`create-admin --role SuperAdmin`).
  */
 export type ManagedRole = typeof ManagedRole[keyof typeof ManagedRole];
 

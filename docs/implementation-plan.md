@@ -409,18 +409,26 @@ From here on, the review runs alongside Phases 3 and 4.
 - Pro: `Pro` + `User`;
 - User: `User`.
 
-| Capability | Guest | User | Pro | Admin | SuperAdmin |
-|---|---|---|---|---|---|
-| Fridge suggestions | ✓ | ✓ | ✓ | ✓ | ✓ |
-| "Spin the fork!" / "Rewind" on menus | – | ✓ | ✓ | ✓ | ✓ |
-| "Spin the fork!" / "Rewind" on recipes | – | – | ✓ | ✓ | ✓ |
-| Save / remove recipes | – | ✓ (max 10, `Saves:FreeRecipeLimit`) | ✓ | ✓ | ✓ |
-| Save menus, full dashboard | – | – | ✓ | ✓ | ✓ |
-| Print (recipe, dashboard) | – | ✓ | ✓ | ✓ | ✓ |
-| Catalogue search (`GET /recipes/search`) | – | – | ✓ | ✓ | ✓ |
-| AI web search (Phase 4) | – | – | ✓ | ✓ | ✓ |
-| Recipe CRUD, review | – | – | – | ✓ | ✓ |
-| User management (`/admin/users`) | – | – | – | – | ✓ |
+**Updated 2026-11-13 (plan rights & limits rework).** Limits come from the `Limits` options (`PlanLimitsOptions`); spins and SnapMyFridge photos count in a rolling 24-hour window. Guests who click a gated button are sent to the plans page with a "log in first" message.
+
+| Capability | Guest | User (Free) | Pro | Premium | Admin | SuperAdmin |
+|---|---|---|---|---|---|---|
+| Fridge suggestions (first set) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| "Spin the fork!" on recipes, per 24h | – | 1 | 5 | ∞ | ∞ | ∞ |
+| "Spin the fork!" on menus, per 24h | – | 1 | 5 | ∞ | ∞ | ∞ |
+| Saved recipes / saved menus | – | 1 / 1 | 3 / 3 | 99 / 99 | ∞ | ∞ |
+| Print recipes | – | – | saved only | any | any | any |
+| Shopping list (use, print) | – | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Catalogue search (`GET /recipes/search`) | – | ✓ | ✓ | ✓ | ✓ | ✓ |
+| SnapMyFridge photos, per 24h | – | – | 3 | ∞ | ∞ | ∞ |
+| AI web search (Phase 4) | – | – | ✓ | ✓ | ✓ | ✓ |
+| Recipe CRUD, review | – | – | – | – | ✓ | ✓ |
+| Users below Admin: create, change plan, soft-delete (`/admin/users`) | – | – | – | – | ✓ | ✓ |
+| Admin accounts, restore, permanent erase | – | – | – | – | – | ✓ |
+
+- **Downgrade, cancel or expiry:** all saved recipes and menus are hidden from My Kitchen but kept; they come back when the account is again on at least the plan it had. Users can cancel or downgrade themselves (`PUT /me/plan`), effective immediately.
+- **Deleted users** are listed in Admin → Users with a "deleted" label and a status filter. Permanent erase is allowed only on a soft-deleted account.
+- **Prices:** Pro €4.99/month; Premium €99/month, or €89/month on the yearly plan.
 
 - **SuperAdmin** is created only with the importer, never through the API: `create-admin --role SuperAdmin [--rename-from <oldEmail>]`, with the password read from stdin. SuperAdmin creates Admin, Pro and User accounts and changes roles. A role change revokes the target's refresh tokens and writes an `AuditLog` row.
 - **Pro (€4.99/month, or €53.89/year = 10% off)** is chosen at sign-up and stored as `RequestedPlan`; until payments exist, SuperAdmin grants it by hand. `ApplicationUser.ProExpiresAt`: null means no expiry. The `Pro` role claim is put in the token only while it has not expired.

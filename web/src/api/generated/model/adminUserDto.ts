@@ -35,7 +35,7 @@ export interface AdminUserDto {
   twoFactorEnabled: boolean;
   /** Created (UTC). */
   createdAt: string;
-  /** Locked out right now (too many failed sign-ins). */
+  /** Locked out right now (too many failed sign-ins, or soft-deleted). */
   lockedOut: boolean;
   /**
      * A pending plan request (`none`, `proMonthly`, `proYearly`, `premiumMonthly`, `premiumYearly`):
@@ -47,4 +47,9 @@ export interface AdminUserDto {
      * @nullable
      */
   planRequestedAt: string | null;
+  /**
+     * When the account was soft-deleted (UTC; it cannot sign in), or null for an active account.
+     * @nullable
+     */
+  deletedAt: string | null;
 }

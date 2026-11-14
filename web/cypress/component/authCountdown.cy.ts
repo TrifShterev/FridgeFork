@@ -1,9 +1,9 @@
 /// <reference types="cypress" />
-// The pure countdown helpers of the sign-in throttle (features/auth/countdown.ts) and the failure mapping that feeds them
-// (authErrors.ts), tested without mounting anything (Cypress is the only UI test tool).
+// The pure countdown helpers (lib/countdown.ts, shared by the sign-in throttle and the spin and SnapMyFridge quota waits)
+// and the failure mapping that feeds them (authErrors.ts), tested without mounting anything (Cypress is the only UI test tool).
 import type { TFunction } from 'i18next';
 import { describeAuthError } from '../../src/features/auth/authErrors';
-import { deadlineIn, formatCountdown, secondsUntil } from '../../src/features/auth/countdown';
+import { deadlineIn, formatCountdown, secondsUntil } from '../../src/lib/countdown';
 import { ApiError } from '../../src/api/problem';
 import i18n, { activateLanguage } from '../../src/i18n/i18n';
 import { LANGS, t as text, type Lang } from '../support/i18n';

@@ -225,9 +225,10 @@ describe('SnapMyFridge scanning: Pro and Premium accounts', () => {
     cy.wait('@scan').its('response.statusCode').should('eq', 429);
 
     cy.dataCy('snap-error').should('have.attr', 'data-kind', 'quota');
-    cy.dataCy('snap-error-message').should('contain.text', 'of 3 used today');
+    cy.dataCy('snap-error-message').should('contain.text', '3');
     cy.dataCy('snap-upgrade').first().should('have.attr', 'href', `/en/pro`);
-    cy.dataCy('snap-quota').should('have.attr', 'data-state', 'used');
+    cy.dataCy('snap-quota-upgrade').should('have.attr', 'href', '/en/pro');
+    cy.dataCy('snap-quota-timer').should('be.visible');
     cy.dataCy('snap-review').should('not.exist');
   });
 
@@ -483,6 +484,33 @@ describe('SnapMyFridge scan API guards (the UI never reaches these)', () => {
 
   it('the quota endpoint is not reachable by a guest', () => {
     cy.request({ url: FRIDGE_PATH + '/scans/quota', failOnStatusCode: false }).its('status').should('eq', 401);
+  });
+});
+
+describe('SnapMyFridge: the photo-flow chunk fails to load (a stale deploy)', () => {
+  let chunkPro: Member;
+
+  before(() => {
+    superAdminToken().then((token) => {
+      memberWithPlan(token, 'pro', 'snap-chunk').then((account) => {
+        chunkPro = account;
+      });
+    });
+  });
+
+  it('the first failure reloads the page once; the second shows the load-error card with a retry button', () => {
+    // The lazy SnapFlow chunk of the production build (assets/SnapFlow-<hash>.js) answers with a network error on
+    // every request, so the import rejects. The first rejection reloads the page (main.tsx), the second is shown.
+    cy.intercept({ method: 'GET', pathname: '/assets/SnapFlow-*.js' }, { forceNetworkError: true }).as('snapFlowChunk');
+
+    signInThroughForm('en', chunkPro);
+    cy.visit('/en/fridge');
+    cy.wait('@snapFlowChunk');
+
+    cy.dataCy('snap-fridge-load-error').should('be.visible').and('have.attr', 'role', 'alert');
+    cy.dataCy('snap-fridge-load-error').should('contain.text', t('en', 'snap.loadError.title'));
+    cy.dataCy('snap-fridge-load-retry').should('be.visible').and('have.text', t('en', 'snap.loadError.retry'));
+    cy.dataCy('snap-card').should('not.exist');
   });
 });
 

@@ -15,7 +15,7 @@ describe('Legal pages', () => {
 
         cy.dataCy(`legal-${doc}`).should('be.visible');
         cy.dataCy('legal-draft-banner').should('be.visible').and('have.text', t(lang, 'legal.draftBanner'));
-        cy.dataCy('legal-version').should('have.text', t(lang, 'legal.version', { version: '2026-11-13' }));
+        cy.dataCy('legal-version').should('have.text', t(lang, 'legal.version', { version: '2026-11-13.2' }));
         cy.dataCy(`legal-${doc}-title`).should('have.text', t(lang, `legal.${doc}.title`));
         cy.title().should('contain', t(lang, `legal.${doc}.title`));
         cy.get('html').should('have.attr', 'lang', lang);

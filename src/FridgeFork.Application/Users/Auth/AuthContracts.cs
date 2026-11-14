@@ -28,6 +28,11 @@ namespace FridgeFork.Application.Users.Auth;
 /// <param name="ExternalLogins">The linked external providers.</param>
 /// <param name="LegalVersion">The version of the legal documents in force.</param>
 /// <param name="AcceptedLegalVersion">The newest version the user accepted, or null (accounts created before sign-up existed).</param>
+/// <param name="PendingLegal">
+/// Changed legal documents the user has not accepted yet, or null when up to date. While it is set, every write under
+/// <c>/me</c> and <c>/admin</c> answers 403 <c>code</c> = <c>legal-acceptance-required</c>: show the documents and send
+/// <c>POST /me/legal-acceptance</c> with this <c>version</c> and <c>documents</c>.
+/// </param>
 public sealed record CurrentUserDto(
     Guid Id,
     string Email,
@@ -45,12 +50,13 @@ public sealed record CurrentUserDto(
     bool HasPassword,
     IReadOnlyList<ExternalProvider> ExternalLogins,
     string LegalVersion,
-    string? AcceptedLegalVersion)
+    string? AcceptedLegalVersion,
+    PendingLegalDto? PendingLegal)
 {
-    public static CurrentUserDto From(UserAccount account, SavesOptions saves, MyFridge.Scans.SnapFridgeOptions? snapFridge = null)
+    public static CurrentUserDto From(UserAccount account, PlanLimitsOptions limits, MyFridge.Scans.SnapFridgeOptions? snapFridge = null)
     {
         ArgumentNullException.ThrowIfNull(account);
-        ArgumentNullException.ThrowIfNull(saves);
+        ArgumentNullException.ThrowIfNull(limits);
         var level = account.Level;
         return new CurrentUserDto(
             account.Id,
@@ -60,7 +66,7 @@ public sealed record CurrentUserDto(
             account.TwoFactorEnabled,
             level,
             account.ProExpiresAt,
-            Users.Capabilities.For(account, saves, snapFridge),
+            Users.Capabilities.For(account, limits, snapFridge),
             account.CommentEmails,
             account.EmailConfirmed,
             AvatarDto.From(account),
@@ -69,7 +75,8 @@ public sealed record CurrentUserDto(
             account.HasPassword,
             ExternalProviders.Parse(account.ExternalLogins),
             LegalDocuments.CurrentVersion,
-            account.AcceptedLegalVersion);
+            account.AcceptedLegalVersion,
+            LegalDocuments.PendingLegalFor(account.AcceptedConsents));
     }
 }
 
@@ -216,7 +223,7 @@ public sealed class AuthSessionIssuer(
     IRefreshTokenStore refreshTokens,
     ISessionActivity activity,
     AuthSettings settings,
-    SavesOptions saves,
+    PlanLimitsOptions limits,
     TimeProvider timeProvider,
     MyFridge.Scans.SnapFridgeOptions? snapFridge = null)
 {
@@ -265,7 +272,7 @@ public sealed class AuthSessionIssuer(
             access.Token,
             new DateTimeOffset(access.ExpiresAt, TimeSpan.Zero),
             isAdmin ? (int)settings.AdminIdleTimeout.TotalMinutes : null,
-            CurrentUserDto.From(user, saves, snapFridge));
+            CurrentUserDto.From(user, limits, snapFridge));
         return AuthResult<SessionResponse>.Ok(session, new RefreshCookie(issued.Token, new DateTimeOffset(issued.ExpiresAt, TimeSpan.Zero)));
     }
 }

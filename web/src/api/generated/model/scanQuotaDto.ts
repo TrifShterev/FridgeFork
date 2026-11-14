@@ -7,21 +7,22 @@
  */
 
 /**
- * The caller's SnapMyFridge quota for the current UTC day.
+ * The caller's SnapMyFridge quota over a <b>rolling 24-hour window</b> (not a calendar day): a scan counts for 24 hours
+ * after it was made. The field names stay from the earlier per-day quota.
  */
 export interface ScanQuotaDto {
   /**
-     * Scans allowed per UTC day (3 for Pro); null when there is no daily limit (Premium and above).
+     * Scans allowed per rolling 24 hours (3 for Pro); null when there is no limit (Premium and above).
      * @nullable
      */
   dailyLimit: number | null;
-  /** Scans that counted today (failed scans, repeats and up to 3 poor photos do not count). */
+  /** Scans that counted in the last 24 hours (failed scans, repeats and up to 3 poor photos do not count). */
   usedToday: number;
   /**
-     * Scans left today; null when there is no daily limit.
+     * Scans left now; null when there is no limit.
      * @nullable
      */
   remaining: number | null;
-  /** The next UTC midnight, when the count starts again. */
+  /** When one more scan is free: the oldest counted scan of the last 24 hours + 24 h (now + 24 h when none is counted). */
   resetsAt: string;
 }

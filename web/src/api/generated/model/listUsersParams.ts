@@ -7,6 +7,7 @@
  */
 import type { PlanRequestFilter } from './planRequestFilter';
 import type { RoleLevel } from './roleLevel';
+import type { UserStatusFilter } from './userStatusFilter';
 
 export type ListUsersParams = {
 q?: string;
@@ -14,4 +15,5 @@ role?: RoleLevel;
 page?: number;
 pageSize?: number;
 requestedPlan?: PlanRequestFilter;
+status?: UserStatusFilter;
 };

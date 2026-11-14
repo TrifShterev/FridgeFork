@@ -67,4 +67,10 @@ internal sealed class ProblemMessages
     public const string DetailFeatureDisabled = "Detail.FeatureDisabled";
     public const string TitleFeatureInBeta = "Title.FeatureInBeta";
     public const string DetailFeatureInBeta = "Detail.FeatureInBeta";
+    public const string TitleSpinQuotaExceeded = "Title.SpinQuotaExceeded";
+    public const string DetailSpinQuotaExceeded = "Detail.SpinQuotaExceeded";
+    public const string TitleSavedLimitReached = "Title.SavedLimitReached";
+    public const string TitleUserHasAdminHistory = "Title.UserHasAdminHistory";
+    public const string TitleLegalAcceptanceRequired = "Title.LegalAcceptanceRequired";
+    public const string DetailLegalAcceptanceRequired = "Detail.LegalAcceptanceRequired";
 }

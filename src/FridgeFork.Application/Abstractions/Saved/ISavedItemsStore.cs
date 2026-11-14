@@ -1,3 +1,5 @@
+using FridgeFork.Domain.Common;
+
 namespace FridgeFork.Application.Abstractions.Saved;
 
 /// <summary>
@@ -11,66 +13,171 @@ namespace FridgeFork.Application.Abstractions.Saved;
 /// violation that still happens (a recipe hard-deleted meanwhile) is thrown as
 /// <see cref="Persistence.EntityNotFoundException"/>, never as an EF Core or SqlClient exception.
 /// </para>
+/// <para>
+/// <b>Hidden rows.</b> When an account drops to a lower plan, its saves are hidden, not deleted
+/// (<see cref="SyncPlanAsync"/>): a hidden row has <c>HiddenAt</c> and <c>HiddenFromPlan</c> set. A row is
+/// <b>visible</b> when <c>HiddenAt</c> is null. Hidden rows are never listed and never count toward a cap: every list and
+/// count of this port is over visible rows only, except <see cref="HiddenCountAsync"/>. The handlers call
+/// <see cref="SyncPlanAsync"/> first, so the rows match the caller's current plan before anything else runs.
+/// </para>
+/// <para>
+/// <b>Caps</b> (save recipe, save menu) are enforced atomically per user: the count and the insert or un-hide must not
+/// let two concurrent saves of the same user go over the cap. Use the pattern of the current recipe save: one statement
+/// whose existence probe and count take <c>UPDLOCK, HOLDLOCK</c> range locks on the user's rows (or the same hints inside
+/// one transaction).
+/// </para>
 /// </summary>
 public interface ISavedItemsStore
 {
     /// <summary>
     /// Saves a recipe for the user, idempotently and atomically with respect to the cap:
     /// <list type="bullet">
-    /// <item>already saved → <see cref="SaveRecipeOutcome.AlreadySaved"/> (nothing changes, the cap is not checked, so a
-    /// user at or over the cap can re-save);</item>
+    /// <item>already saved and visible → <see cref="SaveOutcome.AlreadySaved"/> (nothing changes, the cap is not checked,
+    /// so a user at or over the cap can re-save);</item>
     /// <item>otherwise, when <paramref name="limit"/> is set and the user already has <paramref name="limit"/> or more
-    /// saved recipes (all rows, including recipes hidden since) → <see cref="SaveRecipeOutcome.LimitReached"/>, nothing
-    /// inserted;</item>
-    /// <item>otherwise inserts the row → <see cref="SaveRecipeOutcome.Saved"/>.</item>
+    /// <b>visible</b> saved recipes → <see cref="SaveOutcome.LimitReached"/>, nothing written;</item>
+    /// <item>otherwise, when the recipe is saved as a <b>hidden</b> row → that row is made visible again
+    /// (<c>HiddenAt</c> and <c>HiddenFromPlan</c> cleared; <c>SavedAt</c> stays) → <see cref="SaveOutcome.Saved"/>;</item>
+    /// <item>otherwise inserts the row → <see cref="SaveOutcome.Saved"/>.</item>
     /// </list>
-    /// The count check and the insert must not let two concurrent saves of the same user go over the cap (e.g. one
-    /// conditional <c>INSERT ... SELECT ... WHERE (SELECT COUNT(*) ...) &lt; @limit</c>, or a serializable transaction).
     /// Two concurrent saves of the same recipe must end with one row and neither may fail (treat a primary-key
-    /// violation as <see cref="SaveRecipeOutcome.AlreadySaved"/>).
+    /// violation as <see cref="SaveOutcome.AlreadySaved"/>).
     /// </summary>
     /// <param name="userId">The owner.</param>
     /// <param name="recipeId">The recipe.</param>
-    /// <param name="limit">The cap on saved recipes, or null for no cap (Pro and above).</param>
+    /// <param name="limit">The cap on visible saved recipes, or null for no cap (Admin and above).</param>
     /// <param name="cancellationToken">Cancellation.</param>
-    Task<SaveRecipeOutcome> SaveRecipeAsync(Guid userId, Guid recipeId, int? limit, CancellationToken cancellationToken);
+    Task<SaveOutcome> SaveRecipeAsync(Guid userId, Guid recipeId, int? limit, CancellationToken cancellationToken);
 
-    /// <summary>Removes a saved recipe. Idempotent: returns false when it was not saved.</summary>
+    /// <summary>
+    /// Removes a saved recipe, visible or hidden. Idempotent: returns false when it was not saved.
+    /// </summary>
     Task<bool> RemoveRecipeAsync(Guid userId, Guid recipeId, CancellationToken cancellationToken);
 
-    /// <summary>The number of the user's saved-recipe rows (including recipes hidden or deleted since they were saved).</summary>
+    /// <summary>
+    /// The number of the user's <b>visible</b> saved-recipe rows (including recipes unlisted or deleted from the catalogue
+    /// since they were saved; excluding rows hidden by a downgrade). This is what the recipe cap counts.
+    /// </summary>
     Task<int> CountRecipesAsync(Guid userId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Saves a menu idempotently: inserts the row when (<c>UserId</c>, <c>MenuId</c>) is new and returns true; when it
-    /// already exists, changes nothing (the first <c>SavedAt</c> and <c>Theme</c> stay) and returns false. A
-    /// primary-key violation from a concurrent save counts as "already exists". The caller has verified that
-    /// <see cref="SavedMenuEntry.MenuId"/> is the key of the three recipe ids.
+    /// Saves a menu, idempotently and atomically with respect to the cap, with exactly the rules of
+    /// <see cref="SaveRecipeAsync"/> keyed by (<c>UserId</c>, <c>MenuId</c>):
+    /// <list type="bullet">
+    /// <item>already saved and visible → <see cref="SaveOutcome.AlreadySaved"/> (nothing changes: the first
+    /// <c>SavedAt</c> and <c>Theme</c> stay; the cap is not checked);</item>
+    /// <item>otherwise, when <paramref name="limit"/> is set and the user already has <paramref name="limit"/> or more
+    /// visible saved menus → <see cref="SaveOutcome.LimitReached"/>, nothing written;</item>
+    /// <item>otherwise, when the menu is saved as a hidden row → that row is made visible again (<c>SavedAt</c> and
+    /// <c>Theme</c> stay) → <see cref="SaveOutcome.Saved"/>;</item>
+    /// <item>otherwise inserts the row → <see cref="SaveOutcome.Saved"/>.</item>
+    /// </list>
+    /// A primary-key violation from a concurrent save counts as <see cref="SaveOutcome.AlreadySaved"/>. The caller has
+    /// verified that <see cref="SavedMenuEntry.MenuId"/> is the key of the three recipe ids.
     /// </summary>
-    Task<bool> SaveMenuAsync(SavedMenuEntry menu, CancellationToken cancellationToken);
+    /// <param name="entry">The menu to save.</param>
+    /// <param name="limit">The cap on visible saved menus, or null for no cap (Admin and above).</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    Task<SaveOutcome> SaveMenuAsync(SavedMenuEntry entry, int? limit, CancellationToken cancellationToken);
 
-    /// <summary>Removes a saved menu. Idempotent: returns false when it was not saved.</summary>
+    /// <summary>Removes a saved menu, visible or hidden. Idempotent: returns false when it was not saved.</summary>
     Task<bool> RemoveMenuAsync(Guid userId, Guid menuId, CancellationToken cancellationToken);
 
+    /// <summary>The number of the user's <b>visible</b> saved-menu rows. This is what the menu cap counts.</summary>
+    Task<int> CountMenusAsync(Guid userId, CancellationToken cancellationToken);
+
     /// <summary>
-    /// Everything the user saved, for the dashboard: every saved-recipe row and every saved-menu row (recipes hidden or
-    /// soft-deleted since are included; the caller decides what to show), each list newest first (<c>SavedAt</c>
-    /// descending, then id ascending). Read-only, no tracking.
+    /// How many of the user's saved recipes and saved menus are hidden (<c>HiddenAt</c> set), for the dashboard's "kept for
+    /// you" banner. Read-only.
+    /// </summary>
+    Task<HiddenSavedCount> HiddenCountAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Everything the user saved and can see, for the dashboard: every <b>visible</b> saved-recipe row and every visible
+    /// saved-menu row (recipes unlisted or soft-deleted from the catalogue since are included; the caller decides what to
+    /// show; hidden rows are left out), each list newest first (<c>SavedAt</c> descending, then id ascending). Read-only,
+    /// no tracking.
     /// </summary>
     Task<SavedItems> ListAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Brings the user's saved rows in line with their current plan. The store keeps the plan the rows were last synced
+    /// to in <c>AspNetUsers.SavedItemsPlan</c>, as a <b>role name</b> (<see cref="Roles"/>: <c>User</c>, <c>Pro</c>,
+    /// <c>Premium</c>, <c>Admin</c>, <c>SuperAdmin</c>), never as a <see cref="RoleLevel"/> number; names are mapped to
+    /// levels with <see cref="Roles.LevelOf"/> (case-insensitive; an unknown name counts as <see cref="RoleLevel.None"/>).
+    /// <para>
+    /// Atomic per user: one transaction that first locks the user's <c>AspNetUsers</c> row (<c>UPDLOCK</c>), so two
+    /// concurrent syncs (or a sync racing a save, which locks the saved rows) cannot hide or restore twice.
+    /// </para>
+    /// <list type="bullet">
+    /// <item><b>No stored plan</b> (null): store the name of <paramref name="level"/>; nothing is hidden or restored →
+    /// <see cref="PlanSyncKind.Recorded"/>.</item>
+    /// <item><b>Same level</b>: write nothing → <see cref="PlanSyncKind.Unchanged"/>.</item>
+    /// <item><b>Drop</b> (<paramref name="level"/> below the stored level): every visible row in <c>SavedRecipes</c> and
+    /// <c>SavedMenus</c> of the user gets <c>HiddenAt</c> = <paramref name="nowUtc"/> and <c>HiddenFromPlan</c> = the
+    /// <b>stored</b> (previous) plan name; then the new plan name is stored → <see cref="PlanSyncKind.Hidden"/>.
+    /// Rows that were already hidden keep their <c>HiddenAt</c> and <c>HiddenFromPlan</c>.</item>
+    /// <item><b>Rise</b> (<paramref name="level"/> above the stored level): every hidden row of the user whose
+    /// <c>HiddenFromPlan</c> maps to a level at or below <paramref name="level"/> is made visible again (<c>HiddenAt</c>
+    /// and <c>HiddenFromPlan</c> cleared, <c>SavedAt</c> kept; no cap applies, an account may end up over its cap); then
+    /// the new plan name is stored → <see cref="PlanSyncKind.Restored"/> (also when no row qualified).</item>
+    /// </list>
+    /// An account that does not exist: nothing is written → <see cref="PlanSyncKind.Unchanged"/>.
+    /// </summary>
+    /// <param name="userId">The owner (from the access token).</param>
+    /// <param name="level">The caller's effective level now (User or above; <see cref="RoleLevel.None"/> throws <see cref="ArgumentOutOfRangeException"/>).</param>
+    /// <param name="nowUtc">The request's "now": <c>HiddenAt</c> of rows hidden by a drop.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>What changed, with the number of rows hidden or restored.</returns>
+    Task<PlanSyncResult> SyncPlanAsync(Guid userId, RoleLevel level, DateTime nowUtc, CancellationToken cancellationToken);
 }
 
-/// <summary>The outcome of <see cref="ISavedItemsStore.SaveRecipeAsync"/>.</summary>
-public enum SaveRecipeOutcome
+/// <summary>The outcome of <see cref="ISavedItemsStore.SaveRecipeAsync"/> and <see cref="ISavedItemsStore.SaveMenuAsync"/>.</summary>
+public enum SaveOutcome
 {
-    /// <summary>A new row was inserted.</summary>
+    /// <summary>A new row was inserted, or a hidden row was made visible again.</summary>
     Saved = 0,
 
-    /// <summary>The recipe was already saved; nothing changed.</summary>
+    /// <summary>The item was already saved and visible; nothing changed.</summary>
     AlreadySaved = 1,
 
     /// <summary>The user is at or over the cap; nothing changed.</summary>
     LimitReached = 2,
+}
+
+/// <summary>What <see cref="ISavedItemsStore.SyncPlanAsync"/> did.</summary>
+public enum PlanSyncKind
+{
+    /// <summary>The stored plan already matched (or the account does not exist); nothing was written.</summary>
+    Unchanged = 0,
+
+    /// <summary>No plan was stored yet; it was recorded, nothing hidden or restored.</summary>
+    Recorded = 1,
+
+    /// <summary>The plan dropped: the visible rows were hidden.</summary>
+    Hidden = 2,
+
+    /// <summary>The plan rose: the qualifying hidden rows were made visible again.</summary>
+    Restored = 3,
+}
+
+/// <summary>The outcome of <see cref="ISavedItemsStore.SyncPlanAsync"/>.</summary>
+/// <param name="Kind">What happened.</param>
+/// <param name="Recipes">Saved-recipe rows hidden (<see cref="PlanSyncKind.Hidden"/>) or restored (<see cref="PlanSyncKind.Restored"/>); 0 otherwise.</param>
+/// <param name="Menus">Saved-menu rows hidden or restored; 0 otherwise.</param>
+public sealed record PlanSyncResult(PlanSyncKind Kind, int Recipes, int Menus)
+{
+    /// <summary>Nothing changed.</summary>
+    public static PlanSyncResult Unchanged { get; } = new(PlanSyncKind.Unchanged, 0, 0);
+}
+
+/// <summary>How many saves are hidden (see <see cref="ISavedItemsStore.HiddenCountAsync"/>).</summary>
+/// <param name="Recipes">Hidden saved recipes.</param>
+/// <param name="Menus">Hidden saved menus.</param>
+public sealed record HiddenSavedCount(int Recipes, int Menus)
+{
+    /// <summary>Hidden recipes and menus together.</summary>
+    public int Total => Recipes + Menus;
 }
 
 /// <summary>A menu to save (maps 1:1 onto a <c>SavedMenu</c> row; <c>SavedAt</c> is set by the store).</summary>
@@ -82,12 +189,12 @@ public enum SaveRecipeOutcome
 /// <param name="Theme">The menu's theme (usually its cuisine code), at most 60 characters, or null.</param>
 public sealed record SavedMenuEntry(Guid UserId, Guid MenuId, Guid StarterId, Guid MainId, Guid DessertId, string? Theme);
 
-/// <summary>A saved-recipe row.</summary>
+/// <summary>A visible saved-recipe row.</summary>
 /// <param name="RecipeId">The recipe.</param>
 /// <param name="SavedAt">When it was saved (UTC).</param>
 public sealed record SavedRecipeRecord(Guid RecipeId, DateTime SavedAt);
 
-/// <summary>A saved-menu row.</summary>
+/// <summary>A visible saved-menu row.</summary>
 /// <param name="MenuId">The menu key.</param>
 /// <param name="StarterId">Starter recipe id.</param>
 /// <param name="MainId">Main course recipe id.</param>
@@ -96,7 +203,7 @@ public sealed record SavedRecipeRecord(Guid RecipeId, DateTime SavedAt);
 /// <param name="SavedAt">When it was saved (UTC).</param>
 public sealed record SavedMenuRecord(Guid MenuId, Guid StarterId, Guid MainId, Guid DessertId, string? Theme, DateTime SavedAt);
 
-/// <summary>Everything a user saved.</summary>
-/// <param name="Recipes">Saved recipes, newest first.</param>
-/// <param name="Menus">Saved menus, newest first.</param>
+/// <summary>Everything a user saved and can see (visible rows only).</summary>
+/// <param name="Recipes">Visible saved recipes, newest first.</param>
+/// <param name="Menus">Visible saved menus, newest first.</param>
 public sealed record SavedItems(IReadOnlyList<SavedRecipeRecord> Recipes, IReadOnlyList<SavedMenuRecord> Menus);

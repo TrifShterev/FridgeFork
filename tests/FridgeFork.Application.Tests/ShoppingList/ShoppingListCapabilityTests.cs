@@ -17,5 +17,5 @@ public sealed class ShoppingListCapabilityTests
 
     [Fact]
     public void CanUseShoppingList_DoesNotDependOnTheSavedRecipeCap() =>
-        Capabilities.For(RoleLevel.User, freeRecipeLimit: 0).CanUseShoppingList.ShouldBeTrue();
+        Capabilities.For(RoleLevel.User, new PlanLimitsOptions { Free = new PlanTierLimits { SavedRecipes = 0 } }).CanUseShoppingList.ShouldBeTrue();
 }

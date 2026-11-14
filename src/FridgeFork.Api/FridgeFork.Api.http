@@ -490,12 +490,37 @@ Authorization: Bearer {{userToken}}
 ### Shopping list as a guest -> 401
 GET {{baseUrl}}/api/v1/me/shopping-list
 
-### Catalogue search (Pro) -> 200; as a User -> 403; as a guest -> 401
+### Catalogue search (every signed-in user) -> 200; as a guest -> 401
 GET {{baseUrl}}/api/v1/recipes/search?q=salat&course=starter&maxMinutes=30&diets=vegetarian&page=1&pageSize=20&lang=bg
-Authorization: Bearer {{proToken}}
+Authorization: Bearer {{userToken}}
 
-### List users (SuperAdmin)
-GET {{baseUrl}}/api/v1/admin/users?q=example&role=pro&page=1&pageSize=25
+### My spin quota (recipes and menus, rolling 24 h) -> 200; guest -> 401
+GET {{baseUrl}}/api/v1/me/spins/quota
+Authorization: Bearer {{userToken}}
+
+### Cancel my plan (Pro or Premium) -> 204; free / admin -> 403 plan-not-applicable; "pro" from Pro -> 400
+PUT {{baseUrl}}/api/v1/me/plan
+Authorization: Bearer {{proToken}}
+Content-Type: application/json
+
+{ "plan": "free" }
+
+### Accept the changed legal documents (send GET /me pendingLegal back as is; 204)
+POST {{baseUrl}}/api/v1/me/legal-acceptance
+Authorization: Bearer {{proToken}}
+Content-Type: application/json
+
+{ "version": "2026-11-13.2", "documents": ["terms"] }
+
+### Accept with the wrong documents (400 validation, code = legal-documents-mismatch)
+POST {{baseUrl}}/api/v1/me/legal-acceptance
+Authorization: Bearer {{proToken}}
+Content-Type: application/json
+
+{ "version": "2026-11-13.2", "documents": ["privacy", "conduct"] }
+
+### List users (Admin and above; status=active|deleted|all)
+GET {{baseUrl}}/api/v1/admin/users?q=example&role=pro&status=active&page=1&pageSize=25
 Authorization: Bearer {{superAdminToken}}
 
 ### Create a Pro account -> 201 (409 email-taken; 400 password rejected)
@@ -516,6 +541,18 @@ Authorization: Bearer {{superAdminToken}}
 Content-Type: application/json
 
 { "role": "user", "proExpiresAt": null }
+
+### Soft-delete the account -> 204 (403 own account / above your reach; 404 unknown id)
+DELETE {{baseUrl}}/api/v1/admin/users/{{newUser.response.body.$.id}}
+Authorization: Bearer {{superAdminToken}}
+
+### Restore it (SuperAdmin) -> 200
+POST {{baseUrl}}/api/v1/admin/users/{{newUser.response.body.$.id}}/restore
+Authorization: Bearer {{superAdminToken}}
+
+### Erase it permanently (SuperAdmin; soft-deleted only) -> 204; 409 user-not-deleted / user-has-admin-history
+DELETE {{baseUrl}}/api/v1/admin/users/{{newUser.response.body.$.id}}/permanent
+Authorization: Bearer {{superAdminToken}}
 
 ### ---------------------------------------------------------------- User-submitted recipes
 ### My recipes (signed-in user): status, translationMissing, canEdit, etag, daily-limit usage

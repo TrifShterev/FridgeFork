@@ -2,7 +2,9 @@
 // The signed-in account against the real API: turning two-factor on (QR key → TOTP code → recovery codes), logging out and
 // back in with a TOTP code or a recovery code, turning it off, the profile and avatar, and asking for Pro and cancelling.
 // Accounts are created through the API (set-up), the thing under test is driven through the UI.
+import { E2E_PRO, POTATO_EGG_RECIPE } from '../support/e2eData';
 import { signInThroughForm } from '../support/auth';
+import { freshAccount, saveRecipes } from '../support/shoppingListApi';
 import { t } from '../support/i18n';
 import { registerViaApi, SIGNUP_PASSWORD, type RegisteredAccount } from '../support/signupFlow';
 
@@ -239,7 +241,7 @@ describe('Account: asking for Pro', () => {
       // The server agrees.
       cy.request({ url: '/api/v1/me', headers: { Authorization: `Bearer ${account.accessToken}` } }).its('body.requestedPlan').should('equal', 'proYearly');
 
-      cy.dataCy('account-plan-cancel').click();
+      cy.dataCy('account-plan-request-cancel').click();
       cy.dataCy('account-plan-requested').should('not.exist');
       cy.dataCy('account-plan-toast').should('contain.text', t('en', 'account.plan.cancelled'));
       cy.request({ url: '/api/v1/me', headers: { Authorization: `Bearer ${account.accessToken}` } }).its('body.requestedPlan').should('equal', 'none');
@@ -275,5 +277,28 @@ describe('Account: guests and the header', () => {
       cy.location('pathname').should('eq', '/en/account');
       cy.dataCy('account-page').should('be.visible');
     });
+  });
+});
+
+// Plan rights rework: a Pro member cancels the plan in Account → Plan (confirmed first). The change is immediate and the
+// saved recipes over the Free limit are hidden, not deleted (the dashboard says so). This moves the seeded Pro account down:
+// RE-SEED before the next run to bring it back to Pro.
+describe('Account: a Pro member cancels the plan', () => {
+  it('Cancel plan asks for confirmation, then the account is Free and its saves are kept, hidden', () => {
+    freshAccount(E2E_PRO).then((token) => {
+      saveRecipes(token, [POTATO_EGG_RECIPE.slug]);
+    });
+    signInThroughForm('en', E2E_PRO);
+    cy.visit('/en/account?tab=plan');
+    cy.dataCy('account-plan-status').should('have.text', t('en', 'account.plan.currentPro'));
+    cy.dataCy('account-plan-switch-pro').should('not.exist');
+    cy.dataCy('account-plan-cancel').click();
+    cy.dataCy('account-plan-downgrade-dialog').should('be.visible').and('contain.text', t('en', 'account.plan.downgrade.titleFree'));
+    cy.dataCy('account-plan-downgrade-confirm').click();
+    cy.dataCy('account-plan-toast').should('contain.text', t('en', 'account.plan.downgrade.doneFree'));
+    cy.dataCy('account-plan-status').should('have.text', t('en', 'account.plan.currentFree'));
+    cy.visit('/en/dashboard');
+    cy.dataCy('dashboard-hidden-banner').should('be.visible');
+    cy.dataCy('dashboard-hidden-banner-upgrade').should('have.attr', 'href', '/en/pro');
   });
 });

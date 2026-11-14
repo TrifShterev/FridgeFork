@@ -28,6 +28,13 @@ public sealed record PlansOptions
     /// </summary>
     public decimal YearlyDiscountPercent { get; init; } = 10m;
 
+    /// <summary>
+    /// The yearly Premium plan's price per month (<c>Plans:PremiumYearlyMonthlyPrice</c>, default 89): when set, Premium
+    /// yearly costs exactly this × 12 (1,068 with the default) and its discount percent is computed from it (rounded to a
+    /// whole percent) instead of <see cref="YearlyDiscountPercent"/>. Null: Premium yearly uses the yearly discount like Pro.
+    /// </summary>
+    public decimal? PremiumYearlyMonthlyPrice { get; init; } = 89m;
+
     /// <summary>ISO 4217 currency (<c>Plans:Currency</c>, default EUR).</summary>
     public string Currency { get; init; } = "EUR";
 }
@@ -107,6 +114,7 @@ public sealed record PlanPriceDto(PlanChoice Plan, decimal Price, string Period,
 /// <param name="ProYearly">The yearly Pro plan.</param>
 /// <param name="PremiumMonthly">The monthly Premium plan.</param>
 /// <param name="PremiumYearly">The yearly Premium plan.</param>
+/// <param name="Limits">The limits of each plan (spins and SnapMyFridge photos per rolling 24 hours, saved items), so every benefit text reads its numbers from here.</param>
 /// <param name="SnapFridgeAvailable">
 /// True when Pro (and so Premium) includes SnapMyFridge today: the feature is on and open from Pro. False while it is off
 /// or in a limited beta (<c>SnapFridge:MinLevel</c> above Pro): then do not list it as a plan benefit.
@@ -117,33 +125,73 @@ public sealed record PlansResponse(
     PlanPriceDto ProYearly,
     PlanPriceDto PremiumMonthly,
     PlanPriceDto PremiumYearly,
-    bool SnapFridgeAvailable);
+    bool SnapFridgeAvailable,
+    PlansLimitsDto Limits);
+
+/// <summary>The limits of one plan. Every number is per account; <b>null</b> means unlimited and <b>0</b> not included.</summary>
+/// <param name="RecipeSpins">Recipe spins ("Spin the fork!") per rolling 24 hours.</param>
+/// <param name="MenuSpins">Menu spins per rolling 24 hours.</param>
+/// <param name="SavedRecipes">Saved recipes the account may keep.</param>
+/// <param name="SavedMenus">Saved menus the account may keep.</param>
+/// <param name="SnapPhotos">SnapMyFridge photos per rolling 24 hours (0 when the plan does not include it today).</param>
+public sealed record PlanLimitsDto(int? RecipeSpins, int? MenuSpins, int? SavedRecipes, int? SavedMenus, int? SnapPhotos);
+
+/// <summary>The limits of the Free, Pro and Premium plans (Admin and above are unlimited and not listed).</summary>
+/// <param name="Free">A free account.</param>
+/// <param name="Pro">Pro.</param>
+/// <param name="Premium">Premium.</param>
+public sealed record PlansLimitsDto(PlanLimitsDto Free, PlanLimitsDto Pro, PlanLimitsDto Premium);
 
 /// <summary>
-/// Use case: the Pro and Premium prices. For each tier, yearly = round(monthly × 12 × (1 − discount ÷ 100), 2) and its
-/// monthly equivalent = round(yearly ÷ 12, 2), both rounded half away from zero on <see cref="decimal"/> (no binary
-/// floating point): with the defaults Pro 4.99 → 53.89 a year, 4.49 a month; Premium 99 → 1069.20 a year, 89.10 a month.
-/// Also whether the plans include SnapMyFridge today (<see cref="SnapFridgeRules.AvailableToPro"/>; the defaults when
-/// <paramref name="snapFridge"/> is null).
+/// Use case: the Pro and Premium prices and every plan's limits. Pro: yearly = round(monthly × 12 × (1 − discount ÷ 100),
+/// 2) and its monthly equivalent = round(yearly ÷ 12, 2), both rounded half away from zero on <see cref="decimal"/> (no
+/// binary floating point): with the defaults Pro 4.99 → 53.89 a year, 4.49 a month. Premium monthly is
+/// <see cref="PlansOptions.PremiumMonthlyPrice"/> (99); Premium yearly is <see cref="PlansOptions.PremiumYearlyMonthlyPrice"/>
+/// × 12 when that is set (89 → 1,068 a year, 89 a month, a discount of round((1 − 89 ÷ 99) × 100) = 10 %), otherwise it
+/// uses the yearly discount like Pro. Also whether the plans include SnapMyFridge today
+/// (<see cref="SnapFridgeRules.AvailableToPro"/>) and the limits of each plan (<see cref="PlanLimitsOptions"/>; the
+/// defaults when an option is null).
 /// </summary>
-public sealed class GetPlansHandler(PlansOptions options, SnapFridgeOptions? snapFridge = null)
+public sealed class GetPlansHandler(PlansOptions options, SnapFridgeOptions? snapFridge = null, PlanLimitsOptions? limits = null)
 {
-    public PlansResponse Handle() => Compute(options, snapFridge);
+    public PlansResponse Handle() => Compute(options, snapFridge, limits);
 
-    public static PlansResponse Compute(PlansOptions options, SnapFridgeOptions? snapFridge = null)
+    public static PlansResponse Compute(PlansOptions options, SnapFridgeOptions? snapFridge = null, PlanLimitsOptions? limits = null)
     {
         ArgumentNullException.ThrowIfNull(options);
+        var snap = snapFridge ?? new SnapFridgeOptions();
+        var planLimits = limits ?? new PlanLimitsOptions();
         var discount = Math.Clamp(options.YearlyDiscountPercent, 0m, 100m);
         var (proMonthly, proYearly) = Tier(options.MonthlyPrice, discount, PlanChoice.ProMonthly, PlanChoice.ProYearly);
         var (premiumMonthly, premiumYearly) = Tier(
             options.PremiumMonthlyPrice, discount, PlanChoice.PremiumMonthly, PlanChoice.PremiumYearly);
+        if (options.PremiumYearlyMonthlyPrice is { } yearlyMonthly and > 0m)
+        {
+            premiumYearly = FixedYearly(options.PremiumMonthlyPrice, yearlyMonthly, PlanChoice.PremiumYearly);
+        }
+
         return new PlansResponse(
             options.Currency,
             proMonthly,
             proYearly,
             premiumMonthly,
             premiumYearly,
-            SnapFridgeRules.AvailableToPro(snapFridge ?? new SnapFridgeOptions()));
+            SnapFridgeRules.AvailableToPro(snap),
+            new PlansLimitsDto(
+                LimitsOf(RoleLevel.User, planLimits, snap),
+                LimitsOf(RoleLevel.Pro, planLimits, snap),
+                LimitsOf(RoleLevel.Premium, planLimits, snap)));
+    }
+
+    private static PlanLimitsDto LimitsOf(RoleLevel level, PlanLimitsOptions limits, SnapFridgeOptions snap)
+    {
+        var tier = limits.For(level);
+        return new PlanLimitsDto(
+            tier.RecipeSpins,
+            tier.MenuSpins,
+            tier.SavedRecipes,
+            tier.SavedMenus,
+            SnapFridgeRules.DailyLimitFor(level, snap));
     }
 
     private static (PlanPriceDto Monthly, PlanPriceDto Yearly) Tier(
@@ -157,6 +205,16 @@ public sealed class GetPlansHandler(PlansOptions options, SnapFridgeOptions? sna
         return (
             new PlanPriceDto(monthlyPlan, monthly, "month", monthly, 0m),
             new PlanPriceDto(yearlyPlan, yearly, "year", Round(yearly / 12m), discount));
+    }
+
+    /// <summary>A yearly plan at a fixed price per month: × 12, with the discount on 12 monthly payments as a whole percent.</summary>
+    private static PlanPriceDto FixedYearly(decimal monthlyPrice, decimal yearlyMonthlyPrice, PlanChoice yearlyPlan)
+    {
+        var perMonth = Round(yearlyMonthlyPrice);
+        var discount = monthlyPrice > 0m
+            ? Math.Clamp(Math.Round((1m - (perMonth / monthlyPrice)) * 100m, 0, MidpointRounding.AwayFromZero), 0m, 100m)
+            : 0m;
+        return new PlanPriceDto(yearlyPlan, Round(perMonth * 12m), "year", perMonth, discount);
     }
 
     private static decimal Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);

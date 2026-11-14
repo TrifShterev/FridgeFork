@@ -8,65 +8,67 @@ using FridgeFork.Domain.Fridge;
 namespace FridgeFork.Application.Tests.MyFridge.Scans;
 
 /// <summary>
-/// The quota day boundary (plan section 12): a UTC day starts at 00:00:00.000, the stale-Processing cut-off is five minutes
-/// back, and the reset time is the next midnight. A movable clock moves across midnight; the fake store records the
-/// windows the handler computes.
+/// The SnapMyFridge quota window (a rolling 24 hours, not the UTC day): the window starts 24 h before now, the stale
+/// Processing cut-off is five minutes back, and <c>resetsAt</c> is the oldest counted scan + 24 h (now + 24 h when none is
+/// counted). A movable clock moves the request time; the fake store records the windows the handler computes.
 /// </summary>
 public sealed class ScanQuotaWindowTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    private static readonly DateTimeOffset Almost = new(2026, 11, 12, 23, 59, 59, 999, TimeSpan.Zero);
+    private static readonly DateTimeOffset Now = new(2026, 11, 12, 10, 30, 0, TimeSpan.Zero);
 
     [Fact]
-    public async Task JustBeforeMidnightUtc_TheDayIsStillTheSameOne()
+    public async Task TheWindowStarts24HoursBeforeNow_NotAtUtcMidnight()
     {
-        var clock = new MovableUtcClock(Almost);
-        var store = new FakeFridgeScanStore { UsedByDay = { [new DateTime(2026, 11, 12, 0, 0, 0, DateTimeKind.Utc)] = 2 } };
+        var store = new FakeFridgeScanStore();
 
-        var quota = await Handler(store, clock, RoleLevel.Pro).HandleAsync(Token);
+        await Handler(store, new MovableUtcClock(Now), RoleLevel.Pro).HandleAsync(Token);
 
-        store.LastDayStart.ShouldBe(new DateTime(2026, 11, 12, 0, 0, 0, DateTimeKind.Utc));
-        quota.UsedToday.ShouldBe(2);
-        quota.Remaining.ShouldBe(1);
-        quota.ResetsAt.ShouldBe(new DateTimeOffset(2026, 11, 13, 0, 0, 0, TimeSpan.Zero));
-    }
-
-    [Fact]
-    public async Task AtMidnightUtc_ANewDayStartsWithItsOwnCount()
-    {
-        // One millisecond later: the window is the 13th, whose count is empty.
-        var clock = new MovableUtcClock(Almost);
-        var store = new FakeFridgeScanStore { UsedByDay = { [new DateTime(2026, 11, 12, 0, 0, 0, DateTimeKind.Utc)] = 2 } };
-        var handler = Handler(store, clock, RoleLevel.Pro);
-        clock.Advance(TimeSpan.FromMilliseconds(1));
-
-        var quota = await handler.HandleAsync(Token);
-
-        clock.GetUtcNow().UtcDateTime.ShouldBe(new DateTime(2026, 11, 13, 0, 0, 0, DateTimeKind.Utc));
-        store.LastDayStart.ShouldBe(new DateTime(2026, 11, 13, 0, 0, 0, DateTimeKind.Utc));
-        quota.UsedToday.ShouldBe(0);
-        quota.Remaining.ShouldBe(3);
-        quota.ResetsAt.ShouldBe(new DateTimeOffset(2026, 11, 14, 0, 0, 0, TimeSpan.Zero));
+        store.LastWindowStart.ShouldBe(Now.UtcDateTime - TimeSpan.FromHours(24));
     }
 
     [Fact]
     public async Task TheStaleProcessingCutOff_IsFiveMinutesBeforeNow()
     {
-        var now = new DateTimeOffset(2026, 11, 12, 10, 30, 0, TimeSpan.Zero);
         var store = new FakeFridgeScanStore();
 
-        await Handler(store, new MovableUtcClock(now), RoleLevel.Pro).HandleAsync(Token);
+        await Handler(store, new MovableUtcClock(Now), RoleLevel.Pro).HandleAsync(Token);
 
-        store.LastStaleBefore.ShouldBe(now.UtcDateTime - TimeSpan.FromMinutes(5));
+        store.LastStaleBefore.ShouldBe(Now.UtcDateTime - TimeSpan.FromMinutes(5));
+    }
+
+    [Fact]
+    public async Task ResetsAt_IsTheOldestCountedScanPlus24Hours()
+    {
+        var oldest = Now.UtcDateTime.AddHours(-3);
+        var store = new FakeFridgeScanStore { Usage = new ScanUsage(2, 0, oldest) };
+
+        var quota = await Handler(store, new MovableUtcClock(Now), RoleLevel.Pro).HandleAsync(Token);
+
+        quota.ResetsAt.ShouldBe(new DateTimeOffset(oldest.AddHours(24), TimeSpan.Zero));
+        quota.UsedToday.ShouldBe(2);
+        quota.Remaining.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task WithNothingCounted_ResetsAtIsNowPlus24Hours()
+    {
+        var store = new FakeFridgeScanStore();
+
+        var quota = await Handler(store, new MovableUtcClock(Now), RoleLevel.Pro).HandleAsync(Token);
+
+        quota.ResetsAt.ShouldBe(Now.AddHours(24));
+        quota.UsedToday.ShouldBe(0);
+        quota.Remaining.ShouldBe(3);
     }
 
     [Fact]
     public async Task PastTheLimit_RemainingIsZero_NotNegative()
     {
-        var store = new FakeFridgeScanStore { UsedByDay = { [new DateTime(2026, 11, 12, 0, 0, 0, DateTimeKind.Utc)] = 5 } };
+        var store = new FakeFridgeScanStore { Usage = new ScanUsage(5, 0, Now.UtcDateTime.AddHours(-1)) };
 
-        var quota = await Handler(store, new MovableUtcClock(Almost), RoleLevel.Pro).HandleAsync(Token);
+        var quota = await Handler(store, new MovableUtcClock(Now), RoleLevel.Pro).HandleAsync(Token);
 
         quota.UsedToday.ShouldBe(5);
         quota.Remaining.ShouldBe(0);
@@ -75,9 +77,9 @@ public sealed class ScanQuotaWindowTests
     [Fact]
     public async Task PremiumHasNoDailyLimit_SoRemainingIsNull()
     {
-        var store = new FakeFridgeScanStore { UsedByDay = { [new DateTime(2026, 11, 12, 0, 0, 0, DateTimeKind.Utc)] = 40 } };
+        var store = new FakeFridgeScanStore { Usage = new ScanUsage(40, 0, Now.UtcDateTime.AddHours(-1)) };
 
-        var quota = await Handler(store, new MovableUtcClock(Almost), RoleLevel.Premium).HandleAsync(Token);
+        var quota = await Handler(store, new MovableUtcClock(Now), RoleLevel.Premium).HandleAsync(Token);
 
         quota.DailyLimit.ShouldBeNull();
         quota.Remaining.ShouldBeNull();
@@ -89,7 +91,7 @@ public sealed class ScanQuotaWindowTests
     {
         var store = new FakeFridgeScanStore();
 
-        await Should.ThrowAsync<ActionForbiddenException>(() => Handler(store, new MovableUtcClock(Almost), RoleLevel.User).HandleAsync(Token));
+        await Should.ThrowAsync<ActionForbiddenException>(() => Handler(store, new MovableUtcClock(Now), RoleLevel.User).HandleAsync(Token));
         store.UsageCalls.ShouldBe(0);
     }
 
@@ -97,25 +99,41 @@ public sealed class ScanQuotaWindowTests
     public async Task AGuest_IsRefusedWith401_AndTheStoreIsNotAsked()
     {
         var store = new FakeFridgeScanStore();
-        var handler = new GetScanQuotaHandler(store, TestCaller.Guest, new SnapFridgeOptions(), new MovableUtcClock(Almost));
+        var handler = new GetScanQuotaHandler(store, TestCaller.Guest, new SnapFridgeOptions(), new MovableUtcClock(Now));
 
         await Should.ThrowAsync<AccessDeniedException>(() => handler.HandleAsync(Token));
         store.UsageCalls.ShouldBe(0);
     }
 
     [Fact]
-    public void ResetsAt_IsTheNextUtcMidnight_EvenForAnInstantJustBeforeIt()
+    public void ResetsAt_IsTheOldestCountedScanPlus24Hours_InTheDto()
     {
-        var dto = ScanDetections.Quota(3, 1, new DateTime(2026, 12, 31, 23, 59, 59, DateTimeKind.Utc));
+        var oldest = new DateTime(2026, 11, 12, 1, 15, 0, DateTimeKind.Utc);
+        var dto = ScanDetections.Quota(3, new ScanUsage(1, 0, oldest), Now.UtcDateTime);
 
-        dto.ResetsAt.ShouldBe(new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        dto.ResetsAt.ShouldBe(new DateTimeOffset(2026, 11, 13, 1, 15, 0, TimeSpan.Zero));
         dto.Remaining.ShouldBe(2);
+    }
+
+    [Fact]
+    public void SnapFridgeRules_ResetsAt_IsOldestPlus24Hours_AndNowPlus24WhenEmpty()
+    {
+        var oldest = new DateTime(2026, 11, 12, 9, 0, 0, DateTimeKind.Utc);
+
+        SnapFridgeRules.ResetsAt(oldest, Now.UtcDateTime).ShouldBe(new DateTime(2026, 11, 13, 9, 0, 0, DateTimeKind.Utc));
+        SnapFridgeRules.ResetsAt(null, Now.UtcDateTime).ShouldBe(Now.UtcDateTime.AddHours(24));
+    }
+
+    [Fact]
+    public void SnapFridgeRules_WindowStart_IsNowMinus24Hours()
+    {
+        SnapFridgeRules.WindowStart(Now.UtcDateTime).ShouldBe(Now.UtcDateTime.AddHours(-24));
     }
 
     private static GetScanQuotaHandler Handler(FakeFridgeScanStore store, TimeProvider clock, RoleLevel level) =>
         new(store, TestCaller.At(level), new SnapFridgeOptions(), clock);
 
-    /// <summary>A UTC clock the test moves forward (the API test host has its own, <c>MutableTimeProvider</c>).</summary>
+    /// <summary>A UTC clock the test moves forward.</summary>
     private sealed class MovableUtcClock(DateTimeOffset start) : TimeProvider
     {
         private DateTimeOffset _now = start;
@@ -127,30 +145,30 @@ public sealed class ScanQuotaWindowTests
 }
 
 /// <summary>
-/// An <see cref="IFridgeScanStore"/> that answers the usage read from a table of counts by day and records the windows it
-/// was asked for. Only <see cref="GetUsageAsync"/> is meaningful here; the other members are not used by these tests.
+/// An <see cref="IFridgeScanStore"/> that answers the usage read with <see cref="Usage"/> and records the windows it was
+/// asked for. Only <see cref="GetUsageAsync"/> is meaningful here; the other members are not used by these tests.
 /// </summary>
 internal sealed class FakeFridgeScanStore : IFridgeScanStore
 {
-    public Dictionary<DateTime, int> UsedByDay { get; } = [];
+    public ScanUsage Usage { get; init; } = new(0, 0, null);
 
-    public DateTime? LastDayStart { get; private set; }
+    public DateTime? LastWindowStart { get; private set; }
 
     public DateTime? LastStaleBefore { get; private set; }
 
     public int UsageCalls { get; private set; }
 
-    public Task<ScanUsage> GetUsageAsync(Guid userId, DateTime dayStartUtc, DateTime staleProcessingBeforeUtc, CancellationToken cancellationToken)
+    public Task<ScanUsage> GetUsageAsync(Guid userId, DateTime windowStartUtc, DateTime staleProcessingBeforeUtc, CancellationToken cancellationToken)
     {
         UsageCalls++;
-        LastDayStart = dayStartUtc;
+        LastWindowStart = windowStartUtc;
         LastStaleBefore = staleProcessingBeforeUtc;
-        return Task.FromResult(new ScanUsage(UsedByDay.GetValueOrDefault(dayStartUtc), 0));
+        return Task.FromResult(Usage);
     }
 
     public Task<ScanReservation> ReserveAsync(ScanReservationRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-    public Task<bool> CompleteAsync(Guid scanId, ScanCompletion completion, int poorPhotoAllowance, DateTime dayStartUtc, CancellationToken cancellationToken) =>
+    public Task<bool> CompleteAsync(Guid scanId, ScanCompletion completion, int poorPhotoAllowance, DateTime windowStartUtc, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
     public Task FailAsync(Guid scanId, string failureCode, int latencyMs, CancellationToken cancellationToken) => throw new NotSupportedException();

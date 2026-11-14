@@ -171,6 +171,8 @@ public sealed class ExternalSignInTests(SqlServerFixture database) : AccountTest
         (await users.CreateAsync(user)).Succeeded.ShouldBeTrue();
         (await users.AddToRoleAsync(user, role)).Succeeded.ShouldBeTrue();
         (await users.AddLoginAsync(user, new UserLoginInfo(provider, key, provider))).Succeeded.ShouldBeTrue();
+        // Sign-up records the four current consents; a linked account created here has accepted them too (up to date).
+        await App.RecordConsentsAsync(user.Id);
         string? totp = null;
         if (twoFactor)
         {

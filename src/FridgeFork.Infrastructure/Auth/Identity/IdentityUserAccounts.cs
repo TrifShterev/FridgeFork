@@ -597,12 +597,11 @@ public sealed class IdentityUserAccounts(
         var roles = await users.GetRolesAsync(user);
         var key = await users.GetAuthenticatorKeyAsync(user);
         var logins = await users.GetLoginsAsync(user);
-        var acceptedLegalVersion = await db.UserConsents
-            .AsNoTracking()
-            .Where(c => c.UserId == user.Id)
-            .OrderByDescending(c => c.AcceptedAt)
-            .Select(c => c.DocumentVersion)
-            .FirstOrDefaultAsync();
+        var acceptedConsents = await IdentityUserConsents.ReadAcceptedAsync(db, user.Id, CancellationToken.None);
+        var acceptedLegalVersion = acceptedConsents
+            .OrderByDescending(c => c.AcceptedAtUtc)
+            .Select(c => c.Version)
+            .FirstOrDefault();
         return new UserAccount(
             user.Id,
             user.Email ?? user.UserName ?? string.Empty,
@@ -623,7 +622,8 @@ public sealed class IdentityUserAccounts(
             user.PlanRequestedAt is { } requested ? new DateTimeOffset(DateTime.SpecifyKind(requested, DateTimeKind.Utc)) : null,
             [.. logins.Select(l => l.LoginProvider).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)],
             acceptedLegalVersion,
-            user.TwoFactorEnabled ? user.TwoFactorMethod : null);
+            user.TwoFactorEnabled ? user.TwoFactorMethod : null,
+            acceptedConsents);
     }
 
     /// <summary>

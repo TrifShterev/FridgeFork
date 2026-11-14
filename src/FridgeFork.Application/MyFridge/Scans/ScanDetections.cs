@@ -144,12 +144,19 @@ public static class ScanDetections
             repeated);
     }
 
-    /// <summary>The quota DTO for <paramref name="nowUtc"/>.</summary>
-    public static ScanQuotaDto Quota(int? dailyLimit, int usedToday, DateTime nowUtc) => new(
-        dailyLimit,
-        usedToday,
-        dailyLimit is { } limit ? Math.Max(0, limit - usedToday) : null,
-        Utc.From(SnapFridgeRules.DayStart(nowUtc).AddDays(1)));
+    /// <summary>
+    /// The quota DTO for <paramref name="nowUtc"/> over the rolling 24-hour window: <c>usedToday</c> = scans counted in the
+    /// last 24 hours, <c>resetsAt</c> = the oldest of them + 24 h (now + 24 h when none is counted).
+    /// </summary>
+    public static ScanQuotaDto Quota(int? dailyLimit, ScanUsage usage, DateTime nowUtc)
+    {
+        ArgumentNullException.ThrowIfNull(usage);
+        return new ScanQuotaDto(
+            dailyLimit,
+            usage.UsedInWindow,
+            dailyLimit is { } limit ? Math.Max(0, limit - usage.UsedInWindow) : null,
+            Utc.From(SnapFridgeRules.ResetsAt(usage.OldestCountedInWindow, nowUtc)));
+    }
 
     private static ScanDetectionDto ToDto(
         ScanDetectionRecord detection,

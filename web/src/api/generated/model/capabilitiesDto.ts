@@ -5,39 +5,60 @@
  * FridgeFork REST API. All routes live under /api/v1. The response language comes from `?lang=bg|en|fi`, then `Accept-Language`, then `bg`, and is echoed in `Content-Language`. Errors are RFC 7807 Problem Details with a stable `type` URI under https://fridgefork.app/problems/ and a `traceId`.
  * OpenAPI spec version: v1
  */
+import type { RecipePrintRule } from './recipePrintRule';
 
 /**
  * What the signed-in user may do. Computed on the server from the role level (`Capabilities.For`), so the
- * web app never re-derives the rules; the server checks them again on every request.
+ * web app never re-derives the rules; the server checks them again on every request. Every limit is per account;
+ * <b>null</b> means unlimited.
  */
 export interface CapabilitiesDto {
-  /** "Spin the fork!" / "Rewind" on menus (`menuRound` &gt; 0). User and above. */
+  /** "Spin the fork!" / "Rewind" on menus (`menuRound` &gt; 0). User and above, within MenuSpinLimit. */
   canSpinMenus: boolean;
-  /** "Spin the fork!" / "Rewind" on recipes (`recipeRound` &gt; 0). Pro and above. */
+  /** "Spin the fork!" / "Rewind" on recipes (`recipeRound` &gt; 0). User and above, within RecipeSpinLimit. */
   canSpinRecipes: boolean;
+  /**
+     * Recipe spins per rolling 24 hours: 1 Free, 5 Pro, null (unlimited) Premium and above, 0 for guests. Usage: `GET /me/spins/quota`.
+     * @nullable
+     */
+  recipeSpinLimit: number | null;
+  /**
+     * Menu spins per rolling 24 hours: 1 Free, 5 Pro, null (unlimited) Premium and above, 0 for guests.
+     * @nullable
+     */
+  menuSpinLimit: number | null;
   /** Save and remove recipes. User and above. */
   canSaveRecipes: boolean;
   /**
-     * The saved-recipe cap: a number for User-level accounts, null (no cap) for Pro and above.
+     * The cap on visible saved recipes: 1 Free, 3 Pro, 99 Premium, null (no cap) Admin and above.
      * @nullable
      */
   savedRecipeLimit: number | null;
-  /** Save menus (and the full dashboard). Pro and above. */
+  /** Save and remove menus. User and above. */
   canSaveMenus: boolean;
-  /** Print a recipe or the dashboard. User and above. */
-  canPrint: boolean;
+  /**
+     * The cap on visible saved menus: 1 Free, 3 Pro, 99 Premium, null (no cap) Admin and above.
+     * @nullable
+     */
+  savedMenuLimit: number | null;
+  /** Which recipes may be printed: `none` (Free), `saved` (Pro: saved recipes only), `any` (Premium and above). */
+  recipePrint: RecipePrintRule;
+  /** Print the shopping list. User and above. */
+  canPrintShoppingList: boolean;
   /** The shopping list (`/me/shopping-list`): add missing products, tick them off, remove them. User and above. */
   canUseShoppingList: boolean;
   /** Write recipes for the catalogue (`/me/recipes`); each one waits for an admin's approval. User and above, with a confirmed e-mail. */
   canSubmitRecipes: boolean;
-  /** Catalogue search (`GET /recipes/search`). Pro and above. */
+  /** Catalogue search (`GET /recipes/search`). User and above. */
   canSearchCatalogue: boolean;
   /** AI web search (Phase 4). Pro and above. */
   canWebSearch: boolean;
   /** Recipe management and translation review (`/admin`). Admin and above. */
   canManageRecipes: boolean;
-  /** User management (`/admin/users`). SuperAdmin only. */
+  /** User management (`/admin/users`): create accounts, change plans and soft-delete accounts below Admin. Admin and above. */
   canManageUsers: boolean;
+  /** Admin accounts, restore of a soft-deleted account and permanent erase. SuperAdmin only. */
+  canManageAdmins: boolean;
   /** Post comments and replies on recipes, and edit or delete one's own. User and above. */
   canComment: boolean;
   /** Admin → Comments: edit, hide, delete and restore any comment. Admin and above. */
@@ -45,7 +66,7 @@ export interface CapabilitiesDto {
   /** SnapMyFridge: scan a fridge photo (`/me/fridge/scans`). Pro and above while the feature is on (the beta may raise the level). */
   canSnapFridge: boolean;
   /**
-     * Scans per UTC day: 3 for Pro (configurable), null (no daily limit) for Premium and above, 0 when the caller cannot scan.
+     * Scans per rolling 24 hours: 3 for Pro (configurable), null (no limit) for Premium and above, 0 when the caller cannot scan.
      * @nullable
      */
   snapFridgeDailyLimit: number | null;

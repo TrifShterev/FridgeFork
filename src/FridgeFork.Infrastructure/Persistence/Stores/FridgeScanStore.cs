@@ -27,7 +27,7 @@ public sealed class FridgeScanStore(DbContextOptions<FridgeForkDbContext> option
         Guid scanId,
         ScanCompletion completion,
         int poorPhotoAllowance,
-        DateTime dayStartUtc,
+        DateTime windowStartUtc,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(completion);
@@ -36,7 +36,7 @@ public sealed class FridgeScanStore(DbContextOptions<FridgeForkDbContext> option
         try
         {
             return await strategy.ExecuteAsync(
-                ct => CompleteOnceAsync(db, scanId, completion, poorPhotoAllowance, dayStartUtc, ct),
+                ct => CompleteOnceAsync(db, scanId, completion, poorPhotoAllowance, windowStartUtc, ct),
                 cancellationToken);
         }
         catch (Exception ex) when (SqlErrors.Number(ex) is SqlErrors.ForeignKeyViolation)
@@ -104,14 +104,14 @@ public sealed class FridgeScanStore(DbContextOptions<FridgeForkDbContext> option
 
     public async Task<ScanUsage> GetUsageAsync(
         Guid userId,
-        DateTime dayStartUtc,
+        DateTime windowStartUtc,
         DateTime staleProcessingBeforeUtc,
         CancellationToken cancellationToken)
     {
         await using var db = new FridgeForkDbContext(options);
-        var used = await CountQuotaAsync(db, userId, dayStartUtc, staleProcessingBeforeUtc, cancellationToken);
-        var poor = await CountPoorLetOffAsync(db, userId, dayStartUtc, cancellationToken);
-        return new ScanUsage(used, poor);
+        var (used, oldest) = await CountQuotaAsync(db, userId, windowStartUtc, staleProcessingBeforeUtc, cancellationToken);
+        var poor = await CountPoorLetOffAsync(db, userId, windowStartUtc, cancellationToken);
+        return new ScanUsage(used, poor, oldest);
     }
 
     public async Task<ConfirmScanOutcome> ConfirmAsync(
@@ -310,11 +310,12 @@ public sealed class FridgeScanStore(DbContextOptions<FridgeForkDbContext> option
         var used = 0;
         if (request.DailyLimit is { } limit)
         {
-            used = await CountQuotaAsync(db, userId, request.DayStartUtc, request.StaleProcessingBeforeUtc, cancellationToken);
+            DateTime? oldest;
+            (used, oldest) = await CountQuotaAsync(db, userId, request.WindowStartUtc, request.StaleProcessingBeforeUtc, cancellationToken);
             if (used >= limit)
             {
                 await transaction.CommitAsync(cancellationToken); // keeps the nulled key of a failed scan, if any
-                return ScanReservation.OverQuota(used);
+                return ScanReservation.OverQuota(used, oldest);
             }
         }
 
@@ -343,7 +344,7 @@ public sealed class FridgeScanStore(DbContextOptions<FridgeForkDbContext> option
         Guid scanId,
         ScanCompletion completion,
         int poorPhotoAllowance,
-        DateTime dayStartUtc,
+        DateTime windowStartUtc,
         CancellationToken cancellationToken)
     {
         db.ChangeTracker.Clear();
@@ -366,7 +367,7 @@ public sealed class FridgeScanStore(DbContextOptions<FridgeForkDbContext> option
                 throw new EntityNotFoundException("FridgeScan", scanId.ToString());
             }
 
-            var letOff = await CountPoorLetOffAsync(db, scan.UserId, dayStartUtc, cancellationToken);
+            var letOff = await CountPoorLetOffAsync(db, scan.UserId, windowStartUtc, cancellationToken);
             countsTowardQuota = letOff >= poorPhotoAllowance;
         }
 
@@ -472,27 +473,34 @@ public sealed class FridgeScanStore(DbContextOptions<FridgeForkDbContext> option
     private static Task LockUserScansAsync(FridgeForkDbContext db, Guid userId, CancellationToken cancellationToken) =>
         UserFridgeStore.LockUserAsync(db, userId, cancellationToken);
 
-    private static Task<int> CountQuotaAsync(
+    // The counted scans of the rolling window: how many, and the oldest CreatedAt (null when none).
+    private static async Task<(int Used, DateTime? Oldest)> CountQuotaAsync(
         FridgeForkDbContext db,
         Guid userId,
-        DateTime dayStartUtc,
+        DateTime windowStartUtc,
         DateTime staleProcessingBeforeUtc,
-        CancellationToken cancellationToken) =>
-        db.FridgeScans.AsNoTracking().CountAsync(
-            s => s.UserId == userId
+        CancellationToken cancellationToken)
+    {
+        var counted = await db.FridgeScans
+            .AsNoTracking()
+            .Where(s => s.UserId == userId
                 && s.CountsTowardQuota
-                && s.CreatedAt >= dayStartUtc
-                && !(s.Status == FridgeScanStatus.Processing && s.CreatedAt < staleProcessingBeforeUtc),
-            cancellationToken);
+                && s.CreatedAt >= windowStartUtc
+                && !(s.Status == FridgeScanStatus.Processing && s.CreatedAt < staleProcessingBeforeUtc))
+            .GroupBy(_ => 1)
+            .Select(g => new { Count = g.Count(), Oldest = g.Min(s => s.CreatedAt) })
+            .FirstOrDefaultAsync(cancellationToken);
+        return counted is null ? (0, null) : (counted.Count, counted.Oldest);
+    }
 
     private static Task<int> CountPoorLetOffAsync(
         FridgeForkDbContext db,
         Guid userId,
-        DateTime dayStartUtc,
+        DateTime windowStartUtc,
         CancellationToken cancellationToken) =>
         db.FridgeScans.AsNoTracking().CountAsync(
             s => s.UserId == userId
-                && s.CreatedAt >= dayStartUtc
+                && s.CreatedAt >= windowStartUtc
                 && (s.Status == FridgeScanStatus.Completed || s.Status == FridgeScanStatus.Confirmed)
                 && !s.CountsTowardQuota
                 && s.ImageQuality != ScanImageQuality.None,

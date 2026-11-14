@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useIsBootstrapping, useIsSignedIn } from '../../api/authToken';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
+import { usePlanLimitsOrUndefined } from '../../lib/planLimits';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { LockIcon } from '../../ui/Icon/icons';
 import { LockedFeature } from '../../ui/LockedFeature/LockedFeature';
@@ -10,6 +11,7 @@ import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { useCapabilities, useCurrentUser } from '../auth/session';
 import styles from './SnapCapture.module.css';
 import { SnapBeta } from './SnapBeta';
+import { SnapLoadBoundary } from './SnapLoadBoundary';
 
 // The photo flow (capture, review, image resizing) loads only for people whose plan includes it.
 const SnapFlow = lazy(() => import('./SnapFlow').then((module) => ({ default: module.SnapFlow })));
@@ -31,6 +33,8 @@ function SnapCardSkeleton() {
 export function SnapFridgeCard() {
   const { t } = useTranslation();
   const lang = useLanguage();
+  // undefined until GET /plans answers (or if it fails): the copy then leaves the number out.
+  const photos = usePlanLimitsOrUndefined()?.pro.snapPhotos ?? undefined;
   const signedIn = useIsSignedIn();
   const bootstrapping = useIsBootstrapping();
   const user = useCurrentUser();
@@ -45,11 +49,11 @@ export function SnapFridgeCard() {
       <LockedFeature
         icon={<LockIcon size={26} />}
         title={t('snap.locked.title')}
-        body={t('snap.locked.body')}
+        body={photos === undefined ? t('snap.locked.bodyNoCount') : t('snap.locked.body', { count: photos })}
         actions={
           <>
             <ButtonLink to={paths.pro(lang)} variant="primary" size="lg" data-cy="snap-locked-pro">
-              {t('snap.locked.getPro')}
+              {photos === undefined ? t('snap.locked.getProNoCount') : t('snap.locked.getPro', { count: photos })}
             </ButtonLink>
             <ButtonLink to={paths.pro(lang)} variant="dark" size="lg" data-cy="snap-locked-premium">
               {t('snap.locked.goPremium')}
@@ -67,8 +71,10 @@ export function SnapFridgeCard() {
   }
 
   return (
-    <Suspense fallback={<SnapCardSkeleton />}>
-      <SnapFlow userId={user.id} />
-    </Suspense>
+    <SnapLoadBoundary>
+      <Suspense fallback={<SnapCardSkeleton />}>
+        <SnapFlow userId={user.id} />
+      </Suspense>
+    </SnapLoadBoundary>
   );
 }

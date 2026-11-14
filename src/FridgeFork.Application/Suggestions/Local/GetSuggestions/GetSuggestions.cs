@@ -1,6 +1,7 @@
 using FluentValidation;
 using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Spins;
 using FridgeFork.Application.Users;
 using FridgeFork.Domain.Common;
 using Microsoft.Extensions.DependencyInjection;
@@ -37,14 +38,16 @@ public sealed record SuggestionsRequest
 
     /// <summary>
     /// "Spin the fork!" on recipes, 0..20 (default 0 = the best set). Round k excludes every recipe shown in
-    /// rounds 0..k−1, so "Rewind" is round − 1 (same request, same answer). Above 0 needs Pro or higher: 401 for
-    /// guests, 403 below Pro.
+    /// rounds 0..k−1, so "Rewind" is round − 1 (same request, same answer). Above 0 is a recipe spin: it needs a
+    /// signed-in user (401 for guests) and counts toward the plan's recipe spins per rolling 24 hours (429
+    /// <c>spin-quota-exceeded</c> when used up; the same fridge search and round is counted once).
     /// </summary>
     public int RecipeRound { get; init; }
 
     /// <summary>
     /// "Spin the fork!" on menus, 0..20 (default 0). Round k excludes every recipe used in the menus of rounds
-    /// 0..k−1; independent of <c>recipeRound</c>. Above 0 needs a signed-in user (401 for guests).
+    /// 0..k−1; independent of <c>recipeRound</c>. Above 0 is a menu spin: it needs a signed-in user (401 for guests)
+    /// and counts toward the plan's menu spins per rolling 24 hours (429 <c>spin-quota-exceeded</c> when used up).
     /// </summary>
     public int MenuRound { get; init; }
 }
@@ -72,25 +75,24 @@ public sealed class SuggestionsRequestValidator : AbstractValidator<SuggestionsR
 }
 
 /// <summary>
-/// Use case: suggest recipes and menus from the local catalogue. Anonymous callers are welcome for round 0; further
-/// rounds check the caller's level from the access token: <c>menuRound</c> &gt; 0 needs a signed-in user,
-/// <c>recipeRound</c> &gt; 0 Pro or higher (<see cref="AccessDeniedException"/>: 401 guest, 403 below Pro).
+/// Use case: suggest recipes and menus from the local catalogue. Anonymous callers are welcome for round 0 (the first
+/// set of results is always free). A spin (<c>recipeRound</c> &gt; 0 or <c>menuRound</c> &gt; 0) needs a signed-in
+/// user (<see cref="AccessDeniedException"/>: 401 for guests) and is charged against the plan's recipe or menu spin
+/// limit of the rolling 24-hour window (<see cref="SpinCharger"/>): the same fridge search and round is charged once,
+/// and over the limit the request fails with 429 <c>spin-quota-exceeded</c> before any matching runs.
 /// </summary>
 public sealed class GetSuggestionsHandler(
     [FromKeyedServices(SuggestionEngineKeys.Local)] ISuggestionEngine engine,
-    ICurrentUser caller)
+    ICurrentUser caller,
+    SpinCharger spins)
 {
-    public Task<SuggestionsResponse> HandleAsync(SuggestionsRequest request, Language language, CancellationToken cancellationToken)
+    public async Task<SuggestionsResponse> HandleAsync(SuggestionsRequest request, Language language, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (request.MenuRound > 0)
+        if (request.RecipeRound > 0 || request.MenuRound > 0)
         {
-            caller.RequireLevel(RoleLevel.User);
-        }
-
-        if (request.RecipeRound > 0)
-        {
-            caller.RequireLevel(RoleLevel.Pro);
+            var queryKey = SpinRules.QueryKey(request.Items, request.MinMinutes, request.MaxMinutes, request.Diets);
+            await spins.ChargeAsync(queryKey, request.RecipeRound, request.MenuRound, cancellationToken);
         }
 
         var query = new SuggestionQuery(language, request.Items, caller.IsAuthenticated ? caller.UserId : null)
@@ -101,6 +103,6 @@ public sealed class GetSuggestionsHandler(
             RecipeRound = request.RecipeRound,
             MenuRound = request.MenuRound,
         };
-        return engine.SuggestAsync(query, cancellationToken);
+        return await engine.SuggestAsync(query, cancellationToken);
     }
 }

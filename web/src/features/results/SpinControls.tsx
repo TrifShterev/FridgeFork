@@ -1,7 +1,9 @@
 import { useTranslation } from 'react-i18next';
+import type { SpinSectionQuotaDto } from '../../api/generated/model/spinSectionQuotaDto';
 import { Button } from '../../ui/Button/Button';
 import { HintButton } from '../../ui/HintButton/HintButton';
 import { ChevronLeftIcon, SpinIcon } from '../../ui/Icon/icons';
+import { QuotaWait } from '../../ui/QuotaWait/QuotaWait';
 import styles from './ResultsPage.module.css';
 
 export type SpinSection = 'menus' | 'recipes';
@@ -18,11 +20,20 @@ export interface SpinControlsProps {
   busy: boolean;
   onSpin: () => void;
   onRewind: () => void;
+  /** The signed-in user's 24 h spin quota for this section (undefined for guests and while it loads). */
+  quota?: SpinSectionQuotaDto | undefined;
+  /** Called when the quota timer reaches 0, so the quota is fetched again. */
+  onQuotaElapsed?: () => void;
+  /** The next round was already reached in this scope (e.g. after Rewind): it is charged or cached, so the quota never blocks it. */
+  nextReached?: boolean;
 }
 
 /** "Spin the Fork!" (big CTA, labelled per section) and a small "Rewind" for one section, each with a hint (tooltip, or the "!" icon on touch). */
-export function SpinControls({ section, round, allowed, hasMore, busy, onSpin, onRewind }: SpinControlsProps) {
+export function SpinControls({ section, round, allowed, hasMore, busy, onSpin, onRewind, quota, onQuotaElapsed, nextReached = false }: SpinControlsProps) {
   const { t } = useTranslation();
+  const limited = quota !== undefined && quota.limit !== null;
+  const resetsAt = limited && quota.remaining === 0 && !nextReached ? quota.resetsAt : null;
+  const spent = resetsAt !== null;
   const exhausted = allowed && !hasMore;
 
   return (
@@ -55,12 +66,27 @@ export function SpinControls({ section, round, allowed, hasMore, busy, onSpin, o
         data-busy={busy ? "true" : undefined}
         hint={exhausted ? t('results.spinExhausted') : t('results.spinHint')}
         hintDataCy="results-spin-hint"
-        disabled={allowed && (exhausted || busy)}
+        disabled={allowed && (exhausted || busy || spent)}
         onClick={onSpin}
         data-cy={`results-spin-${section}`}
       >
         {t(section === 'menus' ? 'results.spinMenus' : 'results.spinRecipes')}
       </HintButton>
+      {resetsAt !== null ? (
+        <div className={styles.spinQuota}>
+          <QuotaWait
+            feature="spins"
+            resetsAt={resetsAt}
+            showUpgrade
+            {...(onQuotaElapsed ? { onElapsed: onQuotaElapsed } : {})}
+            data-cy={`results-${section}-quota`}
+          />
+        </div>
+      ) : limited ? (
+        <p className={`${styles.spinQuota} ${styles.spinLeft}`} data-cy={`results-${section}-quota-left`}>
+          {t('quota.left', { left: quota.remaining ?? 0, limit: quota.limit ?? 0 })}
+        </p>
+      ) : null}
     </div>
   );
 }

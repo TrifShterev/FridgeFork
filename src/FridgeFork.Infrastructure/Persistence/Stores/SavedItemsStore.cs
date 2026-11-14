@@ -1,5 +1,6 @@
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Abstractions.Saved;
+using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,10 +10,11 @@ namespace FridgeFork.Infrastructure.Persistence.Stores;
 /// A user's saved recipes and saved menus. Every statement is scoped to the owner's id and commits on its own, on a
 /// private context, so pending changes of the request's shared context are never saved as a side effect.
 /// <para>
-/// The recipe cap is enforced inside one INSERT ... SELECT statement. Its count and its existence probe take
-/// <c>UPDLOCK, HOLDLOCK</c> range locks on the user's rows, which two concurrent saves of the same user cannot hold
-/// together, so they queue instead of both passing the check (and, unlike a serializable read-then-insert, do not
-/// deadlock on a lock upgrade). All values are SQL parameters.
+/// Saves and the plan sync run in one transaction whose first statement locks the user's <c>AspNetUsers</c> row
+/// (<c>UPDLOCK, HOLDLOCK</c>, the one fixed lock order shared with the fridge and scan stores), so two concurrent saves of
+/// one user queue instead of both passing the cap, and a save racing a plan sync sees either state, never half of it.
+/// They run through the execution strategy, which repeats the whole unit on a transient failure. Hidden rows
+/// (<c>HiddenAt</c> set) are never listed or counted. All values are SQL parameters.
 /// </para>
 /// </summary>
 public sealed class SavedItemsStore(DbContextOptions<FridgeForkDbContext> options, TimeProvider time) : ISavedItemsStore
@@ -21,44 +23,19 @@ public sealed class SavedItemsStore(DbContextOptions<FridgeForkDbContext> option
     private const int UniqueConstraintViolation = SqlErrors.UniqueConstraintViolation;
     private const int ForeignKeyViolation = SqlErrors.ForeignKeyViolation;
 
-    public async Task<SaveRecipeOutcome> SaveRecipeAsync(Guid userId, Guid recipeId, int? limit, CancellationToken cancellationToken)
+    public async Task<SaveOutcome> SaveRecipeAsync(Guid userId, Guid recipeId, int? limit, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow().UtcDateTime;
         await using var db = new FridgeForkDbContext(options);
 
         try
         {
-            var inserted = limit is { } cap
-                ? await db.Database.ExecuteSqlAsync(
-                    $"""
-                    INSERT INTO SavedRecipes (UserId, RecipeId, SavedAt)
-                    SELECT {userId}, {recipeId}, {now}
-                    WHERE NOT EXISTS (SELECT 1 FROM SavedRecipes WITH (UPDLOCK, HOLDLOCK) WHERE UserId = {userId} AND RecipeId = {recipeId})
-                      AND (SELECT COUNT(*) FROM SavedRecipes WITH (UPDLOCK, HOLDLOCK) WHERE UserId = {userId}) < {cap}
-                    """,
-                    cancellationToken)
-                : await db.Database.ExecuteSqlAsync(
-                    $"""
-                    INSERT INTO SavedRecipes (UserId, RecipeId, SavedAt)
-                    SELECT {userId}, {recipeId}, {now}
-                    WHERE NOT EXISTS (SELECT 1 FROM SavedRecipes WITH (UPDLOCK, HOLDLOCK) WHERE UserId = {userId} AND RecipeId = {recipeId})
-                    """,
-                    cancellationToken);
-
-            if (inserted > 0)
-            {
-                return SaveRecipeOutcome.Saved;
-            }
-
-            // Nothing inserted: either the recipe was already saved, or the cap blocked it.
-            var alreadySaved = await db.SavedRecipes
-                .AsNoTracking()
-                .AnyAsync(s => s.UserId == userId && s.RecipeId == recipeId, cancellationToken);
-            return alreadySaved ? SaveRecipeOutcome.AlreadySaved : SaveRecipeOutcome.LimitReached;
+            var strategy = db.Database.CreateExecutionStrategy();
+            return await strategy.ExecuteAsync(ct => SaveRecipeOnceAsync(db, userId, recipeId, limit, now, ct), cancellationToken);
         }
         catch (Exception ex) when (SqlNumber(ex) is UniqueIndexViolation or UniqueConstraintViolation)
         {
-            return SaveRecipeOutcome.AlreadySaved;
+            return SaveOutcome.AlreadySaved;
         }
         catch (Exception ex) when (SqlNumber(ex) is ForeignKeyViolation)
         {
@@ -78,45 +55,28 @@ public sealed class SavedItemsStore(DbContextOptions<FridgeForkDbContext> option
     public async Task<int> CountRecipesAsync(Guid userId, CancellationToken cancellationToken)
     {
         await using var db = new FridgeForkDbContext(options);
-        return await db.SavedRecipes.AsNoTracking().CountAsync(s => s.UserId == userId, cancellationToken);
+        return await db.SavedRecipes.AsNoTracking().CountAsync(s => s.UserId == userId && s.HiddenAt == null, cancellationToken);
     }
 
-    public async Task<bool> SaveMenuAsync(SavedMenuEntry menu, CancellationToken cancellationToken)
+    public async Task<SaveOutcome> SaveMenuAsync(SavedMenuEntry entry, int? limit, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(menu);
+        ArgumentNullException.ThrowIfNull(entry);
 
+        var now = time.GetUtcNow().UtcDateTime;
         await using var db = new FridgeForkDbContext(options);
-        var exists = await db.SavedMenus
-            .AsNoTracking()
-            .AnyAsync(m => m.UserId == menu.UserId && m.MenuId == menu.MenuId, cancellationToken);
-        if (exists)
-        {
-            return false;
-        }
-
-        db.SavedMenus.Add(new SavedMenu
-        {
-            UserId = menu.UserId,
-            MenuId = menu.MenuId,
-            StarterId = menu.StarterId,
-            MainId = menu.MainId,
-            DessertId = menu.DessertId,
-            Theme = menu.Theme,
-            SavedAt = time.GetUtcNow().UtcDateTime,
-        });
 
         try
         {
-            await db.SaveChangesAsync(cancellationToken);
-            return true;
+            var strategy = db.Database.CreateExecutionStrategy();
+            return await strategy.ExecuteAsync(ct => SaveMenuOnceAsync(db, entry, limit, now, ct), cancellationToken);
         }
-        catch (DbUpdateException ex) when (SqlNumber(ex) is UniqueIndexViolation or UniqueConstraintViolation)
+        catch (Exception ex) when (SqlNumber(ex) is UniqueIndexViolation or UniqueConstraintViolation)
         {
-            return false;
+            return SaveOutcome.AlreadySaved;
         }
-        catch (DbUpdateException ex) when (SqlNumber(ex) is ForeignKeyViolation)
+        catch (Exception ex) when (SqlNumber(ex) is ForeignKeyViolation)
         {
-            throw ForeignKeyNotFound(ex, menu.MainId);
+            throw ForeignKeyNotFound(ex, entry.MainId);
         }
     }
 
@@ -129,13 +89,27 @@ public sealed class SavedItemsStore(DbContextOptions<FridgeForkDbContext> option
         return removed > 0;
     }
 
+    public async Task<int> CountMenusAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await using var db = new FridgeForkDbContext(options);
+        return await db.SavedMenus.AsNoTracking().CountAsync(m => m.UserId == userId && m.HiddenAt == null, cancellationToken);
+    }
+
+    public async Task<HiddenSavedCount> HiddenCountAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await using var db = new FridgeForkDbContext(options);
+        var recipes = await db.SavedRecipes.AsNoTracking().CountAsync(s => s.UserId == userId && s.HiddenAt != null, cancellationToken);
+        var menus = await db.SavedMenus.AsNoTracking().CountAsync(m => m.UserId == userId && m.HiddenAt != null, cancellationToken);
+        return new HiddenSavedCount(recipes, menus);
+    }
+
     public async Task<SavedItems> ListAsync(Guid userId, CancellationToken cancellationToken)
     {
         await using var db = new FridgeForkDbContext(options);
 
         var recipes = await db.SavedRecipes
             .AsNoTracking()
-            .Where(s => s.UserId == userId)
+            .Where(s => s.UserId == userId && s.HiddenAt == null)
             .OrderByDescending(s => s.SavedAt)
             .ThenBy(s => s.RecipeId)
             .Select(s => new SavedRecipeRecord(s.RecipeId, s.SavedAt))
@@ -143,7 +117,7 @@ public sealed class SavedItemsStore(DbContextOptions<FridgeForkDbContext> option
 
         var menus = await db.SavedMenus
             .AsNoTracking()
-            .Where(m => m.UserId == userId)
+            .Where(m => m.UserId == userId && m.HiddenAt == null)
             .OrderByDescending(m => m.SavedAt)
             .ThenBy(m => m.MenuId)
             .Select(m => new SavedMenuRecord(m.MenuId, m.StarterId, m.MainId, m.DessertId, m.Theme, m.SavedAt))
@@ -151,6 +125,212 @@ public sealed class SavedItemsStore(DbContextOptions<FridgeForkDbContext> option
 
         return new SavedItems(recipes, menus);
     }
+
+    public async Task<PlanSyncResult> SyncPlanAsync(Guid userId, RoleLevel level, DateTime nowUtc, CancellationToken cancellationToken)
+    {
+        if (level is < RoleLevel.User or > RoleLevel.SuperAdmin)
+        {
+            throw new ArgumentOutOfRangeException(nameof(level), level, "A plan sync needs a level from User up.");
+        }
+
+        await using var db = new FridgeForkDbContext(options);
+        var strategy = db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(ct => SyncPlanOnceAsync(db, userId, level, nowUtc, ct), cancellationToken);
+    }
+
+    // ----- units of work -----
+
+    private static async Task<SaveOutcome> SaveRecipeOnceAsync(
+        FridgeForkDbContext db,
+        Guid userId,
+        Guid recipeId,
+        int? limit,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
+        db.ChangeTracker.Clear();
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await UserFridgeStore.LockUserAsync(db, userId, cancellationToken);
+
+        var existing = await db.SavedRecipes
+            .AsNoTracking()
+            .Where(s => s.UserId == userId && s.RecipeId == recipeId)
+            .Select(s => new { s.HiddenAt })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (existing is { HiddenAt: null })
+        {
+            return SaveOutcome.AlreadySaved;
+        }
+
+        if (limit is { } cap)
+        {
+            var visible = await db.SavedRecipes.AsNoTracking()
+                .CountAsync(s => s.UserId == userId && s.HiddenAt == null, cancellationToken);
+            if (visible >= cap)
+            {
+                return SaveOutcome.LimitReached;
+            }
+        }
+
+        if (existing is not null)
+        {
+            await db.SavedRecipes
+                .Where(s => s.UserId == userId && s.RecipeId == recipeId)
+                .ExecuteUpdateAsync(
+                    set => set.SetProperty(s => s.HiddenAt, (DateTime?)null).SetProperty(s => s.HiddenFromPlan, (string?)null),
+                    cancellationToken);
+        }
+        else
+        {
+            db.SavedRecipes.Add(new SavedRecipe { UserId = userId, RecipeId = recipeId, SavedAt = now });
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return SaveOutcome.Saved;
+    }
+
+    private static async Task<SaveOutcome> SaveMenuOnceAsync(
+        FridgeForkDbContext db,
+        SavedMenuEntry entry,
+        int? limit,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
+        db.ChangeTracker.Clear();
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var userId = entry.UserId;
+        await UserFridgeStore.LockUserAsync(db, userId, cancellationToken);
+
+        var existing = await db.SavedMenus
+            .AsNoTracking()
+            .Where(m => m.UserId == userId && m.MenuId == entry.MenuId)
+            .Select(m => new { m.HiddenAt })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (existing is { HiddenAt: null })
+        {
+            return SaveOutcome.AlreadySaved;
+        }
+
+        if (limit is { } cap)
+        {
+            var visible = await db.SavedMenus.AsNoTracking()
+                .CountAsync(m => m.UserId == userId && m.HiddenAt == null, cancellationToken);
+            if (visible >= cap)
+            {
+                return SaveOutcome.LimitReached;
+            }
+        }
+
+        if (existing is not null)
+        {
+            await db.SavedMenus
+                .Where(m => m.UserId == userId && m.MenuId == entry.MenuId)
+                .ExecuteUpdateAsync(
+                    set => set.SetProperty(m => m.HiddenAt, (DateTime?)null).SetProperty(m => m.HiddenFromPlan, (string?)null),
+                    cancellationToken);
+        }
+        else
+        {
+            db.SavedMenus.Add(new SavedMenu
+            {
+                UserId = userId,
+                MenuId = entry.MenuId,
+                StarterId = entry.StarterId,
+                MainId = entry.MainId,
+                DessertId = entry.DessertId,
+                Theme = entry.Theme,
+                SavedAt = now,
+            });
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return SaveOutcome.Saved;
+    }
+
+    private static async Task<PlanSyncResult> SyncPlanOnceAsync(
+        FridgeForkDbContext db,
+        Guid userId,
+        RoleLevel level,
+        DateTime nowUtc,
+        CancellationToken cancellationToken)
+    {
+        db.ChangeTracker.Clear();
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await UserFridgeStore.LockUserAsync(db, userId, cancellationToken);
+
+        var account = await db.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => new { u.SavedItemsPlan })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (account is null)
+        {
+            return PlanSyncResult.Unchanged;
+        }
+
+        var newPlan = level.ToString();
+        var storedLevel = account.SavedItemsPlan is null ? RoleLevel.None : Roles.LevelOf([account.SavedItemsPlan]);
+        if (storedLevel == RoleLevel.None)
+        {
+            await StorePlanAsync(db, userId, newPlan, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return new PlanSyncResult(PlanSyncKind.Recorded, 0, 0);
+        }
+
+        if (storedLevel == level)
+        {
+            return PlanSyncResult.Unchanged;
+        }
+
+        PlanSyncResult result;
+        if (level < storedLevel)
+        {
+            var previous = storedLevel.ToString();
+            var recipes = await db.SavedRecipes
+                .Where(s => s.UserId == userId && s.HiddenAt == null)
+                .ExecuteUpdateAsync(
+                    set => set.SetProperty(s => s.HiddenAt, (DateTime?)nowUtc).SetProperty(s => s.HiddenFromPlan, (string?)previous),
+                    cancellationToken);
+            var menus = await db.SavedMenus
+                .Where(m => m.UserId == userId && m.HiddenAt == null)
+                .ExecuteUpdateAsync(
+                    set => set.SetProperty(m => m.HiddenAt, (DateTime?)nowUtc).SetProperty(m => m.HiddenFromPlan, (string?)previous),
+                    cancellationToken);
+            result = new PlanSyncResult(PlanSyncKind.Hidden, recipes, menus);
+        }
+        else
+        {
+            // Rows hidden from a plan at or below the new level come back (a row without a plan name always does).
+            var qualifying = Enum.GetValues<RoleLevel>()
+                .Where(l => l >= RoleLevel.User && l <= level)
+                .Select(l => l.ToString())
+                .ToList();
+            var recipes = await db.SavedRecipes
+                .Where(s => s.UserId == userId && s.HiddenAt != null
+                    && (s.HiddenFromPlan == null || qualifying.Contains(s.HiddenFromPlan)))
+                .ExecuteUpdateAsync(
+                    set => set.SetProperty(s => s.HiddenAt, (DateTime?)null).SetProperty(s => s.HiddenFromPlan, (string?)null),
+                    cancellationToken);
+            var menus = await db.SavedMenus
+                .Where(m => m.UserId == userId && m.HiddenAt != null
+                    && (m.HiddenFromPlan == null || qualifying.Contains(m.HiddenFromPlan)))
+                .ExecuteUpdateAsync(
+                    set => set.SetProperty(m => m.HiddenAt, (DateTime?)null).SetProperty(m => m.HiddenFromPlan, (string?)null),
+                    cancellationToken);
+            result = new PlanSyncResult(PlanSyncKind.Restored, recipes, menus);
+        }
+
+        await StorePlanAsync(db, userId, newPlan, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
+    private static Task StorePlanAsync(FridgeForkDbContext db, Guid userId, string plan, CancellationToken cancellationToken) =>
+        db.Users
+            .Where(u => u.Id == userId)
+            .ExecuteUpdateAsync(set => set.SetProperty(u => u.SavedItemsPlan, (string?)plan), cancellationToken);
 
     private static int? SqlNumber(Exception ex) => SqlErrors.Number(ex);
 

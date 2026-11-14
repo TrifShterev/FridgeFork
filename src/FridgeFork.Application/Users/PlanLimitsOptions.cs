@@ -1,0 +1,74 @@
+using FridgeFork.Domain.Common;
+
+namespace FridgeFork.Application.Users;
+
+/// <summary>
+/// The <c>Limits</c> configuration section: the spin and save limits of each paid and free plan, the single source of the
+/// numbers that <c>Capabilities</c>, the spin and save handlers and <c>GET /plans</c> use. Registered as a singleton by
+/// the API (bound from configuration), with these defaults when the section or a value is missing.
+/// <para>
+/// In every tier a <b>null</b> value means unlimited and a negative value counts as 0. Admin and above are unlimited
+/// everywhere, whatever the configuration; guests have none of these features. The SnapMyFridge photo limit is not here:
+/// it stays in <c>SnapFridge:ProDailyLimit</c> (<see cref="MyFridge.Scans.SnapFridgeOptions"/>).
+/// </para>
+/// </summary>
+public sealed record PlanLimitsOptions
+{
+    public const string SectionName = "Limits";
+
+    /// <summary>A free (User-level) account (<c>Limits:Free</c>): 1 recipe spin and 1 menu spin per 24 h, 1 saved recipe and 1 saved menu.</summary>
+    public PlanTierLimits Free { get; init; } = new() { RecipeSpins = 1, MenuSpins = 1, SavedRecipes = 1, SavedMenus = 1 };
+
+    /// <summary>A Pro account (<c>Limits:Pro</c>): 5 recipe spins and 5 menu spins per 24 h, 3 saved recipes and 3 saved menus.</summary>
+    public PlanTierLimits Pro { get; init; } = new() { RecipeSpins = 5, MenuSpins = 5, SavedRecipes = 3, SavedMenus = 3 };
+
+    /// <summary>A Premium account (<c>Limits:Premium</c>): unlimited spins, 99 saved recipes and 99 saved menus.</summary>
+    public PlanTierLimits Premium { get; init; } = new() { RecipeSpins = null, MenuSpins = null, SavedRecipes = 99, SavedMenus = 99 };
+
+    /// <summary>
+    /// The effective limits of <paramref name="level"/>, normalised (negative values become 0): Admin and above
+    /// <see cref="PlanTierLimits.Unlimited"/>; Premium, Pro and User their tier; a guest (<see cref="RoleLevel.None"/>)
+    /// <see cref="PlanTierLimits.Nothing"/>.
+    /// </summary>
+    public PlanTierLimits For(RoleLevel level) => level switch
+    {
+        >= RoleLevel.Admin => PlanTierLimits.Unlimited,
+        RoleLevel.Premium => (Premium ?? PlanTierLimits.Unlimited).Normalized(),
+        RoleLevel.Pro => (Pro ?? PlanTierLimits.Unlimited).Normalized(),
+        RoleLevel.User => (Free ?? PlanTierLimits.Unlimited).Normalized(),
+        _ => PlanTierLimits.Nothing,
+    };
+}
+
+/// <summary>The limits of one plan tier. Every value is per account; null means unlimited.</summary>
+public sealed record PlanTierLimits
+{
+    /// <summary>No limit on anything (Admin and above).</summary>
+    public static PlanTierLimits Unlimited { get; } = new();
+
+    /// <summary>None of the features (a guest).</summary>
+    public static PlanTierLimits Nothing { get; } = new() { RecipeSpins = 0, MenuSpins = 0, SavedRecipes = 0, SavedMenus = 0 };
+
+    /// <summary>Recipe spins (<c>recipeRound</c> &gt; 0) per rolling 24 hours, or null for unlimited.</summary>
+    public int? RecipeSpins { get; init; }
+
+    /// <summary>Menu spins (<c>menuRound</c> &gt; 0) per rolling 24 hours, or null for unlimited.</summary>
+    public int? MenuSpins { get; init; }
+
+    /// <summary>Visible saved recipes the account may keep, or null for unlimited.</summary>
+    public int? SavedRecipes { get; init; }
+
+    /// <summary>Visible saved menus the account may keep, or null for unlimited.</summary>
+    public int? SavedMenus { get; init; }
+
+    /// <summary>A copy with every negative value raised to 0 (null stays null).</summary>
+    public PlanTierLimits Normalized() => new()
+    {
+        RecipeSpins = AtLeastZero(RecipeSpins),
+        MenuSpins = AtLeastZero(MenuSpins),
+        SavedRecipes = AtLeastZero(SavedRecipes),
+        SavedMenus = AtLeastZero(SavedMenus),
+    };
+
+    private static int? AtLeastZero(int? value) => value is { } v ? Math.Max(0, v) : null;
+}

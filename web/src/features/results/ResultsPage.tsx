@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { mediaUrl } from '../../api/http';
 import { useIsSignedIn } from '../../api/authToken';
+import { getGetSpinQuotaQueryKey, useGetSpinQuota } from '../../api/generated/endpoints/me/me';
+import { isApiError } from '../../api/problem';
 import { SuggestionGate } from '../../api/generated/model/suggestionGate';
 import { paths } from '../../app/paths';
 import { QueryErrorView } from '../../app/QueryErrorView';
@@ -34,6 +37,11 @@ import { suggestionsScope, useSuggestions } from './useSuggestions';
 /** The server accepts rounds 0 to 20. */
 const MAX_ROUND = 20;
 
+/** 429 `spin-quota-exceeded`: the 24 h spin quota of the section is used up. */
+function isSpinQuotaError(error: unknown): boolean {
+  return isApiError(error) && error.status === 429 && error.problem.code === 'spin-quota-exceeded';
+}
+
 /** Screen 3 — Recipes & menus: up to 3 recipe cards and 3 three-course menus for the guest fridge. */
 export function ResultsPage() {
   const { t, i18n } = useTranslation();
@@ -50,9 +58,13 @@ export function ResultsPage() {
   // Each section has its own round. Rounds belong to one fridge, cooking time and diet choice and
   // start over from 0 when any of them change (derived during render, no effect).
   const scope = suggestionsScope(items, cookingTime, diets);
-  const [rounds, setRounds] = useState({ scope, recipes: 0, menus: 0 });
+  // `maxRecipes` / `maxMenus` are the highest rounds reached in this scope: those are already charged (or cached),
+  // so a spin back up to them is never blocked by the quota. Only a round beyond them is a new spin.
+  const [rounds, setRounds] = useState({ scope, recipes: 0, menus: 0, maxRecipes: 0, maxMenus: 0 });
   const recipeRound = rounds.scope === scope ? rounds.recipes : 0;
   const menuRound = rounds.scope === scope ? rounds.menus : 0;
+  const recipeReached = rounds.scope === scope ? rounds.maxRecipes : 0;
+  const menuReached = rounds.scope === scope ? rounds.maxMenus : 0;
 
   // The first set drives the page (gate, empty states). Each section reads its own round, so spinning
   // one never changes the other, and a round shown before comes back from the cache.
@@ -67,21 +79,88 @@ export function ResultsPage() {
   const menusBusy = menuQuery.isPlaceholderData;
 
   const setRound = (section: SpinSection, round: number) => {
-    setRounds({ scope, recipes: recipeRound, menus: menuRound, [section]: round });
+    setRounds({
+      scope,
+      recipes: recipeRound,
+      menus: menuRound,
+      maxRecipes: section === 'recipes' ? Math.max(recipeReached, round) : recipeReached,
+      maxMenus: section === 'menus' ? Math.max(menuReached, round) : menuReached,
+      [section]: round,
+    });
   };
+
+  // The 24 h spin quota (signed-in users only). Unlimited plans get limit null and show no count.
+  const queryClient = useQueryClient();
+  const accountReady = user !== null;
+  const quotaQuery = useGetSpinQuota({ query: { enabled: accountReady, staleTime: 30_000 } });
+  const quota = accountReady ? quotaQuery.data : undefined;
+  const refreshQuota = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: getGetSpinQuotaQueryKey() });
+  }, [queryClient]);
+
+  // Every spin that arrives is counted by the server: read the quota again. A 429 means the quota ran out
+  // (maybe in another tab): go back one round and refresh, the wait line then takes over.
+  const recipesUpdated = recipeQuery.isSuccess && !recipeQuery.isPlaceholderData ? recipeQuery.dataUpdatedAt : 0;
+  const menusUpdated = menuQuery.isSuccess && !menuQuery.isPlaceholderData ? menuQuery.dataUpdatedAt : 0;
+  useEffect(() => {
+    if (recipeRound > 0 && recipesUpdated > 0) refreshQuota();
+  }, [recipeRound, recipesUpdated, refreshQuota]);
+  useEffect(() => {
+    if (menuRound > 0 && menusUpdated > 0) refreshQuota();
+  }, [menuRound, menusUpdated, refreshQuota]);
+  const recipeOver = isSpinQuotaError(recipeQuery.error);
+  const menuOver = isSpinQuotaError(menuQuery.error);
+  useEffect(() => {
+    if (recipeOver || menuOver) refreshQuota();
+  }, [recipeOver, menuOver, refreshQuota]);
+  // The rollback is derived while rendering (once per error), not in an effect.
+  const [rolledBack, setRolledBack] = useState({ recipes: 0, menus: 0 });
+  if (recipeOver && rolledBack.recipes !== recipeQuery.errorUpdatedAt) {
+    setRolledBack((current) => ({ ...current, recipes: recipeQuery.errorUpdatedAt }));
+    // The refused round was never charged, so it is not "reached" either.
+    setRounds((current) => {
+      const back = Math.max(0, current.recipes - 1);
+      return { ...current, recipes: back, maxRecipes: Math.min(current.maxRecipes, back) };
+    });
+  }
+  if (menuOver && rolledBack.menus !== menuQuery.errorUpdatedAt) {
+    setRolledBack((current) => ({ ...current, menus: menuQuery.errorUpdatedAt }));
+    setRounds((current) => {
+      const back = Math.max(0, current.menus - 1);
+      return { ...current, menus: back, maxMenus: Math.min(current.maxMenus, back) };
+    });
+  }
+  // A spin clicked while the account is still loading waits here and goes ahead once /me has answered.
+  const waitingSpin = useRef<SpinSection | null>(null);
   const spin = (section: SpinSection) => {
     if (!signedIn) {
       requestLogin('spin');
       return;
     }
-    if (user === null) return; // signed in, account still loading
+    if (user === null) {
+      waitingSpin.current = section;
+      return;
+    }
     const allowed = section === 'menus' ? capabilities.canSpinMenus : capabilities.canSpinRecipes;
     if (!allowed) {
       requestUpsell('spinRecipes');
       return;
     }
+    // Used up: the wait line is already on screen and the button is off. Rounds already reached are not new spins.
+    const sectionQuota = section === 'menus' ? quota?.menus : quota?.recipes;
+    const next = (section === 'menus' ? menuRound : recipeRound) + 1;
+    const reached = section === 'menus' ? menuReached : recipeReached;
+    if (sectionQuota?.limit !== null && sectionQuota?.remaining === 0 && next > reached) return;
     setRound(section, (section === 'menus' ? menuRound : recipeRound) + 1);
   };
+  useEffect(() => {
+    const section = waitingSpin.current;
+    if (section === null || !accountReady) return;
+    waitingSpin.current = null;
+    // Runs the latest render's spin on purpose: the account has just arrived.
+    spin(section);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accountReady]);
   const rewind = (section: SpinSection) => {
     setRound(section, Math.max(0, (section === 'menus' ? menuRound : recipeRound) - 1));
   };
@@ -254,7 +333,7 @@ export function ResultsPage() {
             data-cy="results-recipes"
           >
             <div className={styles.sectionHead}>
-              <h2 id="results-recipes-title" className={styles.h2}>
+              <h2 id="results-recipes-title" className={styles.h2} data-cy="results-recipes-heading">
                 {t('results.recipesCount', { count: recipesData?.recipes.length ?? 0 })}
                 <span className={styles.h2Sub}>{t('results.recipesSub')}</span>
               </h2>
@@ -271,8 +350,11 @@ export function ResultsPage() {
               onRewind={() => {
                 rewind('recipes');
               }}
+              quota={quota?.recipes}
+              nextReached={recipeRound + 1 <= recipeReached}
+              onQuotaElapsed={refreshQuota}
             />
-            {recipeQuery.isError ? (
+            {recipeQuery.isError && !recipeOver ? (
               <SpinFailed
                 section="recipes"
                 onRewind={() => {
@@ -280,7 +362,7 @@ export function ResultsPage() {
                 }}
               />
             ) : null}
-            <ul className={styles.grid} aria-busy={recipesBusy}>
+            <ul className={styles.grid} aria-busy={recipesBusy} data-cy="results-recipes-grid">
               {(recipesData?.recipes ?? []).map((recipe) => (
                 <li key={recipe.recipeId}>
                   <RecipeCard
@@ -338,7 +420,7 @@ export function ResultsPage() {
               data-cy="results-menus"
             >
               <div className={styles.sectionHead}>
-                <h2 id="results-menus-title" className={styles.h2}>
+                <h2 id="results-menus-title" className={styles.h2} data-cy="results-menus-heading">
                   {t('results.menusCount', { count: menusData?.menus.length ?? 0 })}
                   <span className={styles.h2Sub}>{t('results.menusSub')}</span>
                 </h2>
@@ -355,8 +437,11 @@ export function ResultsPage() {
                 onRewind={() => {
                   rewind('menus');
                 }}
+                quota={quota?.menus}
+                nextReached={menuRound + 1 <= menuReached}
+                onQuotaElapsed={refreshQuota}
               />
-              {menuQuery.isError ? (
+              {menuQuery.isError && !menuOver ? (
                 <SpinFailed
                   section="menus"
                   onRewind={() => {
@@ -364,7 +449,7 @@ export function ResultsPage() {
                   }}
                 />
               ) : null}
-              <ul className={styles.grid} aria-busy={menusBusy}>
+              <ul className={styles.grid} aria-busy={menusBusy} data-cy="results-menus-grid">
                 {(menusData?.menus ?? []).map((menu, index) => (
                   <li key={menu.menuId}>
                     <MenuCard

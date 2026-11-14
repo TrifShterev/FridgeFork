@@ -79,29 +79,55 @@ public sealed class PremiumRoleTests
         PlanLevels.HasPlanExpiry(level).ShouldBe(expected);
 
     [Fact]
-    public void Capabilities_OfPremium_EqualProEverywhereExceptTheScanLimit()
+    public void Capabilities_OfPremium_EqualProExceptTheLimitsAndThePrint()
     {
-        // Premium inherits the Pro matrix. The one difference is SnapMyFridge's daily limit: 3 for Pro, none for Premium.
+        // Premium inherits the Pro matrix. The differences are the limits (spins, saves, SnapMyFridge) and printing any recipe.
         var premium = Capabilities.For(RoleLevel.Premium);
         var pro = Capabilities.For(RoleLevel.Pro);
 
         pro.SnapFridgeDailyLimit.ShouldBe(3);
         premium.SnapFridgeDailyLimit.ShouldBeNull();
-        (premium with { SnapFridgeDailyLimit = pro.SnapFridgeDailyLimit }).ShouldBe(pro);
+        premium.RecipePrint.ShouldBe(RecipePrintRule.Any);
+        pro.RecipePrint.ShouldBe(RecipePrintRule.Saved);
+        (premium with
+        {
+            RecipeSpinLimit = pro.RecipeSpinLimit,
+            MenuSpinLimit = pro.MenuSpinLimit,
+            SavedRecipeLimit = pro.SavedRecipeLimit,
+            SavedMenuLimit = pro.SavedMenuLimit,
+            SnapFridgeDailyLimit = pro.SnapFridgeDailyLimit,
+            RecipePrint = pro.RecipePrint,
+        }).ShouldBe(pro);
+    }
+
+    [Theory]
+    [InlineData(RoleLevel.User, true)]
+    [InlineData(RoleLevel.Pro, true)]
+    [InlineData(RoleLevel.Premium, true)]
+    public void SpinSaveAndSearch_AreOpenToEverySignedInPlan(RoleLevel level, bool expected)
+    {
+        var caps = Capabilities.For(level);
+        caps.CanSpinRecipes.ShouldBe(expected);
+        caps.CanSpinMenus.ShouldBe(expected);
+        caps.CanSaveMenus.ShouldBe(expected);
+        caps.CanSaveRecipes.ShouldBe(expected);
+        caps.CanSearchCatalogue.ShouldBe(expected);
     }
 
     [Theory]
     [InlineData(RoleLevel.User, false)]
+    [InlineData(RoleLevel.Pro, true)]
     [InlineData(RoleLevel.Premium, true)]
-    public void Premium_UnlocksTheProFeatures(RoleLevel level, bool expected)
-    {
-        var caps = Capabilities.For(level);
-        caps.CanSpinRecipes.ShouldBe(expected);
-        caps.CanSaveMenus.ShouldBe(expected);
-        caps.CanSearchCatalogue.ShouldBe(expected);
-        caps.CanWebSearch.ShouldBe(expected);
-        caps.SavedRecipeLimit.HasValue.ShouldBe(!expected);
-    }
+    public void WebSearch_IsProAndAbove(RoleLevel level, bool expected) =>
+        Capabilities.For(level).CanWebSearch.ShouldBe(expected);
+
+    [Theory]
+    [InlineData(RoleLevel.User, 1)]
+    [InlineData(RoleLevel.Pro, 3)]
+    [InlineData(RoleLevel.Premium, 99)]
+    [InlineData(RoleLevel.Admin, null)]
+    public void SavedRecipeLimit_IsOneThreeNinetyNineThenNoCap(RoleLevel level, int? expected) =>
+        Capabilities.For(level).SavedRecipeLimit.ShouldBe(expected);
 
     [Fact]
     public void PlanRequestEnum_KnowsThePremiumPlans()

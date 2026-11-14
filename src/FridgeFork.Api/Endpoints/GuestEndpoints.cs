@@ -81,14 +81,20 @@ internal static class GuestEndpoints
             })
             .WithValidation<SuggestionsRequest>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("GetSuggestions")
             .WithTags(SuggestionsTag)
             .WithSummary("Suggest recipes and menus for a fridge")
             .WithDescription(
                 "Matches the fridge against the catalogue in memory. Fewer than 3 products: `gate` = `hint` and no results; " +
                 "3–5: 3 recipes; 6 or more: 3 recipes and 3 menus. Pantry staples count as available. Open to guests; " +
-                "send the bearer token when signed in. \"Spin the fork!\": `menuRound` 1–20 needs a signed-in user (401 " +
-                "otherwise) and `recipeRound` 1–20 needs Pro or higher (401 guest, 403 below Pro). Round k excludes every " +
+                "send the bearer token when signed in. The first set (both rounds 0) is always free. \"Spin the fork!\": " +
+                "`recipeRound` 1–20 or `menuRound` 1–20 needs a signed-in user (401 otherwise) and counts toward the plan's " +
+                "recipe or menu spins per rolling 24 hours (Free 1, Pro 5, Premium and above unlimited; see " +
+                "`GET /me/spins/quota`). The same fridge search (products with quantities, time filter, diets; not the " +
+                "language) and round is counted once, so rewind, reload and a language switch are free. Over the limit: 429 " +
+                "`code` = `spin-quota-exceeded` with `Retry-After` and `section` (`recipe` | `menu`), `limit`, `used`, " +
+                "`resetsAt`, `retryAfterSeconds`. Round k excludes every " +
                 "recipe shown in rounds 0..k−1 of that section; \"Rewind\" is round − 1 (same answer). `hasMoreRecipes` / " +
                 "`hasMoreMenus` say whether the next round has anything new. Sent with `Cache-Control: no-store`.");
 
@@ -112,13 +118,13 @@ internal static class GuestEndpoints
                 context.Response.Headers.CacheControl = "private, no-store";
                 return TypedResults.Ok(handler.Handle(request, context.GetRequestLanguage()));
             })
-            .RequireAuthorization(AuthPolicies.Pro)
+            .RequireAuthorization(AuthPolicies.User)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .WithName("SearchCatalogue")
             .WithTags(RecipesTag)
-            .WithSummary("Search the catalogue (Pro)")
+            .WithSummary("Search the catalogue (signed-in users)")
             .WithDescription(
-                "Pro, Admin and SuperAdmin (401 guests, 403 below Pro). In memory over the listed catalogue: only recipes " +
+                "Every signed-in user (401 guests). In memory over the listed catalogue: only recipes " +
                 "guests may see, in shown languages. `q` (max 100 chars): every word must appear in the title or in a " +
                 "product name of the recipe, in the served language; accent- and case-insensitive. Filters: `course`, " +
                 "`cuisine` (lower-case code), `maxMinutes` (1–1440, inclusive total time; unknown times left out), `diets` " +

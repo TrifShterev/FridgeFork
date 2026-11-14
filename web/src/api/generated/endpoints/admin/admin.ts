@@ -1421,8 +1421,8 @@ export const useReloadCatalogue = <TError = ErrorType<ProblemDetails>,
 }
 
 /**
- * Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `premium`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a pending plan request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose `proExpiresAt` has passed gets User features until renewed.
- * @summary List accounts (SuperAdmin)
+ * Admin and above. Ordered by e-mail. `status` = `active` (default: not soft-deleted), `deleted` or `all`; `deletedAt` is set on soft-deleted accounts. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `premium`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a pending plan request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose `proExpiresAt` has passed gets User features until renewed.
+ * @summary List accounts (Admin)
  */
 export const listUsers = async (params?: ListUsersParams, options?: Parameters<typeof apiFetch>[1]): Promise<AdminUserListResponse> => {
 
@@ -1493,7 +1493,7 @@ export function useListUsers<TData = Awaited<ReturnType<typeof listUsers>>, TErr
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary List accounts (SuperAdmin)
+ * @summary List accounts (Admin)
  */
 
 export function useListUsers<TData = Awaited<ReturnType<typeof listUsers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
@@ -1522,8 +1522,8 @@ export const getCreateUserUrl = () => {
 }
 
 /**
- * `role`: `user`, `pro`, `premium` or `admin` (SuperAdmin accounts are created only with the importer). The e-mail is the sign-in name and counts as confirmed. `password` (10–128 characters, the password policy applies; 400 on `password` when it is rejected) is never echoed, logged or audited. `proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry). New admins enrol an authenticator at their first sign-in. 409 `email-taken`. Audited (`users.create`). Returns 201 with `Location` and the account.
- * @summary Create a User, Pro, Premium or Admin account (SuperAdmin)
+ * `role`: `user`, `pro` or `premium`; `admin` only for the SuperAdmin (403 `code` = `role-not-assignable` otherwise; SuperAdmin accounts are created only with the importer). The e-mail is the sign-in name and counts as confirmed. `password` (10–128 characters, the password policy applies; 400 on `password` when it is rejected) is never echoed, logged or audited. `proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry). New admins enrol an authenticator at their first sign-in. 409 `email-taken`. Audited (`users.create`). Returns 201 with `Location` and the account.
+ * @summary Create a User, Pro, Premium or Admin account (Admin)
  */
 export const createUser = async (createUserRequest: CreateUserRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminUserDto> => {
 
@@ -1589,7 +1589,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateUserMutationVariables = {data: BodyType<CreateUserRequest>}
 
     /**
- * @summary Create a User, Pro, Premium or Admin account (SuperAdmin)
+ * @summary Create a User, Pro, Premium or Admin account (Admin)
  */
 export const useCreateUser = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createUser>>, TError,CreateUserMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
@@ -1610,8 +1610,8 @@ export const useCreateUser = <TError = ErrorType<HttpValidationProblemDetails | 
 }
 
 /**
- * The same fields as the list. 404 for an unknown id.
- * @summary One account (SuperAdmin)
+ * Admin and above. The same fields as the list (active or soft-deleted). 404 for an unknown id.
+ * @summary One account (Admin)
  */
 export const getUser = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<AdminUserDto> => {
 
@@ -1682,7 +1682,7 @@ export function useGetUser<TData = Awaited<ReturnType<typeof getUser>>, TError =
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary One account (SuperAdmin)
+ * @summary One account (Admin)
  */
 
 export function useGetUser<TData = Awaited<ReturnType<typeof getUser>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
@@ -1702,7 +1702,81 @@ export function useGetUser<TData = Awaited<ReturnType<typeof getUser>>, TError =
 
 
 
-export const getChangeUserRoleUrl = (id: string,) => {
+export const getSoftDeleteUserUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/users/${id}`
+}
+
+/**
+ * The account keeps its data but can no longer sign in by any path (password, 2FA, refresh, password reset, SMS, Google / Facebook), and every session ends at once. It is listed with `status=deleted` and has `deletedAt`. Same target rules as the role change (403 `cannot-manage-self` / `user-not-manageable`). Idempotent (204 again for a deleted account). 404 unknown id. Audited (`users.soft-delete`). 204.
+ * @summary Soft-delete an account (Admin)
+ */
+export const softDeleteUser = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getSoftDeleteUserUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getSoftDeleteUserMutationKey = () => ['softDeleteUser'] as const;
+
+export const getSoftDeleteUserMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof softDeleteUser>>, TError,SoftDeleteUserMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof softDeleteUser>>, TError,SoftDeleteUserMutationVariables, TContext> => {
+
+const mutationKey = getSoftDeleteUserMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof softDeleteUser>>, SoftDeleteUserMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  softDeleteUser(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SoftDeleteUserMutationResult = NonNullable<Awaited<ReturnType<typeof softDeleteUser>>>
+
+    export type SoftDeleteUserMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type SoftDeleteUserMutationVariables = {id: string}
+
+    /**
+ * @summary Soft-delete an account (Admin)
+ */
+export const useSoftDeleteUser = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof softDeleteUser>>, TError,SoftDeleteUserMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof softDeleteUser>>,
+        TError,
+        SoftDeleteUserMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSoftDeleteUserMutationOptions(options), queryClient);
+    }
+    export const getChangeUserRoleUrl = (id: string,) => {
 
 
 
@@ -1711,8 +1785,8 @@ export const getChangeUserRoleUrl = (id: string,) => {
 }
 
 /**
- * `role`: `user`, `pro`, `premium` or `admin`; `proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry; any other role clears it; an expired Premium falls back to User, like an expired Pro). Granting `pro` or `premium` to an account with a pending plan request clears the request and, without `proExpiresAt`, uses the requested period (+1 month / +1 year). 403 for your own account and for SuperAdmin accounts; 404 unknown id. Every session of the account ends at once (it signs in again with the new role). Audited (`auth.role-changed`, levels before and after). Returns the account.
- * @summary Change an account's role (SuperAdmin)
+ * `role`: `user`, `pro` or `premium`; `admin` only for the SuperAdmin (403 `code` = `role-not-assignable`). `proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry; any other role clears it; an expired Premium falls back to User, like an expired Pro). Granting `pro` or `premium` to an account with a pending plan request clears the request and, without `proExpiresAt`, uses the requested period (+1 month / +1 year). 403 `code` = `cannot-manage-self` for your own account, `user-not-manageable` for an account at or above your reach (an Admin manages accounts below Admin; the SuperAdmin also Admins, never a SuperAdmin); 404 unknown id; 409 `code` = `user-deleted` for a soft-deleted account (restore it first). Every session of the account ends at once (it signs in again with the new role). Audited (`auth.role-changed`, levels before and after). Returns the account.
+ * @summary Change an account's role (Admin)
  */
 export const changeUserRole = async (id: string,
     changeUserRoleRequest: ChangeUserRoleRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminUserDto> => {
@@ -1779,7 +1853,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ChangeUserRoleMutationVariables = {id: string;data: BodyType<ChangeUserRoleRequest>}
 
     /**
- * @summary Change an account's role (SuperAdmin)
+ * @summary Change an account's role (Admin)
  */
 export const useChangeUserRole = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeUserRole>>, TError,ChangeUserRoleMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
@@ -1790,6 +1864,154 @@ export const useChangeUserRole = <TError = ErrorType<HttpValidationProblemDetail
         TContext
       > => {
       return useMutation(getChangeUserRoleMutationOptions(options), queryClient);
+    }
+    export const getRestoreUserUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/users/${id}/restore`
+}
+
+/**
+ * SuperAdmin only (403 below). Clears the delete and the lockout: the account can sign in again (its sessions stay ended). Never on a SuperAdmin or your own account (403). Idempotent: an active account is returned unchanged. 404 unknown id. Audited (`users.restore`). Returns the account.
+ * @summary Restore a soft-deleted account (SuperAdmin)
+ */
+export const restoreUser = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<AdminUserDto> => {
+
+  return apiFetch<AdminUserDto>(getRestoreUserUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRestoreUserMutationKey = () => ['restoreUser'] as const;
+
+export const getRestoreUserMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof restoreUser>>, TError,RestoreUserMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof restoreUser>>, TError,RestoreUserMutationVariables, TContext> => {
+
+const mutationKey = getRestoreUserMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof restoreUser>>, RestoreUserMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  restoreUser(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RestoreUserMutationResult = NonNullable<Awaited<ReturnType<typeof restoreUser>>>
+
+    export type RestoreUserMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RestoreUserMutationVariables = {id: string}
+
+    /**
+ * @summary Restore a soft-deleted account (SuperAdmin)
+ */
+export const useRestoreUser = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof restoreUser>>, TError,RestoreUserMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof restoreUser>>,
+        TError,
+        RestoreUserMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRestoreUserMutationOptions(options), queryClient);
+    }
+    export const getEraseUserUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/users/${id}/permanent`
+}
+
+/**
+ * SuperAdmin only (403 below). Only a soft-deleted account: 409 `code` = `user-not-deleted` otherwise. An account with review history (approval batches) cannot be erased: 409 `code` = `user-has-admin-history`. In one transaction: public recipes the user wrote stay in the catalogue without an author, their other recipes are deleted, and the account with its saves, shopping list, fridge, scans, sessions and submissions is deleted (comments stay without an author). The avatar and deleted recipes' photos are removed from storage afterwards. Cannot be undone. Never on a SuperAdmin or your own account (403). 404 unknown id. Audited (`users.erase`, no personal data). 204.
+ * @summary Permanently erase a soft-deleted account (SuperAdmin)
+ */
+export const eraseUser = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getEraseUserUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getEraseUserMutationKey = () => ['eraseUser'] as const;
+
+export const getEraseUserMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof eraseUser>>, TError,EraseUserMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof eraseUser>>, TError,EraseUserMutationVariables, TContext> => {
+
+const mutationKey = getEraseUserMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof eraseUser>>, EraseUserMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  eraseUser(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EraseUserMutationResult = NonNullable<Awaited<ReturnType<typeof eraseUser>>>
+
+    export type EraseUserMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type EraseUserMutationVariables = {id: string}
+
+    /**
+ * @summary Permanently erase a soft-deleted account (SuperAdmin)
+ */
+export const useEraseUser = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof eraseUser>>, TError,EraseUserMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof eraseUser>>,
+        TError,
+        EraseUserMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEraseUserMutationOptions(options), queryClient);
     }
     export const getGetGoLiveStatusUrl = () => {
 

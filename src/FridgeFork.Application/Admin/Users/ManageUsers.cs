@@ -12,8 +12,9 @@ using FridgeFork.Domain.Common;
 namespace FridgeFork.Application.Admin.Users;
 
 /// <summary>
-/// A role the SuperAdmin can give through the API. SuperAdmin is not one of them: it is created only with the
-/// importer (<c>create-admin --role SuperAdmin</c>).
+/// A role user management can give through the API. Admins give <c>user</c>, <c>pro</c> and <c>premium</c>; only the
+/// SuperAdmin also gives <c>admin</c>. SuperAdmin is not one of them: it is created only with the importer
+/// (<c>create-admin --role SuperAdmin</c>).
 /// </summary>
 public enum ManagedRole
 {
@@ -28,6 +29,24 @@ public static class UserProblemCodes
 {
     /// <summary>The e-mail is already used by another account (409).</summary>
     public const string EmailTaken = "email-taken";
+
+    /// <summary>Nobody manages their own account here (403).</summary>
+    public const string CannotManageSelf = "cannot-manage-self";
+
+    /// <summary>The target account is at or above what the caller may manage: Admin accounts for an Admin, SuperAdmin accounts for anyone (403).</summary>
+    public const string UserNotManageable = "user-not-manageable";
+
+    /// <summary>The caller may not give this role (an Admin giving <c>admin</c>; 403).</summary>
+    public const string RoleNotAssignable = "role-not-assignable";
+
+    /// <summary>The account is soft-deleted: restore it first (409).</summary>
+    public const string UserDeleted = "user-deleted";
+
+    /// <summary>A permanent erase needs a soft-deleted account (409).</summary>
+    public const string UserNotDeleted = "user-not-deleted";
+
+    /// <summary>The account has review history (approval batches) and cannot be erased (409).</summary>
+    public const string UserHasAdminHistory = "user-has-admin-history";
 }
 
 /// <summary>User list input (<c>GET /api/v1/admin/users</c>).</summary>
@@ -39,7 +58,14 @@ public static class UserProblemCodes
 /// Only accounts with a pending plan request: <c>any</c>, <c>proMonthly</c>, <c>proYearly</c>, <c>premiumMonthly</c> or
 /// <c>premiumYearly</c>; null for all.
 /// </param>
-public sealed record AdminUserListRequest(string? Q, RoleLevel? Role, int? Page, int? PageSize, PlanRequestFilter? RequestedPlan = null)
+/// <param name="Status"><c>active</c> (default: not soft-deleted), <c>deleted</c> or <c>all</c>.</param>
+public sealed record AdminUserListRequest(
+    string? Q,
+    RoleLevel? Role,
+    int? Page,
+    int? PageSize,
+    PlanRequestFilter? RequestedPlan = null,
+    UserStatusFilter? Status = null)
 {
     public const int DefaultPageSize = 25;
     public const int MaxPageSize = 100;
@@ -56,6 +82,7 @@ public sealed class AdminUserListRequestValidator : AbstractValidator<AdminUserL
         RuleFor(r => r.Page).InclusiveBetween(1, 100_000).When(r => r.Page is not null);
         RuleFor(r => r.PageSize).InclusiveBetween(1, AdminUserListRequest.MaxPageSize).When(r => r.PageSize is not null);
         RuleFor(r => r.RequestedPlan).IsInEnum().When(r => r.RequestedPlan is not null);
+        RuleFor(r => r.Status).IsInEnum().When(r => r.Status is not null);
     }
 }
 
@@ -70,12 +97,13 @@ public sealed class AdminUserListRequestValidator : AbstractValidator<AdminUserL
 /// <param name="ProExpiresAt">When the paid plan (Pro or Premium) ends (UTC), or null (no expiry, or not a paid plan).</param>
 /// <param name="TwoFactorEnabled">An authenticator is enrolled (Admins enrol at their first sign-in).</param>
 /// <param name="CreatedAt">Created (UTC).</param>
-/// <param name="LockedOut">Locked out right now (too many failed sign-ins).</param>
+/// <param name="LockedOut">Locked out right now (too many failed sign-ins, or soft-deleted).</param>
 /// <param name="RequestedPlan">
 /// A pending plan request (<c>none</c>, <c>proMonthly</c>, <c>proYearly</c>, <c>premiumMonthly</c>, <c>premiumYearly</c>):
 /// grant it with <c>PUT /admin/users/{id}/role</c> (<c>pro</c> or <c>premium</c>).
 /// </param>
 /// <param name="PlanRequestedAt">When the plan request was made (UTC), or null.</param>
+/// <param name="DeletedAt">When the account was soft-deleted (UTC; it cannot sign in), or null for an active account.</param>
 public sealed record AdminUserDto(
     Guid Id,
     string Email,
@@ -86,7 +114,8 @@ public sealed record AdminUserDto(
     DateTimeOffset CreatedAt,
     bool LockedOut,
     Domain.Users.RequestedPlan RequestedPlan,
-    DateTimeOffset? PlanRequestedAt)
+    DateTimeOffset? PlanRequestedAt,
+    DateTimeOffset? DeletedAt)
 {
     public static AdminUserDto From(ManagedUser user, DateTimeOffset now)
     {
@@ -101,7 +130,8 @@ public sealed record AdminUserDto(
             Utc.From(user.CreatedAt),
             user.LockoutEnd > now,
             user.RequestedPlan,
-            Utc.From(user.PlanRequestedAt));
+            Utc.From(user.PlanRequestedAt),
+            Utc.From(user.DeletedAt));
     }
 }
 
@@ -128,7 +158,7 @@ public sealed class AdminUserQueryValidator : AbstractValidator<AdminUserQuery>
 /// <summary>A new account (<c>POST /api/v1/admin/users</c>).</summary>
 /// <param name="Email">E-mail, also the sign-in name (max 256).</param>
 /// <param name="DisplayName">Display name (max 80, plain text), or null.</param>
-/// <param name="Role">user, pro, premium or admin. New admins enrol an authenticator at their first sign-in.</param>
+/// <param name="Role">user, pro or premium; admin only for the SuperAdmin. New admins enrol an authenticator at their first sign-in.</param>
 /// <param name="Password">
 /// The first password: 10–128 characters, checked against the password policy. It is never echoed back, logged or
 /// audited; hand it to the person over a secure channel.
@@ -160,7 +190,7 @@ public sealed class CreateUserRequestValidator : AbstractValidator<CreateUserReq
 }
 
 /// <summary>A role change (<c>PUT /api/v1/admin/users/{id}/role</c>).</summary>
-/// <param name="Role">user, pro, premium or admin.</param>
+/// <param name="Role">user, pro or premium; admin only for the SuperAdmin.</param>
 /// <param name="ProExpiresAt">For <c>pro</c> and <c>premium</c> only: when the plan ends (UTC, in the future), or null for no expiry.</param>
 public sealed record ChangeUserRoleRequest(ManagedRole Role, DateTimeOffset? ProExpiresAt);
 
@@ -219,48 +249,112 @@ internal static class ManagedRoles
     public static string WireName(this RoleLevel level) => JsonNamingPolicy.CamelCase.ConvertName(level.ToString());
 }
 
-/// <summary>Use case: list and filter accounts. SuperAdmin only (checked again here).</summary>
+/// <summary>
+/// Who may act on whom in user management. Admins (and the SuperAdmin) manage accounts below Admin; only the SuperAdmin
+/// also manages Admin accounts, restores and erases. Nobody acts on a SuperAdmin account or on their own account.
+/// </summary>
+public static class UserManagementRules
+{
+    /// <summary>
+    /// The acting user manager (Admin and above, signed in with TOTP) and their level. Guests 401, anyone else 403
+    /// (<see cref="AdminAccess.RequireAdmin"/>).
+    /// </summary>
+    public static (ActorContext Actor, RoleLevel Level) RequireUserManager(this ICurrentUser caller)
+    {
+        var actor = caller.RequireAdmin();
+        return (actor, caller.Level());
+    }
+
+    /// <summary>
+    /// True when an actor at <paramref name="actorLevel"/> may act on an account at <paramref name="targetLevel"/>:
+    /// below Admin for an Admin; below SuperAdmin for the SuperAdmin.
+    /// </summary>
+    public static bool CanManage(RoleLevel actorLevel, RoleLevel targetLevel) =>
+        actorLevel >= RoleLevel.SuperAdmin
+            ? targetLevel < RoleLevel.SuperAdmin
+            : actorLevel >= RoleLevel.Admin && targetLevel < RoleLevel.Admin;
+
+    /// <summary>True when an actor at <paramref name="actorLevel"/> may give <paramref name="level"/> (Admin needs the SuperAdmin; SuperAdmin nobody).</summary>
+    public static bool CanAssign(RoleLevel actorLevel, RoleLevel level) =>
+        level < RoleLevel.SuperAdmin
+        && (level < RoleLevel.Admin ? actorLevel >= RoleLevel.Admin : actorLevel >= RoleLevel.SuperAdmin);
+
+    /// <summary>
+    /// Throws 403 when the actor may not act on <paramref name="target"/>: <c>cannot-manage-self</c> for their own
+    /// account, <c>user-not-manageable</c> for an account at or above their reach.
+    /// </summary>
+    public static void EnsureCanManage(ActorContext actor, RoleLevel actorLevel, ManagedUser target)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        ArgumentNullException.ThrowIfNull(target);
+        if (target.Id == actor.ActorId)
+        {
+            throw new ActionForbiddenException(UserProblemCodes.CannotManageSelf, "Nobody manages their own account here.");
+        }
+
+        if (!CanManage(actorLevel, target.Level))
+        {
+            throw new ActionForbiddenException(UserProblemCodes.UserNotManageable, "This account is above what the caller may manage.");
+        }
+    }
+
+    /// <summary>Throws 403 <c>role-not-assignable</c> when the actor may not give <paramref name="level"/>.</summary>
+    public static void EnsureCanAssign(RoleLevel actorLevel, RoleLevel level)
+    {
+        if (!CanAssign(actorLevel, level))
+        {
+            throw new ActionForbiddenException(UserProblemCodes.RoleNotAssignable, "The caller may not give this role.");
+        }
+    }
+}
+
+/// <summary>
+/// Use case: list and filter accounts. Admin and above (checked again here). <c>status</c> defaults to active accounts.
+/// </summary>
 public sealed class ListUsersHandler(IUserAdministration users, ICurrentUser caller, TimeProvider timeProvider)
 {
     public async Task<AdminUserListResponse> HandleAsync(AdminUserListRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        caller.RequireSuperAdmin();
+        caller.RequireUserManager();
 
         var page = request.Page ?? 1;
         var pageSize = request.PageSize ?? AdminUserListRequest.DefaultPageSize;
         var text = string.IsNullOrWhiteSpace(request.Q) ? null : request.Q.Trim();
-        var result = await users.ListAsync(new ManagedUserQuery(text, request.Role, page, pageSize, request.RequestedPlan), cancellationToken);
+        var result = await users.ListAsync(
+            new ManagedUserQuery(text, request.Role, page, pageSize, request.RequestedPlan, request.Status ?? UserStatusFilter.Active),
+            cancellationToken);
         var now = timeProvider.GetUtcNow();
         return new AdminUserListResponse([.. result.Items.Select(u => AdminUserDto.From(u, now))], page, pageSize, result.TotalCount);
     }
 }
 
-/// <summary>Use case: one account. SuperAdmin only. Null when it does not exist.</summary>
+/// <summary>Use case: one account (active or soft-deleted). Admin and above. Null when it does not exist.</summary>
 public sealed class GetUserHandler(IUserAdministration users, ICurrentUser caller, TimeProvider timeProvider)
 {
     public async Task<AdminUserDto?> HandleAsync(AdminUserQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
-        caller.RequireSuperAdmin();
+        caller.RequireUserManager();
         var user = await users.FindAsync(query.UserId, cancellationToken);
         return user is null ? null : AdminUserDto.From(user, timeProvider.GetUtcNow());
     }
 }
 
 /// <summary>
-/// Use case: create a User, Pro, Premium or Admin account with a confirmed e-mail. SuperAdmin only. A taken e-mail is 409
-/// <c>email-taken</c>; a password the policy rejects is 400 on <c>password</c>. Audited as <c>users.create</c> (role
-/// only: never the e-mail or password).
+/// Use case: create an account with a confirmed e-mail. Admins create User, Pro or Premium accounts; the SuperAdmin also
+/// Admin accounts (403 <c>role-not-assignable</c> otherwise). A taken e-mail is 409 <c>email-taken</c>; a password the
+/// policy rejects is 400 on <c>password</c>. Audited as <c>users.create</c> (role only: never the e-mail or password).
 /// </summary>
 public sealed class CreateUserHandler(IUserAdministration users, IAuditLogWriter audit, ICurrentUser caller, TimeProvider timeProvider)
 {
     public async Task<AdminUserDto> HandleAsync(CreateUserRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var actor = caller.RequireSuperAdmin();
+        var (actor, actorLevel) = caller.RequireUserManager();
         var now = timeProvider.GetUtcNow();
         var level = request.Role.ToLevel();
+        UserManagementRules.EnsureCanAssign(actorLevel, level);
         var proExpiresAt = ManagedRoles.CheckProExpiry(request.ProExpiresAt, now);
         var displayName = string.IsNullOrWhiteSpace(request.DisplayName) ? null : request.DisplayName.Trim();
 
@@ -299,10 +393,12 @@ public sealed class CreateUserHandler(IUserAdministration users, IAuditLogWriter
 }
 
 /// <summary>
-/// Use case: change an account's role (User, Pro, Premium, Admin) and plan expiry. SuperAdmin only.
+/// Use case: change an account's role (User, Pro, Premium, Admin) and plan expiry. Admin and above.
 /// <list type="bullet">
-/// <item>Nobody changes their own role, and SuperAdmin accounts cannot be changed through the API: 403.</item>
-/// <item>Unknown account: 404.</item>
+/// <item>Target rules (<see cref="UserManagementRules"/>): nobody changes their own role (403 <c>cannot-manage-self</c>);
+/// an Admin changes only accounts below Admin and the SuperAdmin also Admin accounts, never a SuperAdmin (403
+/// <c>user-not-manageable</c>); only the SuperAdmin gives <c>admin</c> (403 <c>role-not-assignable</c>).</item>
+/// <item>Unknown account: 404. A soft-deleted account: 409 <c>user-deleted</c> (restore it first).</item>
 /// <item>The stored roles become <see cref="Roles.StoredRolesFor"/> of the new level; <c>proExpiresAt</c> is kept only
 /// for the paid levels (Pro, Premium: <see cref="PlanLevels.HasPlanExpiry"/>).</item>
 /// <item>Every session of the account ends (refresh tokens revoked, access tokens rejected at once), so the next
@@ -323,21 +419,24 @@ public sealed class ChangeUserRoleHandler(
     public async Task<AdminUserDto> HandleAsync(ChangeUserRoleCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        var actor = caller.RequireSuperAdmin();
+        var (actor, actorLevel) = caller.RequireUserManager();
         if (command.UserId == actor.ActorId)
         {
-            throw new AccessDeniedException(isAuthenticated: true);
+            throw new ActionForbiddenException(UserProblemCodes.CannotManageSelf, "Nobody changes their own role.");
         }
 
         var now = timeProvider.GetUtcNow();
         var target = await users.FindAsync(command.UserId, cancellationToken)
             ?? throw new EntityNotFoundException("User", command.UserId.ToString());
-        if (target.Level >= RoleLevel.SuperAdmin)
-        {
-            throw new AccessDeniedException(isAuthenticated: true);
-        }
+        UserManagementRules.EnsureCanManage(actor, actorLevel, target);
 
         var level = command.Body.Role.ToLevel();
+        UserManagementRules.EnsureCanAssign(actorLevel, level);
+        if (target.IsDeleted)
+        {
+            throw new StateConflictException(UserProblemCodes.UserDeleted, "The account is soft-deleted.");
+        }
+
         var proExpiresAt = ManagedRoles.CheckProExpiry(command.Body.ProExpiresAt, now);
 
         // Granting a paid level (Pro or Premium) answers a pending request: it is cleared, and without an explicit expiry
@@ -352,11 +451,7 @@ public sealed class ChangeUserRoleHandler(
         var updated = await users.SetRoleAsync(command.UserId, level, proExpiresAt, clearPlanRequest: grantsPlan, cancellationToken)
             ?? throw new EntityNotFoundException("User", command.UserId.ToString());
 
-        var families = await refreshTokens.RevokeAllForUserAsync(command.UserId, cancellationToken);
-        foreach (var family in families)
-        {
-            sessions.End(family, now.UtcDateTime);
-        }
+        var ended = await EndAllSessionsAsync(refreshTokens, sessions, command.UserId, now.UtcDateTime, cancellationToken);
 
         await audit.WriteAsync(
             new AuditEntry(
@@ -374,10 +469,209 @@ public sealed class ChangeUserRoleHandler(
                     ["grantedPlanRequest"] = grantsRequest
                         ? JsonNamingPolicy.CamelCase.ConvertName(target.RequestedPlan.ToString())
                         : null,
-                    ["sessionsEnded"] = families.Count,
+                    ["sessionsEnded"] = ended,
                 })),
             cancellationToken);
 
         return AdminUserDto.From(updated, now);
     }
+
+    /// <summary>Ends every session of the account (refresh tokens revoked, access tokens rejected at once); returns how many.</summary>
+    internal static async Task<int> EndAllSessionsAsync(
+        IRefreshTokenStore refreshTokens,
+        ISessionActivity sessions,
+        Guid userId,
+        DateTime nowUtc,
+        CancellationToken cancellationToken)
+    {
+        var families = await refreshTokens.RevokeAllForUserAsync(userId, cancellationToken);
+        foreach (var family in families)
+        {
+            sessions.End(family, nowUtc);
+        }
+
+        return families.Count;
+    }
+}
+
+/// <summary>An account to soft-delete, restore or erase (<c>/api/v1/admin/users/{id}</c>, <c>.../restore</c>, <c>.../permanent</c>).</summary>
+/// <param name="UserId">The target account.</param>
+public sealed record UserActionCommand(Guid UserId);
+
+/// <summary>Rules for <see cref="UserActionCommand"/>.</summary>
+public sealed class UserActionCommandValidator : AbstractValidator<UserActionCommand>
+{
+    public UserActionCommandValidator()
+    {
+        RuleFor(c => c.UserId).NotEmpty();
+    }
+}
+
+/// <summary>
+/// Use case: soft-delete an account. Admin and above, with the target rules of <see cref="UserManagementRules"/> (an
+/// Admin deletes accounts below Admin; the SuperAdmin also Admin accounts; never a SuperAdmin or oneself). The account
+/// keeps its data but can no longer sign in by any path (it is locked until <see cref="DateTimeOffset.MaxValue"/>, the
+/// "disabled account" rule) and every session ends at once. Idempotent: deleting a deleted account changes nothing (and
+/// writes no audit row). Unknown account: 404. Audited as <c>users.soft-delete</c>.
+/// </summary>
+public sealed class SoftDeleteUserHandler(
+    IUserAdministration users,
+    IRefreshTokenStore refreshTokens,
+    ISessionActivity sessions,
+    IAuditLogWriter audit,
+    ICurrentUser caller,
+    TimeProvider timeProvider)
+{
+    public async Task HandleAsync(UserActionCommand command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var (actor, actorLevel) = caller.RequireUserManager();
+        var target = await users.FindAsync(command.UserId, cancellationToken)
+            ?? throw new EntityNotFoundException("User", command.UserId.ToString());
+        UserManagementRules.EnsureCanManage(actor, actorLevel, target);
+
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        _ = await users.SoftDeleteAsync(command.UserId, actor.ActorId, now, cancellationToken)
+            ?? throw new EntityNotFoundException("User", command.UserId.ToString());
+
+        var ended = await ChangeUserRoleHandler.EndAllSessionsAsync(refreshTokens, sessions, command.UserId, now, cancellationToken);
+        if (target.IsDeleted)
+        {
+            return;
+        }
+
+        await audit.WriteAsync(
+            new AuditEntry(
+                actor.ActorId,
+                AuditActions.UserSoftDeleted,
+                "User",
+                command.UserId.ToString(),
+                actor.Ip,
+                ManagedRoles.Details(new(StringComparer.Ordinal)
+                {
+                    ["role"] = target.Level.WireName(),
+                    ["sessionsEnded"] = ended,
+                })),
+            cancellationToken);
+    }
+}
+
+/// <summary>
+/// Use case: restore a soft-deleted account (it can sign in again). SuperAdmin only, never on a SuperAdmin or oneself.
+/// Idempotent: an active account is returned unchanged (no audit row). Unknown account: 404. Audited as
+/// <c>users.restore</c>. Returns the account.
+/// </summary>
+public sealed class RestoreUserHandler(IUserAdministration users, IAuditLogWriter audit, ICurrentUser caller, TimeProvider timeProvider)
+{
+    public async Task<AdminUserDto> HandleAsync(UserActionCommand command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var actor = caller.RequireSuperAdmin();
+        var target = await users.FindAsync(command.UserId, cancellationToken)
+            ?? throw new EntityNotFoundException("User", command.UserId.ToString());
+        UserManagementRules.EnsureCanManage(actor, RoleLevel.SuperAdmin, target);
+
+        var now = timeProvider.GetUtcNow();
+        if (!target.IsDeleted)
+        {
+            return AdminUserDto.From(target, now);
+        }
+
+        var restored = await users.RestoreAsync(command.UserId, cancellationToken)
+            ?? throw new EntityNotFoundException("User", command.UserId.ToString());
+        await audit.WriteAsync(
+            new AuditEntry(
+                actor.ActorId,
+                AuditActions.UserRestored,
+                "User",
+                command.UserId.ToString(),
+                actor.Ip,
+                ManagedRoles.Details(new(StringComparer.Ordinal)
+                {
+                    ["role"] = target.Level.WireName(),
+                })),
+            cancellationToken);
+
+        return AdminUserDto.From(restored, now);
+    }
+}
+
+/// <summary>
+/// Use case: permanently erase a soft-deleted account. SuperAdmin only, never on a SuperAdmin or oneself.
+/// <list type="bullet">
+/// <item>Unknown account: 404. Not soft-deleted: 409 <c>user-not-deleted</c>. Review history (approval batches): 409
+/// <c>user-has-admin-history</c>. Nothing is written in those cases.</item>
+/// <item>In one transaction (<see cref="IUserAdministration.EraseAsync"/>): public recipes the user wrote stay without an
+/// author, their other recipes go, and the account with everything it owns is deleted.</item>
+/// <item>After the commit the avatar and the deleted recipes' photos are removed from storage (best effort: a file
+/// left behind is unreachable, its key random).</item>
+/// <item>Audited as <c>users.erase</c> with the level and counts only (the target id stays as the entity id; no
+/// e-mail, name or other personal data).</item>
+/// </list>
+/// </summary>
+public sealed partial class EraseUserHandler(
+    IUserAdministration users,
+    Abstractions.Storage.IImageStore images,
+    IAuditLogWriter audit,
+    ICurrentUser caller,
+    Microsoft.Extensions.Logging.ILogger<EraseUserHandler> logger)
+{
+    public async Task HandleAsync(UserActionCommand command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var actor = caller.RequireSuperAdmin();
+        var target = await users.FindAsync(command.UserId, cancellationToken)
+            ?? throw new EntityNotFoundException("User", command.UserId.ToString());
+        UserManagementRules.EnsureCanManage(actor, RoleLevel.SuperAdmin, target);
+        if (!target.IsDeleted)
+        {
+            throw new StateConflictException(UserProblemCodes.UserNotDeleted, "Only a soft-deleted account can be erased.");
+        }
+
+        var result = await users.EraseAsync(command.UserId, cancellationToken);
+        switch (result.Outcome)
+        {
+            case EraseUserOutcome.NotFound:
+                throw new EntityNotFoundException("User", command.UserId.ToString());
+            case EraseUserOutcome.NotDeleted:
+                throw new StateConflictException(UserProblemCodes.UserNotDeleted, "Only a soft-deleted account can be erased.");
+            case EraseUserOutcome.HasAdminHistory:
+                throw new StateConflictException(UserProblemCodes.UserHasAdminHistory, "The account has review history.");
+        }
+
+        // The erase is committed: from here on nothing may undo it, so the client's cancellation no longer applies.
+        var filesDeleted = 0;
+        foreach (var key in result.StorageKeys.Distinct(StringComparer.Ordinal))
+        {
+            try
+            {
+                await images.DeleteAsync(key, CancellationToken.None);
+                filesDeleted++;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // An orphaned file is harmless: its key is random and no longer referenced.
+                LogFileDeleteFailed(logger, ex.GetType().Name);
+            }
+        }
+
+        await audit.WriteAsync(
+            new AuditEntry(
+                actor.ActorId,
+                AuditActions.UserErased,
+                "User",
+                command.UserId.ToString(),
+                actor.Ip,
+                ManagedRoles.Details(new(StringComparer.Ordinal)
+                {
+                    ["role"] = target.Level.WireName(),
+                    ["recipesAnonymised"] = result.RecipesAnonymised,
+                    ["recipesDeleted"] = result.RecipesDeleted,
+                    ["filesDeleted"] = filesDeleted,
+                })),
+            CancellationToken.None);
+    }
+
+    [Microsoft.Extensions.Logging.LoggerMessage(Level = Microsoft.Extensions.Logging.LogLevel.Warning, Message = "A file of an erased account could not be deleted ({ExceptionType})")]
+    private static partial void LogFileDeleteFailed(Microsoft.Extensions.Logging.ILogger logger, string exceptionType);
 }

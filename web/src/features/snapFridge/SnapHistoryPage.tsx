@@ -8,6 +8,7 @@ import type { ScanDetectionDto } from '../../api/generated/model/scanDetectionDt
 import { paths } from '../../app/paths';
 import { QueryErrorView } from '../../app/QueryErrorView';
 import { useLanguage } from '../../i18n/useLanguage';
+import { usePlanLimitsOrUndefined } from '../../lib/planLimits';
 import { formatQuantity } from '../../lib/quantity';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
@@ -105,11 +106,19 @@ function ScanRow({ scan, onDeleted }: { scan: FridgeScanSummaryDto; onDeleted: (
   const remove = async () => {
     try {
       await mutateAsync({ id: scan.id });
-      toast.show({ message: t('snap.history.deleted'), tone: 'success', 'data-cy': 'snap-history-deleted' });
+      toast.show({
+        message: t('snap.history.deleted'),
+        tone: 'success',
+        'data-cy': 'snap-history-deleted',
+      });
       onDeleted();
     } catch (error) {
       setAsking(false);
-      toast.show({ message: describeSnapFailure(t, i18n.language, error).message, tone: 'error', 'data-cy': 'snap-history-delete-error' });
+      toast.show({
+        message: describeSnapFailure(t, i18n.language, error).message,
+        tone: 'error',
+        'data-cy': 'snap-history-delete-error',
+      });
     }
   };
 
@@ -121,7 +130,10 @@ function ScanRow({ scan, onDeleted }: { scan: FridgeScanSummaryDto; onDeleted: (
             {formatScanDate(lang, scan.createdAt)}
           </span>
           <span className={styles.muted} data-cy="snap-history-summary">
-            {t('snap.history.summary', { found: scan.detectionCount, added: scan.addedCount })}
+            {t('snap.history.summary', {
+              found: scan.detectionCount,
+              added: scan.addedCount,
+            })}
           </span>
         </div>
         <span className={styles.tags}>
@@ -199,7 +211,9 @@ function HistoryList() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const params = { page, pageSize: PAGE_SIZE };
-  const list = useListMyScans(params, { query: { placeholderData: keepPreviousData } });
+  const list = useListMyScans(params, {
+    query: { placeholderData: keepPreviousData },
+  });
 
   if (list.isError) {
     return (
@@ -238,7 +252,9 @@ function HistoryList() {
             key={scan.id}
             scan={scan}
             onDeleted={() => {
-              void queryClient.invalidateQueries({ queryKey: getListMyScansQueryKey() });
+              void queryClient.invalidateQueries({
+                queryKey: getListMyScansQueryKey(),
+              });
               if (items.length === 1 && page > 1) setPage(page - 1);
             }}
           />
@@ -279,6 +295,8 @@ function HistoryList() {
 export function SnapHistoryPage() {
   const { t } = useTranslation();
   const lang = useLanguage();
+  // undefined until GET /plans answers (or if it fails): the copy then leaves the number out.
+  const photos = usePlanLimitsOrUndefined()?.pro.snapPhotos ?? undefined;
   const signedIn = useIsSignedIn();
   const bootstrapping = useIsBootstrapping();
   const user = useCurrentUser();
@@ -311,11 +329,11 @@ export function SnapHistoryPage() {
           headingLevel="h1"
           icon={<LockIcon size={26} />}
           title={t('snap.locked.title')}
-          body={t('snap.locked.body')}
+          body={photos === undefined ? t('snap.locked.bodyNoCount') : t('snap.locked.body', { count: photos })}
           actions={
             <>
               <ButtonLink to={paths.pro(lang)} variant="primary" size="lg" data-cy="snap-history-locked-pro">
-                {t('snap.locked.getPro')}
+                {photos === undefined ? t('snap.locked.getProNoCount') : t('snap.locked.getPro', { count: photos })}
               </ButtonLink>
               {signedIn ? null : (
                 <ButtonLink to={paths.login(lang)} variant="outline" size="lg" data-cy="snap-history-locked-login">

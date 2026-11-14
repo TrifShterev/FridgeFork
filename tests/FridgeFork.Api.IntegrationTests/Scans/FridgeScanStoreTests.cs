@@ -78,7 +78,7 @@ public sealed class FridgeScanStoreTests(SqlServerFixture database) : IAsyncLife
     {
         var now = at ?? Now;
         return new ScanReservationRequest(
-            user, sha, 800, 600, key, limit, now, SnapFridgeRules.DayStart(now), now.AddHours(-24), now.AddMinutes(-5));
+            user, sha, 800, 600, key, limit, now, SnapFridgeRules.WindowStart(now), now.AddHours(-24), now.AddMinutes(-5));
     }
 
     private Task<ScanReservation> ReserveAsync(Guid user, byte[] sha, int? limit = 3, string? key = null, DateTime? at = null) =>
@@ -145,8 +145,8 @@ public sealed class FridgeScanStoreTests(SqlServerFixture database) : IAsyncLife
     private static ScanCompletion PoorPhoto(ScanImageQuality quality = ScanImageQuality.TooDark) =>
         new(quality, "google/gemini-3.5-flash-lite", false, 900, 10, 0.0005m, 700, true, []);
 
-    private Task<bool> CompleteAsync(Guid scanId, ScanCompletion completion, int allowance = 3, DateTime? dayStart = null) =>
-        Scans.CompleteAsync(scanId, completion, allowance, dayStart ?? SnapFridgeRules.DayStart(Now), Token);
+    private Task<bool> CompleteAsync(Guid scanId, ScanCompletion completion, int allowance = 3, DateTime? windowStart = null) =>
+        Scans.CompleteAsync(scanId, completion, allowance, windowStart ?? SnapFridgeRules.WindowStart(Now), Token);
 
     private async Task<FridgeScanRecord> RecordAsync(Guid user, Guid scanId)
     {
@@ -254,7 +254,7 @@ public sealed class FridgeScanStoreTests(SqlServerFixture database) : IAsyncLife
         var second = await ReserveAsync(user, Sha("y"), limit: null);
 
         first.Kind.ShouldBe(ScanReservationKind.Reserved);
-        first.UsedToday.ShouldBe(0);
+        first.UsedInWindow.ShouldBe(0);
         second.Kind.ShouldBe(ScanReservationKind.Reserved);
     }
 
@@ -400,12 +400,12 @@ public sealed class FridgeScanStoreTests(SqlServerFixture database) : IAsyncLife
         var user = await NewUserAsync();
         await InsertScanAsync(user, FridgeScanStatus.Processing, Now.AddMinutes(-10), sha: Sha("abandoned"));
 
-        var usage = await Scans.GetUsageAsync(user, SnapFridgeRules.DayStart(Now), Now.AddMinutes(-5), Token);
+        var usage = await Scans.GetUsageAsync(user, SnapFridgeRules.WindowStart(Now), Now.AddMinutes(-5), Token);
         var again = await ReserveAsync(user, Sha("abandoned"), limit: 1);
 
-        usage.UsedToday.ShouldBe(0);
+        usage.UsedInWindow.ShouldBe(0);
         again.Kind.ShouldBe(ScanReservationKind.Reserved);
-        again.UsedToday.ShouldBe(1);
+        again.UsedInWindow.ShouldBe(1);
     }
 
     [Fact]
@@ -414,9 +414,9 @@ public sealed class FridgeScanStoreTests(SqlServerFixture database) : IAsyncLife
         var user = await NewUserAsync();
         await InsertScanAsync(user, FridgeScanStatus.Processing, Now.AddMinutes(-2), sha: Sha("live"));
 
-        var usage = await Scans.GetUsageAsync(user, SnapFridgeRules.DayStart(Now), Now.AddMinutes(-5), Token);
+        var usage = await Scans.GetUsageAsync(user, SnapFridgeRules.WindowStart(Now), Now.AddMinutes(-5), Token);
 
-        usage.UsedToday.ShouldBe(1);
+        usage.UsedInWindow.ShouldBe(1);
     }
 
     // ---------------------------------------------------------------- 5. the poor-photo allowance
@@ -438,9 +438,9 @@ public sealed class FridgeScanStoreTests(SqlServerFixture database) : IAsyncLife
         }
 
         counted.ShouldBe([false, false, true, true]);
-        var usage = await Scans.GetUsageAsync(user, SnapFridgeRules.DayStart(Now), Now.AddMinutes(-5), Token);
+        var usage = await Scans.GetUsageAsync(user, SnapFridgeRules.WindowStart(Now), Now.AddMinutes(-5), Token);
         usage.PoorPhotosLetOff.ShouldBe(2);
-        usage.UsedToday.ShouldBe(2);
+        usage.UsedInWindow.ShouldBe(2);
     }
 
     [Fact]
@@ -518,7 +518,7 @@ public sealed class FridgeScanStoreTests(SqlServerFixture database) : IAsyncLife
         var row = await WithDbAsync(db => db.FridgeScans.AsNoTracking().SingleAsync(s => s.Id == id, Token));
         row.FailureCode.ShouldBe(ScanFailureCodes.VisionUnavailable);
         row.LatencyMs.ShouldBe(1234);
-        (await Scans.GetUsageAsync(user, SnapFridgeRules.DayStart(Now), Now.AddMinutes(-5), Token)).UsedToday.ShouldBe(0);
+        (await Scans.GetUsageAsync(user, SnapFridgeRules.WindowStart(Now), Now.AddMinutes(-5), Token)).UsedInWindow.ShouldBe(0);
     }
 
     [Fact]
@@ -917,8 +917,8 @@ public sealed class FridgeScanStoreTests(SqlServerFixture database) : IAsyncLife
             fridge.Single(i => i.ProductId == ShoppingSeed.Tomato).Quantity.Amount.ShouldBe(200m);
 
             (await WithDbAsync(db => db.FridgeScans.CountAsync(s => s.UserId == user, Token))).ShouldBe(3, $"round {round}");
-            var usage = await Scans.GetUsageAsync(user, SnapFridgeRules.DayStart(Now), Now.AddMinutes(-5), Token);
-            usage.UsedToday.ShouldBe(2, "the Completed-then-confirmed scan and the new Processing scan count; the let-off poor photo does not");
+            var usage = await Scans.GetUsageAsync(user, SnapFridgeRules.WindowStart(Now), Now.AddMinutes(-5), Token);
+            usage.UsedInWindow.ShouldBe(2, "the Completed-then-confirmed scan and the new Processing scan count; the let-off poor photo does not");
         }
     }
 

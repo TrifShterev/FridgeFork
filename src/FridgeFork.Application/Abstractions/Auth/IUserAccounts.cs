@@ -115,6 +115,10 @@ public interface IUserAccounts
 /// How the second factor arrives while 2FA is on (<c>Authenticator</c> or <c>Sms</c>); null when 2FA is off. Accounts that
 /// turned 2FA on before the method was recorded count as <c>Authenticator</c> (see <see cref="UsesSmsTwoFactor"/>).
 /// </param>
+/// <param name="AcceptedConsents">
+/// Every distinct document version the account accepted (null or empty: none). Feeds <c>pendingLegal</c> on <c>GET /me</c>
+/// (<c>LegalDocuments.PendingFor</c>).
+/// </param>
 public sealed record UserAccount(
     Guid Id,
     string Email,
@@ -135,7 +139,8 @@ public sealed record UserAccount(
     DateTimeOffset? PlanRequestedAt = null,
     IReadOnlyList<string>? ExternalLogins = null,
     string? AcceptedLegalVersion = null,
-    Domain.Users.TwoFactorMethod? TwoFactorMethod = null)
+    Domain.Users.TwoFactorMethod? TwoFactorMethod = null,
+    IReadOnlyList<global::FridgeFork.Application.Abstractions.Users.AcceptedConsent>? AcceptedConsents = null)
 {
     public bool IsInRole(string role) => Roles.Contains(role, StringComparer.Ordinal);
 

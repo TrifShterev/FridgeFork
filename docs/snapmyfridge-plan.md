@@ -431,7 +431,7 @@ Ticked items are still only a proposal: nothing is saved until the user presses 
 
 | Limit | Value (config) | Enforced by |
 |---|---|---|
-| Pro daily quota | 3 scans per UTC day | `ReserveAsync`, atomic with the insert. Copies the pattern of `CheckDailyLimitAsync` in `Application/UserRecipes/UserRecipeWrites.cs` |
+| Pro daily quota | 3 scans per rolling 24 hours (was: per UTC day; changed 2026-11-13, resets 24h after the oldest counted scan) | `ReserveAsync`, atomic with the insert. Copies the pattern of `CheckDailyLimitAsync` in `Application/UserRecipes/UserRecipeWrites.cs` |
 | Burst, every tier | 6 per minute per user | New `fridge-scan` policy in `Api/Http/RateLimits.cs` (`PerUser`) |
 | Poor-photo allowance | Scans with zero items and `image_quality` other than `ok` do not use quota, up to 3 a day | `CompleteAsync` |
 | Monthly cap, all users | 20,000 scans to start | `CountSinceAsync` → 503 `scan-unavailable`; warning log at 80% |
@@ -642,7 +642,7 @@ Execution notes: the orchestrator first edits `AGENTS.md` (new owned folder `App
 ## 18. Acceptance criteria
 
 1. A guest or free User sees the locked placeholder with both invitations and cannot call the scan endpoint (401 / 403).
-2. A Pro user's 4th scan in a UTC day returns 429 `scan-quota-exceeded` with `Retry-After`; two parallel requests cannot exceed 3.
+2. A Pro user's 4th scan within 24 hours returns 429 `scan-quota-exceeded` with `Retry-After`; two parallel requests cannot exceed 3.
 3. Premium, Admin and SuperAdmin are not stopped by the daily quota; the burst limit still applies.
 4. A failed scan and a repeated identical photo do not use quota; the repeat makes no AI call.
 5. The tips text is shown before capture in all three languages.

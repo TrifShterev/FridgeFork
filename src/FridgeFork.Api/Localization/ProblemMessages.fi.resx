@@ -163,16 +163,16 @@
     <value>Jääkaappisi on täynnä. Poista muutama tuote ennen kuin lisäät uusia.</value>
   </data>
   <data name="Title.ScanQuotaExceeded" xml:space="preserve">
-    <value>Olet käyttänyt tämän päivän kuvaskannaukset.</value>
+    <value>Olet käyttänyt kuvaskannauksesi toistaiseksi.</value>
   </data>
   <data name="Detail.ScanQuotaExceeded" xml:space="preserve">
-    <value>Päivittäiset skannaukset nollautuvat keskiyöllä (UTC). Premiumissa ei ole päivärajaa.</value>
+    <value>Jokainen skannaus palautuu 24 tuntia sen tekemisen jälkeen. Premiumissa ei ole rajaa.</value>
   </data>
   <data name="Title.ScanUnavailable" xml:space="preserve">
     <value>Kuvaa ei voitu analysoida juuri nyt.</value>
   </data>
   <data name="Detail.ScanUnavailable" xml:space="preserve">
-    <value>Sitä ei laskettu päivärajaasi. Yritä myöhemmin uudelleen.</value>
+    <value>Sitä ei laskettu skannausrajaasi. Yritä myöhemmin uudelleen.</value>
   </data>
   <data name="Title.ScanAlreadyConfirmed" xml:space="preserve">
     <value>Tämä skannaus on jo lisätty jääkaappiisi.</value>
@@ -194,5 +194,23 @@
   </data>
   <data name="Detail.FeatureInBeta" xml:space="preserve">
     <value>SnapMyFridge on rajatussa beetavaiheessa. Se avautuu pian myös sinun tilauksellesi.</value>
+  </data>
+  <data name="Title.SpinQuotaExceeded" xml:space="preserve">
+    <value>Olet käyttänyt pyöräytyksesi toistaiseksi.</value>
+  </data>
+  <data name="Detail.SpinQuotaExceeded" xml:space="preserve">
+    <value>Jokainen pyöräytys palautuu 24 tuntia käytön jälkeen. Korkeampi tilaus antaa enemmän pyöräytyksiä.</value>
+  </data>
+  <data name="Title.SavedLimitReached" xml:space="preserve">
+    <value>Olet saavuttanut tilauksesi tallennusrajan.</value>
+  </data>
+  <data name="Title.UserHasAdminHistory" xml:space="preserve">
+    <value>Tällä tilillä on tarkistushistoriaa, eikä sitä voi poistaa pysyvästi.</value>
+  </data>
+  <data name="Title.LegalAcceptanceRequired" xml:space="preserve">
+    <value>Hyväksy päivitetyt ehdot.</value>
+  </data>
+  <data name="Detail.LegalAcceptanceRequired" xml:space="preserve">
+    <value>Käyttöehtomme tai tietosuojaselosteemme ovat muuttuneet. Lue ja hyväksy ne, jotta voit jatkaa muutosten tekemistä.</value>
   </data>
 </root>

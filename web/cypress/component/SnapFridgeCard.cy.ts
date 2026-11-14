@@ -6,8 +6,16 @@ import { createElement } from 'react';
 import { SnapFridgeCard } from '../../src/features/snapFridge/SnapFridgeCard';
 import { acceptSnapPrivacy } from '../../src/features/snapFridge/privacyConsent';
 import { LANGS, t, type Lang } from '../support/i18n';
+import { PLAN_LIMITS, stubPlans } from '../support/accountFixtures';
 import { endSession, mountConnected, USER } from '../support/mountConnected';
 import { QUOTA_LEFT, SNAP_USER, stubQuota } from '../support/snapFixtures';
+
+// The locked copy names the Pro photo count from GET /plans: answer it, so the count is the plan's number.
+const PRO_VARS = { count: PLAN_LIMITS.pro.snapPhotos };
+
+beforeEach(() => {
+  stubPlans();
+});
 
 afterEach(() => {
   endSession();
@@ -22,8 +30,8 @@ describe('SnapFridgeCard: locked for a guest', () => {
 
     cy.get('[data-cy="snap-locked"]').should('be.visible');
     cy.get('[data-cy="snap-locked-title"]').should('have.text', t('en', 'snap.locked.title'));
-    cy.get('[data-cy="snap-locked"]').should('contain.text', t('en', 'snap.locked.body'));
-    cy.get('[data-cy="snap-locked-pro"]').should('have.attr', 'href', '/en/pro').and('contain.text', t('en', 'snap.locked.getPro'));
+    cy.get('[data-cy="snap-locked"]').should('contain.text', t('en', 'snap.locked.body', PRO_VARS));
+    cy.get('[data-cy="snap-locked-pro"]').should('have.attr', 'href', '/en/pro').and('contain.text', t('en', 'snap.locked.getPro', PRO_VARS));
     cy.get('[data-cy="snap-locked-premium"]').should('have.attr', 'href', '/en/pro').and('contain.text', t('en', 'snap.locked.goPremium'));
     cy.get('[data-cy="snap-locked-login"]').should('have.attr', 'href', '/en/login');
     cy.get('[data-cy="snap-card"]').should('not.exist');
@@ -43,7 +51,7 @@ describe('SnapFridgeCard: locked for a guest', () => {
       mountConnected(lang, createElement(SnapFridgeCard));
 
       cy.get('[data-cy="snap-locked-title"]').should('have.text', t(lang, 'snap.locked.title'));
-      cy.get('[data-cy="snap-locked-pro"]').should('contain.text', t(lang, 'snap.locked.getPro'));
+      cy.get('[data-cy="snap-locked-pro"]').should('contain.text', t(lang, 'snap.locked.getPro', PRO_VARS));
       cy.get('[data-cy="snap-locked-premium"]').should('contain.text', t(lang, 'snap.locked.goPremium'));
     });
   });

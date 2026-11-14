@@ -120,7 +120,12 @@ export function SnapFlow({ userId }: { userId: string }) {
             {t('snap.title')}
           </h2>
           <p className={styles.lead}>{t('snap.lead')}</p>
-          <QuotaLine quota={quota} />
+          <QuotaLine
+            quota={quota}
+            onElapsed={() => {
+              void quotaQuery.refetch();
+            }}
+          />
         </div>
         <div className={styles.headerActions}>
           <ButtonLink to={paths.snapHistory(lang)} variant="ghost" size="sm" data-cy="snap-history-link">

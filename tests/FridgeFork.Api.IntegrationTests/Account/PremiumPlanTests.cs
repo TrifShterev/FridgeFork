@@ -34,8 +34,8 @@ public sealed class PremiumPlanTests(SqlServerFixture database) : AccountTestBas
 
         var premiumYearly = json.GetProperty("premiumYearly");
         premiumYearly.GetProperty("plan").GetString().ShouldBe("premiumYearly");
-        premiumYearly.GetProperty("price").GetDecimal().ShouldBe(1069.20m);
-        premiumYearly.GetProperty("monthlyEquivalent").GetDecimal().ShouldBe(89.10m);
+        premiumYearly.GetProperty("price").GetDecimal().ShouldBe(1068m, "89 a month, charged at checkout as 1,068 a year");
+        premiumYearly.GetProperty("monthlyEquivalent").GetDecimal().ShouldBe(89m);
         premiumYearly.GetProperty("discountPercent").GetDecimal().ShouldBe(10m);
 
         json.GetProperty("proMonthly").GetProperty("price").GetDecimal().ShouldBe(4.99m);
@@ -43,16 +43,33 @@ public sealed class PremiumPlanTests(SqlServerFixture database) : AccountTestBas
     }
 
     [Fact]
-    public async Task Plans_FollowTheConfiguredPremiumPrice()
+    public async Task Plans_FollowTheConfiguredPremiumPrice_WhileTheYearlyPriceIsFixed()
     {
         await StartAccountAsync(new Dictionary<string, string?> { ["Plans:PremiumMonthlyPrice"] = "12" });
 
         var json = await TestApp.JsonAsync(await App.GetAsync("/api/v1/plans"));
 
         json.GetProperty("premiumMonthly").GetProperty("price").GetDecimal().ShouldBe(12m);
-        json.GetProperty("premiumYearly").GetProperty("price").GetDecimal().ShouldBe(129.60m);
-        json.GetProperty("premiumYearly").GetProperty("monthlyEquivalent").GetDecimal().ShouldBe(10.80m);
+        json.GetProperty("premiumYearly").GetProperty("price").GetDecimal().ShouldBe(1068m, "the yearly price is 89 a month, not a discount of the monthly one");
+        json.GetProperty("premiumYearly").GetProperty("monthlyEquivalent").GetDecimal().ShouldBe(89m);
         json.GetProperty("proMonthly").GetProperty("price").GetDecimal().ShouldBe(4.99m);
+    }
+
+    [Fact]
+    public async Task Plans_ReportTheLimitsOfFreeProAndPremium()
+    {
+        await StartAccountAsync();
+
+        var limits = (await TestApp.JsonAsync(await App.GetAsync("/api/v1/plans"))).GetProperty("limits");
+
+        limits.GetProperty("free").GetProperty("recipeSpins").GetInt32().ShouldBe(1);
+        limits.GetProperty("free").GetProperty("savedRecipes").GetInt32().ShouldBe(1);
+        limits.GetProperty("free").GetProperty("snapPhotos").GetInt32().ShouldBe(0);
+        limits.GetProperty("pro").GetProperty("recipeSpins").GetInt32().ShouldBe(5);
+        limits.GetProperty("pro").GetProperty("savedMenus").GetInt32().ShouldBe(3);
+        limits.GetProperty("pro").GetProperty("snapPhotos").GetInt32().ShouldBe(3);
+        limits.GetProperty("premium").GetProperty("recipeSpins").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
+        limits.GetProperty("premium").GetProperty("savedRecipes").GetInt32().ShouldBe(99);
     }
 
     [Theory]

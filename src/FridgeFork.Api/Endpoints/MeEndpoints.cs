@@ -1,5 +1,6 @@
 using FridgeFork.Api.Http;
 using FridgeFork.Application.Saved;
+using FridgeFork.Application.Spins;
 using FridgeFork.Application.Users;
 using FridgeFork.Application.Users.Auth;
 using FridgeFork.Infrastructure.Auth;
@@ -38,7 +39,6 @@ internal static class MeEndpoints
                 await handler.HandleAsync(command, cancellationToken);
                 return TypedResults.NoContent();
             })
-            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
@@ -46,9 +46,10 @@ internal static class MeEndpoints
             .WithSummary("Save a recipe")
             .WithDescription(
                 "Idempotent: saving a recipe that is already saved changes nothing and is never refused. The recipe must " +
-                "be listed (404 otherwise). Free accounts (`user`) keep at most `capabilities.savedRecipeLimit` recipes " +
-                "(default 10): at the cap a new save answers 409 with `code` = `saved-limit-reached`. Pro and above have " +
-                "no cap. 204 on success.");
+                "be listed (404 otherwise). Every plan keeps at most `capabilities.savedRecipeLimit` visible saved recipes " +
+                "(Free 1, Pro 3, Premium 99; null = no cap for Admin and above): at the cap a new save answers 409 with " +
+                "`code` = `saved-limit-reached`, `kind` = `recipe` and `limit`. Saving a recipe that was hidden by a " +
+                "downgrade makes it visible again, within the cap. 204 on success.");
 
         me.MapDelete("/saved-recipes/{recipeId:guid}", async Task<Results<NoContent, ValidationProblem>> (
                 Guid recipeId,
@@ -68,8 +69,8 @@ internal static class MeEndpoints
             .WithName("RemoveSavedRecipe")
             .WithSummary("Remove a saved recipe")
             .WithDescription(
-                "Idempotent (204 even when it was not saved). Works for every signed-in account, also after losing Pro, " +
-                "and for recipes that are no longer listed (`unavailableRecipeIds` on the dashboard).");
+                "Idempotent (204 even when it was not saved). Works for every signed-in account, also after a downgrade " +
+                "(hidden saves included), and for recipes that are no longer listed (`unavailableRecipeIds` on the dashboard).");
 
         me.MapPut("/saved-menus/{menuId:guid}", async Task<Results<NoContent, ValidationProblem>> (
                 Guid menuId,
@@ -87,17 +88,18 @@ internal static class MeEndpoints
                 await handler.HandleAsync(command, cancellationToken);
                 return TypedResults.NoContent();
             })
-            .RequireAuthorization(AuthPolicies.Pro)
-            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithName("SaveMenu")
-            .WithSummary("Save a menu (Pro)")
+            .WithSummary("Save a menu")
             .WithDescription(
-                "Pro and above (403 below). Send the menu card's `menuId` in the URL and its starter, main and dessert " +
+                "Every signed-in account. Send the menu card's `menuId` in the URL and its starter, main and dessert " +
                 "recipe ids (and its `cuisine` as `theme`) in the body; `menuId` must be the id of exactly those three " +
                 "recipes (400 otherwise). The three recipes must be listed (404 otherwise). Idempotent: saving it again " +
-                "changes nothing. 204 on success.");
+                "changes nothing and is never refused. Every plan keeps at most `capabilities.savedMenuLimit` visible saved " +
+                "menus (Free 1, Pro 3, Premium 99; null = no cap): at the cap a new save answers 409 with `code` = " +
+                "`saved-limit-reached`, `kind` = `menu` and `limit`. 204 on success.");
 
         me.MapDelete("/saved-menus/{menuId:guid}", async Task<Results<NoContent, ValidationProblem>> (
                 Guid menuId,
@@ -117,8 +119,8 @@ internal static class MeEndpoints
             .WithName("RemoveSavedMenu")
             .WithSummary("Remove a saved menu")
             .WithDescription(
-                "Idempotent (204 even when it was not saved). Any signed-in account, so menus saved while Pro can still " +
-                "be removed after a downgrade.");
+                "Idempotent (204 even when it was not saved). Any signed-in account, so saved menus (hidden ones included) " +
+                "can always be removed after a downgrade.");
 
         me.MapGet("/dashboard", async (GetDashboardHandler handler, HttpContext context, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await handler.HandleAsync(context.GetRequestLanguage(), cancellationToken)))
@@ -126,10 +128,22 @@ internal static class MeEndpoints
             .WithName("GetDashboard")
             .WithSummary("Everything the user saved")
             .WithDescription(
-                "Saved recipes (cards in the request language, newest first), saved recipes that are no longer listed " +
-                "(`unavailableRecipeIds`: offer to remove them), saved menus (a course that is no longer listed is null and " +
-                "`isComplete` is false), the number of saved recipes (what the cap counts) and the cap (`savedRecipeLimit`, " +
-                "null for Pro and above). Menus saved while Pro stay after a downgrade.");
+                "Visible saved recipes (cards in the request language, newest first), visible saved recipes that are no " +
+                "longer listed (`unavailableRecipeIds`: offer to remove them), visible saved menus (a course that is no " +
+                "longer listed is null and `isComplete` is false), the counts and caps (`savedRecipeCount` / " +
+                "`savedRecipeLimit`, `savedMenuCount` / `savedMenuLimit`; null = no cap) and `hiddenCount` (`recipes`, " +
+                "`menus`, `total`): saves hidden by a downgrade, kept and restored when the account is back on at least the " +
+                "plan it had when they were hidden.");
+
+        me.MapGet("/spins/quota", async (GetSpinQuotaHandler handler, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await handler.HandleAsync(cancellationToken)))
+            .WithName("GetSpinQuota")
+            .WithSummary("My spin quota")
+            .WithDescription(
+                "The caller's \"Spin the fork!\" usage in the rolling 24-hour window, for recipes and for menus: `limit` " +
+                "(null = unlimited), `used`, `remaining` (null when unlimited) and `resetsAt` (when the oldest counted spin " +
+                "leaves the window and one more spin is free; null when nothing is counted). Free 1 + 1, Pro 5 + 5, " +
+                "Premium and above unlimited. The first set of fridge results never counts.");
 
         me.MapPut("/preferences", async Task<Results<Ok<CurrentUserDto>, ValidationProblem>> (
                 UpdatePreferencesRequest body,

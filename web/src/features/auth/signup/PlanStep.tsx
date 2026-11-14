@@ -1,13 +1,15 @@
 import { useTranslation } from 'react-i18next';
+import { tierParams, usePlanLimitsOrUndefined } from '../../../lib/planLimits';
 import { RadioCard, RadioCardGroup } from '../../../ui/RadioCard/RadioCard';
-import { PLAN_CHOICES, type PlanChoice, type PlanPrices } from './signupModel';
+import type { AllPlanPrices } from '../../../lib/usePlanPrices';
+import { PLAN_CHOICES, type PlanChoice } from './signupModel';
 import signup from './SignUp.module.css';
 
 export interface PlanStepProps {
   value: PlanChoice;
   onChange: (plan: PlanChoice) => void;
   /** Prices from the API's /plans endpoint, formatted for the UI language. Without them the cards show no price. */
-  prices?: PlanPrices;
+  prices?: AllPlanPrices;
   error?: string;
 }
 
@@ -15,9 +17,11 @@ function isPlanChoice(value: string): value is PlanChoice {
   return (PLAN_CHOICES as readonly string[]).includes(value);
 }
 
-/** Step 3: Free, Pro monthly or Pro yearly as three radio cards. Pro is requested now and activated later. */
+/** Step 3: Free, Pro and Premium (each monthly or yearly) as radio cards. A paid plan is requested now and activated later. */
 export function PlanStep({ value, onChange, prices, error }: PlanStepProps) {
   const { t } = useTranslation();
+  // Numbers come from GET /plans; a card shows no limits text until they arrive rather than a wrong figure.
+  const limits = usePlanLimitsOrUndefined();
 
   return (
     <>
@@ -37,7 +41,7 @@ export function PlanStep({ value, onChange, prices, error }: PlanStepProps) {
           value="free"
           title={t('plans.free.title')}
           price={t('plans.free.price')}
-          description={t('plans.free.description')}
+          description={limits ? t('plans.free.description', tierParams(limits.free)) : undefined}
           data-cy="signup-plan-free"
         />
         <RadioCard
@@ -47,7 +51,7 @@ export function PlanStep({ value, onChange, prices, error }: PlanStepProps) {
           description={
             <>
               <strong className={signup.tagline}>{t('plans.proMonthly.tagline')}</strong>
-              <span>{t('plans.proMonthly.description')}</span>
+              {limits ? <span>{t('plans.proMonthly.description', tierParams(limits.pro))}</span> : null}
             </>
           }
           data-cy="signup-plan-pro-monthly"
@@ -64,6 +68,33 @@ export function PlanStep({ value, onChange, prices, error }: PlanStepProps) {
             </>
           }
           data-cy="signup-plan-pro-yearly"
+        />
+        <RadioCard
+          value="premiumMonthly"
+          title={t('plans.premiumMonthly.title')}
+          price={prices?.premium ? t('plans.premiumMonthly.price', { price: prices.premium.monthly }) : undefined}
+          description={
+            <>
+              <strong className={signup.tagline}>{t('plans.premiumMonthly.tagline')}</strong>
+              {limits ? <span>{t('plans.premiumMonthly.description', tierParams(limits.premium))}</span> : null}
+            </>
+          }
+          data-cy="signup-plan-premium-monthly"
+        />
+        <RadioCard
+          value="premiumYearly"
+          title={t('plans.premiumYearly.title')}
+          price={prices?.premium ? t('plans.premiumYearly.price', { price: prices.premium.yearlyPerMonth }) : undefined}
+          badge={prices?.premium ? t('plans.bestValue') : undefined}
+          description={
+            <>
+              {prices?.premium ? (
+                <strong className={signup.tagline}>{t('plans.save', { percent: prices.premium.savePercent })}</strong>
+              ) : null}
+              <span>{t('plans.premiumYearly.description')}</span>
+            </>
+          }
+          data-cy="signup-plan-premium-yearly"
         />
       </RadioCardGroup>
       <p className={signup.vatNote} data-cy="signup-plan-vat-note">

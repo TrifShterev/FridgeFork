@@ -312,7 +312,9 @@ describe('Shopping list servings for a guest', () => {
     cy.intercept('POST', '**/api/v1/me/shopping-list/items').as('add');
   });
 
-  it('add at non-default servings → the login modal and no request; after login the replayed add carries the servings', () => {
+  // A guest's add is not sent: the guest goes to the plans gate (/pro?gate=save) with the add kept in memory, and the
+  // login from that page replays it with the servings after sign-in.
+  it('add at non-default servings → the plans gate and no request; after login the replayed add carries the servings', () => {
     cy.visit(`/en/recipes/${SLUG}`);
     cy.dataCy('recipe-list-item').should('have.length', 2);
     stepTo(BASE, OTHER);
@@ -320,10 +322,12 @@ describe('Shopping list servings for a guest', () => {
     cy.dataCy('recipe-list-item').filter(':contains("Milk")').find('[data-cy="recipe-list-item-amount"]').should('have.text', amount(600, 'millilitre'));
 
     cy.dataCy('recipe-add-to-list').click();
-    cy.dataCy('save-gate').should('be.visible');
+    cy.location('pathname').should('eq', '/en/pro');
+    cy.location('search').should('contain', 'gate=save');
+    cy.dataCy('save-gate').should('not.exist');
     cy.get('@add.all').should('have.length', 0);
 
-    cy.dataCy('save-gate-login').click();
+    cy.dataCy('pro-login').click();
     enterCredentials(E2E_USER.email, E2E_USER.password);
 
     cy.wait('@add').then(({ request, response }) => {
@@ -338,7 +342,8 @@ describe('Shopping list servings for a guest', () => {
     cy.dataCy('recipe-list-item').should('have.length', 2);
 
     cy.dataCy('recipe-add-to-list').click();
-    cy.dataCy('save-gate-login').click();
+    cy.location('pathname').should('eq', '/en/pro');
+    cy.dataCy('pro-login').click();
     enterCredentials(E2E_USER.email, E2E_USER.password);
 
     cy.wait('@add').its('request.body').should('not.have.property', 'servings');

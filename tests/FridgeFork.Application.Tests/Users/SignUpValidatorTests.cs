@@ -94,6 +94,7 @@ public sealed class SignUpValidatorTests
     [InlineData("2026-11-05")]
     [InlineData("2026-11-13 ")]
     [InlineData("2026-11-06")]
+    [InlineData("2026-11-13")]
     [InlineData("latest")]
     public void AWrongDocumentVersion_IsRejected(string version) =>
         Failures(Valid() with { Consents = AllAccepted with { Version = version } }).ShouldBe(["consents.version"]);
@@ -103,7 +104,7 @@ public sealed class SignUpValidatorTests
         Failures(Valid() with { Consents = null! }).ShouldBe(["Consents"]);
 
     [Fact]
-    public void TheCurrentVersion_IsTheDocumentedOne() => LegalDocuments.CurrentVersion.ShouldBe("2026-11-13");
+    public void TheCurrentVersion_IsTheDocumentedOne() => LegalDocuments.CurrentVersion.ShouldBe("2026-11-13.2");
 
     // ---- phone
 

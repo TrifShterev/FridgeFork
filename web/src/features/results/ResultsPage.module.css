@@ -200,6 +200,19 @@
   padding-block: var(--ff-space-2);
 }
 
+/* The "n of N left" line and the wait line sit under the buttons, across the whole row. */
+.spinQuota {
+  grid-column: 1 / -1;
+  justify-self: center;
+  text-align: center;
+}
+
+.spinLeft {
+  margin: 0;
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+}
+
 .rewindWrap {
   grid-column: 1;
   justify-self: end;
@@ -336,6 +349,10 @@
     flex: 1 1 100%;
     order: -1;
     gap: var(--ff-space-2);
+  }
+
+  .spinQuota {
+    flex: 1 1 100%;
   }
 
   .spinWrap > button[aria-expanded] {

@@ -4,6 +4,7 @@ import { getGetFeaturedRecipesQueryKey, useGetFeaturedRecipes } from '../../api/
 import { mediaUrl } from '../../api/http';
 import { useLanguage } from '../../i18n/useLanguage';
 import { DIETS } from '../../lib/diets';
+import { tierParams, usePlanLimitsOrUndefined } from '../../lib/planLimits';
 import { Tag } from '../../ui/Tag/Tag';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { toCourse } from '../../ui/catalogue';
@@ -28,10 +29,15 @@ const STEPS = [
 const GUEST_ITEMS = ['landing.guestItem1', 'landing.guestItem2', 'landing.guestItem3'] as const;
 const MEMBER_ITEMS = ['landing.memberItem1', 'landing.memberItem2', 'landing.memberItem3', 'landing.memberItem4'] as const;
 
+const TIERS = ['free', 'pro', 'premium'] as const;
+const TIER_ITEMS = ['item1', 'item2', 'item3'] as const;
+
 /** Screen 1 — Landing (placeholder: hero, examples, how it works, guest vs account). */
 export function LandingPage() {
   const { t } = useTranslation();
   const lang = useLanguage();
+  // The tier numbers come from GET /plans; the section waits for them, so no wrong figure is ever shown.
+  const limits = usePlanLimitsOrUndefined();
   const [cookingTime, setCookingTime] = useCookingTime();
 
   // Random recipes that have a photo. The language is part of the key (it is sent as Accept-Language), so a
@@ -155,7 +161,39 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section className={styles.plans}aria-label={t('nav.account')}>
+      {limits ? (
+        <section className={styles.section} aria-labelledby="landing-tiers-title" data-cy="landing-tiers">
+          <div className={styles.sectionHead}>
+            <h2 id="landing-tiers-title" className={styles.h2}>
+              {t('landing.tiers.title')}
+            </h2>
+            <p className={styles.sub}>{t('landing.tiers.lead')}</p>
+          </div>
+          <ul className={styles.grid}>
+            {TIERS.map((tier) => (
+              <li key={tier} className={cx(styles.plan, tier === 'premium' && styles.planMember)} data-cy={`landing-tier-${tier}`}>
+                {tier === 'premium' ? <div className={styles.planGlow} aria-hidden="true" /> : null}
+                <h3 className={styles.tierTitle}>{t(`landing.tiers.${tier}.title`)}</h3>
+                <ul className={styles.checks}>
+                  {TIER_ITEMS.map((item) => (
+                    <li key={item} className={styles.check} data-cy={`landing-tier-${tier}-${item}`}>
+                      <CheckCircleIcon className={styles.checkIcon} />
+                      {t(`landing.tiers.${tier}.${item}`, tierParams(limits[tier]))}
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+          <div>
+            <ButtonLink to={paths.pro(lang)} variant="outline" size="lg" iconEnd={<ArrowRightIcon />} data-cy="landing-tiers-cta">
+              {t('landing.tiers.cta')}
+            </ButtonLink>
+          </div>
+        </section>
+      ) : null}
+
+      <section className={styles.plans} aria-label={t('nav.account')}>
         <div className={styles.plan} data-cy="landing-guest">
           <h2 className={styles.planTitle}>{t('landing.guestTitle')}</h2>
           <ul className={styles.checks}>

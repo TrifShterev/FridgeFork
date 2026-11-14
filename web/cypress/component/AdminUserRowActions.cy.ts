@@ -1,0 +1,164 @@
+/// <reference types="cypress" />
+// Admin → Users, the row actions by who acts (Admin or SuperAdmin) and on whom (self, an Admin, a SuperAdmin, a
+// soft-deleted account): Delete for an active account they may reach, Restore and Erase permanently for a SuperAdmin on a
+// deleted account. Erase asks for the exact e-mail before its button is enabled. The status filter writes ?status= to the
+// URL. Stubbed network: the list answer is the fixture. Owner: qa-test.
+import { createElement, Fragment } from 'react';
+import { useLocation } from 'react-router';
+import { UsersPage } from '../../src/features/admin/UsersPage';
+import { ADMIN_USER, adminRow, SUPER_ADMIN_USER } from '../support/accountFixtures';
+import { dc } from '../support/dc';
+import { t } from '../support/i18n';
+import { endSession, mountConnected } from '../support/mountConnected';
+
+const DELETED_AT = '2026-11-10T09:00:00Z';
+
+const TARGETS = {
+  user: adminRow({ id: 'u-user', email: 'plain@example.com', roleLevel: 'user' }),
+  pro: adminRow({ id: 'u-pro-row', email: 'pro@example.com', roleLevel: 'pro' }),
+  admin: adminRow({ id: 'u-admin-row', email: 'other-admin@example.com', roleLevel: 'admin' }),
+  superAdmin: adminRow({ id: 'u-super-row', email: 'owner@example.com', roleLevel: 'superAdmin' }),
+  self: adminRow({ id: 'u-admin', email: 'admin@example.com', roleLevel: 'admin' }),
+  selfSuper: adminRow({ id: 'u-superadmin', email: 'sam@example.com', roleLevel: 'superAdmin' }),
+  deleted: adminRow({ id: 'u-gone', email: 'gone@example.com', roleLevel: 'user', deletedAt: DELETED_AT }),
+};
+
+/** Answers the users list with the given rows, before the page mounts. */
+function stubList(rows: ReturnType<typeof adminRow>[]) {
+  cy.intercept(
+    { method: 'GET', pathname: '/api/v1/admin/users' },
+    { body: { items: rows, page: 1, pageSize: 25, totalCount: rows.length } },
+  ).as('list');
+}
+
+/** Shows the router's current location, so the status filter's URL can be asserted. */
+function LocationProbe() {
+  const location = useLocation();
+  return createElement('p', { 'data-cy': 'location-probe' }, `${location.pathname}${location.search}`);
+}
+
+function mountAs(actor: typeof ADMIN_USER | typeof SUPER_ADMIN_USER, rows: ReturnType<typeof adminRow>[]) {
+  stubList(rows);
+  return mountConnected('en', createElement(Fragment, null, createElement(UsersPage), createElement(LocationProbe)), { user: actor, route: undefined });
+}
+
+/** The row of a target, found by its e-mail (the list shows one row per account). */
+function row(email: string) {
+  return cy.contains('[data-cy="admin-users-row"]', email);
+}
+
+afterEach(() => {
+  endSession();
+});
+
+describe('Admin acting on accounts below Admin', () => {
+  it('an Admin can delete an ordinary user and cannot restore or erase', () => {
+    mountAs(ADMIN_USER, [TARGETS.user]);
+    row('plain@example.com').within(() => {
+      dc('admin-users-row-delete').should('be.visible');
+      dc('admin-users-row-restore').should('not.exist');
+      dc('admin-users-row-erase').should('not.exist');
+    });
+  });
+
+  it('an Admin can delete a Pro account', () => {
+    mountAs(ADMIN_USER, [TARGETS.pro]);
+    row('pro@example.com').find('[data-cy="admin-users-row-delete"]').should('be.visible');
+  });
+
+  it('an Admin sees no actions on another Admin, with the reason', () => {
+    mountAs(ADMIN_USER, [TARGETS.admin]);
+    row('other-admin@example.com').within(() => {
+      dc('admin-users-row-delete').should('not.exist');
+      dc('admin-users-row-reason').should('have.text', t('en', 'admin.users.disabledAdmin'));
+    });
+  });
+
+  it('an Admin sees no actions on a SuperAdmin, with the reason', () => {
+    mountAs(ADMIN_USER, [TARGETS.superAdmin]);
+    row('owner@example.com').within(() => {
+      dc('admin-users-row-delete').should('not.exist');
+      dc('admin-users-row-reason').should('have.text', t('en', 'admin.users.disabledSuper'));
+    });
+  });
+
+  it('an Admin sees no actions on their own account, with the reason', () => {
+    mountAs(ADMIN_USER, [TARGETS.self]);
+    row('admin@example.com').within(() => {
+      dc('admin-users-row-delete').should('not.exist');
+      dc('admin-users-row-reason').should('have.text', t('en', 'admin.users.disabledSelf'));
+    });
+  });
+
+  it('an Admin cannot restore or erase a deleted account (the list shows it as deleted)', () => {
+    mountAs(ADMIN_USER, [TARGETS.deleted]);
+    row('gone@example.com').within(() => {
+      dc('admin-users-row-deleted').should('be.visible');
+      dc('admin-users-row-restore').should('not.exist');
+      dc('admin-users-row-erase').should('not.exist');
+    });
+  });
+});
+
+describe('SuperAdmin acting on accounts', () => {
+  it('a SuperAdmin can delete an Admin account', () => {
+    mountAs(SUPER_ADMIN_USER, [TARGETS.admin]);
+    row('other-admin@example.com').find('[data-cy="admin-users-row-delete"]').should('be.visible');
+  });
+
+  it('a SuperAdmin sees no actions on another SuperAdmin, and none on their own account', () => {
+    mountAs(SUPER_ADMIN_USER, [TARGETS.superAdmin, TARGETS.selfSuper]);
+    row('owner@example.com').find('[data-cy="admin-users-row-delete"]').should('not.exist');
+    row('owner@example.com').find('[data-cy="admin-users-row-reason"]').should('have.text', t('en', 'admin.users.disabledSuper'));
+    row('sam@example.com').find('[data-cy="admin-users-row-delete"]').should('not.exist');
+  });
+
+  it('a SuperAdmin restores and erases a deleted account, and cannot delete it again', () => {
+    mountAs(SUPER_ADMIN_USER, [TARGETS.deleted]);
+    row('gone@example.com').within(() => {
+      dc('admin-users-row-restore').should('be.visible');
+      dc('admin-users-row-erase').should('be.visible');
+      dc('admin-users-row-delete').should('not.exist');
+    });
+  });
+});
+
+describe('Erase asks for the exact e-mail', () => {
+  it('the erase confirmation stays disabled until the e-mail is typed exactly', () => {
+    mountAs(SUPER_ADMIN_USER, [TARGETS.deleted]);
+    row('gone@example.com').find('[data-cy="admin-users-row-erase"]').click();
+
+    dc('admin-users-erase-dialog').should('be.visible');
+    dc('admin-users-erase-confirm').should('be.disabled');
+    dc('admin-users-erase-confirm-input').type('gone@example');
+    dc('admin-users-erase-confirm').should('be.disabled');
+    // The comparison is case-insensitive (UserActionDialog: trimmed, lower-cased), so a different-case address is the same e-mail.
+    dc('admin-users-erase-confirm-input').clear().type('Gone@example.com');
+    dc('admin-users-erase-confirm').should('be.enabled');
+    dc('admin-users-erase-confirm-input').clear().type('gone@example.com');
+    dc('admin-users-erase-confirm').should('be.enabled');
+  });
+
+  it('the restore confirmation opens and cancels without a request', () => {
+    cy.intercept({ method: 'POST', pathname: '/api/v1/admin/users/u-gone/restore' }).as('restore');
+    mountAs(SUPER_ADMIN_USER, [TARGETS.deleted]);
+    row('gone@example.com').find('[data-cy="admin-users-row-restore"]').click();
+
+    dc('admin-users-restore-dialog').should('be.visible');
+    dc('admin-users-restore-cancel').click();
+    cy.get('@restore.all').should('have.length', 0);
+  });
+});
+
+describe('The status filter', () => {
+  it('defaults to active and writes ?status= for deleted and all', () => {
+    mountAs(SUPER_ADMIN_USER, [TARGETS.user]);
+
+    dc('admin-users-filter-status').select('deleted');
+    dc('location-probe').should('contain.text', 'status=deleted');
+    dc('admin-users-filter-status').select('all');
+    dc('location-probe').should('contain.text', 'status=all');
+    dc('admin-users-filter-status').select('active');
+    dc('location-probe').should('not.contain.text', 'status=');
+  });
+});

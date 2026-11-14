@@ -11,7 +11,7 @@ import type { ManagedRole } from './managedRole';
  * A role change (`PUT /api/v1/admin/users/{id}/role`).
  */
 export interface ChangeUserRoleRequest {
-  /** user, pro, premium or admin. */
+  /** user, pro or premium; admin only for the SuperAdmin. */
   role: ManagedRole;
   /**
      * For `pro` and `premium` only: when the plan ends (UTC, in the future), or null for no expiry.

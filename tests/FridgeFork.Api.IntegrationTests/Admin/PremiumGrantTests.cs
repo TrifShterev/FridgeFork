@@ -270,10 +270,57 @@ public sealed class PremiumGrantTests(SqlServerFixture database) : DatabaseTest(
         var otherSuperAdmin = await SuperAdminAsync();
 
         using var ownRole = await ChangeRoleAsync(self.Id, "premium", admin.AccessToken, Now.AddMonths(1));
-        ownRole.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await ownRole.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden")).GetProperty("code").GetString()
+            .ShouldBe("cannot-manage-self");
 
         using var superAdminTarget = await ChangeRoleAsync(otherSuperAdmin.SuperAdmin.Id, "user", admin.AccessToken);
-        superAdminTarget.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await superAdminTarget.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden")).GetProperty("code").GetString()
+            .ShouldBe("user-not-manageable");
+    }
+
+    [Fact]
+    public async Task AnAdmin_CanGrantPremium_ToAUser()
+    {
+        await StartAsync();
+        await SuperAdminAsync(); // seeds the Premium, Pro and User roles (the SuperAdmin account itself is not used here)
+        var admin = await App.CreateUserAsync(Roles.Admin);
+        var adminSession = await App.LoginAdminAsync(admin);
+        var user = await App.CreateUserAsync(Roles.User, enrolled: false);
+
+        using var granted = await ChangeRoleAsync(user.Id, "premium", adminSession.AccessToken, Now.AddMonths(1));
+
+        granted.StatusCode.ShouldBe(HttpStatusCode.OK, await granted.Content.ReadAsStringAsync(Token));
+        (await TestApp.JsonAsync(granted)).GetProperty("roleLevel").GetString().ShouldBe("premium");
+    }
+
+    [Fact]
+    public async Task AnAdmin_CannotGiveAdmin_403RoleNotAssignable()
+    {
+        await StartAsync();
+        var (_, superAdmin) = await SuperAdminAsync();
+        var admin = await App.CreateUserAsync(Roles.Admin);
+        var adminSession = await App.LoginAdminAsync(admin);
+        var user = await CreateAccountAsync("user", superAdmin.AccessToken);
+
+        using var changed = await ChangeRoleAsync(user, "admin", adminSession.AccessToken);
+
+        (await changed.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden")).GetProperty("code").GetString()
+            .ShouldBe("role-not-assignable");
+    }
+
+    [Fact]
+    public async Task AnAdmin_CannotActOnAnotherAdmin_403UserNotManageable()
+    {
+        await StartAsync();
+        await SuperAdminAsync();
+        var admin = await App.CreateUserAsync(Roles.Admin);
+        var adminSession = await App.LoginAdminAsync(admin);
+        var otherAdmin = await App.CreateUserAsync(Roles.Admin, enrolled: false);
+
+        using var changed = await ChangeRoleAsync(otherAdmin.Id, "user", adminSession.AccessToken);
+
+        (await changed.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden")).GetProperty("code").GetString()
+            .ShouldBe("user-not-manageable");
     }
 
     // ---------------------------------------------------------------- filters

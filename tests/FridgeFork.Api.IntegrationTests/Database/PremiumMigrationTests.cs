@@ -57,15 +57,16 @@ public sealed class PremiumMigrationTests(SqlServerFixture database) : DatabaseT
     [Fact]
     public async Task TheS1Migration_FollowsTheRecipeImageStep_AndTheS2MigrationFollowsIt()
     {
-        // S2 (SnapMyFridge scans) is the newest migration; S1 sits between the recipe image step and it.
+        // Ordering only: S1 sits right after the recipe image step, and S2 right after S1. Later migrations
+        // (for example the plan-limits and user-deletion step) are deliberately not pinned here.
         await using var db = Database.CreateDbContext();
         var migrations = db.Database.GetMigrations().ToList();
         var s1 = migrations.IndexOf(S1Migration);
+        var s2 = migrations.IndexOf(S2Migration);
 
         s1.ShouldBeGreaterThan(0);
         migrations[s1 - 1].ShouldBe("20261107101248_20261107_RecipeImageSearch");
-        migrations[s1 + 1].ShouldBe(S2Migration);
-        migrations.Last().ShouldBe(S2Migration);
+        s2.ShouldBe(s1 + 1, "S2 follows S1 directly");
     }
 
     [Fact]

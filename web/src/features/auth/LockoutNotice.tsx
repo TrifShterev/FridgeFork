@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { VisuallyHidden } from '../../ui/VisuallyHidden/VisuallyHidden';
 import styles from './Auth.module.css';
-import { formatCountdown } from './countdown';
+import { formatCountdown } from '../../lib/countdown';
 
 interface LockoutNoticeProps {
   /** Seconds left in the throttle wait (from `useCountdown`). The visible countdown renders only above 0. */

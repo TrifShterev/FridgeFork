@@ -23,11 +23,11 @@ public sealed record SnapFridgeOptions
     /// </summary>
     public RoleLevel MinLevel { get; init; } = RoleLevel.Pro;
 
-    /// <summary>Scans a Pro account may make per UTC day (<c>SnapFridge:ProDailyLimit</c>, default 3). Premium and above have no daily limit.</summary>
+    /// <summary>Scans a Pro account may make per rolling 24 hours (<c>SnapFridge:ProDailyLimit</c>, default 3). Premium and above have no limit.</summary>
     public int ProDailyLimit { get; init; } = 3;
 
     /// <summary>
-    /// Poor photos (no items found and a photo problem reported) per UTC day that do not use quota
+    /// Poor photos (no items found and a photo problem reported) per rolling 24 hours that do not use quota
     /// (<c>SnapFridge:PoorPhotoAllowance</c>, default 3).
     /// </summary>
     public int PoorPhotoAllowance { get; init; } = 3;
@@ -93,7 +93,7 @@ public static class SnapFridgeRules
         return options.Enabled && options.RequiredLevel <= RoleLevel.Pro;
     }
 
-    /// <summary>The daily limit of <paramref name="level"/>: 0 when it may not scan, null (none) from Premium up, else the Pro limit.</summary>
+    /// <summary>The limit per rolling 24 hours of <paramref name="level"/>: 0 when it may not scan, null (none) from Premium up, else the Pro limit.</summary>
     public static int? DailyLimitFor(RoleLevel level, SnapFridgeOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -105,7 +105,19 @@ public static class SnapFridgeRules
         return level >= RoleLevel.Premium ? null : Math.Max(0, options.ProDailyLimit);
     }
 
-    /// <summary>00:00 UTC of <paramref name="nowUtc"/>'s day.</summary>
+    /// <summary>The rolling window the scan quota counts over: a scan counts for 24 hours after it was made.</summary>
+    public static readonly TimeSpan QuotaWindow = TimeSpan.FromHours(24);
+
+    /// <summary>Start of the rolling quota window: <paramref name="nowUtc"/> − 24 h.</summary>
+    public static DateTime WindowStart(DateTime nowUtc) => nowUtc - QuotaWindow;
+
+    /// <summary>
+    /// When one more scan is free: the oldest counted scan in the window + 24 h, or <paramref name="nowUtc"/> + 24 h when
+    /// nothing is counted.
+    /// </summary>
+    public static DateTime ResetsAt(DateTime? oldestCountedInWindow, DateTime nowUtc) => (oldestCountedInWindow ?? nowUtc) + QuotaWindow;
+
+    /// <summary>00:00 UTC of <paramref name="nowUtc"/>'s day (the day buckets of the admin statistics).</summary>
     public static DateTime DayStart(DateTime nowUtc) => DateTime.SpecifyKind(nowUtc.Date, DateTimeKind.Utc);
 
     /// <summary>The first day of <paramref name="nowUtc"/>'s month, 00:00 UTC.</summary>

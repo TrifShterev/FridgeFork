@@ -38,11 +38,23 @@ describe('QuotaLine: every state', () => {
     cy.get('[data-cy="snap-quota-reset"]').should('contain.text', t('en', 'snap.quota.resets', { time }));
   });
 
-  it('none left reads "3 of 3 used today" and is marked used', () => {
-    mountQuota('en', QUOTA_USED);
+  it('none left: the shared "Upgrade for more photos or wait" line with a live timer, linking to the plans', () => {
+    cy.clock(Date.parse('2026-11-13T12:00:00Z'), ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout']);
+    mountQuota('en', { ...QUOTA_USED, resetsAt: '2026-11-13T17:12:00Z' });
 
-    cy.get('[data-cy="snap-quota"]').should('have.attr', 'data-state', 'used');
-    cy.get('[data-cy="snap-quota-count"]').should('have.text', t('en', 'snap.quota.used', { limit: 3 }));
+    cy.get('[data-cy="snap-quota-upgrade"]').should('have.text', t('en', 'quota.upgrade.photos')).and('have.attr', 'href', '/en/pro');
+    cy.get('[data-cy="snap-quota-timer"]').should('have.text', t('en', 'time.hoursMinutes', { h: 5, m: 12 }));
+    cy.get('[data-cy="snap-quota-count"]').should('not.exist');
+    cy.get('[data-cy="snap-quota"]').should('not.have.attr', 'data-state', 'left');
+  });
+
+  it('the timer reaching 0 reports it, so the quota is fetched again', () => {
+    cy.clock(Date.parse('2026-11-13T12:00:00Z'), ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout']);
+    const onElapsed = cy.stub().as('onElapsed');
+    mountApp('en', createElement(QuotaLine, { quota: { ...QUOTA_USED, resetsAt: '2026-11-13T12:00:02Z' }, onElapsed }));
+
+    cy.tick(3000);
+    cy.get('@onElapsed').should('have.been.calledOnce');
   });
 
   it('with remaining not sent, the count comes from the limit and the usage', () => {
@@ -58,10 +70,11 @@ describe('QuotaLine: every state', () => {
     cy.get('[data-cy="snap-quota-reset"]').should('not.exist');
   });
 
-  it('a count above the limit never reads below zero', () => {
+  it('a count above the limit never reads below zero: it is the wait line, not a negative count', () => {
     mountQuota('en', { dailyLimit: 3, usedToday: 5, remaining: null, resetsAt: QUOTA_LEFT.resetsAt });
 
-    cy.get('[data-cy="snap-quota"]').should('have.attr', 'data-state', 'used');
+    cy.get('[data-cy="snap-quota-upgrade"]').should('exist');
+    cy.get('[data-cy="snap-quota-count"]').should('not.exist');
   });
 
   LANGS.forEach((lang) => {

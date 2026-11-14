@@ -57,6 +57,8 @@ public class FridgeForkDbContext(DbContextOptions<FridgeForkDbContext> options)
 
     public DbSet<SavedMenu> SavedMenus => Set<SavedMenu>();
 
+    public DbSet<SpinUse> SpinUses => Set<SpinUse>();
+
     public DbSet<ShoppingListItem> ShoppingListItems => Set<ShoppingListItem>();
 
     public DbSet<ShoppingListItemSource> ShoppingListItemSources => Set<ShoppingListItemSource>();

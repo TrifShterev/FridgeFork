@@ -159,7 +159,9 @@ public sealed class TwoFactorMethodMigrationTests(SqlServerFixture database) : A
         var column = (await ColumnInfoAsync(scratch.ConnectionString, "AspNetUsers", Token)).Single(c => c.Column == "TwoFactorMethod");
         column.ShouldBe(("TwoFactorMethod", "varchar", 20, "YES"));
 
-        // The stored text is what the enum maps to, so EF reads the backfilled rows as the enum.
+        // The EF model reads every column, so it can only run once the scratch database is at the head of the migrations.
+        // Then the backfilled text maps back to the enum.
+        await migrator.MigrateAsync(migrations.Last(), Token);
         var loaded = await db.Users.AsNoTracking().Where(u => u.Id == withTwoFactor || u.Id == without).ToDictionaryAsync(u => u.Id, u => u.TwoFactorMethod, Token);
         loaded[withTwoFactor].ShouldBe(TwoFactorMethod.Authenticator);
         loaded[without].ShouldBeNull();

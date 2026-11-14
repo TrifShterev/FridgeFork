@@ -8,6 +8,7 @@
 import type { AvatarDto } from './avatarDto';
 import type { CapabilitiesDto } from './capabilitiesDto';
 import type { ExternalProvider } from './externalProvider';
+import type { PendingLegalDto } from './pendingLegalDto';
 import type { RequestedPlan } from './requestedPlan';
 import type { RoleLevel } from './roleLevel';
 
@@ -68,4 +69,5 @@ export interface CurrentUserDto {
      * @nullable
      */
   acceptedLegalVersion: string | null;
+  pendingLegal: null | PendingLegalDto;
 }

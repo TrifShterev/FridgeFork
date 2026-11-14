@@ -1,7 +1,7 @@
 import { keepPreviousData } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router';
+import { Navigate, useLocation, useSearchParams } from 'react-router';
 import { mediaUrl } from '../../api/http';
 import { useIsBootstrapping, useIsSignedIn } from '../../api/authToken';
 import { getSearchCatalogueQueryKey, useSearchCatalogue } from '../../api/generated/endpoints/recipes/recipes';
@@ -58,6 +58,7 @@ export function SearchPage() {
   const bootstrapping = useIsBootstrapping();
   const user = useCurrentUser();
   const { canSearchCatalogue } = useCapabilities();
+  const { pathname, search } = useLocation();
 
   if (bootstrapping || (signedIn && user === null)) {
     return (
@@ -66,6 +67,9 @@ export function SearchPage() {
       </div>
     );
   }
+
+  // A guest goes to the plans page, which asks them to log in first and brings them back here.
+  if (!signedIn) return <Navigate to={paths.pro(lang, { gate: 'search', next: `${pathname}${search}` })} replace />;
 
   if (!canSearchCatalogue) {
     return (
@@ -77,16 +81,9 @@ export function SearchPage() {
           title={t('search.upsellTitle')}
           body={t('search.upsellBody')}
           actions={
-            <>
-              <ButtonLink to={paths.pro(lang)} variant="primary" size="lg" data-cy="search-upsell-pro">
-                {t('upsell.cta')}
-              </ButtonLink>
-              {signedIn ? null : (
-                <ButtonLink to={paths.login(lang)} variant="outline" size="lg" data-cy="search-upsell-login">
-                  {t('nav.login')}
-                </ButtonLink>
-              )}
-            </>
+            <ButtonLink to={paths.pro(lang)} variant="primary" size="lg" data-cy="search-upsell-pro">
+              {t('upsell.cta')}
+            </ButtonLink>
           }
           data-cy="search-upsell"
         />

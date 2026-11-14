@@ -44,7 +44,7 @@ describe('Pro page: the Premium section', () => {
       dc('pro-premium-benefit-everythingPro').should('have.text', t(lang, 'pro.premiumBenefit.everythingPro'));
       dc('pro-premium-benefit-snapUnlimited').should('have.text', t(lang, 'pro.premiumBenefit.snapUnlimited'));
       dc('pro-premium-soon').should('have.text', t(lang, 'pro.snapSoon'));
-      dc('pro-benefit-snap').should('contain.text', t(lang, 'pro.benefit.snap'));
+      dc('pro-benefit-snap').should('contain.text', t(lang, 'pro.benefit.snap', { count: 3 }));
     });
   });
 

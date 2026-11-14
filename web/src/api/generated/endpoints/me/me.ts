@@ -25,6 +25,10 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AcceptLegalDocumentsRequest
+} from '../../model/acceptLegalDocumentsRequest';
+
+import type {
   AddFridgeItemsRequest
 } from '../../model/addFridgeItemsRequest';
 
@@ -39,6 +43,10 @@ import type {
 import type {
   AddShoppingListItemsResponse
 } from '../../model/addShoppingListItemsResponse';
+
+import type {
+  ChangeMyPlanRequest
+} from '../../model/changeMyPlanRequest';
 
 import type {
   ConfirmScanRequest
@@ -153,6 +161,10 @@ import type {
 } from '../../model/smsCodeSentResponse';
 
 import type {
+  SpinQuotaDto
+} from '../../model/spinQuotaDto';
+
+import type {
   StartTwoFactorRequest
 } from '../../model/startTwoFactorRequest';
 
@@ -212,7 +224,7 @@ export const getGetCurrentUserUrl = () => {
 }
 
 /**
- * Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `premium` < `admin` < `superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing roles; the server checks every one again), `emailConfirmed` (writing recipes needs it), `avatar` (`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending plan request), `hasPassword`, `externalLogins` (`google`, `facebook`), `legalVersion` (the documents in force) and `acceptedLegalVersion`. An expired Pro or Premium is a `user`. Guests: 401.
+ * Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `premium` < `admin` < `superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing roles; the server checks every one again), `emailConfirmed` (writing recipes needs it), `avatar` (`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending plan request), `hasPassword`, `externalLogins` (`google`, `facebook`), `legalVersion` (the documents in force) and `acceptedLegalVersion`, and `pendingLegal`: null when up to date, otherwise `{ version, documents }` with the changed documents (`terms`, `conduct`, `contentLicence`, `privacy`) the user has not accepted yet. While it is set, every write under `/me` and `/admin` answers 403 `code` = `legal-acceptance-required`: show the documents and send them to `POST /me/legal-acceptance`. An expired Pro or Premium is a `user`. Guests: 401.
  * @summary The signed-in user
  */
 export const getCurrentUser = async ( options?: Parameters<typeof apiFetch>[1]): Promise<CurrentUserDto> => {
@@ -313,7 +325,7 @@ export const getSaveRecipeUrl = (recipeId: string,) => {
 }
 
 /**
- * Idempotent: saving a recipe that is already saved changes nothing and is never refused. The recipe must be listed (404 otherwise). Free accounts (`user`) keep at most `capabilities.savedRecipeLimit` recipes (default 10): at the cap a new save answers 409 with `code` = `saved-limit-reached`. Pro and above have no cap. 204 on success.
+ * Idempotent: saving a recipe that is already saved changes nothing and is never refused. The recipe must be listed (404 otherwise). Every plan keeps at most `capabilities.savedRecipeLimit` visible saved recipes (Free 1, Pro 3, Premium 99; null = no cap for Admin and above): at the cap a new save answers 409 with `code` = `saved-limit-reached`, `kind` = `recipe` and `limit`. Saving a recipe that was hidden by a downgrade makes it visible again, within the cap. 204 on success.
  * @summary Save a recipe
  */
 export const saveRecipe = async (recipeId: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
@@ -387,7 +399,7 @@ export const useSaveRecipe = <TError = ErrorType<HttpValidationProblemDetails | 
 }
 
 /**
- * Idempotent (204 even when it was not saved). Works for every signed-in account, also after losing Pro, and for recipes that are no longer listed (`unavailableRecipeIds` on the dashboard).
+ * Idempotent (204 even when it was not saved). Works for every signed-in account, also after a downgrade (hidden saves included), and for recipes that are no longer listed (`unavailableRecipeIds` on the dashboard).
  * @summary Remove a saved recipe
  */
 export const removeSavedRecipe = async (recipeId: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
@@ -461,8 +473,8 @@ export const useRemoveSavedRecipe = <TError = ErrorType<HttpValidationProblemDet
 }
 
 /**
- * Pro and above (403 below). Send the menu card's `menuId` in the URL and its starter, main and dessert recipe ids (and its `cuisine` as `theme`) in the body; `menuId` must be the id of exactly those three recipes (400 otherwise). The three recipes must be listed (404 otherwise). Idempotent: saving it again changes nothing. 204 on success.
- * @summary Save a menu (Pro)
+ * Every signed-in account. Send the menu card's `menuId` in the URL and its starter, main and dessert recipe ids (and its `cuisine` as `theme`) in the body; `menuId` must be the id of exactly those three recipes (400 otherwise). The three recipes must be listed (404 otherwise). Idempotent: saving it again changes nothing and is never refused. Every plan keeps at most `capabilities.savedMenuLimit` visible saved menus (Free 1, Pro 3, Premium 99; null = no cap): at the cap a new save answers 409 with `code` = `saved-limit-reached`, `kind` = `menu` and `limit`. 204 on success.
+ * @summary Save a menu
  */
 export const saveMenu = async (menuId: string,
     saveMenuRequest: SaveMenuRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
@@ -529,7 +541,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SaveMenuMutationVariables = {menuId: string;data: BodyType<SaveMenuRequest>}
 
     /**
- * @summary Save a menu (Pro)
+ * @summary Save a menu
  */
 export const useSaveMenu = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveMenu>>, TError,SaveMenuMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
@@ -550,7 +562,7 @@ export const useSaveMenu = <TError = ErrorType<HttpValidationProblemDetails | Pr
 }
 
 /**
- * Idempotent (204 even when it was not saved). Any signed-in account, so menus saved while Pro can still be removed after a downgrade.
+ * Idempotent (204 even when it was not saved). Any signed-in account, so saved menus (hidden ones included) can always be removed after a downgrade.
  * @summary Remove a saved menu
  */
 export const removeSavedMenu = async (menuId: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
@@ -624,7 +636,7 @@ export const useRemoveSavedMenu = <TError = ErrorType<HttpValidationProblemDetai
 }
 
 /**
- * Saved recipes (cards in the request language, newest first), saved recipes that are no longer listed (`unavailableRecipeIds`: offer to remove them), saved menus (a course that is no longer listed is null and `isComplete` is false), the number of saved recipes (what the cap counts) and the cap (`savedRecipeLimit`, null for Pro and above). Menus saved while Pro stay after a downgrade.
+ * Visible saved recipes (cards in the request language, newest first), visible saved recipes that are no longer listed (`unavailableRecipeIds`: offer to remove them), visible saved menus (a course that is no longer listed is null and `isComplete` is false), the counts and caps (`savedRecipeCount` / `savedRecipeLimit`, `savedMenuCount` / `savedMenuLimit`; null = no cap) and `hiddenCount` (`recipes`, `menus`, `total`): saves hidden by a downgrade, kept and restored when the account is back on at least the plan it had when they were hidden.
  * @summary Everything the user saved
  */
 export const getDashboard = async ( options?: Parameters<typeof apiFetch>[1]): Promise<DashboardResponse> => {
@@ -705,6 +717,107 @@ export function useGetDashboard<TData = Awaited<ReturnType<typeof getDashboard>>
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetDashboardQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getGetSpinQuotaUrl = () => {
+
+
+
+
+  return `/api/v1/me/spins/quota`
+}
+
+/**
+ * The caller's "Spin the fork!" usage in the rolling 24-hour window, for recipes and for menus: `limit` (null = unlimited), `used`, `remaining` (null when unlimited) and `resetsAt` (when the oldest counted spin leaves the window and one more spin is free; null when nothing is counted). Free 1 + 1, Pro 5 + 5, Premium and above unlimited. The first set of fridge results never counts.
+ * @summary My spin quota
+ */
+export const getSpinQuota = async ( options?: Parameters<typeof apiFetch>[1]): Promise<SpinQuotaDto> => {
+
+  return apiFetch<SpinQuotaDto>(getGetSpinQuotaUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSpinQuotaQueryKey = () => {
+    return [
+    `/api/v1/me/spins/quota`
+    ] as const;
+    }
+
+
+export const getGetSpinQuotaQueryOptions = <TData = Awaited<ReturnType<typeof getSpinQuota>>, TError = ErrorType<ProblemDetails>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSpinQuota>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSpinQuotaQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSpinQuota>>> = ({ signal }) => getSpinQuota({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSpinQuota>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSpinQuotaQueryResult = NonNullable<Awaited<ReturnType<typeof getSpinQuota>>>
+export type GetSpinQuotaQueryError = ErrorType<ProblemDetails>
+
+
+export function useGetSpinQuota<TData = Awaited<ReturnType<typeof getSpinQuota>>, TError = ErrorType<ProblemDetails>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSpinQuota>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSpinQuota>>,
+          TError,
+          Awaited<ReturnType<typeof getSpinQuota>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSpinQuota<TData = Awaited<ReturnType<typeof getSpinQuota>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSpinQuota>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSpinQuota>>,
+          TError,
+          Awaited<ReturnType<typeof getSpinQuota>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSpinQuota<TData = Awaited<ReturnType<typeof getSpinQuota>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSpinQuota>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary My spin quota
+ */
+
+export function useGetSpinQuota<TData = Awaited<ReturnType<typeof getSpinQuota>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSpinQuota>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSpinQuotaQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -1842,7 +1955,7 @@ export const useRemoveMyFridgeItem = <TError = ErrorType<HttpValidationProblemDe
 }
 
 /**
- * `multipart/form-data` with one photo in the field `file`: JPEG, PNG or WebP (checked by its signature), at most 5 MB and 50 megapixels. Optional header `Idempotency-Key` (1–64 printable ASCII characters, one per photo): a retry with the same key returns the same scan. The photo is re-encoded in memory (EXIF and GPS removed, longest edge 1,280 px), sent once to the AI and never stored; only its fingerprint is kept. The same photo again within 24 hours returns the earlier scan (`repeated` = true) with no AI call and no quota used. Returns the proposals for review: nothing is added to the fridge until `POST .../confirm`. Pro and above. Errors: 400 `validation` (no or empty file, bad key), 400 `code` = `invalid-image` (unreadable), 403 `code` = `feature-requires-pro` (below Pro) or `feature-in-beta` (Pro and above while a limited beta holds the feature back; see `capabilities.snapFridgeInBeta`), 403 `code` = `feature-disabled` (switched off), 413 `code` = `image-too-large`, 415 `code` = `unsupported-image`, 429 `code` = `scan-quota-exceeded` (Pro: 3 a UTC day; with `Retry-After`, `limit`, `used`, `resetsAt`) or 429 `too-many-requests` (6 a minute), 503 `code` = `scan-unavailable` with `Retry-After` (the photo could not be analysed, or the monthly capacity is used up; no quota used). Image errors never use quota.
+ * `multipart/form-data` with one photo in the field `file`: JPEG, PNG or WebP (checked by its signature), at most 5 MB and 50 megapixels. Optional header `Idempotency-Key` (1–64 printable ASCII characters, one per photo): a retry with the same key returns the same scan. The photo is re-encoded in memory (EXIF and GPS removed, longest edge 1,280 px), sent once to the AI and never stored; only its fingerprint is kept. The same photo again within 24 hours returns the earlier scan (`repeated` = true) with no AI call and no quota used. Returns the proposals for review: nothing is added to the fridge until `POST .../confirm`. Pro and above. Errors: 400 `validation` (no or empty file, bad key), 400 `code` = `invalid-image` (unreadable), 403 `code` = `feature-requires-pro` (below Pro) or `feature-in-beta` (Pro and above while a limited beta holds the feature back; see `capabilities.snapFridgeInBeta`), 403 `code` = `feature-disabled` (switched off), 413 `code` = `image-too-large`, 415 `code` = `unsupported-image`, 429 `code` = `scan-quota-exceeded` (Pro: 3 per rolling 24 hours; with `Retry-After`, `limit`, `used`, `resetsAt` = the oldest counted scan + 24 h) or 429 `too-many-requests` (6 a minute), 503 `code` = `scan-unavailable` with `Retry-After` (the photo could not be analysed, or the monthly capacity is used up; no quota used). Image errors never use quota.
  * @summary Scan a fridge photo (SnapMyFridge)
  */
 export const scanMyFridgePhoto = async (scanMyFridgePhotoBody: ScanMyFridgePhotoBody, options?: Parameters<typeof apiFetch>[1]): Promise<FridgeScanDto> => {
@@ -2028,8 +2141,8 @@ export const getGetMyScanQuotaUrl = () => {
 }
 
 /**
- * `dailyLimit` (3 for Pro; null for Premium and above), `usedToday`, `remaining` (null without a limit) and `resetsAt` (the next UTC midnight). Pro and above (403 `code` = `feature-requires-pro` below, `feature-in-beta` during a limited beta).
- * @summary My SnapMyFridge quota today
+ * A rolling 24-hour window, not a calendar day: a scan counts for 24 hours after it was made. `dailyLimit` (scans per 24 hours: 3 for Pro; null for Premium and above), `usedToday` (scans counted in the last 24 hours), `remaining` (null without a limit) and `resetsAt` (the oldest counted scan + 24 h, when one more scan is free; now + 24 h when none is counted). Pro and above (403 `code` = `feature-requires-pro` below, `feature-in-beta` during a limited beta).
+ * @summary My SnapMyFridge quota (rolling 24 hours)
  */
 export const getMyScanQuota = async ( options?: Parameters<typeof apiFetch>[1]): Promise<ScanQuotaDto> => {
 
@@ -2100,7 +2213,7 @@ export function useGetMyScanQuota<TData = Awaited<ReturnType<typeof getMyScanQuo
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary My SnapMyFridge quota today
+ * @summary My SnapMyFridge quota (rolling 24 hours)
  */
 
 export function useGetMyScanQuota<TData = Awaited<ReturnType<typeof getMyScanQuota>>, TError = ErrorType<ProblemDetails>>(
@@ -2660,6 +2773,182 @@ export const useUpdateMyPlanRequest = <TError = ErrorType<HttpValidationProblemD
         TContext
       > => {
       return useMutation(getUpdateMyPlanRequestMutationOptions(options), queryClient);
+    }
+    export const getDowngradeMyPlanUrl = () => {
+
+
+
+
+  return `/api/v1/me/plan`
+}
+
+/**
+ * Takes effect at once (confirm in the app first). `plan` = `free` cancels Pro or Premium; `pro` moves Premium down to Pro and keeps the plan's end date. Only accounts whose plan is Pro or Premium right now: anyone else (free, an expired plan, Admin and above) gets 403 `code` = `plan-not-applicable`. A target that is not below the current plan (`pro` from Pro) is 400 `validation`. Every other session of the account ends; call `POST /auth/refresh` next so the access token carries the new plan. Saved recipes and menus over the new plan are hidden (kept) and return on a later upgrade. 204.
+ * @summary Cancel my plan or move from Premium down to Pro
+ */
+export const downgradeMyPlan = async (changeMyPlanRequest: ChangeMyPlanRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<void>(getDowngradeMyPlanUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(changeMyPlanRequest)
+  }
+);}
+
+
+
+
+
+export const getDowngradeMyPlanMutationKey = () => ['downgradeMyPlan'] as const;
+
+export const getDowngradeMyPlanMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof downgradeMyPlan>>, TError,DowngradeMyPlanMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof downgradeMyPlan>>, TError,DowngradeMyPlanMutationVariables, TContext> => {
+
+const mutationKey = getDowngradeMyPlanMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof downgradeMyPlan>>, DowngradeMyPlanMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  downgradeMyPlan(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DowngradeMyPlanMutationResult = NonNullable<Awaited<ReturnType<typeof downgradeMyPlan>>>
+    export type DowngradeMyPlanMutationBody = BodyType<ChangeMyPlanRequest>
+    export type DowngradeMyPlanMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type DowngradeMyPlanMutationVariables = {data: BodyType<ChangeMyPlanRequest>}
+
+    /**
+ * @summary Cancel my plan or move from Premium down to Pro
+ */
+export const useDowngradeMyPlan = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof downgradeMyPlan>>, TError,DowngradeMyPlanMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof downgradeMyPlan>>,
+        TError,
+        DowngradeMyPlanMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDowngradeMyPlanMutationOptions(options), queryClient);
+    }
+    export const getAcceptLegalDocumentsUrl = () => {
+
+
+
+
+  return `/api/v1/me/legal-acceptance`
+}
+
+/**
+ * Send `pendingLegal` from `GET /me` back as is: `version` = the current `legalVersion` (otherwise 400 `validation` with `code` = `legal-version-mismatch`) and `documents` = exactly `pendingLegal.documents` (`terms`, `conduct`, `contentLicence`, `privacy`; any order; otherwise 400 `validation` on `documents` with `code` = `legal-documents-mismatch`). Records each document as accepted now. Nothing pending: 204 and nothing is recorded. While `pendingLegal` is set, every other write under `/me` and `/admin` answers 403 `forbidden` with `code` = `legal-acceptance-required`; reads keep working. Reload `GET /me` afterwards (`pendingLegal` becomes null). 204.
+ * @summary Accept the changed Terms of Use / Privacy Notice
+ */
+export const acceptLegalDocuments = async (acceptLegalDocumentsRequest: AcceptLegalDocumentsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<void>(getAcceptLegalDocumentsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(acceptLegalDocumentsRequest)
+  }
+);}
+
+
+
+
+
+export const getAcceptLegalDocumentsMutationKey = () => ['acceptLegalDocuments'] as const;
+
+export const getAcceptLegalDocumentsMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acceptLegalDocuments>>, TError,AcceptLegalDocumentsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof acceptLegalDocuments>>, TError,AcceptLegalDocumentsMutationVariables, TContext> => {
+
+const mutationKey = getAcceptLegalDocumentsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof acceptLegalDocuments>>, AcceptLegalDocumentsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  acceptLegalDocuments(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AcceptLegalDocumentsMutationResult = NonNullable<Awaited<ReturnType<typeof acceptLegalDocuments>>>
+    export type AcceptLegalDocumentsMutationBody = BodyType<AcceptLegalDocumentsRequest>
+    export type AcceptLegalDocumentsMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type AcceptLegalDocumentsMutationVariables = {data: BodyType<AcceptLegalDocumentsRequest>}
+
+    /**
+ * @summary Accept the changed Terms of Use / Privacy Notice
+ */
+export const useAcceptLegalDocuments = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acceptLegalDocuments>>, TError,AcceptLegalDocumentsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof acceptLegalDocuments>>,
+        TError,
+        AcceptLegalDocumentsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAcceptLegalDocumentsMutationOptions(options), queryClient);
     }
     export const getUploadMyAvatarUrl = () => {
 

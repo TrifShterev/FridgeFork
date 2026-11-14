@@ -8,6 +8,7 @@ import type { ListUsersParams } from '../../api/generated/model/listUsersParams'
 import { PlanRequestFilter } from '../../api/generated/model/planRequestFilter';
 import { RequestedPlan } from '../../api/generated/model/requestedPlan';
 import { RoleLevel } from '../../api/generated/model/roleLevel';
+import { UserStatusFilter } from '../../api/generated/model/userStatusFilter';
 import { QueryErrorView } from '../../app/QueryErrorView';
 import statusStyles from '../../app/StatusPage.module.css';
 import { paths } from '../../app/paths';
@@ -26,6 +27,7 @@ import { useCapabilities, useCurrentUser } from '../auth/session';
 import styles from './Admin.module.css';
 import userStyles from './AdminUsers.module.css';
 import recipeStyles from './AdminRecipes.module.css';
+import { UserActionDialog, type UserAction } from './UserActionDialog';
 import { ChangeRoleForm, CreateUserForm } from './UserForms';
 
 const PAGE_SIZE = 20;
@@ -38,6 +40,7 @@ const PLAN_REQUESTS = [
   PlanRequestFilter.premiumYearly,
 ] as const;
 /** The levels an account can have (`none` is not an account). */
+const STATUSES = [UserStatusFilter.active, UserStatusFilter.deleted, UserStatusFilter.all] as const;
 const ROLES = [RoleLevel.user, RoleLevel.pro, RoleLevel.premium, RoleLevel.admin, RoleLevel.superAdmin] as const;
 
 const roleTone: Record<(typeof ROLES)[number], TagTone> = {
@@ -52,7 +55,7 @@ function oneOf<T extends string>(values: readonly T[], value: string | null): T 
   return values.find((candidate) => candidate === value);
 }
 
-/** SuperAdmin only: list accounts, create User/Pro/Admin accounts and change roles. */
+/** Admin and above: list accounts, create and change plans, soft-delete. A SuperAdmin also manages Admins, restores and erases. */
 export function UsersPage() {
   const { t } = useTranslation();
   const lang = useLanguage();
@@ -82,9 +85,12 @@ function UserList() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<AdminUserDto | null>(null);
+  const [acting, setActing] = useState<{ action: UserAction; user: AdminUserDto } | null>(null);
+  const { canManageAdmins } = useCapabilities();
 
   const search = searchParams.get('q')?.trim() ?? '';
   const role = oneOf(ROLES, searchParams.get('role'));
+  const status = oneOf(STATUSES, searchParams.get('status')) ?? UserStatusFilter.active;
   const requestedPlan = oneOf(PLAN_REQUESTS, searchParams.get('requestedPlan'));
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
 
@@ -121,6 +127,7 @@ function UserList() {
     ...(search ? { q: search } : {}),
     ...(role ? { role } : {}),
     ...(requestedPlan ? { requestedPlan } : {}),
+    ...(status !== UserStatusFilter.active ? { status } : {}),
   };
   const list = useListUsers(params, { query: { placeholderData: keepPreviousData, staleTime: 15_000 } });
   const totalPages = list.data ? Math.max(1, Math.ceil(list.data.totalCount / list.data.pageSize)) : 1;
@@ -158,8 +165,12 @@ function UserList() {
               key={item.id}
               item={item}
               isSelf={item.id === me?.id}
+              canManageAdmins={canManageAdmins}
               onChangeRole={() => {
                 setEditing(item);
+              }}
+              onAction={(action) => {
+                setActing({ action, user: item });
               }}
             />
           ))}
@@ -239,6 +250,16 @@ function UserList() {
           data-cy="admin-users-filter-role"
         />
         <Select
+          label={t('admin.users.status.label')}
+          value={status}
+          options={STATUSES.map((value) => ({ value, label: t(`admin.users.status.${value}`) }))}
+          onChange={(event) => {
+            // "active" is the default, so it stays out of the URL.
+            update({ status: event.target.value === UserStatusFilter.active ? null : event.target.value });
+          }}
+          data-cy="admin-users-filter-status"
+        />
+        <Select
           label={t('admin.users.planRequestLabel')}
           value={requestedPlan ?? ANY}
           options={[
@@ -298,6 +319,13 @@ function UserList() {
           />
         ) : null}
       </Modal>
+
+      <UserActionDialog
+        target={acting}
+        onClose={() => {
+          setActing(null);
+        }}
+      />
     </div>
   );
 }
@@ -305,15 +333,30 @@ function UserList() {
 interface UserRowProps {
   item: AdminUserDto;
   isSelf: boolean;
+  /** SuperAdmin: may act on Admin accounts, and restore or erase. */
+  canManageAdmins: boolean;
   onChangeRole: () => void;
+  onAction: (action: UserAction) => void;
 }
 
-function UserRow({ item, isSelf, onChangeRole }: UserRowProps) {
+function UserRow({ item, isSelf, canManageAdmins, onChangeRole, onAction }: UserRowProps) {
   const { t } = useTranslation();
   const lang = useLanguage();
   const isSuperAdmin = item.roleLevel === RoleLevel.superAdmin;
-  const locked = isSelf || isSuperAdmin;
-  const reason = isSelf ? t('admin.users.disabledSelf') : isSuperAdmin ? t('admin.users.disabledSuper') : null;
+  const isAdmin = item.roleLevel === RoleLevel.admin;
+  const isDeleted = item.deletedAt !== null;
+  // Display only, to hide what the server would refuse (it checks again): Admins act below Admin, SuperAdmins also on Admins.
+  const reachable = !isSelf && !isSuperAdmin && (!isAdmin || canManageAdmins);
+  const locked = !reachable || isDeleted;
+  const reason = isSelf
+    ? t('admin.users.disabledSelf')
+    : isSuperAdmin
+      ? t('admin.users.disabledSuper')
+      : isAdmin && !canManageAdmins
+        ? t('admin.users.disabledAdmin')
+        : isDeleted
+          ? t('admin.users.disabledDeleted')
+          : null;
   const reasonId = `admin-users-reason-${item.id}`;
   const level = item.roleLevel === RoleLevel.none ? RoleLevel.user : item.roleLevel;
   const timeLimited = item.roleLevel === RoleLevel.pro || item.roleLevel === RoleLevel.premium;
@@ -351,7 +394,11 @@ function UserRow({ item, isSelf, onChangeRole }: UserRowProps) {
           <Tag tone={item.twoFactorEnabled ? 'success' : 'neutral'} data-cy="admin-users-row-2fa">
             {item.twoFactorEnabled ? t('admin.users.twoFactorOn') : t('admin.users.twoFactorOff')}
           </Tag>
-          {item.lockedOut ? (
+          {item.deletedAt !== null ? (
+            <Tag tone="missing" data-cy="admin-users-row-deleted">
+              {t('admin.users.deletedOn', { date: formatDate(lang, item.deletedAt) })}
+            </Tag>
+          ) : item.lockedOut ? (
             <Tag tone="missing" data-cy="admin-users-row-locked">
               {t('admin.users.lockedOut')}
             </Tag>
@@ -370,6 +417,45 @@ function UserRow({ item, isSelf, onChangeRole }: UserRowProps) {
         >
           {t('admin.users.changeRole')}
         </Button>
+        {reachable && !isDeleted ? (
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={t('admin.users.delete.actionFor', { email: item.email })}
+            onClick={() => {
+              onAction('delete');
+            }}
+            data-cy="admin-users-row-delete"
+          >
+            {t('admin.users.delete.action')}
+          </Button>
+        ) : null}
+        {canManageAdmins && isDeleted && reachable ? (
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label={t('admin.users.restore.actionFor', { email: item.email })}
+              onClick={() => {
+                onAction('restore');
+              }}
+              data-cy="admin-users-row-restore"
+            >
+              {t('admin.users.restore.action')}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label={t('admin.users.erase.actionFor', { email: item.email })}
+              onClick={() => {
+                onAction('erase');
+              }}
+              data-cy="admin-users-row-erase"
+            >
+              {t('admin.users.erase.action')}
+            </Button>
+          </>
+        ) : null}
         {reason ? (
           <span id={reasonId} className={styles.hint} data-cy="admin-users-row-reason">
             {reason}

@@ -134,6 +134,48 @@ public sealed class IdentityUserRegistrations(
     }
 }
 
+/// <summary>
+/// <see cref="IUserConsents"/> over the request's <see cref="FridgeForkDbContext"/>: reads the account's distinct accepted
+/// (document, version) pairs and appends new <c>UserConsent</c> rows (never updates or deletes one).
+/// </summary>
+public sealed class IdentityUserConsents(FridgeForkDbContext db) : IUserConsents
+{
+    public async Task<IReadOnlyList<AcceptedConsent>> GetAcceptedAsync(Guid userId, CancellationToken cancellationToken) =>
+        await ReadAcceptedAsync(db, userId, cancellationToken);
+
+    public async Task RecordAsync(Guid userId, IReadOnlyList<ConsentKind> documents, string version, DateTime acceptedAtUtc, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(documents);
+        ArgumentException.ThrowIfNullOrWhiteSpace(version);
+        if (documents.Count == 0)
+        {
+            return;
+        }
+
+        db.UserConsents.AddRange(documents.Distinct().Select(kind => new UserConsent
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            Kind = kind,
+            DocumentVersion = version,
+            AcceptedAt = acceptedAtUtc,
+        }));
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>One small grouped query: each distinct (document, version) of the account with its newest acceptance time.</summary>
+    internal static async Task<IReadOnlyList<AcceptedConsent>> ReadAcceptedAsync(FridgeForkDbContext db, Guid userId, CancellationToken cancellationToken)
+    {
+        var rows = await db.UserConsents
+            .AsNoTracking()
+            .Where(c => c.UserId == userId)
+            .GroupBy(c => new { c.Kind, c.DocumentVersion })
+            .Select(g => new { g.Key.Kind, g.Key.DocumentVersion, AcceptedAt = g.Max(c => c.AcceptedAt) })
+            .ToListAsync(cancellationToken);
+        return [.. rows.Select(r => new AcceptedConsent(r.Kind, r.DocumentVersion, DateTime.SpecifyKind(r.AcceptedAt, DateTimeKind.Utc)))];
+    }
+}
+
 /// <summary><see cref="IUserProfiles"/> over <see cref="UserManager{TUser}"/> (concurrency stamp checked on every write).</summary>
 public sealed class IdentityUserProfiles(UserManager<ApplicationUser> users) : IUserProfiles
 {

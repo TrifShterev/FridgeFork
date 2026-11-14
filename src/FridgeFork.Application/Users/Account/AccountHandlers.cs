@@ -134,7 +134,7 @@ public sealed class RequestPlanHandler(
     IUserProfiles profiles,
     IUserAccounts accounts,
     ICurrentUser caller,
-    SavesOptions saves,
+    PlanLimitsOptions limits,
     TimeProvider timeProvider,
     MyFridge.Scans.SnapFridgeOptions? snapFridge = null)
 {
@@ -151,7 +151,7 @@ public sealed class RequestPlanHandler(
         await profiles.SetRequestedPlanAsync(
             userId, plan, plan == RequestedPlan.None ? null : timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
         var user = await accounts.FindByIdAsync(userId, cancellationToken) ?? throw new AccessDeniedException(isAuthenticated: false);
-        return CurrentUserDto.From(user, saves, snapFridge);
+        return CurrentUserDto.From(user, limits, snapFridge);
     }
 }
 
@@ -188,7 +188,7 @@ public sealed partial class AvatarChanges(
     IUserProfiles profiles,
     IUserAccounts accounts,
     IImageStore store,
-    SavesOptions saves,
+    PlanLimitsOptions limits,
     ILogger<AvatarChanges> logger,
     MyFridge.Scans.SnapFridgeOptions? snapFridge = null)
 {
@@ -210,7 +210,7 @@ public sealed partial class AvatarChanges(
         }
 
         var user = await accounts.FindByIdAsync(userId, cancellationToken) ?? throw new AccessDeniedException(isAuthenticated: false);
-        return CurrentUserDto.From(user, saves, snapFridge);
+        return CurrentUserDto.From(user, limits, snapFridge);
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The previous avatar image could not be deleted ({ExceptionType})")]

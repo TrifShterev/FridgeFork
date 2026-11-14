@@ -1,8 +1,10 @@
 /// <reference types="cypress" />
-// ui/LockedFeature, the reusable "this plan does not include it" block, and the upsell on the catalogue search page
-// that was extracted into it: the search-upsell hooks must not change (the E2E specs and the Pro flow use them).
+// ui/LockedFeature, the reusable "this plan does not include it" block, and the upsell on the catalogue search page.
+// Search is open to every signed-in user now: a guest is sent to the plans page with the search gate, and the upsell
+// shows only to a signed-in user without the capability, or after a 403 (the role lost Pro while the page was open).
 // Stubbed network, no server. Owner: qa-test.
-import { createElement } from 'react';
+import { createElement, Fragment } from 'react';
+import { useLocation } from 'react-router';
 import { LockedFeature } from '../../src/ui/LockedFeature/LockedFeature';
 import { SearchPage } from '../../src/features/search/SearchPage';
 import { problemResponse } from '../support/accountFixtures';
@@ -11,6 +13,12 @@ import { mountApp } from '../support/mountApp';
 import { endSession, mountConnected, USER } from '../support/mountConnected';
 
 const SEARCH = '/api/v1/recipes/search';
+
+/** Shows the router's current location, so a redirect can be asserted inside the mounted tree. */
+function LocationProbe() {
+  const location = useLocation();
+  return createElement('p', { 'data-cy': 'location-probe' }, `${location.pathname}${location.search}`);
+}
 
 afterEach(() => {
   endSession();
@@ -28,7 +36,6 @@ describe('ui/LockedFeature', () => {
         'data-cy': 'locked',
       }),
     );
-
     cy.get('[data-cy="locked"]').should('be.visible');
     cy.get('[data-cy="locked-title"]').should('have.text', 'A locked thing').and('have.prop', 'tagName', 'H2');
     cy.get('[data-cy="locked"]').should('contain.text', 'Unlock it with a plan.');
@@ -41,7 +48,6 @@ describe('ui/LockedFeature', () => {
       'en',
       createElement(LockedFeature, { title: 'Whole page', body: 'Body', headingLevel: 'h1', size: 'page', 'data-cy': 'page-locked' }),
     );
-
     cy.get('[data-cy="page-locked-title"]').then(($title) => {
       expect($title.prop('tagName')).to.equal('H1');
     });
@@ -55,31 +61,26 @@ describe('ui/LockedFeature', () => {
       'en',
       createElement(LockedFeature, { title: 'T', body: 'B', 'data-cy': 'with-children' }, createElement('ul', { 'data-cy': 'plan-list' }, createElement('li', null, 'one'))),
     );
-
     cy.get('[data-cy="plan-list"]').should('contain.text', 'one');
   });
 
   it('has no hook for its title when no selector is given', () => {
     mountApp('en', createElement(LockedFeature, { title: 'Untagged', body: 'B' }));
-
     cy.contains('h2', 'Untagged').should('not.have.attr', 'data-cy');
   });
 });
 
-describe('the search page upsell keeps its hooks (extracted into LockedFeature)', () => {
-  it('a guest sees search-upsell with its title, the Pro button and the Log in button', () => {
-    mountConnected('en', createElement(SearchPage));
-
-    cy.get('[data-cy="search-upsell"]').should('be.visible');
-    cy.get('[data-cy="search-upsell-title"]').should('have.prop', 'tagName', 'H1').and('have.text', t('en', 'search.upsellTitle'));
-    cy.get('[data-cy="search-upsell-pro"]').should('have.attr', 'href', '/en/pro').and('contain.text', t('en', 'upsell.cta'));
-    cy.get('[data-cy="search-upsell-login"]').should('have.attr', 'href', '/en/login').and('contain.text', t('en', 'nav.login'));
+describe('the search page: guests go to the plans gate, signed-in users keep the upsell hooks', () => {
+  it('a guest is sent to the plans page with the search gate, and no upsell is shown', () => {
+    mountConnected('en', createElement(Fragment, null, createElement(SearchPage), createElement(LocationProbe)));
+    cy.get('[data-cy="location-probe"]').should('contain.text', '/en/pro?gate=search');
+    cy.get('[data-cy="search-upsell"]').should('not.exist');
   });
 
   it('a signed-in user without the catalogue search capability sees the Pro button and no Log in button', () => {
     mountConnected('en', createElement(SearchPage), { user: { ...USER, capabilities: { ...USER.capabilities, canSearchCatalogue: false } } });
-
     cy.get('[data-cy="search-upsell"]').should('be.visible');
+    cy.get('[data-cy="search-upsell-title"]').should('have.prop', 'tagName', 'H1');
     cy.get('[data-cy="search-upsell-pro"]').should('exist');
     cy.get('[data-cy="search-upsell-login"]').should('not.exist');
   });
@@ -89,7 +90,6 @@ describe('the search page upsell keeps its hooks (extracted into LockedFeature)'
     mountConnected('en', createElement(SearchPage), {
       user: { ...USER, capabilities: { ...USER.capabilities, canSearchCatalogue: true } },
     });
-
     cy.wait('@search');
     cy.get('[data-cy="search-upsell"]').should('be.visible');
     cy.get('[data-cy="search-upsell-title"]').should('have.text', t('en', 'search.upsellTitle'));
@@ -98,11 +98,9 @@ describe('the search page upsell keeps its hooks (extracted into LockedFeature)'
 
   LANGS.forEach((lang: Lang) => {
     it(`/${lang}: the upsell copy comes from the language bundle`, () => {
-      mountConnected(lang, createElement(SearchPage));
-
+      mountConnected(lang, createElement(SearchPage), { user: { ...USER, capabilities: { ...USER.capabilities, canSearchCatalogue: false } } });
       cy.get('[data-cy="search-upsell-title"]').should('have.text', t(lang, 'search.upsellTitle'));
       cy.get('[data-cy="search-upsell-pro"]').should('contain.text', t(lang, 'upsell.cta'));
     });
   });
-
 });

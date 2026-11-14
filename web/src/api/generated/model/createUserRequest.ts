@@ -18,7 +18,7 @@ export interface CreateUserRequest {
      * @nullable
      */
   displayName: string | null;
-  /** user, pro, premium or admin. New admins enrol an authenticator at their first sign-in. */
+  /** user, pro or premium; admin only for the SuperAdmin. New admins enrol an authenticator at their first sign-in. */
   role: ManagedRole;
   /**
      * The first password: 10–128 characters, checked against the password policy. It is never echoed back, logged or

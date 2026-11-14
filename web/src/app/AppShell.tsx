@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Outlet, ScrollRestoration, useLocation, useNavigation, type Location } from 'react-router';
 import { useIsBootstrapping, useIsSignedIn } from '../api/authToken';
+import { RoleLevel } from '../api/generated/model/roleLevel';
 import { useGetSiteStatus } from '../api/generated/endpoints/site/site';
 import { EmailConfirmBanner } from '../features/auth/EmailConfirmBanner';
 import { SaveGateProvider } from '../features/auth/SaveGateProvider';
@@ -37,7 +38,9 @@ export function AppShell() {
   const status = useGetSiteStatus({ query: { staleTime: 30_000 } });
   const bootstrapping = useIsBootstrapping();
   const user = useCurrentUser();
-  const { canSearchCatalogue, canSubmitRecipes } = useCapabilities();
+  const { canSubmitRecipes } = useCapabilities();
+  // Premium and staff already have everything the plans page sells.
+  const isTopPlan = user?.roleLevel === RoleLevel.premium || isAdminUser(user) || user?.roleLevel === RoleLevel.superAdmin;
   const signOut = useSignOut();
   const closed = status.data?.isPublic === false && !signedIn && !bootstrapping && !OPEN_WHILE_CLOSED.test(pathname);
 
@@ -56,7 +59,7 @@ export function AppShell() {
                 ? {
                     displayName: user?.displayName ?? user?.email ?? '',
                     isAdmin: isAdminUser(user),
-                    canSearch: canSearchCatalogue,
+                    showPlans: !isTopPlan,
                     canSubmitRecipes,
                     ...(user ? { avatar: { kind: user.avatar.kind, presetId: user.avatar.presetId, url: user.avatar.url } } : {}),
                   }
@@ -71,7 +74,7 @@ export function AppShell() {
             {closed ? <ComingSoonPage /> : <Outlet />}
           </main>
           <SiteFooter />
-          <BottomTabBar signedIn={signedIn} canSearch={canSearchCatalogue} />
+          <BottomTabBar signedIn={signedIn} />
           <ColdStartNotice />
         </div>
         <ScrollRestoration getKey={scrollKey} />

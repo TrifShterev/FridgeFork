@@ -107,7 +107,7 @@
     "logout": "Kirjaudu ulos",
     "language": "Kieli",
     "search": "Haku",
-    "pro": "Pro",
+    "pro": "Palvelupaketit",
     "myRecipes": "Omat reseptit",
     "about": "Tietoa meistä",
     "contact": "Yhteystiedot",
@@ -149,13 +149,36 @@
     "guestItem1": "Lisää tuotteita jääkaappiin",
     "guestItem2": "Saat 3 reseptiä ja 3 kolmen ruokalajin menua",
     "guestItem3": "Avaa mikä tahansa resepti ja kokkaa",
-    "guestCant": "Tallentaminen vaatii ilmaisen tilin",
+    "guestCant": "Pyöräytys, tallennus ja tulostus vaativat ilmaisen tilin",
     "memberTitle": "Ilmaisella tilillä",
     "memberItem1": "Kaikki, mitä vieras voi tehdä",
-    "memberItem2": "Tallenna reseptejä ja menuja",
-    "memberItem3": "Tallenna tuotelistoja ja käytä uudelleen",
+    "memberItem2": "Pyöritä haarukkaa uusille resepteille ja menuille joka päivä",
+    "memberItem3": "Tallenna reseptejä, menuja ja ostoslistasi",
     "memberItem4": "Kielesi muistetaan",
-    "createAccount": "Luo ilmainen tili"
+    "createAccount": "Luo ilmainen tili",
+    "tiers": {
+      "title": "Valitse sinulle sopiva keittiö",
+      "lead": "Aloita ilmaiseksi. Siirry ylöspäin, kun haluat lisää pyöräytyksiä, tallennuksia ja tulostuksen.",
+      "free": {
+        "title": "Ilmainen",
+        "item1": "Pyöräytykset 24 tunnissa: {{spins}} resepteille ja {{spins}} menuille",
+        "item2": "Tallennetut reseptit: {{recipes}}, tallennetut menut: {{menus}}",
+        "item3": "Haku valikoimasta ja tulostettava ostoslista"
+      },
+      "pro": {
+        "title": "Pro",
+        "item1": "Pyöräytykset 24 tunnissa: {{spins}} resepteille ja {{spins}} menuille",
+        "item2": "Tallennetut reseptit: {{recipes}}, tallennetut menut: {{menus}}",
+        "item3": "Tallennettujen reseptien tulostus ja SnapMyFridge: {{photos}} kuvaa 24 tunnissa"
+      },
+      "premium": {
+        "title": "Premium",
+        "item1": "Rajattomat resepti- ja menupyöräytykset",
+        "item2": "Tallennetut reseptit: {{recipes}}, tallennetut menut: {{menus}}",
+        "item3": "Minkä tahansa reseptin tulostus ja rajattomat SnapMyFridge-kuvat"
+      },
+      "cta": "Vertaa paketteja"
+    }
   },
   "category": {
     "dairyAndEggs": "Maito ja munat",
@@ -225,13 +248,11 @@
   },
   "gate": {
     "title": "Kirjaudu tallentaaksesi",
-    "body": "Reseptien, menujen ja tuotelistojen tallentaminen vaatii ilmaisen tilin. Kaikki muu toimii ilman tiliä.",
+    "body": "Istuntosi päättyi. Kirjaudu uudelleen, niin viimeistelemme tallennuksen puolestasi.",
     "createAccount": "Luo ilmainen tili",
     "login": "Kirjaudu",
     "notNow": "Ei nyt",
-    "notYet": "Tuotelistojen tallentaminen ei ole vielä käytettävissä.",
-    "spinTitle": "Kirjaudu pyöräyttääksesi haarukkaa",
-    "spinBody": "Ilmaisella tilillä voit pyöräyttää haarukkaa menuille ja saada uusia ideoita, kun illallinen takkuaa."
+    "notYet": "Tuotelistojen tallentaminen ei ole vielä käytettävissä."
   },
   "errors": {
     "retry": "Yritä uudelleen",
@@ -298,7 +319,7 @@
     "title": "Tätä voit kokata",
     "basedOn_one": "Jääkaappisi {{count}} tuotteen perusteella",
     "basedOn_other": "Jääkaappisi {{count}} tuotteen perusteella",
-    "guestBanner": "Selaat vieraana. Kirjaudu tallentaaksesi reseptejä ja menuja.",
+    "guestBanner": "Selaat vieraana. Kirjaudu sisään pyörittääksesi haarukkaa, tallentaaksesi ja tulostaaksesi.",
     "emptyTitle": "Jääkaappisi on tyhjä",
     "emptyBody": "Lisää muutama tuote, niin etsimme niille reseptejä ja menuja.",
     "emptyCta": "Avaa jääkaappi",
@@ -495,7 +516,7 @@
     },
     "signup": {
       "title": "Luo tilisi",
-      "lead": "Aloittaminen on ilmaista. Tallenna reseptejä, menuja ja tuotelistoja.",
+      "lead": "Aloittaminen on ilmaista. Pyöritä haarukkaa, tallenna suosikkireseptisi ja -menusi ja käytä ostoslistaa.",
       "progress": "Rekisteröitymisen eteneminen",
       "steps": {
         "account": "Tili",
@@ -548,7 +569,7 @@
       "avatarTitle": "Avatarisi",
       "avatarLead": "Valitse ruoka-avatar tai lataa oma kuvasi. Voit vaihtaa sen myöhemmin.",
       "planLead": "Voit vaihtaa pakettiasi myöhemmin tililläsi.",
-      "paymentNote": "Maksaminen ei ole vielä käytössä. Pro-pyyntösi tallennetaan ja otamme paketin käyttöön.",
+      "paymentNote": "Maksut eivät ole vielä käytössä. Pakettipyyntösi tallennetaan, ja otamme paketin käyttöön.",
       "agreementsLead": "Lue ja hyväksy seuraavat luodaksesi tilisi.",
       "consents": {
         "terms": "Hyväksyn käyttöehdot",
@@ -902,8 +923,8 @@
     },
     "users": {
       "title": "Käyttäjät",
-      "lead": "Luo tilejä ja vaihda rooleja. Vain pääylläpitäjät näkevät tämän sivun.",
-      "forbiddenBody": "Tämä alue on pääylläpitäjille.",
+      "lead": "Luo tilejä, vaihda paketteja ja hallitse, ketkä voivat kirjautua. Ylläpitäjät hallitsevat ylläpitäjää alempia tilejä. Vain pääylläpitäjät hallitsevat ylläpitäjien tilejä.",
+      "forbiddenBody": "Tämä alue on ylläpitäjille.",
       "forbiddenBack": "Takaisin tarkistusjonoon",
       "search": "Hae sähköpostilla tai nimellä",
       "roleLabel": "Rooli",
@@ -952,7 +973,14 @@
         "passwordWeak": "Salasana on liian heikko. Käytä vähintään 10 merkkiä, joissa on kirjaimia ja numeroita.",
         "displayNameInvalid": "Näyttönimi ei kelpaa.",
         "expiryPast": "Valitse päivä tulevaisuudesta.",
-        "forbiddenRole": "Et voi vaihtaa omaa rooliasi etkä pääylläpitäjän roolia."
+        "forbiddenRole": "Et voi muuttaa omaa rooliasi, pääylläpitäjän roolia etkä ylläpitäjän roolia.",
+        "userHasAdminHistory": "Tällä ylläpitäjällä on tarkastushistoriaa, joten tiliä ei voi poistaa pysyvästi.",
+        "userNotDeleted": "Poista tili ensin ja poista se sitten pysyvästi.",
+        "actionFailed": "Tämä ei onnistunut. Yritä uudelleen.",
+        "cannotManageSelf": "Tätä ei voi tehdä omalle tilillesi.",
+        "userNotManageable": "Et voi hallita tätä tiliä. Ylläpitäjät hallitsevat ylläpitäjätason alapuolisia tilejä, eikä SuperAdminia hallita täältä.",
+        "roleNotAssignable": "Vain SuperAdmin voi antaa ylläpitäjän roolin.",
+        "userDeleted": "Tämä tili on poistettu. SuperAdminin on ensin palautettava se."
       },
       "planRequestLabel": "Pro-pyyntö",
       "planRequestAll": "Kaikki",
@@ -968,7 +996,42 @@
         "proYearly": "Jätä tyhjäksi antaaksesi vuoden Pro-jakson pyynnön mukaisesti.",
         "premiumMonthly": "Jätä tyhjäksi, niin Premium myönnetään pyydetyn mukaisesti yhdeksi kuukaudeksi.",
         "premiumYearly": "Jätä tyhjäksi, niin Premium myönnetään pyydetyn mukaisesti yhdeksi vuodeksi."
-      }
+      },
+      "status": {
+        "label": "Tila",
+        "active": "Aktiiviset",
+        "deleted": "Poistetut",
+        "all": "Kaikki"
+      },
+      "deletedTag": "Poistettu",
+      "deletedOn": "Poistettu {{date}}",
+      "delete": {
+        "action": "Poista",
+        "title": "Poistetaanko {{email}}?",
+        "body": "Tili poistetaan käytöstä, eikä sillä voi enää kirjautua. Pääylläpitäjä voi palauttaa sen myöhemmin.",
+        "confirm": "Poista tili",
+        "done": "{{email}} poistettiin.",
+        "actionFor": "Poista {{email}}"
+      },
+      "restore": {
+        "action": "Palauta",
+        "title": "Palautetaanko {{email}}?",
+        "body": "Tilillä voi taas kirjautua, ja sen tallennetut kohteet säilyvät.",
+        "confirm": "Palauta tili",
+        "done": "{{email}} palautettiin.",
+        "actionFor": "Palauta {{email}}"
+      },
+      "erase": {
+        "action": "Poista pysyvästi",
+        "title": "Poistetaanko {{email}} pysyvästi?",
+        "body": "Tämä poistaa tilin ja sen tiedot lopullisesti, eikä sitä voi perua. Heidän kirjoittamansa julkiset reseptit jäävät valikoimaan ilman tekijää.",
+        "typeEmail": "Vahvista kirjoittamalla sähköpostiosoite",
+        "confirm": "Poista pysyvästi",
+        "done": "{{email}} poistettiin pysyvästi.",
+        "actionFor": "Poista {{email}} pysyvästi"
+      },
+      "disabledAdmin": "Vain SuperAdmin voi muuttaa ylläpitäjän tiliä.",
+      "disabledDeleted": "Palauta tili ennen kuin muutat sen roolia."
     },
     "submissions": {
       "empty": "Yksikään käyttäjän resepti ei odota hyväksyntää.",
@@ -1095,20 +1158,24 @@
     "show": "Näytä vihje"
   },
   "upsell": {
-    "cta": "Katso, mitä Pro tuo",
-    "saveMenuTitle": "Menujen tallennus kuuluu Prohon",
-    "saveMenuBody": "Pro pitää suosikkimenusi kolmen ruokalajin kokonaisuuksina keittiössäsi. Yksittäisten reseptien tallennus pysyy ilmaisena.",
-    "spinRecipesTitle": "Lisää reseptiideoita Prolla",
-    "spinRecipesBody": "Voit jo pyöräyttää haarukkaa menuille. Prolla pyöräytät sitä myös yksittäisille resepteille, joten kokattavaa riittää aina."
+    "cta": "Katso palvelupaketit",
+    "saveMenuTitle": "Tallenna enemmän menuja paketilla",
+    "saveMenuBody": "Ilmaisessa tilissä voi tallentaa {{free}} menua, Prossa {{pro}} ja Premiumissa {{premium}}. Poista yksi tai valitse paketti, jossa on enemmän tilaa.",
+    "spinRecipesTitle": "Lisää pyöräytyksiä paketilla",
+    "spinRecipesBody": "Ilmaisessa tilissä on {{free}} pyöräytystä resepteille ja {{free}} menuille 24 tunnin aikana. Pro saa {{pro}} kumpaakin, ja Premiumissa ei ole rajaa.",
+    "printTitle": "Reseptien tulostus kuuluu pakettiin",
+    "printBody": "Pro tulostaa tallentamasi reseptit. Premium tulostaa minkä tahansa reseptin. Ostoslista tulostuu jokaisessa paketissa."
   },
   "saved": {
     "recipeSaved": "Resepti tallennettu.",
     "recipeRemoved": "Poistettu tallennetuista resepteistä.",
     "menuSaved": "Menu tallennettu.",
     "menuRemoved": "Menu poistettu.",
-    "limitReached": "Ilmaiset tallennuspaikkasi ovat täynnä. Poista yksi tai siirry Proon rajattomaan tallennukseen.",
-    "limitAction": "Katso Pro",
-    "notListed": "Tämä resepti ei ole enää saatavilla."
+    "limitReached": "Tallennuspaikat ovat täynnä. Poista yksi tai päivitä, niin voit tallentaa enemmän.",
+    "limitAction": "Katso palvelupaketit",
+    "notListed": "Tämä resepti ei ole enää saatavilla.",
+    "limitReachedRecipe": "Tallennettujen reseptien paikat ({{limit}}) ovat täynnä. Poista yksi tai päivitä suunnitelma, niin voit tallentaa lisää.",
+    "limitReachedMenu": "Tallennettujen menujen paikat ({{limit}}) ovat täynnä. Poista yksi tai päivitä suunnitelma, niin voit tallentaa lisää."
   },
   "dashboard": {
     "title": "Tervetuloa keittiöösi, {{name}}",
@@ -1117,8 +1184,8 @@
     "count": "Tallennettuja reseptejä: {{count}}",
     "countLimit": "Tallennettuja reseptejä: {{count}} / {{limit}}",
     "print": "Tulosta tallennetut reseptit",
-    "limitFull": "Kaikki {{limit}} ilmaista paikkaa ovat käytössä. Poista resepti, niin voit tallentaa uuden.",
-    "limitCta": "Katso Pro",
+    "limitFull": "Kaikki {{limit}} reseptipaikkaa on käytössä. Poista yksi tallentaaksesi uuden tai päivitä saadaksesi lisää.",
+    "limitCta": "Katso palvelupaketit",
     "emptyTitle": "Ei vielä mitään tallennettuna",
     "emptyBody": "Napauta reseptin kirjanmerkkiä, niin se säilyy täällä.",
     "emptyCta": "Löydä kokattavaa",
@@ -1132,9 +1199,9 @@
     "unavailableItem": "Resepti, joka ei ole enää saatavilla",
     "menusTitle": "Tallennetut menut",
     "menusEmpty": "Ei vielä tallennettuja menuja. Tallenna kolmen ruokalajin menu tuloksista.",
-    "menusDowngraded": "Tallennetut menusi pysyvät tässä ja voit poistaa ne. Uusien menujen tallentaminen vaatii Pron.",
-    "menusUpsellTitle": "Tallennetut menut kuuluvat Prohon",
-    "menusUpsellBody": "Pro pitää suosikkimenusi kolmen ruokalajin kokonaisuuksina keittiössäsi.",
+    "menusDowngraded": "Tallennetut menusi pysyvät täällä, ja voit poistaa niitä. Useamman tallentaminen vaatii paketin, jossa on enemmän tilaa.",
+    "menusUpsellTitle": "Tallenna enemmän menuja paketilla",
+    "menusUpsellBody": "Ilmaisessa tilissä voi tallentaa {{free}} menua, Prossa {{pro}} ja Premiumissa {{premium}}.",
     "menuUntitled": "Tallennettu menu",
     "menuDishGone": "Ei enää saatavilla",
     "menuIncomplete": "Osa tämän menun ruoista ei ole enää saatavilla.",
@@ -1144,7 +1211,12 @@
     "myRecipesCount_other": "{{count}} omaa reseptiä",
     "myRecipesLink": "Omat reseptit",
     "addRecipe": "Lisää resepti",
-    "accountLink": "Tilin asetukset"
+    "accountLink": "Tilin asetukset",
+    "menusCount": "Tallennetut menut: {{count}}",
+    "menusCountLimit": "Tallennetut menut: {{count}} / {{limit}}",
+    "limitFullMenus": "Kaikki {{limit}} menupaikkaa on käytössä. Poista yksi tallentaaksesi uuden tai päivitä saadaksesi lisää.",
+    "hiddenBanner_one": "{{count}} tallennettu kohde odottaa sinua. Päivitä saadaksesi sen takaisin.",
+    "hiddenBanner_other": "{{count}} tallennettua kohdetta odottaa sinua. Päivitä saadaksesi ne takaisin."
   },
   "shoppingList": {
     "title": "Ostoslista",
@@ -1205,7 +1277,7 @@
     "toastSavedAndAdded": "{{saved}} {{added}}",
     "viewList": "Näytä lista",
     "teaserTitle": "Ostoslista",
-    "teaserBody": "Kirjaudu sisään, niin voit koota reseptiesi puuttuvat tuotteet yhteen listaan.",
+    "teaserBody": "Kirjaudu sisään, niin voit koota reseptiesi puuttuvat tuotteet yhteen listaan ja tulostaa sen.",
     "teaserCta": "Kirjaudu",
     "error": "Ostoslistaasi ei voitu päivittää.",
     "announceChecked": "{{name}} merkitty ostetuksi.",
@@ -1227,8 +1299,8 @@
     "count_other": "{{count}} reseptiä löytyi",
     "emptyTitle": "Ei hakua vastaavia reseptejä",
     "emptyBody": "Kokeile vähemmän sanoja tai poista jokin rajaus.",
-    "upsellTitle": "Reseptihaku kuuluu Prohon",
-    "upsellBody": "Pro hakee koko valikoimasta nimen, ainesosan, keittiön, ajan ja ruokavalion mukaan."
+    "upsellTitle": "Kirjaudu sisään hakeaksesi valikoimasta",
+    "upsellBody": "Hae koko valikoimasta nimen, raaka-aineen, keittiön, ajan ja ruokavalion mukaan ilmaisella tilillä."
   },
   "pager": {
     "label": "Sivut",
@@ -1239,20 +1311,18 @@
   "pro": {
     "eyebrow": "FridgeFork Pro",
     "title": "Enemmän haarukoita, enemmän illallisia",
-    "lead": "Kaikki ilmaisen version ominaisuudet sekä uusia ideoita jokaiseen ruokaan ja täysi keittiö.",
+    "lead": "Ilmainen tili antaa jo paljon. Pro ja Premium lisäävät pyöräytyksiä, tallennettuja reseptejä ja menuja sekä tulostuksen.",
     "price": "Cappuccinon hinnalla",
     "benefitsTitle": "Mitä Pro tuo",
     "benefit": {
-      "spinRecipes": "Pyöräytä haarukkaa yksittäisille resepteille menujen lisäksi",
-      "saveRecipes": "Tallenna reseptejä rajattomasti",
-      "saveMenus": "Tallenna kolmen ruokalajin menuja keittiöösi",
-      "print": "Tulosta tallennetut reseptit ja menut",
-      "search": "Hae koko valikoimasta nimen, ainesosan, keittiön, ajan ja ruokavalion mukaan",
+      "print": "Tulosta tallentamasi reseptit",
       "web": "Reseptihaku verkosta (tulossa pian)",
-      "snap": "SnapMyFridge: 3 kuvaa päivässä (tulossa pian)",
-      "snapLive": "SnapMyFridge: 3 kuvaa päivässä"
+      "snap": "SnapMyFridge: {{count}} kuvaa 24 tunnissa (tulossa pian)",
+      "snapLive": "SnapMyFridge: {{count}} kuvaa 24 tunnissa",
+      "spins": "Pyöräytykset 24 tunnissa: {{spins}} resepteille ja {{spins}} menuille",
+      "saves": "Tallennetut reseptit: {{recipes}}, tallennetut menut: {{menus}}"
     },
-    "freeNote": "Ilmaisella tilillä voit jo pyöräyttää haarukkaa menuille, tallentaa rajallisen määrän reseptejä ja tulostaa ne.",
+    "freeNote": "Ilmaisella tilillä voi jo pyörittää haarukkaa, tallentaa muutaman suosikin ja käyttää ostoslistaa.",
     "youArePro": "Käytössäsi on Pro",
     "staff": "Roolisi sisältää jo kaikki Pro-ominaisuudet.",
     "until": "Pro on voimassa {{date}} asti.",
@@ -1264,13 +1334,24 @@
     "priceMonthly": "{{price}} kuukaudessa",
     "priceYearly": "{{price}} kuukaudessa, laskutetaan vuosittain (säästä {{percent}} %)",
     "premiumTitle": "FridgeFork Premium",
-    "premiumLead": "Kaikki Pro-ominaisuudet ja kamerasta irti kaikki.",
+    "premiumLead": "Kaikki Prosta, ilman rajaa pyöräytyksille ja kuville, tilaa isolle kokoelmalle ja minkä tahansa reseptin tulostus.",
     "premiumBenefit": {
       "everythingPro": "Kaikki Pro-ominaisuudet",
-      "snapUnlimited": "SnapMyFridge: rajaton määrä kuvia"
+      "snapUnlimited": "SnapMyFridge: rajaton määrä kuvia",
+      "spinsUnlimited": "Rajattomat resepti- ja menupyöräytykset",
+      "saves": "Tallennetut reseptit: {{recipes}}, tallennetut menut: {{menus}}",
+      "printAny": "Tulosta mikä tahansa resepti"
     },
     "snapSoon": "SnapMyFridge (jääkaapin kuvasta tuotteiksi) tulossa pian.",
-    "youArePremium": "Käytössäsi on Premium"
+    "youArePremium": "Käytössäsi on Premium",
+    "freeTitle": "Mitä ilmainen sisältää",
+    "freeBenefit": {
+      "fridge": "Jääkaappisi, reseptiehdotukset ja kolmen ruokalajin menut ilman tiliä",
+      "spins": "Pyöräytykset 24 tunnissa: {{spins}} resepteille ja {{spins}} menuille",
+      "saves": "Tallennetut reseptit: {{recipes}}, tallennetut menut: {{menus}}",
+      "list": "Ostoslista: tallenna ja tulosta se",
+      "search": "Hae koko valikoimasta nimen, raaka-aineen, keittiön, ajan ja ruokavalion mukaan"
+    }
   },
   "productPicker": {
     "change": "Vaihda tuote",
@@ -1425,13 +1506,13 @@
     "free": {
       "title": "Ilmainen",
       "price": "Ilmainen",
-      "description": "Jääkaappisi, sopivat reseptit ja kolmen ruokalajin menut. Voit tallentaa rajallisen määrän reseptejä."
+      "description": "Jääkaappisi, ehdotukset, menut ja haku valikoimasta. Pyöräytykset 24 tunnissa: {{spins}} resepteille ja {{spins}} menuille. Tallennetut reseptit: {{recipes}}, tallennetut menut: {{menus}}."
     },
     "proMonthly": {
       "title": "Pro kuukausittain",
       "tagline": "Cappuccinon hinnalla",
       "price": "{{price}}/kk",
-      "description": "Kaikki ilmaisen paketin ominaisuudet sekä haarukan pyöräytys yksittäisille resepteille, rajaton määrä tallennettuja reseptejä, tulostus ja haku koko valikoimasta."
+      "description": "Kaikki ilmaisesta, enemmän tilaa. Pyöräytykset 24 tunnissa: {{spins}} resepteille ja {{spins}} menuille. Tallennetut reseptit: {{recipes}}, tallennetut menut: {{menus}}. Tulostaa tallentamasi reseptit. SnapMyFridge: {{photos}} kuvaa 24 tunnissa."
     },
     "proYearly": {
       "title": "Pro vuosittain",
@@ -1443,12 +1524,14 @@
     "vatNote": "Hinnat eivät sisällä ALV:tä.",
     "premiumMonthly": {
       "title": "Premium kuukausittain",
-      "tagline": "Pro ja rajaton SnapMyFridge",
-      "price": "{{price}}/kk"
+      "tagline": "Pro sekä rajattomat pyöräytykset ja kuvat",
+      "price": "{{price}}/kk",
+      "description": "Kaikki Prosta, rajattomat pyöräytykset ja kuvat. Tallennetut reseptit: {{recipes}}, tallennetut menut: {{menus}}. Tulostaa minkä tahansa reseptin."
     },
     "premiumYearly": {
       "title": "Premium vuosittain",
-      "price": "{{price}}/kk"
+      "price": "{{price}}/kk",
+      "description": "Samat Premium-ominaisuudet, laskutetaan kerran vuodessa."
     }
   },
   "legal": {
@@ -1487,7 +1570,7 @@
         },
         "plans": {
           "title": "Paketit ja maksut",
-          "body": "FridgeForkissa on ilmainen paketti ja maksullinen Pro-paketti (kuukausi- tai vuosiveloitus). Verkkomaksaminen ei ole vielä käytössä. Jos pyydät Pro-pakettia, pyyntösi tallennetaan ja otamme paketin käyttöön käsin. Kerromme sinulle ennen kuin mitään veloitetaan.\n\nHinnat näkyvät pakettisivulla, ja ne voivat muuttua tulevaisuudessa. Muutos ei koskaan vaikuta jo maksamaasi jaksoon."
+          "body": "FridgeForkissa on ilmainen paketti, Pro-paketti ja Premium-paketti (Pro ja Premium ovat kuukausi- tai vuosilaskutteisia). Jokaisella paketilla on omat rajansa resepti- ja menupyöräytyksille, tallennetuille resepteille ja menuille, tulostukselle ja SnapMyFridge-kuville. Rajat näkyvät Paketit-sivulla. Nollautuvat rajat käyttävät liukuvaa 24 tunnin ikkunaa.\n\nVerkkomaksut eivät ole vielä käytössä. Jos pyydät maksullista pakettia, pyyntösi tallennetaan ja otamme paketin käyttöön käsin. Kerromme ennen kuin mitään veloitetaan.\n\nHinnat ja rajat näkyvät Paketit-sivulla ja voivat muuttua tulevaisuudessa. Muutos ei koskaan vaikuta jo maksamaasi jaksoon. Jos siirryt alempaan pakettiin, sen rajan ylittävät tallennetut reseptit ja menut piilotetaan, mutta niitä ei poisteta, ja ne palaavat, kun olet taas paketissa, joka kattaa ne."
         },
         "liability": {
           "title": "Saatavuus ja vastuu",
@@ -1555,6 +1638,21 @@
           "title": "Yhteystiedot",
           "body": "Tietosuojakysymykset ja -pyynnöt: info@fridgefork.com."
         }
+      }
+    },
+    "reaccept": {
+      "title": "Olemme päivittäneet ehtomme",
+      "lead": "Tutustu muutoksiin ja hyväksy päivitetyt asiakirjat, jotta voit jatkaa tilisi tietojen tallentamista ja muokkaamista.",
+      "groupLabel": "Päivitetyt asiakirjat",
+      "acceptButton": "Hyväksy ja jatka",
+      "logout": "Kirjaudu ulos",
+      "error": "Hyväksyntää ei voitu tallentaa. Yritä uudelleen.",
+      "stale": "Asiakirjat muuttuivat ikkunan ollessa auki. Tarkista ne ja hyväksy ne uudelleen.",
+      "changes": {
+        "terms": "Mikä muuttui: tilauskohtaiset rajat (arvonnat, tallennukset, tulostus ja SnapMyFridge-kuva-analyysit) sekä uusi Premium-tilaus.",
+        "privacy": "Mikä muuttui: miten SnapMyFridge analysoi lataamasi jääkaappikuvat.",
+        "conduct": "Mikä muuttui: yhteisön käyttäytymissäännöt on päivitetty.",
+        "contentLicence": "Mikä muuttui: sisältölisenssi on päivitetty."
       }
     }
   },
@@ -1676,7 +1774,19 @@
       "savedToast": "Pro-pyyntösi on tallennettu.",
       "error": "Pakettiasi ei voitu päivittää. Yritä uudelleen.",
       "notApplicable": "Roolisi ei tarvitse pakettia.",
-      "currentPremium": "Käytössäsi on Premium."
+      "currentPremium": "Käytössäsi on Premium.",
+      "downgrade": {
+        "cancelCta": "Peruuta paketti",
+        "switchCta": "Vaihda Proon",
+        "titleFree": "Peruutetaanko paketti ja siirrytäänkö ilmaiseen?",
+        "titlePro": "Vaihdetaanko Proon?",
+        "body": "Muutos tulee voimaan heti. Uuden paketin rajan ylittävät tallennetut reseptit ja menut piilotetaan, mutta niitä ei poisteta. Ne palaavat, kun olet taas tässä tai korkeammassa paketissa.",
+        "confirm": "Kyllä, vaihda pakettini",
+        "keep": "Pidä pakettini",
+        "doneFree": "Olet nyt ilmaisessa paketissa.",
+        "donePro": "Olet nyt Prossa.",
+        "error": "Pakettisi vaihtaminen ei onnistunut. Yritä uudelleen."
+      }
     }
   },
   "site": {
@@ -1864,6 +1974,11 @@
     }
   },
   "snap": {
+    "loadError": {
+      "title": "SnapMyFridgen lataus epäonnistui",
+      "body": "Kuvatyökalu ei latautunut, yleensä koska sovellus päivitettiin juuri. Lataa sivu uudelleen ja yritä uudelleen.",
+      "retry": "Lataa uudelleen"
+    },
     "title": "SnapMyFridge",
     "lead": "Ota kuva jääkaapistasi, niin listaamme näkemämme ruoat. Tarkistat listan ennen kuin mitään lisätään.",
     "scanning": "Analysoidaan kuvaa…",
@@ -1873,8 +1988,10 @@
     "repeated": "Lähetit tämän kuvan jo aiemmin, joten näytämme aiemman tuloksen. Se ei kuluttanut uutta kuvaa rajastasi.",
     "locked": {
       "title": "Muuta jääkaapin kuva tuotelistaksi",
-      "body": "Ota kuva jääkaapistasi, tarkista mitä löysimme ja lisää kaikki kerralla. Pro sisältää 3 kuvaa päivässä, Premiumissa ei ole päivärajaa.",
-      "getPro": "Hanki Pro: 3 kuvaa päivässä",
+      "body": "Ota kuva jääkaapista, tarkista löydetyt ja lisää ne kerralla. Pro sisältää {{count}} kuvaa 24 tunnin aikana. Premiumissa ei ole rajaa.",
+      "bodyNoCount": "Ota kuva jääkaapista, tarkista löydetyt ja lisää ne kerralla. Premiumissa ei ole rajaa.",
+      "getPro": "Hanki Pro: {{count}} kuvaa 24 tunnissa",
+      "getProNoCount": "Hanki Pro",
       "goPremium": "Siirry Premiumiin: rajattomasti"
     },
     "beta": {
@@ -1913,8 +2030,8 @@
     },
     "quota": {
       "unlimited": "Rajattomasti kuvia",
-      "left": "{{left}}/{{limit}} jäljellä tänään",
-      "used": "{{limit}}/{{limit}} käytetty tänään",
+      "left": "{{left}}/{{limit}} jäljellä 24 tunnissa",
+      "used": "{{limit}}/{{limit}} käytetty 24 tunnissa",
       "resets": "Nollautuu klo {{time}}"
     },
     "review": {
@@ -2027,5 +2144,27 @@
       "deleted": "Skannaus poistettu historiastasi.",
       "noDetections": "Tästä kuvasta ei löytynyt mitään."
     }
+  },
+  "proGate": {
+    "title": "Tervetuloa! Kirjaudu sisään jatkaaksesi",
+    "reason": {
+      "search": "Koko valikoimasta hakeminen on ilmaista tilillä. Kirjaudu sisään tai luo tili, niin olet hetken päästä takaisin hakusi ääressä.",
+      "spin": "Haarukan pyörittäminen uusille resepteille ja menuille vaatii ilmaisen tilin. Kirjaudu sisään, niin palaat heti tuloksiisi.",
+      "save": "Reseptien, menujen ja ostoslistan tallentaminen vaatii ilmaisen tilin. Kirjaudu sisään, niin viimeistelemme tallennuksen puolestasi.",
+      "print": "Tulostus vaatii tilin. Kirjaudu sisään, niin palaat takaisin sinne, missä olit."
+    },
+    "free": "Tili on ilmainen. Alla näet, mitä kukin paketti lisää.",
+    "signup": "Luo ilmainen tili"
+  },
+  "quota": {
+    "upgrade": {
+      "spins": "Päivitä saadaksesi lisää pyöräytyksiä",
+      "photos": "Päivitä saadaksesi lisää kuvia"
+    },
+    "orWait": "tai odota",
+    "waitOnly": "Taas käytettävissä",
+    "spoken": "Taas käytettävissä {{time}} kuluttua",
+    "left": "{{left}}/{{limit}} jäljellä",
+    "unlimited": "Rajaton"
   }
 }

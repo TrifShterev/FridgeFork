@@ -70,6 +70,10 @@ internal static class ProblemTypes
     public const string ScanUnavailable = Base + "scan-unavailable";
     public const string InvalidImage = Base + "invalid-image";
 
+    // Plan limits: the recipe or menu spins of the rolling 24-hour window are used up (POST /suggestions; 429 with
+    // Retry-After). The saved-items cap is a 409 `conflict` with `code` = `saved-limit-reached`.
+    public const string SpinQuotaExceeded = Base + "spin-quota-exceeded";
+
     /// <summary>The generic type and title key for a status code.</summary>
     public static (string Type, string TitleKey) ForStatus(int status) => status switch
     {

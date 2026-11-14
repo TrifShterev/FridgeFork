@@ -3,15 +3,19 @@ import { useIsSignedIn } from '../../api/authToken';
 import { RoleLevel } from '../../api/generated/model/roleLevel';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
+import { tierParams, usePlanLimitsOrUndefined } from '../../lib/planLimits';
 import { usePlanPrices, useSnapFridgeAvailable } from '../../lib/usePlanPrices';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { CheckCircleIcon } from '../../ui/Icon/icons';
 import { formatDate } from '../../ui/format';
-import { useCapabilities, useCurrentUser } from '../auth/session';
+import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
+import { useCurrentUser } from '../auth/session';
+import { ProGateBanner } from './ProGateBanner';
 import styles from './Pro.module.css';
 
-const BENEFITS = ['spinRecipes', 'saveRecipes', 'saveMenus', 'print', 'search', 'web', 'snap'] as const;
-const PREMIUM_BENEFITS = ['everythingPro', 'snapUnlimited'] as const;
+const FREE_BENEFITS = ['fridge', 'spins', 'saves', 'list', 'search'] as const;
+const BENEFITS = ['spins', 'saves', 'print', 'web', 'snap'] as const;
+const PREMIUM_BENEFITS = ['everythingPro', 'spinsUnlimited', 'saves', 'printAny', 'snapUnlimited'] as const;
 
 /** What FridgeFork Pro adds. Payments are not live yet: an admin upgrades accounts by hand. */
 export function ProPage() {
@@ -19,14 +23,18 @@ export function ProPage() {
   const lang = useLanguage();
   const signedIn = useIsSignedIn();
   const user = useCurrentUser();
-  const { canSearchCatalogue } = useCapabilities();
   const prices = usePlanPrices();
+  // The numbers come from GET /plans; until they arrive the three plan cards are skeletons, never "0 spins".
+  const limits = usePlanLimitsOrUndefined();
   const snapAvailable = useSnapFridgeAvailable();
+  // Display only: which message to show. What a plan allows always comes from capabilities.
   const isPremium = user?.roleLevel === RoleLevel.premium;
   const isStaff = user?.roleLevel === RoleLevel.admin || user?.roleLevel === RoleLevel.superAdmin;
+  const isPro = user?.roleLevel === RoleLevel.pro || isPremium || isStaff;
 
   return (
     <article className={styles.page} aria-labelledby="pro-title" data-cy="pro-page">
+      {signedIn ? null : <ProGateBanner />}
       <header className={styles.hero}>
         <p className={styles.eyebrow}>{t('pro.eyebrow')}</p>
         <h1 id="pro-title" className={styles.title} data-cy="pro-title">
@@ -46,6 +54,22 @@ export function ProPage() {
         ) : null}
       </header>
 
+      {limits ? (
+        <>
+      <section className={styles.card} aria-labelledby="pro-free-title" data-cy="pro-free">
+        <h2 id="pro-free-title" className={styles.h2}>
+          {t('pro.freeTitle')}
+        </h2>
+        <ul className={styles.benefits}>
+          {FREE_BENEFITS.map((benefit) => (
+            <li key={benefit} className={styles.benefit} data-cy={`pro-free-benefit-${benefit}`}>
+              <CheckCircleIcon size={22} className={styles.check} />
+              <span>{t(`pro.freeBenefit.${benefit}`, tierParams(limits.free))}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <section className={styles.card} aria-labelledby="pro-benefits-title" data-cy="pro-benefits">
         <h2 id="pro-benefits-title" className={styles.h2}>
           {t('pro.benefitsTitle')}
@@ -54,7 +78,12 @@ export function ProPage() {
           {BENEFITS.map((benefit) => (
             <li key={benefit} className={styles.benefit} data-cy={`pro-benefit-${benefit}`}>
               <CheckCircleIcon size={22} className={styles.check} />
-              <span>{t(benefit === 'snap' && snapAvailable ? 'pro.benefit.snapLive' : `pro.benefit.${benefit}`)}</span>
+              <span>
+                {t(benefit === 'snap' && snapAvailable ? 'pro.benefit.snapLive' : `pro.benefit.${benefit}`, {
+                  ...tierParams(limits.pro),
+                  count: limits.pro.snapPhotos ?? 0,
+                })}
+              </span>
             </li>
           ))}
         </ul>
@@ -78,7 +107,7 @@ export function ProPage() {
           {PREMIUM_BENEFITS.map((benefit) => (
             <li key={benefit} className={styles.benefit} data-cy={`pro-premium-benefit-${benefit}`}>
               <CheckCircleIcon size={22} className={styles.check} />
-              <span>{t(`pro.premiumBenefit.${benefit}`)}</span>
+              <span>{t(`pro.premiumBenefit.${benefit}`, tierParams(limits.premium))}</span>
             </li>
           ))}
         </ul>
@@ -88,9 +117,16 @@ export function ProPage() {
           </p>
         )}
       </section>
+        </>
+      ) : (
+        <SkeletonGroup label={t('common.loading')} data-cy="pro-plans-loading">
+          <Skeleton shape="block" width="full" />
+          <Skeleton shape="block" width="full" />
+        </SkeletonGroup>
+      )}
 
       <section className={styles.status} aria-labelledby="pro-status-title" data-cy="pro-status">
-        {canSearchCatalogue ? (
+        {isPro ? (
           <>
             <h2 id="pro-status-title" className={styles.h2} data-cy="pro-status-title">
               {isPremium ? t('pro.youArePremium') : t('pro.youArePro')}
@@ -98,7 +134,7 @@ export function ProPage() {
             <p className={styles.statusBody}>
               {isStaff
                 ? t('pro.staff')
-                : user?.proExpiresAt
+                : user.proExpiresAt
                   ? t('pro.until', { date: formatDate(lang, user.proExpiresAt) })
                   : t('pro.noEnd')}
             </p>

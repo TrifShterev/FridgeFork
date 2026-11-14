@@ -221,20 +221,53 @@ public sealed class PlanRequestTests(SqlServerFixture database) : AccountTestBas
     }
 
     [Fact]
-    public async Task OnlyASuperAdmin_SeesOrGrantsRequests()
+    public async Task AUser_CannotSeeOrGrantRequests_403()
     {
         await StartAccountAsync();
-        var user = await RegisterAsync();
-        var plainAdmin = await App.CreateUserAsync(Roles.Admin);
-        var admin = await App.LoginAdminAsync(plainAdmin);
+        var user = await RegisterAsync(change: body => body["plan"] = "proYearly");
+        var target = await RegisterAsync();
 
-        using var list = await App.GetAsync("/api/v1/admin/users?requestedPlan=any", admin.AccessToken);
-        using var grant = await GrantProAsync(user.UserId, admin.AccessToken);
+        using var list = await App.GetAsync("/api/v1/admin/users?requestedPlan=any", user.AccessToken);
+        using var grant = await GrantProAsync(target.UserId, user.AccessToken);
         using var asUser = await App.GetAsync("/api/v1/admin/users", user.AccessToken);
 
         list.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         grant.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         asUser.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await StoredUserAsync(user.UserId)).RequestedPlan.ShouldBe(RequestedPlan.ProYearly);
+    }
+
+    [Fact]
+    public async Task AnAdmin_SeesRequests_AndGrantsProToAUserBelowAdmin()
+    {
+        await StartAccountAsync();
+        var admin = await App.LoginAdminAsync(await App.CreateUserAsync(Roles.Admin));
+        var user = await RegisterAsync(change: body => body["plan"] = "proMonthly");
+
+        using var list = await App.GetAsync("/api/v1/admin/users?requestedPlan=proMonthly", admin.AccessToken);
+        using var grant = await GrantProAsync(user.UserId, admin.AccessToken);
+
+        list.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var emails = (await TestApp.JsonAsync(list)).GetProperty("items").EnumerateArray().Select(i => i.GetProperty("email").GetString()).ToList();
+        emails.ShouldContain(user.Email);
+        grant.StatusCode.ShouldBe(HttpStatusCode.OK, await grant.Content.ReadAsStringAsync(Token));
+        var dto = await TestApp.JsonAsync(grant);
+        dto.GetProperty("roleLevel").GetString().ShouldBe("pro");
+        dto.GetProperty("requestedPlan").GetString().ShouldBe("none");
+    }
+
+    [Fact]
+    public async Task AnAdmin_CannotGrantOnAnAdminOrSuperAdmin_403UserNotManageable()
+    {
+        await StartAccountAsync();
+        var admin = await App.LoginAdminAsync(await App.CreateUserAsync(Roles.Admin));
+        var otherAdmin = await App.CreateUserAsync(Roles.Admin, enrolled: false);
+        var superAdmin = await CreateSuperAdminAsync();
+
+        using var onAdmin = await GrantProAsync(otherAdmin.Id, admin.AccessToken);
+        using var onSuperAdmin = await GrantProAsync(superAdmin.Id, admin.AccessToken);
+
+        (await onAdmin.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden")).GetProperty("code").GetString().ShouldBe("user-not-manageable");
+        (await onSuperAdmin.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden")).GetProperty("code").GetString().ShouldBe("user-not-manageable");
     }
 }

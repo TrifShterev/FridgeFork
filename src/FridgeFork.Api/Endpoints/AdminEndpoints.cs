@@ -243,7 +243,7 @@ internal static class AdminEndpoints
             .WithSummary("Reload the in-memory catalogue index")
             .WithDescription("Re-reads every recipe and product (after an importer run). Approvals update the index on their own.");
 
-        MapUserManagement(admin.MapGroup("/users").RequireAuthorization(AuthPolicies.SuperAdmin));
+        MapUserManagement(admin.MapGroup("/users").RequireAuthorization(AuthPolicies.Admin));
 
         admin.MapGet("/go-live-status",async (GetGoLiveStatusHandler handler, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await handler.HandleAsync(cancellationToken)))
@@ -422,8 +422,9 @@ internal static class AdminEndpoints
     }
 
     /// <summary>
-    /// User management, SuperAdmin only (the <c>superadmin</c> policy: SuperAdmin signed in with TOTP; every handler
-    /// checks again). SuperAdmin accounts are never created or changed here (importer only). Audited.
+    /// User management, Admin and above (the <c>admin</c> policy: Admin signed in with TOTP; every handler checks again,
+    /// with the target rules: an Admin manages accounts below Admin, the SuperAdmin also Admin accounts, restores and
+    /// erases). SuperAdmin accounts are never created or changed here (importer only). Audited.
     /// </summary>
     private static void MapUserManagement(RouteGroupBuilder users)
     {
@@ -435,7 +436,7 @@ internal static class AdminEndpoints
             {
                 var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
                 var request = parameters.ToRequest(errors);
-                if (EnumParameter.Problem(context, errors, ("role", typeof(RoleLevel)), ("requestedPlan", typeof(PlanRequestFilter))) is { } unknownValue)
+                if (EnumParameter.Problem(context, errors, ("role", typeof(RoleLevel)), ("requestedPlan", typeof(PlanRequestFilter)), ("status", typeof(UserStatusFilter))) is { } unknownValue)
                 {
                     return unknownValue;
                 }
@@ -448,9 +449,10 @@ internal static class AdminEndpoints
                 return TypedResults.Ok(await handler.HandleAsync(request, cancellationToken));
             })
             .WithName("ListUsers")
-            .WithSummary("List accounts (SuperAdmin)")
+            .WithSummary("List accounts (Admin)")
             .WithDescription(
-                "Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). " +
+                "Admin and above. Ordered by e-mail. `status` = `active` (default: not soft-deleted), `deleted` or `all`; " +
+                "`deletedAt` is set on soft-deleted accounts. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). " +
                 "`role` = `user`, `pro`, `premium`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. " +
                 "`requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a " +
                 "pending plan request " +
@@ -476,8 +478,8 @@ internal static class AdminEndpoints
             })
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithName("GetUser")
-            .WithSummary("One account (SuperAdmin)")
-            .WithDescription("The same fields as the list. 404 for an unknown id.");
+            .WithSummary("One account (Admin)")
+            .WithDescription("Admin and above. The same fields as the list (active or soft-deleted). 404 for an unknown id.");
 
         users.MapPost(string.Empty, async Task<Results<Created<AdminUserDto>, ValidationProblem>> (
                 CreateUserRequest body,
@@ -493,11 +495,13 @@ internal static class AdminEndpoints
                 var user = await handler.HandleAsync(body, cancellationToken);
                 return TypedResults.Created($"{ApiV1Endpoints.Prefix}/admin/users/{user.Id}", user);
             })
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .WithName("CreateUser")
-            .WithSummary("Create a User, Pro, Premium or Admin account (SuperAdmin)")
+            .WithSummary("Create a User, Pro, Premium or Admin account (Admin)")
             .WithDescription(
-                "`role`: `user`, `pro`, `premium` or `admin` (SuperAdmin accounts are created only with the importer). The e-mail is " +
+                "`role`: `user`, `pro` or `premium`; `admin` only for the SuperAdmin (403 `code` = `role-not-assignable` " +
+                "otherwise; SuperAdmin accounts are created only with the importer). The e-mail is " +
                 "the sign-in name and counts as confirmed. `password` (10–128 characters, the password policy applies; " +
                 "400 on `password` when it is rejected) is never echoed, logged or audited. `proExpiresAt` only with " +
                 "`pro` or `premium` (in the future; null = no expiry). New admins enrol an authenticator at their first sign-in. " +
@@ -518,18 +522,100 @@ internal static class AdminEndpoints
 
                 return TypedResults.Ok(await handler.HandleAsync(command, cancellationToken));
             })
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .WithName("ChangeUserRole")
-            .WithSummary("Change an account's role (SuperAdmin)")
+            .WithSummary("Change an account's role (Admin)")
             .WithDescription(
-                "`role`: `user`, `pro`, `premium` or `admin`; `proExpiresAt` only with `pro` or `premium` (in the future; null = " +
-                "no expiry; any " +
-                "other role clears it; an expired Premium falls back to User, like an expired Pro). Granting `pro` or " +
-                "`premium` to an account with a pending plan request clears the request and, " +
-                "without `proExpiresAt`, uses the requested period (+1 month / +1 year). 403 for your own account and " +
-                "for SuperAdmin accounts; 404 unknown id. Every " +
-                "session of the account ends at once (it signs in again with the new role). Audited " +
+                "`role`: `user`, `pro` or `premium`; `admin` only for the SuperAdmin (403 `code` = `role-not-assignable`). " +
+                "`proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry; any other role clears it; an " +
+                "expired Premium falls back to User, like an expired Pro). Granting `pro` or `premium` to an account with a " +
+                "pending plan request clears the request and, without `proExpiresAt`, uses the requested period (+1 month / " +
+                "+1 year). 403 `code` = `cannot-manage-self` for your own account, `user-not-manageable` for an account at " +
+                "or above your reach (an Admin manages accounts below Admin; the SuperAdmin also Admins, never a " +
+                "SuperAdmin); 404 unknown id; 409 `code` = `user-deleted` for a soft-deleted account (restore it first). " +
+                "Every session of the account ends at once (it signs in again with the new role). Audited " +
                 "(`auth.role-changed`, levels before and after). Returns the account.");
+
+        users.MapDelete("/{id:guid}", async Task<Results<NoContent, ValidationProblem>> (
+                Guid id,
+                SoftDeleteUserHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var command = new UserActionCommand(id);
+                if (await ValidationFilter<UserActionCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                await handler.HandleAsync(command, cancellationToken);
+                return TypedResults.NoContent();
+            })
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("SoftDeleteUser")
+            .WithSummary("Soft-delete an account (Admin)")
+            .WithDescription(
+                "The account keeps its data but can no longer sign in by any path (password, 2FA, refresh, password reset, " +
+                "SMS, Google / Facebook), and every session ends at once. It is listed with `status=deleted` and has " +
+                "`deletedAt`. Same target rules as the role change (403 `cannot-manage-self` / `user-not-manageable`). " +
+                "Idempotent (204 again for a deleted account). 404 unknown id. Audited (`users.soft-delete`). 204.");
+
+        users.MapPost("/{id:guid}/restore", async Task<Results<Ok<AdminUserDto>, ValidationProblem>> (
+                Guid id,
+                RestoreUserHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var command = new UserActionCommand(id);
+                if (await ValidationFilter<UserActionCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(command, cancellationToken));
+            })
+            .RequireAuthorization(AuthPolicies.SuperAdmin)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("RestoreUser")
+            .WithSummary("Restore a soft-deleted account (SuperAdmin)")
+            .WithDescription(
+                "SuperAdmin only (403 below). Clears the delete and the lockout: the account can sign in again (its " +
+                "sessions stay ended). Never on a SuperAdmin or your own account (403). Idempotent: an active account is " +
+                "returned unchanged. 404 unknown id. Audited (`users.restore`). Returns the account.");
+
+        users.MapDelete("/{id:guid}/permanent", async Task<Results<NoContent, ValidationProblem>> (
+                Guid id,
+                EraseUserHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var command = new UserActionCommand(id);
+                if (await ValidationFilter<UserActionCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                await handler.HandleAsync(command, cancellationToken);
+                return TypedResults.NoContent();
+            })
+            .RequireAuthorization(AuthPolicies.SuperAdmin)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("EraseUser")
+            .WithSummary("Permanently erase a soft-deleted account (SuperAdmin)")
+            .WithDescription(
+                "SuperAdmin only (403 below). Only a soft-deleted account: 409 `code` = `user-not-deleted` otherwise. An " +
+                "account with review history (approval batches) cannot be erased: 409 `code` = `user-has-admin-history`. " +
+                "In one transaction: public recipes the user wrote stay in the catalogue without an author, their other " +
+                "recipes are deleted, and the account with its saves, shopping list, fridge, scans, sessions and " +
+                "submissions is deleted (comments stay without an author). The avatar and deleted recipes' photos are " +
+                "removed from storage afterwards. Cannot be undone. Never on a SuperAdmin or your own account (403). 404 " +
+                "unknown id. Audited (`users.erase`, no personal data). 204.");
     }
 
     private static async ValueTask<object?> NoStore(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
@@ -579,12 +665,14 @@ internal static class AdminEndpoints
         [FromQuery(Name = "role"), EnumParameter(typeof(RoleLevel))] string? Role,
         [FromQuery(Name = "page")] int? Page,
         [FromQuery(Name = "pageSize")] int? PageSize,
-        [FromQuery(Name = "requestedPlan"), EnumParameter(typeof(PlanRequestFilter))] string? RequestedPlan)
+        [FromQuery(Name = "requestedPlan"), EnumParameter(typeof(PlanRequestFilter))] string? RequestedPlan,
+        [FromQuery(Name = "status"), EnumParameter(typeof(UserStatusFilter))] string? Status)
     {
-        /// <summary>The request; an unknown <c>role</c> is recorded in <paramref name="errors"/>.</summary>
+        /// <summary>The request; an unknown <c>role</c>, <c>requestedPlan</c> or <c>status</c> is recorded in <paramref name="errors"/>.</summary>
         public AdminUserListRequest ToRequest(IDictionary<string, string[]> errors) =>
             new(Q, EnumParameter.Parse<RoleLevel>(Role, "role", errors), Page, PageSize,
-                EnumParameter.Parse<PlanRequestFilter>(RequestedPlan, "requestedPlan", errors));
+                EnumParameter.Parse<PlanRequestFilter>(RequestedPlan, "requestedPlan", errors),
+                EnumParameter.Parse<UserStatusFilter>(Status, "status", errors));
     }
 
     /// <summary>Query string of <c>GET /admin/recipes</c>.</summary>

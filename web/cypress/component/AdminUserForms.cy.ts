@@ -4,7 +4,7 @@
 // fake. Owner: qa-test.
 import { createElement } from 'react';
 import { CreateUserForm, ChangeRoleForm } from '../../src/features/admin/UserForms';
-import { ADMIN_USER, adminRow, problemResponse } from '../support/accountFixtures';
+import { ADMIN_USER, adminRow, problemResponse, SUPER_ADMIN_USER } from '../support/accountFixtures';
 import { dc } from '../support/dc';
 import { t } from '../support/i18n';
 import { endSession, mountConnected } from '../support/mountConnected';
@@ -28,15 +28,25 @@ function futureDate(years: number): string {
 const CREATED = { id: 'u-created', email: 'new@example.com', roleLevel: 'premium', proExpiresAt: null, requestedPlan: 'none' };
 
 function mountCreate() {
-  return mountConnected('en', createElement(CreateUserForm, { onDone: cy.stub().as('done') }), { user: ADMIN_USER });
+  return mountConnected('en', createElement(CreateUserForm, { onDone: cy.stub().as('done') }), { user: SUPER_ADMIN_USER });
 }
 
 function mountChange(user = adminRow({ id: 'u-7', email: 'pro@example.com', roleLevel: 'pro', proExpiresAt: '2027-05-01T00:00:00Z' })) {
-  return mountConnected('en', createElement(ChangeRoleForm, { user, onDone: cy.stub().as('done') }), { user: ADMIN_USER });
+  return mountConnected('en', createElement(ChangeRoleForm, { user, onDone: cy.stub().as('done') }), { user: SUPER_ADMIN_USER });
 }
 
 afterEach(() => {
   endSession();
+});
+
+describe('Admin: the Admin role is for the SuperAdmin only', () => {
+  it('an Admin (not SuperAdmin) is offered User, Pro and Premium, and never Admin', () => {
+    mountConnected('en', createElement(CreateUserForm, { onDone: cy.stub().as('done') }), { user: ADMIN_USER });
+
+    dc('admin-users-create-role').find('option').should('have.length', 3);
+    dc('admin-users-create-role').find('option[value="admin"]').should('not.exist');
+    dc('admin-users-create-role').find('option[value="premium"]').should('exist');
+  });
 });
 
 describe('Admin: Create user with the Premium role', () => {
@@ -174,6 +184,6 @@ describe('Admin: Change role to Premium', () => {
     dc('admin-users-role-submit').click();
 
     cy.wait('@role');
-    dc('admin-users-role-error').should('contain.text', t('en', 'admin.users.errors.forbiddenRole'));
+    dc('admin-users-role-error').should('contain.text', t('en', 'admin.errors.forbidden'));
   });
 });

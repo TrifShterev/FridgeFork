@@ -1,4 +1,5 @@
 using FridgeFork.Application.Abstractions.Admin;
+using FridgeFork.Application.Abstractions.Users;
 using FridgeFork.Application.Users;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Users;
@@ -16,7 +17,9 @@ namespace FridgeFork.Infrastructure.Auth.Identity;
 /// </summary>
 public sealed class IdentityUserAdministration(
     UserManager<ApplicationUser> users,
+    RoleManager<IdentityRole<Guid>> roles,
     FridgeForkDbContext db,
+    IUserContentEraser contentEraser,
     TimeProvider timeProvider) : IUserAdministration
 {
     /// <summary>Every role name on the ladder.</summary>
@@ -26,7 +29,14 @@ public sealed class IdentityUserAdministration(
     public async Task<ManagedUserPage> ListAsync(ManagedUserQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
+
         var accounts = db.Users.AsNoTracking();
+        accounts = query.Status switch
+        {
+            UserStatusFilter.Deleted => accounts.Where(u => u.DeletedAt != null),
+            UserStatusFilter.All => accounts,
+            _ => accounts.Where(u => u.DeletedAt == null),
+        };
 
         if (query.Text is { Length: > 0 } text)
         {
@@ -109,6 +119,7 @@ public sealed class IdentityUserAdministration(
                 }
 
                 var stored = Roles.StoredRolesFor(user.Level);
+                await EnsureRolesExistAsync(stored);
                 Throw(await users.AddToRolesAsync(account, stored));
                 await transaction.CommitAsync(ct);
 
@@ -145,6 +156,7 @@ public sealed class IdentityUserAdministration(
 
                 if (add.Count > 0)
                 {
+                    await EnsureRolesExistAsync(add);
                     Throw(await users.AddToRolesAsync(account, add));
                 }
 
@@ -161,6 +173,128 @@ public sealed class IdentityUserAdministration(
                 return Map(account, await users.GetRolesAsync(account));
             },
             cancellationToken);
+    }
+
+    public async Task<ManagedUser?> SoftDeleteAsync(Guid userId, Guid deletedBy, DateTime nowUtc, CancellationToken cancellationToken)
+    {
+        var strategy = db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(
+            async ct =>
+            {
+                db.ChangeTracker.Clear();
+                await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+                var account = await users.FindByIdAsync(userId.ToString());
+                if (account is null)
+                {
+                    return null;
+                }
+
+                // Idempotent: the first DeletedAt / DeletedBy stay. The lockout is (re)applied either way, so a deleted
+                // account is always refused by the "disabled account" rule of every sign-in path.
+                if (account.DeletedAt is null)
+                {
+                    account.DeletedAt = DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc);
+                    account.DeletedBy = deletedBy;
+                }
+
+                account.LockoutEnabled = true;
+                account.LockoutEnd = DateTimeOffset.MaxValue;
+                Throw(await users.UpdateSecurityStampAsync(account));
+                await transaction.CommitAsync(ct);
+
+                return Map(account, await users.GetRolesAsync(account));
+            },
+            cancellationToken);
+    }
+
+    public async Task<ManagedUser?> RestoreAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var strategy = db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(
+            async ct =>
+            {
+                db.ChangeTracker.Clear();
+                await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+                var account = await users.FindByIdAsync(userId.ToString());
+                if (account is null)
+                {
+                    return null;
+                }
+
+                if (account.DeletedAt is not null)
+                {
+                    account.DeletedAt = null;
+                    account.DeletedBy = null;
+                    account.LockoutEnd = null;
+                    account.AccessFailedCount = 0;
+                    account.FailedLoginWindowStartedAt = null;
+                    Throw(await users.UpdateSecurityStampAsync(account));
+                }
+
+                await transaction.CommitAsync(ct);
+                return Map(account, await users.GetRolesAsync(account));
+            },
+            cancellationToken);
+    }
+
+    public async Task<EraseUserResult> EraseAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var strategy = db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(
+            async ct =>
+            {
+                db.ChangeTracker.Clear();
+                await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+                var account = await users.FindByIdAsync(userId.ToString());
+                if (account is null)
+                {
+                    return EraseUserResult.Of(EraseUserOutcome.NotFound);
+                }
+
+                if (account.DeletedAt is null)
+                {
+                    return EraseUserResult.Of(EraseUserOutcome.NotDeleted);
+                }
+
+                // Same context, same transaction: the eraser never begins or commits one.
+                var content = await contentEraser.EraseUserContentAsync(userId, ct);
+                if (content.HasAdminHistory)
+                {
+                    await transaction.RollbackAsync(ct);
+                    return EraseUserResult.Of(EraseUserOutcome.HasAdminHistory);
+                }
+
+                var keys = new List<string>(content.ImageKeys);
+                if (account.AvatarKind == AvatarKind.Upload && !string.IsNullOrEmpty(account.AvatarImageKey))
+                {
+                    keys.Add(account.AvatarImageKey);
+                }
+
+                // The remaining graph cascades (or is set to null) with the AspNetUsers row.
+                Throw(await users.DeleteAsync(account));
+                await transaction.CommitAsync(ct);
+
+                return new EraseUserResult(EraseUserOutcome.Erased, keys, content.RecipesAnonymised, content.RecipesDeleted);
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Creates any missing Identity role among <paramref name="names"/> (idempotent). The importer normally creates the
+    /// ladder roles (create-admin, seed); a database that never saw it must not turn a valid ladder role into a 500.
+    /// </summary>
+    private async Task EnsureRolesExistAsync(IEnumerable<string> names)
+    {
+        foreach (var name in names)
+        {
+            if (!await roles.RoleExistsAsync(name))
+            {
+                Throw(await roles.CreateAsync(new IdentityRole<Guid>(name) { Id = Guid.NewGuid() }));
+            }
+        }
     }
 
     private async Task<Dictionary<Guid, List<string>>> RolesOfAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken)
@@ -196,7 +330,8 @@ public sealed class IdentityUserAdministration(
         DateTime.SpecifyKind(user.CreatedAt, DateTimeKind.Utc),
         user.LockoutEnd,
         user.RequestedPlan,
-        user.PlanRequestedAt is { } requested ? DateTime.SpecifyKind(requested, DateTimeKind.Utc) : null);
+        user.PlanRequestedAt is { } requested ? DateTime.SpecifyKind(requested, DateTimeKind.Utc) : null,
+        user.DeletedAt is { } deleted ? DateTime.SpecifyKind(deleted, DateTimeKind.Utc) : null);
 
     /// <summary>Identity's error codes → why the account could not be created.</summary>
     private static CreateUserFailure Classify(IEnumerable<IdentityError> errors)

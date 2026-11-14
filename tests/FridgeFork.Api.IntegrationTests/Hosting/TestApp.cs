@@ -3,8 +3,10 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using FridgeFork.Api.IntegrationTests.Database;
+using FridgeFork.Application.Users;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Moderation;
+using FridgeFork.Domain.Users;
 using FridgeFork.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -189,8 +191,13 @@ public sealed class TestApp : IAsyncDisposable
 
     // ---------------------------------------------------------------- users and sign-in
 
-    /// <summary>Creates an account through Identity. An admin gets a confirmed authenticator (2FA on) unless <paramref name="enrolled"/> is false.</summary>
-    public async Task<TestUser> CreateUserAsync(string role = Roles.User, bool enrolled = true, string? password = null)
+    /// <summary>
+    /// Creates an account through Identity. An admin gets a confirmed authenticator (2FA on) unless <paramref name="enrolled"/> is false.
+    /// By default the account has accepted the four current legal documents (sign-up writes the same rows), so it is up to date
+    /// (<c>pendingLegal</c> null). With <paramref name="consented"/> false it has no consent rows at all, like an account an admin
+    /// or the importer created: every document is pending and every <c>/me</c> or <c>/admin</c> write answers 403.
+    /// </summary>
+    public async Task<TestUser> CreateUserAsync(string role = Roles.User, bool enrolled = true, string? password = null, bool consented = true)
     {
         password ??= DefaultPassword;
         var email = $"{role.ToLowerInvariant()}{Interlocked.Increment(ref _users)}-{Guid.NewGuid():N}@example.test";
@@ -224,7 +231,53 @@ public sealed class TestApp : IAsyncDisposable
             Check(await users.SetTwoFactorEnabledAsync(user, true));
         }
 
+        if (consented)
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FridgeForkDbContext>();
+            AddConsents(db, user.Id, LegalDocuments.CurrentVersion, LegalDocuments.AllConsents, DateTime.UtcNow);
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
         return new TestUser(user.Id, email, password, role, key);
+    }
+
+    /// <summary>
+    /// Records consent rows for an existing account: by default all four documents at <see cref="LegalDocuments.CurrentVersion"/>
+    /// (what sign-up writes). Use another <paramref name="version"/> or fewer <paramref name="kinds"/> to put the account in a
+    /// given legal state.
+    /// </summary>
+    public async Task RecordConsentsAsync(
+        Guid userId,
+        string? version = null,
+        IEnumerable<ConsentKind>? kinds = null,
+        DateTime? acceptedAtUtc = null)
+    {
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<FridgeForkDbContext>();
+        AddConsents(db, userId, version ?? LegalDocuments.CurrentVersion, kinds ?? LegalDocuments.AllConsents, acceptedAtUtc ?? DateTime.UtcNow);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>The consent rows of an account, as the API reads them (no grouping: every row).</summary>
+    public async Task<List<UserConsent>> ConsentRowsAsync(Guid userId)
+    {
+        await using var db = Database.CreateDbContext();
+        return await db.UserConsents.AsNoTracking().Where(c => c.UserId == userId).ToListAsync(TestContext.Current.CancellationToken);
+    }
+
+    private static void AddConsents(FridgeForkDbContext db, Guid userId, string version, IEnumerable<ConsentKind> kinds, DateTime acceptedAtUtc)
+    {
+        foreach (var kind in kinds)
+        {
+            db.UserConsents.Add(new UserConsent
+            {
+                Id = Guid.NewGuid(),
+                UserId = userId,
+                Kind = kind,
+                DocumentVersion = version,
+                AcceptedAt = acceptedAtUtc,
+            });
+        }
     }
 
     private static void Check(IdentityResult result)

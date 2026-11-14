@@ -1,4 +1,5 @@
 using FluentValidation;
+using FridgeFork.Application.Abstractions.Spins;
 using FridgeFork.Application.Admin;
 using FridgeFork.Application.Admin.Catalogue;
 using FridgeFork.Application.Admin.Comments;
@@ -20,6 +21,7 @@ using FridgeFork.Application.Recipes.GetRecipe;
 using FridgeFork.Application.Recipes.SearchCatalogue;
 using FridgeFork.Application.Saved;
 using FridgeFork.Application.ShoppingList;
+using FridgeFork.Application.Spins;
 using FridgeFork.Application.Site;
 using FridgeFork.Application.Suggestions;
 using FridgeFork.Application.Suggestions.Local;
@@ -27,6 +29,7 @@ using FridgeFork.Application.Suggestions.Local.GetSuggestions;
 using FridgeFork.Application.Users;
 using FridgeFork.Application.Users.Account;
 using FridgeFork.Application.Users.Auth;
+using FridgeFork.Application.Users.Legal;
 using FridgeFork.Application.Users.Registration;
 using FridgeFork.Application.Users.Security;
 using FridgeFork.Application.UserRecipes;
@@ -145,9 +148,20 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<ReloadCatalogueHandler>();
         services.TryAddScoped<GetGoLiveStatusHandler>();
 
-        // Roles & Pro. Every handler checks the caller's level itself (UserAccess / AdminAccess.RequireSuperAdmin).
-        // SavesOptions: the API registers the configured value first (Saves:FreeRecipeLimit); this is the fallback.
-        services.TryAddSingleton(new SavesOptions());
+        // Roles & plans. Every handler checks the caller's level itself (UserAccess / AdminAccess / UserManagementRules).
+        // PlanLimitsOptions: the API registers the configured value first (Limits:*); this is the fallback (the defaults).
+        services.TryAddSingleton(new PlanLimitsOptions());
+        services.TryAddScoped<SavedItemsPlanSync>();
+        // SpinCharger takes the spin store lazily, so a round-0 search never resolves the DbContext.
+        services.TryAddScoped(sp => new Lazy<ISpinUsageStore>(sp.GetRequiredService<ISpinUsageStore>));
+        services.TryAddScoped<SpinCharger>();
+        services.TryAddScoped<GetSpinQuotaHandler>();
+        services.TryAddScoped<ChangeMyPlanHandler>();
+
+        // Legal re-acceptance (POST /me/legal-acceptance) and the write gate the API runs on /me and /admin writes.
+        // IUserConsents comes from AddAuth().
+        services.TryAddScoped<AcceptLegalDocumentsHandler>();
+        services.TryAddScoped<LegalAcceptanceGate>();
         services.TryAddScoped<SaveRecipeHandler>();
         services.TryAddScoped<RemoveSavedRecipeHandler>();
         services.TryAddScoped<SaveMenuHandler>();
@@ -158,6 +172,9 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<GetUserHandler>();
         services.TryAddScoped<CreateUserHandler>();
         services.TryAddScoped<ChangeUserRoleHandler>();
+        services.TryAddScoped<SoftDeleteUserHandler>();
+        services.TryAddScoped<RestoreUserHandler>();
+        services.TryAddScoped<EraseUserHandler>();
 
         // Shopping list. ShoppingListOptions: the API registers the configured value first (ShoppingList:MaxItems);
         // this is the fallback. IShoppingListStore and IRecipeIngredientReader come from AddPersistence().
@@ -259,6 +276,9 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<AdminUserQuery>, AdminUserQueryValidator>();
         services.TryAddSingleton<IValidator<CreateUserRequest>, CreateUserRequestValidator>();
         services.TryAddSingleton<IValidator<ChangeUserRoleCommand>, ChangeUserRoleCommandValidator>();
+        services.TryAddSingleton<IValidator<UserActionCommand>, UserActionCommandValidator>();
+        services.TryAddSingleton<IValidator<ChangeMyPlanRequest>, ChangeMyPlanRequestValidator>();
+        services.TryAddSingleton<IValidator<AcceptLegalDocumentsRequest>, AcceptLegalDocumentsRequestValidator>();
         services.TryAddSingleton<IValidator<AddShoppingListItemsRequest>, AddShoppingListItemsRequestValidator>();
         services.TryAddSingleton<IValidator<SetShoppingListItemCheckedCommand>, SetShoppingListItemCheckedCommandValidator>();
         services.TryAddSingleton<IValidator<SetShoppingListRecipeServingsCommand>, SetShoppingListRecipeServingsCommandValidator>();

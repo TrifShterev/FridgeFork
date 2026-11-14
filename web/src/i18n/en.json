@@ -107,7 +107,7 @@
     "logout": "Log out",
     "language": "Language",
     "search": "Search",
-    "pro": "Pro",
+    "pro": "Plans",
     "myRecipes": "My recipes",
     "about": "About",
     "contact": "Contact",
@@ -149,13 +149,36 @@
     "guestItem1": "Add products to your fridge",
     "guestItem2": "Get 3 recipes and 3 three-course menus",
     "guestItem3": "Open any recipe and start cooking",
-    "guestCant": "Saving needs a free account",
+    "guestCant": "Spinning, saving and printing need a free account",
     "memberTitle": "With a free account",
     "memberItem1": "Everything a guest can do",
-    "memberItem2": "Save recipes and menus",
-    "memberItem3": "Save product lists and reuse them",
+    "memberItem2": "Spin the fork for fresh recipes and menus every day",
+    "memberItem3": "Save recipes, menus and your shopping list",
     "memberItem4": "Your language, remembered",
-    "createAccount": "Create free account"
+    "createAccount": "Create free account",
+    "tiers": {
+      "title": "Pick the kitchen that fits you",
+      "lead": "Start free. Move up when you want more spins, more saves and printing.",
+      "free": {
+        "title": "Free",
+        "item1": "Spins every 24 hours: {{spins}} for recipes and {{spins}} for menus",
+        "item2": "Saved recipes: {{recipes}}, saved menus: {{menus}}",
+        "item3": "Catalogue search and a printable shopping list"
+      },
+      "pro": {
+        "title": "Pro",
+        "item1": "Spins every 24 hours: {{spins}} for recipes and {{spins}} for menus",
+        "item2": "Saved recipes: {{recipes}}, saved menus: {{menus}}",
+        "item3": "Print saved recipes and SnapMyFridge: {{photos}} photos every 24 hours"
+      },
+      "premium": {
+        "title": "Premium",
+        "item1": "Unlimited recipe and menu spins",
+        "item2": "Saved recipes: {{recipes}}, saved menus: {{menus}}",
+        "item3": "Print any recipe and unlimited SnapMyFridge photos"
+      },
+      "cta": "Compare plans"
+    }
   },
   "category": {
     "dairyAndEggs": "Dairy & eggs",
@@ -225,13 +248,11 @@
   },
   "gate": {
     "title": "Log in to save",
-    "body": "Saving recipes, menus and product lists needs a free account. Everything else works without one.",
+    "body": "Your session ended. Log in again and we will finish the save for you.",
     "createAccount": "Create free account",
     "login": "Log in",
     "notNow": "Not now",
-    "notYet": "Saving product lists isn't available yet.",
-    "spinTitle": "Log in to spin the fork",
-    "spinBody": "Free accounts can spin the fork on menus and see fresh ideas whenever dinner feels stuck."
+    "notYet": "Saving product lists isn't available yet."
   },
   "errors": {
     "retry": "Try again",
@@ -298,7 +319,7 @@
     "title": "Here's what you can cook",
     "basedOn_one": "Based on the {{count}} product in your fridge",
     "basedOn_other": "Based on the {{count}} products in your fridge",
-    "guestBanner": "You're browsing as a guest. Log in to save recipes and menus.",
+    "guestBanner": "You're browsing as a guest. Log in to spin, save and print.",
     "emptyTitle": "Your fridge is empty",
     "emptyBody": "Add a few products and we'll find recipes and menus for them.",
     "emptyCta": "Open my fridge",
@@ -495,7 +516,7 @@
     },
     "signup": {
       "title": "Create your account",
-      "lead": "It is free to start. Save recipes, menus and product lists.",
+      "lead": "It is free to start. Spin the fork, keep a favourite recipe and menu, and use your shopping list.",
       "progress": "Sign-up progress",
       "steps": {
         "account": "Account",
@@ -548,7 +569,7 @@
       "avatarTitle": "Your avatar",
       "avatarLead": "Pick a food avatar or upload your own photo. You can change it later.",
       "planLead": "You can change your plan later in your account.",
-      "paymentNote": "Payments aren't available yet. Your Pro request is saved and we'll activate it.",
+      "paymentNote": "Payments aren't available yet. Your plan request is saved and we'll activate it.",
       "agreementsLead": "Please read and accept the following to create your account.",
       "consents": {
         "terms": "I accept the Terms of Use",
@@ -902,8 +923,8 @@
     },
     "users": {
       "title": "Users",
-      "lead": "Create accounts and change roles. Only SuperAdmins can see this page.",
-      "forbiddenBody": "This area is for SuperAdmins.",
+      "lead": "Create accounts, change plans and manage who can sign in. Admins manage accounts below Admin. Only SuperAdmins manage Admin accounts.",
+      "forbiddenBody": "This area is for Admins.",
       "forbiddenBack": "Back to the review queue",
       "search": "Search by e-mail or name",
       "roleLabel": "Role",
@@ -952,7 +973,14 @@
         "passwordWeak": "That password is too weak. Use at least 10 characters with letters and numbers.",
         "displayNameInvalid": "That display name is not valid.",
         "expiryPast": "Pick a day in the future.",
-        "forbiddenRole": "You can't change your own role or a SuperAdmin's role."
+        "forbiddenRole": "You can't change your own role, a SuperAdmin's role or an Admin's role.",
+        "userHasAdminHistory": "This admin has review history, so the account can't be erased.",
+        "userNotDeleted": "Delete the account first, then erase it.",
+        "actionFailed": "We couldn't do that. Please try again.",
+        "cannotManageSelf": "You can't do that to your own account.",
+        "userNotManageable": "You can't manage this account. Admins manage accounts below Admin, and nobody manages a SuperAdmin here.",
+        "roleNotAssignable": "Only a SuperAdmin can give the Admin role.",
+        "userDeleted": "This account is deleted. A SuperAdmin must restore it first."
       },
       "planRequestLabel": "Pro request",
       "planRequestAll": "Any",
@@ -968,7 +996,42 @@
         "proYearly": "Leave empty to give one year of Pro, as requested.",
         "premiumMonthly": "Leave empty to give one month of Premium, as requested.",
         "premiumYearly": "Leave empty to give one year of Premium, as requested."
-      }
+      },
+      "status": {
+        "label": "Status",
+        "active": "Active",
+        "deleted": "Deleted",
+        "all": "All"
+      },
+      "deletedTag": "Deleted",
+      "deletedOn": "Deleted {{date}}",
+      "delete": {
+        "action": "Delete",
+        "title": "Delete {{email}}?",
+        "body": "The account is disabled and can no longer log in. A SuperAdmin can restore it later.",
+        "confirm": "Delete account",
+        "done": "{{email}} was deleted.",
+        "actionFor": "Delete {{email}}"
+      },
+      "restore": {
+        "action": "Restore",
+        "title": "Restore {{email}}?",
+        "body": "The account can log in again and keeps its saved items.",
+        "confirm": "Restore account",
+        "done": "{{email}} was restored.",
+        "actionFor": "Restore {{email}}"
+      },
+      "erase": {
+        "action": "Erase permanently",
+        "title": "Erase {{email}} permanently?",
+        "body": "This removes the account and its data for good and cannot be undone. Public recipes they wrote stay in the catalogue without an author.",
+        "typeEmail": "Type the e-mail address to confirm",
+        "confirm": "Erase permanently",
+        "done": "{{email}} was erased.",
+        "actionFor": "Erase {{email}} permanently"
+      },
+      "disabledAdmin": "Only a SuperAdmin can change an Admin account.",
+      "disabledDeleted": "Restore the account before changing its role."
     },
     "submissions": {
       "empty": "No user recipes are waiting for approval.",
@@ -1095,20 +1158,24 @@
     "show": "Show hint"
   },
   "upsell": {
-    "cta": "See what Pro adds",
-    "saveMenuTitle": "Saving menus is a Pro treat",
-    "saveMenuBody": "Pro keeps your favourite three-course menus in your kitchen. Saving single recipes stays free.",
-    "spinRecipesTitle": "More recipe ideas come with Pro",
-    "spinRecipesBody": "You can already spin the fork on menus. Pro spins it on single recipes too, so there is always something else to cook."
+    "cta": "See plans",
+    "saveMenuTitle": "Keep more menus with a plan",
+    "saveMenuBody": "Free keeps {{free}} saved menus, Pro {{pro}} and Premium {{premium}}. Remove one, or pick a plan with more room.",
+    "spinRecipesTitle": "More spins come with a plan",
+    "spinRecipesBody": "Free accounts get {{free}} spins for recipes and {{free}} for menus every 24 hours. Pro gets {{pro}} of each, and Premium has no limit.",
+    "printTitle": "Printing recipes comes with a plan",
+    "printBody": "Pro prints the recipes you have saved. Premium prints any recipe. The shopping list prints on every plan."
   },
   "saved": {
     "recipeSaved": "Recipe saved.",
     "recipeRemoved": "Removed from your saved recipes.",
     "menuSaved": "Menu saved.",
     "menuRemoved": "Menu removed.",
-    "limitReached": "Your free saved recipes are full. Remove one, or go Pro for unlimited saves.",
-    "limitAction": "See Pro",
-    "notListed": "That recipe is no longer available."
+    "limitReached": "Your saved spots are full. Remove one, or upgrade to keep more.",
+    "limitAction": "See plans",
+    "notListed": "That recipe is no longer available.",
+    "limitReachedRecipe": "Your {{limit}} saved recipe spots are full. Remove one, or upgrade to keep more.",
+    "limitReachedMenu": "Your {{limit}} saved menu spots are full. Remove one, or upgrade to keep more."
   },
   "dashboard": {
     "title": "Welcome to your kitchen, {{name}}",
@@ -1117,8 +1184,8 @@
     "count": "Saved recipes: {{count}}",
     "countLimit": "Saved recipes: {{count}} / {{limit}}",
     "print": "Print my saved recipes",
-    "limitFull": "You've used all {{limit}} free spots. Remove a recipe to save another.",
-    "limitCta": "See Pro",
+    "limitFull": "You've used all {{limit}} saved recipe spots. Remove one to save another, or upgrade for more.",
+    "limitCta": "See plans",
     "emptyTitle": "Nothing saved yet",
     "emptyBody": "Tap the bookmark on a recipe to keep it here.",
     "emptyCta": "Find something to cook",
@@ -1132,9 +1199,9 @@
     "unavailableItem": "A recipe that is no longer available",
     "menusTitle": "Saved menus",
     "menusEmpty": "No saved menus yet. Save a three-course menu from your results.",
-    "menusDowngraded": "Your saved menus stay here and you can remove them. Saving new menus needs Pro.",
-    "menusUpsellTitle": "Saved menus are a Pro treat",
-    "menusUpsellBody": "Pro keeps your favourite three-course menus in your kitchen.",
+    "menusDowngraded": "Your saved menus stay here and you can remove them. Saving more needs a plan with more room.",
+    "menusUpsellTitle": "Keep more menus with a plan",
+    "menusUpsellBody": "Free keeps {{free}} saved menus, Pro {{pro}} and Premium {{premium}}.",
     "menuUntitled": "Saved menu",
     "menuDishGone": "No longer available",
     "menuIncomplete": "Some dishes in this menu are no longer available.",
@@ -1144,7 +1211,12 @@
     "myRecipesCount_other": "{{count}} recipes of yours",
     "myRecipesLink": "My recipes",
     "addRecipe": "Add recipe",
-    "accountLink": "Account settings"
+    "accountLink": "Account settings",
+    "menusCount": "Saved menus: {{count}}",
+    "menusCountLimit": "Saved menus: {{count}} / {{limit}}",
+    "limitFullMenus": "You've used all {{limit}} saved menu spots. Remove one to save another, or upgrade for more.",
+    "hiddenBanner_one": "{{count}} saved item is kept for you. Upgrade to get it back.",
+    "hiddenBanner_other": "{{count}} saved items are kept for you. Upgrade to get them back."
   },
   "shoppingList": {
     "title": "Shopping list",
@@ -1205,7 +1277,7 @@
     "toastSavedAndAdded": "{{saved}} {{added}}",
     "viewList": "View list",
     "teaserTitle": "Shopping list",
-    "teaserBody": "Log in to collect the missing products of your recipes in one list.",
+    "teaserBody": "Log in to collect the missing products of your recipes in one list, and print it.",
     "teaserCta": "Log in",
     "error": "Couldn't update your shopping list.",
     "announceChecked": "{{name}} marked as bought.",
@@ -1227,8 +1299,8 @@
     "count_other": "{{count}} recipes found",
     "emptyTitle": "No recipes match",
     "emptyBody": "Try fewer words or clear a filter.",
-    "upsellTitle": "Catalogue search is a Pro feature",
-    "upsellBody": "Pro searches the whole catalogue by name, ingredient, cuisine, time and diet."
+    "upsellTitle": "Log in to search the catalogue",
+    "upsellBody": "Search the whole catalogue by name, ingredient, cuisine, time and diet with a free account."
   },
   "pager": {
     "label": "Pages",
@@ -1239,20 +1311,18 @@
   "pro": {
     "eyebrow": "FridgeFork Pro",
     "title": "More forks, more dinners",
-    "lead": "Everything free does, plus fresh ideas on every dish and a full kitchen.",
+    "lead": "Free already gives you a lot. Pro and Premium add more spins, more saved recipes and menus, and printing.",
     "price": "At the price of a cappuccino",
     "benefitsTitle": "What Pro adds",
     "benefit": {
-      "spinRecipes": "Spin the fork on single recipes as well as menus",
-      "saveRecipes": "Save as many recipes as you like",
-      "saveMenus": "Save three-course menus to your kitchen",
-      "print": "Print your saved recipes and menus",
-      "search": "Search the whole catalogue by name, ingredient, cuisine, time and diet",
+      "print": "Print the recipes you have saved",
       "web": "Recipe search on the web (coming soon)",
-      "snap": "SnapMyFridge: 3 photos a day (coming soon)",
-      "snapLive": "SnapMyFridge: 3 photos a day"
+      "snap": "SnapMyFridge: {{count}} photos every 24 hours (coming soon)",
+      "snapLive": "SnapMyFridge: {{count}} photos every 24 hours",
+      "spins": "Spins every 24 hours: {{spins}} for recipes and {{spins}} for menus",
+      "saves": "Saved recipes: {{recipes}}, saved menus: {{menus}}"
     },
-    "freeNote": "Free accounts can already spin the fork on menus, save a limited number of recipes and print them.",
+    "freeNote": "Free accounts can already spin the fork, keep a few favourites and use the shopping list.",
     "youArePro": "You're on Pro",
     "staff": "Your role already includes every Pro feature.",
     "until": "Pro is active until {{date}}.",
@@ -1264,13 +1334,24 @@
     "priceMonthly": "{{price}} per month",
     "priceYearly": "{{price}} per month, billed yearly (save {{percent}}%)",
     "premiumTitle": "FridgeFork Premium",
-    "premiumLead": "Everything in Pro, with the most from your camera.",
+    "premiumLead": "Everything in Pro, with no limit on spins or photos, room for a big collection and printing of any recipe.",
     "premiumBenefit": {
       "everythingPro": "Everything in Pro",
-      "snapUnlimited": "SnapMyFridge: unlimited photos"
+      "snapUnlimited": "SnapMyFridge: unlimited photos",
+      "spinsUnlimited": "Unlimited recipe and menu spins",
+      "saves": "Saved recipes: {{recipes}}, saved menus: {{menus}}",
+      "printAny": "Print any recipe"
     },
     "snapSoon": "SnapMyFridge (turn a photo of your fridge into products) is coming soon.",
-    "youArePremium": "You're on Premium"
+    "youArePremium": "You're on Premium",
+    "freeTitle": "What Free includes",
+    "freeBenefit": {
+      "fridge": "Your fridge, recipe matches and three-course menus, no account needed",
+      "spins": "Spins every 24 hours: {{spins}} for recipes and {{spins}} for menus",
+      "saves": "Saved recipes: {{recipes}}, saved menus: {{menus}}",
+      "list": "Shopping list: save it and print it",
+      "search": "Search the whole catalogue by name, ingredient, cuisine, time and diet"
+    }
   },
   "productPicker": {
     "change": "Change product",
@@ -1425,13 +1506,13 @@
     "free": {
       "title": "Free",
       "price": "Free",
-      "description": "Your fridge, recipe matches and three-course menus. Save a limited number of recipes."
+      "description": "Your fridge, matches, menus and catalogue search. Spins every 24 hours: {{spins}} for recipes and {{spins}} for menus. Saved recipes: {{recipes}}, saved menus: {{menus}}."
     },
     "proMonthly": {
       "title": "Pro monthly",
       "tagline": "At the price of a cappuccino",
       "price": "{{price}}/month",
-      "description": "Everything in Free, plus spinning the fork on single recipes, unlimited saved recipes, printing and full catalogue search."
+      "description": "Everything in Free, with more room. Spins every 24 hours: {{spins}} for recipes and {{spins}} for menus. Saved recipes: {{recipes}}, saved menus: {{menus}}. Prints your saved recipes. SnapMyFridge: {{photos}} photos every 24 hours."
     },
     "proYearly": {
       "title": "Pro yearly",
@@ -1443,12 +1524,14 @@
     "vatNote": "All prices exclude VAT.",
     "premiumMonthly": {
       "title": "Premium monthly",
-      "tagline": "Pro, plus unlimited SnapMyFridge",
-      "price": "{{price}}/month"
+      "tagline": "Pro, plus unlimited spins and photos",
+      "price": "{{price}}/month",
+      "description": "Everything in Pro, with unlimited spins and photos. Saved recipes: {{recipes}}, saved menus: {{menus}}. Prints any recipe."
     },
     "premiumYearly": {
       "title": "Premium yearly",
-      "price": "{{price}}/month"
+      "price": "{{price}}/month",
+      "description": "The same Premium features, billed once a year."
     }
   },
   "legal": {
@@ -1487,7 +1570,7 @@
         },
         "plans": {
           "title": "Plans and payments",
-          "body": "FridgeFork has a Free plan and a paid Pro plan (monthly or yearly). Online payments are not available yet. If you ask for Pro, your request is saved and we activate it by hand. We will tell you before anything is charged.\n\nPrices are shown on the Plans page and may change in the future. A change never affects a period you have already paid for."
+          "body": "FridgeFork has a Free plan, a Pro plan and a Premium plan (Pro and Premium are monthly or yearly). Each plan has its own limits on recipe and menu spins, saved recipes and menus, printing and SnapMyFridge photos. The limits are shown on the Plans page. Limits that reset use a rolling 24-hour window.\n\nOnline payments are not available yet. If you ask for a paid plan, your request is saved and we activate it by hand. We will tell you before anything is charged.\n\nPrices and limits are shown on the Plans page and may change in the future. A change never affects a period you have already paid for. If you move to a lower plan, saved recipes and menus above its limit are hidden, not deleted, and they return if you go back to a plan that covers them."
         },
         "liability": {
           "title": "Availability and liability",
@@ -1555,6 +1638,21 @@
           "title": "Contact",
           "body": "Privacy questions and requests: info@fridgefork.com."
         }
+      }
+    },
+    "reaccept": {
+      "title": "We've updated our terms",
+      "lead": "Please review what changed and accept the updated documents to keep saving and changing things in your account.",
+      "groupLabel": "Updated documents",
+      "acceptButton": "Accept and continue",
+      "logout": "Log out",
+      "error": "We could not save your acceptance. Please try again.",
+      "stale": "The documents changed while this window was open. Please review and accept them again.",
+      "changes": {
+        "terms": "What changed: plans and limits per plan (spins, saves, printing and SnapMyFridge photo scans), and the new Premium plan.",
+        "privacy": "What changed: how SnapMyFridge analyses the fridge photos you upload.",
+        "conduct": "What changed: the community conduct rules were updated.",
+        "contentLicence": "What changed: the content licence was updated."
       }
     }
   },
@@ -1676,7 +1774,19 @@
       "savedToast": "Your Pro request is saved.",
       "error": "We couldn't update your plan. Please try again.",
       "notApplicable": "Your role doesn't need a plan.",
-      "currentPremium": "You're on Premium."
+      "currentPremium": "You're on Premium.",
+      "downgrade": {
+        "cancelCta": "Cancel plan",
+        "switchCta": "Switch to Pro",
+        "titleFree": "Cancel your plan and go to Free?",
+        "titlePro": "Switch to Pro?",
+        "body": "It takes effect immediately. Saved recipes and menus above the new plan's limit are hidden, not deleted. They come back if you return to this plan or a higher one.",
+        "confirm": "Yes, change my plan",
+        "keep": "Keep my plan",
+        "doneFree": "You're on the Free plan now.",
+        "donePro": "You're on Pro now.",
+        "error": "We couldn't change your plan. Please try again."
+      }
     }
   },
   "site": {
@@ -1864,6 +1974,11 @@
     }
   },
   "snap": {
+    "loadError": {
+      "title": "SnapMyFridge could not load",
+      "body": "The photo tool did not load, usually because the app was just updated. Reload the page to try again.",
+      "retry": "Reload"
+    },
     "title": "SnapMyFridge",
     "lead": "Take a photo of your fridge and we'll list the food we can see. You check the list before anything is added.",
     "scanning": "Analysing your photo…",
@@ -1873,8 +1988,10 @@
     "repeated": "You sent this photo before, so here is the earlier result. It didn't use another photo from your limit.",
     "locked": {
       "title": "Turn a photo of your fridge into a product list",
-      "body": "Snap your fridge, check what we found and add it in one go. Pro includes 3 photos a day. Premium has no daily limit.",
-      "getPro": "Get Pro: 3 photos a day",
+      "body": "Snap your fridge, check what we found and add it in one go. Pro includes {{count}} photos every 24 hours. Premium has no limit.",
+      "bodyNoCount": "Snap your fridge, check what we found and add it in one go. Premium has no limit.",
+      "getPro": "Get Pro: {{count}} photos every 24 hours",
+      "getProNoCount": "Get Pro",
       "goPremium": "Go Premium: unlimited"
     },
     "beta": {
@@ -1913,8 +2030,8 @@
     },
     "quota": {
       "unlimited": "Unlimited photos",
-      "left": "{{left}} of {{limit}} left today",
-      "used": "{{limit}} of {{limit}} used today",
+      "left": "{{left}} of {{limit}} left in 24 hours",
+      "used": "{{limit}} of {{limit}} used in 24 hours",
       "resets": "Resets at {{time}}"
     },
     "review": {
@@ -2027,5 +2144,27 @@
       "deleted": "Scan deleted from your history.",
       "noDetections": "Nothing was found in this photo."
     }
+  },
+  "proGate": {
+    "title": "Welcome! Log in to continue",
+    "reason": {
+      "search": "Searching the whole catalogue is free with an account. Log in or create one and you'll be back at your search in a moment.",
+      "spin": "Spinning the fork for fresh recipes and menus needs a free account. Log in and we'll take you right back to your results.",
+      "save": "Saving recipes, menus and your shopping list needs a free account. Log in and we'll finish the save for you.",
+      "print": "Printing needs an account. Log in and we'll take you back to where you were."
+    },
+    "free": "An account is free. Below you can see what each plan adds.",
+    "signup": "Create free account"
+  },
+  "quota": {
+    "upgrade": {
+      "spins": "Upgrade for more spins",
+      "photos": "Upgrade for more photos"
+    },
+    "orWait": "or wait",
+    "waitOnly": "Available again in",
+    "spoken": "Available again in {{time}}",
+    "left": "{{left}} of {{limit}} left",
+    "unlimited": "Unlimited"
   }
 }

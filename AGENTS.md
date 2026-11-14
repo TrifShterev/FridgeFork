@@ -88,7 +88,8 @@ Files nobody owns (CI workflows, root README, `.gitignore`) are changed only by 
 4. **API conventions:** everything under `/api/v1`. Errors are RFC 7807 Problem Details with no stack traces. Language comes from `?lang=bg|en|fi`, then `Accept-Language`. A guest calling `/me/*` gets 401. A web-search limit hit returns 429.
 5. **Authorization on the server:** every `/me` and `/admin` handler checks ownership or role. IDs in URLs are never trusted. Every admin action writes an `AuditLog` row.
    - Roles form a ladder: **SuperAdmin ⊃ Admin ⊃ Premium ⊃ Pro ⊃ User** (`RoleLevel`). Check with `Roles.AtLeast(...)`, never with hand-written role lists.
-   - Only SuperAdmin manages users (`/admin/users`), and SuperAdmin is created only by the importer.
+   - Admin manages accounts below Admin (`/admin/users`: create, change plan, soft-delete). Only SuperAdmin manages Admin accounts, restores deleted users and permanently erases them. SuperAdmin is created only by the importer.
+   - Plan limits (spins, saves, SnapMyFridge photos) live in `PlanLimitsOptions` and are exposed through the capability matrix and `GET /plans`; the frontend never hard-codes a number.
    - The capability matrix lives in `Application/Users/Capabilities.cs` and is exposed on `GET /me`. The frontend reads it from there and never re-derives the rules.
 6. **Matching is in memory.** `CatalogueIndex` loads the catalogue once at start-up and reloads after import or web-engine inserts. No database query runs per search.
 7. **Content visibility:** a translation is shown only if its status is `Source` (BG), `Reviewed`, or `Machine` on a Web/User recipe.

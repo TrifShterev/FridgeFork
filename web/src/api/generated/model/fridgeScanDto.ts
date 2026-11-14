@@ -24,7 +24,7 @@ export interface FridgeScanDto {
   imageQuality: ScanImageQuality;
   /** The proposals, in the AI's order (duplicates of one product already merged). Nothing is in the fridge until the scan is confirmed. */
   detections: ScanDetectionDto[];
-  /** The caller's daily quota after this scan. */
+  /** The caller's quota (rolling 24 hours) after this scan. */
   quota: ScanQuotaDto;
   /**
      * When it was confirmed (UTC), or null.

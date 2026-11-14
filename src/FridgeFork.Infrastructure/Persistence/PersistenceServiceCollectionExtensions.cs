@@ -52,6 +52,8 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<IShoppingListStore, ShoppingListStore>();
         services.AddScoped<FridgeFork.Application.Abstractions.Fridge.IUserFridgeStore, UserFridgeStore>();
         services.AddScoped<FridgeFork.Application.Abstractions.Fridge.IFridgeScanStore, FridgeScanStore>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Spins.ISpinUsageStore, SpinUsageStore>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Users.IUserContentEraser, UserContentEraser>();
         services.AddScoped<IRecipeIngredientReader, RecipeIngredientReader>();
         services.AddScoped<FridgeFork.Application.Abstractions.UserRecipes.IUserRecipeStore, UserRecipeStore>();
         services.AddScoped<FridgeFork.Application.Abstractions.UserRecipes.IUserSubmissionReader, UserSubmissionReader>();

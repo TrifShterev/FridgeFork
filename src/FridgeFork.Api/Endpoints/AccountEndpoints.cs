@@ -5,7 +5,9 @@ using FridgeFork.Application.Common;
 using FridgeFork.Application.Users;
 using FridgeFork.Application.Users.Account;
 using FridgeFork.Application.Users.Auth;
+using FridgeFork.Application.Users.Legal;
 using FridgeFork.Application.Users.Registration;
+using FridgeFork.Api.Middleware;
 using FridgeFork.Application.Users.Security;
 using FridgeFork.Domain.Common;
 using FridgeFork.Infrastructure.Auth;
@@ -63,7 +65,7 @@ internal static class AccountEndpoints
                 "Required: `email`, `password` (10–128 characters with a lower-case and an upper-case letter, a digit and a " +
                 "symbol), `displayName`, `phone` (`+`, digits, spaces, brackets, dashes; 7+ digits), `countryCode` (ISO " +
                 "3166-1 alpha-2, e.g. `FI`), all four `consents` `true` with `consents.version` = the current `legalVersion` " +
-                "(`2026-11-13`), `language` and `turnstileToken`. " +
+                "(`2026-11-13.2`),`language` and `turnstileToken`. " +
                 "Optional: `addressLine`, `city`, `postCode`, `avatarPresetId` (one of the 12 " +
                 "presets). `plan` = `proMonthly`/`proYearly`/`premiumMonthly`/`premiumYearly` is stored as a pending request " +
                 "(`requestedPlan`); the account " +
@@ -242,6 +244,43 @@ internal static class AccountEndpoints
                 "yet: a SuperAdmin activates it); " +
                 "`free` cancels it. Admin accounts already have every paid feature: 403 `code` = `plan-not-applicable`. " +
                 "Returns the signed-in user (`requestedPlan`, `planRequestedAt`).");
+
+        me.MapPut("/plan", async (ChangeMyPlanRequest request, ChangeMyPlanHandler handler, CancellationToken cancellationToken) =>
+            {
+                await handler.HandleAsync(request, cancellationToken);
+                return TypedResults.NoContent();
+            })
+            .WithValidation<ChangeMyPlanRequest>()
+            .RequireRateLimiting(RateLimits.Account)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .WithName("DowngradeMyPlan")
+            .WithSummary("Cancel my plan or move from Premium down to Pro")
+            .WithDescription(
+                "Takes effect at once (confirm in the app first). `plan` = `free` cancels Pro or Premium; `pro` moves Premium " +
+                "down to Pro and keeps the plan's end date. Only accounts whose plan is Pro or Premium right now: anyone else " +
+                "(free, an expired plan, Admin and above) gets 403 `code` = `plan-not-applicable`. A target that is not below " +
+                "the current plan (`pro` from Pro) is 400 `validation`. Every other session of the account ends; call " +
+                "`POST /auth/refresh` next so the access token carries the new plan. Saved recipes and menus over the new " +
+                "plan are hidden (kept) and return on a later upgrade. 204.");
+
+        me.MapPost("/legal-acceptance", async (AcceptLegalDocumentsRequest request, AcceptLegalDocumentsHandler handler, CancellationToken cancellationToken) =>
+            {
+                await handler.HandleAsync(request, cancellationToken);
+                return TypedResults.NoContent();
+            })
+            .WithValidation<AcceptLegalDocumentsRequest>()
+            .RequireRateLimiting(RateLimits.Account)
+            .AllowPendingLegalAcceptance()
+            .WithName("AcceptLegalDocuments")
+            .WithSummary("Accept the changed Terms of Use / Privacy Notice")
+            .WithDescription(
+                "Send `pendingLegal` from `GET /me` back as is: `version` = the current `legalVersion` (otherwise 400 " +
+                "`validation` with `code` = `legal-version-mismatch`) and `documents` = exactly `pendingLegal.documents` " +
+                "(`terms`, `conduct`, `contentLicence`, `privacy`; any order; otherwise 400 `validation` on `documents` with " +
+                "`code` = `legal-documents-mismatch`). Records each document as accepted now. Nothing pending: 204 and nothing " +
+                "is recorded. While `pendingLegal` is set, every other write under `/me` and `/admin` answers 403 `forbidden` " +
+                "with `code` = `legal-acceptance-required`; reads keep working. Reload `GET /me` afterwards " +
+                "(`pendingLegal` becomes null). 204.");
 
         me.MapPost("/avatar", async Task<Results<Ok<CurrentUserDto>, ValidationProblem>> (
                 IFormFile? file,
@@ -424,14 +463,15 @@ internal static class AccountEndpoints
             })
             .WithTags(PlansTag)
             .WithName("GetPlans")
-            .WithSummary("Pro and Premium prices")
+            .WithSummary("Plan prices and limits")
             .WithDescription(
                 "The monthly and yearly Pro and Premium prices in `currency` (configured on the server: Pro default €4.99 a " +
-                "month, Premium default €99 a month; yearly = " +
-                "12 months less 10 %, rounded to cents: Pro €53.89 (€4.49 a month), Premium €1069.20 (€89.10 a month)). Format " +
-                "with `Intl.NumberFormat`. `snapFridgeAvailable`: the plans include SnapMyFridge today (false while it " +
-                "is switched off or in a limited beta; then do not list it as a benefit). Public, " +
-                "never behind the launch switch.");
+                "month, yearly = 12 months less 10 %, rounded to cents: €53.89 (€4.49 a month); Premium default €99 a " +
+                "month, yearly = €89 a month × 12 = €1,068, `discountPercent` 10). Format with `Intl.NumberFormat`. " +
+                "`limits`: per plan (`free`, `pro`, `premium`) `recipeSpins`, `menuSpins` and `snapPhotos` per rolling 24 " +
+                "hours, `savedRecipes` and `savedMenus` (null = unlimited, 0 = not included); read every benefit number from " +
+                "here. `snapFridgeAvailable`: the plans include SnapMyFridge today (false while it is switched off or in a " +
+                "limited beta; then do not list it as a benefit). Public, never behind the launch switch.");
 
         v1.MapGet("/media/{**key}", async Task<Results<FileStreamHttpResult, ProblemHttpResult>> (
                 string key,

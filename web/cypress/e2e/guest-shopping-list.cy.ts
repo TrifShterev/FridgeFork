@@ -16,54 +16,44 @@ describe('Shopping list for guests', () => {
     cy.intercept('GET', '**/api/v1/me/shopping-list*').as('readList');
   });
 
-  it('a card\'s "Add missing" → the "Log in to save" modal and no request; after login the add is replayed and confirmed', () => {
+  it('a card\'s "Add missing" → the plans page with the save gate and no request; after login the add is replayed and confirmed', () => {
     cy.visitWithFridge('/en/recipes', 'en', SIX_PRODUCTS);
     cy.dataCy('results-recipe').should('have.length', 3);
     cy.dataCy('results-recipe-add-to-list').should('have.length', 1).click();
-
-    cy.dataCy('save-gate').should('be.visible');
-    cy.dataCy('save-gate-title').should('have.text', t('en', 'gate.title'));
+    cy.location('pathname').should('eq', '/en/pro');
+    cy.location('search').should('contain', 'gate=save');
+    cy.dataCy('pro-gate').should('be.visible');
     cy.dataCy('shopping-list-added-toast').should('not.exist');
     cy.get('@addItems.all').should('have.length', 0);
     cy.get('@readList.all').should('have.length', 0);
-
-    cy.dataCy('save-gate-login').should('have.attr', 'href', '/en/login').click();
+    cy.dataCy('pro-gate-login').click();
     enterCredentials(E2E_USER.email, E2E_USER.password);
-
     cy.wait('@addItems').its('response.statusCode').should('eq', 200);
     cy.dataCy('shopping-list-added-toast').should('contain.text', t('en', 'shoppingList.toastAdded', { count: 1 }));
-    cy.dataCy('save-gate').should('not.be.visible');
     cy.dataCy('shopping-list-added-toast-action').click();
     cy.dataCy('shopping-list-item-name').should('have.text', 'Olives');
   });
 
-  it('"Not now" on the modal → nothing is added, and logging in later does not add anything behind the user\'s back', () => {
+  it('leaving the plans page sends nothing: a guest who does not sign in adds nothing behind their back', () => {
     cy.visitWithFridge('/en/recipes', 'en', SIX_PRODUCTS);
     cy.dataCy('results-recipe-add-to-list').click();
-    cy.dataCy('save-gate-dismiss').click();
-    cy.dataCy('save-gate').should('not.be.visible');
-
+    cy.dataCy('pro-gate').should('be.visible');
+    cy.visit('/en/recipes');
     cy.get('@addItems.all').should('have.length', 0);
     cy.dataCy('results-recipe-add-to-list').should('be.visible');
   });
 
-  it('"Add all missing", a menu card and the recipe page behave the same for a guest: the modal and no request', () => {
+  it('"Add all missing", a menu card and the recipe page all lead a guest to the plans gate, with no request', () => {
     cy.visitWithFridge('/en/recipes', 'en', SIX_PRODUCTS);
     cy.dataCy('menu-card').should('have.length', 3);
-
     cy.dataCy('results-add-all-missing').click();
-    cy.dataCy('save-gate').should('be.visible');
-    cy.dataCy('save-gate-dismiss').click();
-
+    cy.location('pathname').should('eq', '/en/pro');
+    cy.visitWithFridge('/en/recipes', 'en', SIX_PRODUCTS);
     cy.dataCy('menu-card-add-to-list').first().click();
-    cy.dataCy('save-gate').should('be.visible');
-    cy.dataCy('save-gate-dismiss').click();
-
+    cy.location('pathname').should('eq', '/en/pro');
     cy.visitWithFridge('/en/recipes/greek-salad', 'en', SIX_PRODUCTS);
     cy.dataCy('recipe-add-to-list').click();
-    cy.dataCy('save-gate').should('be.visible');
-    cy.dataCy('save-gate-dismiss').click();
-
+    cy.location('pathname').should('eq', '/en/pro');
     cy.get('@addItems.all').should('have.length', 0);
     cy.get('@readList.all').should('have.length', 0);
   });
@@ -100,20 +90,16 @@ describe('Shopping list for guests', () => {
   });
 
   LANGS.forEach((lang) => {
-    it(`/${lang}/fridge: a guest sees only the locked teaser, no list, and its button opens the login modal`, () => {
+    it(`/${lang}/fridge: a guest sees only the locked teaser, no list, and its button opens the plans page`, () => {
       cy.visit(`/${lang}/fridge`);
-
       cy.dataCy('fridge-shopping-list-teaser').should('be.visible').and('contain.text', t(lang, 'shoppingList.teaserTitle')).and('contain.text', t(lang, 'shoppingList.teaserBody'));
       cy.dataCy('fridge-shopping-list-teaser-login').should('have.text', t(lang, 'shoppingList.teaserCta'));
       cy.dataCy('fridge-shopping-list').should('not.exist');
       cy.dataCy('shopping-list').should('not.exist');
       cy.get('@readList.all').should('have.length', 0);
-
       cy.dataCy('fridge-shopping-list-teaser-login').click();
-      cy.dataCy('save-gate').should('be.visible');
-      cy.dataCy('save-gate-title').should('have.text', t(lang, 'gate.title'));
-      cy.dataCy('save-gate-dismiss').click();
-      cy.dataCy('save-gate').should('not.be.visible');
+      cy.location('pathname').should('eq', `/${lang}/pro`);
+      cy.dataCy('pro-gate').should('be.visible');
     });
   });
 

@@ -26,6 +26,10 @@ export interface ProblemDetails {
   used?: number;
   /** scan-quota-exceeded: when the daily count starts again (UTC ISO timestamp). */
   resetsAt?: string;
+  /** spin-quota-exceeded: which section ran out. */
+  section?: 'recipe' | 'menu';
+  /** saved-limit-reached: what the cap counts. */
+  kind?: 'recipe' | 'menu';
 }
 
 /** Stable `type` URI suffixes the API uses (see docs/implementation-plan.md). Branch on these, never on `title`. */
@@ -58,6 +62,7 @@ export type ProblemKind =
   | 'translation-failed'
   | 'email-unavailable'
   | 'scan-quota-exceeded'
+  | 'spin-quota-exceeded'
   | 'scan-unavailable'
   | 'network'
   | 'unknown';
@@ -91,6 +96,7 @@ const KNOWN_KINDS: ReadonlySet<string> = new Set<ProblemKind>([
   'translation-failed',
   'email-unavailable',
   'scan-quota-exceeded',
+  'spin-quota-exceeded',
   'scan-unavailable',
 ]);
 
@@ -128,6 +134,11 @@ export function isUnauthorized(error: unknown): boolean {
 
 export function isRateLimited(error: unknown): boolean {
   return isApiError(error) && error.status === 429;
+}
+
+/** 403 `legal-acceptance-required`: the account has legal documents to accept before it may change anything. */
+export function isLegalAcceptanceRequired(error: unknown): boolean {
+  return isApiError(error) && error.status === 403 && error.problem.code === 'legal-acceptance-required';
 }
 
 function asString(value: unknown): string | undefined {
@@ -172,5 +183,7 @@ export function toProblemDetails(body: unknown, status: number): ProblemDetails 
   if (typeof record.used === 'number') problem.used = record.used;
   const resetsAt = asString(record.resetsAt);
   if (resetsAt !== undefined) problem.resetsAt = resetsAt;
+  if (record.section === 'recipe' || record.section === 'menu') problem.section = record.section;
+  if (record.kind === 'recipe' || record.kind === 'menu') problem.kind = record.kind;
   return problem;
 }

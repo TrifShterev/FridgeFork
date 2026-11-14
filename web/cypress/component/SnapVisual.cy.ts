@@ -18,6 +18,7 @@ import { type Lang } from '../support/i18n';
 import { mountApp } from '../support/mountApp';
 import { freezeAnimations } from '../support/freezeAnimations';
 import { endSession, mountConnected } from '../support/mountConnected';
+import { stubPlans } from '../support/accountFixtures';
 import { ADMIN_SNAP_USER, HISTORY_ITEMS, SNAP_USER, historyDetail, listPage, reviewScan, stubHistory, stubProducts, stubScanDetail, stubStats } from '../support/snapFixtures';
 
 const MATCH = {
@@ -34,6 +35,11 @@ afterEach(() => {
 });
 
 describe('SnapMyFridge visual: the locked card', () => {
+  // The copy names the Pro photo count from GET /plans: answer it, so the baseline shows the plan's real number.
+  beforeEach(() => {
+    stubPlans();
+  });
+
   (['en', 'bg', 'fi'] as const).forEach((lang: Lang) => {
     it(`the locked card on a desktop, ${lang}`, () => {
       cy.viewport(DESKTOP.width, DESKTOP.height);

@@ -118,14 +118,25 @@ public sealed class PremiumAccessTests(SqlServerFixture database) : DatabaseTest
     }
 
     [Fact]
-    public async Task AUser_IsRefusedAProEndpoint_403()
+    public async Task AUser_MayUseTheCatalogueSearch_BecauseSearchIsOpenToEverySignedInPlan()
     {
         await StartAsync();
         var session = await App.LoginAsync(await App.CreateUserAsync(Roles.User, enrolled: false));
 
         using var response = await App.GetAsync(ProSearch, session.AccessToken);
 
-        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        response.StatusCode.ShouldNotBe(HttpStatusCode.Unauthorized);
+        response.StatusCode.ShouldNotBe(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task AGuest_IsRefusedTheCatalogueSearch_401()
+    {
+        await StartAsync();
+
+        using var response = await App.GetAsync(ProSearch);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
@@ -147,8 +158,14 @@ public sealed class PremiumAccessTests(SqlServerFixture database) : DatabaseTest
         caps.GetProperty("canSaveMenus").GetBoolean().ShouldBeTrue();
         caps.GetProperty("canWebSearch").GetBoolean().ShouldBeTrue();
         caps.GetProperty("canSearchCatalogue").GetBoolean().ShouldBeTrue();
-        caps.GetProperty("savedRecipeLimit").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null, "no saved-recipe cap from Pro up");
+        caps.GetProperty("savedRecipeLimit").GetInt32().ShouldBe(99, "Premium keeps up to 99 saved recipes");
+        caps.GetProperty("savedMenuLimit").GetInt32().ShouldBe(99);
+        caps.GetProperty("recipeSpinLimit").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null, "unlimited spins");
+        caps.GetProperty("menuSpinLimit").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
+        caps.GetProperty("recipePrint").GetString().ShouldBe("any");
+        caps.GetProperty("canPrintShoppingList").GetBoolean().ShouldBeTrue();
         caps.GetProperty("canManageUsers").GetBoolean().ShouldBeFalse();
+        caps.GetProperty("canManageAdmins").GetBoolean().ShouldBeFalse();
     }
 
     [Fact]
@@ -164,11 +181,15 @@ public sealed class PremiumAccessTests(SqlServerFixture database) : DatabaseTest
         using var me = await App.GetAsync("/api/v1/me", session.AccessToken);
         var json = await TestApp.JsonAsync(me);
         json.GetProperty("roleLevel").GetString().ShouldBe("user");
-        json.GetProperty("capabilities").GetProperty("canSpinRecipes").GetBoolean().ShouldBeFalse();
-        json.GetProperty("capabilities").GetProperty("canUseShoppingList").GetBoolean().ShouldBeTrue("the User features stay");
+        var caps = json.GetProperty("capabilities");
+        caps.GetProperty("canSpinRecipes").GetBoolean().ShouldBeTrue("a Free account has one spin");
+        caps.GetProperty("recipeSpinLimit").GetInt32().ShouldBe(1, "the Free limit, not the Premium one");
+        caps.GetProperty("savedRecipeLimit").GetInt32().ShouldBe(1);
+        caps.GetProperty("recipePrint").GetString().ShouldBe("none");
+        caps.GetProperty("canUseShoppingList").GetBoolean().ShouldBeTrue("the User features stay");
 
         using var search = await App.GetAsync(ProSearch, session.AccessToken);
-        search.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        search.StatusCode.ShouldNotBe(HttpStatusCode.Forbidden, "search is open to every signed-in user");
     }
 
     [Fact]

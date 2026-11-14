@@ -163,16 +163,16 @@
     <value>Your fridge is full. Remove a few products before adding more.</value>
   </data>
   <data name="Title.ScanQuotaExceeded" xml:space="preserve">
-    <value>You have used today's photo scans.</value>
+    <value>You have used your photo scans for now.</value>
   </data>
   <data name="Detail.ScanQuotaExceeded" xml:space="preserve">
-    <value>Your daily scans reset at midnight (UTC). Premium has no daily limit.</value>
+    <value>Each scan comes back 24 hours after you made it. Premium has no limit.</value>
   </data>
   <data name="Title.ScanUnavailable" xml:space="preserve">
     <value>The photo could not be analysed right now.</value>
   </data>
   <data name="Detail.ScanUnavailable" xml:space="preserve">
-    <value>It did not count towards your daily limit. Please try again later.</value>
+    <value>It did not count towards your scan limit. Please try again later.</value>
   </data>
   <data name="Title.ScanAlreadyConfirmed" xml:space="preserve">
     <value>This scan has already been added to your fridge.</value>
@@ -194,5 +194,23 @@
   </data>
   <data name="Detail.FeatureInBeta" xml:space="preserve">
     <value>SnapMyFridge is in a limited beta. It will open to your plan soon.</value>
+  </data>
+  <data name="Title.SpinQuotaExceeded" xml:space="preserve">
+    <value>You have used your spins for now.</value>
+  </data>
+  <data name="Detail.SpinQuotaExceeded" xml:space="preserve">
+    <value>Each spin comes back 24 hours after you used it. A higher plan gives you more spins.</value>
+  </data>
+  <data name="Title.SavedLimitReached" xml:space="preserve">
+    <value>You have reached your plan's limit of saved items.</value>
+  </data>
+  <data name="Title.UserHasAdminHistory" xml:space="preserve">
+    <value>This account has review history and cannot be erased.</value>
+  </data>
+  <data name="Title.LegalAcceptanceRequired" xml:space="preserve">
+    <value>Please accept the updated legal documents.</value>
+  </data>
+  <data name="Detail.LegalAcceptanceRequired" xml:space="preserve">
+    <value>Our Terms of Use or Privacy Notice have changed. Read and accept them to keep making changes.</value>
   </data>
 </root>

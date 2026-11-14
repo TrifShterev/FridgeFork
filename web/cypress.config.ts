@@ -142,13 +142,31 @@ export default defineConfig({
     },
   },
   component: {
-    devServer: { framework: 'react', bundler: 'vite' },
+    // Its own optimized-deps cache: the component dev server must never re-optimize node_modules/.vite, the cache the
+    // developer's `vite` dev server (:5173) serves from. Re-optimizing there changes the chunk hashes of an open tab and
+    // breaks its lazy imports ("Failed to fetch dynamically imported module"). cacheDir is relative to the Vite root (web/).
+    devServer: {
+      framework: 'react',
+      bundler: 'vite',
+      // strictPort false: if :5173 (the developer's dev server) is taken, Vite moves to the next free port instead of failing.
+      viteConfig: { cacheDir: 'node_modules/.vite-cypress', server: { strictPort: false } },
+    },
     // Specs beside the components (src) and the ones qa-test owns (cypress/component).
     specPattern: ['src/**/*.cy.{ts,tsx}', 'cypress/component/**/*.cy.{ts,tsx}'],
     supportFile: 'cypress/support/component.ts',
     indexHtmlFile: 'cypress/support/component-index.html',
+    // Same retry policy as e2e. A long run (81 specs) in Electron used to fail a visual `cy.screenshot` step with a
+    // 30 s timeout that passed on a re-run; one retry in run mode absorbs that flake. Open mode keeps no retries.
+    retries: { runMode: 1, openMode: 0 },
+    // cy.screenshot() waits on responseTimeout (30 s by default). Under a long run the screenshot step of a visual spec
+    // hit that limit with 0 pixels of diff; 60 s covers the slow capture. Only affects waits that would otherwise fail.
+    responseTimeout: 60000,
     setupNodeEvents(on, config) {
       initVisualRegressionPlugin(on, config);
+      // Run mode keeps no per-test snapshots in memory: a long component run otherwise grows the Electron heap (every
+      // test's command-log snapshot stays alive) and the screenshot step starts to time out. Interactive (`cypress open`)
+      // keeps the default so time-travel still works while debugging.
+      return { ...config, numTestsKeptInMemory: config.isInteractive ? 50 : 0 };
     },
     viewportWidth: 800,
     viewportHeight: 600,

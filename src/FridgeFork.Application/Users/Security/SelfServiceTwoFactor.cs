@@ -264,7 +264,7 @@ public sealed class DisableTwoFactorHandler(
     ISessionActivity sessions,
     IAuditLogWriter audit,
     ICurrentUser caller,
-    SavesOptions saves,
+    PlanLimitsOptions limits,
     TimeProvider timeProvider,
     MyFridge.Scans.SnapFridgeOptions? snapFridge = null)
 {
@@ -311,7 +311,7 @@ public sealed class DisableTwoFactorHandler(
             new(StringComparer.Ordinal) { ["method"] = isPassword ? "password" : "code", ["otherSessionsEnded"] = ended }, cancellationToken);
 
         var updated = await accounts.FindByIdAsync(user.Id, cancellationToken) ?? user with { TwoFactorEnabled = false };
-        return AuthResult<CurrentUserDto>.Ok(CurrentUserDto.From(updated, saves, snapFridge));
+        return AuthResult<CurrentUserDto>.Ok(CurrentUserDto.From(updated, limits, snapFridge));
     }
 }
 

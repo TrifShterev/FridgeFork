@@ -7,6 +7,7 @@ import type { ImageCreditDto } from '../../api/generated/model/imageCreditDto';
 import { Origin } from '../../api/generated/model/origin';
 import type { RecipeIngredientDto } from '../../api/generated/model/recipeIngredientDto';
 import { mediaUrl } from '../../api/http';
+import { useIsSignedIn } from '../../api/authToken';
 import { paths } from '../../app/paths';
 import { QueryErrorView } from '../../app/QueryErrorView';
 import { useLanguage } from '../../i18n/useLanguage';
@@ -118,8 +119,9 @@ export function RecipePage() {
   const { t } = useTranslation();
   const lang = useLanguage();
   const { slug = '' } = useParams();
-  const { requestSave, requestUnsave } = useSaveGate();
-  const { canPrint } = useCapabilities();
+  const { requestSave, requestUnsave, requestLogin, requestUpsell } = useSaveGate();
+  const signedIn = useIsSignedIn();
+  const { recipePrint } = useCapabilities();
   const savedIds = useSavedIds();
   const { items } = useFridge();
   // null = the recipe's own servings. The stepper updates at once; the request waits for a pause.
@@ -252,18 +254,23 @@ export function RecipePage() {
             >
               {isSaved ? t('recipeCard.saved') : t('recipeCard.save')}
             </Button>
-            {canPrint ? (
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={() => {
-                  window.print();
-                }}
-                data-cy="recipe-print"
-              >
-                {t('recipe.print')}
-              </Button>
-            ) : null}
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() => {
+                // A guest is sent to the plans page and comes back to this recipe after logging in.
+                if (!signedIn) {
+                  requestLogin('print');
+                  return;
+                }
+                // Free: never. Pro: saved recipes only. Premium and above: any recipe.
+                if (recipePrint === 'any' || (recipePrint === 'saved' && isSaved)) window.print();
+                else requestUpsell('print');
+              }}
+              data-cy="recipe-print"
+            >
+              {t('recipe.print')}
+            </Button>
           </div>
           {recipe.diets.length > 0 ? (
             <ul className={styles.diets} aria-label={t('recipe.dietsLabel')} data-cy="recipe-diets">

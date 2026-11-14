@@ -55,6 +55,18 @@ export const E2E_USER = {
 } as const;
 
 /** A second ordinary user (display name "E2E User Two"): the "another user" in ownership checks and the daily-limit burn. */
+/** A Pro account (no expiry, no 2FA), seeded with the E2E set. Saved recipes and menus: 3 each. */
+export const E2E_PRO = {
+  email: 'pro@e2e.fridgefork.test',
+  password: 'E2e-Pro-Passw0rd!',
+} as const;
+
+/** A Premium account (no expiry, no 2FA), seeded with the E2E set. No spin limit, 99 saves. */
+export const E2E_PREMIUM = {
+  email: 'premium@e2e.fridgefork.test',
+  password: 'E2e-Premium-Passw0rd!',
+} as const;
+
 export const E2E_USER_TWO = {
   email: 'user2@e2e.fridgefork.test',
   password: 'E2e-User2-Passw0rd!',
