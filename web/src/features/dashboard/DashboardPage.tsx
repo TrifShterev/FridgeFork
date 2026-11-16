@@ -1,13 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
+import { lazy, Suspense, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useLocation } from 'react-router';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router';
 import { mediaUrl } from '../../api/http';
 import { useIsBootstrapping, useIsSignedIn } from '../../api/authToken';
 import {
   getGetDashboardQueryKey,
   useListMyRecipes,
-  useRemoveSavedMenu,
   useRemoveSavedRecipe,
 } from '../../api/generated/endpoints/me/me';
 import type { CurrentUserDto } from '../../api/generated/model/currentUserDto';
@@ -22,13 +21,29 @@ import { cx } from '../../ui/cx';
 import { formatDate } from '../../ui/format';
 import { RecipeCard } from '../../ui/RecipeCard/RecipeCard';
 import { RecipeCardSkeleton, Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
+import { Tabs } from '../../ui/Tabs/Tabs';
 import { useToast } from '../../ui/Toast/toastContext';
 import { useCapabilities, useCurrentUser } from '../auth/session';
+import { MIN_SEARCH_LENGTH } from '../kitchen/kitchenData';
+import { KitchenSearchBox, KitchenSearchResults } from '../kitchen/KitchenSearch';
+import { useKitchenSearchState } from '../kitchen/useKitchenSearchState';
+import { MenusTab } from '../kitchen/menus/MenusTab';
+import { RecipeKitchenActions } from '../kitchen/RecipeKitchenActions';
 import { ShoppingList } from '../shoppingList/ShoppingList';
 import { ShoppingListFloat } from '../shoppingList/ShoppingListFloat';
 import styles from './Dashboard.module.css';
-import { SavedMenuCard } from './SavedMenuCard';
 import { useDashboard } from './useDashboard';
+
+// The calendar and the cookbooks load when their tab opens.
+const CookbooksTab = lazy(async () => ({ default: (await import('../kitchen/cookbooks/CookbooksTab')).CookbooksTab }));
+const PlannerTab = lazy(async () => ({ default: (await import('../kitchen/planner/PlannerTab')).PlannerTab }));
+
+const TABS = ['recipes', 'menus', 'cookbooks', 'planner'] as const;
+type KitchenTab = (typeof TABS)[number];
+
+function toTabId(value: string | null): KitchenTab {
+  return TABS.find((tab) => tab === value) ?? 'recipes';
+}
 
 /** The name in the greeting: the display name, else the part of the email before the @. */
 function greetingName(user: CurrentUserDto | null): string {
@@ -50,9 +65,18 @@ function DashboardSkeleton({ label }: { label: string }) {
   );
 }
 
+function TabFallback({ label }: { label: string }) {
+  return (
+    <SkeletonGroup label={label} data-cy="kitchen-tab-loading">
+      <Skeleton shape="block" />
+    </SkeletonGroup>
+  );
+}
+
 /**
- * The signed-in user's saved recipes and menus, with remove and print. Guests are sent to the login
- * page and come back here. Recipes and menus each show a count and the plan's cap; saves hidden by a
+ * My Kitchen: the signed-in user's saved recipes, menus, cookbooks and meal planner, with a search across them. The
+ * shopping list, the banners and the search sit above the tabs (`?tab=recipes|menus|cookbooks|planner`). Guests are sent to the
+ * login page and come back here. Recipes and menus each show a count and the plan's cap; saves hidden by a
  * downgrade are kept and announced in a banner; recipes that were taken off the site are listed so they can be removed.
  */
 export function DashboardPage() {
@@ -67,9 +91,11 @@ export function DashboardPage() {
   const queryClient = useQueryClient();
   const query = useDashboard(signedIn);
   const removeRecipe = useRemoveSavedRecipe();
-  const removeMenu = useRemoveSavedMenu();
   const listRef = useRef<HTMLDivElement>(null);
   const myRecipes = useListMyRecipes({ query: { enabled: signedIn && capabilities.canSubmitRecipes, staleTime: 30_000 } });
+  const [searchParams, setSearchParams] = useSearchParams();
+  const search = useKitchenSearchState();
+  const tab = toTabId(searchParams.get('tab'));
 
   if (bootstrapping) return <DashboardSkeleton label={t('common.loading')} />;
   if (!signedIn) {
@@ -91,12 +117,11 @@ export function DashboardPage() {
   const data = query.data;
   const name = greetingName(user);
   const recipeRemovingId = removeRecipe.isPending ? removeRecipe.variables.recipeId : null;
-  const menuRemovingId = removeMenu.isPending ? removeMenu.variables.menuId : null;
   const limit = data.savedRecipeLimit;
   const atLimit = limit !== null && data.savedRecipeCount >= limit;
   const nothingSaved = data.recipes.length === 0 && data.unavailableRecipeIds.length === 0 && data.menus.length === 0;
-  const menuLimit = data.savedMenuLimit;
-  const menusAtLimit = menuLimit !== null && data.savedMenuCount >= menuLimit;
+  // Searching replaces the tabs once there is enough to look for.
+  const searching = search.text.trim().length >= MIN_SEARCH_LENGTH;
 
   const removed = (message: string) => {
     toast.show({ message, tone: 'success', 'data-cy': 'dashboard-removed-toast' });
@@ -116,58 +141,9 @@ export function DashboardPage() {
       },
     );
   };
-  const onRemoveMenu = (menuId: string) => {
-    removeMenu.mutate(
-      { menuId },
-      {
-        onSuccess: () => {
-          removed(t('saved.menuRemoved'));
-        },
-        onError: failed,
-      },
-    );
-  };
 
-  return (
-    <div className={styles.page} data-cy="dashboard-page">
-      <header className={styles.head}>
-        <div className={styles.headText}>
-          <h1 className={styles.title} data-cy="dashboard-title">
-            {name === '' ? t('dashboard.titleNoName') : t('dashboard.title', { name })}
-          </h1>
-          <p className={styles.lead}>{t('dashboard.lead')}</p>
-          <p className={styles.count} data-cy="dashboard-count">
-            {limit === null
-              ? t('dashboard.count', { count: data.savedRecipeCount })
-              : t('dashboard.countLimit', { count: data.savedRecipeCount, limit })}
-          </p>
-        </div>
-        <div className={cx(styles.headActions, styles.noPrint)}>
-          <ButtonLink to={paths.account(lang)} variant="outline" size="lg" data-cy="dashboard-account-link">
-            {t('dashboard.accountLink')}
-          </ButtonLink>
-        {capabilities.recipePrint !== 'none' && !nothingSaved ? (
-          <Button
-            variant="outline"
-            size="lg"
-            className={styles.noPrint}
-            onClick={() => {
-              window.print();
-            }}
-            data-cy="dashboard-print"
-          >
-            {t('dashboard.print')}
-          </Button>
-        ) : null}
-        </div>
-      </header>
-
-      {/* The shopping list, first: the "View list" toast and the fridge link land here (#shopping-list). */}
-      <div id="shopping-list" ref={listRef} className={styles.noPrint} data-cy="dashboard-shopping-list">
-        <ShoppingList variant="section" {...(location.hash === '#shopping-list' ? { focusToken: location.key } : {})} />
-      </div>
-      <ShoppingListFloat anchorRef={listRef} />
-
+  const recipesTab = (
+    <div className={styles.tabBody}>
       {capabilities.canSubmitRecipes ? (
         <section
           className={cx(styles.myRecipes, styles.noPrint)}
@@ -194,24 +170,6 @@ export function DashboardPage() {
             </ButtonLink>
           </div>
         </section>
-      ) : null}
-
-      {data.hiddenCount.total > 0 ? (
-        <p className={cx(styles.banner, styles.noPrint)} role="status" data-cy="dashboard-hidden-banner">
-          {t('dashboard.hiddenBanner', { count: data.hiddenCount.total })}{' '}
-          <Link to={paths.pro(lang)} className={styles.bannerLink} data-cy="dashboard-hidden-banner-upgrade">
-            {t('dashboard.limitCta')}
-          </Link>
-        </p>
-      ) : null}
-
-      {atLimit ? (
-        <p className={styles.banner} data-cy="dashboard-limit">
-          {t('dashboard.limitFull', { limit })}{' '}
-          <Link to={paths.pro(lang)} className={styles.bannerLink} data-cy="dashboard-limit-pro">
-            {t('dashboard.limitCta')}
-          </Link>
-        </p>
       ) : null}
 
       {nothingSaved ? (
@@ -246,19 +204,21 @@ export function DashboardPage() {
                 />
                 <div className={styles.itemFoot}>
                   <span className={styles.savedOn}>{t('dashboard.savedOn', { date: formatDate(lang, savedAt) })}</span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className={styles.noPrint}
-                    loading={recipeRemovingId === recipe.recipeId}
-                    aria-label={t('dashboard.removeRecipe', { title: recipe.title })}
-                    onClick={() => {
-                      onRemoveRecipe(recipe.recipeId);
-                    }}
-                    data-cy="dashboard-recipe-remove"
-                  >
-                    {t('dashboard.remove')}
-                  </Button>
+                  <div className={cx(styles.itemActions, styles.noPrint)}>
+                    <RecipeKitchenActions recipeId={recipe.recipeId} title={recipe.title} />
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      loading={recipeRemovingId === recipe.recipeId}
+                      aria-label={t('dashboard.removeRecipe', { title: recipe.title })}
+                      onClick={() => {
+                        onRemoveRecipe(recipe.recipeId);
+                      }}
+                      data-cy="dashboard-recipe-remove"
+                    >
+                      {t('dashboard.remove')}
+                    </Button>
+                  </div>
                 </div>
               </li>
             ))}
@@ -296,44 +256,112 @@ export function DashboardPage() {
           </ul>
         </section>
       ) : null}
+    </div>
+  );
 
-      <section className={styles.section} aria-labelledby="dashboard-menus-title" data-cy="dashboard-menus">
-          <h2 id="dashboard-menus-title" className={styles.h2}>
-            {t('dashboard.menusTitle')}
-          </h2>
-          <p className={styles.savedOn} data-cy="dashboard-menus-count">
-            {menuLimit === null
-              ? t('dashboard.menusCount', { count: data.savedMenuCount })
-              : t('dashboard.menusCountLimit', { count: data.savedMenuCount, limit: menuLimit })}
+  return (
+    <div className={styles.page} data-cy="dashboard-page">
+      <header className={styles.head}>
+        <div className={styles.headText}>
+          <h1 className={styles.title} data-cy="dashboard-title">
+            {name === '' ? t('dashboard.titleNoName') : t('dashboard.title', { name })}
+          </h1>
+          <p className={styles.lead}>{t('dashboard.lead')}</p>
+          <p className={styles.count} data-cy="dashboard-count">
+            {limit === null
+              ? t('dashboard.count', { count: data.savedRecipeCount })
+              : t('dashboard.countLimit', { count: data.savedRecipeCount, limit })}
           </p>
-          {menusAtLimit ? (
-            <p className={cx(styles.banner, styles.noPrint)} data-cy="dashboard-menus-limit">
-              {t('dashboard.limitFullMenus', { limit: menuLimit })}{' '}
-              <Link to={paths.pro(lang)} className={styles.bannerLink} data-cy="dashboard-menus-limit-pro">
-                {t('dashboard.limitCta')}
-              </Link>
-            </p>
+        </div>
+        <div className={cx(styles.headActions, styles.noPrint)}>
+          <ButtonLink to={paths.account(lang)} variant="outline" size="lg" data-cy="dashboard-account-link">
+            {t('dashboard.accountLink')}
+          </ButtonLink>
+          {capabilities.recipePrint !== 'none' && !nothingSaved ? (
+            <Button
+              variant="outline"
+              size="lg"
+              className={styles.noPrint}
+              onClick={() => {
+                window.print();
+              }}
+              data-cy="dashboard-print"
+            >
+              {t('dashboard.print')}
+            </Button>
           ) : null}
-          {data.menus.length === 0 ? (
-            <p className={styles.sectionLead} data-cy="dashboard-menus-empty">
-              {t('dashboard.menusEmpty')}
-            </p>
-          ) : (
-            <ul className={styles.grid}>
-              {data.menus.map((menu) => (
-                <li key={menu.menuId} className={styles.item}>
-                  <SavedMenuCard
-                    menu={menu}
-                    removing={menuRemovingId === menu.menuId}
-                    onRemove={() => {
-                      onRemoveMenu(menu.menuId);
-                    }}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-      </section>
+        </div>
+      </header>
+
+      {/* The shopping list, first: the "View list" toast and the fridge link land here (#shopping-list). */}
+      <div id="shopping-list" ref={listRef} className={styles.noPrint} data-cy="dashboard-shopping-list">
+        <ShoppingList variant="section" {...(location.hash === '#shopping-list' ? { focusToken: location.key } : {})} />
+      </div>
+      <ShoppingListFloat anchorRef={listRef} />
+
+      {data.hiddenCount.total > 0 ? (
+        <p className={cx(styles.banner, styles.noPrint)} role="status" data-cy="dashboard-hidden-banner">
+          {t('dashboard.hiddenBanner', { count: data.hiddenCount.total })}{' '}
+          <Link to={paths.pro(lang)} className={styles.bannerLink} data-cy="dashboard-hidden-banner-upgrade">
+            {t('dashboard.limitCta')}
+          </Link>
+        </p>
+      ) : null}
+
+      {atLimit ? (
+        <p className={styles.banner} data-cy="dashboard-limit">
+          {t('dashboard.limitFull', { limit })}{' '}
+          <Link to={paths.pro(lang)} className={styles.bannerLink} data-cy="dashboard-limit-pro">
+            {t('dashboard.limitCta')}
+          </Link>
+        </p>
+      ) : null}
+
+      <div className={styles.noPrint}>
+        <KitchenSearchBox value={search.text} onChange={search.setText} />
+      </div>
+
+      {searching ? (
+        <KitchenSearchResults query={search.query} />
+      ) : (
+        <Tabs
+          label={t('kitchen.tabsLabel')}
+          value={tab}
+          onChange={(id) => {
+            setSearchParams(
+              (previous) => {
+                const next = new URLSearchParams(previous);
+                next.set('tab', id);
+                return next;
+              },
+              { replace: true },
+            );
+          }}
+          items={[
+            { id: 'recipes', label: t('kitchen.tabs.recipes'), content: recipesTab },
+            { id: 'menus', label: t('kitchen.tabs.menus'), content: <MenusTab /> },
+            {
+              id: 'cookbooks',
+              label: t('kitchen.tabs.cookbooks'),
+              content: (
+                <Suspense fallback={<TabFallback label={t('common.loading')} />}>
+                  <CookbooksTab />
+                </Suspense>
+              ),
+            },
+            {
+              id: 'planner',
+              label: t('kitchen.tabs.planner'),
+              content: (
+                <Suspense fallback={<TabFallback label={t('common.loading')} />}>
+                  <PlannerTab />
+                </Suspense>
+              ),
+            },
+          ]}
+          data-cy="kitchen-tabs"
+        />
+      )}
     </div>
   );
 }

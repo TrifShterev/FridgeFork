@@ -15,6 +15,10 @@ export const paths = {
   recipe: (lang: Language, slug: string) => `/${lang}/recipes/${encodeURIComponent(slug)}`,
   diets: (lang: Language) => `/${lang}/diets`,
   dashboard: (lang: Language) => `/${lang}/dashboard`,
+  /** My Kitchen on one of its tabs. */
+  kitchen: (lang: Language, tab: 'recipes' | 'menus' | 'cookbooks' | 'planner') => `/${lang}/dashboard?tab=${tab}`,
+  /** One cookbook of My Kitchen. */
+  cookbook: (lang: Language, id: string) => `/${lang}/dashboard/cookbooks/${encodeURIComponent(id)}`,
   /** The shopping list section of My Dashboard (the dashboard scrolls to the hash). */
   shoppingList: (lang: Language) => `/${lang}/dashboard#shopping-list`,
   shoppingListPrint: (lang: Language) => `/${lang}/shopping-list/print`,

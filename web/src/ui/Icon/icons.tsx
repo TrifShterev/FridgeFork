@@ -276,3 +276,49 @@ export function CameraIcon({ size = 22, className }: IconProps) {
     </svg>
   );
 }
+
+export function CalendarIcon({ size = 18, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 16 16" className={className}>
+      <path
+        d="M3 4.5h10v8.5H3zM3 7h10M5.5 2.5v3M10.5 2.5v3"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function BookIcon({ size = 18, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 16 16" className={className}>
+      <path
+        d="M3.5 2.5h8a1 1 0 0 1 1 1v9.5h-8a1 1 0 0 1-1-1zM3.5 11.5a1 1 0 0 1 1-1h8"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function ArrowUpIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 16 16" className={className}>
+      <path d="M8 13V3M4 7l4-4 4 4" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function ArrowDownIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 16 16" className={className}>
+      <path d="M8 3v10M4 9l4 4 4-4" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}

@@ -90,6 +90,12 @@ export const PRO_USER: CurrentUserDto = {
     canWebSearch: true,
     canSnapFridge: true,
     snapFridgeDailyLimit: 3,
+    canBuildMenus: true,
+    customMenuLimit: 3,
+    canUseCookbooks: true,
+    cookbookLimit: 2,
+    canUsePlanner: true,
+    plannerDaysAhead: 14,
   },
 };
 
@@ -108,14 +114,26 @@ export const PREMIUM_USER: CurrentUserDto = {
     savedMenuLimit: 99,
     recipePrint: 'any',
     snapFridgeDailyLimit: null,
+    customMenuLimit: 99,
+    cookbookLimit: 99,
+    plannerDaysAhead: 366,
   },
 };
 
 /** The limits of each plan, as `GET /plans` reports them (null = unlimited). */
 export const PLAN_LIMITS = {
-  free: { recipeSpins: 1, menuSpins: 1, savedRecipes: 1, savedMenus: 1, snapPhotos: 0 },
-  pro: { recipeSpins: 5, menuSpins: 5, savedRecipes: 3, savedMenus: 3, snapPhotos: 3 },
-  premium: { recipeSpins: null, menuSpins: null, savedRecipes: 99, savedMenus: 99, snapPhotos: null },
+  free: { recipeSpins: 1, menuSpins: 1, savedRecipes: 1, savedMenus: 1, snapPhotos: 0, customMenus: 0, cookbooks: 0, plannerDaysAhead: 0 },
+  pro: { recipeSpins: 5, menuSpins: 5, savedRecipes: 3, savedMenus: 3, snapPhotos: 3, customMenus: 3, cookbooks: 2, plannerDaysAhead: 14 },
+  premium: {
+    recipeSpins: null,
+    menuSpins: null,
+    savedRecipes: 99,
+    savedMenus: 99,
+    snapPhotos: null,
+    customMenus: 99,
+    cookbooks: 99,
+    plannerDaysAhead: 366,
+  },
 };
 
 /** The `GET /plans` answer with the default prices (Pro and Premium). */

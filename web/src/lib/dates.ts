@@ -22,7 +22,7 @@ export function inYearsIso(years: number): string {
 // Hoisted: compiled once (js-hoist-regexp).
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-function parseIsoDate(iso: string): Date | null {
+export function parseIsoDate(iso: string): Date | null {
   const match = ISO_DATE.exec(iso);
   if (!match) return null;
   const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));

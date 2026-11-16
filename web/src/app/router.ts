@@ -36,6 +36,10 @@ const routes: RouteObject[] = [
           { path: 'diets', lazy: async () => ({ Component: (await import('../features/diets/DietsPage')).DietsPage }) },
           { path: 'dashboard', lazy: async () => ({ Component: (await import('../features/dashboard/DashboardPage')).DashboardPage }) },
           {
+            path: 'dashboard/cookbooks/:cookbookId',
+            lazy: async () => ({ Component: (await import('../features/kitchen/cookbooks/CookbookPage')).CookbookPage }),
+          },
+          {
             path: 'shopping-list/print',
             lazy: async () => ({ Component: (await import('../features/shoppingList/ShoppingListPrintPage')).ShoppingListPrintPage }),
           },

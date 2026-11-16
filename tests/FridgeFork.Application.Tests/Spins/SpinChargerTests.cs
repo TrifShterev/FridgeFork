@@ -20,7 +20,7 @@ public sealed class SpinChargerTests
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private static SpinCharger Charger(FakeSpinUsageStore store, TestCaller caller, PlanLimitsOptions? limits = null) =>
-        new(store, caller, limits ?? new PlanLimitsOptions(), new FixedUtcClock(Now));
+        new(new Lazy<ISpinUsageStore>(() => store), caller, limits ?? new PlanLimitsOptions(), new FixedUtcClock(Now));
 
     [Fact]
     public async Task RoundZero_IsNeverCharged_AndNeedsNoSignIn()

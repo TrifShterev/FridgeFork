@@ -27,6 +27,7 @@ import { MAX_ADD_PRODUCTS } from '../shoppingList/shoppingListModel';
 import { addSummary } from '../shoppingList/shoppingListText';
 import { useAddToShoppingList, useShoppingListFailure } from '../shoppingList/useShoppingList';
 import styles from './SaveGate.module.css';
+import { LIMIT_MESSAGE_KEY } from './limitMessages';
 import {
   rememberPendingSave,
   SaveGateContext,
@@ -81,7 +82,7 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
             message:
               kind === undefined || limit === undefined
                 ? t('saved.limitReached')
-                : t(kind === 'menu' ? 'saved.limitReachedMenu' : 'saved.limitReachedRecipe', { limit }),
+                : t(LIMIT_MESSAGE_KEY[kind], { limit }),
             tone: 'info',
             durationMs: 9000,
             action: { label: t('saved.limitAction'), to: paths.pro(lang) },

@@ -402,7 +402,12 @@ public sealed class UserRecipeStore(
                 }
 
                 // Children cascade; the submission rows keep counting, with RecipeId set to null (SET NULL).
-                await tx.Recipes.Where(r => r.Id == recipeId).ExecuteDeleteAsync(ct);
+                var oneRecipe = tx.Recipes.Where(r => r.Id == recipeId);
+                var menusToDrop = tx.SavedMenus.Where(m => m.StarterId == recipeId || m.MainId == recipeId || m.DessertId == recipeId);
+                await KitchenDependents.DeleteForSavedMenusAsync(tx, menusToDrop, ct);
+                await menusToDrop.ExecuteDeleteAsync(ct);
+                await KitchenDependents.DeleteForRecipesAsync(tx, oneRecipe.Select(r => r.Id), ct);
+                await oneRecipe.ExecuteDeleteAsync(ct);
                 return true;
             },
             cancellationToken);

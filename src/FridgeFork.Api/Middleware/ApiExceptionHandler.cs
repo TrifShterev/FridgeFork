@@ -6,6 +6,7 @@ using FridgeFork.Application.Admin.Users;
 using FridgeFork.Application.Admin.Recipes;
 using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Kitchen;
 using FridgeFork.Application.MyFridge;
 using FridgeFork.Application.MyFridge.Scans;
 using FridgeFork.Application.Saved;
@@ -63,6 +64,7 @@ internal sealed partial class ApiExceptionHandler(
             ScanQuotaExceededException scanQuota => ScanQuota(scanQuota, extensions),
             SpinQuotaExceededException spinQuota => SpinQuota(spinQuota, extensions),
             SavedLimitReachedException savedLimit => SavedLimit(savedLimit, extensions),
+            PlannerHorizonExceededException horizon => PlannerHorizon(horizon, extensions),
             ScanUnavailableException scanUnavailable => ScanUnavailable(scanUnavailable.RetryAfter, extensions),
             FridgeVisionUnavailableException => ScanUnavailable(TimeSpan.FromSeconds(ScanRetryAfterSeconds), extensions),
             UnsupportedLanguageException unsupported => Unsupported(unsupported, extensions),
@@ -262,6 +264,14 @@ internal sealed partial class ApiExceptionHandler(
         return (StatusCodes.Status409Conflict, ProblemTypes.Conflict, ProblemMessages.TitleSavedLimitReached, null);
     }
 
+    private static (int, string, string, string?) PlannerHorizon(PlannerHorizonExceededException horizon, Dictionary<string, object?> extensions)
+    {
+        extensions["code"] = KitchenProblemCodes.PlannerHorizonExceeded;
+        extensions["plannerDaysAhead"] = horizon.DaysAhead;
+        extensions["lastPlannableDate"] = horizon.LastPlannableDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        return (StatusCodes.Status409Conflict, ProblemTypes.Conflict, ProblemMessages.TitlePlannerHorizonExceeded, null);
+    }
+
     private static (int, string, string, string?) ScanUnavailable(TimeSpan retryAfter, Dictionary<string, object?> extensions)
     {
         extensions["code"] = ScanProblemCodes.ScanUnavailable;
@@ -298,6 +308,7 @@ internal sealed partial class ApiExceptionHandler(
             ScanProblemCodes.ScanAlreadyConfirmed => ProblemMessages.TitleScanAlreadyConfirmed,
             ScanProblemCodes.ScanNotConfirmable => ProblemMessages.TitleScanNotConfirmable,
             UserProblemCodes.UserHasAdminHistory => ProblemMessages.TitleUserHasAdminHistory,
+            KitchenProblemCodes.MealPlanDayFull => ProblemMessages.TitleMealPlanDayFull,
             _ => ProblemMessages.TitleConflict,
         };
         return (StatusCodes.Status409Conflict, ProblemTypes.Conflict, title, null);

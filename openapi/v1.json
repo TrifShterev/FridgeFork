@@ -3378,6 +3378,75 @@
             "Bearer": [ ]
           }
         ]
+      },
+      "patch": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Rename a saved menu",
+        "description": "Any signed-in account. `name`: 1–80 characters of one-line plain text (trimmed), or null to clear it (the app then shows the theme). The menu must be saved by the caller and visible: 404 otherwise (not saved, hidden by a downgrade, or another user's). 204 on success.",
+        "operationId": "RenameSavedMenu",
+        "parameters": [
+          {
+            "name": "menuId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameSavedMenuRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
       }
     },
     "/api/v1/me/dashboard": {
@@ -3509,6 +3578,1257 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/kitchen/search": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Search My Kitchen",
+        "description": "Any signed-in account. `q` (2–80 characters): every word must appear, accent- and case-insensitive. `kind` (`recipes` | `menus` | `cookbooks`) limits the search to one group; omitted, all three. Groups, each at most 50: `recipes` (saved and own recipes whose title in the served language matches, by title), `menus` (saved and custom menus whose name, theme or recipe titles match; name matches first, then newest; same shape as `GET /me/menus`), `cookbooks` (name or description; name matches first, then most recently updated). In memory, no catalogue query.",
+        "operationId": "SearchKitchen",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/KitchenSearchKind"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KitchenSearchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/menus": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "My menus (saved and custom)",
+        "description": "Any signed-in account. Visible saved menus (`kind` = `generated`: starter, main, dessert; `name` null until renamed, then show it instead of the theme) and custom menus (`kind` = `custom`) in one list, newest first. A recipe that is no longer listed has `recipe` null (\"No longer available\") and the menu's `isComplete` is false. With `savedMenuCount` / `savedMenuLimit`, `customMenuCount` / `customMenuLimit` (0 = not in the plan, null = no cap) and `hiddenCustomMenuCount` (kept after a downgrade).",
+        "operationId": "ListMyMenus",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KitchenMenuListResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Create a custom menu",
+        "description": "Needs `capabilities.canBuildMenus` (Pro and above; 403 `feature-requires-pro` otherwise). `name`: 1–80 characters of plain text. `items`: 1–12 courses in order, each a `recipeId` and a `course`, no recipe twice. Every recipe must be listed and saved or written by the caller (404 otherwise). At `capabilities.customMenuLimit` visible custom menus: 409 `saved-limit-reached` with `kind` = `customMenu` and `limit`. 201 with the menu.",
+        "operationId": "CreateMyMenu",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KitchenMenuWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KitchenMenuDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/menus/{menuId}": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "One of my menus",
+        "description": "Any signed-in account. A custom menu by its id, or a saved menu by its `menuId`. 404 when the caller has no visible menu with that id.",
+        "operationId": "GetMyMenu",
+        "parameters": [
+          {
+            "name": "menuId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KitchenMenuDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Replace a custom menu",
+        "description": "Needs `capabilities.canBuildMenus` (403 otherwise). Replaces the name and the ordered courses, with the rules of the create. A recipe the menu already holds may stay even if it is no longer listed; a new one must be listed and saved or written by the caller (404 otherwise). 404 when the caller has no visible custom menu with that id (saved menus are renamed with `PATCH /me/saved-menus/{menuId}`).",
+        "operationId": "UpdateMyMenu",
+        "parameters": [
+          {
+            "name": "menuId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KitchenMenuWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KitchenMenuDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Delete a custom menu",
+        "description": "Any signed-in account (also after a downgrade; hidden menus included). Also removes the cookbook and meal-plan entries that point at it. Idempotent: 204 also when there was nothing to delete. Saved menus are removed with `DELETE /me/saved-menus/{menuId}`.",
+        "operationId": "DeleteMyMenu",
+        "parameters": [
+          {
+            "name": "menuId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/cookbooks": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "My cookbooks",
+        "description": "Needs `capabilities.canUseCookbooks` (Pro and above; 403 `feature-requires-pro` otherwise). Visible cookbooks, most recently updated first, each with `entryCount` and a `coverImageUrl` (or null), plus `count`, `limit` (null = no cap) and `hiddenCount` (kept after a downgrade).",
+        "operationId": "ListMyCookbooks",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CookbookListResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Create a cookbook",
+        "description": "Needs `capabilities.canUseCookbooks` (403 otherwise). `name`: 1–80 characters of plain text; `description`: at most 300 (line feeds allowed) or null; `entries`: 0–200 targets in order (`kind` = `recipe` | `savedMenu` | `customMenu`, `id`), none twice. Each must be the caller's: a listed recipe they saved or wrote, a saved menu, or a custom menu (404 otherwise). At `capabilities.cookbookLimit` visible cookbooks: 409 `saved-limit-reached` with `kind` = `cookbook`. 201 with the cookbook, entries resolved.",
+        "operationId": "CreateMyCookbook",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CookbookWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CookbookDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/cookbooks/{cookbookId}": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "One cookbook",
+        "description": "Needs `capabilities.canUseCookbooks` (403 otherwise). The entries in order, each resolved to a recipe card (`recipe`) or a menu (`menu`, the shape of `GET /me/menus`). An entry whose target can no longer be shown is kept with `isAvailable` false (show \"No longer available\" and offer to remove it). 404 when the caller has no visible cookbook with that id.",
+        "operationId": "GetMyCookbook",
+        "parameters": [
+          {
+            "name": "cookbookId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CookbookDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Replace a cookbook",
+        "description": "Needs `capabilities.canUseCookbooks` (403 otherwise). Replaces the name, description and ordered entries with the rules of the create. Entries the cookbook already holds may stay as they are (also unavailable ones); new ones must be the caller's (404 otherwise). 404 when the caller has no visible cookbook with that id.",
+        "operationId": "UpdateMyCookbook",
+        "parameters": [
+          {
+            "name": "cookbookId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CookbookWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CookbookDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Delete a cookbook",
+        "description": "Any signed-in account (also after a downgrade; hidden cookbooks included). The recipes and menus in it are not touched. Idempotent: 204 also when there was nothing to delete.",
+        "operationId": "DeleteMyCookbook",
+        "parameters": [
+          {
+            "name": "cookbookId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/meal-plan": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "My meal plan for a range",
+        "description": "Needs `capabilities.canUsePlanner` (Pro and above; 403 `feature-requires-pro` otherwise). `from` and `to` (ISO dates, both included, at most 100 days). Entries by date, slot (`breakfast`, `lunch`, `dinner`, `snack`), position, then creation; each `target` resolved like a cookbook entry (unavailable ones kept with `isAvailable` false). `plannerDaysAhead` and `lastPlannableDate` (null = no horizon): show later days locked.",
+        "operationId": "GetMyMealPlan",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealPlanResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/meal-plan/entries": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Plan a recipe or menu",
+        "description": "Needs `capabilities.canUsePlanner` (403 otherwise). `date` (past days allowed), `slot`, `target` (`kind` = `recipe` | `savedMenu` | `customMenu`, `id`: the caller's, 404 otherwise), `servings` (1–24 or null for the recipe's own), `position` (0–10,000, or null to append). A date after `lastPlannableDate`: 409 `planner-horizon-exceeded` with `plannerDaysAhead` and `lastPlannableDate`. A day already holding 20 entries: 409 `meal-plan-day-full`. 201 with the entry.",
+        "operationId": "AddMyMealPlanEntry",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddMealPlanEntryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealPlanEntryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/meal-plan/entries/{entryId}": {
+      "put": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Move or edit a planned entry",
+        "description": "Needs `capabilities.canUsePlanner` (403 otherwise). Writes `date`, `slot`, `position` (0–10,000) and `servings` (1–24 or null); the target never changes. Moving to another day after `lastPlannableDate`: 409 `planner-horizon-exceeded`; into a full day: 409 `meal-plan-day-full`. 404 when the caller has no entry with that id.",
+        "operationId": "UpdateMyMealPlanEntry",
+        "parameters": [
+          {
+            "name": "entryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMealPlanEntryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealPlanEntryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Remove a planned entry",
+        "description": "Any signed-in account (also with a locked planner). Idempotent: 204 also when there was nothing to remove.",
+        "operationId": "DeleteMyMealPlanEntry",
+        "parameters": [
+          {
+            "name": "entryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/meal-plan/shopping-list": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Add a planned range to the shopping list",
+        "description": "Needs `capabilities.canUsePlanner` and `canUseShoppingList` (403 otherwise). `from`, `to` (both included, at most 100 days). Every planned recipe in the range, menus expanded into their recipes, is added to the shopping list with its required ingredients (pantry staples left out) and its servings: the entry's `servings`, or the recipe's own; a recipe planned more than once adds its servings up (at most 50). Entries that are no longer available are skipped (`skippedCount`). `recipeCount` recipes were added; `added`, `updated`, `alreadyOnList`, `totalCount` and `limit` as `POST /me/shopping-list/items`. Over the list's cap: 409 `shopping-list-full` and nothing is added.",
+        "operationId": "AddMyMealPlanToShoppingList",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MealPlanRange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealPlanShoppingListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -8049,6 +9369,46 @@
         },
         "description": "What an add did."
       },
+      "AddMealPlanEntryRequest": {
+        "required": [
+          "date",
+          "slot",
+          "target"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "The day (past days allowed; future days up to `lastPlannableDate`).",
+            "format": "date"
+          },
+          "slot": {
+            "description": "The meal slot.",
+            "$ref": "#/components/schemas/MealSlot"
+          },
+          "target": {
+            "description": "What to plan.",
+            "$ref": "#/components/schemas/KitchenTargetRequest"
+          },
+          "servings": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "1–24, or null for the recipe's own servings.",
+            "format": "int32"
+          },
+          "position": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "0–10,000, or null to append to the day and slot.",
+            "format": "int32"
+          }
+        },
+        "description": "The body of `POST /api/v1/me/meal-plan/entries`."
+      },
       "AddShoppingListItemsRequest": {
         "required": [
           "recipeIds",
@@ -9472,7 +10832,13 @@
           "canModerateComments",
           "canSnapFridge",
           "snapFridgeDailyLimit",
-          "snapFridgeInBeta"
+          "snapFridgeInBeta",
+          "canBuildMenus",
+          "customMenuLimit",
+          "canUseCookbooks",
+          "cookbookLimit",
+          "canUsePlanner",
+          "plannerDaysAhead"
         ],
         "type": "object",
         "properties": {
@@ -9583,6 +10949,42 @@
           "snapFridgeInBeta": {
             "type": "boolean",
             "description": "SnapMyFridge is in a limited beta that does not include the caller yet, although their plan (Pro and above) will: show \"coming soon to your plan\", not an upsell. False when `canSnapFridge` is true, when the feature is off, and below Pro."
+          },
+          "canBuildMenus": {
+            "type": "boolean",
+            "description": "My Kitchen → Menus: create and edit named custom menus (`/me/menus`). Pro and above (CustomMenuLimit null or above 0); otherwise show the locked card."
+          },
+          "customMenuLimit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The cap on visible custom menus: 0 Free, 3 Pro, 99 Premium, null (no cap) Admin and above.",
+            "format": "int32"
+          },
+          "canUseCookbooks": {
+            "type": "boolean",
+            "description": "My Kitchen → Cookbooks (`/me/cookbooks`). Pro and above (CookbookLimit null or above 0)."
+          },
+          "cookbookLimit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The cap on visible cookbooks: 0 Free, 2 Pro, 99 Premium, null (no cap) Admin and above.",
+            "format": "int32"
+          },
+          "canUsePlanner": {
+            "type": "boolean",
+            "description": "My Kitchen → Planner (`/me/meal-plan`). Pro and above (PlannerDaysAhead null or above 0)."
+          },
+          "plannerDaysAhead": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "How many days after today can be planned: 0 Free, 14 Pro, 366 Premium, null (no horizon) Admin and above. Past days are never limited.",
+            "format": "int32"
           }
         },
         "description": "What the signed-in user may do. Computed on the server from the role level (`Capabilities.For`), so the\r\nweb app never re-derives the rules; the server checks them again on every request. Every limit is per account;\r\n<b>null</b> means unlimited."
@@ -10068,6 +11470,172 @@
         ],
         "type": "string",
         "description": "What a contact-form message is about. Decides the inbox: partnerships go to the partners inbox."
+      },
+      "CookbookDto": {
+        "required": [
+          "id",
+          "name",
+          "description",
+          "entries",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The cookbook id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The description, or null."
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KitchenTargetDto"
+            },
+            "description": "The entries in order; unavailable ones are kept (`isAvailable` false), never dropped."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was created (UTC).",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When it was last changed (UTC).",
+            "format": "date-time"
+          }
+        },
+        "description": "A cookbook with its entries resolved (`GET /api/v1/me/cookbooks/{id}`)."
+      },
+      "CookbookListResponse": {
+        "required": [
+          "cookbooks",
+          "count",
+          "limit",
+          "hiddenCount"
+        ],
+        "type": "object",
+        "properties": {
+          "cookbooks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CookbookSummaryDto"
+            },
+            "description": "Visible cookbooks, most recently updated first."
+          },
+          "count": {
+            "type": "integer",
+            "description": "Visible cookbooks (what the cap counts).",
+            "format": "int32"
+          },
+          "limit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The cookbook cap, or null (no cap).",
+            "format": "int32"
+          },
+          "hiddenCount": {
+            "type": "integer",
+            "description": "Cookbooks hidden by a downgrade.",
+            "format": "int32"
+          }
+        },
+        "description": "The caller's cookbooks (`GET /api/v1/me/cookbooks`)."
+      },
+      "CookbookSummaryDto": {
+        "required": [
+          "id",
+          "name",
+          "description",
+          "entryCount",
+          "coverImageUrl",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The cookbook id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The description, or null."
+          },
+          "entryCount": {
+            "type": "integer",
+            "description": "How many entries it holds (unavailable ones included).",
+            "format": "int32"
+          },
+          "coverImageUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The photo of its first available recipe (directly, or the first recipe of its first menu), or null."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was created (UTC).",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When it was last changed (UTC).",
+            "format": "date-time"
+          }
+        },
+        "description": "A cookbook in a list."
+      },
+      "CookbookWriteRequest": {
+        "required": [
+          "name",
+          "description",
+          "entries"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "1–80 characters of one-line plain text (trimmed)."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "At most 300 characters of plain text (line feeds allowed), or null."
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KitchenTargetRequest"
+            },
+            "description": "0–200 entries in order, none twice. On `PUT` an entry the cookbook already holds is kept as it is (also when it is unavailable now); a new one must point at something the caller owns."
+          }
+        },
+        "description": "The body of `POST /api/v1/me/cookbooks` and `PUT /api/v1/me/cookbooks/{id}`."
       },
       "Course": {
         "enum": [
@@ -11215,6 +12783,320 @@
         },
         "description": "An ingredient line's new note."
       },
+      "KitchenMenuDto": {
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "theme",
+          "items",
+          "totalMinutes",
+          "isComplete",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Saved menus: the `menuId` (rename with `PATCH /me/saved-menus/{menuId}`, remove with `DELETE /me/saved-menus/{menuId}`). Custom menus: the id for `/me/menus/{id}`.",
+            "format": "uuid"
+          },
+          "kind": {
+            "description": "`generated` or `custom`.",
+            "$ref": "#/components/schemas/KitchenMenuKind"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The user's name. Always set for custom menus; for saved menus null until renamed (then show the theme)."
+          },
+          "theme": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Saved menus: the theme (usually a cuisine code), or null. Custom menus: always null."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KitchenMenuItemDto"
+            },
+            "description": "The courses in order (saved menus: starter, main, dessert)."
+          },
+          "totalMinutes": {
+            "type": "integer",
+            "description": "Sum of the listed recipes' minutes.",
+            "format": "int32"
+          },
+          "isComplete": {
+            "type": "boolean",
+            "description": "True when every recipe of the menu is still listed."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was saved or created (UTC).",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When it was last changed (UTC; equal to CreatedAt for saved menus).",
+            "format": "date-time"
+          }
+        },
+        "description": "A menu in My Kitchen: a saved (generated) menu or a custom one, in one shape."
+      },
+      "KitchenMenuItemDto": {
+        "required": [
+          "course",
+          "recipeId",
+          "recipe"
+        ],
+        "type": "object",
+        "properties": {
+          "course": {
+            "description": "The course (generated menus: starter, main, dessert; custom menus: what the user chose).",
+            "$ref": "#/components/schemas/Course"
+          },
+          "recipeId": {
+            "type": "string",
+            "description": "The recipe id (also when the recipe is no longer listed).",
+            "format": "uuid"
+          },
+          "recipe": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The recipe card in the request language, or null when the recipe is no longer listed (\"No longer available\").",
+                "$ref": "#/components/schemas/RecipeCardDto"
+              }
+            ]
+          }
+        },
+        "description": "One course of a kitchen menu."
+      },
+      "KitchenMenuItemRequest": {
+        "required": [
+          "recipeId",
+          "course"
+        ],
+        "type": "object",
+        "properties": {
+          "recipeId": {
+            "type": "string",
+            "description": "A listed recipe the caller saved or wrote.",
+            "format": "uuid"
+          },
+          "course": {
+            "description": "The course to show it under.",
+            "$ref": "#/components/schemas/Course"
+          }
+        },
+        "description": "One course of a custom menu, in a request."
+      },
+      "KitchenMenuKind": {
+        "enum": [
+          "generated",
+          "custom"
+        ],
+        "type": "string",
+        "description": "Where a kitchen menu comes from. On the wire: `generated`, `custom`."
+      },
+      "KitchenMenuListResponse": {
+        "required": [
+          "menus",
+          "savedMenuCount",
+          "savedMenuLimit",
+          "customMenuCount",
+          "customMenuLimit",
+          "hiddenCustomMenuCount"
+        ],
+        "type": "object",
+        "properties": {
+          "menus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KitchenMenuDto"
+            },
+            "description": "Visible saved and custom menus together, newest first."
+          },
+          "savedMenuCount": {
+            "type": "integer",
+            "description": "Visible saved menus (what the saved-menu cap counts).",
+            "format": "int32"
+          },
+          "savedMenuLimit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The saved-menu cap, or null (no cap).",
+            "format": "int32"
+          },
+          "customMenuCount": {
+            "type": "integer",
+            "description": "Visible custom menus (what the custom-menu cap counts).",
+            "format": "int32"
+          },
+          "customMenuLimit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The custom-menu cap (0 = not in this plan), or null (no cap).",
+            "format": "int32"
+          },
+          "hiddenCustomMenuCount": {
+            "type": "integer",
+            "description": "Custom menus hidden by a downgrade (kept; restored on a matching upgrade).",
+            "format": "int32"
+          }
+        },
+        "description": "The caller's menus (`GET /api/v1/me/menus`)."
+      },
+      "KitchenMenuWriteRequest": {
+        "required": [
+          "name",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "1–80 characters of one-line plain text (trimmed)."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KitchenMenuItemRequest"
+            },
+            "description": "1–12 courses in order, no recipe twice."
+          }
+        },
+        "description": "The body of `POST /api/v1/me/menus` and `PUT /api/v1/me/menus/{id}`."
+      },
+      "KitchenSearchKind": {
+        "enum": [
+          "recipes",
+          "menus",
+          "cookbooks"
+        ],
+        "type": "string",
+        "description": "Which group a kitchen search returns. On the wire: `recipes`, `menus`, `cookbooks`."
+      },
+      "KitchenSearchResponse": {
+        "required": [
+          "recipes",
+          "menus",
+          "cookbooks"
+        ],
+        "type": "object",
+        "properties": {
+          "recipes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeCardDto"
+            },
+            "description": "Saved and own recipes whose title matches, in the request language."
+          },
+          "menus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KitchenMenuDto"
+            },
+            "description": "Saved and custom menus whose name, theme or recipe titles match; name matches first, then newest."
+          },
+          "cookbooks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CookbookSummaryDto"
+            },
+            "description": "Cookbooks whose name or description matches; name matches first, then most recently updated."
+          }
+        },
+        "description": "Kitchen search hits, grouped (each group at most 50; a group not asked for is empty)."
+      },
+      "KitchenTargetDto": {
+        "required": [
+          "kind",
+          "id",
+          "isAvailable",
+          "recipe",
+          "menu"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "What it points at.",
+            "$ref": "#/components/schemas/KitchenTargetKind"
+          },
+          "id": {
+            "type": "string",
+            "description": "The recipe id, saved-menu id or custom-menu id.",
+            "format": "uuid"
+          },
+          "isAvailable": {
+            "type": "boolean",
+            "description": "False when the target can no longer be shown: a recipe no longer listed, or a menu removed or hidden by a downgrade.\r\nShow \"No longer available\" and offer to remove the entry."
+          },
+          "recipe": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The recipe card (kind `recipe`), in the request language.",
+                "$ref": "#/components/schemas/RecipeCardDto"
+              }
+            ]
+          },
+          "menu": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The menu (kinds `savedMenu` and `customMenu`).",
+                "$ref": "#/components/schemas/KitchenMenuDto"
+              }
+            ]
+          }
+        },
+        "description": "A resolved cookbook or meal-plan entry. Exactly one of Recipe and Menu is set\r\nwhen IsAvailable is true; both are null when it is not."
+      },
+      "KitchenTargetKind": {
+        "enum": [
+          "recipe",
+          "savedMenu",
+          "customMenu"
+        ],
+        "type": "string",
+        "description": "What a cookbook or meal-plan entry points at. On the wire: `recipe`, `savedMenu`, `customMenu`."
+      },
+      "KitchenTargetRequest": {
+        "required": [
+          "kind",
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "`recipe`, `savedMenu` or `customMenu`.",
+            "$ref": "#/components/schemas/KitchenTargetKind"
+          },
+          "id": {
+            "type": "string",
+            "description": "The recipe id (a recipe the caller saved or wrote, and listed), the saved menu's `menuId` (saved by the caller)\r\nor the custom menu's id (the caller's). Anything else answers 404.",
+            "format": "uuid"
+          }
+        },
+        "description": "What an entry points at, in a request."
+      },
       "Language": {
         "enum": [
           "bg",
@@ -11320,6 +13202,182 @@
         ],
         "type": "string",
         "description": "A role user management can give through the API. Admins give `user`, `pro` and `premium`; only the\r\nSuperAdmin also gives `admin`. SuperAdmin is not one of them: it is created only with the importer\r\n(`create-admin --role SuperAdmin`)."
+      },
+      "MealPlanEntryDto": {
+        "required": [
+          "id",
+          "date",
+          "slot",
+          "position",
+          "servings",
+          "target",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The entry id (for `PUT` / `DELETE /me/meal-plan/entries/{id}`).",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "description": "The day.",
+            "format": "date"
+          },
+          "slot": {
+            "description": "The meal slot.",
+            "$ref": "#/components/schemas/MealSlot"
+          },
+          "position": {
+            "type": "integer",
+            "description": "The sort key within the day and slot (ascending).",
+            "format": "int32"
+          },
+          "servings": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The servings to cook, or null for the recipe's own servings.",
+            "format": "int32"
+          },
+          "target": {
+            "description": "What is planned, resolved like a cookbook entry.",
+            "$ref": "#/components/schemas/KitchenTargetDto"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was added (UTC).",
+            "format": "date-time"
+          }
+        },
+        "description": "One planned recipe or menu."
+      },
+      "MealPlanRange": {
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "The first day.",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "description": "The last day (on or after From).",
+            "format": "date"
+          }
+        },
+        "description": "A date range (both days included, at most 100 days)."
+      },
+      "MealPlanResponse": {
+        "required": [
+          "from",
+          "to",
+          "entries",
+          "plannerDaysAhead",
+          "lastPlannableDate"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "The first day asked for.",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "description": "The last day asked for.",
+            "format": "date"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MealPlanEntryDto"
+            },
+            "description": "The entries, by date, slot (breakfast, lunch, dinner, snack), position, then creation."
+          },
+          "plannerDaysAhead": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "How many days after today may be planned, or null (no horizon).",
+            "format": "int32"
+          },
+          "lastPlannableDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The last day that may be planned (today + PlannerDaysAhead), or null (no horizon). Show later days locked.",
+            "format": "date"
+          }
+        },
+        "description": "The caller's plan for a range (`GET /api/v1/me/meal-plan`)."
+      },
+      "MealPlanShoppingListResponse": {
+        "required": [
+          "recipeCount",
+          "skippedCount",
+          "added",
+          "updated",
+          "alreadyOnList",
+          "totalCount",
+          "limit"
+        ],
+        "type": "object",
+        "properties": {
+          "recipeCount": {
+            "type": "integer",
+            "description": "Distinct recipes whose ingredients were added (menus are expanded into their recipes).",
+            "format": "int32"
+          },
+          "skippedCount": {
+            "type": "integer",
+            "description": "Planned recipes and menus that were left out because they are no longer available.",
+            "format": "int32"
+          },
+          "added": {
+            "type": "integer",
+            "description": "Products that were not on the list and now are.",
+            "format": "int32"
+          },
+          "updated": {
+            "type": "integer",
+            "description": "Products already on the list that gained a recipe (un-checked again).",
+            "format": "int32"
+          },
+          "alreadyOnList": {
+            "type": "integer",
+            "description": "Products already on the list that did not change.",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "Items on the list now.",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "The most items the list may hold.",
+            "format": "int32"
+          }
+        },
+        "description": "What \"Add to shopping list\" did for a planned range (`POST /api/v1/me/meal-plan/shopping-list`)."
+      },
+      "MealSlot": {
+        "enum": [
+          "breakfast",
+          "lunch",
+          "dinner",
+          "snack"
+        ],
+        "type": "string"
       },
       "MenuCardDto": {
         "required": [
@@ -11786,7 +13844,10 @@
           "menuSpins",
           "savedRecipes",
           "savedMenus",
-          "snapPhotos"
+          "snapPhotos",
+          "customMenus",
+          "cookbooks",
+          "plannerDaysAhead"
         ],
         "type": "object",
         "properties": {
@@ -11828,6 +13889,30 @@
               "integer"
             ],
             "description": "SnapMyFridge photos per rolling 24 hours (0 when the plan does not include it today).",
+            "format": "int32"
+          },
+          "customMenus": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Custom (named, user-built) menus the account may keep.",
+            "format": "int32"
+          },
+          "cookbooks": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Cookbooks the account may keep.",
+            "format": "int32"
+          },
+          "plannerDaysAhead": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "How many days after today the meal planner accepts (0 = no planner).",
             "format": "int32"
           }
         },
@@ -12722,6 +14807,22 @@
         },
         "description": "What a bulk remove did."
       },
+      "RenameSavedMenuRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The menu's new name (1–80 characters of plain text, trimmed), or null to clear it (the app then shows the theme)."
+          }
+        },
+        "description": "The body of `PATCH /api/v1/me/saved-menus/{menuId}`."
+      },
       "RequestedPlan": {
         "enum": [
           "none",
@@ -12922,7 +15023,8 @@
           "main",
           "dessert",
           "totalMinutes",
-          "isComplete"
+          "isComplete",
+          "name"
         ],
         "type": "object",
         "properties": {
@@ -12984,6 +15086,13 @@
           "isComplete": {
             "type": "boolean",
             "description": "True when all three recipes are still listed."
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The user's own name for the menu (`PATCH /me/saved-menus/{menuId}`), or null: then show the theme."
           }
         },
         "description": "A saved menu on the dashboard."
@@ -14112,6 +16221,40 @@
           }
         },
         "description": "The body of `PATCH /api/v1/me/fridge/items/{productId}`. Quantity and expiry change independently; a field left\r\nout (or null) with its `clear*` flag false stays as it is. At least one change is required."
+      },
+      "UpdateMealPlanEntryRequest": {
+        "required": [
+          "date",
+          "slot",
+          "position",
+          "servings"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "The new day.",
+            "format": "date"
+          },
+          "slot": {
+            "description": "The new slot.",
+            "$ref": "#/components/schemas/MealSlot"
+          },
+          "position": {
+            "type": "integer",
+            "description": "The new sort key, 0–10,000.",
+            "format": "int32"
+          },
+          "servings": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "1–24, or null for the recipe's own servings.",
+            "format": "int32"
+          }
+        },
+        "description": "The body of `PUT /api/v1/me/meal-plan/entries/{id}`: every field is written."
       },
       "UpdatePreferencesRequest": {
         "required": [

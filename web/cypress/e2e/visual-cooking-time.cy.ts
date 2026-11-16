@@ -6,6 +6,7 @@
 // on purpose, on the machine that CI uses for the visual specs:
 //   npm --prefix web exec cypress -- run --e2e --spec cypress/e2e/visual-cooking-time.cy.ts --expose "pluginVisualRegressionUpdateImages=true"
 import { E2E_ADMIN, THREE_PRODUCTS } from '../support/e2eData';
+import { freezeAnimations } from '../support/freezeAnimations';
 
 const MATCH = {
   deterministicRendering: true,
@@ -70,6 +71,7 @@ describe('Cooking time: visual baselines (guest pages)', () => {
     fontsReady();
 
     // The hero is the first section of the landing page.
+    freezeAnimations();
     cy.dataCy('landing').find('section').first().matchImage(MATCH);
   });
 
@@ -83,6 +85,7 @@ describe('Cooking time: visual baselines (guest pages)', () => {
     cy.dataCy('landing-cooking-time').find('[data-cy="cooking-time-option-30"]').should('be.checked');
     fontsReady();
 
+    freezeAnimations();
     cy.dataCy('landing').find('section').first().matchImage(MATCH);
   });
 

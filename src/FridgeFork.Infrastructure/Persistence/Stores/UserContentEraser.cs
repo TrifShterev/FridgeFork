@@ -31,10 +31,15 @@ public sealed class UserContentEraser(FridgeForkDbContext db) : IUserContentEras
             .ToListAsync(cancellationToken);
 
         // Saved menus point at recipes with NO ACTION (three paths): other users' menus must go first.
-        await db.SavedMenus
+        // Cookbook and plan entries that point at those menus, or at the recipes, go before either parent.
+        var menusToDrop = db.SavedMenus
             .Where(m => db.Recipes.Any(r => r.AuthorId == userId
-                && (r.Id == m.StarterId || r.Id == m.MainId || r.Id == m.DessertId)))
-            .ExecuteDeleteAsync(cancellationToken);
+                && (r.Id == m.StarterId || r.Id == m.MainId || r.Id == m.DessertId)));
+        await KitchenDependents.DeleteForSavedMenusAsync(db, menusToDrop, cancellationToken);
+        await menusToDrop.ExecuteDeleteAsync(cancellationToken);
+
+        await KitchenDependents.DeleteForRecipesAsync(
+            db, db.Recipes.Where(r => r.AuthorId == userId).Select(r => r.Id), cancellationToken);
 
         // Translations, ingredients, steps, revisions, reports, comments, saved recipes and shopping-list lines cascade;
         // recipe submissions are set to null.

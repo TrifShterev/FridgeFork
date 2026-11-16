@@ -184,7 +184,7 @@
     <value>Изображението не може да бъде прочетено.</value>
   </data>
   <data name="Detail.FeatureRequiresPro" xml:space="preserve">
-    <value>SnapMyFridge изисква план Pro или Premium.</value>
+    <value>Тази функция изисква план Pro или Premium.</value>
   </data>
   <data name="Detail.FeatureDisabled" xml:space="preserve">
     <value>Тази функция в момента не е достъпна.</value>
@@ -203,6 +203,12 @@
   </data>
   <data name="Title.SavedLimitReached" xml:space="preserve">
     <value>Достигнахте лимита за запазени елементи на вашия план.</value>
+  </data>
+  <data name="Title.PlannerHorizonExceeded" xml:space="preserve">
+    <value>Вашият план не позволява планиране на ястия толкова напред.</value>
+  </data>
+  <data name="Title.MealPlanDayFull" xml:space="preserve">
+    <value>Менюто за този ден е пълно. Премахнете нещо, преди да добавите още.</value>
   </data>
   <data name="Title.UserHasAdminHistory" xml:space="preserve">
     <value>Този акаунт има история на прегледи и не може да бъде изтрит окончателно.</value>

@@ -122,7 +122,31 @@ internal static class MeEndpoints
                 "Idempotent (204 even when it was not saved). Any signed-in account, so saved menus (hidden ones included) " +
                 "can always be removed after a downgrade.");
 
-        me.MapGet("/dashboard", async (GetDashboardHandler handler, HttpContext context, CancellationToken cancellationToken) =>
+        me.MapPatch("/saved-menus/{menuId:guid}", async Task<Results<NoContent, ValidationProblem>> (
+                Guid menuId,
+                RenameSavedMenuRequest body,
+                RenameSavedMenuHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var command = new RenameSavedMenuCommand(menuId, body);
+                if (await ValidationFilter<RenameSavedMenuCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                await handler.HandleAsync(command, cancellationToken);
+                return TypedResults.NoContent();
+            })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("RenameSavedMenu")
+            .WithSummary("Rename a saved menu")
+            .WithDescription(
+                "Any signed-in account. `name`: 1–80 characters of one-line plain text (trimmed), or null to clear it (the " +
+                "app then shows the theme). The menu must be saved by the caller and visible: 404 otherwise (not saved, " +
+                "hidden by a downgrade, or another user's). 204 on success.");
+
+        me.MapGet("/dashboard",async (GetDashboardHandler handler, HttpContext context, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await handler.HandleAsync(context.GetRequestLanguage(), cancellationToken)))
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithName("GetDashboard")
@@ -167,6 +191,7 @@ internal static class MeEndpoints
 
         me.MapShoppingList();
         me.MapFridge();
+        me.MapKitchen();
 
         return v1;
     }

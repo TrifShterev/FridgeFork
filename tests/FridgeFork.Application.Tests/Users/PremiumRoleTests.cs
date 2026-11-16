@@ -97,6 +97,9 @@ public sealed class PremiumRoleTests
             SavedMenuLimit = pro.SavedMenuLimit,
             SnapFridgeDailyLimit = pro.SnapFridgeDailyLimit,
             RecipePrint = pro.RecipePrint,
+            CustomMenuLimit = pro.CustomMenuLimit,
+            CookbookLimit = pro.CookbookLimit,
+            PlannerDaysAhead = pro.PlannerDaysAhead,
         }).ShouldBe(pro);
     }
 

@@ -184,7 +184,7 @@
     <value>Kuvaa ei voitu lukea.</value>
   </data>
   <data name="Detail.FeatureRequiresPro" xml:space="preserve">
-    <value>SnapMyFridge vaatii Pro- tai Premium-tilauksen.</value>
+    <value>Tämä ominaisuus vaatii Pro- tai Premium-tilauksen.</value>
   </data>
   <data name="Detail.FeatureDisabled" xml:space="preserve">
     <value>Tämä ominaisuus ei ole juuri nyt käytettävissä.</value>
@@ -203,6 +203,12 @@
   </data>
   <data name="Title.SavedLimitReached" xml:space="preserve">
     <value>Olet saavuttanut tilauksesi tallennusrajan.</value>
+  </data>
+  <data name="Title.PlannerHorizonExceeded" xml:space="preserve">
+    <value>Tilauksesi ei salli aterioiden suunnittelua näin pitkälle eteenpäin.</value>
+  </data>
+  <data name="Title.MealPlanDayFull" xml:space="preserve">
+    <value>Tämän päivän ateriasuunnitelma on täynnä. Poista jotain ennen kuin lisäät uutta.</value>
   </data>
   <data name="Title.UserHasAdminHistory" xml:space="preserve">
     <value>Tällä tilillä on tarkistushistoriaa, eikä sitä voi poistaa pysyvästi.</value>

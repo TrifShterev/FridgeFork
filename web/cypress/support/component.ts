@@ -6,6 +6,8 @@ import '../../src/app/global.css';
 import 'cypress-axe';
 import '@pixsame/cypress-plugin-visual-regression-diff';
 import { mount } from 'cypress/react';
+// The shared custom commands (cy.dataCy, cy.checkPageA11y, ...): the same selectors the E2E specs use.
+import './commands';
 
 // `cy.mount` is typed in mount.d.ts.
 Cypress.Commands.add('mount', mount);

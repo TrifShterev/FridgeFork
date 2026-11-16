@@ -976,7 +976,9 @@ public sealed class FridgeScanStoreTests(SqlServerFixture database) : IAsyncLife
     public async Task GetStats_SummarisesTheDay_AndRanksTheUnmatchedLabels()
     {
         var user = await NewUserAsync();
-        var now = Now;
+        // Midday UTC of the current day: the scans below are 20 to 50 minutes before it, so they stay on that UTC day
+        // whatever the time of the run (a run just after UTC midnight put them on the day before).
+        var now = Now.Date.AddHours(12);
         var day = DateOnly.FromDateTime(now);
 
         // A completed fallback scan with an unmatched label.

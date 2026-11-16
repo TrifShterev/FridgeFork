@@ -369,7 +369,20 @@ internal static class E2eSeeder
             toInsert.Add(Build(seed, stamp, productIds, adminId));
         }
 
-        // Deletes first (same ids and slugs come back), then inserts.
+        // Deletes first (same ids and slugs come back), then inserts. Kitchen rows point at recipes with NO ACTION
+        // foreign keys, so the ones that reference a recipe about to go are removed first.
+        var doomed = db.ChangeTracker.Entries<Recipe>().Where(e => e.State == EntityState.Deleted).Select(e => e.Entity.Id).ToList();
+        if (doomed.Count > 0)
+        {
+            var savedMenus = db.SavedMenus.Where(m => doomed.Contains(m.StarterId) || doomed.Contains(m.MainId) || doomed.Contains(m.DessertId));
+            await db.CookbookEntries.Where(e => e.SavedMenuId != null && savedMenus.Any(m => m.UserId == e.UserId && m.MenuId == e.SavedMenuId)).ExecuteDeleteAsync(ct);
+            await db.MealPlanEntries.Where(e => e.SavedMenuId != null && savedMenus.Any(m => m.UserId == e.UserId && m.MenuId == e.SavedMenuId)).ExecuteDeleteAsync(ct);
+            await savedMenus.ExecuteDeleteAsync(ct);
+            await db.KitchenMenuItems.Where(i => doomed.Contains(i.RecipeId)).ExecuteDeleteAsync(ct);
+            await db.CookbookEntries.Where(e => e.RecipeId != null && doomed.Contains(e.RecipeId.Value)).ExecuteDeleteAsync(ct);
+            await db.MealPlanEntries.Where(e => e.RecipeId != null && doomed.Contains(e.RecipeId.Value)).ExecuteDeleteAsync(ct);
+        }
+
         await db.SaveChangesAsync(ct);
         db.Recipes.AddRange(toInsert);
         await db.SaveChangesAsync(ct);

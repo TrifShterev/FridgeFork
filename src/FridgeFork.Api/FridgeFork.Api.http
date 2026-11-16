@@ -385,9 +385,103 @@ Content-Type: application/json
 DELETE {{baseUrl}}/api/v1/me/saved-menus/00000000-0000-0000-0000-000000000002
 Authorization: Bearer {{userToken}}
 
+### Rename a saved menu -> 204; null clears the name; not saved / another user's -> 404
+PATCH {{baseUrl}}/api/v1/me/saved-menus/00000000-0000-0000-0000-000000000002
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "name": "Sunday lunch" }
+
 ### Dashboard
 GET {{baseUrl}}/api/v1/me/dashboard?lang=fi
 Authorization: Bearer {{userToken}}
+
+### ---------------------------------------------------------------- My Kitchen (Pro and above for menus, cookbooks, planner)
+
+### Search my kitchen (any signed-in user); q of 2-80 chars, optional kind=recipes|menus|cookbooks
+GET {{baseUrl}}/api/v1/me/kitchen/search?q=шопска&lang=bg
+Authorization: Bearer {{proToken}}
+
+### My menus (saved + custom), newest first
+GET {{baseUrl}}/api/v1/me/menus?lang=en
+Authorization: Bearer {{proToken}}
+
+### Create a custom menu -> 201; Free -> 403 feature-requires-pro; at the cap -> 409 saved-limit-reached (kind customMenu)
+POST {{baseUrl}}/api/v1/me/menus
+Authorization: Bearer {{proToken}}
+Content-Type: application/json
+
+{ "name": "Friday dinner", "items": [ { "recipeId": "00000000-0000-0000-0000-000000000001", "course": "starter" }, { "recipeId": "00000000-0000-0000-0000-000000000003", "course": "main" } ] }
+
+### One menu (custom id or saved menuId); another user's id -> 404
+GET {{baseUrl}}/api/v1/me/menus/{{menuId}}
+Authorization: Bearer {{proToken}}
+
+### Replace a custom menu
+PUT {{baseUrl}}/api/v1/me/menus/{{menuId}}
+Authorization: Bearer {{proToken}}
+Content-Type: application/json
+
+{ "name": "Friday dinner for two", "items": [ { "recipeId": "00000000-0000-0000-0000-000000000003", "course": "main" } ] }
+
+### Delete a custom menu -> 204 (any signed-in user)
+DELETE {{baseUrl}}/api/v1/me/menus/{{menuId}}
+Authorization: Bearer {{proToken}}
+
+### My cookbooks; Free -> 403
+GET {{baseUrl}}/api/v1/me/cookbooks
+Authorization: Bearer {{proToken}}
+
+### Create a cookbook -> 201; at the cap -> 409 saved-limit-reached (kind cookbook)
+POST {{baseUrl}}/api/v1/me/cookbooks
+Authorization: Bearer {{proToken}}
+Content-Type: application/json
+
+{ "name": "Family favourites", "description": null, "entries": [ { "kind": "recipe", "id": "00000000-0000-0000-0000-000000000001" }, { "kind": "customMenu", "id": "{{menuId}}" } ] }
+
+### One cookbook, entries resolved (unavailable ones kept with isAvailable false)
+GET {{baseUrl}}/api/v1/me/cookbooks/{{cookbookId}}?lang=fi
+Authorization: Bearer {{proToken}}
+
+### Replace a cookbook
+PUT {{baseUrl}}/api/v1/me/cookbooks/{{cookbookId}}
+Authorization: Bearer {{proToken}}
+Content-Type: application/json
+
+{ "name": "Family favourites", "description": "Weekend cooking", "entries": [] }
+
+### Delete a cookbook -> 204
+DELETE {{baseUrl}}/api/v1/me/cookbooks/{{cookbookId}}
+Authorization: Bearer {{proToken}}
+
+### Meal plan for a week (at most 100 days)
+GET {{baseUrl}}/api/v1/me/meal-plan?from=2026-11-16&to=2026-11-22&lang=en
+Authorization: Bearer {{proToken}}
+
+### Plan a recipe -> 201; beyond the horizon -> 409 planner-horizon-exceeded; 21st entry of a day -> 409 meal-plan-day-full
+POST {{baseUrl}}/api/v1/me/meal-plan/entries
+Authorization: Bearer {{proToken}}
+Content-Type: application/json
+
+{ "date": "2026-11-18", "slot": "dinner", "target": { "kind": "recipe", "id": "00000000-0000-0000-0000-000000000001" }, "servings": 4 }
+
+### Move an entry
+PUT {{baseUrl}}/api/v1/me/meal-plan/entries/{{entryId}}
+Authorization: Bearer {{proToken}}
+Content-Type: application/json
+
+{ "date": "2026-11-19", "slot": "lunch", "position": 0, "servings": null }
+
+### Remove an entry -> 204 (any signed-in user)
+DELETE {{baseUrl}}/api/v1/me/meal-plan/entries/{{entryId}}
+Authorization: Bearer {{proToken}}
+
+### Put a week of the plan on the shopping list; over the list cap -> 409 shopping-list-full
+POST {{baseUrl}}/api/v1/me/meal-plan/shopping-list
+Authorization: Bearer {{proToken}}
+Content-Type: application/json
+
+{ "from": "2026-11-16", "to": "2026-11-22" }
 
 ### ---------------------------------------------------------------- Shopping list (any signed-in user; guests -> 401)
 ### The list: items oldest first, names and recipe titles in the request language, amounts scaled to each source's

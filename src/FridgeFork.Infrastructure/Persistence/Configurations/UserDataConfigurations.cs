@@ -208,6 +208,7 @@ internal sealed class SavedMenuConfiguration : IEntityTypeConfiguration<SavedMen
         builder.ToTable("SavedMenus");
         builder.HasKey(m => new { m.UserId, m.MenuId });
         builder.Property(m => m.Theme).HasMaxLength(60);
+        builder.Property(m => m.Name).HasMaxLength(80);
         builder.Property(m => m.HiddenAt).HasColumnType("datetime2");
         builder.Property(m => m.HiddenFromPlan).HasMaxLength(16).IsUnicode(false);
         builder.HasIndex(m => new { m.UserId, m.HiddenAt });

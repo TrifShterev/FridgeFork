@@ -19,6 +19,9 @@ public class SavedMenu
     /// <summary>The menu's theme, e.g. the cuisine code it was named after ("italian").</summary>
     public string? Theme { get; set; }
 
+    /// <summary>The user's own name for the menu; null falls back to the theme title.</summary>
+    public string? Name { get; set; }
+
     public DateTime SavedAt { get; set; }
 
     /// <summary>When a plan downgrade hid this save (UTC); null while it is visible.</summary>

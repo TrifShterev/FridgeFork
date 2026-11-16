@@ -35,4 +35,19 @@ export interface PlanLimitsDto {
      * @nullable
      */
   snapPhotos: number | null;
+  /**
+     * Custom (named, user-built) menus the account may keep.
+     * @nullable
+     */
+  customMenus: number | null;
+  /**
+     * Cookbooks the account may keep.
+     * @nullable
+     */
+  cookbooks: number | null;
+  /**
+     * How many days after today the meal planner accepts (0 = no planner).
+     * @nullable
+     */
+  plannerDaysAhead: number | null;
 }

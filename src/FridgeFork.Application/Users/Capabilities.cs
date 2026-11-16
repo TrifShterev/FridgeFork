@@ -45,6 +45,12 @@ public enum RecipePrintRule
 /// <param name="CanSnapFridge">SnapMyFridge: scan a fridge photo (<c>/me/fridge/scans</c>). Pro and above while the feature is on (the beta may raise the level).</param>
 /// <param name="SnapFridgeDailyLimit">Scans per rolling 24 hours: 3 for Pro (configurable), null (no limit) for Premium and above, 0 when the caller cannot scan.</param>
 /// <param name="SnapFridgeInBeta">SnapMyFridge is in a limited beta that does not include the caller yet, although their plan (Pro and above) will: show "coming soon to your plan", not an upsell. False when <c>canSnapFridge</c> is true, when the feature is off, and below Pro.</param>
+/// <param name="CanBuildMenus">My Kitchen → Menus: create and edit named custom menus (<c>/me/menus</c>). Pro and above (<paramref name="CustomMenuLimit"/> null or above 0); otherwise show the locked card.</param>
+/// <param name="CustomMenuLimit">The cap on visible custom menus: 0 Free, 3 Pro, 99 Premium, null (no cap) Admin and above.</param>
+/// <param name="CanUseCookbooks">My Kitchen → Cookbooks (<c>/me/cookbooks</c>). Pro and above (<paramref name="CookbookLimit"/> null or above 0).</param>
+/// <param name="CookbookLimit">The cap on visible cookbooks: 0 Free, 2 Pro, 99 Premium, null (no cap) Admin and above.</param>
+/// <param name="CanUsePlanner">My Kitchen → Planner (<c>/me/meal-plan</c>). Pro and above (<paramref name="PlannerDaysAhead"/> null or above 0).</param>
+/// <param name="PlannerDaysAhead">How many days after today can be planned: 0 Free, 14 Pro, 366 Premium, null (no horizon) Admin and above. Past days are never limited.</param>
 public sealed record CapabilitiesDto(
     bool CanSpinMenus,
     bool CanSpinRecipes,
@@ -67,7 +73,13 @@ public sealed record CapabilitiesDto(
     bool CanModerateComments,
     bool CanSnapFridge,
     int? SnapFridgeDailyLimit,
-    bool SnapFridgeInBeta);
+    bool SnapFridgeInBeta,
+    bool CanBuildMenus,
+    int? CustomMenuLimit,
+    bool CanUseCookbooks,
+    int? CookbookLimit,
+    bool CanUsePlanner,
+    int? PlannerDaysAhead);
 
 /// <summary>
 /// The capability matrix, the single source of truth (docs/implementation-plan.md, "Roles &amp; Pro"). Each level
@@ -117,7 +129,13 @@ public static class Capabilities
             CanModerateComments: level >= RoleLevel.Admin,
             CanSnapFridge: SnapFridgeRules.CanSnap(level, snap),
             SnapFridgeDailyLimit: SnapFridgeRules.DailyLimitFor(level, snap),
-            SnapFridgeInBeta: SnapFridgeRules.InBeta(level, snap));
+            SnapFridgeInBeta: SnapFridgeRules.InBeta(level, snap),
+            CanBuildMenus: signedIn && PlanTierLimits.Includes(tier.CustomMenus),
+            CustomMenuLimit: tier.CustomMenus,
+            CanUseCookbooks: signedIn && PlanTierLimits.Includes(tier.Cookbooks),
+            CookbookLimit: tier.Cookbooks,
+            CanUsePlanner: signedIn && PlanTierLimits.Includes(tier.PlannerDaysAhead),
+            PlannerDaysAhead: tier.PlannerDaysAhead);
     }
 
     /// <summary>The capabilities of an account: its effective level, the configured limits and its e-mail confirmation.</summary>

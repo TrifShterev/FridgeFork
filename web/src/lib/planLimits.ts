@@ -9,6 +9,12 @@ export interface TierLimits {
   savedMenus: number | null;
   /** SnapMyFridge photos every 24 hours; 0 when the plan does not include it. */
   snapPhotos: number | null;
+  /** Menus the user builds themselves; 0 when the plan does not include it. */
+  customMenus: number | null;
+  /** Cookbooks; 0 when the plan does not include it. */
+  cookbooks: number | null;
+  /** How many days ahead the meal planner reaches; 0 when the plan does not include it. */
+  plannerDaysAhead: number | null;
 }
 
 export interface PlanLimits {
@@ -18,17 +24,35 @@ export interface PlanLimits {
 }
 
 function tier(dto: PlanLimitsDto): TierLimits {
-  return { spins: dto.recipeSpins, savedRecipes: dto.savedRecipes, savedMenus: dto.savedMenus, snapPhotos: dto.snapPhotos };
+  return {
+    spins: dto.recipeSpins,
+    savedRecipes: dto.savedRecipes,
+    savedMenus: dto.savedMenus,
+    snapPhotos: dto.snapPhotos,
+    customMenus: dto.customMenus,
+    cookbooks: dto.cookbooks,
+    plannerDaysAhead: dto.plannerDaysAhead,
+  };
 }
+
+const NO_LIMITS: TierLimits = {
+  spins: 0,
+  savedRecipes: 0,
+  savedMenus: 0,
+  snapPhotos: 0,
+  customMenus: 0,
+  cookbooks: 0,
+  plannerDaysAhead: 0,
+};
 
 /**
  * Shown only until GET /plans answers. Not the real rules: it holds no numbers (0 everywhere), so no wrong figure is ever
  * rendered as a plan benefit. Callers that print numbers should wait for {@link usePlanLimits} to return a value.
  */
 const LOADING_LIMITS: PlanLimits = {
-  free: { spins: 0, savedRecipes: 0, savedMenus: 0, snapPhotos: 0 },
-  pro: { spins: 0, savedRecipes: 0, savedMenus: 0, snapPhotos: 0 },
-  premium: { spins: 0, savedRecipes: 0, savedMenus: 0, snapPhotos: 0 },
+  free: NO_LIMITS,
+  pro: NO_LIMITS,
+  premium: NO_LIMITS,
 };
 
 /** The plan limits to show in benefit copy, from GET /plans. `undefined` while loading or when the request fails. */
@@ -45,12 +69,23 @@ export function usePlanLimits(): PlanLimits {
 }
 
 /** Interpolation values for the `{{spins}}`, `{{recipes}}`, `{{menus}}` and `{{photos}}` placeholders of one tier. */
-export function tierParams(t: TierLimits): { spins: number; recipes: number; menus: number; photos: number } {
+export function tierParams(t: TierLimits): {
+  spins: number;
+  recipes: number;
+  menus: number;
+  photos: number;
+  customMenus: number;
+  cookbooks: number;
+  plannerDays: number;
+} {
   return {
     spins: t.spins ?? 0,
     recipes: t.savedRecipes ?? 0,
     menus: t.savedMenus ?? 0,
     photos: t.snapPhotos ?? 0,
+    customMenus: t.customMenus ?? 0,
+    cookbooks: t.cookbooks ?? 0,
+    plannerDays: t.plannerDaysAhead ?? 0,
   };
 }
 

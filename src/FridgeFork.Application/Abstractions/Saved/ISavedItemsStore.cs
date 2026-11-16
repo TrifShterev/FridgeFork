@@ -87,6 +87,22 @@ public interface ISavedItemsStore
     Task<int> CountMenusAsync(Guid userId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Sets (or clears) the user's own name of a saved menu: <c>SavedMenus.Name</c> of the row (<paramref name="userId"/>,
+    /// <paramref name="menuId"/>) becomes <paramref name="name"/> (already trimmed plain text of 1–80 characters, or null
+    /// to fall back to the theme). Only a <b>visible</b> row is renamed; nothing else changes (<c>SavedAt</c>,
+    /// <c>Theme</c> and the recipes stay). One statement, scoped to the user.
+    /// </summary>
+    /// <param name="userId">The owner (from the access token).</param>
+    /// <param name="menuId">The menu key.</param>
+    /// <param name="name">The new name, or null to clear it.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>
+    /// True when the user has this menu saved and visible (also when the name was already that value); false when it is
+    /// not saved, is hidden by a downgrade, or is another user's menu (nothing changes then).
+    /// </returns>
+    Task<bool> RenameMenuAsync(Guid userId, Guid menuId, string? name, CancellationToken cancellationToken);
+
+    /// <summary>
     /// How many of the user's saved recipes and saved menus are hidden (<c>HiddenAt</c> set), for the dashboard's "kept for
     /// you" banner. Read-only.
     /// </summary>
@@ -201,7 +217,15 @@ public sealed record SavedRecipeRecord(Guid RecipeId, DateTime SavedAt);
 /// <param name="DessertId">Dessert recipe id.</param>
 /// <param name="Theme">Theme, or null.</param>
 /// <param name="SavedAt">When it was saved (UTC).</param>
-public sealed record SavedMenuRecord(Guid MenuId, Guid StarterId, Guid MainId, Guid DessertId, string? Theme, DateTime SavedAt);
+/// <param name="Name">The user's own name for the menu (<c>SavedMenus.Name</c>), or null (the app falls back to the theme).</param>
+public sealed record SavedMenuRecord(
+    Guid MenuId,
+    Guid StarterId,
+    Guid MainId,
+    Guid DessertId,
+    string? Theme,
+    DateTime SavedAt,
+    string? Name = null);
 
 /// <summary>Everything a user saved and can see (visible rows only).</summary>
 /// <param name="Recipes">Visible saved recipes, newest first.</param>

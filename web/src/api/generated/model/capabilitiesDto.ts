@@ -72,4 +72,25 @@ export interface CapabilitiesDto {
   snapFridgeDailyLimit: number | null;
   /** SnapMyFridge is in a limited beta that does not include the caller yet, although their plan (Pro and above) will: show "coming soon to your plan", not an upsell. False when `canSnapFridge` is true, when the feature is off, and below Pro. */
   snapFridgeInBeta: boolean;
+  /** My Kitchen → Menus: create and edit named custom menus (`/me/menus`). Pro and above (CustomMenuLimit null or above 0); otherwise show the locked card. */
+  canBuildMenus: boolean;
+  /**
+     * The cap on visible custom menus: 0 Free, 3 Pro, 99 Premium, null (no cap) Admin and above.
+     * @nullable
+     */
+  customMenuLimit: number | null;
+  /** My Kitchen → Cookbooks (`/me/cookbooks`). Pro and above (CookbookLimit null or above 0). */
+  canUseCookbooks: boolean;
+  /**
+     * The cap on visible cookbooks: 0 Free, 2 Pro, 99 Premium, null (no cap) Admin and above.
+     * @nullable
+     */
+  cookbookLimit: number | null;
+  /** My Kitchen → Planner (`/me/meal-plan`). Pro and above (PlannerDaysAhead null or above 0). */
+  canUsePlanner: boolean;
+  /**
+     * How many days after today can be planned: 0 Free, 14 Pro, 366 Premium, null (no horizon) Admin and above. Past days are never limited.
+     * @nullable
+     */
+  plannerDaysAhead: number | null;
 }

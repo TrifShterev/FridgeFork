@@ -57,6 +57,12 @@ export const GUEST_CAPABILITIES: CapabilitiesDto = {
   canSnapFridge: false,
   snapFridgeDailyLimit: 0,
   snapFridgeInBeta: false,
+  canBuildMenus: false,
+  customMenuLimit: 0,
+  canUseCookbooks: false,
+  cookbookLimit: 0,
+  canUsePlanner: false,
+  plannerDaysAhead: 0,
 };
 
 /** The signed-in user's capabilities from GET /me (guest defaults while signed out or loading). Never compare role strings for features. */

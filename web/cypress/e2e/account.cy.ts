@@ -3,7 +3,8 @@
 // back in with a TOTP code or a recovery code, turning it off, the profile and avatar, and asking for Pro and cancelling.
 // Accounts are created through the API (set-up), the thing under test is driven through the UI.
 import { E2E_PRO, POTATO_EGG_RECIPE } from '../support/e2eData';
-import { signInThroughForm } from '../support/auth';
+import { restorePlan } from '../support/planRestore';
+import { apiLogin, signInThroughForm } from '../support/auth';
 import { freshAccount, saveRecipes } from '../support/shoppingListApi';
 import { t } from '../support/i18n';
 import { registerViaApi, SIGNUP_PASSWORD, type RegisteredAccount } from '../support/signupFlow';
@@ -282,8 +283,18 @@ describe('Account: guests and the header', () => {
 
 // Plan rights rework: a Pro member cancels the plan in Account → Plan (confirmed first). The change is immediate and the
 // saved recipes over the Free limit are hidden, not deleted (the dashboard says so). This moves the seeded Pro account down:
-// RE-SEED before the next run to bring it back to Pro.
+// The describe restores the Pro plan afterwards (restorePlan), so the specs that run after it still see a Pro account.
 describe('Account: a Pro member cancels the plan', () => {
+  after(() => {
+    restorePlan(E2E_PRO, 'pro');
+    // The cancel saved a recipe the Free plan keeps hidden; it still counts toward the Pro save limit, so it goes.
+    apiLogin(E2E_PRO).then((token) => {
+      cy.request({ url: `/api/v1/recipes/${POTATO_EGG_RECIPE.slug}`, qs: { lang: 'en' } }).then(({ body }) => {
+        cy.request({ method: 'DELETE', url: `/api/v1/me/saved-recipes/${body.id}`, headers: { Authorization: `Bearer ${token}` } });
+      });
+    });
+  });
+
   it('Cancel plan asks for confirmation, then the account is Free and its saves are kept, hidden', () => {
     freshAccount(E2E_PRO).then((token) => {
       saveRecipes(token, [POTATO_EGG_RECIPE.slug]);

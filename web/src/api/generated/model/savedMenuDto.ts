@@ -27,4 +27,9 @@ export interface SavedMenuDto {
   totalMinutes: number;
   /** True when all three recipes are still listed. */
   isComplete: boolean;
+  /**
+     * The user's own name for the menu (`PATCH /me/saved-menus/{menuId}`), or null: then show the theme.
+     * @nullable
+     */
+  name: string | null;
 }

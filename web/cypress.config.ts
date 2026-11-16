@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { defineConfig } from 'cypress';
@@ -5,6 +6,33 @@ import { generate } from 'otplib';
 import { initPlugin as initVisualRegressionPlugin } from '@pixsame/cypress-plugin-visual-regression-diff/plugins';
 
 const usedTotpCodes = new Set<string>();
+
+/** A guid's 16 bytes in .NET's `Guid.TryWriteBytes` layout (the first three fields little-endian). */
+function dotnetGuidBytes(guid: string): Buffer {
+  const big = Buffer.from(guid.replace(/-/g, ''), 'hex');
+  const out = Buffer.alloc(16);
+  big.subarray(0, 4).reverse().copy(out, 0);
+  big.subarray(4, 6).reverse().copy(out, 4);
+  big.subarray(6, 8).reverse().copy(out, 6);
+  big.subarray(8, 16).copy(out, 8);
+  return out;
+}
+
+/**
+ * The id of a saved menu made of three catalogue recipes: the API's `MenuKey.From` (SHA-256 of the three ids in .NET's byte
+ * layout, the first 16 bytes with version 8 and the RFC 9562 variant). The API refuses a PUT /me/saved-menus/{menuId} whose
+ * id is not this one, so the E2E specs compute it here instead of hard-coding it. Owner: qa-test.
+ */
+function savedMenuKey(ids: string[]): string {
+  const digest = createHash('sha256')
+    .update(Buffer.concat(ids.slice(0, 3).map(dotnetGuidBytes)))
+    .digest();
+  const bytes = Buffer.from(digest.subarray(0, 16));
+  bytes[6] = (bytes[6]! & 0x0f) | 0x80;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  const hex = bytes.toString('hex');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
 
 /**
  * The e-mail pickup folder the E2E API writes to (web/cypress/scripts/e2e-local.ps1 sets FRIDGEFORK_E2E_MAIL_DIR and the
@@ -119,6 +147,11 @@ export default defineConfig({
           });
           const text = await response.text();
           return { status: response.status, body: text === '' ? null : JSON.parse(text) };
+        },
+
+        // The saved-menu id for three catalogue recipe ids (see savedMenuKey). Used by the Kitchen E2E specs.
+        savedMenuKey(ids: string[]): string {
+          return savedMenuKey(ids);
         },
 
         async totp(secret: string): Promise<string> {

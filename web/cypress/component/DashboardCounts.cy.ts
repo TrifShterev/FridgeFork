@@ -14,8 +14,24 @@ function dashboard(patch: Record<string, unknown>) {
   return { ...EMPTY_DASHBOARD, ...patch };
 }
 
-function mountDashboard(lang: Lang, user: typeof USER, body: unknown) {
-  return mountConnected(lang, createElement(DashboardPage), { user, dashboard: body });
+// `tab` opens a My Kitchen tab through the URL (`?tab=menus`), as a deep link does.
+function mountDashboard(lang: Lang, user: typeof USER, body: unknown, tab?: 'menus' | 'cookbooks' | 'planner') {
+  const route = tab ? { path: '/:lang/dashboard', entry: `/${lang}/dashboard?tab=${tab}` } : undefined;
+  if (tab === 'menus') {
+    // The Menus tab reads GET /me/menus (saved and custom together) for its counts; the counts mirror the dashboard fixture.
+    const counts = body as { savedMenuCount: number; savedMenuLimit: number | null };
+    cy.intercept({ method: 'GET', pathname: '/api/v1/me/menus' }, {
+      body: {
+        menus: [],
+        savedMenuCount: counts.savedMenuCount,
+        savedMenuLimit: counts.savedMenuLimit,
+        customMenuCount: 0,
+        customMenuLimit: 0,
+        hiddenCustomMenuCount: 0,
+      },
+    });
+  }
+  return mountConnected(lang, createElement(DashboardPage), { user, dashboard: body, route });
 }
 
 afterEach(() => {
@@ -32,14 +48,14 @@ describe('Dashboard: saved recipe and menu counts against the plan limit', () =>
   });
 
   it('a Pro account with room sees its count against three, and the menus line too', () => {
-    mountDashboard('en', PRO_USER, dashboard({ savedRecipeCount: 2, savedRecipeLimit: 3, savedMenuCount: 1, savedMenuLimit: 3 }));
+    mountDashboard('en', PRO_USER, dashboard({ savedRecipeCount: 2, savedRecipeLimit: 3, savedMenuCount: 1, savedMenuLimit: 3 }), 'menus');
 
     dc('dashboard-count').should('have.text', t('en', 'dashboard.countLimit', { count: 2, limit: 3 }));
     dc('dashboard-menus-count').should('have.text', t('en', 'dashboard.menusCountLimit', { count: 1, limit: 3 }));
   });
 
   it('a Premium or Admin account (no cap) sees the plain count', () => {
-    mountDashboard('en', PRO_USER, dashboard({ savedRecipeCount: 5, savedRecipeLimit: null, savedMenuCount: 4, savedMenuLimit: null }));
+    mountDashboard('en', PRO_USER, dashboard({ savedRecipeCount: 5, savedRecipeLimit: null, savedMenuCount: 4, savedMenuLimit: null }), 'menus');
 
     dc('dashboard-count').should('have.text', t('en', 'dashboard.count', { count: 5 }));
     dc('dashboard-menus-count').should('have.text', t('en', 'dashboard.menusCount', { count: 4 }));

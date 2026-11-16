@@ -11,6 +11,7 @@ import { E2E_PREMIUM, E2E_USER, SIX_PRODUCTS, type ProductKey } from '../support
 import { signInAsAdminThroughForm, signInThroughForm } from '../support/auth';
 import { LANGS, t, type Lang } from '../support/i18n';
 import { freshAccount } from '../support/shoppingListApi';
+import { registerViaApi, uniqueEmail } from '../support/signupFlow';
 
 type Section = 'recipes' | 'menus';
 
@@ -107,13 +108,14 @@ function openResultsSignedIn(keys: readonly ProductKey[]) {
   cy.dataCy('results-guest-banner').should('not.exist');
 }
 
-describe('Spin the Fork! for a free account (the seeded e2e user)', () => {
+describe('Spin the Fork! for a free account (a fresh Free account per test)', () => {
   beforeEach(() => {
     watchSpins();
-    // A signed-in fridge lives on the server: an earlier test's products (eight, for the menu rounds) would be merged in
-    // and give the six-product test more menus. Reset the account first, then sign in.
-    freshAccount(E2E_USER);
-    signInThroughForm('en', E2E_USER);
+    // The 24 h spin quota cannot be reset through the API, so it outlasts a test: one spin in the first test would leave
+    // the next test's first spin blocked. Each test therefore gets its own new Free account (no products, no spins yet).
+    registerViaApi(uniqueEmail('spin')).then((account) => {
+      signInThroughForm('en', account);
+    });
   });
 
   it('recipes: the first spin is free; the second shows the wait line and the button is off', () => {
@@ -132,8 +134,12 @@ describe('Spin the Fork! for a free account (the seeded e2e user)', () => {
     cy.wait('@recipeRound1');
     cy.dataCy('results-rewind-recipes').should('be.enabled').click();
     cy.dataCy('results-spin-recipes').should('be.enabled').click();
-    cy.wait('@recipeRound1').its('response.statusCode').should('eq', 200);
-    cy.dataCy('results-recipes-quota').should('not.exist');
+    // Round 1 was already reached in this scope, so the re-spin to it is free and needs no new request (it is cached).
+    // Rewind is back, and round 1 is the highest reached round: the NEXT new round is the one the quota charges, so the
+    // wait line shows and the spin is off again.
+    cy.dataCy('results-rewind-recipes').should('be.visible');
+    cy.dataCy('results-recipes-quota').should('be.visible');
+    cy.dataCy('results-spin-recipes').should('be.disabled');
   });
 
   it('menus: the spin asks for round 1, Rewind appears, and Rewind goes back', () => {

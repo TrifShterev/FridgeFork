@@ -12,6 +12,7 @@ using FridgeFork.Application.Admin.UserSubmissions;
 using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Contact;
+using FridgeFork.Application.Kitchen;
 using FridgeFork.Application.MyFridge;
 using FridgeFork.Application.MyFridge.Scans;
 using FridgeFork.Application.Products.Matching;
@@ -166,7 +167,28 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<RemoveSavedRecipeHandler>();
         services.TryAddScoped<SaveMenuHandler>();
         services.TryAddScoped<RemoveSavedMenuHandler>();
+        services.TryAddScoped<RenameSavedMenuHandler>();
         services.TryAddScoped<GetDashboardHandler>();
+
+        // My Kitchen: search, custom menus, cookbooks, meal planner. IKitchenMenuStore, ICookbookStore, IMealPlanStore and
+        // IKitchenTargetReader come from AddPersistence().
+        services.TryAddScoped<KitchenViewLoader>();
+        services.TryAddScoped<SearchKitchenHandler>();
+        services.TryAddScoped<ListKitchenMenusHandler>();
+        services.TryAddScoped<GetKitchenMenuHandler>();
+        services.TryAddScoped<CreateKitchenMenuHandler>();
+        services.TryAddScoped<UpdateKitchenMenuHandler>();
+        services.TryAddScoped<DeleteKitchenMenuHandler>();
+        services.TryAddScoped<ListCookbooksHandler>();
+        services.TryAddScoped<GetCookbookHandler>();
+        services.TryAddScoped<CreateCookbookHandler>();
+        services.TryAddScoped<UpdateCookbookHandler>();
+        services.TryAddScoped<DeleteCookbookHandler>();
+        services.TryAddScoped<GetMealPlanHandler>();
+        services.TryAddScoped<AddMealPlanEntryHandler>();
+        services.TryAddScoped<UpdateMealPlanEntryHandler>();
+        services.TryAddScoped<DeleteMealPlanEntryHandler>();
+        services.TryAddScoped<AddMealPlanToShoppingListHandler>();
         services.TryAddScoped<SearchCatalogueHandler>();
         services.TryAddScoped<ListUsersHandler>();
         services.TryAddScoped<GetUserHandler>();
@@ -271,6 +293,19 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<SavedRecipeCommand>, SavedRecipeCommandValidator>();
         services.TryAddSingleton<IValidator<SaveMenuCommand>, SaveMenuCommandValidator>();
         services.TryAddSingleton<IValidator<RemoveSavedMenuCommand>, RemoveSavedMenuCommandValidator>();
+        services.TryAddSingleton<IValidator<RenameSavedMenuCommand>, RenameSavedMenuCommandValidator>();
+        services.TryAddSingleton<IValidator<KitchenSearchQuery>, KitchenSearchQueryValidator>();
+        services.TryAddSingleton<IValidator<KitchenTargetRequest>, KitchenTargetRequestValidator>();
+        services.TryAddSingleton<IValidator<KitchenMenuWriteRequest>, KitchenMenuWriteRequestValidator>();
+        services.TryAddSingleton<IValidator<UpdateKitchenMenuCommand>, UpdateKitchenMenuCommandValidator>();
+        services.TryAddSingleton<IValidator<KitchenMenuIdCommand>, KitchenMenuIdCommandValidator>();
+        services.TryAddSingleton<IValidator<CookbookWriteRequest>, CookbookWriteRequestValidator>();
+        services.TryAddSingleton<IValidator<UpdateCookbookCommand>, UpdateCookbookCommandValidator>();
+        services.TryAddSingleton<IValidator<CookbookIdCommand>, CookbookIdCommandValidator>();
+        services.TryAddSingleton<IValidator<MealPlanRange>, MealPlanRangeValidator>();
+        services.TryAddSingleton<IValidator<AddMealPlanEntryRequest>, AddMealPlanEntryRequestValidator>();
+        services.TryAddSingleton<IValidator<UpdateMealPlanEntryCommand>, UpdateMealPlanEntryCommandValidator>();
+        services.TryAddSingleton<IValidator<MealPlanEntryIdCommand>, MealPlanEntryIdCommandValidator>();
         services.TryAddSingleton<IValidator<CatalogueSearchRequest>, CatalogueSearchRequestValidator>();
         services.TryAddSingleton<IValidator<AdminUserListRequest>, AdminUserListRequestValidator>();
         services.TryAddSingleton<IValidator<AdminUserQuery>, AdminUserQueryValidator>();

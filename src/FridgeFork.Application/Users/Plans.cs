@@ -134,7 +134,18 @@ public sealed record PlansResponse(
 /// <param name="SavedRecipes">Saved recipes the account may keep.</param>
 /// <param name="SavedMenus">Saved menus the account may keep.</param>
 /// <param name="SnapPhotos">SnapMyFridge photos per rolling 24 hours (0 when the plan does not include it today).</param>
-public sealed record PlanLimitsDto(int? RecipeSpins, int? MenuSpins, int? SavedRecipes, int? SavedMenus, int? SnapPhotos);
+/// <param name="CustomMenus">Custom (named, user-built) menus the account may keep.</param>
+/// <param name="Cookbooks">Cookbooks the account may keep.</param>
+/// <param name="PlannerDaysAhead">How many days after today the meal planner accepts (0 = no planner).</param>
+public sealed record PlanLimitsDto(
+    int? RecipeSpins,
+    int? MenuSpins,
+    int? SavedRecipes,
+    int? SavedMenus,
+    int? SnapPhotos,
+    int? CustomMenus,
+    int? Cookbooks,
+    int? PlannerDaysAhead);
 
 /// <summary>The limits of the Free, Pro and Premium plans (Admin and above are unlimited and not listed).</summary>
 /// <param name="Free">A free account.</param>
@@ -191,7 +202,10 @@ public sealed class GetPlansHandler(PlansOptions options, SnapFridgeOptions? sna
             tier.MenuSpins,
             tier.SavedRecipes,
             tier.SavedMenus,
-            SnapFridgeRules.DailyLimitFor(level, snap));
+            SnapFridgeRules.DailyLimitFor(level, snap),
+            tier.CustomMenus,
+            tier.Cookbooks,
+            tier.PlannerDaysAhead);
     }
 
     private static (PlanPriceDto Monthly, PlanPriceDto Yearly) Tier(

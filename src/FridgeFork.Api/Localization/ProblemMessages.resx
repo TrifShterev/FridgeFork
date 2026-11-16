@@ -184,7 +184,7 @@
     <value>The image could not be read.</value>
   </data>
   <data name="Detail.FeatureRequiresPro" xml:space="preserve">
-    <value>SnapMyFridge needs a Pro or Premium plan.</value>
+    <value>This feature needs a Pro or Premium plan.</value>
   </data>
   <data name="Detail.FeatureDisabled" xml:space="preserve">
     <value>This feature is not available right now.</value>
@@ -203,6 +203,12 @@
   </data>
   <data name="Title.SavedLimitReached" xml:space="preserve">
     <value>You have reached your plan's limit of saved items.</value>
+  </data>
+  <data name="Title.PlannerHorizonExceeded" xml:space="preserve">
+    <value>Your plan cannot plan meals that far ahead.</value>
+  </data>
+  <data name="Title.MealPlanDayFull" xml:space="preserve">
+    <value>This day's meal plan is full. Remove something before adding more.</value>
   </data>
   <data name="Title.UserHasAdminHistory" xml:space="preserve">
     <value>This account has review history and cannot be erased.</value>

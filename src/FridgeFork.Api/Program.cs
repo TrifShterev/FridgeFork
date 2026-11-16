@@ -135,9 +135,10 @@ try
     builder.Services.AddPersistence(builder.Configuration);  // domain-data
     builder.Services.AddAi(builder.Configuration);           // ai-integration (Ai:Provider defaults to Fake)
 
-    // Limits:{Free,Pro,Premium}:{RecipeSpins,MenuSpins,SavedRecipes,SavedMenus} (defaults 1/1/1/1, 5/5/3/3, ∞/∞/99/99;
-    // null = unlimited), read lazily so test hosts can override it. Registered before AddApplication(), whose default
-    // registration then stays out. Feeds the capabilities, the spin and save handlers and GET /plans.
+    // Limits:{Free,Pro,Premium}:{RecipeSpins,MenuSpins,SavedRecipes,SavedMenus,CustomMenus,Cookbooks,PlannerDaysAhead}
+    // (defaults 1/1/1/1/0/0/0, 5/5/3/3/3/2/14, ∞/∞/99/99/99/99/366; null = unlimited), read lazily so test hosts can
+    // override it. Registered before AddApplication(), whose default registration then stays out. Feeds the
+    // capabilities, the spin, save and My Kitchen handlers and GET /plans.
     builder.Services.AddSingleton(provider =>
         provider.GetRequiredService<IConfiguration>().GetSection(PlanLimitsOptions.SectionName).Get<PlanLimitsOptions>()
         ?? new PlanLimitsOptions());
@@ -260,23 +261,14 @@ try
     builder.Services.AddHostedService<FridgeScanRetentionWorker>();
 
     // ---------------------------------------------------------------- DI validation
-    // Development validates the container on build. Until AddPersistence() registers the persistence ports, the
-    // handlers that need them cannot be resolved, so build-time validation is skipped (and a warning logged).
-    var persistencePortsRegistered = PersistencePorts.AreRegistered(builder.Services);
+    // Development validates the container (scopes and every registration) on build, so a missing port fails start-up.
     builder.Host.UseDefaultServiceProvider((context, options) =>
     {
         options.ValidateScopes = context.HostingEnvironment.IsDevelopment();
-        options.ValidateOnBuild = context.HostingEnvironment.IsDevelopment() && persistencePortsRegistered;
+        options.ValidateOnBuild = context.HostingEnvironment.IsDevelopment();
     });
 
     var app = builder.Build();
-
-    if (!persistencePortsRegistered)
-    {
-        app.Logger.LogWarning(
-            "Persistence ports are not registered yet ({Ports}); catalogue and recipe endpoints answer 503/500 until AddPersistence() provides them",
-            string.Join(", ", PersistencePorts.Missing(builder.Services)));
-    }
 
     // ---------------------------------------------------------------- Pipeline
     // Request logging outermost, outside the exception handler: it sees the final status code, so problems that

@@ -14,7 +14,12 @@ import { memberWithPlan, superAdminToken, type Member } from '../support/snapE2e
 let pro: Member;
 
 describe('SnapMyFridge closed beta (SnapFridge:MinLevel = Admin)', () => {
-  before(() => {
+  before(function (this: Mocha.Context) {
+    // The beta runs on an API started with SnapFridge__MinLevel=Admin, which answers snapFridgeAvailable=false. On the
+    // default E2E API the feature is open, so this spec does not apply there and is skipped instead of failing.
+    cy.request('/api/v1/plans').then(({ body }) => {
+      if (body.snapFridgeAvailable !== false) this.skip();
+    });
     superAdminToken().then((token) => {
       memberWithPlan(token, 'pro', 'snap-beta-pro').then((account) => {
         pro = account;

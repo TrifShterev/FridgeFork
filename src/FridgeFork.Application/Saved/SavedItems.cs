@@ -88,7 +88,10 @@ public sealed class RemoveSavedMenuCommandValidator : AbstractValidator<RemoveSa
     }
 }
 
-/// <summary>What kind of saved item hit its cap. On the wire (<c>kind</c> extension): <c>recipe</c>, <c>menu</c>.</summary>
+/// <summary>
+/// What kind of kept item hit its cap. On the wire (<c>kind</c> extension): <c>recipe</c>, <c>menu</c>,
+/// <c>customMenu</c>, <c>cookbook</c>.
+/// </summary>
 public enum SavedItemKind
 {
     /// <summary>A saved recipe.</summary>
@@ -96,16 +99,23 @@ public enum SavedItemKind
 
     /// <summary>A saved menu.</summary>
     Menu = 1,
+
+    /// <summary>A custom (user-built, named) menu (<c>/me/menus</c>).</summary>
+    CustomMenu = 2,
+
+    /// <summary>A cookbook (<c>/me/cookbooks</c>).</summary>
+    Cookbook = 3,
 }
 
 /// <summary>
-/// The account is at its cap of visible saved recipes or saved menus. Maps to <b>409</b> <c>saved-limit-reached</c> with
-/// the extensions <c>code</c>, <c>kind</c> (<c>recipe</c> | <c>menu</c>) and <c>limit</c>.
+/// The account is at its cap of visible saved recipes, saved menus, custom menus or cookbooks. Maps to <b>409</b>
+/// <c>saved-limit-reached</c> with the extensions <c>code</c>, <c>kind</c> (<c>recipe</c> | <c>menu</c> |
+/// <c>customMenu</c> | <c>cookbook</c>) and <c>limit</c>.
 /// </summary>
 public sealed class SavedLimitReachedException : Exception
 {
     public SavedLimitReachedException(SavedItemKind kind, int limit)
-        : base($"The saved-{(kind == SavedItemKind.Menu ? "menu" : "recipe")} limit ({limit}) is reached.")
+        : base($"The {WireName(kind)} limit ({limit}) is reached.")
     {
         Kind = kind;
         Limit = limit;
@@ -131,7 +141,61 @@ public sealed class SavedLimitReachedException : Exception
     public int Limit { get; }
 
     /// <summary>The wire name of <see cref="Kind"/>.</summary>
-    public string KindName => Kind == SavedItemKind.Menu ? "menu" : "recipe";
+    public string KindName => WireName(Kind);
+
+    /// <summary>The wire name of a kind: <c>recipe</c>, <c>menu</c>, <c>customMenu</c> or <c>cookbook</c>.</summary>
+    public static string WireName(SavedItemKind kind) => kind switch
+    {
+        SavedItemKind.Menu => "menu",
+        SavedItemKind.CustomMenu => "customMenu",
+        SavedItemKind.Cookbook => "cookbook",
+        _ => "recipe",
+    };
+}
+
+/// <summary>The body of <c>PATCH /api/v1/me/saved-menus/{menuId}</c>.</summary>
+/// <param name="Name">The menu's new name (1–80 characters of plain text, trimmed), or null to clear it (the app then shows the theme).</param>
+public sealed record RenameSavedMenuRequest(string? Name);
+
+/// <summary>A saved menu to rename: the route's <c>menuId</c> and the body.</summary>
+/// <param name="MenuId">The menu id from the route.</param>
+/// <param name="Body">The body.</param>
+public sealed record RenameSavedMenuCommand(Guid MenuId, RenameSavedMenuRequest Body);
+
+/// <summary>Rules for <see cref="RenameSavedMenuCommand"/>: a menu id; a name that is null or 1–80 characters of one-line plain text after trimming.</summary>
+public sealed class RenameSavedMenuCommandValidator : AbstractValidator<RenameSavedMenuCommand>
+{
+    public const int MaxNameLength = 80;
+
+    public RenameSavedMenuCommandValidator()
+    {
+        RuleFor(c => c.MenuId).NotEmpty();
+        RuleFor(c => c.Body).NotNull();
+        RuleFor(c => c.Body.Name!.Trim())
+            .NotEmpty()
+            .MaximumLength(MaxNameLength)
+            .PlainTextLine()
+            .OverridePropertyName("name")
+            .When(c => c.Body?.Name is not null);
+    }
+}
+
+/// <summary>
+/// Use case: rename a saved menu, or clear its name (<c>null</c>). Any signed-in user (naming is not a paid feature). The
+/// menu must be saved by the caller and visible (404 otherwise: another user's menu, a hidden one, or one not saved).
+/// </summary>
+public sealed class RenameSavedMenuHandler(ISavedItemsStore store, SavedItemsPlanSync planSync)
+{
+    public async Task HandleAsync(RenameSavedMenuCommand command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var (userId, _) = await planSync.SyncAsync(cancellationToken);
+        var name = string.IsNullOrWhiteSpace(command.Body.Name) ? null : command.Body.Name.Trim();
+        if (!await store.RenameMenuAsync(userId, command.MenuId, name, cancellationToken))
+        {
+            throw new EntityNotFoundException("SavedMenu", command.MenuId.ToString());
+        }
+    }
 }
 
 /// <summary>
@@ -255,6 +319,7 @@ public sealed record SavedRecipeDto(RecipeCardDto Recipe, DateTimeOffset SavedAt
 /// <param name="Dessert">The dessert, or null when that recipe is no longer listed.</param>
 /// <param name="TotalMinutes">Sum of the listed courses' minutes.</param>
 /// <param name="IsComplete">True when all three recipes are still listed.</param>
+/// <param name="Name">The user's own name for the menu (<c>PATCH /me/saved-menus/{menuId}</c>), or null: then show the theme.</param>
 public sealed record SavedMenuDto(
     Guid MenuId,
     string? Theme,
@@ -263,7 +328,8 @@ public sealed record SavedMenuDto(
     RecipeCardDto? Main,
     RecipeCardDto? Dessert,
     int TotalMinutes,
-    bool IsComplete);
+    bool IsComplete,
+    string? Name);
 
 /// <summary>Saves kept for the user but hidden after a downgrade (see <see cref="DashboardResponse.HiddenCount"/>).</summary>
 /// <param name="Recipes">Hidden saved recipes.</param>
@@ -335,7 +401,8 @@ public sealed class GetDashboardHandler(ISavedItemsStore store, CatalogueIndex i
                 main,
                 dessert,
                 (starter?.Minutes ?? 0) + (main?.Minutes ?? 0) + (dessert?.Minutes ?? 0),
-                starter is not null && main is not null && dessert is not null);
+                starter is not null && main is not null && dessert is not null,
+                row.Name);
         }).ToList();
 
         return new DashboardResponse(

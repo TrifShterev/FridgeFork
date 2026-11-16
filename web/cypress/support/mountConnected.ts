@@ -48,6 +48,13 @@ export const USER: CurrentUserDto = {
     canSnapFridge: false,
     snapFridgeDailyLimit: 0,
     snapFridgeInBeta: false,
+    // My Kitchen: no custom menus, cookbooks or planner on Free (the tabs show their locked cards).
+    canBuildMenus: false,
+    customMenuLimit: 0,
+    canUseCookbooks: false,
+    cookbookLimit: 0,
+    canUsePlanner: false,
+    plannerDaysAhead: 0,
   },
   commentEmails: true,
   emailConfirmed: true,
@@ -126,8 +133,9 @@ export function mountConnected(lang: Lang, element: ReactElement, options: Conne
       const routerProps = route ? { initialEntries: [route.entry] } : null;
       if (saveGate === 'real') {
         // The app's own save gate: its dialogs (login, upsell) render and the spec drives them through useSaveGate().
-        const routed = createElement(MemoryRouter, routerProps, createElement(SaveGateProvider, null, page));
-        return cy.mount(createElement(QueryClientProvider, { client }, createElement(ToastProvider, null, routed)));
+        // The router wraps the toasts, as in the app (AppShell): a toast action is a Link.
+        const routed = createElement(ToastProvider, null, createElement(SaveGateProvider, null, page));
+        return cy.mount(createElement(QueryClientProvider, { client }, createElement(MemoryRouter, routerProps, routed)));
       }
       return cy.mount(
         createElement(
@@ -136,7 +144,7 @@ export function mountConnected(lang: Lang, element: ReactElement, options: Conne
           createElement(
             SaveGateContext.Provider,
             { value: stubSaveGate() },
-            createElement(ToastProvider, null, createElement(MemoryRouter, routerProps, page)),
+            createElement(MemoryRouter, routerProps, createElement(ToastProvider, null, page)),
           ),
         ),
       );

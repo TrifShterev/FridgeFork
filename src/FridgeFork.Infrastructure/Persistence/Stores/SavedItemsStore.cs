@@ -83,10 +83,29 @@ public sealed class SavedItemsStore(DbContextOptions<FridgeForkDbContext> option
     public async Task<bool> RemoveMenuAsync(Guid userId, Guid menuId, CancellationToken cancellationToken)
     {
         await using var db = new FridgeForkDbContext(options);
-        var removed = await db.SavedMenus
-            .Where(m => m.UserId == userId && m.MenuId == menuId)
-            .ExecuteDeleteAsync(cancellationToken);
-        return removed > 0;
+        var strategy = db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(
+            async ct =>
+            {
+                await using var tx = await db.Database.BeginTransactionAsync(ct);
+                var menu = db.SavedMenus.Where(m => m.UserId == userId && m.MenuId == menuId);
+                // Cookbook and plan entries point at the menu with NO ACTION: they go first, in the same transaction.
+                await KitchenDependents.DeleteForSavedMenusAsync(db, menu, ct);
+                var removed = await menu.ExecuteDeleteAsync(ct);
+                await tx.CommitAsync(ct);
+                return removed > 0;
+            },
+            cancellationToken);
+    }
+
+    public async Task<bool> RenameMenuAsync(Guid userId, Guid menuId, string? name, CancellationToken cancellationToken)
+    {
+        await using var db = new FridgeForkDbContext(options);
+        // Matched rows count (not changed rows), so an unchanged name still answers true.
+        var matched = await db.SavedMenus
+            .Where(m => m.UserId == userId && m.MenuId == menuId && m.HiddenAt == null)
+            .ExecuteUpdateAsync(set => set.SetProperty(m => m.Name, name), cancellationToken);
+        return matched > 0;
     }
 
     public async Task<int> CountMenusAsync(Guid userId, CancellationToken cancellationToken)
@@ -120,7 +139,7 @@ public sealed class SavedItemsStore(DbContextOptions<FridgeForkDbContext> option
             .Where(m => m.UserId == userId && m.HiddenAt == null)
             .OrderByDescending(m => m.SavedAt)
             .ThenBy(m => m.MenuId)
-            .Select(m => new SavedMenuRecord(m.MenuId, m.StarterId, m.MainId, m.DessertId, m.Theme, m.SavedAt))
+            .Select(m => new SavedMenuRecord(m.MenuId, m.StarterId, m.MainId, m.DessertId, m.Theme, m.SavedAt, m.Name))
             .ToListAsync(cancellationToken);
 
         return new SavedItems(recipes, menus);
@@ -298,6 +317,16 @@ public sealed class SavedItemsStore(DbContextOptions<FridgeForkDbContext> option
                 .ExecuteUpdateAsync(
                     set => set.SetProperty(m => m.HiddenAt, (DateTime?)nowUtc).SetProperty(m => m.HiddenFromPlan, (string?)previous),
                     cancellationToken);
+            await db.KitchenMenus
+                .Where(m => m.UserId == userId && m.HiddenAt == null)
+                .ExecuteUpdateAsync(
+                    set => set.SetProperty(m => m.HiddenAt, (DateTime?)nowUtc).SetProperty(m => m.HiddenFromPlan, (string?)previous),
+                    cancellationToken);
+            await db.Cookbooks
+                .Where(c => c.UserId == userId && c.HiddenAt == null)
+                .ExecuteUpdateAsync(
+                    set => set.SetProperty(c => c.HiddenAt, (DateTime?)nowUtc).SetProperty(c => c.HiddenFromPlan, (string?)previous),
+                    cancellationToken);
             result = new PlanSyncResult(PlanSyncKind.Hidden, recipes, menus);
         }
         else
@@ -318,6 +347,18 @@ public sealed class SavedItemsStore(DbContextOptions<FridgeForkDbContext> option
                     && (m.HiddenFromPlan == null || qualifying.Contains(m.HiddenFromPlan)))
                 .ExecuteUpdateAsync(
                     set => set.SetProperty(m => m.HiddenAt, (DateTime?)null).SetProperty(m => m.HiddenFromPlan, (string?)null),
+                    cancellationToken);
+            await db.KitchenMenus
+                .Where(m => m.UserId == userId && m.HiddenAt != null
+                    && (m.HiddenFromPlan == null || qualifying.Contains(m.HiddenFromPlan)))
+                .ExecuteUpdateAsync(
+                    set => set.SetProperty(m => m.HiddenAt, (DateTime?)null).SetProperty(m => m.HiddenFromPlan, (string?)null),
+                    cancellationToken);
+            await db.Cookbooks
+                .Where(c => c.UserId == userId && c.HiddenAt != null
+                    && (c.HiddenFromPlan == null || qualifying.Contains(c.HiddenFromPlan)))
+                .ExecuteUpdateAsync(
+                    set => set.SetProperty(c => c.HiddenAt, (DateTime?)null).SetProperty(c => c.HiddenFromPlan, (string?)null),
                     cancellationToken);
             result = new PlanSyncResult(PlanSyncKind.Restored, recipes, menus);
         }

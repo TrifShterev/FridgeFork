@@ -29,7 +29,11 @@ export interface ProblemDetails {
   /** spin-quota-exceeded: which section ran out. */
   section?: 'recipe' | 'menu';
   /** saved-limit-reached: what the cap counts. */
-  kind?: 'recipe' | 'menu';
+  kind?: 'recipe' | 'menu' | 'customMenu' | 'cookbook';
+  /** planner-horizon-exceeded: how many days ahead the plan allows. */
+  plannerDaysAhead?: number;
+  /** planner-horizon-exceeded: the last date (yyyy-MM-dd) the plan allows. */
+  lastPlannableDate?: string;
 }
 
 /** Stable `type` URI suffixes the API uses (see docs/implementation-plan.md). Branch on these, never on `title`. */
@@ -184,6 +188,11 @@ export function toProblemDetails(body: unknown, status: number): ProblemDetails 
   const resetsAt = asString(record.resetsAt);
   if (resetsAt !== undefined) problem.resetsAt = resetsAt;
   if (record.section === 'recipe' || record.section === 'menu') problem.section = record.section;
-  if (record.kind === 'recipe' || record.kind === 'menu') problem.kind = record.kind;
+  if (record.kind === 'recipe' || record.kind === 'menu' || record.kind === 'customMenu' || record.kind === 'cookbook') {
+    problem.kind = record.kind;
+  }
+  if (typeof record.plannerDaysAhead === 'number') problem.plannerDaysAhead = record.plannerDaysAhead;
+  const lastPlannableDate = asString(record.lastPlannableDate);
+  if (lastPlannableDate !== undefined) problem.lastPlannableDate = lastPlannableDate;
   return problem;
 }

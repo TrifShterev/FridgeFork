@@ -26,7 +26,8 @@ function createAccount(email: string, role: 'User' | 'Pro' | 'Premium') {
   cy.dataCy('admin-users-create-password').type(NEW_PASSWORD);
   cy.dataCy('admin-users-create-role').select(role);
   cy.dataCy('admin-users-create-submit').click();
-  cy.dataCy('admin-users-create-dialog').should('not.exist');
+  // The dialog element stays in the DOM once closed (the Modal keeps its <dialog>), so the check is that it is not shown.
+  cy.dataCy('admin-users-create-dialog').should('not.be.visible');
 }
 
 function findByEmail(email: string) {
@@ -103,19 +104,27 @@ describe('Admin user management (SuperAdmin)', { testIsolation: false, retries: 
     createAccount(email, 'User');
     findByEmail(email);
 
+    // The default filter is Active: a deleted account leaves that list, so the deleted view is where it is checked.
     cy.dataCy('admin-users-row-delete').click();
     cy.dataCy('admin-users-delete-dialog').should('be.visible');
     cy.dataCy('admin-users-delete-confirm').click();
-    cy.dataCy('admin-users-row-deleted').should('exist');
+    cy.dataCy('admin-users-delete-dialog').should('not.be.visible');
 
     cy.dataCy('admin-users-filter-status').select('deleted');
     findByEmail(email);
+    cy.dataCy('admin-users-row-deleted').should('exist');
     cy.dataCy('admin-users-row-restore').click();
     cy.dataCy('admin-users-restore-confirm').click();
     cy.dataCy('admin-users-row-deleted').should('not.exist');
 
+    cy.dataCy('admin-users-filter-status').select('active');
+    findByEmail(email);
     cy.dataCy('admin-users-row-delete').click();
     cy.dataCy('admin-users-delete-confirm').click();
+    cy.dataCy('admin-users-delete-dialog').should('not.be.visible');
+
+    cy.dataCy('admin-users-filter-status').select('deleted');
+    findByEmail(email);
     cy.dataCy('admin-users-row-deleted').should('exist');
 
     cy.dataCy('admin-users-row-erase').click();

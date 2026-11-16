@@ -256,6 +256,12 @@ internal sealed class FakeSavedItemsStore : ISavedItemsStore
 
     public Task<int> CountMenusAsync(Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
+    public Task<bool> RenameMenuAsync(Guid userId, Guid menuId, string? name, CancellationToken cancellationToken)
+    {
+        Calls.Add(nameof(RenameMenuAsync));
+        return Task.FromResult(true);
+    }
+
     public Task<HiddenSavedCount> HiddenCountAsync(Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
     public Task<SavedItems> ListAsync(Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
