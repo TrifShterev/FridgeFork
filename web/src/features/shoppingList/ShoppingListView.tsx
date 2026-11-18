@@ -28,6 +28,8 @@ export interface ShoppingListViewProps {
   fridgeEmpty: boolean;
   /** The "add a product" box. It needs the product search, so the container supplies it. */
   addProduct?: ReactNode;
+  /** The add-product suggestion list is open: the toolbar (copy, print, delete) is inert so nothing is hit by accident. */
+  pickerOpen?: boolean;
   /**
    * Scrolls the list into view and focuses its heading when this value is set or changes (the dashboard passes the
    * navigation key when the URL says #shopping-list). Leave undefined to do nothing.
@@ -99,6 +101,7 @@ export function ShoppingListView({
   canPrint,
   fridgeEmpty,
   addProduct,
+  pickerOpen = false,
   focusToken,
   onToggle,
   onRemove,
@@ -214,7 +217,12 @@ export function ShoppingListView({
 
       {empty ? null : (
         <>
-          <div className={styles.toolbar} data-cy="shopping-list-toolbar">
+          <div
+            className={cx(styles.toolbar, pickerOpen && styles.toolbarLocked)}
+            inert={pickerOpen}
+            data-locked={pickerOpen ? 'true' : undefined}
+            data-cy="shopping-list-toolbar"
+          >
             {bought > 0 ? (
               <>
                 <Button variant="dark" size="md" onClick={moveBought} data-cy="shopping-list-move">

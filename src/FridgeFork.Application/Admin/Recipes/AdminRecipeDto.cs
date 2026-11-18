@@ -20,6 +20,11 @@ namespace FridgeFork.Application.Admin.Recipes;
 /// <c>PUT /admin/recipes/{id}</c>; the other languages are translations.
 /// </param>
 /// <param name="Visibility">private, pending, public or rejected.</param>
+/// <param name="RequestedVisibility">
+/// User recipes: what the author asked for (<c>private</c> or <c>public</c>), or null. On a pending or rejected recipe it
+/// is the visibility the recipe gets when approved (a rejection keeps it); on a public or private one it is an open change
+/// request (approve or decline it in the submissions queue). Setting another visibility here closes the request.
+/// </param>
 /// <param name="AuthorId">The author of a user recipe, or null.</param>
 /// <param name="ExternalId">The import source id of an imported catalogue recipe; null for admin-created, web and user recipes.</param>
 /// <param name="Course">Course, or null.</param>
@@ -51,6 +56,7 @@ public sealed record AdminRecipeResponse(
     Origin Origin,
     Language SourceLang,
     Visibility Visibility,
+    Visibility? RequestedVisibility,
     Guid? AuthorId,
     string? ExternalId,
     Course? Course,
@@ -90,6 +96,7 @@ public sealed record AdminRecipeResponse(
             record.Origin,
             SourceLanguageOf(record),
             record.Visibility,
+            record.RequestedVisibility,
             record.AuthorId,
             record.ExternalId,
             record.Course,

@@ -154,8 +154,10 @@ internal static class E2eSeeder
         else
         {
             if (!user.EmailConfirmed || user.DisplayName != displayName || user.LockoutEnd is not null || user.AccessFailedCount != 0
-                || user.FailedLoginWindowStartedAt is not null)
+                || user.FailedLoginWindowStartedAt is not null || user.DeletedAt is not null || user.DeletedBy is not null)
             {
+                user.DeletedAt = null;
+                user.DeletedBy = null;
                 user.EmailConfirmed = true;
                 user.DisplayName = displayName;
                 user.LockoutEnd = null;

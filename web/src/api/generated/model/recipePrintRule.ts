@@ -7,7 +7,8 @@
  */
 
 /**
- * Which recipes the caller may print. On the wire: `none`, `saved`, `any`.
+ * Which recipes the caller may print. On the wire: `none`, `saved`, `any`. Under every rule the author's
+ * own approved recipes (public or private) are always printable (the recipe page's `isMine`).
  */
 export type RecipePrintRule = typeof RecipePrintRule[keyof typeof RecipePrintRule];
 

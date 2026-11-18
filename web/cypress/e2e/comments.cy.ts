@@ -126,7 +126,8 @@ describe('Recipe comments (one story)', { testIsolation: false, retries: 0 }, ()
     });
     tokenFor(E2E_USER_TWO).then((token) => {
       productIdOf('salmon').then((salmon) => {
-        submitRecipe(token, recipeBody(salmon, AUTHOR_TITLE, { description: 'Baked, simple, cheap.' })).then((res) => {
+        // Public on approval: the API defaults a submission to private, and the story reads the recipe as a guest.
+        submitRecipe(token, recipeBody(salmon, AUTHOR_TITLE, { description: 'Baked, simple, cheap.', visibility: 'public' })).then((res) => {
           expect(res.status, 'create the author recipe').to.equal(201);
           authorRecipeId = res.body.id;
           authorSlug = res.body.slug;

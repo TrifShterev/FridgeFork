@@ -81,6 +81,10 @@ import type {
 } from '../../model/dashboardResponse';
 
 import type {
+  DeleteMyAccountRequest
+} from '../../model/deleteMyAccountRequest';
+
+import type {
   DisableTwoFactorRequest
 } from '../../model/disableTwoFactorRequest';
 
@@ -157,6 +161,10 @@ import type {
 } from '../../model/planRequestRequest';
 
 import type {
+  PreviewShoppingListMissingParams
+} from '../../model/previewShoppingListMissingParams';
+
+import type {
   ProblemDetails
 } from '../../model/problemDetails';
 
@@ -209,6 +217,10 @@ import type {
 } from '../../model/setShoppingListRecipeServingsRequest';
 
 import type {
+  ShoppingListPreviewResponse
+} from '../../model/shoppingListPreviewResponse';
+
+import type {
   ShoppingListResponse
 } from '../../model/shoppingListResponse';
 
@@ -255,6 +267,10 @@ import type {
 import type {
   UserRecipeWriteRequest
 } from '../../model/userRecipeWriteRequest';
+
+import type {
+  VisibilityRequestRequest
+} from '../../model/visibilityRequestRequest';
 
 import { apiFetch } from '../../../http';
 import type { ErrorType , BodyType } from '../../../http';
@@ -380,7 +396,95 @@ export function useGetCurrentUser<TData = Awaited<ReturnType<typeof getCurrentUs
 
 
 
-export const getSaveRecipeUrl = (recipeId: string,) => {
+export const getDeleteMyAccountUrl = () => {
+
+
+
+
+  return `/api/v1/me`
+}
+
+/**
+ * JSON body `{ "password": "..." }` (accounts without a password send `{}`). Accounts with a password (`hasPassword`) must send it: missing → 400 `validation`; wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Google/Facebook-only accounts send `{}` but must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required`. Admin and SuperAdmin accounts: 403 `code` = `account-not-deletable`. The account is deleted (it can no longer sign in; a SuperAdmin may restore or erase it), every session ends at once (this one too), the refresh cookie is cleared and `users.self-delete` is audited. The user's public recipes stay on the site without a byline; recipes waiting for approval leave the queue. Allowed while legal documents wait for acceptance. 204: clear the session in the app (no `POST /auth/logout` needed).
+ * @summary Delete my account
+ */
+export const deleteMyAccount = async (deleteMyAccountRequest: DeleteMyAccountRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<void>(getDeleteMyAccountUrl(),
+  {
+    ...options,
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(deleteMyAccountRequest)
+  }
+);}
+
+
+
+
+
+export const getDeleteMyAccountMutationKey = () => ['deleteMyAccount'] as const;
+
+export const getDeleteMyAccountMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMyAccount>>, TError,DeleteMyAccountMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteMyAccount>>, TError,DeleteMyAccountMutationVariables, TContext> => {
+
+const mutationKey = getDeleteMyAccountMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteMyAccount>>, DeleteMyAccountMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  deleteMyAccount(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteMyAccountMutationResult = NonNullable<Awaited<ReturnType<typeof deleteMyAccount>>>
+    export type DeleteMyAccountMutationBody = BodyType<DeleteMyAccountRequest>
+    export type DeleteMyAccountMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type DeleteMyAccountMutationVariables = {data: BodyType<DeleteMyAccountRequest>}
+
+    /**
+ * @summary Delete my account
+ */
+export const useDeleteMyAccount = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMyAccount>>, TError,DeleteMyAccountMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteMyAccount>>,
+        TError,
+        DeleteMyAccountMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteMyAccountMutationOptions(options), queryClient);
+    }
+    export const getSaveRecipeUrl = (recipeId: string,) => {
 
 
 
@@ -389,7 +493,7 @@ export const getSaveRecipeUrl = (recipeId: string,) => {
 }
 
 /**
- * Idempotent: saving a recipe that is already saved changes nothing and is never refused. The recipe must be listed (404 otherwise). Every plan keeps at most `capabilities.savedRecipeLimit` visible saved recipes (Free 1, Pro 3, Premium 99; null = no cap for Admin and above): at the cap a new save answers 409 with `code` = `saved-limit-reached`, `kind` = `recipe` and `limit`. Saving a recipe that was hidden by a downgrade makes it visible again, within the cap. 204 on success.
+ * Idempotent: saving a recipe that is already saved changes nothing and is never refused. The recipe must be listed, or be the caller's own approved recipe (public or private; another user's private recipe is 404). The caller's own recipes are never capped and never counted. Otherwise every plan keeps at most `capabilities.savedRecipeLimit` visible saved recipes (Free 1, Pro 3, Premium 99; null = no cap for Admin and above): at the cap a new save answers 409 with `code` = `saved-limit-reached`, `kind` = `recipe` and `limit`. Saving a recipe that was hidden by a downgrade makes it visible again, within the cap. 204 on success.
  * @summary Save a recipe
  */
 export const saveRecipe = async (recipeId: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
@@ -463,7 +567,7 @@ export const useSaveRecipe = <TError = ErrorType<HttpValidationProblemDetails | 
 }
 
 /**
- * Idempotent (204 even when it was not saved). Works for every signed-in account, also after a downgrade (hidden saves included), and for recipes that are no longer listed (`unavailableRecipeIds` on the dashboard).
+ * Idempotent (204 even when it was not saved). Works for every signed-in account, also after a downgrade (hidden saves included), and for recipes that are no longer listed (`unavailableRecipeIds` on the dashboard). Removing one of the caller's own recipes only takes it out of My Kitchen: it stays in My Recipes (`inKitchen` = false there) and can be added back.
  * @summary Remove a saved recipe
  */
 export const removeSavedRecipe = async (recipeId: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
@@ -789,7 +893,7 @@ export const useRenameSavedMenu = <TError = ErrorType<HttpValidationProblemDetai
 }
 
 /**
- * Visible saved recipes (cards in the request language, newest first), visible saved recipes that are no longer listed (`unavailableRecipeIds`: offer to remove them), visible saved menus (a course that is no longer listed is null and `isComplete` is false), the counts and caps (`savedRecipeCount` / `savedRecipeLimit`, `savedMenuCount` / `savedMenuLimit`; null = no cap) and `hiddenCount` (`recipes`, `menus`, `total`): saves hidden by a downgrade, kept and restored when the account is back on at least the plan it had when they were hidden.
+ * Visible saved recipes (cards in the request language, newest first; the caller's own approved recipes, private ones included, have `isMine` = true: they are added automatically when an admin approves them), visible saved recipes that can no longer be shown (`unavailableRecipeIds`: offer to remove them), visible saved menus (a course that is no longer listed is null and `isComplete` is false), the counts and caps (`savedRecipeCount` / `savedRecipeLimit`, `savedMenuCount` / `savedMenuLimit`; null = no cap) and `hiddenCount` (`recipes`, `menus`, `total`): saves hidden by a downgrade (never the caller's own recipes, which also never count in `savedRecipeCount`), kept and restored when the account is back on at least the plan it had when they were hidden.
  * @summary Everything the user saved
  */
 export const getDashboard = async ( options?: Parameters<typeof apiFetch>[1]): Promise<DashboardResponse> => {
@@ -2452,7 +2556,7 @@ export const useDeleteMyMealPlanEntry = <TError = ErrorType<HttpValidationProble
 }
 
 /**
- * Needs `capabilities.canUsePlanner` and `canUseShoppingList` (403 otherwise). `from`, `to` (both included, at most 100 days). Every planned recipe in the range, menus expanded into their recipes, is added to the shopping list with its required ingredients (pantry staples left out) and its servings: the entry's `servings`, or the recipe's own; a recipe planned more than once adds its servings up (at most 50). Entries that are no longer available are skipped (`skippedCount`). `recipeCount` recipes were added; `added`, `updated`, `alreadyOnList`, `totalCount` and `limit` as `POST /me/shopping-list/items`. Over the list's cap: 409 `shopping-list-full` and nothing is added.
+ * Needs `capabilities.canUsePlanner` and `canUseShoppingList` (403 otherwise). `from`, `to` (both included, at most 100 days). Every planned recipe in the range, menus expanded into their recipes, is added to the shopping list with every ingredient (required, optional and pantry staples) the caller's fridge does not cover, quantity-aware like `POST /me/shopping-list/items` without `productIds`: the need at the planned servings, summed over the recipes, minus the fridge amount once (`inFridgeCount` were left out as fully covered, `partlyInFridgeCount` went on with the fridge amount subtracted), and its servings: the entry's `servings`, or the recipe's own; a recipe planned more than once adds its servings up (at most 50). Entries that are no longer available are skipped (`skippedCount`). `recipeCount` recipes were added; `added`, `updated`, `alreadyOnList`, `totalCount` and `limit` as `POST /me/shopping-list/items`. Over the list's cap: 409 `shopping-list-full` and nothing is added.
  * @summary Add a planned range to the shopping list
  */
 export const addMyMealPlanToShoppingList = async (mealPlanRange: MealPlanRange, options?: Parameters<typeof apiFetch>[1]): Promise<MealPlanShoppingListResponse> => {
@@ -2540,7 +2644,7 @@ export const useAddMyMealPlanToShoppingList = <TError = ErrorType<HttpValidation
 }
 
 /**
- * Every item, oldest first, with the product name and category in the request language, whether it is checked or was added by hand, and the recipes it is for (`sources`; `slug` and `title` are null when a recipe is no longer listed). Each source carries the `servings` the user wants of that recipe and its `baseServings`; its amounts are scaled from base to chosen servings exactly like the recipe page's `?servings=` (linear, rounded per unit, "to taste" unscaled). `total` is the sum of the scaled amounts when the units add up (grams and kilograms, millilitres and litres; 1000 g or more reads in kg), otherwise null, and each source's `quantities` lists that recipe's scaled amounts. `totalCount`, `checkedCount` and `limit` (the cap, default 200) come along. Any signed-in account.
+ * Every item, oldest first, with the product name and category in the request language, whether it is checked or was added by hand, and the recipes it is for (`sources`; `slug` and `title` are null when a recipe is no longer listed). Each source carries the `servings` the user wants of that recipe and its `baseServings`; its amounts are scaled from base to chosen servings exactly like the recipe page's `?servings=` (linear, rounded per unit, "to taste" unscaled). `total` is the sum of the scaled amounts when the units add up (grams and kilograms, millilitres and litres; 1000 g or more reads in kg), minus `inFridge` (the fridge amount snapshot taken by "add missing", clamped at 0), otherwise null, and each source's `quantities` lists that recipe's full scaled amounts. `totalCount`, `checkedCount` and `limit` (the cap, default 200) come along. Any signed-in account.
  * @summary The shopping list
  */
 export const getShoppingList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<ShoppingListResponse> => {
@@ -2715,7 +2819,7 @@ export const useDeleteShoppingList = <TError = ErrorType<ProblemDetails>,
 }
 
 /**
- * User level and above (403 below). With `recipeIds` (1–12 listed recipes, 404 otherwise) every product must be a required, not optional, ingredient of at least one of them (400 on `productIds[i]` otherwise; pantry staples are fine): the item remembers each of those recipes with its amount. Optional `servings` (1–50) is allowed only with exactly one recipe (400 on `servings` otherwise, also for a manual add) and sets that recipe's servings on the list, also when it was already there; without it a recipe new to the list starts at its base servings and one already there keeps its servings. With an empty `recipeIds` it is a manual add, and every product must be an active catalogue product (404 otherwise). `productIds`: 1–100, no duplicates. Products already on the list are merged: a new recipe or the manual mark un-checks them (`updated`); anything else changes nothing (`alreadyOnList`). When the new products would take the list over its cap (`limit`, default 200) the answer is 409 with `code` = `shopping-list-full` and nothing is added.
+ * User level and above (403 below). `recipeIds`: 0–300 recipes, each listed or the caller's own approved recipe (404 otherwise). Three modes. **Missing** (`recipeIds` given, `productIds` omitted): the server adds every ingredient of the recipes, required, optional and pantry staples alike, that the caller's fridge (`/me/fridge`) does not cover, quantity-aware: per product the need (lines scaled to the servings the list will hold, summed over the recipes) is compared once with the fridge amount (grams with kilograms, millilitres with litres, other units only with themselves). Enough in the fridge, a fridge item without an amount, or a "to taste" ingredient that is there: left out (`inFridgeCount`). Less than needed: added with the fridge amount stored as the item's `inFridge`, so its `total` reads need − fridge, e.g. 3 bananas needed, 1 in the fridge → 2 (`partlyInFridgeCount`). Amounts that cannot be compared (pieces vs grams): added in full. A product already on the list whose fridge amount was already subtracted gets the new recipes in full (the fridge counts once). **Chosen** (`recipeIds` and `productIds`, 1–500, no duplicates): exactly those products, each an ingredient (required or optional) of at least one of the recipes (400 on `productIds[i]` otherwise); the fridge is not consulted. **Manual** (`recipeIds` empty, `productIds` required): active catalogue products (404 otherwise). With recipes each item remembers every given recipe that uses it, with its amount. Optional `servings` (1–50) is allowed only with exactly one recipe (400 on `servings` otherwise) and sets that recipe's servings on the list, also when it was already there; without it a recipe new to the list starts at its base servings and one already there keeps its servings. Products already on the list are merged: a new recipe or the manual mark un-checks them (`updated`); anything else changes nothing (`alreadyOnList`). Nothing is ever trimmed: when the new products would take the list over its cap (`limit`, default 200) the answer is 409 with `code` = `shopping-list-full` and nothing is added.
  * @summary Add products to the shopping list
  */
 export const addShoppingListItems = async (addShoppingListItemsRequest: AddShoppingListItemsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AddShoppingListItemsResponse> => {
@@ -2794,7 +2898,115 @@ export const useAddShoppingListItems = <TError = ErrorType<HttpValidationProblem
       > => {
       return useMutation(getAddShoppingListItemsMutationOptions(options), queryClient);
     }
-    export const getSetShoppingListItemCheckedUrl = (productId: string,) => {
+    export const getPreviewShoppingListMissingUrl = (params: PreviewShoppingListMissingParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/me/shopping-list/preview?${stringifiedParams}` : `/api/v1/me/shopping-list/preview`
+}
+
+/**
+ * The recipe page's "shopping list for this recipe". `recipeId` (listed, or the caller's own approved recipe; 404 otherwise) and optional `servings` (1–50, default the recipe's base servings). One item per product of the recipe (required, optional and pantry staples) in recipe order, with `need` (the lines scaled to `servings` and summed per unit), `inFridge` (the caller's fridge item, null when absent), `coverage` and `toBuy`, computed with exactly the rule of `POST /me/shopping-list/items` without `productIds`: `missing` (buy all), `partial` (buy need − fridge, one amount), `covered` (enough, a fridge item without an amount, or a "to taste" ingredient that is there: nothing to buy), `notCompared` (units of different families: buy all). The shopping list itself is ignored. Read-only; User level and above (403 below).
+ * @summary What one recipe needs beyond the fridge
+ */
+export const previewShoppingListMissing = async (params: PreviewShoppingListMissingParams, options?: Parameters<typeof apiFetch>[1]): Promise<ShoppingListPreviewResponse> => {
+
+  return apiFetch<ShoppingListPreviewResponse>(getPreviewShoppingListMissingUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPreviewShoppingListMissingQueryKey = (params?: PreviewShoppingListMissingParams,) => {
+    return [
+    `/api/v1/me/shopping-list/preview`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getPreviewShoppingListMissingQueryOptions = <TData = Awaited<ReturnType<typeof previewShoppingListMissing>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params: PreviewShoppingListMissingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewShoppingListMissing>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPreviewShoppingListMissingQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof previewShoppingListMissing>>> = ({ signal }) => previewShoppingListMissing(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof previewShoppingListMissing>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PreviewShoppingListMissingQueryResult = NonNullable<Awaited<ReturnType<typeof previewShoppingListMissing>>>
+export type PreviewShoppingListMissingQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function usePreviewShoppingListMissing<TData = Awaited<ReturnType<typeof previewShoppingListMissing>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: PreviewShoppingListMissingParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewShoppingListMissing>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof previewShoppingListMissing>>,
+          TError,
+          Awaited<ReturnType<typeof previewShoppingListMissing>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePreviewShoppingListMissing<TData = Awaited<ReturnType<typeof previewShoppingListMissing>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: PreviewShoppingListMissingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewShoppingListMissing>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof previewShoppingListMissing>>,
+          TError,
+          Awaited<ReturnType<typeof previewShoppingListMissing>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePreviewShoppingListMissing<TData = Awaited<ReturnType<typeof previewShoppingListMissing>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: PreviewShoppingListMissingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewShoppingListMissing>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary What one recipe needs beyond the fridge
+ */
+
+export function usePreviewShoppingListMissing<TData = Awaited<ReturnType<typeof previewShoppingListMissing>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: PreviewShoppingListMissingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewShoppingListMissing>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPreviewShoppingListMissingQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getSetShoppingListItemCheckedUrl = (productId: string,) => {
 
 
 
@@ -5415,7 +5627,7 @@ export const useConfirmMySmsTwoFactor = <TError = ErrorType<HttpValidationProble
 }
 
 /**
- * The caller's recipes, most recently updated first, each with `status` (`pending` = waiting for approval, `approved`, `rejected` with `moderationNote`, `hidden` = taken off by an admin), `translationMissing` (offer Retry), `canEdit` (pending or rejected: edit, delete and retry allowed), its languages and `etag`. `title` is in the request language when shown, else in the language it was written in. Also the daily-limit usage: `submissionsLast24Hours` of `dailyLimit`.
+ * The caller's recipes, most recently updated first, each with `status` (`pending` = waiting for approval, `public` = approved for everyone, `private` = approved for the author only, `rejected` with `moderationNote`), `requestedVisibility` (pending or rejected: the visibility the recipe gets when approved, kept through a rejection; public or private: an open change request), `canRequestVisibilityChange` (approved with no open request: offer Make private / Make public; never for pending or rejected), `inKitchen` (in the author's My Kitchen; approved and false: offer Add to My Kitchen with `PUT /me/saved-recipes/{id}`, never capped), `moderationNote` (a rejection or a declined request: show it whenever present), `translationMissing` (offer Retry), `canEdit` (pending or rejected: edit, delete and retry allowed), its languages and `etag`. `title` is in the request language when shown, else in the language it was written in. Also the daily-limit usage: `submissionsLast24Hours` of `dailyLimit` (new recipes and edits only).
  * @summary My recipes
  */
 export const listMyRecipes = async ( options?: Parameters<typeof apiFetch>[1]): Promise<MyRecipesResponse> => {
@@ -5516,7 +5728,7 @@ export const getSubmitMyRecipeUrl = () => {
 }
 
 /**
- * Plain text in one language (`lang`: the UI language). The AI detects the language and translates the recipe into the two others before anything is stored: a recipe written in bg, en or fi is stored in that language (even when it differs from `lang`) with machine translations of the others; any other language answers 422 `unsupported-language` with `detectedLanguage` (ISO 639-1, `xx` when unknown) and stores nothing. When the translation fails the recipe is stored anyway in `lang` with `translationMissing` = true (retry with `POST /me/recipes/{id}/retry-translation`). Products must exist (400 on the line otherwise; pick them with `GET /products`). The daily limit (`UserRecipes:DailyLimit`, default 5 in any 24 hours; edits and refused languages count too) answers 429 `user-recipe-limit` with `limit`. The recipe waits for an admin (`status` = `pending`). Returns 201 with `Location`, the recipe and its `ETag`.
+ * Plain text in one language (`lang`: the UI language). The AI detects the language and translates the recipe into the two others before anything is stored: a recipe written in bg, en or fi is stored in that language (even when it differs from `lang`) with machine translations of the others; any other language answers 422 `unsupported-language` with `detectedLanguage` (ISO 639-1, `xx` when unknown) and stores nothing. When the translation fails the recipe is stored anyway in `lang` with `translationMissing` = true (retry with `POST /me/recipes/{id}/retry-translation`). Products must exist (400 on the line otherwise; pick them with `GET /products`). `visibility` = `private` (default) or `public`: what the recipe becomes once approved (400 for any other value). The daily limit (`UserRecipes:DailyLimit`, default 10 in any 24 hours; edits and refused languages count too) answers 429 `user-recipe-limit` with `limit`. The recipe waits for an admin (`status` = `pending`, `requestedVisibility` = the asked visibility); when approved it gets that visibility and is added to the author's My Kitchen automatically. Returns 201 with `Location`, the recipe and its `ETag`.
  * @summary Submit a recipe
  */
 export const submitMyRecipe = async (userRecipeWriteRequest: UserRecipeWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<MyRecipeDto> => {
@@ -5705,7 +5917,7 @@ export const getUpdateMyRecipeUrl = (id: string,) => {
 }
 
 /**
- * Only while `pending` or `rejected` (409 `recipe-not-editable` otherwise). Requires `If-Match` with the recipe `etag` (missing: 428; stale: 412). Same body and language check as submit (422 `unsupported-language` changes nothing); the whole content and every translation are replaced, the recipe waits for approval again and the rejection note is cleared. Counts toward the daily limit (429). 404 for another user's recipe. Returns the recipe and its new `ETag`.
+ * Only while `pending` or `rejected` (409 `recipe-not-editable` otherwise). Requires `If-Match` with the recipe `etag` (missing: 428; stale: 412). Same body and language check as submit (422 `unsupported-language` changes nothing); the whole content and every translation are replaced, the recipe waits for approval again (with the body's `visibility`) and the rejection note is cleared. Counts toward the daily limit (429). 404 for another user's recipe. Returns the recipe and its new `ETag`.
  * @summary Edit one of my recipes
  */
 export const updateMyRecipe = async (id: string,
@@ -5932,4 +6144,93 @@ export const useRetryMyRecipeTranslation = <TError = ErrorType<HttpValidationPro
         TContext
       > => {
       return useMutation(getRetryMyRecipeTranslationMutationOptions(options), queryClient);
+    }
+    export const getRequestMyRecipeVisibilityUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/me/recipes/${id}/visibility-request`
+}
+
+/**
+ * `visibility` = `private` or `public` (400 otherwise). Only for an approved recipe (`status` `public` or `private`; 409 `recipe-not-approved` otherwise) and only for the other visibility (409 `visibility-unchanged`); an open request is replaced. Requires `If-Match` with the recipe `etag` (428 / 412). The recipe keeps its visibility and its place in My Kitchen until an admin approves the change or declines it with a note; meanwhile `requestedVisibility` is set and `canRequestVisibilityChange` is false. Does not count toward the daily submission limit (rate limited instead: 429 `too-many-requests`). 404 for another user's recipe. Returns the recipe and its new `ETag`.
+ * @summary Ask to make one of my approved recipes private or public
+ */
+export const requestMyRecipeVisibility = async (id: string,
+    visibilityRequestRequest: VisibilityRequestRequest, options?: Parameters<typeof apiFetch>[1]): Promise<MyRecipeDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<MyRecipeDto>(getRequestMyRecipeVisibilityUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(visibilityRequestRequest)
+  }
+);}
+
+
+
+
+
+export const getRequestMyRecipeVisibilityMutationKey = () => ['requestMyRecipeVisibility'] as const;
+
+export const getRequestMyRecipeVisibilityMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestMyRecipeVisibility>>, TError,RequestMyRecipeVisibilityMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestMyRecipeVisibility>>, TError,RequestMyRecipeVisibilityMutationVariables, TContext> => {
+
+const mutationKey = getRequestMyRecipeVisibilityMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestMyRecipeVisibility>>, RequestMyRecipeVisibilityMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  requestMyRecipeVisibility(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestMyRecipeVisibilityMutationResult = NonNullable<Awaited<ReturnType<typeof requestMyRecipeVisibility>>>
+    export type RequestMyRecipeVisibilityMutationBody = BodyType<VisibilityRequestRequest>
+    export type RequestMyRecipeVisibilityMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RequestMyRecipeVisibilityMutationVariables = {id: string;data: BodyType<VisibilityRequestRequest>}
+
+    /**
+ * @summary Ask to make one of my approved recipes private or public
+ */
+export const useRequestMyRecipeVisibility = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestMyRecipeVisibility>>, TError,RequestMyRecipeVisibilityMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestMyRecipeVisibility>>,
+        TError,
+        RequestMyRecipeVisibilityMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestMyRecipeVisibilityMutationOptions(options), queryClient);
     }

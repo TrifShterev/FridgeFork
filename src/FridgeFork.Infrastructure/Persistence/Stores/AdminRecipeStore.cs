@@ -33,6 +33,7 @@ public sealed class AdminRecipeStore(
                 r.BaseServings,
                 r.Origin,
                 r.Visibility,
+                r.RequestedVisibility,
                 r.AuthorId,
                 r.ExternalId,
                 r.PrepMinutes,
@@ -110,6 +111,7 @@ public sealed class AdminRecipeStore(
         {
             Origin = recipe.Origin,
             Visibility = recipe.Visibility,
+            RequestedVisibility = recipe.RequestedVisibility,
             AuthorId = recipe.AuthorId,
             ExternalId = recipe.ExternalId,
             PrepMinutes = recipe.PrepMinutes,

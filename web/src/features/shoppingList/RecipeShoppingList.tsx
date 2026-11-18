@@ -1,16 +1,29 @@
-import { useTranslation } from 'react-i18next';
-import { useIsSignedIn } from '../../api/authToken';
-import type { RecipeIngredientDto } from '../../api/generated/model/recipeIngredientDto';
-import { useLanguage } from '../../i18n/useLanguage';
-import { formatQuantity } from '../../lib/quantity';
-import { cx } from '../../ui/cx';
-import { CheckIcon } from '../../ui/Icon/icons';
-import { useCapabilities } from '../auth/session';
-import { AddToListButton } from './AddToListButton';
-import styles from './RecipeShoppingList.module.css';
-import { listedForRecipe, recipeListLines } from './shoppingListModel';
-import { useRecipeListServings } from './useRecipeListServings';
-import { useShoppingList } from './useShoppingList';
+import { useTranslation } from "react-i18next";
+import { useIsSignedIn } from "../../api/authToken";
+import {
+  getPreviewShoppingListMissingQueryKey,
+  usePreviewShoppingListMissing,
+} from "../../api/generated/endpoints/me/me";
+import type { QuantityDto } from "../../api/generated/model/quantityDto";
+import type { RecipeIngredientDto } from "../../api/generated/model/recipeIngredientDto";
+import { useLanguage } from "../../i18n/useLanguage";
+import { formatQuantity } from "../../lib/quantity";
+import { cx } from "../../ui/cx";
+import { CheckIcon } from "../../ui/Icon/icons";
+import { useCapabilities } from "../auth/session";
+import { AddToListButton } from "./AddToListButton";
+import styles from "./RecipeShoppingList.module.css";
+import { listedForRecipe, recipeListLines } from "./shoppingListModel";
+import { useRecipeListServings } from "./useRecipeListServings";
+import { useShoppingList } from "./useShoppingList";
+
+interface ListLine {
+  productId: string;
+  name: string;
+  amount: string;
+  inFridge: string;
+  need: string;
+}
 
 export interface RecipeShoppingListProps {
   recipeId: string;
@@ -46,9 +59,64 @@ export function RecipeShoppingList({
   const signedIn = useIsSignedIn();
   const { canUseShoppingList } = useCapabilities();
   const query = useShoppingList(signedIn && canUseShoppingList);
-  const { servings, isDefault } = useRecipeListServings(shownServings, defaultServings);
+  const { servings, isDefault } = useRecipeListServings(
+    shownServings,
+    defaultServings,
+  );
 
-  const lines = recipeListLines(ingredients, fridgeIds);
+  const previewOn = signedIn && canUseShoppingList;
+  const preview = usePreviewShoppingListMissing(
+    { recipeId, servings: shownServings },
+    {
+      query: {
+        queryKey: [
+          ...getPreviewShoppingListMissingQueryKey({
+            recipeId,
+            servings: shownServings,
+          }),
+          lang,
+        ],
+        enabled: previewOn,
+        staleTime: 30_000,
+      },
+    },
+  );
+  const previewItems = previewOn ? preview.data?.items : undefined;
+
+  const join = (quantities: readonly QuantityDto[]) =>
+    quantities
+      .map((quantity) => formatQuantity(t, lang, quantity))
+      .filter((text) => text !== "")
+      .join(" + ");
+
+  // Signed in: the server's answer (the fridge amounts already taken off). Guests, and while it loads: local logic.
+  let lines: ListLine[];
+  let coveredCount = 0;
+  if (previewItems) {
+    lines = [];
+    for (const item of previewItems) {
+      if (item.coverage === "covered") {
+        coveredCount += 1;
+        continue;
+      }
+      const partial = item.coverage === "partial" && item.inFridge !== null;
+      lines.push({
+        productId: item.productId,
+        name: item.name,
+        amount: join(partial ? item.toBuy : item.need),
+        inFridge: partial ? formatQuantity(t, lang, item.inFridge) : "",
+        need: partial ? join(item.need) : "",
+      });
+    }
+  } else {
+    lines = recipeListLines(ingredients, fridgeIds).map((line) => ({
+      productId: line.productId,
+      name: line.name,
+      amount: join(line.amounts),
+      inFridge: "",
+      need: "",
+    }));
+  }
   const listed = listedForRecipe(signedIn ? query.data : undefined, recipeId);
   const productIds = lines.map((line) => line.productId);
 
@@ -61,52 +129,87 @@ export function RecipeShoppingList({
       data-default-servings={isDefault}
     >
       <header className={styles.head}>
-        <h2 id="recipe-list-title" className={styles.title} data-cy="recipe-list-title">
-          {t('recipe.listTitle')}
+        <h2
+          id="recipe-list-title"
+          className={styles.title}
+          data-cy="recipe-list-title"
+        >
+          {t("recipe.listTitle")}
         </h2>
         <span className={styles.seal} data-cy="recipe-list-servings">
-          {t('recipeCard.servings', { count: shownServings })}
+          {t("recipeCard.servings", { count: shownServings })}
         </span>
       </header>
 
       {lines.length === 0 ? (
-        <p className={styles.nothing} data-cy="recipe-list-nothing">
-          {t('recipe.listNothing')}
-        </p>
+        <>
+          <p className={styles.nothing} data-cy="recipe-list-nothing">
+            {t("recipe.listNothing")}
+          </p>
+          {coveredCount > 0 ? (
+            <p className={styles.covered} data-cy="recipe-list-covered">
+              {t("recipe.listCovered", { count: coveredCount })}
+            </p>
+          ) : null}
+        </>
       ) : (
         <>
-          <p className={styles.lead}>{t('recipe.listLead')}</p>
+          <p className={styles.lead}>{t("recipe.listLead")}</p>
           <ul className={styles.items}>
             {lines.map((line) => {
-              const amount = line.amounts
-                .map((quantity) => formatQuantity(t, lang, quantity))
-                .filter((text) => text !== '')
-                .join(' + ');
+              const amount = line.amount;
               const onList = listed.has(line.productId);
               return (
-                <li key={line.productId} className={styles.item} data-cy="recipe-list-item" data-on-list={onList}>
+                <li
+                  key={line.productId}
+                  className={styles.item}
+                  data-cy="recipe-list-item"
+                  data-on-list={onList}
+                >
                   <span className={styles.name} data-cy="recipe-list-item-name">
                     {line.name}
                   </span>
-                  {amount !== '' ? (
-                    <span className={styles.amount} data-cy="recipe-list-item-amount">
+                  {amount !== "" ? (
+                    <span
+                      className={styles.amount}
+                      data-cy="recipe-list-item-amount"
+                    >
                       {amount}
                     </span>
                   ) : null}
+                  {line.inFridge !== "" ? (
+                    <span
+                      className={styles.inFridge}
+                      data-cy="recipe-list-line-in-fridge"
+                    >
+                      {t("recipe.listPartlyInFridge", {
+                        have: line.inFridge,
+                        need: line.need,
+                      })}
+                    </span>
+                  ) : null}
                   {onList ? (
-                    <span className={styles.onList} data-cy="recipe-list-item-on-list">
+                    <span
+                      className={styles.onList}
+                      data-cy="recipe-list-item-on-list"
+                    >
                       <CheckIcon size={14} />
-                      {t('recipe.listOnList')}
+                      {t("recipe.listOnList")}
                     </span>
                   ) : null}
                 </li>
               );
             })}
           </ul>
+          {coveredCount > 0 ? (
+            <p className={styles.covered} data-cy="recipe-list-covered">
+              {t("recipe.listCovered", { count: coveredCount })}
+            </p>
+          ) : null}
           <div className={styles.action}>
             <AddToListButton
               recipeIds={[recipeId]}
-              productIds={productIds}
+              onListIds={productIds}
               servings={servings}
               title={title}
               block={false}

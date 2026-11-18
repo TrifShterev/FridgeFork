@@ -15,6 +15,7 @@ import { Difficulty } from '../../api/generated/model/difficulty';
 import type { Language } from '../../api/generated/model/language';
 import type { MyRecipeDto } from '../../api/generated/model/myRecipeDto';
 import { Unit } from '../../api/generated/model/unit';
+import { Visibility } from '../../api/generated/model/visibility';
 import { paths } from '../../app/paths';
 import { QueryErrorView } from '../../app/QueryErrorView';
 import { useLanguage } from '../../i18n/useLanguage';
@@ -23,6 +24,7 @@ import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { ChevronLeftIcon, PlusIcon, TrashIcon } from '../../ui/Icon/icons';
 import { Input } from '../../ui/Input/Input';
+import { RadioCard, RadioCardGroup } from '../../ui/RadioCard/RadioCard';
 import { Select } from '../../ui/Select/Select';
 import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { Textarea } from '../../ui/Textarea/Textarea';
@@ -256,6 +258,29 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
       <fieldset className={styles.formBody} disabled={!canEdit || busy}>
         <section className={styles.section} aria-label={t('userRecipes.form.details')} data-cy="user-recipe-form-details">
           <h2 className={styles.sectionTitle}>{t('userRecipes.form.details')}</h2>
+          <RadioCardGroup
+            legend={t('userRecipes.form.visibility.legend')}
+            name="user-recipe-visibility"
+            value={form.visibility}
+            onChange={(value) => {
+              patch({ visibility: value === Visibility.public ? Visibility.public : Visibility.private });
+            }}
+            className={styles.visibility}
+            data-cy="user-recipe-form-visibility"
+          >
+            <RadioCard
+              value={Visibility.private}
+              title={t('userRecipes.form.visibility.private')}
+              description={t('userRecipes.form.visibility.privateHint')}
+              data-cy="user-recipe-form-visibility-private"
+            />
+            <RadioCard
+              value={Visibility.public}
+              title={t('userRecipes.form.visibility.public')}
+              description={t('userRecipes.form.visibility.publicHint')}
+              data-cy="user-recipe-form-visibility-public"
+            />
+          </RadioCardGroup>
           <Input
             label={t('userRecipes.form.fieldTitle')}
             value={form.title}

@@ -321,6 +321,11 @@ public sealed record MealPlanEntryIdCommand(Guid EntryId);
 /// <param name="AlreadyOnList">Products already on the list that did not change.</param>
 /// <param name="TotalCount">Items on the list now.</param>
 /// <param name="Limit">The most items the list may hold.</param>
+/// <param name="InFridgeCount">Distinct ingredients of the planned recipes left out because the caller's fridge covers them fully.</param>
+/// <param name="PartlyInFridgeCount">
+/// Distinct ingredients added with the fridge amount subtracted (some in the fridge, not enough); also counted in
+/// <c>added</c>/<c>updated</c>.
+/// </param>
 public sealed record MealPlanShoppingListResponse(
     int RecipeCount,
     int SkippedCount,
@@ -328,7 +333,9 @@ public sealed record MealPlanShoppingListResponse(
     int Updated,
     int AlreadyOnList,
     int TotalCount,
-    int Limit);
+    int Limit,
+    int InFridgeCount,
+    int PartlyInFridgeCount);
 
 /// <summary>Fixed rules of the meal planner.</summary>
 public static class MealPlanRules

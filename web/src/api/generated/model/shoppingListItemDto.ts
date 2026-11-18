@@ -28,9 +28,11 @@ export interface ShoppingListItemDto {
   /** When it was first added (UTC). */
   addedAt: string;
   total: null | QuantityDto;
+  inFridge: null | QuantityDto;
   /**
      * The recipes it is on the list for, listed recipes first (by title in the request language), then recipes that are
-     * no longer listed. Empty for an item added only by hand.
+     * no longer listed. Empty for an item added only by hand. Their `quantities` are each recipe's full need (the
+     * fridge is subtracted only from `total`).
      */
   sources: ShoppingListSourceDto[];
 }

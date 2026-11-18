@@ -54,7 +54,7 @@ public sealed class KitchenSearchTests
         var reader = targets ?? new FakeTargets();
         var planSync = new SavedItemsPlanSync(saved, caller, new FixedUtcClock(Now));
         var handler = new SearchKitchenHandler(
-            reader, saved, menus, books, new KitchenViewLoader(index, saved, menus), planSync);
+            reader, saved, menus, books, new KitchenViewLoader(index, saved, menus, new FakeOwnRecipeCards()), planSync);
         return new Rig { Saved = saved, Menus = menus, Books = books, Targets = reader, Handler = handler };
     }
 

@@ -14,7 +14,8 @@ export interface ShoppingListSourceDto {
   /** The recipe id. */
   recipeId: string;
   /**
-     * The recipe page slug, or null when the recipe is no longer listed (hidden or deleted since).
+     * The recipe page slug, or null when the recipe is no longer listed (hidden or deleted since). The caller's own approved
+     * recipes, Private ones included, count as listed.
      * @nullable
      */
   slug: string | null;

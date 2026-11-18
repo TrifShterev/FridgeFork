@@ -76,6 +76,14 @@ internal sealed class ShoppingListItemConfiguration : IEntityTypeConfiguration<S
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(i => i.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Product>().WithMany().HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Restrict);
 
+        // Optional: the fridge snapshot subtracted from the total on read (all three columns null = none).
+        builder.ComplexProperty(i => i.FridgeQuantity, q =>
+        {
+            q.Property(x => x.Amount).HasColumnName("FridgeAmount").HasPrecision(10, 3);
+            q.Property(x => x.AmountMax).HasColumnName("FridgeAmountMax").HasPrecision(10, 3);
+            q.Property(x => x.Unit).HasColumnName("FridgeUnit");
+        });
+
         // The source lines have no foreign key to the user of their own: the only cascade path from the user
         // is User -> Item -> Source.
         builder.HasMany(i => i.Sources)

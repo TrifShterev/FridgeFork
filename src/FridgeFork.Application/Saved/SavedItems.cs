@@ -217,24 +217,32 @@ public sealed class SavedItemsPlanSync(ISavedItemsStore store, ICurrentUser call
 }
 
 /// <summary>
-/// Use case: save a recipe (idempotent). Signed-in users (User level and above). The recipe must be listed in the
-/// catalogue index (rule 7), otherwise 404. An account at its plan's cap of visible saved recipes
-/// (<see cref="PlanLimitsOptions"/>: 1 Free, 3 Pro, 99 Premium, none for Admin and above) gets 409
-/// <c>saved-limit-reached</c> (<c>kind</c> = <c>recipe</c>); re-saving a recipe that is already saved always succeeds and
-/// is not counted. The owner is the caller, never an id from the request.
+/// Use case: save a recipe to My Kitchen (idempotent). Signed-in users (User level and above). The recipe must be listed
+/// in the catalogue index (rule 7) <b>or</b> be the caller's own approved recipe (public or private, see
+/// <see cref="IOwnRecipeCardReader"/>), otherwise 404 (another user's private recipe looks unknown). An account at its
+/// plan's cap of visible saved recipes (<see cref="PlanLimitsOptions"/>: 1 Free, 3 Pro, 99 Premium, none for Admin and
+/// above) gets 409 <c>saved-limit-reached</c> (<c>kind</c> = <c>recipe</c>); the caller's own recipes are never capped and
+/// never counted; re-saving a recipe that is already saved always succeeds and is not counted. The owner is the caller,
+/// never an id from the request.
 /// </summary>
-public sealed class SaveRecipeHandler(ISavedItemsStore store, CatalogueIndex index, SavedItemsPlanSync planSync, PlanLimitsOptions limits)
+public sealed class SaveRecipeHandler(
+    ISavedItemsStore store,
+    IOwnRecipeCardReader ownRecipes,
+    CatalogueIndex index,
+    SavedItemsPlanSync planSync,
+    PlanLimitsOptions limits)
 {
     public async Task HandleAsync(SavedRecipeCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         var (userId, level) = await planSync.SyncAsync(cancellationToken);
-        if (!index.Current.RecipesById.ContainsKey(command.RecipeId))
+        var isOwn = await OwnRecipeCards.IsOwnApprovedAsync(ownRecipes, userId, command.RecipeId, cancellationToken);
+        if (!isOwn && !index.Current.RecipesById.ContainsKey(command.RecipeId))
         {
             throw new EntityNotFoundException("Recipe", command.RecipeId.ToString());
         }
 
-        var limit = limits.For(level).SavedRecipes;
+        var limit = isOwn ? null : limits.For(level).SavedRecipes;
         var outcome = await store.SaveRecipeAsync(userId, command.RecipeId, limit, cancellationToken);
         if (outcome == SaveOutcome.LimitReached)
         {
@@ -308,7 +316,11 @@ public sealed class RemoveSavedMenuHandler(ISavedItemsStore store, SavedItemsPla
 /// <summary>A saved recipe on the dashboard.</summary>
 /// <param name="Recipe">The recipe card (no fridge match: <c>coverage</c> 0, no used or missing products).</param>
 /// <param name="SavedAt">When it was saved (UTC).</param>
-public sealed record SavedRecipeDto(RecipeCardDto Recipe, DateTimeOffset SavedAt);
+/// <param name="IsMine">
+/// True when the caller wrote it (show a "My recipe" tag): it is not counted toward the cap, a downgrade never hides it,
+/// and removing it from My Kitchen keeps it in My Recipes (add it back from there).
+/// </param>
+public sealed record SavedRecipeDto(RecipeCardDto Recipe, DateTimeOffset SavedAt, bool IsMine);
 
 /// <summary>A saved menu on the dashboard.</summary>
 /// <param name="MenuId">The menu id (remove it with <c>DELETE /me/saved-menus/{menuId}</c>).</param>
@@ -338,10 +350,16 @@ public sealed record SavedMenuDto(
 public sealed record HiddenSavedCountDto(int Recipes, int Menus, int Total);
 
 /// <summary>The dashboard: everything the user saved and can see (<c>GET /api/v1/me/dashboard</c>).</summary>
-/// <param name="Recipes">Visible saved recipes that are still listed, newest first, in the request language.</param>
-/// <param name="UnavailableRecipeIds">Visible saved recipes that are no longer listed in the catalogue (unlisted or deleted since): offer to remove them.</param>
+/// <param name="Recipes">
+/// Visible saved recipes that can be shown, newest first, in the request language: listed catalogue recipes and the
+/// caller's own approved recipes (public or private; <c>isMine</c>).
+/// </param>
+/// <param name="UnavailableRecipeIds">Visible saved recipes that can no longer be shown (unlisted or deleted since, or no longer approved): offer to remove them.</param>
 /// <param name="Menus">Visible saved menus, newest first.</param>
-/// <param name="SavedRecipeCount">Visible saved recipes, unavailable ones included (what the recipe cap counts).</param>
+/// <param name="SavedRecipeCount">
+/// Visible saved recipes that are not the caller's own, unavailable ones included (what the recipe cap counts; own
+/// recipes never count).
+/// </param>
 /// <param name="SavedRecipeLimit">The recipe cap of this account's plan, or null (no cap: Admin and above).</param>
 /// <param name="SavedMenuCount">Visible saved menus (what the menu cap counts).</param>
 /// <param name="SavedMenuLimit">The menu cap of this account's plan, or null (no cap: Admin and above).</param>
@@ -361,10 +379,17 @@ public sealed record DashboardResponse(
 
 /// <summary>
 /// Use case: the caller's dashboard. Any signed-in user. Syncs the saves with the caller's plan first
-/// (<see cref="SavedItemsPlanSync"/>). Cards come from the in-memory catalogue index (no recipe query per item); only
-/// the saved rows are read from the database.
+/// (<see cref="SavedItemsPlanSync"/>). Cards come from the in-memory catalogue index (no recipe query per item); the
+/// caller's own approved recipes the index does not hold (private ones) are read in one query
+/// (<see cref="IOwnRecipeCardReader"/>), so they show instead of falling into <c>unavailableRecipeIds</c>. The saved
+/// recipe count leaves the caller's own recipes out (they never count toward the cap).
 /// </summary>
-public sealed class GetDashboardHandler(ISavedItemsStore store, CatalogueIndex index, SavedItemsPlanSync planSync, PlanLimitsOptions limits)
+public sealed class GetDashboardHandler(
+    ISavedItemsStore store,
+    IOwnRecipeCardReader ownRecipes,
+    CatalogueIndex index,
+    SavedItemsPlanSync planSync,
+    PlanLimitsOptions limits)
 {
     public async Task<DashboardResponse> HandleAsync(Language language, CancellationToken cancellationToken)
     {
@@ -374,13 +399,17 @@ public sealed class GetDashboardHandler(ISavedItemsStore store, CatalogueIndex i
         var hidden = await store.HiddenCountAsync(userId, cancellationToken);
         var tier = limits.For(level);
 
+        var ownIds = saved.Recipes.Where(r => r.IsOwn).Select(r => r.RecipeId)
+            .Concat(saved.Menus.SelectMany(m => new[] { m.StarterId, m.MainId, m.DessertId }));
+        var own = await OwnRecipeCards.LoadAsync(ownRecipes, userId, ownIds, data, language, cancellationToken);
+
         var recipes = new List<SavedRecipeDto>(saved.Recipes.Count);
         var unavailable = new List<Guid>();
         foreach (var row in saved.Recipes)
         {
-            if (data.RecipesById.TryGetValue(row.RecipeId, out var recipe))
+            if (Card(row.RecipeId) is { } card)
             {
-                recipes.Add(new SavedRecipeDto(RecipeCards.Plain(recipe, language), Utc.From(row.SavedAt)));
+                recipes.Add(new SavedRecipeDto(card, Utc.From(row.SavedAt), row.IsOwn));
             }
             else
             {
@@ -409,13 +438,15 @@ public sealed class GetDashboardHandler(ISavedItemsStore store, CatalogueIndex i
             recipes,
             unavailable,
             menus,
-            saved.Recipes.Count,
+            saved.Recipes.Count(r => !r.IsOwn),
             tier.SavedRecipes,
             saved.Menus.Count,
             tier.SavedMenus,
             new HiddenSavedCountDto(hidden.Recipes, hidden.Menus, hidden.Total));
 
         RecipeCardDto? Card(Guid recipeId) =>
-            data.RecipesById.TryGetValue(recipeId, out var recipe) ? RecipeCards.Plain(recipe, language) : null;
+            data.RecipesById.TryGetValue(recipeId, out var recipe)
+                ? RecipeCards.Plain(recipe, language)
+                : own.GetValueOrDefault(recipeId);
     }
 }

@@ -30,7 +30,7 @@ export interface CapabilitiesDto {
   /** Save and remove recipes. User and above. */
   canSaveRecipes: boolean;
   /**
-     * The cap on visible saved recipes: 1 Free, 3 Pro, 99 Premium, null (no cap) Admin and above.
+     * The cap on visible saved recipes: 1 Free, 3 Pro, 99 Premium, null (no cap) Admin and above. The user's own recipes are never counted.
      * @nullable
      */
   savedRecipeLimit: number | null;
@@ -41,7 +41,11 @@ export interface CapabilitiesDto {
      * @nullable
      */
   savedMenuLimit: number | null;
-  /** Which recipes may be printed: `none` (Free), `saved` (Pro: saved recipes only), `any` (Premium and above). */
+  /**
+     * Which recipes may be printed: `none` (Free), `saved` (Pro: saved recipes only), `any` (Premium and above).
+     * Whatever the rule, the author's own approved recipes (the recipe page's `isMine` with `visibility` public or
+     * private) are always printable, on every plan.
+     */
   recipePrint: RecipePrintRule;
   /** Print the shopping list. User and above. */
   canPrintShoppingList: boolean;

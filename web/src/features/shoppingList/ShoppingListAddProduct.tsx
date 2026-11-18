@@ -27,7 +27,7 @@ function toOption(product: ProductDto): AutocompleteOption {
  * "Add a product" box on the list: the same product search as My fridge. A pick (or Enter on a typed name) adds the
  * product by hand, with no recipe, and says so in a polite live region.
  */
-export function ShoppingListAddProduct() {
+export function ShoppingListAddProduct({ onExpandedChange }: { onExpandedChange?: (expanded: boolean) => void }) {
   const { t } = useTranslation();
   const lang = useLanguage();
   const toast = useToast();
@@ -101,6 +101,7 @@ export function ShoppingListAddProduct() {
         onSubmitText={(typed) => {
           void submitText(typed);
         }}
+        {...(onExpandedChange ? { onExpandedChange } : {})}
         data-cy="shopping-list-add"
       />
       {error ? (

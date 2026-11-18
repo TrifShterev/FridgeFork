@@ -27,11 +27,13 @@ public sealed class UserSubmissionReader(FridgeForkDbContext db) : IUserSubmissi
                 r.Id,
                 r.Slug,
                 r.AuthorId,
-                SubmittedAt = db.UserRecipeSubmissions
-                    .Where(s => s.RecipeId == r.Id)
-                    .Max(s => (DateTime?)s.At) ?? r.UpdatedAt,
+                SubmittedAt = r.Visibility == Visibility.Pending
+                    ? db.UserRecipeSubmissions.Where(s => s.RecipeId == r.Id).Max(s => (DateTime?)s.At) ?? r.UpdatedAt
+                    : r.UpdatedAt,
                 r.Minutes,
                 r.Course,
+                r.Visibility,
+                r.RequestedVisibility,
                 AuthorName = db.Users.Where(u => u.Id == r.AuthorId).Select(u => u.DisplayName).FirstOrDefault(),
                 Translations = r.Translations.Select(t => new { t.Lang, t.Title, t.Status }).ToList(),
             })
@@ -62,7 +64,9 @@ public sealed class UserSubmissionReader(FridgeForkDbContext db) : IUserSubmissi
                     shown,
                     shown.Count < Enum.GetValues<Language>().Length,
                     r.Minutes,
-                    r.Course);
+                    r.Course,
+                    r.Visibility,
+                    r.RequestedVisibility);
             })
             .ToList();
 
@@ -72,5 +76,11 @@ public sealed class UserSubmissionReader(FridgeForkDbContext db) : IUserSubmissi
     public Task<int> CountPendingAsync(CancellationToken cancellationToken) => Pending().CountAsync(cancellationToken);
 
     private IQueryable<Recipe> Pending() =>
-        db.Recipes.AsNoTracking().Where(r => r.Origin == Origin.User && r.Visibility == Visibility.Pending && r.DeletedAt == null);
+        db.Recipes.AsNoTracking().Where(r =>
+            r.Origin == Origin.User
+            && r.DeletedAt == null
+            && (r.Visibility == Visibility.Pending
+                || (r.RequestedVisibility != null && (r.Visibility == Visibility.Public || r.Visibility == Visibility.Private)))
+            && r.AuthorId != null
+            && db.Users.Any(u => u.Id == r.AuthorId && u.DeletedAt == null));
 }

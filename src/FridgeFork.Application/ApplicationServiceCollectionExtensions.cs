@@ -121,6 +121,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<ConfirmTwoFactorHandler>();
         services.TryAddScoped<DisableTwoFactorHandler>();
         services.TryAddScoped<RegenerateRecoveryCodesHandler>();
+        services.TryAddScoped<DeleteMyAccountHandler>();
 
         // SMS 2FA (hidden; User / Pro only). TwoFactorSmsOptions: the API registers the configured value first
         // (TwoFactor:Sms:Enabled); this is the fallback (off). ISmsSender comes from AddSms().
@@ -203,6 +204,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton(new ShoppingListOptions());
         services.TryAddScoped<GetShoppingListHandler>();
         services.TryAddScoped<AddShoppingListItemsHandler>();
+        services.TryAddScoped<PreviewShoppingListMissingHandler>();
         services.TryAddScoped<SetShoppingListItemCheckedHandler>();
         services.TryAddScoped<SetShoppingListRecipeServingsHandler>();
         services.TryAddScoped<RemoveShoppingListItemHandler>();
@@ -243,9 +245,11 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<ListMyRecipesHandler>();
         services.TryAddScoped<GetMyRecipeHandler>();
         services.TryAddScoped<RetryMyRecipeTranslationHandler>();
+        services.TryAddScoped<RequestMyRecipeVisibilityHandler>();
         services.TryAddScoped<ListPendingSubmissionsHandler>();
         services.TryAddScoped<ApproveUserRecipeHandler>();
         services.TryAddScoped<RejectUserRecipeHandler>();
+        services.TryAddScoped<DeclineVisibilityChangeHandler>();
         services.TryAddScoped<RetrySubmissionTranslationHandler>();
 
         // Recipe comments. CommentsOptions: the API registers the configured value first (Comments:MaxPerWindow,
@@ -315,6 +319,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<ChangeMyPlanRequest>, ChangeMyPlanRequestValidator>();
         services.TryAddSingleton<IValidator<AcceptLegalDocumentsRequest>, AcceptLegalDocumentsRequestValidator>();
         services.TryAddSingleton<IValidator<AddShoppingListItemsRequest>, AddShoppingListItemsRequestValidator>();
+        services.TryAddSingleton<IValidator<ShoppingListPreviewQuery>, ShoppingListPreviewQueryValidator>();
         services.TryAddSingleton<IValidator<SetShoppingListItemCheckedCommand>, SetShoppingListItemCheckedCommandValidator>();
         services.TryAddSingleton<IValidator<SetShoppingListRecipeServingsCommand>, SetShoppingListRecipeServingsCommandValidator>();
         services.TryAddSingleton<IValidator<ShoppingListItemCommand>, ShoppingListItemCommandValidator>();
@@ -334,6 +339,8 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<SubmissionListRequest>, SubmissionListRequestValidator>();
         services.TryAddSingleton<IValidator<ApproveUserRecipeCommand>, ApproveUserRecipeCommandValidator>();
         services.TryAddSingleton<IValidator<RejectUserRecipeCommand>, RejectUserRecipeCommandValidator>();
+        services.TryAddSingleton<IValidator<DeclineVisibilityChangeCommand>, DeclineVisibilityChangeCommandValidator>();
+        services.TryAddSingleton<IValidator<RequestMyRecipeVisibilityCommand>, RequestMyRecipeVisibilityCommandValidator>();
         services.TryAddSingleton<IValidator<RetrySubmissionTranslationCommand>, RetrySubmissionTranslationCommandValidator>();
         services.TryAddSingleton<IValidator<CommentListQuery>, CommentListQueryValidator>();
         services.TryAddSingleton<IValidator<PostCommentRequest>, PostCommentRequestValidator>();
@@ -355,6 +362,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<StartTwoFactorRequest>, StartTwoFactorRequestValidator>();
         services.TryAddSingleton<IValidator<TotpCodeRequest>, TotpCodeRequestValidator>();
         services.TryAddSingleton<IValidator<DisableTwoFactorRequest>, DisableTwoFactorRequestValidator>();
+        services.TryAddSingleton<IValidator<DeleteMyAccountRequest>, DeleteMyAccountRequestValidator>();
         services.TryAddSingleton<IValidator<SmsCodeRequest>, SmsCodeRequestValidator>();
         services.TryAddSingleton<IValidator<ExternalStartQuery>, ExternalStartQueryValidator>();
 

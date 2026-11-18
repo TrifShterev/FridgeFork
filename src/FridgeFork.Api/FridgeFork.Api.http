@@ -489,7 +489,35 @@ Content-Type: application/json
 GET {{baseUrl}}/api/v1/me/shopping-list?lang=en
 Authorization: Bearer {{userToken}}
 
-### Add a recipe's missing products at 6 servings (recipe page with ?servings=6) -> 200
+### Missing mode: no productIds -> the server adds what /me/fridge does not cover, quantity-aware -> 200
+# Works for any card (results, saved, cookbook, menu): up to 300 recipe ids. 3 bananas needed, 1 in the fridge -> the
+# item's total reads 2 (inFridge = 1). inFridgeCount = fully covered (left out), partlyInFridgeCount = fridge subtracted.
+POST {{baseUrl}}/api/v1/me/shopping-list/items
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "recipeIds": ["00000000-0000-0000-0000-000000000001", "00000000-0000-0000-0000-000000000002"]
+}
+
+### Recipe page preview: need, inFridge, coverage and toBuy per product at 6 servings (list ignored) -> 200
+GET {{baseUrl}}/api/v1/me/shopping-list/preview?recipeId=00000000-0000-0000-0000-000000000001&servings=6&lang=en
+Authorization: Bearer {{userToken}}
+
+### Preview of a recipe that is not listed (or another user's private one) -> 404; servings 0 -> 400
+GET {{baseUrl}}/api/v1/me/shopping-list/preview?recipeId=00000000-0000-0000-0000-0000000000ff&servings=0
+Authorization: Bearer {{userToken}}
+
+### Invalid add: productIds omitted with no recipes, or an empty productIds list -> 400
+POST {{baseUrl}}/api/v1/me/shopping-list/items
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "recipeIds": []
+}
+
+### Chosen mode: a recipe's products at 6 servings (recipe page with ?servings=6) -> 200
 # servings (1-50) only with exactly one recipe id; it also overwrites the recipe's servings if it was already on the list.
 POST {{baseUrl}}/api/v1/me/shopping-list/items
 Authorization: Bearer {{userToken}}
@@ -673,7 +701,8 @@ Content-Type: application/json
   "ingredients": [
     { "productId": "00000000-0000-0000-0000-000000000001", "quantity": { "unit": "gram", "amount": 400 }, "isOptional": false, "note": "ситно нарязана" }
   ],
-  "steps": ["Нарежете краставицата.", "Смесете с киселото мляко и вода."]
+  "steps": ["Нарежете краставицата.", "Смесете с киселото мляко и вода."],
+  "visibility": "private"
 }
 
 ### Unsupported language (the fake AI detects "[lang:sv]"): 422 with detectedLanguage = "sv", nothing stored
@@ -698,6 +727,19 @@ Content-Type: application/json
 ### Retry a missing translation (409 translation-not-missing when complete; 503 translation-failed)
 POST {{baseUrl}}/api/v1/me/recipes/{{myRecipe.response.body.$.id}}/retry-translation
 Authorization: Bearer {{userToken}}
+
+### Current etag of my recipe (for the visibility request)
+# @name myRecipeNow
+GET {{baseUrl}}/api/v1/me/recipes/{{myRecipe.response.body.$.id}}
+Authorization: Bearer {{userToken}}
+
+### Ask to switch an approved recipe between private and public (409 recipe-not-approved / visibility-unchanged; If-Match required)
+POST {{baseUrl}}/api/v1/me/recipes/{{myRecipe.response.body.$.id}}/visibility-request
+Authorization: Bearer {{userToken}}
+If-Match: {{myRecipeNow.response.body.$.etag}}
+Content-Type: application/json
+
+{ "visibility": "public" }
 
 ### Delete (pending or rejected only; If-Match optional)
 DELETE {{baseUrl}}/api/v1/me/recipes/{{myRecipe.response.body.$.id}}
@@ -728,6 +770,21 @@ Content-Type: application/json
 ### Admin: retry the translation
 POST {{baseUrl}}/api/v1/admin/submissions/{{myRecipe.response.body.$.id}}/retry-translation
 Authorization: Bearer {{adminToken}}
+
+### Admin: decline a visibility change (kind = visibilityChange) with a note; 409 no-visibility-request
+POST {{baseUrl}}/api/v1/admin/submissions/{{myRecipe.response.body.$.id}}/decline-visibility
+Authorization: Bearer {{adminToken}}
+If-Match: {{submission.response.body.$.etag}}
+Content-Type: application/json
+
+{ "note": "Please keep it private until the photos are ready." }
+
+### Delete my account (204, refresh cookie cleared; 400 wrong-password; 403 account-not-deletable for admins)
+DELETE {{baseUrl}}/api/v1/me
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "password": "paste-the-password" }
 
 ### ------------------------------------------------------------------ Recipe comments
 @commentRecipeId = 00000000-0000-0000-0000-000000000000

@@ -2,6 +2,7 @@ import { Course } from '../../api/generated/model/course';
 import { Difficulty } from '../../api/generated/model/difficulty';
 import type { Language } from '../../api/generated/model/language';
 import type { MyRecipeDto } from '../../api/generated/model/myRecipeDto';
+import { Visibility } from '../../api/generated/model/visibility';
 import { Unit } from '../../api/generated/model/unit';
 import type { UserRecipeIngredientRequest } from '../../api/generated/model/userRecipeIngredientRequest';
 import type { UserRecipeWriteRequest } from '../../api/generated/model/userRecipeWriteRequest';
@@ -38,7 +39,11 @@ export interface StepLine {
   text: string;
 }
 
+/** What the author asks for; a reviewer still approves it. */
+export type RequestedVisibility = typeof Visibility.private | typeof Visibility.public;
+
 export interface UserRecipeFormState {
+  visibility: RequestedVisibility;
   title: string;
   description: string;
   baseServings: string;
@@ -62,6 +67,7 @@ export function emptyStep(): StepLine {
 
 export function emptyForm(): UserRecipeFormState {
   return {
+    visibility: Visibility.private,
     title: '',
     description: '',
     baseServings: '4',
@@ -83,6 +89,7 @@ function numberText(value: number | null | undefined): string {
 /** The form values for an existing recipe (its source-language content). */
 export function recipeToForm(recipe: MyRecipeDto): UserRecipeFormState {
   return {
+    visibility: recipe.requestedVisibility === Visibility.public || recipe.status === 'public' ? Visibility.public : Visibility.private,
     title: recipe.title,
     description: recipe.description ?? '',
     baseServings: String(recipe.baseServings),
@@ -207,6 +214,7 @@ export function formToRequest(
   return {
     request: {
       lang,
+      visibility: form.visibility,
       title,
       description: description === '' ? null : description,
       baseServings,

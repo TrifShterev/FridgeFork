@@ -24,4 +24,11 @@ export interface MealPlanShoppingListResponse {
   totalCount: number;
   /** The most items the list may hold. */
   limit: number;
+  /** Distinct ingredients of the planned recipes left out because the caller's fridge covers them fully. */
+  inFridgeCount: number;
+  /**
+     * Distinct ingredients added with the fridge amount subtracted (some in the fridge, not enough); also counted in
+     * `added`/`updated`.
+     */
+  partlyInFridgeCount: number;
 }

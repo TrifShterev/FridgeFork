@@ -2,10 +2,29 @@
 // as the API returns them per language. The seed is the contract: ~40 original test recipes, 40 products.
 import type { Lang } from './i18n';
 
-export type ProductKey = 'egg' | 'tomato' | 'cucumber' | 'potato' | 'onion' | 'sirene' | 'milk' | 'rice' | 'chicken' | 'salmon';
+export type ProductKey =
+  | 'egg'
+  | 'tomato'
+  | 'cucumber'
+  | 'potato'
+  | 'onion'
+  | 'sirene'
+  | 'milk'
+  | 'rice'
+  | 'chicken'
+  | 'salmon'
+  | 'olive-oil'
+  | 'salt'
+  | 'sunflower-oil'
+  | 'black-pepper';
 
 /** Display name per language, and a prefix that finds exactly this product in the autocomplete. */
 export const PRODUCTS: Record<ProductKey, Record<Lang, string>> = {
+  // Pantry staples (seeded with IsPantryStaple): they count as missing for "add missing" when the fridge lacks them.
+  'olive-oil': { bg: 'Зехтин', en: 'Olive oil', fi: 'Oliiviöljy' },
+  salt: { bg: 'Сол', en: 'Salt', fi: 'Suola' },
+  'sunflower-oil': { bg: 'Слънчогледово олио', en: 'Sunflower oil', fi: 'Auringonkukkaöljy' },
+  'black-pepper': { bg: 'Черен пипер', en: 'Black pepper', fi: 'Mustapippuri' },
   egg: { bg: 'Яйца', en: 'Egg', fi: 'Kananmuna' },
   tomato: { bg: 'Домати', en: 'Tomato', fi: 'Tomaatti' },
   cucumber: { bg: 'Краставици', en: 'Cucumber', fi: 'Kurkku' },

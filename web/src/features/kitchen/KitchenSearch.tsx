@@ -11,6 +11,7 @@ import { RecipeCardSkeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { CookbookCard } from './cookbooks/CookbookCard';
 import { MIN_SEARCH_LENGTH, useKitchenSearch } from './kitchenData';
 import styles from './Kitchen.module.css';
+import { KitchenAddToList } from './KitchenAddToList';
 import { KitchenMenuCard } from './menus/KitchenMenuCard';
 import { MenuActions } from './menus/MenuActions';
 
@@ -128,6 +129,7 @@ export function KitchenSearchResults({ query }: { query: string }) {
                   seed={recipe.slug}
                   imageUrl={mediaUrl(recipe.imageUrl)}
                   totalMinutes={recipe.minutes}
+                  footerAction={<KitchenAddToList recipeIds={[recipe.recipeId]} title={recipe.title} data-cy="kitchen-search-add-to-list" />}
                   data-cy="kitchen-search-recipe"
                 />
               </li>

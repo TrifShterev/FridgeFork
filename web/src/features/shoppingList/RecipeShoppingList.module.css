@@ -87,6 +87,12 @@
   white-space: nowrap;
 }
 
+.inFridge,
+.covered {
+  color: var(--ff-ink-soft);
+  font-size: var(--ff-text-sm);
+}
+
 .onList {
   display: inline-flex;
   align-items: center;

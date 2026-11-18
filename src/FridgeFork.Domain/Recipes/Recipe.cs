@@ -80,6 +80,9 @@ public class Recipe : Entity
 
     public Visibility Visibility { get; set; }
 
+    /// <summary>The visibility the author asked for, awaiting an admin decision. Only Private or Public; null when nothing is pending.</summary>
+    public Visibility? RequestedVisibility { get; set; }
+
     /// <summary>The admin's note to the author when a user recipe is rejected.</summary>
     public string? ModerationNote { get; set; }
 

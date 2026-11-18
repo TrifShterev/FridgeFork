@@ -213,7 +213,17 @@
   margin-top: auto;
 }
 
+.cardTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-2);
+}
+
 /* Form */
+
+.visibility {
+  margin-bottom: var(--ff-space-2);
+}
 
 .formBody {
   display: flex;

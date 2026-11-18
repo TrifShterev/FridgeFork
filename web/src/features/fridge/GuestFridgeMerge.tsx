@@ -2,11 +2,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useIsSignedIn } from '../../api/authToken';
-import { getGetMyFridgeQueryKey, useAddMyFridgeItems } from '../../api/generated/endpoints/me/me';
+import { getGetMyFridgeQueryKey, getPreviewShoppingListMissingQueryKey, useAddMyFridgeItems } from '../../api/generated/endpoints/me/me';
 import type { AddFridgeItemDto } from '../../api/generated/model/addFridgeItemDto';
 import { useToast } from '../../ui/Toast/toastContext';
 import { getFridge, removeProducts } from './fridgeStore';
-import { isFridgeFull } from './useFridge';
+import { hasMergeRun, isFridgeFull, registerGuestMerge } from './useFridge';
 
 /** The API takes at most 100 products per request. */
 const CHUNK = 100;
@@ -34,7 +34,11 @@ export function GuestFridgeMerge() {
   });
 
   useEffect(() => {
-    if (!signedIn) return;
+    if (!signedIn) {
+      registerGuestMerge(null);
+      return;
+    }
+    if (hasMergeRun()) return;
 
     const merge = async (): Promise<void> => {
       const { t, toast, queryClient, addItems } = latest.current;
@@ -66,6 +70,7 @@ export function GuestFridgeMerge() {
         }
         if (uploaded > 0) {
           void queryClient.invalidateQueries({ queryKey: getGetMyFridgeQueryKey() });
+          void queryClient.invalidateQueries({ queryKey: getPreviewShoppingListMissingQueryKey() });
           toast.show({ message: t('fridge.merged', { count: uploaded }), tone: 'success', 'data-cy': 'fridge-merged' });
         }
       } finally {
@@ -73,13 +78,14 @@ export function GuestFridgeMerge() {
       }
     };
 
-    if ('locks' in navigator) {
-      void navigator.locks.request(LOCK_NAME, { ifAvailable: true }, async (lock) => {
-        if (lock) await merge();
-      });
-    } else {
-      void merge();
-    }
+    // Registered synchronously so a replayed save (same commit as the sign-in) can wait for it.
+    registerGuestMerge(
+      'locks' in navigator
+        ? navigator.locks.request(LOCK_NAME, { ifAvailable: true }, async (lock) => {
+            if (lock) await merge();
+          })
+        : merge(),
+    );
   }, [signedIn]);
 
   return null;

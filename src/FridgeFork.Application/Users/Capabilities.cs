@@ -4,7 +4,8 @@ using FridgeFork.Domain.Common;
 namespace FridgeFork.Application.Users;
 
 /// <summary>
-/// Which recipes the caller may print. On the wire: <c>none</c>, <c>saved</c>, <c>any</c>.
+/// Which recipes the caller may print. On the wire: <c>none</c>, <c>saved</c>, <c>any</c>. Under every rule the author's
+/// own approved recipes (public or private) are always printable (the recipe page's <c>isMine</c>).
 /// </summary>
 public enum RecipePrintRule
 {
@@ -28,10 +29,14 @@ public enum RecipePrintRule
 /// <param name="RecipeSpinLimit">Recipe spins per rolling 24 hours: 1 Free, 5 Pro, null (unlimited) Premium and above, 0 for guests. Usage: <c>GET /me/spins/quota</c>.</param>
 /// <param name="MenuSpinLimit">Menu spins per rolling 24 hours: 1 Free, 5 Pro, null (unlimited) Premium and above, 0 for guests.</param>
 /// <param name="CanSaveRecipes">Save and remove recipes. User and above.</param>
-/// <param name="SavedRecipeLimit">The cap on visible saved recipes: 1 Free, 3 Pro, 99 Premium, null (no cap) Admin and above.</param>
+/// <param name="SavedRecipeLimit">The cap on visible saved recipes: 1 Free, 3 Pro, 99 Premium, null (no cap) Admin and above. The user's own recipes are never counted.</param>
 /// <param name="CanSaveMenus">Save and remove menus. User and above.</param>
 /// <param name="SavedMenuLimit">The cap on visible saved menus: 1 Free, 3 Pro, 99 Premium, null (no cap) Admin and above.</param>
-/// <param name="RecipePrint">Which recipes may be printed: <c>none</c> (Free), <c>saved</c> (Pro: saved recipes only), <c>any</c> (Premium and above).</param>
+/// <param name="RecipePrint">
+/// Which recipes may be printed: <c>none</c> (Free), <c>saved</c> (Pro: saved recipes only), <c>any</c> (Premium and above).
+/// Whatever the rule, the author's own approved recipes (the recipe page's <c>isMine</c> with <c>visibility</c> public or
+/// private) are always printable, on every plan.
+/// </param>
 /// <param name="CanPrintShoppingList">Print the shopping list. User and above.</param>
 /// <param name="CanUseShoppingList">The shopping list (<c>/me/shopping-list</c>): add missing products, tick them off, remove them. User and above.</param>
 /// <param name="CanSubmitRecipes">Write recipes for the catalogue (<c>/me/recipes</c>); each one waits for an admin's approval. User and above, with a confirmed e-mail.</param>

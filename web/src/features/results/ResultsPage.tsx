@@ -28,7 +28,6 @@ import { MENUS_AT, RECIPES_AT } from '../fridge/gates';
 import { useCookingTime } from '../search/cookingTimeStore';
 import { useDiets } from '../search/dietStore';
 import { AddToListButton } from '../shoppingList/AddToListButton';
-import { collectMissing, type MissingEntry } from '../shoppingList/shoppingListModel';
 import { MenuCard } from './MenuCard';
 import styles from './ResultsPage.module.css';
 import { SpinControls, SpinFailed, type SpinSection } from './SpinControls';
@@ -171,17 +170,13 @@ export function ResultsPage() {
   // "Add all missing": the missing products of every recipe and menu card on screen, in one request.
   const recipesShown = data !== undefined && !dietEmpty && !(data.recipes.length === 0 && cookingTime !== 'any');
   const menusShown = data?.gate === SuggestionGate.recipesAndMenus && data.menus.length > 0;
-  const shownEntries: MissingEntry[] = [
-    ...(recipesShown ? (recipesData?.recipes ?? []) : []).map((recipe) => ({
-      recipeIds: [recipe.recipeId],
-      productIds: recipe.missing.map((product) => product.productId),
-    })),
-    ...(menusShown ? (menusData?.menus ?? []) : []).map((menu) => ({
-      recipeIds: [menu.starter.recipeId, menu.main.recipeId, menu.dessert.recipeId],
-      productIds: menu.missing.map((product) => product.productId),
-    })),
+  const allRecipeIds = [
+    ...new Set([
+      ...(recipesShown ? (recipesData?.recipes ?? []) : []).map((recipe) => recipe.recipeId),
+      ...(menusShown ? (menusData?.menus ?? []) : []).flatMap((menu) => [menu.starter.recipeId, menu.main.recipeId, menu.dessert.recipeId]),
+    ]),
   ];
-  const allMissing = data !== undefined && data.gate !== SuggestionGate.hint ? collectMissing(shownEntries) : null;
+  const showAddAll = data !== undefined && data.gate !== SuggestionGate.hint && allRecipeIds.length > 0;
 
   if (suggestions.isError) {
     return <QueryErrorView error={suggestions.error} onRetry={() => void suggestions.refetch()} />;
@@ -246,12 +241,10 @@ export function ResultsPage() {
         </section>
       ) : (
         <>
-          {allMissing !== null && allMissing.productIds.length > 0 ? (
+          {showAddAll ? (
             <div className={styles.addAll} data-cy="results-add-all">
               <AddToListButton
-                recipeIds={allMissing.recipeIds}
-                productIds={allMissing.productIds}
-                trimmed={allMissing.trimmed}
+                recipeIds={allRecipeIds}
                 label="all"
                 block={false}
                 data-cy="results-add-all-missing"
@@ -388,22 +381,16 @@ export function ResultsPage() {
                           kind: 'recipe',
                           recipeId: recipe.recipeId,
                           slug: recipe.slug,
-                          ...(recipe.missing.length > 0 ? { missingProductIds: recipe.missing.map((product) => product.productId) } : {}),
                         });
                       }
                     }}
-                    {...(recipe.missing.length > 0
-                      ? {
-                          footerAction: (
+                    footerAction={(
                             <AddToListButton
                               recipeIds={[recipe.recipeId]}
-                              productIds={recipe.missing.map((product) => product.productId)}
                               title={recipe.title}
                               data-cy="results-recipe-add-to-list"
                             />
-                          ),
-                        }
-                      : {})}
+                          )}
                     data-cy="results-recipe"
                   />
                 </li>
@@ -466,21 +453,15 @@ export function ResultsPage() {
                           menuId: menu.menuId,
                           recipeIds: [menu.starter.recipeId, menu.main.recipeId, menu.dessert.recipeId],
                           theme: menu.cuisine,
-                          ...(menu.missing.length > 0 ? { missingProductIds: menu.missing.map((product) => product.productId) } : {}),
                         });
                       }}
-                      {...(menu.missing.length > 0
-                        ? {
-                            addToList: (
+                      addToList={(
                               <AddToListButton
                                 recipeIds={[menu.starter.recipeId, menu.main.recipeId, menu.dessert.recipeId]}
-                                productIds={menu.missing.map((product) => product.productId)}
                                 title={t('results.menuTitle', { cuisine: cuisineName(i18n, t, menu.cuisine) })}
                                 data-cy="menu-card-add-to-list"
                               />
-                            ),
-                          }
-                        : {})}
+                            )}
                     />
                   </li>
                 ))}

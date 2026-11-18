@@ -2,6 +2,7 @@ using FridgeFork.Application.Abstractions.ShoppingList;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.ShoppingList;
 using FridgeFork.Application.Suggestions.Local;
+using FridgeFork.Application.Tests.MyFridge;
 using FridgeFork.Application.Tests.Support;
 using FridgeFork.Domain.Catalogue;
 using FridgeFork.Domain.Common;
@@ -63,7 +64,7 @@ public sealed class GetShoppingListHandlerTests
         ShoppingListOptions? options = null,
         CatalogueIndex? index = null)
     {
-        var handler = new GetShoppingListHandler(store, index ?? Kitchen().Index(), caller ?? TestCaller.At(RoleLevel.User), options ?? new ShoppingListOptions());
+        var handler = new GetShoppingListHandler(store, index ?? Kitchen().Index(), new FakeOwnRecipeCards(), caller ?? TestCaller.At(RoleLevel.User), options ?? new ShoppingListOptions());
         return await handler.HandleAsync(language, Token);
     }
 

@@ -44,6 +44,7 @@ public sealed class UserRecipeStore(
     {
         ArgumentNullException.ThrowIfNull(command);
         RequireSourceRow(command.Content);
+        RequireRequestable(command.RequestedVisibility);
 
         // A unique-key race on the slug is retried with the next free suffix, never surfaced as a 500.
         for (var attempt = 1; ; attempt++)
@@ -80,7 +81,7 @@ public sealed class UserRecipeStore(
                 };
 
                 AdminRecipeEditor.ApplyNeutralFields(recipe, content);
-                ApplySubmissionState(recipe);
+                ApplySubmissionState(recipe, command.RequestedVisibility);
                 foreach (var text in content.Translations)
                 {
                     recipe.Translations.Add(NewTranslation(text, now));
@@ -99,6 +100,7 @@ public sealed class UserRecipeStore(
     {
         ArgumentNullException.ThrowIfNull(command);
         RequireSourceRow(command.Content);
+        RequireRequestable(command.RequestedVisibility);
         var now = time.GetUtcNow().UtcDateTime;
         var content = command.Content;
 
@@ -111,7 +113,7 @@ public sealed class UserRecipeStore(
                 CheckVersion(tx, recipe, command.ExpectedVersion);
 
                 AdminRecipeEditor.ApplyNeutralFields(recipe, content);
-                ApplySubmissionState(recipe);
+                ApplySubmissionState(recipe, command.RequestedVisibility);
                 recipe.UpdatedAt = now;
 
                 // The translation set becomes exactly the given one. Every existing row is modified or deleted,
@@ -176,6 +178,8 @@ public sealed class UserRecipeStore(
                 r.Id,
                 r.Slug,
                 r.Visibility,
+                r.RequestedVisibility,
+                InKitchen = db.SavedRecipes.Any(s => s.UserId == authorId && s.RecipeId == r.Id && s.HiddenAt == null),
                 r.ModerationNote,
                 r.Minutes,
                 r.Course,
@@ -200,7 +204,9 @@ public sealed class UserRecipeStore(
                 r.CreatedAt,
                 r.UpdatedAt,
                 [.. r.Translations.OrderBy(t => t.Lang).Select(t => new UserRecipeLanguage(t.Lang, t.Title, t.Status))],
-                new RecipeVersion(r.RowVersion, r.Translations.ToDictionary(t => t.Lang, t => t.RowVersion)))),
+                new RecipeVersion(r.RowVersion, r.Translations.ToDictionary(t => t.Lang, t => t.RowVersion)),
+                r.RequestedVisibility,
+                r.InKitchen)),
         ];
     }
 
@@ -305,9 +311,9 @@ public sealed class UserRecipeStore(
     public Task<RecipeVersion> SetModerationAsync(UserRecipeModeration command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        if (command.NewVisibility is not (Visibility.Public or Visibility.Rejected))
+        if (command.NewVisibility is not (Visibility.Public or Visibility.Private or Visibility.Rejected))
         {
-            throw new ArgumentException("A moderation result is Public or Rejected.", nameof(command));
+            throw new ArgumentException("A moderation result is Public, Private or Rejected.", nameof(command));
         }
 
         if (command.NewVisibility == Visibility.Rejected && string.IsNullOrWhiteSpace(command.Note))
@@ -326,10 +332,14 @@ public sealed class UserRecipeStore(
                     .FirstOrDefaultAsync(r => r.Id == command.RecipeId && r.Origin == Origin.User && r.DeletedAt == null, ct)
                     ?? throw new EntityNotFoundException("Recipe", command.RecipeId.ToString());
 
-                // Reject is for a recipe waiting for approval only. Approve also accepts a rejected recipe, which an admin
-                // may fix and then publish.
-                var allowed = command.NewVisibility == Visibility.Public
-                    ? recipe.Visibility is Visibility.Pending or Visibility.Rejected
+                var approve = command.NewVisibility != Visibility.Rejected;
+                var wasSubmission = recipe.Visibility is Visibility.Pending or Visibility.Rejected;
+                var isChange = recipe.Visibility is Visibility.Public or Visibility.Private && recipe.RequestedVisibility is not null;
+
+                // Reject is for a recipe waiting for approval only. Approve also accepts a rejected recipe (an admin may fix
+                // and then publish) and an approved recipe with an open visibility request.
+                var allowed = approve
+                    ? wasSubmission || isChange
                     : recipe.Visibility == Visibility.Pending;
                 if (!allowed)
                 {
@@ -338,13 +348,19 @@ public sealed class UserRecipeStore(
 
                 CheckVersion(tx, recipe, command.ExpectedVersion);
 
-                if (command.NewVisibility == Visibility.Public
+                if (approve
                     && recipe.Translations.Count(t => ShownStatuses.Contains(t.Status)) < Enum.GetValues<Language>().Length)
                 {
                     throw new StateConflictException("translation-missing", "The recipe is not translated into every language yet.");
                 }
 
                 recipe.Visibility = command.NewVisibility;
+                if (approve)
+                {
+                    // Reject keeps the author's choice so a later direct approval knows what was asked for.
+                    recipe.RequestedVisibility = null;
+                }
+
                 recipe.ModerationNote = command.NewVisibility == Visibility.Rejected ? command.Note!.Trim() : null;
                 recipe.UpdatedAt = now;
                 foreach (var row in recipe.Translations)
@@ -352,6 +368,81 @@ public sealed class UserRecipeStore(
                     row.UpdatedAt = now;
                 }
 
+                if (approve && wasSubmission && recipe.AuthorId is { } authorId)
+                {
+                    var saved = await tx.SavedRecipes.FirstOrDefaultAsync(s => s.UserId == authorId && s.RecipeId == recipe.Id, ct);
+                    if (saved is null)
+                    {
+                        tx.SavedRecipes.Add(new SavedRecipe { UserId = authorId, RecipeId = recipe.Id, SavedAt = now });
+                    }
+                    else if (saved.HiddenAt is not null)
+                    {
+                        saved.HiddenAt = null;
+                        saved.HiddenFromPlan = null;
+                    }
+                }
+
+                tx.AuditLogs.Add(TranslationApprovalStore.Audit(
+                    command.Actor, command.Action, "Recipe", recipe.Id.ToString(), now, command.AuditDetailsJson));
+                await tx.SaveChangesAsync(ct);
+                return await ReadVersionAsync(tx, recipe.Id, ct);
+            },
+            cancellationToken);
+    }
+
+    public Task<RecipeVersion> RequestVisibilityAsync(UserRecipeVisibilityRequest command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        RequireRequestable(command.Requested);
+        var now = time.GetUtcNow().UtcDateTime;
+
+        return UnitOfWork.RunAsync(
+            options,
+            async (tx, ct) =>
+            {
+                var recipe = await LoadOwnAsync(tx, command.RecipeId, command.AuthorId, ct);
+                CheckVersion(tx, recipe, command.ExpectedVersion);
+                if (recipe.Visibility is not (Visibility.Public or Visibility.Private))
+                {
+                    throw new StateConflictException("recipe-not-approved", "Only an approved recipe can change its visibility.");
+                }
+
+                if (command.Requested == recipe.Visibility)
+                {
+                    throw new StateConflictException("visibility-unchanged", "The recipe already has that visibility.");
+                }
+
+                recipe.RequestedVisibility = command.Requested;
+                recipe.ModerationNote = null;
+                recipe.UpdatedAt = now;
+                await tx.SaveChangesAsync(ct);
+                return await ReadVersionAsync(tx, recipe.Id, ct);
+            },
+            cancellationToken);
+    }
+
+    public Task<RecipeVersion> DeclineVisibilityRequestAsync(UserRecipeVisibilityDecline command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var now = time.GetUtcNow().UtcDateTime;
+
+        return UnitOfWork.RunAsync(
+            options,
+            async (tx, ct) =>
+            {
+                var recipe = await tx.Recipes
+                    .Include(r => r.Translations)
+                    .FirstOrDefaultAsync(r => r.Id == command.RecipeId && r.Origin == Origin.User && r.DeletedAt == null, ct)
+                    ?? throw new EntityNotFoundException("Recipe", command.RecipeId.ToString());
+                CheckVersion(tx, recipe, command.ExpectedVersion);
+                if (recipe.RequestedVisibility is null || recipe.Visibility is not (Visibility.Public or Visibility.Private))
+                {
+                    throw new StateConflictException("no-visibility-request", "The recipe has no open visibility request.");
+                }
+
+                recipe.RequestedVisibility = null;
+                recipe.ModerationNote = command.Note;
+                recipe.UpdatedAt = now;
                 tx.AuditLogs.Add(TranslationApprovalStore.Audit(
                     command.Actor, command.Action, "Recipe", recipe.Id.ToString(), now, command.AuditDetailsJson));
                 await tx.SaveChangesAsync(ct);
@@ -423,11 +514,20 @@ public sealed class UserRecipeStore(
     }
 
     /// <summary>Every submit or edit puts the recipe back in the queue, with a user-chosen classification.</summary>
-    private static void ApplySubmissionState(Recipe recipe)
+    private static void ApplySubmissionState(Recipe recipe, Visibility requested)
     {
         recipe.Visibility = Visibility.Pending;
+        recipe.RequestedVisibility = requested;
         recipe.ModerationNote = null;
         recipe.SourceUrl = null;
+    }
+
+    private static void RequireRequestable(Visibility requested)
+    {
+        if (requested is not (Visibility.Private or Visibility.Public))
+        {
+            throw new ArgumentException("A requested visibility is Private or Public.", nameof(requested));
+        }
     }
 
     private static RecipeTranslation NewTranslation(AdminRecipeTextWrite text, DateTime now) =>

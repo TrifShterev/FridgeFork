@@ -7,6 +7,7 @@ using FridgeFork.Application.Recipes;
 using FridgeFork.Application.Saved;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.ShoppingList;
+using FridgeFork.Application.Tests.MyFridge;
 using FridgeFork.Application.Tests.ShoppingList;
 using FridgeFork.Application.Tests.Spins;
 using FridgeFork.Application.Tests.Support;
@@ -59,8 +60,10 @@ public sealed class MealPlanShoppingListTests
             plan,
             list,
             ingredients,
+            new FakeOwnRecipeCards(),
+            new FakeUserFridgeStore(),
             index,
-            new KitchenViewLoader(index, saved, menus),
+            new KitchenViewLoader(index, saved, menus, new FakeOwnRecipeCards()),
             new SavedItemsPlanSync(saved, caller, new FixedUtcClock(Now)),
             new PlanLimitsOptions(),
             new ShoppingListOptions());
@@ -189,7 +192,7 @@ public sealed class MealPlanShoppingListTests
         var response = await rig.Handler.HandleAsync(Week, Token);
 
         response.RecipeCount.ShouldBe(0);
-        rig.List.AddCalls.ShouldBeEmpty();
+        rig.List.AddCalls.ShouldHaveSingleItem().Additions.ShouldBeEmpty("nothing in the range goes on the list");
     }
 
     [Fact]
@@ -228,7 +231,7 @@ public sealed class MealPlanShoppingListTests
 
         response.RecipeCount.ShouldBe(0);
         response.Added.ShouldBe(0);
-        rig.List.AddCalls.ShouldBeEmpty();
+        rig.List.AddCalls.ShouldHaveSingleItem().Additions.ShouldBeEmpty();
     }
 
     [Theory]

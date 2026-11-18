@@ -362,7 +362,13 @@
     "listAdd": "Add those to the shopping list",
     "listLead": "What you still need to buy, for the servings shown.",
     "listNothing": "You already have everything for this recipe.",
-    "listOnList": "On your list"
+    "listPartlyInFridge": "{{need}} needed, {{have}} in your fridge",
+    "listCovered_one": "{{count}} product is already in your fridge",
+    "listCovered_other": "{{count}} products are already in your fridge",
+    "listOnList": "On your list",
+    "author": "By {{name}}",
+    "privateTag": "Private",
+    "pendingTag": "Waiting for approval"
   },
   "unit": {
     "unspecified": "as needed",
@@ -1065,7 +1071,18 @@
       "rejectConfirm": "Reject recipe",
       "optional": "optional",
       "missingLanguage": "Missing",
-      "missingLanguageBody": "This language has no translation yet."
+      "missingLanguageBody": "This language has no translation yet.",
+      "kindNew": "New recipe",
+      "kindVisibility": "Visibility change",
+      "requestedVisibility": "Requested: {{visibility}}",
+      "visibilityRequestBanner": "The author asks to change this approved recipe from {{from}} to {{to}}.",
+      "approveChange": "Approve change",
+      "changeApproved": "Visibility changed.",
+      "declineVisibility": "Decline change",
+      "declineTitle": "Decline this change?",
+      "declineBody": "The recipe keeps its current visibility. The author sees your note.",
+      "declineConfirm": "Decline change",
+      "declined": "Change declined. The author can see your note."
     },
     "comments": {
       "title": "Comments",
@@ -1216,7 +1233,9 @@
     "menusCountLimit": "Saved menus: {{count}} / {{limit}}",
     "limitFullMenus": "You've used all {{limit}} saved menu spots. Remove one to save another, or upgrade for more.",
     "hiddenBanner_one": "{{count}} saved item is kept for you. Upgrade to get it back.",
-    "hiddenBanner_other": "{{count}} saved items are kept for you. Upgrade to get them back."
+    "hiddenBanner_other": "{{count}} saved items are kept for you. Upgrade to get them back.",
+    "mineTag": "My recipe",
+    "removedOwn": "Removed from My Kitchen. The recipe stays in My Recipes."
   },
   "shoppingList": {
     "title": "Shopping list",
@@ -1264,8 +1283,8 @@
     "addMissing_one": "Add {{count}} missing product to list",
     "addMissing_other": "Add {{count}} missing products to list",
     "addAllMissing": "Add all missing to list",
+    "addMissingToList": "Add missing to list",
     "addMissingAria": "{{label}}: {{title}}",
-    "trimmed": "Only the first {{count}} products were added.",
     "onList": "On your list",
     "toastAdded_one": "{{count}} product added",
     "toastAdded_other": "{{count}} products added",
@@ -1274,6 +1293,13 @@
     "toastAlready_one": "{{count}} already on list",
     "toastAlready_other": "{{count}} already on list",
     "toastNothing": "Everything is already on your list.",
+    "toastAllInFridge": "You already have everything in your fridge.",
+    "inFridgeNote": "{{amount}} in fridge",
+    "coveredByFridge": "covered by your fridge",
+    "toastPartlyInFridge_one": "{{count}} partly in your fridge",
+    "toastPartlyInFridge_other": "{{count}} partly in your fridge",
+    "toastInFridge_one": "{{count}} in your fridge",
+    "toastInFridge_other": "{{count}} in your fridge",
     "toastSavedAndAdded": "{{saved}} {{added}}",
     "viewList": "View list",
     "teaserTitle": "Shopping list",
@@ -1368,9 +1394,9 @@
     },
     "status": {
       "pending": "Waiting for approval",
-      "approved": "Approved",
       "rejected": "Rejected",
-      "hidden": "Hidden"
+      "public": "Public",
+      "private": "Private"
     },
     "card": {
       "updated": "Updated {{date}}",
@@ -1380,7 +1406,16 @@
       "retry": "Retry translation",
       "edit": "Edit",
       "delete": "Delete",
-      "deleteLabel": "Delete {{title}}"
+      "deleteLabel": "Delete {{title}}",
+      "requestedPublic": "Waiting to become public",
+      "requestedPrivate": "Waiting to become private",
+      "willBePublic": "Will be public when approved",
+      "willBePrivate": "Will be private when approved",
+      "makePublic": "Make public",
+      "makePrivate": "Make private",
+      "print": "Print",
+      "addToKitchen": "Add to My Kitchen",
+      "inKitchen": "In My Kitchen"
     },
     "delete": {
       "title": "Delete this recipe?",
@@ -1392,7 +1427,9 @@
       "updated": "Saved. Your recipe is waiting for approval again.",
       "savedTranslationMissing": "Saved, but the automatic translation did not finish. Use \"Retry translation\" on My recipes.",
       "retried": "The translation is done.",
-      "deleted": "Recipe deleted."
+      "deleted": "Recipe deleted.",
+      "visibilityRequested": "Request sent. A reviewer will look at it.",
+      "addedToKitchen": "Added to My Kitchen."
     },
     "form": {
       "back": "Back to my recipes",
@@ -1400,7 +1437,7 @@
       "editTitle": "Edit your recipe",
       "writingIn": "Recipe language: {{language}}.",
       "reviewHint": "We translate the recipe into the other two languages, and a reviewer approves it before it is published. Every edit sends it for approval again.",
-      "readonly": "This recipe is already published or hidden, so it can no longer be edited.",
+      "readonly": "This recipe is already approved, so it can no longer be edited.",
       "details": "Details",
       "fieldTitle": "Title",
       "fieldDescription": "Description",
@@ -1448,7 +1485,14 @@
         "totalText": "The recipe text is too long. Keep it under {{total}} characters in total."
       },
       "submit": "Submit for approval",
-      "saveEdit": "Save and send for approval"
+      "saveEdit": "Save and send for approval",
+      "visibility": {
+        "legend": "Who can see this recipe after approval?",
+        "private": "Private",
+        "privateHint": "Only you can see it. It appears in My Kitchen once a reviewer approves it.",
+        "public": "Public",
+        "publicHint": "Everyone can find it and cook it. It is shown with your name."
+      }
     },
     "errors": {
       "unsupportedLanguage": "We don't support {{language}} yet. Please write your recipe in Bulgarian, English or Finnish.",
@@ -1466,7 +1510,17 @@
       "translationNotMissing": "This recipe is already translated.",
       "sourceLanguageMismatch": "The recipe was written in a different language. Edit the recipe so the language matches.",
       "conflict": "This change conflicts with the current state. Reload the page and try again.",
-      "emailNotConfirmed": "Confirm your email address first. Use the link we sent you, or ask for a new one with the banner at the top of the page."
+      "emailNotConfirmed": "Confirm your email address first. Use the link we sent you, or ask for a new one with the banner at the top of the page.",
+      "recipeNotApproved": "Only an approved recipe can change visibility. Reload the page.",
+      "visibilityUnchanged": "The recipe already has that visibility.",
+      "noVisibilityRequest": "There is no open visibility request on this recipe any more. Reload the page."
+    },
+    "visibilityRequest": {
+      "titlePublic": "Make this recipe public?",
+      "titlePrivate": "Make this recipe private?",
+      "bodyPublic": "A reviewer has to approve the change. Until then the recipe stays private.",
+      "bodyPrivate": "A reviewer has to approve the change. Until then the recipe stays public.",
+      "confirm": "Send request"
     }
   },
   "wizard": {
@@ -1786,6 +1840,25 @@
         "doneFree": "You're on the Free plan now.",
         "donePro": "You're on Pro now.",
         "error": "We couldn't change your plan. Please try again."
+      }
+    },
+    "delete": {
+      "title": "Delete account",
+      "lead": "Your account is closed and you are logged out everywhere. Your public recipes stay on the site without your name.",
+      "button": "Delete my account",
+      "dialogTitle": "Delete your account?",
+      "dialogBody": "This logs you out on every device. Recipes waiting for approval are removed.",
+      "passwordLabel": "Your password",
+      "passwordHint": "Enter your password to confirm.",
+      "confirm": "Delete account",
+      "cancel": "Keep my account",
+      "done": "Your account was deleted.",
+      "errors": {
+        "wrongPassword": "That password is not right.",
+        "lockedOut": "Too many wrong attempts. Try again later.",
+        "reauth": "Log in again, then retry.",
+        "notDeletable": "Staff accounts cannot be deleted here.",
+        "generic": "The account could not be deleted. Try again."
       }
     }
   },
@@ -2350,6 +2423,8 @@
       },
       "entryCount": "Planned here: {{count}}",
       "listAdded": "Shopping list updated from {{recipes}} planned recipes: {{added}} new, {{updated}} changed. Skipped: {{skipped}}.",
+      "listPartlyInFridge": "{{count}} partly in your fridge.",
+      "listInFridge": "{{count}} already in your fridge.",
       "slotEmpty": "Nothing planned",
       "entryGone": "No longer available",
       "menuKind": "Menu",

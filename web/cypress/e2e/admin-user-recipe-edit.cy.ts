@@ -103,6 +103,8 @@ describe('Admin edits a user recipe before approval (one story)', { testIsolatio
         salmonId = salmon;
         productIdOf('rice').then((rice) => {
           const withRice = recipeBody(salmon, TITLE.x, {
+            // The API defaults a new recipe to private; test 13 approves X as a public recipe, so ask for it.
+            visibility: 'public',
             description: 'A simple dinner for two.',
             ingredients: [
               { productId: salmon, quantity: { unit: 'gram', amount: 300 }, isOptional: false, note: null },
@@ -329,7 +331,9 @@ describe('Admin edits a user recipe before approval (one story)', { testIsolatio
 
   it('10. an author edit moves X to the back of the queue and bumps submittedAt (the author\'s edit does count)', () => {
     findMine(userToken, WORD_X).then((mine) => {
-      const body = recipeBody(salmonId, TITLE.xByAuthor, { steps: ['Bake it with dill.'] });
+      // The author's edit states the choice again: without it the API takes the default (private), and the approval in
+      // test 13 would (correctly) publish a private recipe.
+      const body = recipeBody(salmonId, TITLE.xByAuthor, { steps: ['Bake it with dill.'], visibility: 'public' });
       cy.request({ method: 'PUT', url: `${ME_RECIPES}/${mine.id}`, headers: { ...bearer(userToken), 'If-Match': mine.etag }, body }).its('status').should('eq', 200);
     });
     adminQueue(adminToken).then((items) => {
@@ -386,8 +390,10 @@ describe('Admin edits a user recipe before approval (one story)', { testIsolatio
     });
     listMine(userToken).then((list) => {
       const mine = list.items.find((item) => item.id === xId);
-      expect(mine?.status).to.equal('approved');
+      expect(mine?.status, 'author status after approval').to.equal('public');
       expect(mine?.moderationNote).to.equal(null);
+      // Approving a submission puts it in the author's My Kitchen (the row is added with the approval).
+      expect(mine?.inKitchen, 'in the author\'s My Kitchen').to.equal(true);
     });
   });
 

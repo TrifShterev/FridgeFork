@@ -53,7 +53,7 @@ export function usePickables(include: { menus: boolean }): Pickables {
       out.push({ key: pickKey(KitchenTargetKind.recipe, recipe.recipeId), kind: KitchenTargetKind.recipe, id: recipe.recipeId, title: recipe.title, course: toCourse(recipe.course) });
     }
     for (const own of mineItems ?? []) {
-      if (own.status !== MyRecipeStatus.approved || seen.has(own.id)) continue;
+      if ((own.status !== MyRecipeStatus.public && own.status !== MyRecipeStatus.private) || seen.has(own.id)) continue;
       out.push({ key: pickKey(KitchenTargetKind.recipe, own.id), kind: KitchenTargetKind.recipe, id: own.id, title: own.title, course: toCourse(own.course) });
     }
     if (include.menus) {

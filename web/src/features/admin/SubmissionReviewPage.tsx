@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import {
   getGetAdminRecipeQueryKey,
   useApproveUserSubmission,
+  useDeclineUserSubmissionVisibility,
   useGetAdminRecipe,
   useRejectUserSubmission,
   useRetryUserSubmissionTranslation,
@@ -80,10 +81,14 @@ function SubmissionReview({ recipe }: { recipe: AdminRecipeResponse }) {
   const [note, setNote] = useState('');
   const [noteError, setNoteError] = useState(false);
   const [retranslating, setRetranslating] = useState(false);
+  const [declining, setDeclining] = useState(false);
+  const [declineNote, setDeclineNote] = useState('');
+  const [declineNoteError, setDeclineNoteError] = useState(false);
 
   const ifMatch = { request: { headers: { 'If-Match': recipe.etag } } };
   const approve = useApproveUserSubmission(ifMatch);
   const reject = useRejectUserSubmission(ifMatch);
+  const decline = useDeclineUserSubmissionVisibility(ifMatch);
   const retry = useRetryUserSubmissionTranslation();
 
   const source = recipe.translations.find((entry) => entry.lang === recipe.sourceLang) ?? recipe.translations[0];
@@ -93,12 +98,19 @@ function SubmissionReview({ recipe }: { recipe: AdminRecipeResponse }) {
   const isPending = recipe.visibility === Visibility.pending;
   const isRejected = recipe.visibility === Visibility.rejected;
   // Pending and rejected recipes can still be edited, re-translated and approved; only pending ones can be rejected.
-  const awaitingDecision = isUserRecipe && (isPending || isRejected);
+  // An approved recipe with an open request is in the queue too: approve the change or decline it.
+  const hasVisibilityRequest =
+    isUserRecipe && !isPending && !isRejected && recipe.requestedVisibility !== null;
+  // A pending or rejected submission also carries the author's chosen visibility: shown as plain info, not as a change.
+  const showRequestedVisibility = isUserRecipe && recipe.requestedVisibility !== null;
+  const awaitingDecision = isUserRecipe && (isPending || isRejected || hasVisibilityRequest);
+  const canEditRecipe = isUserRecipe && (isPending || isRejected);
   const canReject = isUserRecipe && isPending;
-  const busy = approve.isPending || reject.isPending || retry.isPending;
+  const busy = approve.isPending || reject.isPending || retry.isPending || decline.isPending;
 
   const failed = (failure: unknown) => {
     setRejecting(false);
+    setDeclining(false);
     setRetranslating(false);
     setMessage({ tone: 'error', text: describeUserRecipeError(t, lang, failure) });
     // A stale version or a changed state: load the latest one so the next try works.
@@ -113,7 +125,7 @@ function SubmissionReview({ recipe }: { recipe: AdminRecipeResponse }) {
         onSuccess: (saved) => {
           queryClient.setQueryData(getGetAdminRecipeQueryKey(saved.id), saved);
           invalidateAdmin(queryClient);
-          toast.show({ message: t('admin.submissions.approved'), tone: 'success', 'data-cy': 'admin-submission-toast' });
+          toast.show({ message: t(hasVisibilityRequest ? 'admin.submissions.changeApproved' : 'admin.submissions.approved'), tone: 'success', 'data-cy': 'admin-submission-toast' });
           void navigate(paths.adminSubmissions(lang));
         },
         onError: failed,
@@ -142,6 +154,34 @@ function SubmissionReview({ recipe }: { recipe: AdminRecipeResponse }) {
         onError: failed,
       },
     );
+  };
+
+  const runDecline = () => {
+    const trimmed = declineNote.trim();
+    if (trimmed === '' || trimmed.length > MAX_NOTE) {
+      setDeclineNoteError(true);
+      return;
+    }
+    setDeclineNoteError(false);
+    setMessage(null);
+    decline.mutate(
+      { id: recipe.id, data: { note: trimmed } },
+      {
+        onSuccess: (saved) => {
+          queryClient.setQueryData(getGetAdminRecipeQueryKey(saved.id), saved);
+          invalidateAdmin(queryClient);
+          setDeclining(false);
+          toast.show({ message: t('admin.submissions.declined'), tone: 'success', 'data-cy': 'admin-submission-toast' });
+          void navigate(paths.adminSubmissions(lang));
+        },
+        onError: failed,
+      },
+    );
+  };
+
+  const closeDecline = () => {
+    setDeclining(false);
+    setDeclineNoteError(false);
   };
 
   const runRetry = (force: boolean) => {
@@ -179,6 +219,11 @@ function SubmissionReview({ recipe }: { recipe: AdminRecipeResponse }) {
         <Tag tone={isPending ? 'notice' : 'neutral'} data-cy="admin-submission-status">
           {t(`admin.recipes.visibilityValue.${recipe.visibility}`)}
         </Tag>
+        {showRequestedVisibility && recipe.requestedVisibility !== null ? (
+          <Tag tone="notice" data-cy="admin-submission-requested-visibility">
+            {t('admin.submissions.requestedVisibility', { visibility: t(`admin.recipes.visibilityValue.${recipe.requestedVisibility}`) })}
+          </Tag>
+        ) : null}
         {translationMissing ? (
           <Tag tone="missing" data-cy="admin-submission-translation-missing">
             {t('admin.submissions.translationMissing')}
@@ -218,6 +263,14 @@ function SubmissionReview({ recipe }: { recipe: AdminRecipeResponse }) {
           {t('admin.submissions.notPending')}
         </p>
       ) : null}
+      {hasVisibilityRequest && recipe.requestedVisibility !== null ? (
+        <p className={styles.bannerInfo} role="status" data-cy="admin-submission-visibility-request">
+          {t('admin.submissions.visibilityRequestBanner', {
+            from: t(`admin.recipes.visibilityValue.${recipe.visibility}`),
+            to: t(`admin.recipes.visibilityValue.${recipe.requestedVisibility}`),
+          })}
+        </p>
+      ) : null}
       {recipe.visibility === Visibility.rejected && recipe.moderationNote ? (
         <p className={submissionStyles.noteText} data-cy="admin-submission-moderation-note">
           {recipe.moderationNote}
@@ -248,8 +301,22 @@ function SubmissionReview({ recipe }: { recipe: AdminRecipeResponse }) {
           onClick={runApprove}
           data-cy="admin-submission-approve"
         >
-          {t('admin.submissions.approve')}
+          {t(hasVisibilityRequest ? 'admin.submissions.approveChange' : 'admin.submissions.approve')}
         </Button>
+        {hasVisibilityRequest ? (
+          <Button
+            variant="outline"
+            size="lg"
+            disabled={busy}
+            onClick={() => {
+              setMessage(null);
+              setDeclining(true);
+            }}
+            data-cy="admin-submission-decline-visibility"
+          >
+            {t('admin.submissions.declineVisibility')}
+          </Button>
+        ) : null}
         <Button
           variant="outline"
           size="lg"
@@ -262,7 +329,7 @@ function SubmissionReview({ recipe }: { recipe: AdminRecipeResponse }) {
         >
           {t('admin.submissions.reject')}
         </Button>
-        {awaitingDecision ? (
+        {canEditRecipe ? (
           <ButtonLink
             to={paths.adminRecipeEditFromSubmission(lang, recipe.id)}
             variant="outline"
@@ -272,7 +339,7 @@ function SubmissionReview({ recipe }: { recipe: AdminRecipeResponse }) {
             {t('admin.submissions.edit')}
           </ButtonLink>
         ) : null}
-        {translationMissing && awaitingDecision ? (
+        {translationMissing && canEditRecipe ? (
           <Button
             variant="outline"
             size="lg"
@@ -286,7 +353,7 @@ function SubmissionReview({ recipe }: { recipe: AdminRecipeResponse }) {
             {t('admin.submissions.retry')}
           </Button>
         ) : null}
-        {!translationMissing && awaitingDecision ? (
+        {!translationMissing && canEditRecipe ? (
           <Button
             variant="outline"
             size="lg"
@@ -337,6 +404,36 @@ function SubmissionReview({ recipe }: { recipe: AdminRecipeResponse }) {
             }}
             data-cy="admin-submission-retranslate-cancel"
           >
+            {t('common.cancel')}
+          </Button>
+        </div>
+      </Modal>
+
+      <Modal
+        open={declining}
+        onClose={closeDecline}
+        title={t('admin.submissions.declineTitle')}
+        description={t('admin.submissions.declineBody')}
+        data-cy="admin-submission-decline-dialog"
+      >
+        <Textarea
+          label={t('admin.submissions.noteLabel')}
+          hint={t('admin.submissions.noteHint', { max: MAX_NOTE })}
+          value={declineNote}
+          onChange={(event) => {
+            setDeclineNote(event.target.value);
+            setDeclineNoteError(false);
+          }}
+          maxLength={MAX_NOTE}
+          rows={5}
+          {...(declineNoteError ? { error: t('admin.submissions.noteRequired') } : {})}
+          data-cy="admin-submission-decline-note"
+        />
+        <div className={styles.dialogActions}>
+          <Button variant="dark" size="lg" loading={decline.isPending} onClick={runDecline} data-cy="admin-submission-decline-confirm">
+            {t('admin.submissions.declineConfirm')}
+          </Button>
+          <Button variant="ghost" size="lg" onClick={closeDecline} data-cy="admin-submission-decline-cancel">
             {t('common.cancel')}
           </Button>
         </div>

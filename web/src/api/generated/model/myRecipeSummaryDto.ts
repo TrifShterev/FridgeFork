@@ -9,6 +9,7 @@ import type { Course } from './course';
 import type { Language } from './language';
 import type { MyRecipeStatus } from './myRecipeStatus';
 import type { RecipeLanguageDto } from './recipeLanguageDto';
+import type { Visibility } from './visibility';
 
 /**
  * A recipe in "my recipes".
@@ -16,14 +17,14 @@ import type { RecipeLanguageDto } from './recipeLanguageDto';
 export interface MyRecipeSummaryDto {
   /** Recipe id. */
   id: string;
-  /** Slug (the public page is `/recipes/{slug}` once approved). */
+  /** Slug (the recipe page is `/recipes/{slug}`; the author can open it in every status). */
   slug: string;
   /** The title in the request language when that language is shown, else in the source language. */
   title: string;
-  /** pending, approved, rejected or hidden. */
+  /** pending, public, private or rejected. */
   status: MyRecipeStatus;
   /**
-     * Why an admin rejected it, or null.
+     * Why an admin rejected it or declined a visibility request, or null. Show it whenever present.
      * @nullable
      */
   moderationNote: string | null;
@@ -40,8 +41,13 @@ export interface MyRecipeSummaryDto {
   course: null | Course;
   /** First submitted. */
   createdAt: string;
-  /** Last submit, edit or moderation. */
+  /** Last submit, edit, request or moderation. */
   updatedAt: string;
-  /** The recipe's version: send it as `If-Match` with `PUT` and `DELETE`. */
+  /** The recipe's version: send it as `If-Match` with `PUT`, `DELETE` and the visibility request. */
   etag: string;
+  requestedVisibility: null | Visibility;
+  /** True when approved (public or private) with no open request: offer "Make private" / "Make public". Always false for pending and rejected. */
+  canRequestVisibilityChange: boolean;
+  /** True when it is in the author's My Kitchen (saved). Approved and false: offer "Add to My Kitchen" (`PUT /me/saved-recipes/{id}`, never capped). */
+  inKitchen: boolean;
 }

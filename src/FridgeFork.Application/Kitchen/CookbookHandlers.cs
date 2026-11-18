@@ -1,7 +1,6 @@
 using FridgeFork.Application.Abstractions.Kitchen;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Saved;
-using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Application.Users;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Users;
@@ -13,14 +12,14 @@ internal static class CookbookWrites
 {
     /// <summary>
     /// Checks every entry that is not in <paramref name="kept"/>: the caller must own the target (404 otherwise), and a
-    /// recipe must be listed (404 otherwise). Returns the entries to store.
+    /// recipe must be listed or the caller's own approved recipe (404 otherwise). Returns the entries to store.
     /// </summary>
     public static async Task<List<CookbookEntryWrite>> CheckAsync(
         Guid userId,
         IReadOnlyList<KitchenTargetRequest> entries,
         IReadOnlySet<(KitchenItemKind, Guid)> kept,
         IKitchenTargetReader targetReader,
-        CatalogueData data,
+        KitchenViewLoader views,
         CancellationToken cancellationToken)
     {
         var writes = entries.Select(e => new CookbookEntryWrite(e.Kind.ToItemKind(), e.Id)).ToList();
@@ -34,17 +33,18 @@ internal static class CookbookWrites
         foreach (var entry in fresh)
         {
             KitchenAccess.RequireOwned(targets, entry.Kind, entry.TargetId);
-            if (entry.Kind == KitchenItemKind.Recipe)
-            {
-                KitchenAccess.RequireListed(data, entry.TargetId);
-            }
         }
 
+        await views.RequireAvailableAsync(
+            userId,
+            [.. fresh.Where(e => e.Kind == KitchenItemKind.Recipe).Select(e => e.TargetId)],
+            cancellationToken);
         return writes;
     }
 
-    public static bool Needs(IEnumerable<CookbookRecord> cookbooks, KitchenItemKind kind) =>
-        cookbooks.Any(c => c.Entries.Any(e => e.Kind == kind));
+    /// <summary>Every entry target of the cookbooks, for <see cref="KitchenViewLoader.LoadAsync"/>.</summary>
+    public static IEnumerable<(KitchenItemKind Kind, Guid TargetId)> Targets(IEnumerable<CookbookRecord> cookbooks) =>
+        cookbooks.SelectMany(c => c.Entries.Select(e => (e.Kind, e.TargetId)));
 }
 
 /// <summary>
@@ -67,8 +67,7 @@ public sealed class ListCookbooksHandler(
         var view = await views.LoadAsync(
             userId,
             language,
-            CookbookWrites.Needs(list.Cookbooks, KitchenItemKind.SavedMenu),
-            CookbookWrites.Needs(list.Cookbooks, KitchenItemKind.KitchenMenu),
+            CookbookWrites.Targets(list.Cookbooks),
             cancellationToken);
         return new CookbookListResponse(
             [.. list.Cookbooks.Select(view.Summary)],
@@ -109,8 +108,7 @@ public sealed class GetCookbookHandler(
         var view = await views.LoadAsync(
             userId,
             language,
-            cookbook.Entries.Any(e => e.Kind == KitchenItemKind.SavedMenu),
-            cookbook.Entries.Any(e => e.Kind == KitchenItemKind.KitchenMenu),
+            cookbook.Entries.Select(e => (e.Kind, e.TargetId)),
             cancellationToken);
         return view.Detail(cookbook);
     }
@@ -124,7 +122,6 @@ public sealed class GetCookbookHandler(
 public sealed class CreateCookbookHandler(
     ICookbookStore store,
     IKitchenTargetReader targetReader,
-    CatalogueIndex index,
     KitchenViewLoader views,
     SavedItemsPlanSync planSync,
     PlanLimitsOptions limits)
@@ -137,7 +134,7 @@ public sealed class CreateCookbookHandler(
         KitchenAccess.RequireCookbooks(tier);
 
         var entries = await CookbookWrites.CheckAsync(
-            userId, request.Entries, new HashSet<(KitchenItemKind, Guid)>(), targetReader, index.Current, cancellationToken);
+            userId, request.Entries, new HashSet<(KitchenItemKind, Guid)>(), targetReader, views, cancellationToken);
         var write = new CookbookWrite(Guid.CreateVersion7(), request.Name.Trim(), KitchenRules.Clean(request.Description), entries);
         if (await store.CreateAsync(userId, write, tier.Cookbooks, cancellationToken) == KitchenWriteOutcome.LimitReached)
         {
@@ -158,7 +155,6 @@ public sealed class CreateCookbookHandler(
 public sealed class UpdateCookbookHandler(
     ICookbookStore store,
     IKitchenTargetReader targetReader,
-    CatalogueIndex index,
     KitchenViewLoader views,
     SavedItemsPlanSync planSync,
     PlanLimitsOptions limits)
@@ -172,7 +168,7 @@ public sealed class UpdateCookbookHandler(
         var current = await store.GetAsync(userId, command.CookbookId, cancellationToken)
             ?? throw new EntityNotFoundException("Cookbook", command.CookbookId.ToString());
         var kept = current.Entries.Select(e => (e.Kind, e.TargetId)).ToHashSet();
-        var entries = await CookbookWrites.CheckAsync(userId, command.Body.Entries, kept, targetReader, index.Current, cancellationToken);
+        var entries = await CookbookWrites.CheckAsync(userId, command.Body.Entries, kept, targetReader, views, cancellationToken);
 
         var write = new CookbookWrite(command.CookbookId, command.Body.Name.Trim(), KitchenRules.Clean(command.Body.Description), entries);
         if (await store.UpdateAsync(userId, write, cancellationToken) != KitchenWriteOutcome.Updated)

@@ -20,7 +20,8 @@ namespace FridgeFork.Application.UserRecipes;
 /// <item>translated → the recipe is stored with the detected language as Source and the two others as Machine;</item>
 /// <item>failed → the recipe is stored with the request language as Source only ("translation missing"; retry later).</item>
 /// </list>
-/// The recipe is Pending (in the admin queue). Returns the stored recipe.
+/// The recipe is Pending (in the admin queue) with the visibility the author asked for (<c>private</c> or <c>public</c>);
+/// when an admin approves it, it gets that visibility and is added to the author's My Kitchen. Returns the stored recipe.
 /// </summary>
 public sealed class SubmitUserRecipeHandler(
     IUserRecipeStore store,
@@ -52,7 +53,8 @@ public sealed class SubmitUserRecipeHandler(
             ? UserRecipeWrites.Content(request, UserRecipeWrites.ToDomain(translated.Source), translated.Translations)
             : UserRecipeWrites.Content(request, request.Lang, []);
 
-        var id = await store.CreateAsync(new UserRecipeCreate(userId, Slug.FromTitle(request.Title.Trim()), content), cancellationToken);
+        var id = await store.CreateAsync(
+            new UserRecipeCreate(userId, Slug.FromTitle(request.Title.Trim()), content, request.Visibility), cancellationToken);
         var record = await store.GetAsync(id, userId, cancellationToken)
             ?? throw new EntityNotFoundException("Recipe", id.ToString());
         return UserRecipeWrites.Detail(record, responseLanguage);
@@ -112,7 +114,7 @@ public sealed class UpdateUserRecipeHandler(
             ? UserRecipeWrites.Content(body, UserRecipeWrites.ToDomain(translated.Source), translated.Translations)
             : UserRecipeWrites.Content(body, body.Lang, []);
 
-        await store.UpdateAsync(new UserRecipeUpdate(command.RecipeId, userId, expected, content), cancellationToken);
+        await store.UpdateAsync(new UserRecipeUpdate(command.RecipeId, userId, expected, content, body.Visibility), cancellationToken);
         var updated = await store.GetAsync(command.RecipeId, userId, cancellationToken)
             ?? throw new EntityNotFoundException("Recipe", command.RecipeId.ToString());
         return UserRecipeWrites.Detail(updated, responseLanguage);
@@ -188,6 +190,49 @@ public sealed class RetryMyRecipeTranslationHandler(IUserRecipeStore store, IUse
 
         await UserRecipeWrites.RetryTranslationAsync(store, translator, record, cancellationToken);
 
+        var updated = await store.GetAsync(command.RecipeId, userId, cancellationToken)
+            ?? throw new EntityNotFoundException("Recipe", command.RecipeId.ToString());
+        return UserRecipeWrites.Detail(updated, responseLanguage);
+    }
+}
+
+/// <summary>
+/// Use case: the author asks to switch an approved recipe between private and public
+/// (<c>POST /me/recipes/{id}/visibility-request</c>), with <c>If-Match</c>. Author only (another user's id is 404). The
+/// recipe must be approved (409 <c>recipe-not-approved</c>) and the asked visibility must differ from the current one (409
+/// <c>visibility-unchanged</c>); an open request is replaced. The recipe keeps its visibility (and its place in My
+/// Kitchen) until an admin approves or declines the change; it appears in the admin queue as a visibility change. Writes
+/// no submission row: it does <b>not</b> count toward the daily limit (the API rate limit applies instead) and needs no
+/// AI call. Returns the recipe.
+/// </summary>
+public sealed class RequestMyRecipeVisibilityHandler(IUserRecipeStore store, ICurrentUser caller)
+{
+    public async Task<MyRecipeDto> HandleAsync(RequestMyRecipeVisibilityCommand command, Language responseLanguage, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var userId = caller.RequireLevel(RoleLevel.User);
+        var expected = AdminRecipeWrites.RequireVersion(command.IfMatch);
+
+        var record = await store.GetAsync(command.RecipeId, userId, cancellationToken)
+            ?? throw new EntityNotFoundException("Recipe", command.RecipeId.ToString());
+        if (!UserRecipeVisibility.IsApproved(record.Visibility))
+        {
+            throw new StateConflictException(UserRecipeProblemCodes.RecipeNotApproved, "Only an approved recipe can be made private or public.");
+        }
+
+        if (record.Visibility == command.Body.Visibility)
+        {
+            throw new StateConflictException(UserRecipeProblemCodes.VisibilityUnchanged, "The recipe already has this visibility.");
+        }
+
+        if (!expected.SameAs(RecipeVersion.Of(record)))
+        {
+            throw new ConcurrencyConflictException();
+        }
+
+        await store.RequestVisibilityAsync(
+            new UserRecipeVisibilityRequest(command.RecipeId, userId, expected, command.Body.Visibility),
+            cancellationToken);
         var updated = await store.GetAsync(command.RecipeId, userId, cancellationToken)
             ?? throw new EntityNotFoundException("Recipe", command.RecipeId.ToString());
         return UserRecipeWrites.Detail(updated, responseLanguage);

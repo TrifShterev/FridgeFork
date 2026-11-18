@@ -2,6 +2,7 @@ using FridgeFork.Application.Abstractions.Kitchen;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Abstractions.Saved;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Saved;
 using FridgeFork.Application.Suggestions;
 using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Application.Users;
@@ -37,42 +38,81 @@ internal static class KitchenAccess
         }
     }
 
-    /// <summary>404 unless the recipe is listed in the catalogue index (a card can be shown).</summary>
-    public static void RequireListed(CatalogueData data, Guid recipeId)
-    {
-        if (!data.RecipesById.ContainsKey(recipeId))
-        {
-            throw new EntityNotFoundException("Recipe", recipeId.ToString());
-        }
-    }
 }
 
 /// <summary>
-/// Loads what kitchen views need (saved and custom menus) and builds them, with cards from the in-memory catalogue index.
-/// One instance per request.
+/// Loads what kitchen views need (saved and custom menus, and cards of the caller's own approved recipes that the index
+/// does not hold) and builds them, with cards from the in-memory catalogue index. One instance per request.
 /// </summary>
-public sealed class KitchenViewLoader(CatalogueIndex index, ISavedItemsStore savedItems, IKitchenMenuStore kitchenMenus)
+public sealed class KitchenViewLoader(
+    CatalogueIndex index,
+    ISavedItemsStore savedItems,
+    IKitchenMenuStore kitchenMenus,
+    IOwnRecipeCardReader ownRecipes)
 {
-    /// <summary>Loads the user's visible saved menus and/or custom menus, as asked, and returns a view builder.</summary>
+    /// <summary>
+    /// 404 unless every recipe can be shown as a card: listed in the catalogue index, or the caller's own approved recipe
+    /// (public or private; one query for the ids the index lacks). Another user's private recipe looks unknown.
+    /// </summary>
+    internal async Task RequireAvailableAsync(Guid userId, IReadOnlyCollection<Guid> recipeIds, CancellationToken cancellationToken)
+    {
+        var data = index.Current;
+        var missing = recipeIds.Where(id => !data.RecipesById.ContainsKey(id)).Distinct().ToList();
+        if (missing.Count == 0)
+        {
+            return;
+        }
+
+        var own = (await ownRecipes.GetApprovedAsync(userId, missing, cancellationToken)).Select(r => r.Id).ToHashSet();
+        foreach (var recipeId in missing)
+        {
+            if (!own.Contains(recipeId))
+            {
+                throw new EntityNotFoundException("Recipe", recipeId.ToString());
+            }
+        }
+    }
+
+    /// <summary>
+    /// Loads the user's visible saved menus and/or custom menus, as the <paramref name="targets"/> need them, and returns a
+    /// view builder that also knows the caller's own recipes among the targets and the menus' courses.
+    /// </summary>
     internal async Task<KitchenViews> LoadAsync(
         Guid userId,
         Language language,
-        bool savedMenus,
-        bool customMenus,
+        IEnumerable<(KitchenItemKind Kind, Guid TargetId)> targets,
         CancellationToken cancellationToken)
     {
-        IReadOnlyList<SavedMenuRecord> saved = savedMenus
+        var list = targets.ToList();
+        IReadOnlyList<SavedMenuRecord> saved = list.Any(t => t.Kind == KitchenItemKind.SavedMenu)
             ? (await savedItems.ListAsync(userId, cancellationToken)).Menus
             : [];
-        IReadOnlyList<KitchenMenuRecord> custom = customMenus
+        IReadOnlyList<KitchenMenuRecord> custom = list.Any(t => t.Kind == KitchenItemKind.KitchenMenu)
             ? (await kitchenMenus.ListAsync(userId, cancellationToken)).Menus
             : [];
-        return new KitchenViews(index.Current, language, saved, custom);
+        var recipes = list.Where(t => t.Kind == KitchenItemKind.Recipe).Select(t => t.TargetId);
+        return await WithAsync(userId, language, saved, custom, recipes, cancellationToken);
     }
 
-    /// <summary>A view builder over menus the caller already has.</summary>
-    internal KitchenViews With(Language language, IReadOnlyList<SavedMenuRecord> saved, IReadOnlyList<KitchenMenuRecord> custom) =>
-        new(index.Current, language, saved, custom);
+    /// <summary>
+    /// A view builder over menus the caller already has. Cards for the caller's own approved recipes that the index does
+    /// not hold (the menus' courses and <paramref name="recipeIds"/>) are read once here.
+    /// </summary>
+    internal async Task<KitchenViews> WithAsync(
+        Guid userId,
+        Language language,
+        IReadOnlyList<SavedMenuRecord> saved,
+        IReadOnlyList<KitchenMenuRecord> custom,
+        IEnumerable<Guid>? recipeIds,
+        CancellationToken cancellationToken)
+    {
+        var data = index.Current;
+        var ids = (recipeIds ?? [])
+            .Concat(saved.SelectMany(KitchenViews.RecipeIds))
+            .Concat(custom.SelectMany(m => m.Items.Select(i => i.RecipeId)));
+        var own = await OwnRecipeCards.LoadAsync(ownRecipes, userId, ids, data, language, cancellationToken);
+        return new KitchenViews(data, language, saved, custom, own);
+    }
 }
 
 /// <summary>Builds kitchen DTOs for one request: recipe cards in the request language, menus and resolved targets.</summary>
@@ -81,13 +121,16 @@ internal sealed class KitchenViews
     private static readonly Course[] GeneratedCourses = [Course.Starter, Course.Main, Course.Dessert];
 
     private readonly Dictionary<Guid, RecipeCardDto?> _cards = [];
+    private readonly IReadOnlyDictionary<Guid, RecipeCardDto> _ownCards;
 
     public KitchenViews(
         CatalogueData data,
         Language language,
         IReadOnlyList<SavedMenuRecord> savedMenus,
-        IReadOnlyList<KitchenMenuRecord> customMenus)
+        IReadOnlyList<KitchenMenuRecord> customMenus,
+        IReadOnlyDictionary<Guid, RecipeCardDto>? ownCards = null)
     {
+        _ownCards = ownCards ?? new Dictionary<Guid, RecipeCardDto>();
         Data = data;
         Language = language;
         SavedMenus = savedMenus;
@@ -108,12 +151,17 @@ internal sealed class KitchenViews
 
     public IReadOnlyDictionary<Guid, KitchenMenuRecord> CustomById { get; }
 
-    /// <summary>The recipe's card in the request language, or null when it is not listed.</summary>
+    /// <summary>
+    /// The recipe's card in the request language: from the catalogue index, else the caller's own approved recipe loaded
+    /// with the view; null when neither (not listed, or another user's private recipe).
+    /// </summary>
     public RecipeCardDto? Card(Guid recipeId)
     {
         if (!_cards.TryGetValue(recipeId, out var card))
         {
-            card = Data.RecipesById.TryGetValue(recipeId, out var recipe) ? RecipeCards.Plain(recipe, Language) : null;
+            card = Data.RecipesById.TryGetValue(recipeId, out var recipe)
+                ? RecipeCards.Plain(recipe, Language)
+                : _ownCards.GetValueOrDefault(recipeId);
             _cards[recipeId] = card;
         }
 

@@ -2,12 +2,17 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  getGetDashboardQueryKey,
   getListMyRecipesQueryKey,
   useDeleteMyRecipe,
   useListMyRecipes,
+  useRequestMyRecipeVisibility,
+  useSaveRecipe,
   useRetryMyRecipeTranslation,
 } from '../../api/generated/endpoints/me/me';
+import { MyRecipeStatus } from '../../api/generated/model/myRecipeStatus';
 import type { MyRecipeSummaryDto } from '../../api/generated/model/myRecipeSummaryDto';
+import { Visibility } from '../../api/generated/model/visibility';
 import { paths } from '../../app/paths';
 import { QueryErrorView } from '../../app/QueryErrorView';
 import { useLanguage } from '../../i18n/useLanguage';
@@ -41,11 +46,54 @@ function MyRecipes() {
   const [message, setMessage] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<MyRecipeSummaryDto | null>(null);
 
+  const [toRequest, setToRequest] = useState<MyRecipeSummaryDto | null>(null);
+
   const retry = useRetryMyRecipeTranslation();
   const remove = useDeleteMyRecipe({ request: { headers: { 'If-Match': toDelete?.etag ?? '' } } });
+  const requestVisibility = useRequestMyRecipeVisibility({ request: { headers: { 'If-Match': toRequest?.etag ?? '' } } });
+  const addToKitchen = useSaveRecipe();
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: getListMyRecipesQueryKey() });
+    void queryClient.invalidateQueries({ queryKey: getGetDashboardQueryKey() });
+  };
+
+  const onAddToKitchen = (recipe: MyRecipeSummaryDto) => {
+    setMessage(null);
+    addToKitchen.mutate(
+      { recipeId: recipe.id },
+      {
+        onSuccess: () => {
+          toast.show({ message: t('userRecipes.toast.addedToKitchen'), tone: 'success', 'data-cy': 'my-recipes-toast' });
+          refresh();
+        },
+        onError: (failure) => {
+          setMessage(describeUserRecipeError(t, lang, failure));
+          refresh();
+        },
+      },
+    );
+  };
+
+  const confirmVisibility = () => {
+    if (!toRequest) return;
+    setMessage(null);
+    const wanted = toRequest.status === MyRecipeStatus.public ? Visibility.private : Visibility.public;
+    requestVisibility.mutate(
+      { id: toRequest.id, data: { visibility: wanted } },
+      {
+        onSuccess: () => {
+          setToRequest(null);
+          toast.show({ message: t('userRecipes.toast.visibilityRequested'), tone: 'success', 'data-cy': 'my-recipes-toast' });
+          refresh();
+        },
+        onError: (failure) => {
+          setToRequest(null);
+          setMessage(describeUserRecipeError(t, lang, failure));
+          refresh();
+        },
+      },
+    );
   };
 
   const onRetry = (recipe: MyRecipeSummaryDto) => {
@@ -107,6 +155,8 @@ function MyRecipes() {
 
   const { items, submissionsLast24Hours, dailyLimit } = query.data;
   const retryingId = retry.isPending ? retry.variables.id : null;
+  const addingId = addToKitchen.isPending ? addToKitchen.variables.recipeId : null;
+  const makingPublic = toRequest?.status === MyRecipeStatus.private;
 
   return (
     <div className={styles.page} data-cy="my-recipes-page">
@@ -143,11 +193,51 @@ function MyRecipes() {
         <ul className={styles.list} aria-busy={query.isFetching} data-cy="my-recipes-list">
           {items.map((recipe) => (
             <li key={recipe.id} className={styles.listItem}>
-              <MyRecipeCard recipe={recipe} retrying={retryingId === recipe.id} onRetry={onRetry} onDelete={setToDelete} />
+              <MyRecipeCard
+                recipe={recipe}
+                retrying={retryingId === recipe.id}
+                addingToKitchen={addingId === recipe.id}
+                onRetry={onRetry}
+                onDelete={setToDelete}
+                onRequestVisibility={setToRequest}
+                onAddToKitchen={onAddToKitchen}
+              />
             </li>
           ))}
         </ul>
       )}
+
+      <Modal
+        open={toRequest !== null}
+        onClose={() => {
+          setToRequest(null);
+        }}
+        title={t(makingPublic ? 'userRecipes.visibilityRequest.titlePublic' : 'userRecipes.visibilityRequest.titlePrivate')}
+        description={t(makingPublic ? 'userRecipes.visibilityRequest.bodyPublic' : 'userRecipes.visibilityRequest.bodyPrivate')}
+        data-cy="my-recipes-visibility-dialog"
+      >
+        <div className={styles.dialogActions}>
+          <Button
+            variant="dark"
+            size="lg"
+            loading={requestVisibility.isPending}
+            onClick={confirmVisibility}
+            data-cy="my-recipes-visibility-dialog-confirm"
+          >
+            {t('userRecipes.visibilityRequest.confirm')}
+          </Button>
+          <Button
+            variant="ghost"
+            size="lg"
+            onClick={() => {
+              setToRequest(null);
+            }}
+            data-cy="my-recipes-visibility-dialog-cancel"
+          >
+            {t('common.cancel')}
+          </Button>
+        </div>
+      </Modal>
 
       <Modal
         open={toDelete !== null}

@@ -49,7 +49,10 @@ public interface IUserAdministration
     /// the change, or null when it does not exist.
     /// </summary>
     /// <param name="userId">The account.</param>
-    /// <param name="deletedBy">The acting admin (from the access token).</param>
+    /// <param name="deletedBy">
+    /// The acting admin, or the user themselves (<paramref name="deletedBy"/> = <paramref name="userId"/>) for a self-service
+    /// deletion (<c>DELETE /me</c>); always from the access token. The store treats both the same.
+    /// </param>
     /// <param name="nowUtc">The request's "now".</param>
     /// <param name="cancellationToken">Cancellation.</param>
     Task<ManagedUser?> SoftDeleteAsync(Guid userId, Guid deletedBy, DateTime nowUtc, CancellationToken cancellationToken);

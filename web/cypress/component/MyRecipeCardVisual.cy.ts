@@ -8,7 +8,7 @@ import { MyRecipeCard } from '../../src/features/userRecipes/MyRecipeCard';
 import type { Lang } from '../support/i18n';
 import { freezeAnimations } from '../support/freezeAnimations';
 import { mountApp } from '../support/mountApp';
-import { ALL_STATUSES, APPROVED, PENDING, REJECTED, TRANSLATION_MISSING, myRecipe } from '../support/userRecipeFixtures';
+import { ALL_STATUSES, PENDING, PUBLIC, REJECTED, TRANSLATION_MISSING, myRecipe } from '../support/userRecipeFixtures';
 
 const GROUP = 'my-recipe-card-visual';
 
@@ -21,7 +21,7 @@ const MATCH = {
 const noop = () => undefined;
 
 function card(recipe: Parameters<typeof MyRecipeCard>[0]['recipe'], key: string): ReactElement {
-  return createElement('li', { key }, createElement(MyRecipeCard, { recipe, onRetry: noop, onDelete: noop }));
+  return createElement('li', { key }, createElement(MyRecipeCard, { recipe, onRetry: noop, onDelete: noop, onRequestVisibility: noop, onAddToKitchen: noop }));
 }
 
 /** A fixed-width, page-coloured frame around the cards, so the screenshot is the same on every machine. */
@@ -65,7 +65,7 @@ function picturesDecoded() {
 }
 
 describe('MyRecipeCard visual baselines', () => {
-  it('all five statuses on a desktop: pending, rejected with a note, approved, translation missing and hidden', () => {
+  it('all five statuses on a desktop: pending, rejected with a note, public, translation missing and private', () => {
     cy.viewport(720, 1100);
     mountCards(680, ALL_STATUSES);
 
@@ -86,9 +86,9 @@ describe('MyRecipeCard visual baselines', () => {
     cy.get(`[data-cy="${GROUP}"]`).matchImage(MATCH);
   });
 
-  it('a 360 px phone: pending, rejected and approved stacked', () => {
+  it('a 360 px phone: pending, rejected and public stacked', () => {
     cy.viewport(380, 900);
-    mountCards(360, [PENDING, REJECTED, APPROVED]);
+    mountCards(360, [PENDING, REJECTED, PUBLIC]);
 
     cy.get(`[data-cy="${GROUP}"]`).matchImage(MATCH);
   });

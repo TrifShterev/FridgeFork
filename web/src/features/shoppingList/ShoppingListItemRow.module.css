@@ -167,3 +167,9 @@
     display: none;
   }
 }
+
+.fridgeNote {
+  color: var(--ff-ink-soft);
+  font-size: var(--ff-text-sm);
+  white-space: nowrap;
+}

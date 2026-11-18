@@ -69,6 +69,12 @@ public static class ForbiddenCodes
     /// <c>/me</c> and <c>/admin</c> is refused until <c>POST /me/legal-acceptance</c>.
     /// </summary>
     public const string LegalAcceptanceRequired = "legal-acceptance-required";
+
+    /// <summary>
+    /// Admin and SuperAdmin accounts cannot delete themselves (<c>DELETE /me</c>): a SuperAdmin manages Admin accounts, and
+    /// the SuperAdmin account is managed by the importer.
+    /// </summary>
+    public const string AccountNotDeletable = "account-not-deletable";
 }
 
 /// <summary>

@@ -362,7 +362,13 @@
     "listAdd": "Lisää ne ostoslistaan",
     "listLead": "Mitä sinun vielä pitää ostaa näytetyille annoksille.",
     "listNothing": "Sinulla on jo kaikki tähän reseptiin.",
-    "listOnList": "Listallasi"
+    "listPartlyInFridge": "Tarvitaan {{need}}, jääkaapissa {{have}}",
+    "listCovered_one": "{{count}} tuote on jo jääkaapissasi",
+    "listCovered_other": "{{count}} tuotetta on jo jääkaapissasi",
+    "listOnList": "Listallasi",
+    "author": "Tekijä: {{name}}",
+    "privateTag": "Yksityinen",
+    "pendingTag": "Odottaa hyväksyntää"
   },
   "unit": {
     "unspecified": "tarvittaessa",
@@ -1065,7 +1071,18 @@
       "rejectConfirm": "Hylkää resepti",
       "optional": "valinnainen",
       "missingLanguage": "Puuttuu",
-      "missingLanguageBody": "Tälle kielelle ei ole vielä käännöstä."
+      "missingLanguageBody": "Tälle kielelle ei ole vielä käännöstä.",
+      "kindNew": "Uusi resepti",
+      "kindVisibility": "Näkyvyyden muutos",
+      "requestedVisibility": "Pyydetty: {{visibility}}",
+      "visibilityRequestBanner": "Tekijä pyytää muuttamaan hyväksytyn reseptin näkyvyyden tilasta {{from}} tilaan {{to}}.",
+      "approveChange": "Hyväksy muutos",
+      "changeApproved": "Näkyvyys muutettu.",
+      "declineVisibility": "Hylkää muutos",
+      "declineTitle": "Hylätäänkö muutos?",
+      "declineBody": "Resepti säilyttää nykyisen näkyvyytensä. Tekijä näkee huomautuksesi.",
+      "declineConfirm": "Hylkää muutos",
+      "declined": "Muutos hylätty. Tekijä näkee huomautuksen."
     },
     "comments": {
       "title": "Kommentit",
@@ -1216,7 +1233,9 @@
     "menusCountLimit": "Tallennetut menut: {{count}} / {{limit}}",
     "limitFullMenus": "Kaikki {{limit}} menupaikkaa on käytössä. Poista yksi tallentaaksesi uuden tai päivitä saadaksesi lisää.",
     "hiddenBanner_one": "{{count}} tallennettu kohde odottaa sinua. Päivitä saadaksesi sen takaisin.",
-    "hiddenBanner_other": "{{count}} tallennettua kohdetta odottaa sinua. Päivitä saadaksesi ne takaisin."
+    "hiddenBanner_other": "{{count}} tallennettua kohdetta odottaa sinua. Päivitä saadaksesi ne takaisin.",
+    "mineTag": "Oma resepti",
+    "removedOwn": "Poistettu Keittiöstäni. Resepti säilyy Omissa resepteissäni."
   },
   "shoppingList": {
     "title": "Ostoslista",
@@ -1264,8 +1283,8 @@
     "addMissing_one": "Lisää {{count}} puuttuva tuote listalle",
     "addMissing_other": "Lisää {{count}} puuttuvaa tuotetta listalle",
     "addAllMissing": "Lisää kaikki puuttuvat listalle",
+    "addMissingToList": "Lisää puuttuvat listalle",
     "addMissingAria": "{{label}}: {{title}}",
-    "trimmed": "Vain {{count}} ensimmäistä tuotetta lisättiin.",
     "onList": "Listallasi",
     "toastAdded_one": "{{count}} tuote lisätty",
     "toastAdded_other": "{{count}} tuotetta lisätty",
@@ -1274,6 +1293,13 @@
     "toastAlready_one": "{{count}} on jo listalla",
     "toastAlready_other": "{{count}} on jo listalla",
     "toastNothing": "Kaikki on jo listallasi.",
+    "toastAllInFridge": "Sinulla on jo kaikki jääkaapissasi.",
+    "inFridgeNote": "{{amount}} jääkaapissa",
+    "coveredByFridge": "jääkaappi kattaa",
+    "toastPartlyInFridge_one": "{{count}} on osittain jääkaapissasi",
+    "toastPartlyInFridge_other": "{{count}} on osittain jääkaapissasi",
+    "toastInFridge_one": "{{count}} on jääkaapissasi",
+    "toastInFridge_other": "{{count}} on jääkaapissasi",
     "toastSavedAndAdded": "{{saved}} {{added}}",
     "viewList": "Näytä lista",
     "teaserTitle": "Ostoslista",
@@ -1368,9 +1394,9 @@
     },
     "status": {
       "pending": "Odottaa hyväksyntää",
-      "approved": "Hyväksytty",
       "rejected": "Hylätty",
-      "hidden": "Piilotettu"
+      "public": "Julkinen",
+      "private": "Yksityinen"
     },
     "card": {
       "updated": "Päivitetty {{date}}",
@@ -1380,7 +1406,16 @@
       "retry": "Yritä käännöstä uudelleen",
       "edit": "Muokkaa",
       "delete": "Poista",
-      "deleteLabel": "Poista {{title}}"
+      "deleteLabel": "Poista {{title}}",
+      "requestedPublic": "Odottaa julkiseksi tuloa",
+      "requestedPrivate": "Odottaa yksityiseksi tuloa",
+      "willBePublic": "Tulee julkiseksi hyväksynnän jälkeen",
+      "willBePrivate": "Tulee yksityiseksi hyväksynnän jälkeen",
+      "makePublic": "Tee julkiseksi",
+      "makePrivate": "Tee yksityiseksi",
+      "print": "Tulosta",
+      "addToKitchen": "Lisää Keittiööni",
+      "inKitchen": "Keittiössäni"
     },
     "delete": {
       "title": "Poistetaanko tämä resepti?",
@@ -1392,7 +1427,9 @@
       "updated": "Tallennettu. Reseptisi odottaa taas hyväksyntää.",
       "savedTranslationMissing": "Tallennettu, mutta automaattinen käännös ei valmistunut. Käytä Omat reseptit -sivulla toimintoa ”Yritä käännöstä uudelleen”.",
       "retried": "Käännös on valmis.",
-      "deleted": "Resepti poistettu."
+      "deleted": "Resepti poistettu.",
+      "visibilityRequested": "Pyyntö lähetetty. Tarkastaja käsittelee sen.",
+      "addedToKitchen": "Lisätty Keittiööni."
     },
     "form": {
       "back": "Takaisin omiin resepteihin",
@@ -1400,7 +1437,7 @@
       "editTitle": "Muokkaa reseptiäsi",
       "writingIn": "Reseptin kieli: {{language}}.",
       "reviewHint": "Käännämme reseptin kahdelle muulle kielelle, ja tarkastaja hyväksyy sen ennen julkaisua. Jokainen muokkaus lähettää reseptin uudelleen hyväksyttäväksi.",
-      "readonly": "Tämä resepti on jo julkaistu tai piilotettu, joten sitä ei voi enää muokata.",
+      "readonly": "Tämä resepti on jo hyväksytty, joten sitä ei voi enää muokata.",
       "details": "Tiedot",
       "fieldTitle": "Otsikko",
       "fieldDescription": "Kuvaus",
@@ -1448,7 +1485,14 @@
         "totalText": "Reseptin teksti on liian pitkä. Sen on oltava yhteensä alle {{total}} merkkiä."
       },
       "submit": "Lähetä hyväksyttäväksi",
-      "saveEdit": "Tallenna ja lähetä hyväksyttäväksi"
+      "saveEdit": "Tallenna ja lähetä hyväksyttäväksi",
+      "visibility": {
+        "legend": "Kuka näkee tämän reseptin hyväksynnän jälkeen?",
+        "private": "Yksityinen",
+        "privateHint": "Vain sinä näet sen. Se ilmestyy Keittiööni-näkymään, kun tarkastaja hyväksyy sen.",
+        "public": "Julkinen",
+        "publicHint": "Kuka tahansa voi löytää ja valmistaa sen. Se näytetään nimelläsi."
+      }
     },
     "errors": {
       "unsupportedLanguage": "Kieltä ({{language}}) ei vielä tueta. Kirjoita reseptisi bulgariaksi, englanniksi tai suomeksi.",
@@ -1466,7 +1510,17 @@
       "translationNotMissing": "Tämä resepti on jo käännetty.",
       "sourceLanguageMismatch": "Resepti on kirjoitettu toisella kielellä. Muokkaa reseptiä niin, että kieli täsmää.",
       "conflict": "Muutos on ristiriidassa nykyisen tilan kanssa. Lataa sivu uudelleen ja yritä uudelleen.",
-      "emailNotConfirmed": "Vahvista ensin sähköpostiosoitteesi. Käytä lähettämäämme linkkiä tai pyydä uusi sivun yläreunan palkista."
+      "emailNotConfirmed": "Vahvista ensin sähköpostiosoitteesi. Käytä lähettämäämme linkkiä tai pyydä uusi sivun yläreunan palkista.",
+      "recipeNotApproved": "Vain hyväksytyn reseptin näkyvyyttä voi muuttaa. Lataa sivu uudelleen.",
+      "visibilityUnchanged": "Reseptillä on jo tämä näkyvyys.",
+      "noVisibilityRequest": "Reseptillä ei ole enää avointa näkyvyyspyyntöä. Lataa sivu uudelleen."
+    },
+    "visibilityRequest": {
+      "titlePublic": "Tehdäänkö resepti julkiseksi?",
+      "titlePrivate": "Tehdäänkö resepti yksityiseksi?",
+      "bodyPublic": "Tarkastajan on hyväksyttävä muutos. Siihen asti resepti pysyy yksityisenä.",
+      "bodyPrivate": "Tarkastajan on hyväksyttävä muutos. Siihen asti resepti pysyy julkisena.",
+      "confirm": "Lähetä pyyntö"
     }
   },
   "wizard": {
@@ -1786,6 +1840,25 @@
         "doneFree": "Olet nyt ilmaisessa paketissa.",
         "donePro": "Olet nyt Prossa.",
         "error": "Pakettisi vaihtaminen ei onnistunut. Yritä uudelleen."
+      }
+    },
+    "delete": {
+      "title": "Poista tili",
+      "lead": "Tilisi suljetaan ja sinut kirjataan ulos kaikkialta. Julkiset reseptisi jäävät sivustolle ilman nimeäsi.",
+      "button": "Poista tilini",
+      "dialogTitle": "Poistetaanko tilisi?",
+      "dialogBody": "Sinut kirjataan ulos kaikilta laitteilta. Hyväksyntää odottavat reseptit poistetaan.",
+      "passwordLabel": "Salasanasi",
+      "passwordHint": "Vahvista antamalla salasanasi.",
+      "confirm": "Poista tili",
+      "cancel": "Säilytä tilini",
+      "done": "Tilisi on poistettu.",
+      "errors": {
+        "wrongPassword": "Salasana ei ole oikea.",
+        "lockedOut": "Liian monta virheellistä yritystä. Yritä myöhemmin uudelleen.",
+        "reauth": "Kirjaudu uudelleen sisään ja yritä sitten uudestaan.",
+        "notDeletable": "Ylläpitotilejä ei voi poistaa täältä.",
+        "generic": "Tiliä ei voitu poistaa. Yritä uudelleen."
       }
     }
   },
@@ -2350,6 +2423,8 @@
       },
       "entryCount": "Suunniteltu tässä: {{count}}",
       "listAdded": "Ostoslista päivitetty {{recipes}} suunnitellusta reseptistä: {{added}} uutta, {{updated}} muutettu. Ohitettu: {{skipped}}.",
+      "listPartlyInFridge": "{{count}} on osittain jääkaapissasi.",
+      "listInFridge": "{{count}} on jo jääkaapissasi.",
       "slotEmpty": "Ei suunniteltua",
       "entryGone": "Ei enää saatavilla",
       "menuKind": "Menu",

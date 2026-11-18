@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useListUserSubmissions } from '../../api/generated/endpoints/admin/admin';
 import type { SubmissionItemDto } from '../../api/generated/model/submissionItemDto';
+import { SubmissionKind } from '../../api/generated/model/submissionKind';
 import { paths } from '../../app/paths';
 import { QueryErrorView } from '../../app/QueryErrorView';
 import { useLanguage } from '../../i18n/useLanguage';
@@ -113,6 +114,11 @@ function SubmissionRow({ item, lang }: { item: SubmissionItemDto; lang: ReturnTy
         </p>
       </div>
       <div className={styles.rowTags}>
+        <Tag tone={item.kind === SubmissionKind.visibilityChange ? 'notice' : 'neutral'} data-cy="admin-submissions-row-kind">
+          {item.kind === SubmissionKind.visibilityChange
+            ? `${t('admin.submissions.kindVisibility')}: ${t(`admin.recipes.visibilityValue.${item.visibility}`)} → ${t(`admin.recipes.visibilityValue.${item.requestedVisibility ?? item.visibility}`)}`
+            : t('admin.submissions.kindNew')}
+        </Tag>
         {item.languages.map((code) => (
           <Tag key={code} tone={code === item.sourceLang ? 'neutral' : 'notice'} data-cy={`admin-submissions-row-lang-${code}`}>
             {code.toUpperCase()}

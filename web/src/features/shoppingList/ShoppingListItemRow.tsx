@@ -11,6 +11,7 @@ import { Checkbox } from '../../ui/Checkbox/Checkbox';
 import { CloseIcon } from '../../ui/Icon/icons';
 import { Tag } from '../../ui/Tag/Tag';
 import styles from './ShoppingListItemRow.module.css';
+import { isCovered } from './shoppingListModel';
 import { splitAroundSlot } from './shoppingListText';
 
 export interface ShoppingListItemRowProps {
@@ -60,7 +61,11 @@ export function ShoppingListItemRow({ item, onToggle, onRemove }: ShoppingListIt
     }
   }
 
-  const total = item.total ? formatQuantity(t, lang, item.total) : '';
+  const covered = isCovered(item);
+  const total = item.total && !covered ? formatQuantity(t, lang, item.total) : '';
+  let fridgeNote = '';
+  if (covered) fridgeNote = t('shoppingList.coveredByFridge');
+  else if (item.inFridge) fridgeNote = `(${t('shoppingList.inFridgeNote', { amount: formatQuantity(t, lang, item.inFridge) })})`;
   // Mixed units have no single total: say what each recipe needs instead ("200 g for Moussaka").
   const perRecipe = item.total === null && listed.some((source) => source.amount !== '');
   const linkFor = (source: ListedSource) => (
@@ -142,6 +147,11 @@ export function ShoppingListItemRow({ item, onToggle, onRemove }: ShoppingListIt
             {total !== '' ? (
               <span className={styles.amount} data-cy="shopping-list-item-amount">
                 {total}
+              </span>
+            ) : null}
+            {fridgeNote !== '' ? (
+              <span className={styles.fridgeNote} data-cy="shopping-list-item-in-fridge">
+                {fridgeNote}
               </span>
             ) : null}
           </span>

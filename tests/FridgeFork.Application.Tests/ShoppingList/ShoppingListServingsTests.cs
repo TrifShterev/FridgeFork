@@ -4,6 +4,7 @@ using FridgeFork.Application.Abstractions.ShoppingList;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Recipes;
 using FridgeFork.Application.ShoppingList;
+using FridgeFork.Application.Tests.MyFridge;
 using FridgeFork.Application.Tests.Support;
 using FridgeFork.Domain.Catalogue;
 using FridgeFork.Domain.Common;
@@ -103,7 +104,7 @@ public sealed class ShoppingListServingsTests
         var reader = new FakeIngredientReader(
             new RecipeIngredientLineRow(R("r1"), P("egg"), 1, Quantity.Of(3, Unit.Piece), false),
             new RecipeIngredientLineRow(R("r2"), P("egg"), 1, Quantity.Of(2, Unit.Piece), false));
-        var handler = new AddShoppingListItemsHandler(store, reader, Kitchen().Index(), TestCaller.At(RoleLevel.User), new ShoppingListOptions());
+        var handler = new AddShoppingListItemsHandler(store, reader, new FakeOwnRecipeCards(), new FakeUserFridgeStore(), Kitchen().Index(), TestCaller.At(RoleLevel.User), new ShoppingListOptions());
         return (handler, store);
     }
 
@@ -156,7 +157,7 @@ public sealed class ShoppingListServingsTests
     private static ShoppingListSourceLine Source(string recipe, int position, Quantity quantity) => new(R(recipe), position, quantity);
 
     private static Task<ShoppingListResponse> GetAsync(FakeShoppingListStore store) =>
-        new GetShoppingListHandler(store, Kitchen().Index(), TestCaller.At(RoleLevel.User), new ShoppingListOptions())
+        new GetShoppingListHandler(store, Kitchen().Index(), new FakeOwnRecipeCards(), TestCaller.At(RoleLevel.User), new ShoppingListOptions())
             .HandleAsync(Language.En, Token);
 
     [Fact]

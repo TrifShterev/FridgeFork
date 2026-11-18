@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ProductCategory } from '../catalogue';
 import { CategoryDot } from '../CategoryDot/CategoryDot';
@@ -29,6 +29,8 @@ export interface AutocompleteProps {
   /** Text when there are no options. Defaults to the "No suggestions" string. */
   emptyText?: string;
   className?: string;
+  /** Called whenever the suggestion list opens or closes. */
+  onExpandedChange?: (expanded: boolean) => void;
   /**
    * Base selector. Input: `${data-cy}-input`, listbox: `${data-cy}-listbox`,
    * each option: `${data-cy}-option`, empty/loading row: `${data-cy}-status`.
@@ -48,6 +50,7 @@ export function Autocomplete({
   placeholder,
   emptyText,
   className,
+  onExpandedChange,
   'data-cy': dataCy,
 }: AutocompleteProps) {
   const { t } = useTranslation();
@@ -60,6 +63,9 @@ export function Autocomplete({
   const activeIndex = activeId === null ? -1 : options.findIndex((o) => o.id === activeId);
   const hasText = value.trim().length > 0;
   const expanded = open && hasText;
+  useEffect(() => {
+    onExpandedChange?.(expanded);
+  }, [expanded, onExpandedChange]);
   const optionId = (id: string) => `${baseId}-option-${id}`;
   const sel = (suffix: string) => (dataCy ? `${dataCy}-${suffix}` : undefined);
 
@@ -124,8 +130,10 @@ export function Autocomplete({
           onValueChange(event.target.value);
           setOpen(true);
         }}
-        onFocus={() => {
+        onFocus={(event) => {
           setOpen(true);
+          // Keep the field (and its dropdown) clear of the sticky header: honours the scroll-margin set in global.css.
+          event.currentTarget.scrollIntoView({ block: 'nearest' });
         }}
         onBlur={() => {
           setOpen(false);

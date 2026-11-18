@@ -1,4 +1,5 @@
 using FluentValidation;
+using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Abstractions.Recipes;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Suggestions.Local;
@@ -46,6 +47,16 @@ public sealed class GetRecipeQueryValidator : AbstractValidator<GetRecipeQuery>
 /// <param name="Languages">Languages the recipe can be read in.</param>
 /// <param name="Ingredients">Ingredient lines in display order.</param>
 /// <param name="Steps">The numbered method.</param>
+/// <param name="Visibility">
+/// <c>public</c> for every recipe a guest can open. Only the author of a user recipe (and admins) can open one that is
+/// <c>private</c>, <c>pending</c> or <c>rejected</c>: show a tag; comments are closed on it (404); print it when
+/// <c>isMine</c> and it is public or private.
+/// </param>
+/// <param name="AuthorName">
+/// The byline of a user recipe: the author's display name, or null (not a user recipe, no name, or the author's account was
+/// deleted). Plain text.
+/// </param>
+/// <param name="IsMine">True when the signed-in caller wrote this recipe (always false for guests).</param>
 /// <param name="ImageUrl">Path of the recipe's photo (<c>/api/v1/media/recipes/{key}.webp</c>), or null when it has none (the app shows a placeholder).</param>
 /// <param name="ImageCredit">Who to credit for the photo, or null when there is no photo or no usable credit.</param>
 public sealed record RecipeDetailDto(
@@ -68,6 +79,9 @@ public sealed record RecipeDetailDto(
     IReadOnlyList<Language> Languages,
     IReadOnlyList<RecipeIngredientDto> Ingredients,
     IReadOnlyList<RecipeStepDto> Steps,
+    Visibility Visibility,
+    string? AuthorName,
+    bool IsMine,
     string? ImageUrl = null,
     ImageCreditDto? ImageCredit = null);
 
@@ -101,20 +115,30 @@ public sealed record RecipeIngredientDto(
 public sealed record RecipeStepDto(int Number, string Text);
 
 /// <summary>
-/// Use case: the recipe page. Hidden recipes (not Public, or a catalogue recipe whose EN or FI translation is not
-/// Reviewed) are not found. Web and user recipes fall back to their source language when the requested one is not
-/// shown. Diets come from the in-memory <see cref="CatalogueIndex"/> (no extra query); they are empty when the
-/// recipe is not indexed or the index is not loaded yet.
+/// Use case: the recipe page. Open to guests. Recipes that are not listed (not Public, or a catalogue recipe whose EN or
+/// FI translation is not Reviewed) are not found, with one exception: a <b>user</b> recipe that is not listed (private,
+/// pending or rejected) is served to its author and to Admin and above (the bearer token, when sent, is read into
+/// <see cref="ICurrentUser"/>); everyone else gets 404, so a private recipe looks unknown. Web and user recipes fall back
+/// to their source language when the requested one is not shown. The byline (<c>authorName</c>) comes from the reader,
+/// which leaves it null once the author's account is deleted. Diets come from the in-memory <see cref="CatalogueIndex"/>
+/// (no extra query); they are empty when the recipe is not indexed (never for a private one) or the index is not loaded yet.
 /// </summary>
-public sealed class GetRecipeHandler(IRecipeDetailReader reader, CatalogueIndex index)
+public sealed class GetRecipeHandler(IRecipeDetailReader reader, CatalogueIndex index, ICurrentUser caller)
 {
-    /// <summary>Returns the page, or null when the recipe does not exist or is hidden.</summary>
+    /// <summary>Returns the page, or null when the recipe does not exist or the caller may not see it.</summary>
     public async Task<RecipeDetailDto?> HandleAsync(GetRecipeQuery query, Language language, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
 
         var record = await reader.GetBySlugAsync(query.Slug, language, cancellationToken);
-        if (record is null || !RecipeVisibility.IsListed(record.Origin, record.Visibility, record.Statuses))
+        if (record is null)
+        {
+            return null;
+        }
+
+        var isMine = IsMine(record);
+        if (!RecipeVisibility.IsListed(record.Origin, record.Visibility, record.Statuses)
+            && !(record.Origin == Origin.User && (isMine || caller.IsAtLeast(RoleLevel.Admin))))
         {
             return null;
         }
@@ -162,9 +186,19 @@ public sealed class GetRecipeHandler(IRecipeDetailReader reader, CatalogueIndex 
             languages,
             [.. text.Ingredients.OrderBy(i => i.Position).Select(i => ToDto(i, baseServings, servings))],
             [.. text.Steps.OrderBy(s => s.Order).Select((s, index) => new RecipeStepDto(index + 1, s.Text))],
+            record.Visibility,
+            record.Origin == Origin.User && !string.IsNullOrWhiteSpace(record.AuthorName) ? record.AuthorName.Trim() : null,
+            isMine,
             imageUrl,
             imageUrl is null ? null : CreditOf(record.ImageAttribution, record.ImageSourceUrl));
     }
+
+    /// <summary>True when the signed-in caller is the author of this user recipe.</summary>
+    private bool IsMine(RecipeDetailRecord record) =>
+        record.Origin == Origin.User
+        && record.AuthorId is { } authorId
+        && caller.IsAuthenticated
+        && caller.UserId == authorId;
 
     /// <summary>The credit, only when the attribution is present and the page URL is an absolute https URL.</summary>
     private static ImageCreditDto? CreditOf(string? attribution, string? sourceUrl) =>

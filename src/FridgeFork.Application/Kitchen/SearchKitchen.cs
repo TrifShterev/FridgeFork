@@ -14,7 +14,8 @@ namespace FridgeFork.Application.Kitchen;
 /// (<see cref="CatalogueData.RecipeTextIn"/>, as catalogue search does), menu names, themes and their recipes' titles,
 /// and cookbook names and descriptions. Each group is capped at <see cref="KitchenRules.MaxSearchHits"/>.
 /// <list type="bullet">
-/// <item>Recipes: visible saved recipes and the caller's own recipes that are listed; by folded title, then id.</item>
+/// <item>Recipes: visible saved recipes and the caller's own recipes that are listed, plus the caller's own approved
+/// private recipes (their titles read in one query with <see cref="KitchenViewLoader"/>); by folded title, then id.</item>
 /// <item>Menus: visible saved and custom menus; name (or theme) matches first, then newest.</item>
 /// <item>Cookbooks: visible cookbooks; name matches first, then most recently updated.</item>
 /// </list>
@@ -43,19 +44,24 @@ public sealed class SearchKitchenHandler(
         IReadOnlyList<KitchenMenuRecord> custom = wantsMenus || wantsCookbooks
             ? (await kitchenMenus.ListAsync(userId, cancellationToken)).Menus
             : [];
-        var view = views.With(language, saved, custom);
-        var text = view.Data.RecipeTextIn(language);
-        string TitleOf(Guid recipeId) => text.For(recipeId)?.Title ?? string.Empty;
-
-        List<RecipeCardDto> recipes = [];
+        List<Guid> recipeIds = [];
         if (Wants(KitchenSearchKind.Recipes))
         {
             var targets = await targetReader.ReadAsync(userId, cancellationToken);
+            recipeIds = [.. targets.SavedRecipeIds.Concat(targets.AuthoredRecipeIds).Distinct()];
+        }
+
+        var view = await views.WithAsync(userId, language, saved, custom, recipeIds, cancellationToken);
+        var text = view.Data.RecipeTextIn(language);
+        string TitleOf(Guid recipeId) => text.For(recipeId)?.Title ?? TextFolding.Fold(view.Card(recipeId)?.Title);
+
+        List<RecipeCardDto> recipes = [];
+        if (recipeIds.Count > 0)
+        {
             recipes =
             [
-                .. targets.SavedRecipeIds.Concat(targets.AuthoredRecipeIds)
-                    .Distinct()
-                    .Where(view.Data.RecipesById.ContainsKey)
+                .. recipeIds
+                    .Where(id => view.Card(id) is not null)
                     .Select(id => (Id: id, Title: TitleOf(id)))
                     .Where(r => Matches(r.Title))
                     .OrderBy(r => r.Title, StringComparer.Ordinal)

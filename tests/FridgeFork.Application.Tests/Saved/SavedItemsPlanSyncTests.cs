@@ -47,7 +47,7 @@ public sealed class SavedItemsPlanSyncTests
         var caller = TestCaller.At(RoleLevel.Pro);
         var sync = new SavedItemsPlanSync(store, caller, new FixedUtcClock(Now));
 
-        await new SaveRecipeHandler(store, Catalogue(), sync, new PlanLimitsOptions()).HandleAsync(Recipe("main"), Token);
+        await new SaveRecipeHandler(store, new FakeOwnRecipeCards(), Catalogue(), sync, new PlanLimitsOptions()).HandleAsync(Recipe("main"), Token);
         await new RemoveSavedRecipeHandler(store, sync).HandleAsync(Recipe("main"), Token);
         await new SaveMenuHandler(store, Catalogue(), sync, new PlanLimitsOptions()).HandleAsync(Menu(), Token);
         await new RemoveSavedMenuHandler(store, sync).HandleAsync(new RemoveSavedMenuCommand(Menu().MenuId), Token);
@@ -96,7 +96,7 @@ public sealed class SavedItemsPlanSyncTests
     public async Task SaveRecipe_PassesTheTierCapToTheStore(RoleLevel level, int expectedCap)
     {
         var store = new FakeSavedItemsStore();
-        var handler = new SaveRecipeHandler(store, Catalogue(), new SavedItemsPlanSync(store, TestCaller.At(level), new FixedUtcClock(Now)), new PlanLimitsOptions());
+        var handler = new SaveRecipeHandler(store, new FakeOwnRecipeCards(), Catalogue(), new SavedItemsPlanSync(store, TestCaller.At(level), new FixedUtcClock(Now)), new PlanLimitsOptions());
 
         await handler.HandleAsync(Recipe("main"), Token);
 
@@ -107,7 +107,7 @@ public sealed class SavedItemsPlanSyncTests
     public async Task SaveRecipe_ForAdmin_HasNoCap()
     {
         var store = new FakeSavedItemsStore();
-        var handler = new SaveRecipeHandler(store, Catalogue(), new SavedItemsPlanSync(store, TestCaller.At(RoleLevel.Admin), new FixedUtcClock(Now)), new PlanLimitsOptions());
+        var handler = new SaveRecipeHandler(store, new FakeOwnRecipeCards(), Catalogue(), new SavedItemsPlanSync(store, TestCaller.At(RoleLevel.Admin), new FixedUtcClock(Now)), new PlanLimitsOptions());
 
         await handler.HandleAsync(Recipe("main"), Token);
 
@@ -118,7 +118,7 @@ public sealed class SavedItemsPlanSyncTests
     public async Task SaveRecipe_AtTheCap_Is409WithTheRecipeKind()
     {
         var store = new FakeSavedItemsStore { RecipeOutcome = SaveOutcome.LimitReached };
-        var handler = new SaveRecipeHandler(store, Catalogue(), new SavedItemsPlanSync(store, TestCaller.At(RoleLevel.User), new FixedUtcClock(Now)), new PlanLimitsOptions());
+        var handler = new SaveRecipeHandler(store, new FakeOwnRecipeCards(), Catalogue(), new SavedItemsPlanSync(store, TestCaller.At(RoleLevel.User), new FixedUtcClock(Now)), new PlanLimitsOptions());
 
         var ex = await Should.ThrowAsync<SavedLimitReachedException>(() => handler.HandleAsync(Recipe("main"), Token));
 

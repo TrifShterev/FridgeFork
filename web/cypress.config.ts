@@ -172,6 +172,10 @@ export default defineConfig({
           }
         },
       });
+      // Same as the component block: a long E2E run (the story specs run 20-40 tests on one browser) keeps every test's
+      // command-log snapshot in memory by default (50), and the Electron renderer died on the long manual runs. Run mode
+      // keeps none; interactive (`cypress open`) keeps 50 so time-travel still works.
+      return { ...config, numTestsKeptInMemory: config.isInteractive ? 50 : 0 };
     },
   },
   component: {

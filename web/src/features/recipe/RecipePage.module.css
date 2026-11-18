@@ -325,3 +325,8 @@
     box-shadow: none;
   }
 }
+
+.byline {
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+}

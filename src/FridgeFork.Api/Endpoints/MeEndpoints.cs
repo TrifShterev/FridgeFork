@@ -46,7 +46,9 @@ internal static class MeEndpoints
             .WithSummary("Save a recipe")
             .WithDescription(
                 "Idempotent: saving a recipe that is already saved changes nothing and is never refused. The recipe must " +
-                "be listed (404 otherwise). Every plan keeps at most `capabilities.savedRecipeLimit` visible saved recipes " +
+                "be listed, or be the caller's own approved recipe (public or private; another user's private recipe is " +
+                "404). The caller's own recipes are never capped and never counted. Otherwise every plan keeps at most " +
+                "`capabilities.savedRecipeLimit` visible saved recipes " +
                 "(Free 1, Pro 3, Premium 99; null = no cap for Admin and above): at the cap a new save answers 409 with " +
                 "`code` = `saved-limit-reached`, `kind` = `recipe` and `limit`. Saving a recipe that was hidden by a " +
                 "downgrade makes it visible again, within the cap. 204 on success.");
@@ -70,7 +72,9 @@ internal static class MeEndpoints
             .WithSummary("Remove a saved recipe")
             .WithDescription(
                 "Idempotent (204 even when it was not saved). Works for every signed-in account, also after a downgrade " +
-                "(hidden saves included), and for recipes that are no longer listed (`unavailableRecipeIds` on the dashboard).");
+                "(hidden saves included), and for recipes that are no longer listed (`unavailableRecipeIds` on the dashboard). " +
+                "Removing one of the caller's own recipes only takes it out of My Kitchen: it stays in My Recipes " +
+                "(`inKitchen` = false there) and can be added back.");
 
         me.MapPut("/saved-menus/{menuId:guid}", async Task<Results<NoContent, ValidationProblem>> (
                 Guid menuId,
@@ -152,11 +156,14 @@ internal static class MeEndpoints
             .WithName("GetDashboard")
             .WithSummary("Everything the user saved")
             .WithDescription(
-                "Visible saved recipes (cards in the request language, newest first), visible saved recipes that are no " +
-                "longer listed (`unavailableRecipeIds`: offer to remove them), visible saved menus (a course that is no " +
+                "Visible saved recipes (cards in the request language, newest first; the caller's own approved recipes, " +
+                "private ones included, have `isMine` = true: they are added automatically when an admin approves them), " +
+                "visible saved recipes that can no longer be shown " +
+                "(`unavailableRecipeIds`: offer to remove them), visible saved menus (a course that is no " +
                 "longer listed is null and `isComplete` is false), the counts and caps (`savedRecipeCount` / " +
                 "`savedRecipeLimit`, `savedMenuCount` / `savedMenuLimit`; null = no cap) and `hiddenCount` (`recipes`, " +
-                "`menus`, `total`): saves hidden by a downgrade, kept and restored when the account is back on at least the " +
+                "`menus`, `total`): saves hidden by a downgrade (never the caller's own recipes, which also never count in " +
+                "`savedRecipeCount`), kept and restored when the account is back on at least the " +
                 "plan it had when they were hidden.");
 
         me.MapGet("/spins/quota", async (GetSpinQuotaHandler handler, CancellationToken cancellationToken) =>

@@ -20,4 +20,15 @@ export interface AddShoppingListItemsResponse {
   totalCount: number;
   /** The most items the list may hold. */
   limit: number;
+  /**
+     * Missing mode only: distinct ingredients of the recipes that were left out because the caller's fridge covers them
+     * fully (enough of it, an amount-less fridge item, or a "to taste" ingredient that is there); 0 in the other modes.
+     * `added + updated + alreadyOnList` = 0 with `inFridgeCount` &gt; 0 means "you have everything".
+     */
+  inFridgeCount: number;
+  /**
+     * Missing mode only: distinct ingredients that were added with the fridge amount subtracted (the fridge has some, but
+     * not enough); they are also counted in `added`/`updated`. 0 in the other modes.
+     */
+  partlyInFridgeCount: number;
 }

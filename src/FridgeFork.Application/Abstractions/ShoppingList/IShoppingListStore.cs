@@ -25,7 +25,8 @@ namespace FridgeFork.Application.Abstractions.ShoppingList;
 public interface IShoppingListStore
 {
     /// <summary>
-    /// Every item on the user's list with all its source lines: items ordered by <c>AddedAt</c> ascending, then
+    /// Every item on the user's list with all its source lines and its fridge snapshot
+    /// (<see cref="ShoppingListItemRecord.FridgeQuantity"/>): items ordered by <c>AddedAt</c> ascending, then
     /// <c>ProductId</c>; each item's lines ordered by <c>RecipeId</c>, then <c>Position</c>. Lines of recipes that were
     /// hidden or soft-deleted since are included (the caller decides what to show). Read-only, no tracking. Empty when
     /// the user has no list.
@@ -55,6 +56,9 @@ public interface IShoppingListStore
     /// happened, the item also gets <c>IsChecked</c> = false and <c>UpdatedAt</c> = now (there is something new to buy)
     /// and counts as <c>Updated</c>; otherwise nothing changes (<c>AddedAt</c> and <c>IsChecked</c> stay) and it
     /// counts as <c>Unchanged</c>.</item>
+    /// <item><b>Fridge snapshot</b> (<see cref="ShoppingListAddition.FridgeQuantity"/>): a new item stores it; an
+    /// existing item with none stores it only when this addition inserted at least one line for it; an existing
+    /// snapshot is never overwritten or cleared. Storing it does not change the counts above.</item>
     /// </list>
     /// <para>
     /// Without the cap, <c>Added + Updated + Unchanged</c> equals the number of additions. The count, the merge and the
@@ -123,8 +127,23 @@ public interface IShoppingListStore
 /// <summary>One product to add (see <see cref="IShoppingListStore.AddAsync"/>).</summary>
 /// <param name="ProductId">The product.</param>
 /// <param name="IsManual">True when the user added the product by hand (no recipe); then <paramref name="Lines"/> is empty.</param>
-/// <param name="Lines">The required ingredient lines of the given recipes that use the product (one per recipe line).</param>
-public sealed record ShoppingListAddition(Guid ProductId, bool IsManual, IReadOnlyList<ShoppingListSourceLine> Lines);
+/// <param name="Lines">The ingredient lines of the given recipes that use the product (one per recipe line).</param>
+public sealed record ShoppingListAddition(Guid ProductId, bool IsManual, IReadOnlyList<ShoppingListSourceLine> Lines)
+{
+    /// <summary>
+    /// The amount the caller had of the product in the fridge when "add missing" ran (a single amount with a unit,
+    /// never a range, never "to taste" or unspecified), to be subtracted from the item's total when the list is read;
+    /// null when the fridge is not subtracted. Stored as the item's <c>FridgeQuantity</c>:
+    /// <list type="bullet">
+    /// <item>a <b>new</b> item takes it as given (null stays null);</item>
+    /// <item>an <b>existing</b> item whose <c>FridgeQuantity</c> is null takes it only when at least one of the
+    /// addition's lines is inserted for it (a new recipe source);</item>
+    /// <item>an existing <c>FridgeQuantity</c> is never overwritten or cleared by an add (the fridge is subtracted at
+    /// most once per item); it goes away with the item.</item>
+    /// </list>
+    /// </summary>
+    public Quantity? FridgeQuantity { get; init; }
+}
 
 /// <summary>A recipe ingredient line an item is on the list for (maps 1:1 onto a <c>ShoppingListItemSource</c> row).</summary>
 /// <param name="RecipeId">The recipe.</param>
@@ -143,7 +162,14 @@ public sealed record ShoppingListItemRecord(
     bool IsManual,
     bool IsChecked,
     DateTime AddedAt,
-    IReadOnlyList<ShoppingListSourceLine> Lines);
+    IReadOnlyList<ShoppingListSourceLine> Lines)
+{
+    /// <summary>
+    /// The item's <c>FridgeQuantity</c>: the fridge amount snapshot subtracted from its total (see
+    /// <see cref="ShoppingListAddition.FridgeQuantity"/>), or null when none was subtracted.
+    /// </summary>
+    public Quantity? FridgeQuantity { get; init; }
+}
 
 /// <summary>The outcome of <see cref="IShoppingListStore.AddAsync"/>.</summary>
 /// <param name="LimitReached">True when the add would have gone over the cap; nothing was written.</param>

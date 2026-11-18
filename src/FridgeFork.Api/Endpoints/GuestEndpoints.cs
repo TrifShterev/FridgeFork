@@ -159,6 +159,10 @@ internal static class GuestEndpoints
                 HttpContext context,
                 CancellationToken cancellationToken) =>
             {
+                // The answer depends on who asks (isMine, private recipes for their author), not only on the URL; this
+                // holds for the 404 too, so no shared cache may serve a guest's 404 to the author.
+                context.Response.Headers.CacheControl = "private, no-cache";
+                context.Response.Headers.Vary = "Authorization";
                 var recipe = await handler.HandleAsync(parameters.ToQuery(), context.GetRequestLanguage(), cancellationToken);
                 if (recipe is null)
                 {
@@ -168,7 +172,6 @@ internal static class GuestEndpoints
                 context.SetServedLanguage(recipe.Language);
                 var etag = HttpCaching.ETagFor(context, recipe);
                 context.Response.Headers.ETag = etag;
-                context.Response.Headers.CacheControl = "private, no-cache";
                 return HttpCaching.IfNoneMatch(context.Request, etag)
                     ? TypedResults.StatusCode(StatusCodes.Status304NotModified)
                     : TypedResults.Ok(recipe);
@@ -182,7 +185,13 @@ internal static class GuestEndpoints
             .WithSummary("Get a recipe")
             .WithDescription(
                 "The recipe page in the request language, with amounts scaled to `servings` (whole eggs, 50 g steps; " +
-                "\"to taste\" never scales). Hidden recipes answer 404. Supports `If-None-Match` (ETag → 304).");
+                "\"to taste\" never scales). Hidden recipes answer 404, with one exception: a user recipe that is not public " +
+                "(`private`, `pending` or `rejected`) is served to its author and to admins when the request carries their " +
+                "access token (send it when signed in); everyone else gets 404. `visibility` tells which (show a tag when " +
+                "not `public`; comments are closed then), `isMine` is true for the author (the author may always print an " +
+                "approved recipe of theirs, whatever `capabilities.recipePrint` says), and `authorName` is the byline of a " +
+                "user recipe (null once the author's account is deleted). Supports `If-None-Match` (ETag → 304; the ETag " +
+                "differs per viewer).");
 
         return v1;
     }

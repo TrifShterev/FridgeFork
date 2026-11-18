@@ -14,7 +14,7 @@ export type MyRecipeStatus = typeof MyRecipeStatus[keyof typeof MyRecipeStatus];
 
 export const MyRecipeStatus = {
   pending: 'pending',
-  approved: 'approved',
+  public: 'public',
+  private: 'private',
   rejected: 'rejected',
-  hidden: 'hidden',
 } as const;

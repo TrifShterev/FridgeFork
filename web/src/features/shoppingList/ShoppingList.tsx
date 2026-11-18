@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useIsSignedIn } from '../../api/authToken';
 import { useLanguage } from '../../i18n/useLanguage';
@@ -54,6 +55,7 @@ export function ShoppingList({ variant, fill = false, focusToken }: ShoppingList
   const query = useShoppingList(signedIn);
   const actions = useShoppingListActions();
   const list = query.data;
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   if (query.isError && !list) {
     return (
@@ -138,7 +140,8 @@ export function ShoppingList({ variant, fill = false, focusToken }: ShoppingList
       fill={fill}
       canPrint={canPrint}
       fridgeEmpty={fridgeItems.length === 0}
-      addProduct={<ShoppingListAddProduct />}
+      addProduct={<ShoppingListAddProduct onExpandedChange={setPickerOpen} />}
+      pickerOpen={pickerOpen}
       {...(focusToken === undefined ? {} : { focusToken })}
       onToggle={actions.setChecked}
       onRemove={actions.remove}

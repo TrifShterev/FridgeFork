@@ -223,6 +223,28 @@
   font-size: var(--ff-text-xs);
 }
 
+.entryCourses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--ff-space-1-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ff-color-text-soft);
+  font-size: var(--ff-text-xs);
+}
+
+.entryCourse + .entryCourse::before {
+  content: '·';
+  margin-right: var(--ff-space-1-5);
+}
+
+.entryCourseLink {
+  color: inherit;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
 .entryActions {
   display: flex;
   flex-wrap: wrap;

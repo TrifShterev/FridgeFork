@@ -23,7 +23,7 @@ import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { BookmarkIcon, SpinIcon } from '../../ui/Icon/icons';
 import { Modal } from '../../ui/Modal/Modal';
 import { useToast } from '../../ui/Toast/toastContext';
-import { MAX_ADD_PRODUCTS } from '../shoppingList/shoppingListModel';
+import { whenFridgeIdle } from '../fridge/useFridge';
 import { addSummary } from '../shoppingList/shoppingListText';
 import { useAddToShoppingList, useShoppingListFailure } from '../shoppingList/useShoppingList';
 import styles from './SaveGate.module.css';
@@ -126,8 +126,8 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
 
   /** Summary toast for an add that went through, with the way to the list (and the save message when it came with one). */
   const listAdded = useCallback(
-    (result: AddShoppingListItemsResponse, options: { saved?: string; trimmedTo?: number }) => {
-      const summary = addSummary(t, result, options.trimmedTo);
+    (result: AddShoppingListItemsResponse, options: { saved?: string }) => {
+      const summary = addSummary(t, result);
       toast.show({
         message:
           options.saved === undefined
@@ -161,15 +161,19 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
   );
 
   const addProducts = useCallback(
-    (recipeIds: readonly string[], productIds: readonly string[], servings?: number) =>
-      addItems({
+    async (recipeIds: readonly string[], productIds: readonly string[] | undefined, servings?: number) => {
+      // Missing mode reads the server fridge: let a fridge edit that is still on its way land first.
+      if (productIds === undefined) await whenFridgeIdle();
+      const recipes = [...new Set(recipeIds)];
+      return addItems({
         data: {
-          recipeIds: [...recipeIds],
-          productIds: [...productIds],
+          recipeIds: recipes,
+          ...(productIds !== undefined ? { productIds: [...new Set(productIds)] } : {}),
           // The API accepts servings only for exactly one recipe.
-          ...(servings !== undefined && recipeIds.length === 1 ? { servings } : {}),
+          ...(servings !== undefined && recipes.length === 1 ? { servings } : {}),
         },
-      }),
+      });
+    },
     [addItems],
   );
 
@@ -177,7 +181,7 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
     async (target: ShoppingListTarget): Promise<boolean> => {
       try {
         const result = await addProducts(target.recipeIds, target.productIds, target.servings);
-        listAdded(result, target.trimmed ? { trimmedTo: target.productIds.length } : {});
+        listAdded(result, {});
         return true;
       } catch (error) {
         listFailed(error, { kind: 'shoppingList', ...target });
@@ -230,15 +234,19 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
         refreshDashboard();
 
         // The products the card said were missing go onto the shopping list in the same breath: one toast for both.
-        const missing = (pending.missingProductIds ?? []).slice(0, MAX_ADD_PRODUCTS);
-        if (missing.length === 0 || !can.canUseShoppingList) {
+        // Missing mode: the server decides what to buy (fridge amounts subtracted, nothing dropped).
+        if (!can.canUseShoppingList) {
           toast.show({ message, tone: 'success', 'data-cy': dataCy });
           return;
         }
         try {
-          listAdded(await addProducts(listRecipeIds, missing), {
-            saved: message,
-          });
+          const result = await addProducts(listRecipeIds, undefined);
+          if (result.added + result.updated + result.alreadyOnList === 0) {
+            // Nothing to buy (everything is in the fridge): the plain save toast.
+            toast.show({ message, tone: 'success', 'data-cy': dataCy });
+            return;
+          }
+          listAdded(result, { saved: message });
         } catch (error) {
           // The save went through: keep its toast and report the list part on its own.
           toast.show({ message, tone: 'success', 'data-cy': dataCy });

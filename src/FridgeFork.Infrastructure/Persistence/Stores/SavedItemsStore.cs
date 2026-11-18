@@ -1,6 +1,7 @@
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Abstractions.Saved;
 using FridgeFork.Domain.Common;
+using FridgeFork.Domain.Recipes;
 using FridgeFork.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
@@ -55,7 +56,10 @@ public sealed class SavedItemsStore(DbContextOptions<FridgeForkDbContext> option
     public async Task<int> CountRecipesAsync(Guid userId, CancellationToken cancellationToken)
     {
         await using var db = new FridgeForkDbContext(options);
-        return await db.SavedRecipes.AsNoTracking().CountAsync(s => s.UserId == userId && s.HiddenAt == null, cancellationToken);
+        return await db.SavedRecipes.AsNoTracking()
+            .CountAsync(
+                s => s.UserId == userId && s.HiddenAt == null && !db.Recipes.Any(r => r.Id == s.RecipeId && r.Origin == Origin.User && r.AuthorId == s.UserId),
+                cancellationToken);
     }
 
     public async Task<SaveOutcome> SaveMenuAsync(SavedMenuEntry entry, int? limit, CancellationToken cancellationToken)
@@ -131,7 +135,10 @@ public sealed class SavedItemsStore(DbContextOptions<FridgeForkDbContext> option
             .Where(s => s.UserId == userId && s.HiddenAt == null)
             .OrderByDescending(s => s.SavedAt)
             .ThenBy(s => s.RecipeId)
-            .Select(s => new SavedRecipeRecord(s.RecipeId, s.SavedAt))
+            .Select(s => new SavedRecipeRecord(
+                s.RecipeId,
+                s.SavedAt,
+                db.Recipes.Any(r => r.Id == s.RecipeId && r.Origin == Origin.User && r.AuthorId == s.UserId)))
             .ToListAsync(cancellationToken);
 
         var menus = await db.SavedMenus
@@ -184,7 +191,10 @@ public sealed class SavedItemsStore(DbContextOptions<FridgeForkDbContext> option
         if (limit is { } cap)
         {
             var visible = await db.SavedRecipes.AsNoTracking()
-                .CountAsync(s => s.UserId == userId && s.HiddenAt == null, cancellationToken);
+                .CountAsync(
+                    s => s.UserId == userId && s.HiddenAt == null
+                        && !db.Recipes.Any(r => r.Id == s.RecipeId && r.Origin == Origin.User && r.AuthorId == s.UserId),
+                    cancellationToken);
             if (visible >= cap)
             {
                 return SaveOutcome.LimitReached;
@@ -308,7 +318,8 @@ public sealed class SavedItemsStore(DbContextOptions<FridgeForkDbContext> option
         {
             var previous = storedLevel.ToString();
             var recipes = await db.SavedRecipes
-                .Where(s => s.UserId == userId && s.HiddenAt == null)
+                .Where(s => s.UserId == userId && s.HiddenAt == null
+                    && !db.Recipes.Any(r => r.Id == s.RecipeId && r.Origin == Origin.User && r.AuthorId == s.UserId))
                 .ExecuteUpdateAsync(
                     set => set.SetProperty(s => s.HiddenAt, (DateTime?)nowUtc).SetProperty(s => s.HiddenFromPlan, (string?)previous),
                     cancellationToken);

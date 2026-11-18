@@ -2,7 +2,6 @@ using FridgeFork.Application.Abstractions.Kitchen;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Abstractions.Saved;
 using FridgeFork.Application.Saved;
-using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Application.Users;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Users;
@@ -26,7 +25,7 @@ public sealed class ListKitchenMenusHandler(
         var tier = limits.For(level);
         var saved = await savedItems.ListAsync(userId, cancellationToken);
         var custom = await kitchenMenus.ListAsync(userId, cancellationToken);
-        var view = views.With(language, saved.Menus, custom.Menus);
+        var view = await views.WithAsync(userId, language, saved.Menus, custom.Menus, null, cancellationToken);
         return new KitchenMenuListResponse(
             view.AllMenus(),
             saved.Menus.Count,
@@ -53,24 +52,23 @@ public sealed class GetKitchenMenuHandler(
         var (userId, _) = await planSync.SyncAsync(cancellationToken);
         if (await kitchenMenus.GetAsync(userId, command.MenuId, cancellationToken) is { } custom)
         {
-            return views.With(language, [], [custom]).Menu(custom);
+            return (await views.WithAsync(userId, language, [], [custom], null, cancellationToken)).Menu(custom);
         }
 
         var saved = (await savedItems.ListAsync(userId, cancellationToken)).Menus.FirstOrDefault(m => m.MenuId == command.MenuId)
             ?? throw new EntityNotFoundException("Menu", command.MenuId.ToString());
-        return views.With(language, [saved], []).Menu(saved);
+        return (await views.WithAsync(userId, language, [saved], [], null, cancellationToken)).Menu(saved);
     }
 }
 
 /// <summary>
 /// Use case: create a custom menu. Needs custom menus in the plan (Pro and above; 403 <c>feature-requires-pro</c>
-/// otherwise). Every recipe must be listed and saved by or written by the caller (404 otherwise). At the plan's cap of
+/// otherwise). Every recipe must be saved by or written by the caller and listed, or the caller's own approved (also private) recipe (404 otherwise). At the plan's cap of
 /// visible custom menus: 409 <c>saved-limit-reached</c> with <c>kind</c> = <c>customMenu</c>.
 /// </summary>
 public sealed class CreateKitchenMenuHandler(
     IKitchenMenuStore store,
     IKitchenTargetReader targetReader,
-    CatalogueIndex index,
     KitchenViewLoader views,
     SavedItemsPlanSync planSync,
     PlanLimitsOptions limits)
@@ -82,13 +80,13 @@ public sealed class CreateKitchenMenuHandler(
         var tier = limits.For(level);
         KitchenAccess.RequireMenus(tier);
 
-        var data = index.Current;
         var targets = await targetReader.ReadAsync(userId, cancellationToken);
         foreach (var item in request.Items)
         {
             KitchenAccess.RequireOwned(targets, KitchenItemKind.Recipe, item.RecipeId);
-            KitchenAccess.RequireListed(data, item.RecipeId);
         }
+
+        await views.RequireAvailableAsync(userId, [.. request.Items.Select(i => i.RecipeId)], cancellationToken);
 
         var write = new KitchenMenuWrite(
             Guid.CreateVersion7(),
@@ -101,19 +99,19 @@ public sealed class CreateKitchenMenuHandler(
 
         var created = await store.GetAsync(userId, write.Id, cancellationToken)
             ?? throw new EntityNotFoundException("Menu", write.Id.ToString());
-        return views.With(language, [], [created]).Menu(created);
+        return (await views.WithAsync(userId, language, [], [created], null, cancellationToken)).Menu(created);
     }
 }
 
 /// <summary>
 /// Use case: replace a custom menu's name and courses. Needs custom menus in the plan (403 otherwise). 404 when the
 /// caller has no visible custom menu with that id. A recipe the menu already holds is kept as it is (also when it is no
-/// longer listed); a new one must be listed and saved or written by the caller (404 otherwise).
+/// longer listed); a new one must be saved or written by the caller and listed, or the caller's own approved recipe (404
+/// otherwise).
 /// </summary>
 public sealed class UpdateKitchenMenuHandler(
     IKitchenMenuStore store,
     IKitchenTargetReader targetReader,
-    CatalogueIndex index,
     KitchenViewLoader views,
     SavedItemsPlanSync planSync,
     PlanLimitsOptions limits)
@@ -130,13 +128,13 @@ public sealed class UpdateKitchenMenuHandler(
         var newRecipes = command.Body.Items.Select(i => i.RecipeId).Where(id => !kept.Contains(id)).ToList();
         if (newRecipes.Count > 0)
         {
-            var data = index.Current;
             var targets = await targetReader.ReadAsync(userId, cancellationToken);
             foreach (var recipeId in newRecipes)
             {
                 KitchenAccess.RequireOwned(targets, KitchenItemKind.Recipe, recipeId);
-                KitchenAccess.RequireListed(data, recipeId);
             }
+
+            await views.RequireAvailableAsync(userId, newRecipes, cancellationToken);
         }
 
         var write = new KitchenMenuWrite(
@@ -150,7 +148,7 @@ public sealed class UpdateKitchenMenuHandler(
 
         var updated = await store.GetAsync(userId, command.MenuId, cancellationToken)
             ?? throw new EntityNotFoundException("Menu", command.MenuId.ToString());
-        return views.With(language, [], [updated]).Menu(updated);
+        return (await views.WithAsync(userId, language, [], [updated], null, cancellationToken)).Menu(updated);
     }
 }
 

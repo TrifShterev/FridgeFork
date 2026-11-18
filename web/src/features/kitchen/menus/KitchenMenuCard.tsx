@@ -8,6 +8,7 @@ import { useLanguage } from '../../../i18n/useLanguage';
 import { formatDate, formatDuration } from '../../../ui/format';
 import dashboardStyles from '../../dashboard/Dashboard.module.css';
 import menuStyles from '../../results/MenuCard.module.css';
+import { KitchenAddToList } from '../KitchenAddToList';
 import { useMenuTitle } from '../kitchenText';
 
 export interface KitchenMenuCardProps {
@@ -28,6 +29,7 @@ export function KitchenMenuCard({ menu, actions }: KitchenMenuCardProps) {
   const generated = menu.kind === KitchenMenuKind.generated;
   const cy = generated ? 'dashboard-menu' : 'kitchen-menu';
   const title = menuTitle(menu);
+  const courseIds = menu.items.flatMap((item) => (item.recipe === null ? [] : [item.recipeId]));
 
   return (
     <article className={menuStyles.card} aria-labelledby={titleId} data-cy={cy} data-menu-id={menu.id}>
@@ -71,6 +73,7 @@ export function KitchenMenuCard({ menu, actions }: KitchenMenuCardProps) {
             {t('dashboard.menuIncomplete')}
           </p>
         )}
+        <KitchenAddToList recipeIds={courseIds} title={title} data-cy="kitchen-menu-add-to-list" />
         {actions}
       </footer>
     </article>

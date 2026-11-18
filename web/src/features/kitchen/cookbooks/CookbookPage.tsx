@@ -20,6 +20,7 @@ import { Textarea } from '../../../ui/Textarea/Textarea';
 import { useToast } from '../../../ui/Toast/toastContext';
 import { useCapabilities, useCurrentUser } from '../../auth/session';
 import { RequireSignIn } from '../../userRecipes/RequireSignIn';
+import { KitchenAddToList } from '../KitchenAddToList';
 import { useInvalidateKitchen, useMyCookbook } from '../kitchenData';
 import { useMenuTitle } from '../kitchenText';
 import styles from '../Kitchen.module.css';
@@ -73,6 +74,12 @@ function CookbookGate() {
     );
   }
   return <CookbookView />;
+}
+
+/** The recipes an entry stands for: the recipe itself, or the available courses of a menu. */
+function entryRecipeIds(entry: KitchenTargetDto): string[] {
+  if (entry.recipe) return [entry.recipe.recipeId];
+  return entry.menu ? entry.menu.items.flatMap((item) => (item.recipe === null ? [] : [item.recipeId])) : [];
 }
 
 function entryTitle(entry: KitchenTargetDto, menuTitle: ReturnType<typeof useMenuTitle>): string | null {
@@ -262,11 +269,27 @@ function CookbookEditor({ book, lang }: { book: CookbookDto; lang: ReturnType<ty
                     {entry.menu ? (
                       <span className={styles.muted}>
                         {t('kitchen.cookbook.menuKind')} ·{' '}
-                        {entry.menu.items.map((item) => item.recipe?.title ?? t('dashboard.menuDishGone')).join(' · ')}
+                        {entry.menu.items.map((item, i) => (
+                          <span key={item.recipeId}>
+                            {i > 0 ? ' · ' : null}
+                            {item.recipe ? (
+                              <Link to={paths.recipe(lang, item.recipe.slug)} data-cy="kitchen-cookbook-menu-recipe">
+                                {item.recipe.title}
+                              </Link>
+                            ) : (
+                              t('dashboard.menuDishGone')
+                            )}
+                          </span>
+                        ))}
                       </span>
                     ) : null}
                   </div>
                   <div className={styles.rowControls}>
+                    <KitchenAddToList
+                      recipeIds={entryRecipeIds(entry)}
+                      title={shown}
+                      data-cy="kitchen-cookbook-entry-add-to-list"
+                    />
                     <Button
                       variant="outline"
                       size="md"

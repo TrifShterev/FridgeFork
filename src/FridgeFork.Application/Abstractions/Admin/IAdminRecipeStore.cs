@@ -88,6 +88,14 @@ public sealed record AdminRecipeRecord(
     /// <summary><see cref="Recipe.Visibility"/>.</summary>
     public Visibility Visibility { get; init; } = Visibility.Public;
 
+    /// <summary>
+    /// <see cref="Recipe.RequestedVisibility"/>: the visibility the author of a user recipe asked for (Private or Public),
+    /// or null. Pending or Rejected (a rejection keeps it): the visibility an approval gives; Public or Private: an open
+    /// change request. Filled by <see cref="IAdminRecipeStore.GetAsync"/> and
+    /// <c>IUserRecipeStore.GetAsync</c>.
+    /// </summary>
+    public Visibility? RequestedVisibility { get; init; }
+
     /// <summary><see cref="Recipe.AuthorId"/> (User recipes), or null.</summary>
     public Guid? AuthorId { get; init; }
 

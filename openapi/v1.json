@@ -63,6 +63,74 @@
             "Bearer": [ ]
           }
         ]
+      },
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Delete my account",
+        "description": "JSON body `{ \"password\": \"...\" }` (accounts without a password send `{}`). Accounts with a password (`hasPassword`) must send it: missing → 400 `validation`; wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Google/Facebook-only accounts send `{}` but must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required`. Admin and SuperAdmin accounts: 403 `code` = `account-not-deletable`. The account is deleted (it can no longer sign in; a SuperAdmin may restore or erase it), every session ends at once (this one too), the refresh cookie is cleared and `users.self-delete` is audited. The user's public recipes stay on the site without a byline; recipes waiting for approval leave the queue. Allowed while legal documents wait for acceptance. 204: clear the session in the app (no `POST /auth/logout` needed).",
+        "operationId": "DeleteMyAccount",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteMyAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
       }
     },
     "/api/v1/plans": {
@@ -527,7 +595,7 @@
           "Recipes"
         ],
         "summary": "Get a recipe",
-        "description": "The recipe page in the request language, with amounts scaled to `servings` (whole eggs, 50 g steps; \"to taste\" never scales). Hidden recipes answer 404. Supports `If-None-Match` (ETag → 304).",
+        "description": "The recipe page in the request language, with amounts scaled to `servings` (whole eggs, 50 g steps; \"to taste\" never scales). Hidden recipes answer 404, with one exception: a user recipe that is not public (`private`, `pending` or `rejected`) is served to its author and to admins when the request carries their access token (send it when signed in); everyone else gets 404. `visibility` tells which (show a tag when not `public`; comments are closed then), `isMine` is true for the author (the author may always print an approved recipe of theirs, whatever `capabilities.recipePrint` says), and `authorName` is the byline of a user recipe (null once the author's account is deleted). Supports `If-None-Match` (ETag → 304; the ETag differs per viewer).",
         "operationId": "GetRecipe",
         "parameters": [
           {
@@ -3116,7 +3184,7 @@
           "Me"
         ],
         "summary": "Save a recipe",
-        "description": "Idempotent: saving a recipe that is already saved changes nothing and is never refused. The recipe must be listed (404 otherwise). Every plan keeps at most `capabilities.savedRecipeLimit` visible saved recipes (Free 1, Pro 3, Premium 99; null = no cap for Admin and above): at the cap a new save answers 409 with `code` = `saved-limit-reached`, `kind` = `recipe` and `limit`. Saving a recipe that was hidden by a downgrade makes it visible again, within the cap. 204 on success.",
+        "description": "Idempotent: saving a recipe that is already saved changes nothing and is never refused. The recipe must be listed, or be the caller's own approved recipe (public or private; another user's private recipe is 404). The caller's own recipes are never capped and never counted. Otherwise every plan keeps at most `capabilities.savedRecipeLimit` visible saved recipes (Free 1, Pro 3, Premium 99; null = no cap for Admin and above): at the cap a new save answers 409 with `code` = `saved-limit-reached`, `kind` = `recipe` and `limit`. Saving a recipe that was hidden by a downgrade makes it visible again, within the cap. 204 on success.",
         "operationId": "SaveRecipe",
         "parameters": [
           {
@@ -3195,7 +3263,7 @@
           "Me"
         ],
         "summary": "Remove a saved recipe",
-        "description": "Idempotent (204 even when it was not saved). Works for every signed-in account, also after a downgrade (hidden saves included), and for recipes that are no longer listed (`unavailableRecipeIds` on the dashboard).",
+        "description": "Idempotent (204 even when it was not saved). Works for every signed-in account, also after a downgrade (hidden saves included), and for recipes that are no longer listed (`unavailableRecipeIds` on the dashboard). Removing one of the caller's own recipes only takes it out of My Kitchen: it stays in My Recipes (`inKitchen` = false there) and can be added back.",
         "operationId": "RemoveSavedRecipe",
         "parameters": [
           {
@@ -3455,7 +3523,7 @@
           "Me"
         ],
         "summary": "Everything the user saved",
-        "description": "Visible saved recipes (cards in the request language, newest first), visible saved recipes that are no longer listed (`unavailableRecipeIds`: offer to remove them), visible saved menus (a course that is no longer listed is null and `isComplete` is false), the counts and caps (`savedRecipeCount` / `savedRecipeLimit`, `savedMenuCount` / `savedMenuLimit`; null = no cap) and `hiddenCount` (`recipes`, `menus`, `total`): saves hidden by a downgrade, kept and restored when the account is back on at least the plan it had when they were hidden.",
+        "description": "Visible saved recipes (cards in the request language, newest first; the caller's own approved recipes, private ones included, have `isMine` = true: they are added automatically when an admin approves them), visible saved recipes that can no longer be shown (`unavailableRecipeIds`: offer to remove them), visible saved menus (a course that is no longer listed is null and `isComplete` is false), the counts and caps (`savedRecipeCount` / `savedRecipeLimit`, `savedMenuCount` / `savedMenuLimit`; null = no cap) and `hiddenCount` (`recipes`, `menus`, `total`): saves hidden by a downgrade (never the caller's own recipes, which also never count in `savedRecipeCount`), kept and restored when the account is back on at least the plan it had when they were hidden.",
         "operationId": "GetDashboard",
         "responses": {
           "401": {
@@ -4760,7 +4828,7 @@
           "Me"
         ],
         "summary": "Add a planned range to the shopping list",
-        "description": "Needs `capabilities.canUsePlanner` and `canUseShoppingList` (403 otherwise). `from`, `to` (both included, at most 100 days). Every planned recipe in the range, menus expanded into their recipes, is added to the shopping list with its required ingredients (pantry staples left out) and its servings: the entry's `servings`, or the recipe's own; a recipe planned more than once adds its servings up (at most 50). Entries that are no longer available are skipped (`skippedCount`). `recipeCount` recipes were added; `added`, `updated`, `alreadyOnList`, `totalCount` and `limit` as `POST /me/shopping-list/items`. Over the list's cap: 409 `shopping-list-full` and nothing is added.",
+        "description": "Needs `capabilities.canUsePlanner` and `canUseShoppingList` (403 otherwise). `from`, `to` (both included, at most 100 days). Every planned recipe in the range, menus expanded into their recipes, is added to the shopping list with every ingredient (required, optional and pantry staples) the caller's fridge does not cover, quantity-aware like `POST /me/shopping-list/items` without `productIds`: the need at the planned servings, summed over the recipes, minus the fridge amount once (`inFridgeCount` were left out as fully covered, `partlyInFridgeCount` went on with the fridge amount subtracted), and its servings: the entry's `servings`, or the recipe's own; a recipe planned more than once adds its servings up (at most 50). Entries that are no longer available are skipped (`skippedCount`). `recipeCount` recipes were added; `added`, `updated`, `alreadyOnList`, `totalCount` and `limit` as `POST /me/shopping-list/items`. Over the list's cap: 409 `shopping-list-full` and nothing is added.",
         "operationId": "AddMyMealPlanToShoppingList",
         "requestBody": {
           "content": {
@@ -4847,7 +4915,7 @@
           "Me"
         ],
         "summary": "The shopping list",
-        "description": "Every item, oldest first, with the product name and category in the request language, whether it is checked or was added by hand, and the recipes it is for (`sources`; `slug` and `title` are null when a recipe is no longer listed). Each source carries the `servings` the user wants of that recipe and its `baseServings`; its amounts are scaled from base to chosen servings exactly like the recipe page's `?servings=` (linear, rounded per unit, \"to taste\" unscaled). `total` is the sum of the scaled amounts when the units add up (grams and kilograms, millilitres and litres; 1000 g or more reads in kg), otherwise null, and each source's `quantities` lists that recipe's scaled amounts. `totalCount`, `checkedCount` and `limit` (the cap, default 200) come along. Any signed-in account.",
+        "description": "Every item, oldest first, with the product name and category in the request language, whether it is checked or was added by hand, and the recipes it is for (`sources`; `slug` and `title` are null when a recipe is no longer listed). Each source carries the `servings` the user wants of that recipe and its `baseServings`; its amounts are scaled from base to chosen servings exactly like the recipe page's `?servings=` (linear, rounded per unit, \"to taste\" unscaled). `total` is the sum of the scaled amounts when the units add up (grams and kilograms, millilitres and litres; 1000 g or more reads in kg), minus `inFridge` (the fridge amount snapshot taken by \"add missing\", clamped at 0), otherwise null, and each source's `quantities` lists that recipe's full scaled amounts. `totalCount`, `checkedCount` and `limit` (the cap, default 200) come along. Any signed-in account.",
         "operationId": "GetShoppingList",
         "responses": {
           "401": {
@@ -4922,7 +4990,7 @@
           "Me"
         ],
         "summary": "Add products to the shopping list",
-        "description": "User level and above (403 below). With `recipeIds` (1–12 listed recipes, 404 otherwise) every product must be a required, not optional, ingredient of at least one of them (400 on `productIds[i]` otherwise; pantry staples are fine): the item remembers each of those recipes with its amount. Optional `servings` (1–50) is allowed only with exactly one recipe (400 on `servings` otherwise, also for a manual add) and sets that recipe's servings on the list, also when it was already there; without it a recipe new to the list starts at its base servings and one already there keeps its servings. With an empty `recipeIds` it is a manual add, and every product must be an active catalogue product (404 otherwise). `productIds`: 1–100, no duplicates. Products already on the list are merged: a new recipe or the manual mark un-checks them (`updated`); anything else changes nothing (`alreadyOnList`). When the new products would take the list over its cap (`limit`, default 200) the answer is 409 with `code` = `shopping-list-full` and nothing is added.",
+        "description": "User level and above (403 below). `recipeIds`: 0–300 recipes, each listed or the caller's own approved recipe (404 otherwise). Three modes. **Missing** (`recipeIds` given, `productIds` omitted): the server adds every ingredient of the recipes, required, optional and pantry staples alike, that the caller's fridge (`/me/fridge`) does not cover, quantity-aware: per product the need (lines scaled to the servings the list will hold, summed over the recipes) is compared once with the fridge amount (grams with kilograms, millilitres with litres, other units only with themselves). Enough in the fridge, a fridge item without an amount, or a \"to taste\" ingredient that is there: left out (`inFridgeCount`). Less than needed: added with the fridge amount stored as the item's `inFridge`, so its `total` reads need − fridge, e.g. 3 bananas needed, 1 in the fridge → 2 (`partlyInFridgeCount`). Amounts that cannot be compared (pieces vs grams): added in full. A product already on the list whose fridge amount was already subtracted gets the new recipes in full (the fridge counts once). **Chosen** (`recipeIds` and `productIds`, 1–500, no duplicates): exactly those products, each an ingredient (required or optional) of at least one of the recipes (400 on `productIds[i]` otherwise); the fridge is not consulted. **Manual** (`recipeIds` empty, `productIds` required): active catalogue products (404 otherwise). With recipes each item remembers every given recipe that uses it, with its amount. Optional `servings` (1–50) is allowed only with exactly one recipe (400 on `servings` otherwise) and sets that recipe's servings on the list, also when it was already there; without it a recipe new to the list starts at its base servings and one already there keeps its servings. Products already on the list are merged: a new recipe or the manual mark un-checks them (`updated`); anything else changes nothing (`alreadyOnList`). Nothing is ever trimmed: when the new products would take the list over its cap (`limit`, default 200) the answer is 409 with `code` = `shopping-list-full` and nothing is added.",
         "operationId": "AddShoppingListItems",
         "requestBody": {
           "content": {
@@ -4987,6 +5055,102 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/shopping-list/preview": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "What one recipe needs beyond the fridge",
+        "description": "The recipe page's \"shopping list for this recipe\". `recipeId` (listed, or the caller's own approved recipe; 404 otherwise) and optional `servings` (1–50, default the recipe's base servings). One item per product of the recipe (required, optional and pantry staples) in recipe order, with `need` (the lines scaled to `servings` and summed per unit), `inFridge` (the caller's fridge item, null when absent), `coverage` and `toBuy`, computed with exactly the rule of `POST /me/shopping-list/items` without `productIds`: `missing` (buy all), `partial` (buy need − fridge, one amount), `covered` (enough, a fridge item without an amount, or a \"to taste\" ingredient that is there: nothing to buy), `notCompared` (units of different families: buy all). The shopping list itself is ignored. Read-only; User level and above (403 below).",
+        "operationId": "PreviewShoppingListMissing",
+        "parameters": [
+          {
+            "name": "recipeId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "servings",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListPreviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7387,7 +7551,7 @@
           "Me"
         ],
         "summary": "My recipes",
-        "description": "The caller's recipes, most recently updated first, each with `status` (`pending` = waiting for approval, `approved`, `rejected` with `moderationNote`, `hidden` = taken off by an admin), `translationMissing` (offer Retry), `canEdit` (pending or rejected: edit, delete and retry allowed), its languages and `etag`. `title` is in the request language when shown, else in the language it was written in. Also the daily-limit usage: `submissionsLast24Hours` of `dailyLimit`.",
+        "description": "The caller's recipes, most recently updated first, each with `status` (`pending` = waiting for approval, `public` = approved for everyone, `private` = approved for the author only, `rejected` with `moderationNote`), `requestedVisibility` (pending or rejected: the visibility the recipe gets when approved, kept through a rejection; public or private: an open change request), `canRequestVisibilityChange` (approved with no open request: offer Make private / Make public; never for pending or rejected), `inKitchen` (in the author's My Kitchen; approved and false: offer Add to My Kitchen with `PUT /me/saved-recipes/{id}`, never capped), `moderationNote` (a rejection or a declined request: show it whenever present), `translationMissing` (offer Retry), `canEdit` (pending or rejected: edit, delete and retry allowed), its languages and `etag`. `title` is in the request language when shown, else in the language it was written in. Also the daily-limit usage: `submissionsLast24Hours` of `dailyLimit` (new recipes and edits only).",
         "operationId": "ListMyRecipes",
         "responses": {
           "401": {
@@ -7422,7 +7586,7 @@
           "Me"
         ],
         "summary": "Submit a recipe",
-        "description": "Plain text in one language (`lang`: the UI language). The AI detects the language and translates the recipe into the two others before anything is stored: a recipe written in bg, en or fi is stored in that language (even when it differs from `lang`) with machine translations of the others; any other language answers 422 `unsupported-language` with `detectedLanguage` (ISO 639-1, `xx` when unknown) and stores nothing. When the translation fails the recipe is stored anyway in `lang` with `translationMissing` = true (retry with `POST /me/recipes/{id}/retry-translation`). Products must exist (400 on the line otherwise; pick them with `GET /products`). The daily limit (`UserRecipes:DailyLimit`, default 5 in any 24 hours; edits and refused languages count too) answers 429 `user-recipe-limit` with `limit`. The recipe waits for an admin (`status` = `pending`). Returns 201 with `Location`, the recipe and its `ETag`.",
+        "description": "Plain text in one language (`lang`: the UI language). The AI detects the language and translates the recipe into the two others before anything is stored: a recipe written in bg, en or fi is stored in that language (even when it differs from `lang`) with machine translations of the others; any other language answers 422 `unsupported-language` with `detectedLanguage` (ISO 639-1, `xx` when unknown) and stores nothing. When the translation fails the recipe is stored anyway in `lang` with `translationMissing` = true (retry with `POST /me/recipes/{id}/retry-translation`). Products must exist (400 on the line otherwise; pick them with `GET /products`). `visibility` = `private` (default) or `public`: what the recipe becomes once approved (400 for any other value). The daily limit (`UserRecipes:DailyLimit`, default 10 in any 24 hours; edits and refused languages count too) answers 429 `user-recipe-limit` with `limit`. The recipe waits for an admin (`status` = `pending`, `requestedVisibility` = the asked visibility); when approved it gets that visibility and is added to the author's My Kitchen automatically. Returns 201 with `Location`, the recipe and its `ETag`.",
         "operationId": "SubmitMyRecipe",
         "requestBody": {
           "content": {
@@ -7585,7 +7749,7 @@
           "Me"
         ],
         "summary": "Edit one of my recipes",
-        "description": "Only while `pending` or `rejected` (409 `recipe-not-editable` otherwise). Requires `If-Match` with the recipe `etag` (missing: 428; stale: 412). Same body and language check as submit (422 `unsupported-language` changes nothing); the whole content and every translation are replaced, the recipe waits for approval again and the rejection note is cleared. Counts toward the daily limit (429). 404 for another user's recipe. Returns the recipe and its new `ETag`.",
+        "description": "Only while `pending` or `rejected` (409 `recipe-not-editable` otherwise). Requires `If-Match` with the recipe `etag` (missing: 428; stale: 412). Same body and language check as submit (422 `unsupported-language` changes nothing); the whole content and every translation are replaced, the recipe waits for approval again (with the body's `visibility`) and the rejection note is cleared. Counts toward the daily limit (429). 404 for another user's recipe. Returns the recipe and its new `ETag`.",
         "operationId": "UpdateMyRecipe",
         "parameters": [
           {
@@ -7938,13 +8102,148 @@
         ]
       }
     },
+    "/api/v1/me/recipes/{id}/visibility-request": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Ask to make one of my approved recipes private or public",
+        "description": "`visibility` = `private` or `public` (400 otherwise). Only for an approved recipe (`status` `public` or `private`; 409 `recipe-not-approved` otherwise) and only for the other visibility (409 `visibility-unchanged`); an open request is replaced. Requires `If-Match` with the recipe `etag` (428 / 412). The recipe keeps its visibility and its place in My Kitchen until an admin approves the change or declines it with a note; meanwhile `requestedVisibility` is set and `canRequestVisibilityChange` is false. Does not count toward the daily submission limit (rate limited instead: 429 `too-many-requests`). 404 for another user's recipe. Returns the recipe and its new `ETag`.",
+        "operationId": "RequestMyRecipeVisibility",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisibilityRequestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyRecipeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/admin/submissions": {
       "get": {
         "tags": [
           "Admin"
         ],
-        "summary": "User recipes waiting for approval",
-        "description": "Pending user recipes, oldest submission first, with the author, the languages they can be shown in and `translationMissing` (approve is refused until a retry succeeds). Paged: `page`, `pageSize` 1–100 (default 25); `totalCount` is the tab number (also `counts.submissions` on the review queue). Open one with `GET /admin/recipes/{id}` (every language, plus the recipe `etag` for approve and reject).",
+        "summary": "User recipes waiting for a decision",
+        "description": "User recipes waiting for an admin, oldest first: `kind` = `newRecipe` (a pending recipe or edit: approve or reject) or `visibilityChange` (the author of an approved recipe asks to switch it between private and public: approve the change or decline it), with `visibility` (current), `requestedVisibility` (what an approval gives), the author, the languages they can be shown in and `translationMissing` (approve is refused until a retry succeeds). Recipes of deleted accounts are left out. Paged: `page`, `pageSize` 1–100 (default 25); `totalCount` is the tab number (also `counts.submissions` on the review queue). Open one with `GET /admin/recipes/{id}` (every language, plus the recipe `etag` for approve and reject).",
         "operationId": "ListUserSubmissions",
         "parameters": [
           {
@@ -8019,7 +8318,7 @@
           "Admin"
         ],
         "summary": "Approve a user recipe",
-        "description": "Requires `If-Match` with the recipe `etag` from `GET /admin/recipes/{id}` (missing: 428; stale: 412). The recipe becomes public at once, shown with its machine translations. Works on a pending or a rejected recipe (approving a rejected one clears its note). 409 `recipe-not-pending` when it is neither pending nor rejected; 409 `translation-missing` while a language is missing. 404 for an unknown, deleted or non-user recipe. Audited (`user-recipes.approve`). Returns the recipe and its new `ETag`.",
+        "description": "Requires `If-Match` with the recipe `etag` from `GET /admin/recipes/{id}` (missing: 428; stale: 412). A new recipe (pending, or rejected earlier: approving clears its note) gets the visibility the author asked for (`requestedVisibility`, which a rejection keeps; `public` only for older recipes without one), shown with its machine translations, and is added to the author's My Kitchen. A visibility change switches the approved recipe to `requestedVisibility` (My Kitchen untouched). A private recipe is never in search, suggestions or featured recipes. 409 `recipe-not-pending` when there is nothing to approve; 409 `translation-missing` while a language is missing (also for private). 404 for an unknown, deleted or non-user recipe. Audited (`user-recipes.approve`). Returns the recipe and its new `ETag`.",
         "operationId": "ApproveUserSubmission",
         "parameters": [
           {
@@ -8134,7 +8433,7 @@
           "Admin"
         ],
         "summary": "Reject a user recipe with a note",
-        "description": "`note` (1–1,000 characters of plain text) is shown to the author, who may then edit the recipe (it comes back to the queue) or delete it. Requires `If-Match` with the recipe `etag` (428 / 412). 409 `recipe-not-pending` when it is not waiting. Audited (`user-recipes.reject`). Returns the recipe and its new `ETag`.",
+        "description": "`note` (1–1,000 characters of plain text) is shown to the author, who may then edit the recipe (it comes back to the queue) or delete it. `requestedVisibility` is kept, so approving the rejected recipe later still gives the visibility the author asked for. Requires `If-Match` with the recipe `etag` (428 / 412). 409 `recipe-not-pending` when it is not pending (decline a visibility change with `.../decline-visibility`). Audited (`user-recipes.reject`). Returns the recipe and its new `ETag`.",
         "operationId": "RejectUserSubmission",
         "parameters": [
           {
@@ -8159,6 +8458,131 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/RejectUserRecipeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRecipeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/submissions/{id}/decline-visibility": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Decline an author's request to make a recipe private or public",
+        "description": "For a queue item with `kind` = `visibilityChange`. `note` (1–1,000 characters of plain text) is shown to the author. The recipe keeps its visibility and its place in the author's My Kitchen; the request is cleared (the author may ask again). Requires `If-Match` with the recipe `etag` (428 / 412). 409 `no-visibility-request` when no request is open. 404 for an unknown, deleted or non-user recipe. Audited (`user-recipes.decline-visibility`). Returns the recipe and its new `ETag`.",
+        "operationId": "DeclineUserSubmissionVisibility",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclineVisibilityChangeRequest"
               }
             }
           },
@@ -9411,8 +9835,7 @@
       },
       "AddShoppingListItemsRequest": {
         "required": [
-          "recipeIds",
-          "productIds"
+          "recipeIds"
         ],
         "type": "object",
         "properties": {
@@ -9422,15 +9845,18 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "The recipes the products are missing from (0–12, no duplicates). Each must be listed. Empty for a manual add: then\r\nevery product must be an active catalogue product."
+            "description": "The recipes (0–300, no duplicates). Each must be listed, or be the caller's own approved recipe (Public or Private);\r\nanything else is 404. Empty only for a manual add (then `productIds` is required)."
           },
           "productIds": {
-            "type": "array",
+            "type": [
+              "null",
+              "array"
+            ],
             "items": {
               "type": "string",
               "format": "uuid"
             },
-            "description": "The products to add (1–100, no duplicates). With recipes, each must be a required (not optional) ingredient of at\r\nleast one of them; pantry staples are accepted."
+            "description": "Optional. Omitted (or null) with recipes: add what is missing from the caller's fridge. Given: the products to add\r\n(1–500, no duplicates); with recipes each must be an ingredient of at least one of them (required or optional;\r\npantry staples are accepted), otherwise 400 on `productIds[i]`."
           },
           "servings": {
             "type": [
@@ -9441,7 +9867,7 @@
             "format": "int32"
           }
         },
-        "description": "The body of `POST /api/v1/me/shopping-list/items`."
+        "description": "            The body of `POST /api/v1/me/shopping-list/items`. Three modes:\r\n            * Missing (recipeIds given, productIds omitted or null): the server adds every ingredient\r\n            of the recipes (required, optional and pantry staples alike) that the caller's account fridge (/me/fridge)\r\n            does not cover, quantity-aware: a product partly in the fridge goes on with the fridge amount subtracted from its\r\n            total (3 bananas needed, 1 in the fridge → 2).\r\n* Chosen (recipeIds and productIds): exactly those products, each an ingredient (any line)\r\n            of at least one of the recipes. The fridge is not consulted.\r\n* Manual (recipeIds empty, productIds given): active catalogue products added by hand."
       },
       "AddShoppingListItemsResponse": {
         "required": [
@@ -9449,7 +9875,9 @@
           "updated",
           "alreadyOnList",
           "totalCount",
-          "limit"
+          "limit",
+          "inFridgeCount",
+          "partlyInFridgeCount"
         ],
         "type": "object",
         "properties": {
@@ -9476,6 +9904,16 @@
           "limit": {
             "type": "integer",
             "description": "The most items the list may hold.",
+            "format": "int32"
+          },
+          "inFridgeCount": {
+            "type": "integer",
+            "description": "Missing mode only: distinct ingredients of the recipes that were left out because the caller's fridge covers them\r\nfully (enough of it, an amount-less fridge item, or a \"to taste\" ingredient that is there); 0 in the other modes.\r\n`added + updated + alreadyOnList` = 0 with `inFridgeCount` &gt; 0 means \"you have everything\".",
+            "format": "int32"
+          },
+          "partlyInFridgeCount": {
+            "type": "integer",
+            "description": "Missing mode only: distinct ingredients that were added with the fridge amount subtracted (the fridge has some, but\r\nnot enough); they are also counted in `added`/`updated`. 0 in the other modes.",
             "format": "int32"
           }
         },
@@ -9812,6 +10250,7 @@
           "origin",
           "sourceLang",
           "visibility",
+          "requestedVisibility",
           "authorId",
           "externalId",
           "course",
@@ -9857,6 +10296,17 @@
           "visibility": {
             "description": "private, pending, public or rejected.",
             "$ref": "#/components/schemas/Visibility"
+          },
+          "requestedVisibility": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "User recipes: what the author asked for (`private` or `public`), or null. On a pending or rejected recipe it\r\nis the visibility the recipe gets when approved (a rejection keeps it); on a public or private one it is an open change\r\nrequest (approve or decline it in the submissions queue). Setting another visibility here closes the request.",
+                "$ref": "#/components/schemas/Visibility"
+              }
+            ]
           },
           "authorId": {
             "type": [
@@ -10875,7 +11325,7 @@
               "null",
               "integer"
             ],
-            "description": "The cap on visible saved recipes: 1 Free, 3 Pro, 99 Premium, null (no cap) Admin and above.",
+            "description": "The cap on visible saved recipes: 1 Free, 3 Pro, 99 Premium, null (no cap) Admin and above. The user's own recipes are never counted.",
             "format": "int32"
           },
           "canSaveMenus": {
@@ -10891,7 +11341,7 @@
             "format": "int32"
           },
           "recipePrint": {
-            "description": "Which recipes may be printed: `none` (Free), `saved` (Pro: saved recipes only), `any` (Premium and above).",
+            "description": "Which recipes may be printed: `none` (Free), `saved` (Pro: saved recipes only), `any` (Premium and above).\r\nWhatever the rule, the author's own approved recipes (the recipe page's `isMine` with `visibility` public or\r\nprivate) are always printable, on every plan.",
             "$ref": "#/components/schemas/RecipePrintRule"
           },
           "canPrintShoppingList": {
@@ -11831,7 +12281,7 @@
             "items": {
               "$ref": "#/components/schemas/SavedRecipeDto"
             },
-            "description": "Visible saved recipes that are still listed, newest first, in the request language."
+            "description": "Visible saved recipes that can be shown, newest first, in the request language: listed catalogue recipes and the\r\ncaller's own approved recipes (public or private; `isMine`)."
           },
           "unavailableRecipeIds": {
             "type": "array",
@@ -11839,7 +12289,7 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "Visible saved recipes that are no longer listed in the catalogue (unlisted or deleted since): offer to remove them."
+            "description": "Visible saved recipes that can no longer be shown (unlisted or deleted since, or no longer approved): offer to remove them."
           },
           "menus": {
             "type": "array",
@@ -11850,7 +12300,7 @@
           },
           "savedRecipeCount": {
             "type": "integer",
-            "description": "Visible saved recipes, unavailable ones included (what the recipe cap counts).",
+            "description": "Visible saved recipes that are not the caller's own, unavailable ones included (what the recipe cap counts; own\r\nrecipes never count).",
             "format": "int32"
           },
           "savedRecipeLimit": {
@@ -11881,6 +12331,19 @@
         },
         "description": "The dashboard: everything the user saved and can see (`GET /api/v1/me/dashboard`)."
       },
+      "DeclineVisibilityChangeRequest": {
+        "required": [
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "description": "Why (1..1,000 chars of plain text, line breaks allowed). The author sees it."
+          }
+        },
+        "description": "The body of a decline of a visibility change."
+      },
       "DeletedFilter": {
         "enum": [
           "exclude",
@@ -11889,6 +12352,22 @@
         ],
         "type": "string",
         "description": "How the list treats soft-deleted recipes."
+      },
+      "DeleteMyAccountRequest": {
+        "required": [
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The current password; required when the account has one (`hasPassword`). Google- and Facebook-only accounts send\r\nnothing but must have signed in within the last 10 minutes (403 `reauthentication-required` otherwise)."
+          }
+        },
+        "description": "Delete my account (`DELETE /api/v1/me`)."
       },
       "DetectionCategory": {
         "enum": [
@@ -12222,6 +12701,16 @@
           }
         },
         "description": "\"Forgot password\" input (`POST /api/v1/auth/password/forgot`)."
+      },
+      "FridgeCoverage": {
+        "enum": [
+          "missing",
+          "partial",
+          "covered",
+          "notCompared"
+        ],
+        "type": "string",
+        "description": "How much of a recipe product the caller's fridge covers (the quantity-aware \"add missing\" rule of the shopping list)."
       },
       "FridgeItemDto": {
         "required": [
@@ -13328,7 +13817,9 @@
           "updated",
           "alreadyOnList",
           "totalCount",
-          "limit"
+          "limit",
+          "inFridgeCount",
+          "partlyInFridgeCount"
         ],
         "type": "object",
         "properties": {
@@ -13365,6 +13856,16 @@
           "limit": {
             "type": "integer",
             "description": "The most items the list may hold.",
+            "format": "int32"
+          },
+          "inFridgeCount": {
+            "type": "integer",
+            "description": "Distinct ingredients of the planned recipes left out because the caller's fridge covers them fully.",
+            "format": "int32"
+          },
+          "partlyInFridgeCount": {
+            "type": "integer",
+            "description": "Distinct ingredients added with the fridge amount subtracted (some in the fridge, not enough); also counted in\r\n`added`/`updated`.",
             "format": "int32"
           }
         },
@@ -13488,7 +13989,9 @@
           "steps",
           "createdAt",
           "updatedAt",
-          "etag"
+          "etag",
+          "requestedVisibility",
+          "canRequestVisibilityChange"
         ],
         "type": "object",
         "properties": {
@@ -13502,7 +14005,7 @@
             "description": "Slug."
           },
           "status": {
-            "description": "pending, approved, rejected or hidden.",
+            "description": "pending, public, private or rejected.",
             "$ref": "#/components/schemas/MyRecipeStatus"
           },
           "moderationNote": {
@@ -13510,7 +14013,7 @@
               "null",
               "string"
             ],
-            "description": "Why an admin rejected it, or null."
+            "description": "Why an admin rejected it or declined a visibility request, or null."
           },
           "translationMissing": {
             "type": "boolean",
@@ -13623,10 +14126,25 @@
           },
           "etag": {
             "type": "string",
-            "description": "The recipe's version (also the `ETag` header): the `If-Match` for `PUT` and `DELETE`."
+            "description": "The recipe's version (also the `ETag` header): the `If-Match` for `PUT`, `DELETE` and the visibility request."
+          },
+          "requestedVisibility": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What the author asked for (`private` or `public`), or null. On a pending or rejected recipe: the visibility\r\nit gets when approved (a rejection keeps it). On a public or private one: an open change request. Preselect the edit form's visibility with it\r\n(else the current status).",
+                "$ref": "#/components/schemas/Visibility"
+              }
+            ]
+          },
+          "canRequestVisibilityChange": {
+            "type": "boolean",
+            "description": "True when approved (public or private) with no open request; always false for pending and rejected."
           }
         },
-        "description": "The author's recipe with everything the edit form needs (`GET`, `POST`, `PUT /api/v1/me/recipes…`). Texts\r\nare in the source language. Same status fields as MyRecipeSummaryDto."
+        "description": "The author's recipe with everything the edit form needs (`GET`, `POST`, `PUT /api/v1/me/recipes…`, the\r\nvisibility request). Texts are in the source language. Same status fields as MyRecipeSummaryDto."
       },
       "MyRecipeIngredientDto": {
         "required": [
@@ -13682,7 +14200,7 @@
           },
           "submissionsLast24Hours": {
             "type": "integer",
-            "description": "Submissions counted toward the daily limit in the last 24 hours.",
+            "description": "Submissions (new recipes and edits) counted toward the daily limit in the last 24 hours.",
             "format": "int32"
           },
           "dailyLimit": {
@@ -13696,9 +14214,9 @@
       "MyRecipeStatus": {
         "enum": [
           "pending",
-          "approved",
-          "rejected",
-          "hidden"
+          "public",
+          "private",
+          "rejected"
         ],
         "type": "string",
         "description": "Where a user recipe stands, for its author."
@@ -13718,7 +14236,10 @@
           "course",
           "createdAt",
           "updatedAt",
-          "etag"
+          "etag",
+          "requestedVisibility",
+          "canRequestVisibilityChange",
+          "inKitchen"
         ],
         "type": "object",
         "properties": {
@@ -13729,14 +14250,14 @@
           },
           "slug": {
             "type": "string",
-            "description": "Slug (the public page is `/recipes/{slug}` once approved)."
+            "description": "Slug (the recipe page is `/recipes/{slug}`; the author can open it in every status)."
           },
           "title": {
             "type": "string",
             "description": "The title in the request language when that language is shown, else in the source language."
           },
           "status": {
-            "description": "pending, approved, rejected or hidden.",
+            "description": "pending, public, private or rejected.",
             "$ref": "#/components/schemas/MyRecipeStatus"
           },
           "moderationNote": {
@@ -13744,7 +14265,7 @@
               "null",
               "string"
             ],
-            "description": "Why an admin rejected it, or null."
+            "description": "Why an admin rejected it or declined a visibility request, or null. Show it whenever present."
           },
           "translationMissing": {
             "type": "boolean",
@@ -13788,12 +14309,31 @@
           },
           "updatedAt": {
             "type": "string",
-            "description": "Last submit, edit or moderation.",
+            "description": "Last submit, edit, request or moderation.",
             "format": "date-time"
           },
           "etag": {
             "type": "string",
-            "description": "The recipe's version: send it as `If-Match` with `PUT` and `DELETE`."
+            "description": "The recipe's version: send it as `If-Match` with `PUT`, `DELETE` and the visibility request."
+          },
+          "requestedVisibility": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What the author asked for (`private` or `public`), or null. On a pending or rejected recipe: the visibility it\r\ngets when approved (a rejection keeps it). On a public or private one: an open change request.",
+                "$ref": "#/components/schemas/Visibility"
+              }
+            ]
+          },
+          "canRequestVisibilityChange": {
+            "type": "boolean",
+            "description": "True when approved (public or private) with no open request: offer \"Make private\" / \"Make public\". Always false for pending and rejected."
+          },
+          "inKitchen": {
+            "type": "boolean",
+            "description": "True when it is in the author's My Kitchen (saved). Approved and false: offer \"Add to My Kitchen\" (`PUT /me/saved-recipes/{id}`, never capped)."
           }
         },
         "description": "A recipe in \"my recipes\"."
@@ -14409,7 +14949,10 @@
           "diets",
           "languages",
           "ingredients",
-          "steps"
+          "steps",
+          "visibility",
+          "authorName",
+          "isMine"
         ],
         "type": "object",
         "properties": {
@@ -14536,6 +15079,21 @@
             },
             "description": "The numbered method."
           },
+          "visibility": {
+            "description": "`public` for every recipe a guest can open. Only the author of a user recipe (and admins) can open one that is\r\n        `private`, `pending` or `rejected`: show a tag; comments are closed on it (404); print it when\r\n        `isMine` and it is public or private.",
+            "$ref": "#/components/schemas/Visibility"
+          },
+          "authorName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The byline of a user recipe: the author's display name, or null (not a user recipe, no name, or the author's account was\r\ndeleted). Plain text."
+          },
+          "isMine": {
+            "type": "boolean",
+            "description": "True when the signed-in caller wrote this recipe (always false for guests)."
+          },
           "imageUrl": {
             "type": [
               "null",
@@ -14634,7 +15192,7 @@
           "any"
         ],
         "type": "string",
-        "description": "Which recipes the caller may print. On the wire: `none`, `saved`, `any`."
+        "description": "Which recipes the caller may print. On the wire: `none`, `saved`, `any`. Under every rule the author's\r\nown approved recipes (public or private) are always printable (the recipe page's `isMine`)."
       },
       "RecipeStepDto": {
         "required": [
@@ -15100,7 +15658,8 @@
       "SavedRecipeDto": {
         "required": [
           "recipe",
-          "savedAt"
+          "savedAt",
+          "isMine"
         ],
         "type": "object",
         "properties": {
@@ -15112,6 +15671,10 @@
             "type": "string",
             "description": "When it was saved (UTC).",
             "format": "date-time"
+          },
+          "isMine": {
+            "type": "boolean",
+            "description": "True when the caller wrote it (show a \"My recipe\" tag): it is not counted toward the cap, a downgrade never hides it,\r\nand removing it from My Kitchen keeps it in My Recipes (add it back from there)."
           }
         },
         "description": "A saved recipe on the dashboard."
@@ -15514,6 +16077,7 @@
           "isManual",
           "addedAt",
           "total",
+          "inFridge",
           "sources"
         ],
         "type": "object",
@@ -15554,7 +16118,18 @@
                 "type": "null"
               },
               {
-                "description": "The amount to buy, summed over every source line scaled to its recipe's chosen `servings`, or null when the\r\nlines have no amounts or their units cannot be added up (then show each source's `quantities`).",
+                "description": "The amount to buy: every source line scaled to its recipe's chosen `servings` and summed, minus `inFridge`\r\nwhen there is one (each bound clamped at 0, so an amount of 0 means the fridge snapshot covers it now, e.g. after\r\nlowering the servings). Null when the lines have no amounts or their units cannot be added up (then show each\r\nsource's `quantities`, and `inFridge` next to them).",
+                "$ref": "#/components/schemas/QuantityDto"
+              }
+            ]
+          },
+          "inFridge": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What the caller had in the fridge when \"add missing\" put the item on the list and the fridge did not cover it fully\r\n(a single amount with a unit), already subtracted from `total`; null when nothing was subtracted. A snapshot:\r\nlater fridge changes do not alter it; servings changes rescale the sources and `total` = scaled sum − this.",
                 "$ref": "#/components/schemas/QuantityDto"
               }
             ]
@@ -15564,10 +16139,129 @@
             "items": {
               "$ref": "#/components/schemas/ShoppingListSourceDto"
             },
-            "description": "The recipes it is on the list for, listed recipes first (by title in the request language), then recipes that are\r\nno longer listed. Empty for an item added only by hand."
+            "description": "The recipes it is on the list for, listed recipes first (by title in the request language), then recipes that are\r\nno longer listed. Empty for an item added only by hand. Their `quantities` are each recipe's full need (the\r\nfridge is subtracted only from `total`)."
           }
         },
         "description": "One product on the shopping list."
+      },
+      "ShoppingListPreviewItemDto": {
+        "required": [
+          "productId",
+          "name",
+          "category",
+          "isPantryStaple",
+          "isOptional",
+          "coverage",
+          "need",
+          "inFridge",
+          "toBuy"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "The product.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The product name in the request language (the Bulgarian name when it has none there)."
+          },
+          "category": {
+            "description": "The product group.",
+            "$ref": "#/components/schemas/ProductCategory"
+          },
+          "isPantryStaple": {
+            "type": "boolean",
+            "description": "A pantry staple (salt, oil, ...)."
+          },
+          "isOptional": {
+            "type": "boolean",
+            "description": "Every line of the recipe that names the product is optional."
+          },
+          "coverage": {
+            "description": "How much of it the fridge covers.",
+            "$ref": "#/components/schemas/FridgeCoverage"
+          },
+          "need": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuantityDto"
+            },
+            "description": "What the recipe needs at `servings`: its lines scaled like the recipe page and summed per unit (grams and\r\nkilograms, millilitres and litres add up); empty when the lines carry no amount (\"to taste\")."
+          },
+          "inFridge": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The fridge item's quantity (`unspecified` when it has none), or null when it is not in the fridge.",
+                "$ref": "#/components/schemas/QuantityDto"
+              }
+            ]
+          },
+          "toBuy": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuantityDto"
+            },
+            "description": "What \"add missing\" would put on the list for this recipe alone: empty when `covered`, `need − inFridge`\r\n(one amount) when `partial`, otherwise the whole `need`."
+          }
+        },
+        "description": "One product of a recipe and how much of it is left to buy."
+      },
+      "ShoppingListPreviewResponse": {
+        "required": [
+          "recipeId",
+          "servings",
+          "baseServings",
+          "items",
+          "toBuyCount",
+          "partlyInFridgeCount",
+          "inFridgeCount"
+        ],
+        "type": "object",
+        "properties": {
+          "recipeId": {
+            "type": "string",
+            "description": "The recipe.",
+            "format": "uuid"
+          },
+          "servings": {
+            "type": "integer",
+            "description": "The servings the amounts are scaled to.",
+            "format": "int32"
+          },
+          "baseServings": {
+            "type": "integer",
+            "description": "The servings the recipe is written for.",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShoppingListPreviewItemDto"
+            },
+            "description": "One entry per product of the recipe (required, optional and pantry staples), in recipe order."
+          },
+          "toBuyCount": {
+            "type": "integer",
+            "description": "Products with something to buy (coverage `missing`, `partial` or `notCompared`).",
+            "format": "int32"
+          },
+          "partlyInFridgeCount": {
+            "type": "integer",
+            "description": "Products with coverage `partial`.",
+            "format": "int32"
+          },
+          "inFridgeCount": {
+            "type": "integer",
+            "description": "Products with coverage `covered`.",
+            "format": "int32"
+          }
+        },
+        "description": "What one recipe needs and what of it the caller's fridge covers (`GET /api/v1/me/shopping-list/preview`): the\r\nrecipe page's \"shopping list for this recipe\", computed with the same rule as \"add missing\", so the client does no\r\nunit math."
       },
       "ShoppingListResponse": {
         "required": [
@@ -15624,7 +16318,7 @@
               "null",
               "string"
             ],
-            "description": "The recipe page slug, or null when the recipe is no longer listed (hidden or deleted since)."
+            "description": "The recipe page slug, or null when the recipe is no longer listed (hidden or deleted since). The caller's own approved\r\nrecipes, Private ones included, count as listed."
           },
           "title": {
             "type": [
@@ -15853,7 +16547,10 @@
           "languages",
           "translationMissing",
           "minutes",
-          "course"
+          "course",
+          "kind",
+          "visibility",
+          "requestedVisibility"
         ],
         "type": "object",
         "properties": {
@@ -15888,7 +16585,7 @@
           },
           "submittedAt": {
             "type": "string",
-            "description": "The author's last submit or edit (admin edits do not change it); the queue is ordered by it.",
+            "description": "For a new recipe: the author's last submit or edit (admin edits do not change it). For a visibility change: when the\r\nauthor asked. The queue is ordered by it.",
             "format": "date-time"
           },
           "languages": {
@@ -15917,9 +16614,36 @@
                 "$ref": "#/components/schemas/Course"
               }
             ]
+          },
+          "kind": {
+            "description": "`newRecipe` (approve or reject) or `visibilityChange` (approve the change or decline it).",
+            "$ref": "#/components/schemas/SubmissionKind"
+          },
+          "visibility": {
+            "description": "The recipe's current visibility: `pending` for a new recipe, `public` or `private` for a visibility change.",
+            "$ref": "#/components/schemas/Visibility"
+          },
+          "requestedVisibility": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "For a new recipe: the visibility it gets when approved (`private` or `public`); null only on older pending\r\nrecipes (approval makes them public). For a visibility change: the open request (the visibility an approval gives).",
+                "$ref": "#/components/schemas/Visibility"
+              }
+            ]
           }
         },
-        "description": "A pending user recipe in the admin queue."
+        "description": "A user recipe in the admin queue."
+      },
+      "SubmissionKind": {
+        "enum": [
+          "newRecipe",
+          "visibilityChange"
+        ],
+        "type": "string",
+        "description": "What a queue item asks the admin to decide. On the wire: `newRecipe`, `visibilityChange`."
       },
       "SubmissionListResponse": {
         "required": [
@@ -15935,7 +16659,7 @@
             "items": {
               "$ref": "#/components/schemas/SubmissionItemDto"
             },
-            "description": "Pending user recipes, oldest submission first."
+            "description": "Queue items (new recipes and visibility changes), oldest first."
           },
           "page": {
             "type": "integer",
@@ -15949,7 +16673,7 @@
           },
           "totalCount": {
             "type": "integer",
-            "description": "Every pending user recipe (the \"User recipes (n)\" tab).",
+            "description": "Every queue item (the \"User recipes (n)\" tab).",
             "format": "int32"
           }
         },
@@ -16515,6 +17239,10 @@
               "type": "string"
             },
             "description": "1..30 steps in order, each 1..1,000 chars (line breaks allowed)."
+          },
+          "visibility": {
+            "description": "What the author asks for once an admin approves it: `private` (only the author sees it; the default) or\r\n`public` (everyone). Any other value is 400. Either way the approved recipe is added to the author's My Kitchen.",
+            "$ref": "#/components/schemas/Visibility"
           }
         },
         "description": "A recipe as its author writes it (`POST /api/v1/me/recipes` and `PUT /api/v1/me/recipes/{id}`), in one language.\r\nPlain text only. The language is checked by the AI: a recipe written in bg, en or fi is stored in that language even\r\nwhen it differs from Lang, and translated into the two others; any other language is refused (422)."
@@ -16537,6 +17265,19 @@
         ],
         "type": "string",
         "description": "Publication state. Catalogue recipes are Public, but each language shows only once approved."
+      },
+      "VisibilityRequestRequest": {
+        "required": [
+          "visibility"
+        ],
+        "type": "object",
+        "properties": {
+          "visibility": {
+            "description": "`private` or `public` (anything else is 400); it must differ from the current one (409 `visibility-unchanged`).",
+            "$ref": "#/components/schemas/Visibility"
+          }
+        },
+        "description": "The author asks to switch an approved recipe between private and public (`POST /api/v1/me/recipes/{id}/visibility-request`).\r\nAn admin decides; until then the recipe keeps its visibility."
       },
       "WeeklyApprovalsDto": {
         "required": [

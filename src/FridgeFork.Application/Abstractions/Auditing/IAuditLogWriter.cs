@@ -59,6 +59,12 @@ public static class AuditActions
     public const string UserRestored = "users.restore";
 
     /// <summary>
+    /// A user deleted their own account (<c>DELETE /me</c>: a soft delete with <c>DeletedBy</c> = the user; details: its
+    /// level and the number of sessions ended, never personal data).
+    /// </summary>
+    public const string UserSelfDeleted = "users.self-delete";
+
+    /// <summary>
     /// A SuperAdmin permanently erased a soft-deleted account (details: its level and content counts only; never the
     /// e-mail, name or any other personal data). The target id stays as the entity id.
     /// </summary>
@@ -105,7 +111,11 @@ public static class AuditActions
     public const string RecipeRestore = "recipes.restore";
     public const string CatalogueReload = "catalogue.reload";
 
-    /// <summary>An admin approved a user-submitted recipe (it becomes public).</summary>
+    /// <summary>
+    /// An admin approved a user-submitted recipe (it becomes public or private, as the author asked), or an author's
+    /// request to switch an approved one between private and public (details: slug, author, the visibility it got and
+    /// <c>kind</c> = <c>newRecipe</c> | <c>visibilityChange</c>).
+    /// </summary>
     public const string UserRecipeApprove = "user-recipes.approve";
 
     /// <summary>An admin rejected a user-submitted recipe with a note.</summary>
@@ -113,6 +123,12 @@ public static class AuditActions
 
     /// <summary>An admin re-ran the machine translation of a user-submitted recipe.</summary>
     public const string UserRecipeRetryTranslation = "user-recipes.retry-translation";
+
+    /// <summary>
+    /// An admin declined an author's request to switch an approved user recipe between private and public (the recipe
+    /// keeps its visibility; details: slug, author, the requested visibility and the note).
+    /// </summary>
+    public const string UserRecipeDeclineVisibility = "user-recipes.decline-visibility";
 
     /// <summary>An admin edited a comment's text.</summary>
     public const string CommentEdit = "comments.edit";

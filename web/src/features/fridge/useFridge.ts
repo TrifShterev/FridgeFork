@@ -1,8 +1,9 @@
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
-import { useIsSignedIn } from '../../api/authToken';
+import { getAccessToken, useIsSignedIn } from '../../api/authToken';
 import {
   getGetMyFridgeQueryKey,
+  getPreviewShoppingListMissingQueryKey,
   useAddMyFridgeItems,
   useClearMyFridge,
   useGetMyFridge,
@@ -19,6 +20,7 @@ import {
   addBoughtProducts,
   addProduct,
   clearFridge,
+  getFridge,
   mergeBought,
   MAX_FRIDGE_ITEMS,
   removeProduct,
@@ -77,8 +79,50 @@ export function isFridgeFull(error: unknown): boolean {
   return isApiError(error) && error.status === 409 && error.problem.code === 'fridge-full';
 }
 
+// The guest-fridge upload of the current session. `GuestFridgeMerge` registers it; it stays set (settled) until sign-out.
+let mergeRun: Promise<void> | null = null;
+let mergeWaiters: (() => void)[] = [];
+
+/** Called by `GuestFridgeMerge`: `run` is the upload of this sign-in; `null` resets it on sign-out. */
+export function registerGuestMerge(run: Promise<void> | null): void {
+  mergeRun = run;
+  if (run) {
+    const waiters = mergeWaiters;
+    mergeWaiters = [];
+    for (const wake of waiters) wake();
+  }
+}
+
+export function hasMergeRun(): boolean {
+  return mergeRun !== null;
+}
+
+/**
+ * Resolves once the guest fridge has been uploaded to the account (or the upload failed). Resolves at once for
+ * guests and when the browser holds no guest items. Needed because a replayed save can run in the same commit
+ * that signs the user in, before the merge effect has started.
+ */
+export async function whenFridgeMerged(): Promise<void> {
+  if (getAccessToken() === null || getFridge().items.length === 0) return;
+  if (!mergeRun) await new Promise<void>((resolve) => mergeWaiters.push(resolve));
+  try {
+    await mergeRun;
+  } catch {
+    // A failed merge must not block the replay.
+  }
+}
+
 // Writes in flight: the cache is refetched once the last one settles, so quick successive edits do not flicker.
 let inFlight = 0;
+
+/** Resolves once no fridge write is in flight (gives up after 5 s), so a server-side "missing" add sees the final fridge. */
+export async function whenFridgeIdle(): Promise<void> {
+  await whenFridgeMerged();
+  const deadline = Date.now() + 5000;
+  while (inFlight > 0 && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
 
 /**
  * Optimistic edit of the cached fridge: applies `apply` at once, calls the server, rolls back on failure and
@@ -101,7 +145,10 @@ async function optimistic(
     throw error;
   } finally {
     inFlight -= 1;
-    if (inFlight === 0) void queryClient.invalidateQueries({ queryKey: key });
+    if (inFlight === 0) {
+      void queryClient.invalidateQueries({ queryKey: key });
+      void queryClient.invalidateQueries({ queryKey: getPreviewShoppingListMissingQueryKey() });
+    }
   }
 }
 

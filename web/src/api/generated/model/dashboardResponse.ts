@@ -13,13 +13,19 @@ import type { SavedRecipeDto } from './savedRecipeDto';
  * The dashboard: everything the user saved and can see (`GET /api/v1/me/dashboard`).
  */
 export interface DashboardResponse {
-  /** Visible saved recipes that are still listed, newest first, in the request language. */
+  /**
+     * Visible saved recipes that can be shown, newest first, in the request language: listed catalogue recipes and the
+     * caller's own approved recipes (public or private; `isMine`).
+     */
   recipes: SavedRecipeDto[];
-  /** Visible saved recipes that are no longer listed in the catalogue (unlisted or deleted since): offer to remove them. */
+  /** Visible saved recipes that can no longer be shown (unlisted or deleted since, or no longer approved): offer to remove them. */
   unavailableRecipeIds: string[];
   /** Visible saved menus, newest first. */
   menus: SavedMenuDto[];
-  /** Visible saved recipes, unavailable ones included (what the recipe cap counts). */
+  /**
+     * Visible saved recipes that are not the caller's own, unavailable ones included (what the recipe cap counts; own
+     * recipes never count).
+     */
   savedRecipeCount: number;
   /**
      * The recipe cap of this account's plan, or null (no cap: Admin and above).

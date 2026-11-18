@@ -237,11 +237,11 @@ public sealed class ShoppingListAccessTests(SqlServerFixture database) : Shoppin
     }
 
     [Fact]
-    public async Task MoreThanTwelveRecipes_Is400_NamingRecipeIds()
+    public async Task MoreThanThreeHundredRecipes_Is400_NamingRecipeIds()
     {
         await StartShoppingAsync();
         var session = await SignInAsync();
-        var recipes = Enumerable.Range(1, 13).Select(_ => Guid.NewGuid()).ToArray();
+        var recipes = Enumerable.Range(1, 301).Select(_ => Guid.NewGuid()).ToArray();
 
         using var response = await AddAsync(session.AccessToken, recipes, ShoppingSeed.Tomato);
 
@@ -249,11 +249,11 @@ public sealed class ShoppingListAccessTests(SqlServerFixture database) : Shoppin
     }
 
     [Fact]
-    public async Task MoreThanAHundredProducts_Is400()
+    public async Task MoreThanFiveHundredProducts_Is400()
     {
         await StartShoppingAsync();
         var session = await SignInAsync();
-        var products = Enumerable.Range(1, 101).Select(_ => Guid.NewGuid()).ToArray();
+        var products = Enumerable.Range(1, 501).Select(_ => Guid.NewGuid()).ToArray();
 
         using var response = await AddAsync(session.AccessToken, [], products);
 

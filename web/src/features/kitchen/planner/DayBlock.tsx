@@ -7,6 +7,7 @@ import { useLanguage } from '../../../i18n/useLanguage';
 import { Button } from '../../../ui/Button/Button';
 import { cx } from '../../../ui/cx';
 import { LockIcon, PlusIcon } from '../../../ui/Icon/icons';
+import { KitchenAddToList } from '../KitchenAddToList';
 import { useMenuTitle } from '../kitchenText';
 import { formatDay, MEAL_SLOTS } from './plannerDates';
 import styles from './Planner.module.css';
@@ -114,6 +115,21 @@ export function DayBlock({ date, entries, locked, today, showHead, removingId, o
                             </span>
                           )}
                           {menu ? <span className={styles.entryMeta}>{t('kitchen.planner.menuKind')}</span> : null}
+                          {menu ? (
+                            <ul className={styles.entryCourses} data-cy="kitchen-planner-menu-courses">
+                              {menu.items.map((item) => (
+                                <li key={item.recipeId} className={styles.entryCourse}>
+                                  {item.recipe ? (
+                                    <Link to={paths.recipe(lang, item.recipe.slug)} className={styles.entryCourseLink} data-cy="kitchen-planner-menu-recipe">
+                                      {item.recipe.title}
+                                    </Link>
+                                  ) : (
+                                    <span data-cy="kitchen-planner-menu-unavailable">{t('dashboard.menuDishGone')}</span>
+                                  )}
+                                </li>
+                              ))}
+                            </ul>
+                          ) : null}
                           {entry.servings === null ? null : (
                             <span className={styles.entryMeta} data-cy="kitchen-planner-entry-servings">
                               {t('recipeCard.servings', { count: entry.servings })}
@@ -121,6 +137,12 @@ export function DayBlock({ date, entries, locked, today, showHead, removingId, o
                           )}
                         </div>
                         <div className={styles.entryActions}>
+                          <KitchenAddToList
+                            recipeIds={recipe ? [recipe.recipeId] : (menu?.items.flatMap((item) => (item.recipe === null ? [] : [item.recipeId])) ?? [])}
+                            servings={recipe && entry.servings !== null ? entry.servings : undefined}
+                            title={shown}
+                            data-cy="kitchen-planner-entry-add-to-list"
+                          />
                           <Button
                             variant="outline"
                             size="sm"

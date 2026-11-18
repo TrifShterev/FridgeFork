@@ -195,12 +195,13 @@ internal static class UserRecipeWrites
 
     public static bool IsEditable(Visibility visibility) => visibility is Visibility.Pending or Visibility.Rejected;
 
+    /// <summary>The author's view of a visibility: 1:1 (Pending, Public, Private, Rejected).</summary>
     public static MyRecipeStatus StatusOf(Visibility visibility) => visibility switch
     {
         Visibility.Pending => MyRecipeStatus.Pending,
-        Visibility.Public => MyRecipeStatus.Approved,
+        Visibility.Public => MyRecipeStatus.Public,
         Visibility.Rejected => MyRecipeStatus.Rejected,
-        _ => MyRecipeStatus.Hidden,
+        _ => MyRecipeStatus.Private,
     };
 
     public static MyRecipeDto Detail(AdminRecipeRecord record, Language requestLanguage)
@@ -235,7 +236,9 @@ internal static class UserRecipeWrites
             [.. record.Steps.OrderBy(s => s.Order).Select(s => s.Texts.GetValueOrDefault(source) ?? string.Empty)],
             Utc.From(record.CreatedAt),
             Utc.From(record.UpdatedAt),
-            RecipeVersionTag.Format(RecipeVersion.Of(record)));
+            RecipeVersionTag.Format(RecipeVersion.Of(record)),
+            record.RequestedVisibility,
+            UserRecipeVisibility.CanRequestChange(record.Visibility, record.RequestedVisibility));
     }
 
     public static MyRecipeSummaryDto Summary(UserRecipeSummary summary, Language requestLanguage)
@@ -259,7 +262,10 @@ internal static class UserRecipeWrites
             summary.Course,
             Utc.From(summary.CreatedAt),
             Utc.From(summary.UpdatedAt),
-            RecipeVersionTag.Format(summary.Version));
+            RecipeVersionTag.Format(summary.Version),
+            summary.RequestedVisibility,
+            UserRecipeVisibility.CanRequestChange(summary.Visibility, summary.RequestedVisibility),
+            summary.InKitchen);
     }
 
     /// <summary>

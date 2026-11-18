@@ -20,6 +20,7 @@ import { toCourse } from '../../ui/catalogue';
 import { cx } from '../../ui/cx';
 import { formatDate } from '../../ui/format';
 import { RecipeCard } from '../../ui/RecipeCard/RecipeCard';
+import { Tag } from '../../ui/Tag/Tag';
 import { RecipeCardSkeleton, Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { Tabs } from '../../ui/Tabs/Tabs';
 import { useToast } from '../../ui/Toast/toastContext';
@@ -28,6 +29,7 @@ import { MIN_SEARCH_LENGTH } from '../kitchen/kitchenData';
 import { KitchenSearchBox, KitchenSearchResults } from '../kitchen/KitchenSearch';
 import { useKitchenSearchState } from '../kitchen/useKitchenSearchState';
 import { MenusTab } from '../kitchen/menus/MenusTab';
+import { KitchenAddToList } from '../kitchen/KitchenAddToList';
 import { RecipeKitchenActions } from '../kitchen/RecipeKitchenActions';
 import { ShoppingList } from '../shoppingList/ShoppingList';
 import { ShoppingListFloat } from '../shoppingList/ShoppingListFloat';
@@ -130,12 +132,12 @@ export function DashboardPage() {
   const failed = () => {
     toast.show({ message: t('errors.generic'), tone: 'error', 'data-cy': 'dashboard-error-toast' });
   };
-  const onRemoveRecipe = (recipeId: string) => {
+  const onRemoveRecipe = (recipeId: string, isMine: boolean) => {
     removeRecipe.mutate(
       { recipeId },
       {
         onSuccess: () => {
-          removed(t('saved.recipeRemoved'));
+          removed(t(isMine ? 'dashboard.removedOwn' : 'saved.recipeRemoved'));
         },
         onError: failed,
       },
@@ -188,7 +190,7 @@ export function DashboardPage() {
             {t('dashboard.recipesTitle')}
           </h2>
           <ul className={styles.grid}>
-            {data.recipes.map(({ recipe, savedAt }) => (
+            {data.recipes.map(({ recipe, savedAt, isMine }) => (
               <li key={recipe.recipeId} className={styles.item}>
                 <RecipeCard
                   title={recipe.title}
@@ -203,8 +205,19 @@ export function DashboardPage() {
                   data-cy="dashboard-recipe"
                 />
                 <div className={styles.itemFoot}>
-                  <span className={styles.savedOn}>{t('dashboard.savedOn', { date: formatDate(lang, savedAt) })}</span>
+                  <span className={styles.savedOn}>
+                    {t('dashboard.savedOn', { date: formatDate(lang, savedAt) })}
+                    {isMine ? (
+                      <>
+                        {' '}
+                        <Tag tone="pantry" data-cy="dashboard-recipe-mine">
+                          {t('dashboard.mineTag')}
+                        </Tag>
+                      </>
+                    ) : null}
+                  </span>
                   <div className={cx(styles.itemActions, styles.noPrint)}>
+                    <KitchenAddToList recipeIds={[recipe.recipeId]} title={recipe.title} data-cy="dashboard-recipe-add-to-list" />
                     <RecipeKitchenActions recipeId={recipe.recipeId} title={recipe.title} />
                     <Button
                       variant="outline"
@@ -212,7 +225,7 @@ export function DashboardPage() {
                       loading={recipeRemovingId === recipe.recipeId}
                       aria-label={t('dashboard.removeRecipe', { title: recipe.title })}
                       onClick={() => {
-                        onRemoveRecipe(recipe.recipeId);
+                        onRemoveRecipe(recipe.recipeId, isMine);
                       }}
                       data-cy="dashboard-recipe-remove"
                     >
@@ -245,7 +258,7 @@ export function DashboardPage() {
                   size="sm"
                   loading={recipeRemovingId === recipeId}
                   onClick={() => {
-                    onRemoveRecipe(recipeId);
+                    onRemoveRecipe(recipeId, false);
                   }}
                   data-cy="dashboard-unavailable-remove"
                 >

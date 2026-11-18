@@ -663,6 +663,11 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.Property<int?>("PrepMinutes")
                         .HasColumnType("int");
 
+                    b.Property<string>("RequestedVisibility")
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -701,6 +706,10 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("AuthorId");
+
+                    b.HasIndex("RequestedVisibility")
+                        .HasDatabaseName("IX_Recipes_RequestedVisibility")
+                        .HasFilter("[RequestedVisibility] IS NOT NULL AND [DeletedAt] IS NULL");
 
                     b.HasIndex("Slug")
                         .IsUnique();
@@ -1305,6 +1314,26 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "FridgeQuantity", "FridgeFork.Domain.Users.ShoppingListItem.FridgeQuantity#Quantity", b1 =>
+                        {
+                            b1.Property<decimal?>("Amount")
+                                .HasPrecision(10, 3)
+                                .HasColumnType("decimal(10,3)")
+                                .HasColumnName("FridgeAmount");
+
+                            b1.Property<decimal?>("AmountMax")
+                                .HasPrecision(10, 3)
+                                .HasColumnType("decimal(10,3)")
+                                .HasColumnName("FridgeAmountMax");
+
+                            b1.Property<string>("Unit")
+                                .IsRequired()
+                                .HasMaxLength(16)
+                                .IsUnicode(false)
+                                .HasColumnType("varchar(16)")
+                                .HasColumnName("FridgeUnit");
+                        });
 
                     b.HasKey("UserId", "ProductId");
 

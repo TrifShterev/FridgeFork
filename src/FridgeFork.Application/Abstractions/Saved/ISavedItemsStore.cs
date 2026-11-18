@@ -26,6 +26,12 @@ namespace FridgeFork.Application.Abstractions.Saved;
 /// whose existence probe and count take <c>UPDLOCK, HOLDLOCK</c> range locks on the user's rows (or the same hints inside
 /// one transaction).
 /// </para>
+/// <para>
+/// <b>Own recipes.</b> A saved-recipe row is <b>own</b> when its recipe has <c>Origin</c> = User and <c>AuthorId</c> =
+/// the row's <c>UserId</c> (the user wrote it; whatever its visibility, deleted or not). Own rows are the author's
+/// recipes in My Kitchen: they <b>never count toward the recipe cap</b> (every recipe count of this port leaves them out)
+/// and are <b>never hidden by a downgrade</b> (<see cref="SyncPlanAsync"/> skips them).
+/// </para>
 /// </summary>
 public interface ISavedItemsStore
 {
@@ -35,17 +41,21 @@ public interface ISavedItemsStore
     /// <item>already saved and visible → <see cref="SaveOutcome.AlreadySaved"/> (nothing changes, the cap is not checked,
     /// so a user at or over the cap can re-save);</item>
     /// <item>otherwise, when <paramref name="limit"/> is set and the user already has <paramref name="limit"/> or more
-    /// <b>visible</b> saved recipes → <see cref="SaveOutcome.LimitReached"/>, nothing written;</item>
+    /// <b>visible, not own</b> saved recipes (see "Own recipes" above) → <see cref="SaveOutcome.LimitReached"/>, nothing
+    /// written;</item>
     /// <item>otherwise, when the recipe is saved as a <b>hidden</b> row → that row is made visible again
     /// (<c>HiddenAt</c> and <c>HiddenFromPlan</c> cleared; <c>SavedAt</c> stays) → <see cref="SaveOutcome.Saved"/>;</item>
     /// <item>otherwise inserts the row → <see cref="SaveOutcome.Saved"/>.</item>
     /// </list>
     /// Two concurrent saves of the same recipe must end with one row and neither may fail (treat a primary-key
-    /// violation as <see cref="SaveOutcome.AlreadySaved"/>).
+    /// violation as <see cref="SaveOutcome.AlreadySaved"/>). The handler passes <paramref name="limit"/> = null when the
+    /// recipe is the user's own (an own recipe is saved without any cap check).
     /// </summary>
     /// <param name="userId">The owner.</param>
     /// <param name="recipeId">The recipe.</param>
-    /// <param name="limit">The cap on visible saved recipes, or null for no cap (Admin and above).</param>
+    /// <param name="limit">
+    /// The cap on visible, not own saved recipes, or null for no cap (Admin and above, or the user's own recipe).
+    /// </param>
     /// <param name="cancellationToken">Cancellation.</param>
     Task<SaveOutcome> SaveRecipeAsync(Guid userId, Guid recipeId, int? limit, CancellationToken cancellationToken);
 
@@ -55,8 +65,9 @@ public interface ISavedItemsStore
     Task<bool> RemoveRecipeAsync(Guid userId, Guid recipeId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The number of the user's <b>visible</b> saved-recipe rows (including recipes unlisted or deleted from the catalogue
-    /// since they were saved; excluding rows hidden by a downgrade). This is what the recipe cap counts.
+    /// The number of the user's <b>visible, not own</b> saved-recipe rows (including recipes unlisted or deleted from the
+    /// catalogue since they were saved; excluding rows hidden by a downgrade and the user's own recipes). This is what the
+    /// recipe cap counts.
     /// </summary>
     Task<int> CountRecipesAsync(Guid userId, CancellationToken cancellationToken);
 
@@ -112,7 +123,8 @@ public interface ISavedItemsStore
     /// Everything the user saved and can see, for the dashboard: every <b>visible</b> saved-recipe row and every visible
     /// saved-menu row (recipes unlisted or soft-deleted from the catalogue since are included; the caller decides what to
     /// show; hidden rows are left out), each list newest first (<c>SavedAt</c> descending, then id ascending). Read-only,
-    /// no tracking.
+    /// no tracking. Each recipe row carries <see cref="SavedRecipeRecord.IsOwn"/> (projected in the same query from the
+    /// recipe's <c>Origin</c> and <c>AuthorId</c>).
     /// </summary>
     Task<SavedItems> ListAsync(Guid userId, CancellationToken cancellationToken);
 
@@ -129,10 +141,12 @@ public interface ISavedItemsStore
     /// <item><b>No stored plan</b> (null): store the name of <paramref name="level"/>; nothing is hidden or restored →
     /// <see cref="PlanSyncKind.Recorded"/>.</item>
     /// <item><b>Same level</b>: write nothing → <see cref="PlanSyncKind.Unchanged"/>.</item>
-    /// <item><b>Drop</b> (<paramref name="level"/> below the stored level): every visible row in <c>SavedRecipes</c> and
+    /// <item><b>Drop</b> (<paramref name="level"/> below the stored level): every visible row in <c>SavedRecipes</c>
+    /// <b>except own rows</b> (see "Own recipes" above; they always stay visible) and every visible row in
     /// <c>SavedMenus</c> of the user gets <c>HiddenAt</c> = <paramref name="nowUtc"/> and <c>HiddenFromPlan</c> = the
-    /// <b>stored</b> (previous) plan name; then the new plan name is stored → <see cref="PlanSyncKind.Hidden"/>.
-    /// Rows that were already hidden keep their <c>HiddenAt</c> and <c>HiddenFromPlan</c>.</item>
+    /// <b>stored</b> (previous) plan name; then the new plan name is stored → <see cref="PlanSyncKind.Hidden"/>
+    /// (<see cref="PlanSyncResult.Recipes"/> counts only the rows actually hidden). Rows that were already hidden keep
+    /// their <c>HiddenAt</c> and <c>HiddenFromPlan</c>.</item>
     /// <item><b>Rise</b> (<paramref name="level"/> above the stored level): every hidden row of the user whose
     /// <c>HiddenFromPlan</c> maps to a level at or below <paramref name="level"/> is made visible again (<c>HiddenAt</c>
     /// and <c>HiddenFromPlan</c> cleared, <c>SavedAt</c> kept; no cap applies, an account may end up over its cap); then
@@ -208,7 +222,11 @@ public sealed record SavedMenuEntry(Guid UserId, Guid MenuId, Guid StarterId, Gu
 /// <summary>A visible saved-recipe row.</summary>
 /// <param name="RecipeId">The recipe.</param>
 /// <param name="SavedAt">When it was saved (UTC).</param>
-public sealed record SavedRecipeRecord(Guid RecipeId, DateTime SavedAt);
+/// <param name="IsOwn">
+/// True when the user wrote the recipe (<c>Origin</c> = User and <c>AuthorId</c> = the user): it does not count toward the
+/// recipe cap and is never hidden by a downgrade.
+/// </param>
+public sealed record SavedRecipeRecord(Guid RecipeId, DateTime SavedAt, bool IsOwn = false);
 
 /// <summary>A visible saved-menu row.</summary>
 /// <param name="MenuId">The menu key.</param>

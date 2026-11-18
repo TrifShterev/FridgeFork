@@ -44,6 +44,11 @@ internal sealed class RecipeConfiguration : IEntityTypeConfiguration<Recipe>
             .IsDescending(false, true)
             .IncludeProperties(r => new { r.Origin, r.Visibility, r.Course, r.Cuisine, r.Difficulty, r.ClassificationStatus, r.Minutes });
 
+        // Admin queue: pending visibility requests.
+        builder.HasIndex(r => r.RequestedVisibility)
+            .HasDatabaseName("IX_Recipes_RequestedVisibility")
+            .HasFilter("[RequestedVisibility] IS NOT NULL AND [DeletedAt] IS NULL");
+
         builder.HasIndex(r => r.AuthorId);
         builder.HasOne<ApplicationUser>()
             .WithMany()

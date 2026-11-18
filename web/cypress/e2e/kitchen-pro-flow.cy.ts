@@ -225,4 +225,62 @@ describe('My Kitchen, the Pro journey (E2E)', () => {
 
     cy.dataCy('kitchen-error-toast').should('contain.text', '14');
   });
+
+  it('a cookbook and the planner link every course of a menu to its recipe, and the week fits a 360 px phone', () => {
+    cy.visit('/en/dashboard?tab=menus');
+    cy.dataCy('kitchen-menu-create').click();
+    cy.dataCy('kitchen-menu-editor-name').type(MENU);
+    cy.dataCy('kitchen-menu-editor-picker-item').eq(0).check();
+    cy.dataCy('kitchen-menu-editor-picker-item').eq(1).check();
+    cy.dataCy('kitchen-menu-editor-save').click();
+    cy.dataCy('kitchen-menus-list').should('contain.text', MENU);
+
+    cy.visit('/en/dashboard?tab=cookbooks');
+    cy.dataCy('kitchen-cookbook-create').click();
+    cy.dataCy('kitchen-cookbook-create-name').type(BOOK);
+    cy.dataCy('kitchen-cookbook-create-submit').click();
+    cy.dataCy('kitchen-cookbook-title').should('contain.text', BOOK);
+
+    cy.visit('/en/dashboard?tab=menus');
+    cy.contains('[data-cy="kitchen-menus-list"] li', MENU).within(() => {
+      cy.dataCy('kitchen-menu-add-to-cookbook').click();
+    });
+    cy.contains('[data-cy="kitchen-add-to-cookbook-list"] label', BOOK).find('input').check();
+    cy.dataCy('kitchen-add-to-cookbook-submit').click();
+    cy.dataCy('kitchen-cookbook-added-toast').should('contain.text', BOOK);
+
+    // The cookbook: every course of the menu is a link to its recipe page (the menu has two recipes).
+    cy.visit('/en/dashboard?tab=cookbooks');
+    cy.contains('a', BOOK).click();
+    cy.dataCy('kitchen-cookbook-page').should('be.visible');
+    cy.dataCy('kitchen-cookbook-menu-recipe').should('have.length.at.least', 2);
+    cy.dataCy('kitchen-cookbook-menu-recipe').each(($link) => {
+      expect($link.attr('href'), 'course link').to.match(/^\/en\/recipes\/[a-z0-9-]+$/);
+    });
+    cy.dataCy('kitchen-cookbook-menu-recipe').first().click();
+    cy.location('pathname').should('match', /^\/en\/recipes\/[a-z0-9-]+$/);
+    cy.dataCy('recipe-page').should('be.visible');
+
+    // The planner: the menu is planned for a day, its courses are links, and the week has no side scroll at 360 px.
+    cy.visit('/en/dashboard?tab=menus');
+    cy.contains('[data-cy="kitchen-menus-list"] li', MENU).within(() => {
+      cy.dataCy('kitchen-menu-plan').click();
+    });
+    cy.dataCy('kitchen-planner-add-date').clear().type(DAY);
+    cy.dataCy('kitchen-planner-add-submit').click();
+    cy.dataCy('kitchen-planner-added-toast').should('exist');
+
+    cy.viewport(360, 740);
+    cy.visit(`/en/dashboard?tab=planner&view=week&date=${DAY}`);
+    cy.dataCy('kitchen-planner-week').should('contain.text', MENU);
+    cy.dataCy('kitchen-planner-menu-courses').should('be.visible');
+    cy.dataCy('kitchen-planner-menu-recipe').should('have.length.at.least', 2);
+    cy.dataCy('kitchen-planner-menu-recipe').each(($link) => {
+      expect($link.attr('href'), 'planner course link').to.match(/^\/en\/recipes\/[a-z0-9-]+$/);
+    });
+    cy.document().then((doc) => {
+      expect(doc.documentElement.scrollWidth, 'page width at 360 px').to.be.at.most(360);
+    });
+    cy.viewport(1280, 800);
+  });
 });

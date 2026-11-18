@@ -81,6 +81,10 @@ import type {
 } from '../../model/createUserRequest';
 
 import type {
+  DeclineVisibilityChangeRequest
+} from '../../model/declineVisibilityChangeRequest';
+
+import type {
   EditCommentRequest
 } from '../../model/editCommentRequest';
 
@@ -2130,8 +2134,8 @@ export const getListUserSubmissionsUrl = (params?: ListUserSubmissionsParams,) =
 }
 
 /**
- * Pending user recipes, oldest submission first, with the author, the languages they can be shown in and `translationMissing` (approve is refused until a retry succeeds). Paged: `page`, `pageSize` 1–100 (default 25); `totalCount` is the tab number (also `counts.submissions` on the review queue). Open one with `GET /admin/recipes/{id}` (every language, plus the recipe `etag` for approve and reject).
- * @summary User recipes waiting for approval
+ * User recipes waiting for an admin, oldest first: `kind` = `newRecipe` (a pending recipe or edit: approve or reject) or `visibilityChange` (the author of an approved recipe asks to switch it between private and public: approve the change or decline it), with `visibility` (current), `requestedVisibility` (what an approval gives), the author, the languages they can be shown in and `translationMissing` (approve is refused until a retry succeeds). Recipes of deleted accounts are left out. Paged: `page`, `pageSize` 1–100 (default 25); `totalCount` is the tab number (also `counts.submissions` on the review queue). Open one with `GET /admin/recipes/{id}` (every language, plus the recipe `etag` for approve and reject).
+ * @summary User recipes waiting for a decision
  */
 export const listUserSubmissions = async (params?: ListUserSubmissionsParams, options?: Parameters<typeof apiFetch>[1]): Promise<SubmissionListResponse> => {
 
@@ -2202,7 +2206,7 @@ export function useListUserSubmissions<TData = Awaited<ReturnType<typeof listUse
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary User recipes waiting for approval
+ * @summary User recipes waiting for a decision
  */
 
 export function useListUserSubmissions<TData = Awaited<ReturnType<typeof listUserSubmissions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
@@ -2231,7 +2235,7 @@ export const getApproveUserSubmissionUrl = (id: string,) => {
 }
 
 /**
- * Requires `If-Match` with the recipe `etag` from `GET /admin/recipes/{id}` (missing: 428; stale: 412). The recipe becomes public at once, shown with its machine translations. Works on a pending or a rejected recipe (approving a rejected one clears its note). 409 `recipe-not-pending` when it is neither pending nor rejected; 409 `translation-missing` while a language is missing. 404 for an unknown, deleted or non-user recipe. Audited (`user-recipes.approve`). Returns the recipe and its new `ETag`.
+ * Requires `If-Match` with the recipe `etag` from `GET /admin/recipes/{id}` (missing: 428; stale: 412). A new recipe (pending, or rejected earlier: approving clears its note) gets the visibility the author asked for (`requestedVisibility`, which a rejection keeps; `public` only for older recipes without one), shown with its machine translations, and is added to the author's My Kitchen. A visibility change switches the approved recipe to `requestedVisibility` (My Kitchen untouched). A private recipe is never in search, suggestions or featured recipes. 409 `recipe-not-pending` when there is nothing to approve; 409 `translation-missing` while a language is missing (also for private). 404 for an unknown, deleted or non-user recipe. Audited (`user-recipes.approve`). Returns the recipe and its new `ETag`.
  * @summary Approve a user recipe
  */
 export const approveUserSubmission = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
@@ -2305,7 +2309,7 @@ export const useApproveUserSubmission = <TError = ErrorType<HttpValidationProble
 }
 
 /**
- * `note` (1–1,000 characters of plain text) is shown to the author, who may then edit the recipe (it comes back to the queue) or delete it. Requires `If-Match` with the recipe `etag` (428 / 412). 409 `recipe-not-pending` when it is not waiting. Audited (`user-recipes.reject`). Returns the recipe and its new `ETag`.
+ * `note` (1–1,000 characters of plain text) is shown to the author, who may then edit the recipe (it comes back to the queue) or delete it. `requestedVisibility` is kept, so approving the rejected recipe later still gives the visibility the author asked for. Requires `If-Match` with the recipe `etag` (428 / 412). 409 `recipe-not-pending` when it is not pending (decline a visibility change with `.../decline-visibility`). Audited (`user-recipes.reject`). Returns the recipe and its new `ETag`.
  * @summary Reject a user recipe with a note
  */
 export const rejectUserSubmission = async (id: string,
@@ -2384,6 +2388,95 @@ export const useRejectUserSubmission = <TError = ErrorType<HttpValidationProblem
         TContext
       > => {
       return useMutation(getRejectUserSubmissionMutationOptions(options), queryClient);
+    }
+    export const getDeclineUserSubmissionVisibilityUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/submissions/${id}/decline-visibility`
+}
+
+/**
+ * For a queue item with `kind` = `visibilityChange`. `note` (1–1,000 characters of plain text) is shown to the author. The recipe keeps its visibility and its place in the author's My Kitchen; the request is cleared (the author may ask again). Requires `If-Match` with the recipe `etag` (428 / 412). 409 `no-visibility-request` when no request is open. 404 for an unknown, deleted or non-user recipe. Audited (`user-recipes.decline-visibility`). Returns the recipe and its new `ETag`.
+ * @summary Decline an author's request to make a recipe private or public
+ */
+export const declineUserSubmissionVisibility = async (id: string,
+    declineVisibilityChangeRequest: DeclineVisibilityChangeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<AdminRecipeResponse>(getDeclineUserSubmissionVisibilityUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(declineVisibilityChangeRequest)
+  }
+);}
+
+
+
+
+
+export const getDeclineUserSubmissionVisibilityMutationKey = () => ['declineUserSubmissionVisibility'] as const;
+
+export const getDeclineUserSubmissionVisibilityMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof declineUserSubmissionVisibility>>, TError,DeclineUserSubmissionVisibilityMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof declineUserSubmissionVisibility>>, TError,DeclineUserSubmissionVisibilityMutationVariables, TContext> => {
+
+const mutationKey = getDeclineUserSubmissionVisibilityMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof declineUserSubmissionVisibility>>, DeclineUserSubmissionVisibilityMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  declineUserSubmissionVisibility(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeclineUserSubmissionVisibilityMutationResult = NonNullable<Awaited<ReturnType<typeof declineUserSubmissionVisibility>>>
+    export type DeclineUserSubmissionVisibilityMutationBody = BodyType<DeclineVisibilityChangeRequest>
+    export type DeclineUserSubmissionVisibilityMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type DeclineUserSubmissionVisibilityMutationVariables = {id: string;data: BodyType<DeclineVisibilityChangeRequest>}
+
+    /**
+ * @summary Decline an author's request to make a recipe private or public
+ */
+export const useDeclineUserSubmissionVisibility = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof declineUserSubmissionVisibility>>, TError,DeclineUserSubmissionVisibilityMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof declineUserSubmissionVisibility>>,
+        TError,
+        DeclineUserSubmissionVisibilityMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeclineUserSubmissionVisibilityMutationOptions(options), queryClient);
     }
     export const getRetryUserSubmissionTranslationUrl = (id: string,
     params?: RetryUserSubmissionTranslationParams,) => {

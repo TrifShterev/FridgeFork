@@ -420,7 +420,11 @@ internal static class KitchenEndpoints
             .WithDescription(
                 "Needs `capabilities.canUsePlanner` and `canUseShoppingList` (403 otherwise). `from`, `to` (both " +
                 "included, at most 100 days). Every planned recipe in the range, menus expanded into their recipes, is " +
-                "added to the shopping list with its required ingredients (pantry staples left out) and its servings: " +
+                "added to the shopping list with every ingredient (required, optional and pantry staples) the caller's " +
+                "fridge does not cover, quantity-aware like `POST /me/shopping-list/items` without `productIds`: the " +
+                "need at the planned servings, summed over the recipes, minus the fridge amount once (`inFridgeCount` " +
+                "were left out as fully covered, `partlyInFridgeCount` went on with the fridge amount subtracted), " +
+                "and its servings: " +
                 "the entry's `servings`, or the recipe's own; a recipe planned more than once adds its servings up (at " +
                 "most 50). Entries that are no longer available are skipped (`skippedCount`). `recipeCount` recipes were " +
                 "added; `added`, `updated`, `alreadyOnList`, `totalCount` and `limit` as `POST /me/shopping-list/items`. " +

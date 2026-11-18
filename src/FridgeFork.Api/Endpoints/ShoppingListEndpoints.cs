@@ -1,6 +1,7 @@
 using FridgeFork.Api.Http;
 using FridgeFork.Application.ShoppingList;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 
 namespace FridgeFork.Api.Endpoints;
 
@@ -28,8 +29,9 @@ internal static class ShoppingListEndpoints
                 "recipe is no longer listed). Each source carries the `servings` the user wants of that recipe and its " +
                 "`baseServings`; its amounts are scaled from base to chosen servings exactly like the recipe page's " +
                 "`?servings=` (linear, rounded per unit, \"to taste\" unscaled). `total` is the sum of the scaled amounts " +
-                "when the units add up (grams and kilograms, millilitres and litres; 1000 g or more reads in kg), " +
-                "otherwise null, and each source's `quantities` lists that recipe's scaled amounts. `totalCount`, " +
+                "when the units add up (grams and kilograms, millilitres and litres; 1000 g or more reads in kg), minus " +
+                "`inFridge` (the fridge amount snapshot taken by \"add missing\", clamped at 0), otherwise null, and each " +
+                "source's `quantities` lists that recipe's full scaled amounts. `totalCount`, " +
                 "`checkedCount` and `limit` (the cap, default 200) come along. Any signed-in account.");
 
         list.MapPost("/items", async Task<Results<Ok<AddShoppingListItemsResponse>, ValidationProblem>> (
@@ -52,17 +54,59 @@ internal static class ShoppingListEndpoints
             .WithName("AddShoppingListItems")
             .WithSummary("Add products to the shopping list")
             .WithDescription(
-                "User level and above (403 below). With `recipeIds` (1–12 listed recipes, 404 otherwise) every product " +
-                "must be a required, not optional, ingredient of at least one of them (400 on `productIds[i]` " +
-                "otherwise; pantry staples are fine): the item remembers each of those recipes with its amount. " +
-                "Optional `servings` (1–50) is allowed only with exactly one recipe (400 on `servings` otherwise, also " +
-                "for a manual add) and sets that recipe's servings on the list, also when it was already there; " +
-                "without it a recipe new to the list starts at its base servings and one already there keeps its " +
-                "servings. With an empty `recipeIds` it is a manual add, and every product must be an active catalogue " +
-                "product (404 otherwise). `productIds`: 1–100, no duplicates. Products already on the list are merged: " +
-                "a new recipe or the manual mark un-checks them (`updated`); anything else changes nothing " +
-                "(`alreadyOnList`). When the new products would take the list over its cap (`limit`, default 200) the " +
-                "answer is 409 with `code` = `shopping-list-full` and nothing is added.");
+                "User level and above (403 below). `recipeIds`: 0–300 recipes, each listed or the caller's own approved " +
+                "recipe (404 otherwise). Three modes. **Missing** (`recipeIds` given, `productIds` omitted): the server " +
+                "adds every ingredient of the recipes, required, optional and pantry staples alike, that the caller's " +
+                "fridge (`/me/fridge`) does not cover, quantity-aware: per product the need (lines scaled to the " +
+                "servings the list will hold, summed over the recipes) is compared once with the fridge amount (grams " +
+                "with kilograms, millilitres with litres, other units only with themselves). Enough in the fridge, a " +
+                "fridge item without an amount, or a \"to taste\" ingredient that is there: left out (`inFridgeCount`). " +
+                "Less than needed: added with the fridge amount stored as the item's `inFridge`, so its `total` reads " +
+                "need − fridge, e.g. 3 bananas needed, 1 in the fridge → 2 (`partlyInFridgeCount`). Amounts that cannot " +
+                "be compared (pieces vs grams): added in full. A product already on the list whose fridge amount was " +
+                "already subtracted gets the new recipes in full (the fridge counts once). " +
+                "**Chosen** (`recipeIds` and `productIds`, 1–500, no duplicates): exactly those products, each an " +
+                "ingredient (required or optional) of at least one of the recipes (400 on `productIds[i]` otherwise); " +
+                "the fridge is not consulted. **Manual** (`recipeIds` empty, `productIds` required): active catalogue " +
+                "products (404 otherwise). With recipes each item remembers every given recipe that uses it, with its " +
+                "amount. Optional `servings` (1–50) is allowed only with exactly one recipe (400 on `servings` " +
+                "otherwise) and sets that recipe's servings on the list, also when it was already there; without it a " +
+                "recipe new to the list starts at its base servings and one already there keeps its servings. Products " +
+                "already on the list are merged: a new recipe or the manual mark un-checks them (`updated`); anything " +
+                "else changes nothing (`alreadyOnList`). Nothing is ever trimmed: when the new products would take the " +
+                "list over its cap (`limit`, default 200) the answer is 409 with `code` = `shopping-list-full` and " +
+                "nothing is added.");
+
+        list.MapGet("/preview", async Task<Results<Ok<ShoppingListPreviewResponse>, ValidationProblem>> (
+                [FromQuery] Guid recipeId,
+                [FromQuery] int? servings,
+                PreviewShoppingListMissingHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var query = new ShoppingListPreviewQuery(recipeId, servings);
+                if (await ValidationFilter<ShoppingListPreviewQuery>.CheckAsync(context, query) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(query, context.GetRequestLanguage(), cancellationToken));
+            })
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+            .WithName("PreviewShoppingListMissing")
+            .WithSummary("What one recipe needs beyond the fridge")
+            .WithDescription(
+                "The recipe page's \"shopping list for this recipe\". `recipeId` (listed, or the caller's own approved " +
+                "recipe; 404 otherwise) and optional `servings` (1–50, default the recipe's base servings). One item per " +
+                "product of the recipe (required, optional and pantry staples) in recipe order, with `need` (the lines " +
+                "scaled to `servings` and summed per unit), `inFridge` (the caller's fridge item, null when absent), " +
+                "`coverage` and `toBuy`, computed with exactly the rule of `POST /me/shopping-list/items` without " +
+                "`productIds`: `missing` (buy all), `partial` (buy need − fridge, one amount), `covered` (enough, a " +
+                "fridge item without an amount, or a \"to taste\" ingredient that is there: nothing to buy), " +
+                "`notCompared` (units of different families: buy all). The shopping list itself is ignored. Read-only; " +
+                "User level and above (403 below).");
 
         list.MapPatch("/items/{productId:guid}", async Task<Results<NoContent, ValidationProblem>> (
                 Guid productId,

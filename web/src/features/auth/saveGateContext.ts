@@ -3,14 +3,13 @@ import type { GateReason } from '../../app/paths';
 import type { CurrentUserDto } from '../../api/generated/model/currentUserDto';
 
 /**
- * What to add to the shopping list. `recipeIds` are the recipes the products are missing from (0 to 12; empty for a
- * product added by hand), `productIds` the products (1 to 100).
+ * What to add to the shopping list. `recipeIds` are the recipes the products belong to (empty for a product added by
+ * hand). `productIds` given = chosen or manual mode; omitted = missing mode: the server adds every ingredient of the
+ * recipes that is not in the user's fridge (nothing is computed or trimmed on the client).
  */
 export interface ShoppingListTarget {
   recipeIds: readonly string[];
-  productIds: readonly string[];
-  /** The ids were cut to the API limits: the toast says so. */
-  trimmed?: boolean;
+  productIds?: readonly string[];
   /** The portions to buy for (1 to 50): only with exactly one recipe, and only when they differ from the recipe's own. */
   servings?: number;
 }
@@ -21,8 +20,6 @@ export type PendingSave =
       kind: 'recipe';
       recipeId: string;
       slug: string;
-      /** Products the recipe is missing at click time: they are added to the shopping list after the save. */
-      missingProductIds?: readonly string[];
     }
   | {
       kind: 'menu';
@@ -31,8 +28,6 @@ export type PendingSave =
       recipeIds: readonly [string, string, string];
       /** The menu card's cuisine, sent as the saved menu's theme. */
       theme: string | null;
-      /** Products the menu is missing at click time: they are added to the shopping list after the save. */
-      missingProductIds?: readonly string[];
     }
   | { kind: 'fridgeList' }
   | ({ kind: 'shoppingList' } & ShoppingListTarget);

@@ -138,12 +138,20 @@ export function PlannerTab() {
           void queryClient.invalidateQueries({ queryKey: getGetShoppingListQueryKey() });
           void queryClient.invalidateQueries({ queryKey: getGetDashboardQueryKey() });
           toast.show({
-            message: t('kitchen.planner.listAdded', {
-              added: result.added,
-              updated: result.updated,
-              skipped: result.skippedCount,
-              recipes: result.recipeCount,
-            }),
+            message: [
+              t('kitchen.planner.listAdded', {
+                added: result.added,
+                updated: result.updated,
+                skipped: result.skippedCount,
+                recipes: result.recipeCount,
+              }),
+              result.partlyInFridgeCount > 0
+                ? t('kitchen.planner.listPartlyInFridge', { count: result.partlyInFridgeCount })
+                : '',
+              result.inFridgeCount > 0 ? t('kitchen.planner.listInFridge', { count: result.inFridgeCount }) : '',
+            ]
+              .filter((part) => part !== '')
+              .join(' '),
             tone: 'success',
             durationMs: 9000,
             action: { label: t('shoppingList.viewList'), to: paths.shoppingList(lang) },

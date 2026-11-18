@@ -79,11 +79,41 @@ describe('My Kitchen planner visual baselines', () => {
     cy.dataCy('kitchen-planner-quarter').matchImage(MATCH);
   });
 
+  it('week view, 360 px phone: every entry holds its action buttons inside its own box', () => {
+    mountPlanner('en', 'week', 360);
+
+    cy.dataCy('kitchen-planner-week').should('be.visible');
+    cy.dataCy('kitchen-planner-entry').should('have.length', ENTRIES.length);
+    cy.dataCy('kitchen-planner-entry').each(($entry) => {
+      const entry = $entry[0] as HTMLElement;
+      const box = entry.getBoundingClientRect();
+      const buttons = [...entry.querySelectorAll('button')];
+      expect(buttons.length, `buttons in entry ${entry.dataset.entryId}`).to.be.greaterThan(0);
+      for (const button of buttons) {
+        const rect = button.getBoundingClientRect();
+        const label = `${button.textContent?.trim()} in entry ${entry.dataset.entryId}`;
+        expect(rect.top, `top of ${label}`).to.be.at.least(box.top - 0.5);
+        expect(rect.bottom, `bottom of ${label} (entry bottom ${box.bottom})`).to.be.at.most(box.bottom + 0.5);
+        expect(rect.left, `left of ${label}`).to.be.at.least(box.left - 0.5);
+        expect(rect.right, `right of ${label} (entry right ${box.right})`).to.be.at.most(box.right + 0.5);
+      }
+      expect(entry.scrollHeight, `scroll height of entry ${entry.dataset.entryId}`).to.be.at.most(entry.clientHeight + 1);
+    });
+  });
+
   it('week view, 360 px phone, English: a day stacks breakfast, lunch, dinner and snack', () => {
     mountPlanner('en', 'week', 360);
 
     cy.dataCy('kitchen-planner-week').should('be.visible');
+    // Nothing spills sideways on a 360 px phone (the day blocks and their add-to-list buttons wrap inside the column).
+    cy.dataCy('kitchen-planner-week').then(($week) => {
+      const week = $week[0] as HTMLElement;
+      expect(week.scrollWidth, `week view scroll width (client ${week.clientWidth}, height ${week.scrollHeight})`).to.be.at.most(360);
+    });
+    // Captured as the Monday block (the day that stacks four slots), not the whole week: the 3600 px column is taller
+    // than the viewport, so Cypress captures it in tiles that seam the cards (a seam cut the Potatoes buttons) and one
+    // capture timed out. One day fits the viewport, so it is one clean capture.
     freezeAnimations();
-    cy.dataCy('kitchen-planner-week').matchImage(MATCH);
+    cy.dataCy('kitchen-planner-day').first().matchImage(MATCH);
   });
 });

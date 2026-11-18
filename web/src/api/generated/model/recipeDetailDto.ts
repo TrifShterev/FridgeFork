@@ -13,6 +13,7 @@ import type { Language } from './language';
 import type { Origin } from './origin';
 import type { RecipeIngredientDto } from './recipeIngredientDto';
 import type { RecipeStepDto } from './recipeStepDto';
+import type { Visibility } from './visibility';
 
 /**
  * A recipe page.
@@ -69,6 +70,20 @@ export interface RecipeDetailDto {
   ingredients: RecipeIngredientDto[];
   /** The numbered method. */
   steps: RecipeStepDto[];
+  /**
+     * `public` for every recipe a guest can open. Only the author of a user recipe (and admins) can open one that is
+     *         `private`, `pending` or `rejected`: show a tag; comments are closed on it (404); print it when
+     *         `isMine` and it is public or private.
+     */
+  visibility: Visibility;
+  /**
+     * The byline of a user recipe: the author's display name, or null (not a user recipe, no name, or the author's account was
+     * deleted). Plain text.
+     * @nullable
+     */
+  authorName: string | null;
+  /** True when the signed-in caller wrote this recipe (always false for guests). */
+  isMine: boolean;
   /**
      * Path of the recipe's photo (`/api/v1/media/recipes/{key}.webp`), or null when it has none (the app shows a placeholder).
      * @nullable
