@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type SubmitEventHandler } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { AllPlanPrices } from '../../../lib/usePlanPrices';
 import { Button } from '../../../ui/Button/Button';
 import { WizardProgress } from '../../../ui/WizardProgress/WizardProgress';
 import styles from '../Auth.module.css';
@@ -14,7 +15,6 @@ import {
   SIGNUP_STEPS,
   validateStep,
   type ExternalSignUp,
-  type PlanPrices,
   type SignUpDraft,
   type SignUpField,
   type SignUpFieldErrors,
@@ -29,7 +29,7 @@ export interface SignUpWizardProps {
   initial?: Partial<SignUpDraft>;
   loginHref: string;
   /** Plan prices from the API, formatted for the UI language. */
-  prices?: PlanPrices;
+  prices?: AllPlanPrices;
   /** Server-side field errors (already translated). The wizard jumps to the first step that owns one. */
   serverErrors?: SignUpFieldErrors;
   /** A general failure under the form (network, rate limit, Turnstile, ...). */

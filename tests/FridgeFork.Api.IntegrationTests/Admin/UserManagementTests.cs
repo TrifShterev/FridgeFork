@@ -109,6 +109,37 @@ public sealed class UserManagementTests(SqlServerFixture database) : DatabaseTes
             new { role = "user", proExpiresAt = (DateTimeOffset?)null },
             session.AccessToken);
 
-        await response.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+        var problem = await response.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+        problem.GetProperty("code").GetString().ShouldBe("cannot-manage-self");
+    }
+
+    [Fact]
+    public async Task AnAdmin_CanListUsers_WhichIsNoLongerSuperAdminOnly()
+    {
+        await StartAsync();
+        var admin = await App.CreateUserAsync(Roles.Admin);
+        var session = await App.LoginAdminAsync(admin);
+
+        using var response = await App.GetAsync("/api/v1/admin/users", session.AccessToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task AnAdmin_CannotChangeAnAdminsRole_403UserNotManageable()
+    {
+        await StartAsync();
+        var admin = await App.CreateUserAsync(Roles.Admin);
+        var session = await App.LoginAdminAsync(admin);
+        var otherAdmin = await App.CreateUserAsync(Roles.Admin, enrolled: false);
+
+        using var response = await App.SendAsync(
+            HttpMethod.Put,
+            $"/api/v1/admin/users/{otherAdmin.Id}/role",
+            new { role = "user", proExpiresAt = (DateTimeOffset?)null },
+            session.AccessToken);
+
+        var problem = await response.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+        problem.GetProperty("code").GetString().ShouldBe("user-not-manageable");
     }
 }

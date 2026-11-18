@@ -81,6 +81,7 @@ public static class AuthServiceCollectionExtensions
         services.TryAddScoped<IEmailConfirmations, IdentityEmailConfirmations>();
         services.TryAddScoped<IUserRegistrations, IdentityUserRegistrations>();
         services.TryAddScoped<IUserProfiles, IdentityUserProfiles>();
+        services.TryAddScoped<IUserConsents, IdentityUserConsents>();
 
         // Turnstile: Fake by default in Development and Testing, Cloudflare elsewhere.
         var turnstile = configuration.GetSection(TurnstileOptions.SectionName).Get<TurnstileOptions>() ?? new TurnstileOptions();

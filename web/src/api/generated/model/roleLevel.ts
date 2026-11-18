@@ -7,7 +7,7 @@
  */
 
 /**
- * The role levels, ordered: each level inherits everything below it (SuperAdmin ⊃ Admin ⊃ Pro ⊃ User).
+ * The role levels, ordered: each level inherits everything below it (SuperAdmin ⊃ Admin ⊃ Premium ⊃ Pro ⊃ User).
  * RoleLevel.None is a caller with no recognised role (a guest).
  */
 export type RoleLevel = typeof RoleLevel[keyof typeof RoleLevel];
@@ -17,6 +17,7 @@ export const RoleLevel = {
   none: 'none',
   user: 'user',
   pro: 'pro',
+  premium: 'premium',
   admin: 'admin',
   superAdmin: 'superAdmin',
 } as const;

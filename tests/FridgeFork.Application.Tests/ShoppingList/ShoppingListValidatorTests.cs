@@ -16,10 +16,10 @@ public sealed class ShoppingListValidatorTests
     // ---------------------------------------------------------------- AddShoppingListItemsRequest
 
     [Fact]
-    public void Add_Limits_AreTwelveRecipesAndAHundredProducts()
+    public void Add_Limits_AreThreeHundredRecipesAndFiveHundredProducts()
     {
-        AddShoppingListItemsRequestValidator.MaxRecipes.ShouldBe(12);
-        AddShoppingListItemsRequestValidator.MaxProducts.ShouldBe(100);
+        AddShoppingListItemsRequestValidator.MaxRecipes.ShouldBe(300);
+        AddShoppingListItemsRequestValidator.MaxProducts.ShouldBe(500);
     }
 
     [Theory]
@@ -44,30 +44,43 @@ public sealed class ShoppingListValidatorTests
     }
 
     [Fact]
-    public void Add_MoreThanAHundredProducts_IsInvalid()
+    public void Add_MoreThanFiveHundredProducts_IsInvalid()
     {
-        var result = ValidateAdd(Ids(1), Ids(101));
+        var result = ValidateAdd(Ids(1), Ids(501));
 
         result.IsValid.ShouldBeFalse();
         Properties(result).ShouldBe(["ProductIds"]);
     }
 
     [Fact]
-    public void Add_MoreThanTwelveRecipes_IsInvalid()
+    public void Add_MoreThanThreeHundredRecipes_IsInvalid()
     {
-        var result = ValidateAdd(Ids(13), Ids(1));
+        var result = ValidateAdd(Ids(301), Ids(1));
 
         result.IsValid.ShouldBeFalse();
         Properties(result).ShouldBe(["RecipeIds"]);
     }
 
     [Fact]
-    public void Add_NullLists_AreInvalid_NotACrash()
-    {
+    public void Add_NullRecipeList_IsInvalid_NotACrash() =>
         new AddShoppingListItemsRequestValidator().Validate(new AddShoppingListItemsRequest(null!, Ids(1))).Errors
             .Select(e => e.PropertyName).ShouldContain("RecipeIds");
-        new AddShoppingListItemsRequestValidator().Validate(new AddShoppingListItemsRequest(Ids(1), null!)).Errors
-            .Select(e => e.PropertyName).ShouldContain("ProductIds");
+
+    [Fact]
+    public void Add_NullProductList_IsValid_ItMeansMissingMode()
+    {
+        // productIds omitted with recipes: add what is missing from the fridge.
+        ValidateAdd(Ids(1), null!).IsValid.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Add_NullProductList_WithoutRecipes_IsInvalid()
+    {
+        // productIds omitted and recipeIds empty: nothing to add.
+        var result = ValidateAdd([], null!);
+
+        result.IsValid.ShouldBeFalse();
+        Properties(result).ShouldBe(["RecipeIds"]);
     }
 
     [Fact]
@@ -92,8 +105,13 @@ public sealed class ShoppingListValidatorTests
     }
 
     [Fact]
-    public void Add_ErrorMessages_AreNotEmpty() =>
-        ValidateAdd(Ids(13), Ids(101)).Errors.ShouldAllBe(e => !string.IsNullOrWhiteSpace(e.ErrorMessage));
+    public void Add_ErrorMessages_AreNotEmpty()
+    {
+        var errors = ValidateAdd(Ids(301), Ids(501)).Errors;
+
+        errors.ShouldNotBeEmpty();
+        errors.ShouldAllBe(e => !string.IsNullOrWhiteSpace(e.ErrorMessage));
+    }
 
     // ---------------------------------------------------------------- RemoveShoppingListItemsRequest
 

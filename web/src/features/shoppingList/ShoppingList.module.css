@@ -118,8 +118,19 @@
   color: var(--ff-ink-soft);
 }
 
-.add {
+/*
+ * Every direct child of the sheet is its own stacking context (z-index: 1 above), so the open product dropdown
+ * inside .add was painted under the later toolbar. .add must sit above its later siblings.
+ */
+.root > .add {
+  z-index: 2;
   min-width: 0;
+}
+
+/* While the picker is open the bulk actions cannot be clicked by accident. */
+.toolbarLocked {
+  opacity: 0.4;
+  pointer-events: none;
 }
 
 .toolbar {

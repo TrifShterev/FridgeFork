@@ -35,6 +35,11 @@ public sealed partial class GeminiClient(
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        if (request.Images is { Count: > 0 })
+        {
+            throw new AiClientException("Images are not supported by the Gemini client. Use Ai:Provider=OpenRouter for vision tasks.");
+        }
+
         // Gemini has one configured model and no fallback model: a request for the fallback tier is refused without a call.
         if (request.Tier == AiModelTier.Fallback)
         {

@@ -11,20 +11,21 @@ import type { Language } from './language';
 import type { MyRecipeIngredientDto } from './myRecipeIngredientDto';
 import type { MyRecipeStatus } from './myRecipeStatus';
 import type { RecipeLanguageDto } from './recipeLanguageDto';
+import type { Visibility } from './visibility';
 
 /**
- * The author's recipe with everything the edit form needs (`GET`, `POST`, `PUT /api/v1/me/recipes…`). Texts
- * are in the source language. Same status fields as MyRecipeSummaryDto.
+ * The author's recipe with everything the edit form needs (`GET`, `POST`, `PUT /api/v1/me/recipes…`, the
+ * visibility request). Texts are in the source language. Same status fields as MyRecipeSummaryDto.
  */
 export interface MyRecipeDto {
   /** Recipe id. */
   id: string;
   /** Slug. */
   slug: string;
-  /** pending, approved, rejected or hidden. */
+  /** pending, public, private or rejected. */
   status: MyRecipeStatus;
   /**
-     * Why an admin rejected it, or null.
+     * Why an admin rejected it or declined a visibility request, or null.
      * @nullable
      */
   moderationNote: string | null;
@@ -72,6 +73,9 @@ export interface MyRecipeDto {
   createdAt: string;
   /** Last change. */
   updatedAt: string;
-  /** The recipe's version (also the `ETag` header): the `If-Match` for `PUT` and `DELETE`. */
+  /** The recipe's version (also the `ETag` header): the `If-Match` for `PUT`, `DELETE` and the visibility request. */
   etag: string;
+  requestedVisibility: null | Visibility;
+  /** True when approved (public or private) with no open request; always false for pending and rejected. */
+  canRequestVisibilityChange: boolean;
 }

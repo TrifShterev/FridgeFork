@@ -5,6 +5,7 @@ using FridgeFork.Application.Abstractions.ShoppingList;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.ShoppingList;
 using FridgeFork.Application.Suggestions.Local;
+using FridgeFork.Application.Tests.MyFridge;
 using FridgeFork.Application.Tests.Support;
 using FridgeFork.Domain.Catalogue;
 using FridgeFork.Domain.Common;
@@ -63,19 +64,25 @@ public sealed class AddShoppingListItemsHandlerTests
     private sealed record Rig(
         AddShoppingListItemsHandler Handler,
         FakeShoppingListStore Store,
-        FakeIngredientReader Reader);
+        FakeIngredientReader Reader,
+        FakeOwnRecipeCards OwnRecipes,
+        FakeUserFridgeStore Fridge);
 
     private static Rig Build(TestCaller? caller = null, ShoppingListOptions? options = null, FakeIngredientReader? reader = null, CatalogueIndex? index = null)
     {
         var store = new FakeShoppingListStore();
         reader ??= Lines();
+        var ownRecipes = new FakeOwnRecipeCards();
+        var fridge = new FakeUserFridgeStore();
         var handler = new AddShoppingListItemsHandler(
             store,
             reader,
+            ownRecipes,
+            fridge,
             index ?? Kitchen().Index(),
             caller ?? TestCaller.At(RoleLevel.User),
             options ?? new ShoppingListOptions());
-        return new Rig(handler, store, reader);
+        return new Rig(handler, store, reader, ownRecipes, fridge);
     }
 
     private static AddShoppingListItemsRequest Request(string[] recipes, string[] products) =>
@@ -212,15 +219,14 @@ public sealed class AddShoppingListItemsHandlerTests
     }
 
     [Fact]
-    public async Task AProductThatIsOnlyOptional_Is400()
+    public async Task AProductThatIsOnlyOptional_IsAccepted_BecauseEveryLineKindCounts()
     {
         var rig = Build();
 
-        // basil is soup's optional garnish.
-        var fields = await FailedFieldsAsync(rig, Request(["soup"], ["basil", "tomato"]));
+        // basil is soup's optional garnish: chosen mode accepts required, optional and pantry lines alike.
+        await rig.Handler.HandleAsync(Request(["soup"], ["basil", "tomato"]), Token);
 
-        fields.ShouldBe(["productIds[0]"]);
-        rig.Store.AddCalls.ShouldBeEmpty();
+        AdditionOf(rig, "basil").Lines.ShouldBe([new ShoppingListSourceLine(R("soup"), 3, Quantity.Of(3, Unit.Piece))]);
     }
 
     [Fact]
@@ -228,9 +234,10 @@ public sealed class AddShoppingListItemsHandlerTests
     {
         var rig = Build();
 
+        // flour and milk are not soup's ingredients; tomato and basil are.
         var fields = await FailedFieldsAsync(rig, Request(["soup"], ["flour", "tomato", "basil", "milk"]));
 
-        fields.ShouldBe(["productIds[0]", "productIds[2]", "productIds[3]"]);
+        fields.ShouldBe(["productIds[0]", "productIds[3]"]);
     }
 
     [Fact]
@@ -252,7 +259,12 @@ public sealed class AddShoppingListItemsHandlerTests
 
         await rig.Handler.HandleAsync(Request(["soup", "pasta"], ["basil"]), Token);
 
-        AdditionOf(rig, "basil").Lines.ShouldBe([new ShoppingListSourceLine(R("pasta"), 5, Quantity.Of(1, Unit.Bunch))]);
+        // Every line of the given recipes that names the product goes on the list, optional or not.
+        AdditionOf(rig, "basil").Lines.ShouldBe(
+        [
+            new ShoppingListSourceLine(R("pasta"), 5, Quantity.Of(1, Unit.Bunch)),
+            new ShoppingListSourceLine(R("soup"), 3, Quantity.Of(3, Unit.Piece)),
+        ], ignoreOrder: true);
     }
 
     // ---------------------------------------------------------------- what reaches the store
@@ -270,14 +282,19 @@ public sealed class AddShoppingListItemsHandlerTests
     }
 
     [Fact]
-    public async Task OnlyRequiredLines_AreKept_AnOptionalLineOfTheSameProductIsDropped()
+    public async Task BothLinesOfAProductInOneRecipe_AreKept_RequiredAndOptional()
     {
         var rig = Build();
 
         await rig.Handler.HandleAsync(Request(["cake"], ["milk"]), Token);
 
-        // cake lists milk as required (position 3) and again as optional (position 5).
-        AdditionOf(rig, "milk").Lines.ShouldBe([new ShoppingListSourceLine(R("cake"), 3, Quantity.Of(250, Unit.Millilitre))]);
+        // cake lists milk as required (position 3) and again as optional (position 5); missing mode and chosen mode
+        // both use every line kind, so the list holds both.
+        AdditionOf(rig, "milk").Lines.ShouldBe(
+        [
+            new ShoppingListSourceLine(R("cake"), 3, Quantity.Of(250, Unit.Millilitre)),
+            new ShoppingListSourceLine(R("cake"), 5, Quantity.Of(50, Unit.Millilitre)),
+        ], ignoreOrder: true);
     }
 
     [Fact]
@@ -404,6 +421,6 @@ public sealed class AddShoppingListItemsHandlerTests
 
         var response = await rig.Handler.HandleAsync(Request(["pasta"], ["tomato", "flour", "milk"]), Token);
 
-        response.ShouldBe(new AddShoppingListItemsResponse(Added: 1, Updated: 2, AlreadyOnList: 3, TotalCount: 7, Limit: 50));
+        response.ShouldBe(new AddShoppingListItemsResponse(Added: 1, Updated: 2, AlreadyOnList: 3, TotalCount: 7, Limit: 50, InFridgeCount: 0, PartlyInFridgeCount: 0));
     }
 }

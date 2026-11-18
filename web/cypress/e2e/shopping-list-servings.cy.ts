@@ -4,16 +4,37 @@
 // list opening the stepper at the listed servings, the debounced PUT, the 404 that stays silent, the guest replay, Save and
 // menu adds that send no servings, the "· 8 servings" note, copy and print using server totals, and bg / en / fi.
 //
-// Real app, API and seeded database. Sweet pancakes (4 servings): Egg 2 pc and Milk 300 ml are missing from an empty fridge;
-// Flour, Sugar, Sunflower oil and Salt are pantry staples and Honey is optional, so none of them is on the panel.
+// Real app, API and seeded database. Sweet pancakes (4 servings) with an empty fridge: "Add missing" and the panel count
+// pantry staples and optional lines as missing, so all seven ingredients are on the panel: Egg 2 pc, Milk 300 ml, Flour,
+// Sugar, Sunflower oil and Salt (pantry staples), and Honey (optional).
 import { enterCredentials, signInThroughForm } from '../support/auth';
 import { E2E_USER, SIX_PRODUCTS } from '../support/e2eData';
 import { LANGS, t, type Lang } from '../support/i18n';
-import { addRecipeToList, freshAccount, readList, recipeAt } from '../support/shoppingListApi';
+import { addRecipeToList, freshAccount, readList, recipeAt, visitWithAccountFridge } from '../support/shoppingListApi';
 
 const SLUG = 'sweet-pancakes';
 const BASE = 4;
 const OTHER = 8;
+
+/** The seven ingredients of the pancakes that an empty fridge leaves to buy, in the panel's order. */
+const MISSING_EN = ['Egg', 'Milk', 'Flour', 'Sugar', 'Sunflower oil', 'Salt', 'Honey'] as const;
+const MISSING_COUNT = MISSING_EN.length;
+
+/**
+ * Puts every ingredient of the recipe (pantry staples and optional ones included) in the account's fridge, then opens the
+ * recipe page for the signed-in account: nothing is missing.
+ */
+function visitWithEverythingFor(token: string, slug: string): void {
+  recipeAt(slug).then((recipe) => {
+    const headers = { Authorization: `Bearer ${token}` };
+    const productIds = [...new Set(recipe.ingredients.map((line) => line.productId))];
+    cy.request({ method: 'DELETE', url: '/api/v1/me/fridge', headers }).its('status').should('eq', 204);
+    cy.request({ method: 'POST', url: '/api/v1/me/fridge/items', headers, body: { items: productIds.map((productId) => ({ productId })) } })
+      .its('status')
+      .should('eq', 200);
+    cy.visit(`/en/recipes/${slug}`);
+  });
+}
 
 const amount = (value: number, unit: string, lang: Lang = 'en') => `${value} ${t(lang, `unit.${unit}`)}`;
 
@@ -42,26 +63,28 @@ describe('Shopping list servings (signed in as the e2e user)', () => {
   });
 
   describe('the recipe page panel', () => {
-    it('lists only what is missing: not pantry staples, not optional ingredients, not what the fridge holds', () => {
+    it('lists what the fridge lacks, pantry staples and optional lines included, and not what the fridge holds', () => {
       signInThroughForm('en');
       cy.visit(`/en/recipes/${SLUG}`);
 
       cy.dataCy('recipe-list-title').should('have.text', t('en', 'recipe.listTitle'));
       cy.dataCy('recipe-list-item-name').then(($names) => {
-        expect([...$names].map((name) => name.textContent)).to.have.members(['Egg', 'Milk']);
+        expect([...$names].map((name) => name.textContent)).to.have.members([...MISSING_EN]);
       });
       cy.dataCy('recipe-list-servings').should('have.text', t('en', 'recipeCard.servings', { count: BASE }));
       cy.dataCy('recipe-add-to-list').should('contain.text', t('en', 'recipe.listAdd'));
 
-      // With the six-product fridge, the Greek salad lacks one thing: olives.
-      cy.visitWithFridge('/en/recipes/greek-salad', 'en', SIX_PRODUCTS);
-      cy.dataCy('recipe-list-item').should('have.length', 1);
-      cy.dataCy('recipe-list-item-name').should('have.text', 'Olives');
+      // With the six-product fridge, the Greek salad lacks olive oil, olives and salt (the last two are not in the fridge).
+      visitWithAccountFridge(token, '/en/recipes/greek-salad', 'en', SIX_PRODUCTS);
+      cy.dataCy('recipe-list-item').should('have.length', 3);
+      cy.dataCy('recipe-list-item-name').then(($names) => {
+        expect([...$names].map((name) => name.textContent)).to.have.members(['Olive oil', 'Olives', 'Salt']);
+      });
     });
 
     it('a recipe that misses nothing says so and offers no add button', () => {
       signInThroughForm('en');
-      cy.visitWithFridge('/en/recipes/shopska-salad', 'en', SIX_PRODUCTS);
+      visitWithEverythingFor(token, 'shopska-salad');
 
       cy.dataCy('recipe-list-nothing').should('have.text', t('en', 'recipe.listNothing'));
       cy.dataCy('recipe-list-item').should('not.exist');
@@ -71,7 +94,7 @@ describe('Shopping list servings (signed in as the e2e user)', () => {
     it('the stepper changes the amounts on the panel to the ones the server scales for those servings', () => {
       signInThroughForm('en');
       cy.visit(`/en/recipes/${SLUG}`);
-      cy.dataCy('recipe-list-item').should('have.length', 2);
+      cy.dataCy('recipe-list-item').should('have.length', MISSING_COUNT);
       cy.dataCy('recipe-list-panel').should('have.attr', 'data-default-servings', 'true');
 
       stepTo(BASE, OTHER);
@@ -108,7 +131,7 @@ describe('Shopping list servings (signed in as the e2e user)', () => {
     it('at the recipe\'s own servings the request carries no servings, and the list shows no servings note', () => {
       signInThroughForm('en');
       cy.visit(`/en/recipes/${SLUG}`);
-      cy.dataCy('recipe-list-item').should('have.length', 2);
+      cy.dataCy('recipe-list-item').should('have.length', MISSING_COUNT);
 
       cy.dataCy('recipe-add-to-list').click();
 
@@ -119,20 +142,18 @@ describe('Shopping list servings (signed in as the e2e user)', () => {
       });
       cy.dataCy('recipe-add-to-list-on-list').should('be.visible');
       readList(token).then((list) => {
-        expect(list.items.map((entry) => [entry.name, entry.sources[0]?.servings, entry.sources[0]?.baseServings])).to.have.deep.members([
-          ['Egg', BASE, BASE],
-          ['Milk', BASE, BASE],
-        ]);
+        expect(list.items, 'every missing product is on the list').to.have.length(MISSING_COUNT);
+        expect(list.items.every((entry) => entry.sources[0]?.servings === BASE && entry.sources[0]?.baseServings === BASE)).to.eq(true);
       });
       cy.dataCy('shopping-list-added-toast-action').click();
-      cy.dataCy('shopping-list-item').should('have.length', 2);
+      cy.dataCy('shopping-list-item').should('have.length', MISSING_COUNT);
       cy.dataCy('shopping-list-source-servings').should('not.exist');
     });
 
     it('at other servings the request carries them, the list shows the scaled amounts and the "· 8 servings" note', () => {
       signInThroughForm('en');
       cy.visit(`/en/recipes/${SLUG}`);
-      cy.dataCy('recipe-list-item').should('have.length', 2);
+      cy.dataCy('recipe-list-item').should('have.length', MISSING_COUNT);
       stepTo(BASE, OTHER);
       cy.dataCy('recipe-list-item').filter(':contains("Milk")').find('[data-cy="recipe-list-item-amount"]').should('have.text', amount(600, 'millilitre'));
 
@@ -140,11 +161,11 @@ describe('Shopping list servings (signed in as the e2e user)', () => {
 
       cy.wait('@add').its('request.body.servings').should('eq', OTHER);
       cy.dataCy('shopping-list-added-toast-action').click();
-      cy.dataCy('shopping-list-item').should('have.length', 2);
+      cy.dataCy('shopping-list-item').should('have.length', MISSING_COUNT);
       itemOf('Milk').find('[data-cy="shopping-list-item-amount"]').should('have.text', amount(600, 'millilitre'));
       itemOf('Egg').find('[data-cy="shopping-list-item-amount"]').should('have.text', '4');
       cy.dataCy('shopping-list-source-servings')
-        .should('have.length', 2)
+        .should('have.length', MISSING_COUNT)
         .each(($note) => {
           expect($note.text()).to.eq(
             t('en', 'shoppingList.sourceServings', { recipe: 'Sweet pancakes', servings: t('en', 'recipeCard.servings', { count: OTHER }) }),
@@ -158,7 +179,7 @@ describe('Shopping list servings (signed in as the e2e user)', () => {
     it('Save on the recipe page sends no servings, even when the stepper was moved', () => {
       signInThroughForm('en');
       cy.visit(`/en/recipes/${SLUG}`);
-      cy.dataCy('recipe-list-item').should('have.length', 2);
+      cy.dataCy('recipe-list-item').should('have.length', MISSING_COUNT);
       stepTo(BASE, BASE + 2);
 
       cy.dataCy('recipe-save').click();
@@ -312,18 +333,22 @@ describe('Shopping list servings for a guest', () => {
     cy.intercept('POST', '**/api/v1/me/shopping-list/items').as('add');
   });
 
-  it('add at non-default servings → the login modal and no request; after login the replayed add carries the servings', () => {
+  // A guest's add is not sent: the guest goes to the plans gate (/pro?gate=save) with the add kept in memory, and the
+  // login from that page replays it with the servings after sign-in.
+  it('add at non-default servings → the plans gate and no request; after login the replayed add carries the servings', () => {
     cy.visit(`/en/recipes/${SLUG}`);
-    cy.dataCy('recipe-list-item').should('have.length', 2);
+    cy.dataCy('recipe-list-item').should('have.length', MISSING_COUNT);
     stepTo(BASE, OTHER);
     // Wait until the panel shows the scaled amounts (the scaled recipe has loaded), then add.
     cy.dataCy('recipe-list-item').filter(':contains("Milk")').find('[data-cy="recipe-list-item-amount"]').should('have.text', amount(600, 'millilitre'));
 
     cy.dataCy('recipe-add-to-list').click();
-    cy.dataCy('save-gate').should('be.visible');
+    cy.location('pathname').should('eq', '/en/pro');
+    cy.location('search').should('contain', 'gate=save');
+    cy.dataCy('save-gate').should('not.exist');
     cy.get('@add.all').should('have.length', 0);
 
-    cy.dataCy('save-gate-login').click();
+    cy.dataCy('pro-login').click();
     enterCredentials(E2E_USER.email, E2E_USER.password);
 
     cy.wait('@add').then(({ request, response }) => {
@@ -335,10 +360,11 @@ describe('Shopping list servings for a guest', () => {
 
   it('add at the recipe\'s own servings → the replayed add carries none', () => {
     cy.visit(`/en/recipes/${SLUG}`);
-    cy.dataCy('recipe-list-item').should('have.length', 2);
+    cy.dataCy('recipe-list-item').should('have.length', MISSING_COUNT);
 
     cy.dataCy('recipe-add-to-list').click();
-    cy.dataCy('save-gate-login').click();
+    cy.location('pathname').should('eq', '/en/pro');
+    cy.dataCy('pro-login').click();
     enterCredentials(E2E_USER.email, E2E_USER.password);
 
     cy.wait('@add').its('request.body').should('not.have.property', 'servings');
@@ -346,12 +372,12 @@ describe('Shopping list servings for a guest', () => {
 
   it('the recipe page with its parchment panel passes axe on a desktop and on a 390 px phone without sideways scrolling', () => {
     cy.visit(`/en/recipes/${SLUG}`);
-    cy.dataCy('recipe-list-item').should('have.length', 2);
+    cy.dataCy('recipe-list-item').should('have.length', MISSING_COUNT);
     cy.checkPageA11y();
 
     cy.viewport(390, 844);
     cy.visit(`/en/recipes/${SLUG}`);
-    cy.dataCy('recipe-list-item').should('have.length', 2);
+    cy.dataCy('recipe-list-item').should('have.length', MISSING_COUNT);
     cy.document().then((doc) => {
       expect(doc.documentElement.scrollWidth, 'page width').to.be.at.most(390);
     });

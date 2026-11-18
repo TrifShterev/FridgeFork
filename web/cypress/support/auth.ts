@@ -17,7 +17,7 @@ export interface TwoFactorCredentials extends Credentials {
 }
 
 /** The Turnstile value the Testing API accepts (fake Turnstile, see cypress.config.ts). */
-const TURNSTILE_TEST_TOKEN = 'turnstile-not-configured';
+export const TURNSTILE_TEST_TOKEN = 'turnstile-not-configured';
 
 /** Types the credentials into the login form that is on screen and submits it. */
 export function enterCredentials(email: string, password: string) {
@@ -31,6 +31,9 @@ export function enterCredentials(email: string, password: string) {
  * in-app navigation or a `cy.visit` (a reload restores the session from the refresh cookie).
  */
 export function signInThroughForm(lang: Lang = 'en', account: Credentials = E2E_USER) {
+  // A session left by an earlier step (or a failed test in an ordered story) would send /login straight to the app and
+  // detach the form under the typing: start from no refresh cookie.
+  cy.clearCookies();
   cy.visit(`/${lang}/login`);
   enterCredentials(account.email, account.password);
   // The login form is gone once the session is up.
@@ -43,6 +46,7 @@ export function signInThroughForm(lang: Lang = 'en', account: Credentials = E2E_
  */
 export function signInAsAdminThroughForm(lang: Lang = 'en', account: TwoFactorCredentials = E2E_ADMIN) {
   cy.intercept({ method: 'POST', pathname: '/api/v1/auth/login/2fa' }).as('adminTwoFactor');
+  cy.clearCookies();
   cy.visit(`/${lang}/login`);
   cy.dataCy('auth-login-email').type(account.email);
   cy.dataCy('auth-login-password').type(account.password);

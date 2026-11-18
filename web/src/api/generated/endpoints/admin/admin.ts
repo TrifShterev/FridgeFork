@@ -81,8 +81,20 @@ import type {
 } from '../../model/createUserRequest';
 
 import type {
+  DeclineVisibilityChangeRequest
+} from '../../model/declineVisibilityChangeRequest';
+
+import type {
   EditCommentRequest
 } from '../../model/editCommentRequest';
+
+import type {
+  FridgeScanStatsResponse
+} from '../../model/fridgeScanStatsResponse';
+
+import type {
+  GetFridgeScanStatsParams
+} from '../../model/getFridgeScanStatsParams';
 
 import type {
   GetReviewQueueParams
@@ -1413,8 +1425,8 @@ export const useReloadCatalogue = <TError = ErrorType<ProblemDetails>,
 }
 
 /**
- * Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly` or `proYearly` keeps accounts with a pending Pro request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` whose `proExpiresAt` has passed gets User features until renewed.
- * @summary List accounts (SuperAdmin)
+ * Admin and above. Ordered by e-mail. `status` = `active` (default: not soft-deleted), `deleted` or `all`; `deletedAt` is set on soft-deleted accounts. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `premium`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a pending plan request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose `proExpiresAt` has passed gets User features until renewed.
+ * @summary List accounts (Admin)
  */
 export const listUsers = async (params?: ListUsersParams, options?: Parameters<typeof apiFetch>[1]): Promise<AdminUserListResponse> => {
 
@@ -1485,7 +1497,7 @@ export function useListUsers<TData = Awaited<ReturnType<typeof listUsers>>, TErr
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary List accounts (SuperAdmin)
+ * @summary List accounts (Admin)
  */
 
 export function useListUsers<TData = Awaited<ReturnType<typeof listUsers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
@@ -1514,8 +1526,8 @@ export const getCreateUserUrl = () => {
 }
 
 /**
- * `role`: `user`, `pro` or `admin` (SuperAdmin accounts are created only with the importer). The e-mail is the sign-in name and counts as confirmed. `password` (10–128 characters, the password policy applies; 400 on `password` when it is rejected) is never echoed, logged or audited. `proExpiresAt` only with `pro` (in the future; null = no expiry). New admins enrol an authenticator at their first sign-in. 409 `email-taken`. Audited (`users.create`). Returns 201 with `Location` and the account.
- * @summary Create a User, Pro or Admin account (SuperAdmin)
+ * `role`: `user`, `pro` or `premium`; `admin` only for the SuperAdmin (403 `code` = `role-not-assignable` otherwise; SuperAdmin accounts are created only with the importer). The e-mail is the sign-in name and counts as confirmed. `password` (10–128 characters, the password policy applies; 400 on `password` when it is rejected) is never echoed, logged or audited. `proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry). New admins enrol an authenticator at their first sign-in. 409 `email-taken`. Audited (`users.create`). Returns 201 with `Location` and the account.
+ * @summary Create a User, Pro, Premium or Admin account (Admin)
  */
 export const createUser = async (createUserRequest: CreateUserRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminUserDto> => {
 
@@ -1581,7 +1593,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateUserMutationVariables = {data: BodyType<CreateUserRequest>}
 
     /**
- * @summary Create a User, Pro or Admin account (SuperAdmin)
+ * @summary Create a User, Pro, Premium or Admin account (Admin)
  */
 export const useCreateUser = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createUser>>, TError,CreateUserMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
@@ -1602,8 +1614,8 @@ export const useCreateUser = <TError = ErrorType<HttpValidationProblemDetails | 
 }
 
 /**
- * The same fields as the list. 404 for an unknown id.
- * @summary One account (SuperAdmin)
+ * Admin and above. The same fields as the list (active or soft-deleted). 404 for an unknown id.
+ * @summary One account (Admin)
  */
 export const getUser = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<AdminUserDto> => {
 
@@ -1674,7 +1686,7 @@ export function useGetUser<TData = Awaited<ReturnType<typeof getUser>>, TError =
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary One account (SuperAdmin)
+ * @summary One account (Admin)
  */
 
 export function useGetUser<TData = Awaited<ReturnType<typeof getUser>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
@@ -1694,7 +1706,81 @@ export function useGetUser<TData = Awaited<ReturnType<typeof getUser>>, TError =
 
 
 
-export const getChangeUserRoleUrl = (id: string,) => {
+export const getSoftDeleteUserUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/users/${id}`
+}
+
+/**
+ * The account keeps its data but can no longer sign in by any path (password, 2FA, refresh, password reset, SMS, Google / Facebook), and every session ends at once. It is listed with `status=deleted` and has `deletedAt`. Same target rules as the role change (403 `cannot-manage-self` / `user-not-manageable`). Idempotent (204 again for a deleted account). 404 unknown id. Audited (`users.soft-delete`). 204.
+ * @summary Soft-delete an account (Admin)
+ */
+export const softDeleteUser = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getSoftDeleteUserUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getSoftDeleteUserMutationKey = () => ['softDeleteUser'] as const;
+
+export const getSoftDeleteUserMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof softDeleteUser>>, TError,SoftDeleteUserMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof softDeleteUser>>, TError,SoftDeleteUserMutationVariables, TContext> => {
+
+const mutationKey = getSoftDeleteUserMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof softDeleteUser>>, SoftDeleteUserMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  softDeleteUser(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SoftDeleteUserMutationResult = NonNullable<Awaited<ReturnType<typeof softDeleteUser>>>
+
+    export type SoftDeleteUserMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type SoftDeleteUserMutationVariables = {id: string}
+
+    /**
+ * @summary Soft-delete an account (Admin)
+ */
+export const useSoftDeleteUser = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof softDeleteUser>>, TError,SoftDeleteUserMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof softDeleteUser>>,
+        TError,
+        SoftDeleteUserMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSoftDeleteUserMutationOptions(options), queryClient);
+    }
+    export const getChangeUserRoleUrl = (id: string,) => {
 
 
 
@@ -1703,8 +1789,8 @@ export const getChangeUserRoleUrl = (id: string,) => {
 }
 
 /**
- * `role`: `user`, `pro` or `admin`; `proExpiresAt` only with `pro` (in the future; null = no expiry; any other role clears it). Granting `pro` to an account with a pending Pro request clears the request and, without `proExpiresAt`, uses the requested period (+1 month / +1 year). 403 for your own account and for SuperAdmin accounts; 404 unknown id. Every session of the account ends at once (it signs in again with the new role). Audited (`auth.role-changed`, levels before and after). Returns the account.
- * @summary Change an account's role (SuperAdmin)
+ * `role`: `user`, `pro` or `premium`; `admin` only for the SuperAdmin (403 `code` = `role-not-assignable`). `proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry; any other role clears it; an expired Premium falls back to User, like an expired Pro). Granting `pro` or `premium` to an account with a pending plan request clears the request and, without `proExpiresAt`, uses the requested period (+1 month / +1 year). 403 `code` = `cannot-manage-self` for your own account, `user-not-manageable` for an account at or above your reach (an Admin manages accounts below Admin; the SuperAdmin also Admins, never a SuperAdmin); 404 unknown id; 409 `code` = `user-deleted` for a soft-deleted account (restore it first). Every session of the account ends at once (it signs in again with the new role). Audited (`auth.role-changed`, levels before and after). Returns the account.
+ * @summary Change an account's role (Admin)
  */
 export const changeUserRole = async (id: string,
     changeUserRoleRequest: ChangeUserRoleRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminUserDto> => {
@@ -1771,7 +1857,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ChangeUserRoleMutationVariables = {id: string;data: BodyType<ChangeUserRoleRequest>}
 
     /**
- * @summary Change an account's role (SuperAdmin)
+ * @summary Change an account's role (Admin)
  */
 export const useChangeUserRole = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeUserRole>>, TError,ChangeUserRoleMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
@@ -1782,6 +1868,154 @@ export const useChangeUserRole = <TError = ErrorType<HttpValidationProblemDetail
         TContext
       > => {
       return useMutation(getChangeUserRoleMutationOptions(options), queryClient);
+    }
+    export const getRestoreUserUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/users/${id}/restore`
+}
+
+/**
+ * SuperAdmin only (403 below). Clears the delete and the lockout: the account can sign in again (its sessions stay ended). Never on a SuperAdmin or your own account (403). Idempotent: an active account is returned unchanged. 404 unknown id. Audited (`users.restore`). Returns the account.
+ * @summary Restore a soft-deleted account (SuperAdmin)
+ */
+export const restoreUser = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<AdminUserDto> => {
+
+  return apiFetch<AdminUserDto>(getRestoreUserUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRestoreUserMutationKey = () => ['restoreUser'] as const;
+
+export const getRestoreUserMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof restoreUser>>, TError,RestoreUserMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof restoreUser>>, TError,RestoreUserMutationVariables, TContext> => {
+
+const mutationKey = getRestoreUserMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof restoreUser>>, RestoreUserMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  restoreUser(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RestoreUserMutationResult = NonNullable<Awaited<ReturnType<typeof restoreUser>>>
+
+    export type RestoreUserMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RestoreUserMutationVariables = {id: string}
+
+    /**
+ * @summary Restore a soft-deleted account (SuperAdmin)
+ */
+export const useRestoreUser = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof restoreUser>>, TError,RestoreUserMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof restoreUser>>,
+        TError,
+        RestoreUserMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRestoreUserMutationOptions(options), queryClient);
+    }
+    export const getEraseUserUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/users/${id}/permanent`
+}
+
+/**
+ * SuperAdmin only (403 below). Only a soft-deleted account: 409 `code` = `user-not-deleted` otherwise. An account with review history (approval batches) cannot be erased: 409 `code` = `user-has-admin-history`. In one transaction: public recipes the user wrote stay in the catalogue without an author, their other recipes are deleted, and the account with its saves, shopping list, fridge, scans, sessions and submissions is deleted (comments stay without an author). The avatar and deleted recipes' photos are removed from storage afterwards. Cannot be undone. Never on a SuperAdmin or your own account (403). 404 unknown id. Audited (`users.erase`, no personal data). 204.
+ * @summary Permanently erase a soft-deleted account (SuperAdmin)
+ */
+export const eraseUser = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getEraseUserUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getEraseUserMutationKey = () => ['eraseUser'] as const;
+
+export const getEraseUserMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof eraseUser>>, TError,EraseUserMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof eraseUser>>, TError,EraseUserMutationVariables, TContext> => {
+
+const mutationKey = getEraseUserMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof eraseUser>>, EraseUserMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  eraseUser(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EraseUserMutationResult = NonNullable<Awaited<ReturnType<typeof eraseUser>>>
+
+    export type EraseUserMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type EraseUserMutationVariables = {id: string}
+
+    /**
+ * @summary Permanently erase a soft-deleted account (SuperAdmin)
+ */
+export const useEraseUser = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof eraseUser>>, TError,EraseUserMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof eraseUser>>,
+        TError,
+        EraseUserMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEraseUserMutationOptions(options), queryClient);
     }
     export const getGetGoLiveStatusUrl = () => {
 
@@ -1900,8 +2134,8 @@ export const getListUserSubmissionsUrl = (params?: ListUserSubmissionsParams,) =
 }
 
 /**
- * Pending user recipes, oldest submission first, with the author, the languages they can be shown in and `translationMissing` (approve is refused until a retry succeeds). Paged: `page`, `pageSize` 1–100 (default 25); `totalCount` is the tab number (also `counts.submissions` on the review queue). Open one with `GET /admin/recipes/{id}` (every language, plus the recipe `etag` for approve and reject).
- * @summary User recipes waiting for approval
+ * User recipes waiting for an admin, oldest first: `kind` = `newRecipe` (a pending recipe or edit: approve or reject) or `visibilityChange` (the author of an approved recipe asks to switch it between private and public: approve the change or decline it), with `visibility` (current), `requestedVisibility` (what an approval gives), the author, the languages they can be shown in and `translationMissing` (approve is refused until a retry succeeds). Recipes of deleted accounts are left out. Paged: `page`, `pageSize` 1–100 (default 25); `totalCount` is the tab number (also `counts.submissions` on the review queue). Open one with `GET /admin/recipes/{id}` (every language, plus the recipe `etag` for approve and reject).
+ * @summary User recipes waiting for a decision
  */
 export const listUserSubmissions = async (params?: ListUserSubmissionsParams, options?: Parameters<typeof apiFetch>[1]): Promise<SubmissionListResponse> => {
 
@@ -1972,7 +2206,7 @@ export function useListUserSubmissions<TData = Awaited<ReturnType<typeof listUse
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary User recipes waiting for approval
+ * @summary User recipes waiting for a decision
  */
 
 export function useListUserSubmissions<TData = Awaited<ReturnType<typeof listUserSubmissions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
@@ -2001,7 +2235,7 @@ export const getApproveUserSubmissionUrl = (id: string,) => {
 }
 
 /**
- * Requires `If-Match` with the recipe `etag` from `GET /admin/recipes/{id}` (missing: 428; stale: 412). The recipe becomes public at once, shown with its machine translations. Works on a pending or a rejected recipe (approving a rejected one clears its note). 409 `recipe-not-pending` when it is neither pending nor rejected; 409 `translation-missing` while a language is missing. 404 for an unknown, deleted or non-user recipe. Audited (`user-recipes.approve`). Returns the recipe and its new `ETag`.
+ * Requires `If-Match` with the recipe `etag` from `GET /admin/recipes/{id}` (missing: 428; stale: 412). A new recipe (pending, or rejected earlier: approving clears its note) gets the visibility the author asked for (`requestedVisibility`, which a rejection keeps; `public` only for older recipes without one), shown with its machine translations, and is added to the author's My Kitchen. A visibility change switches the approved recipe to `requestedVisibility` (My Kitchen untouched). A private recipe is never in search, suggestions or featured recipes. 409 `recipe-not-pending` when there is nothing to approve; 409 `translation-missing` while a language is missing (also for private). 404 for an unknown, deleted or non-user recipe. Audited (`user-recipes.approve`). Returns the recipe and its new `ETag`.
  * @summary Approve a user recipe
  */
 export const approveUserSubmission = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
@@ -2075,7 +2309,7 @@ export const useApproveUserSubmission = <TError = ErrorType<HttpValidationProble
 }
 
 /**
- * `note` (1–1,000 characters of plain text) is shown to the author, who may then edit the recipe (it comes back to the queue) or delete it. Requires `If-Match` with the recipe `etag` (428 / 412). 409 `recipe-not-pending` when it is not waiting. Audited (`user-recipes.reject`). Returns the recipe and its new `ETag`.
+ * `note` (1–1,000 characters of plain text) is shown to the author, who may then edit the recipe (it comes back to the queue) or delete it. `requestedVisibility` is kept, so approving the rejected recipe later still gives the visibility the author asked for. Requires `If-Match` with the recipe `etag` (428 / 412). 409 `recipe-not-pending` when it is not pending (decline a visibility change with `.../decline-visibility`). Audited (`user-recipes.reject`). Returns the recipe and its new `ETag`.
  * @summary Reject a user recipe with a note
  */
 export const rejectUserSubmission = async (id: string,
@@ -2154,6 +2388,95 @@ export const useRejectUserSubmission = <TError = ErrorType<HttpValidationProblem
         TContext
       > => {
       return useMutation(getRejectUserSubmissionMutationOptions(options), queryClient);
+    }
+    export const getDeclineUserSubmissionVisibilityUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/submissions/${id}/decline-visibility`
+}
+
+/**
+ * For a queue item with `kind` = `visibilityChange`. `note` (1–1,000 characters of plain text) is shown to the author. The recipe keeps its visibility and its place in the author's My Kitchen; the request is cleared (the author may ask again). Requires `If-Match` with the recipe `etag` (428 / 412). 409 `no-visibility-request` when no request is open. 404 for an unknown, deleted or non-user recipe. Audited (`user-recipes.decline-visibility`). Returns the recipe and its new `ETag`.
+ * @summary Decline an author's request to make a recipe private or public
+ */
+export const declineUserSubmissionVisibility = async (id: string,
+    declineVisibilityChangeRequest: DeclineVisibilityChangeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<AdminRecipeResponse>(getDeclineUserSubmissionVisibilityUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(declineVisibilityChangeRequest)
+  }
+);}
+
+
+
+
+
+export const getDeclineUserSubmissionVisibilityMutationKey = () => ['declineUserSubmissionVisibility'] as const;
+
+export const getDeclineUserSubmissionVisibilityMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof declineUserSubmissionVisibility>>, TError,DeclineUserSubmissionVisibilityMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof declineUserSubmissionVisibility>>, TError,DeclineUserSubmissionVisibilityMutationVariables, TContext> => {
+
+const mutationKey = getDeclineUserSubmissionVisibilityMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof declineUserSubmissionVisibility>>, DeclineUserSubmissionVisibilityMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  declineUserSubmissionVisibility(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeclineUserSubmissionVisibilityMutationResult = NonNullable<Awaited<ReturnType<typeof declineUserSubmissionVisibility>>>
+    export type DeclineUserSubmissionVisibilityMutationBody = BodyType<DeclineVisibilityChangeRequest>
+    export type DeclineUserSubmissionVisibilityMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type DeclineUserSubmissionVisibilityMutationVariables = {id: string;data: BodyType<DeclineVisibilityChangeRequest>}
+
+    /**
+ * @summary Decline an author's request to make a recipe private or public
+ */
+export const useDeclineUserSubmissionVisibility = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof declineUserSubmissionVisibility>>, TError,DeclineUserSubmissionVisibilityMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof declineUserSubmissionVisibility>>,
+        TError,
+        DeclineUserSubmissionVisibilityMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeclineUserSubmissionVisibilityMutationOptions(options), queryClient);
     }
     export const getRetryUserSubmissionTranslationUrl = (id: string,
     params?: RetryUserSubmissionTranslationParams,) => {
@@ -2731,3 +3054,111 @@ export const useRestoreComment = <TError = ErrorType<HttpValidationProblemDetail
       > => {
       return useMutation(getRestoreCommentMutationOptions(options), queryClient);
     }
+    export const getGetFridgeScanStatsUrl = (params?: GetFridgeScanStatsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/fridge-scans/stats?${stringifiedParams}` : `/api/v1/admin/fridge-scans/stats`
+}
+
+/**
+ * Per UTC day over the last `days` (1–90, default 30): scans, failures, fallbacks, poor photos, confirmations, cost, average latency, and the failure, fallback, acceptance, edit and rejection rates (the Ready tier's acceptance separately). Also the month-to-date count against the monthly cap and the `top` (1–100, default 25) labels that matched no catalogue product. Admin and above.
+ * @summary SnapMyFridge statistics
+ */
+export const getFridgeScanStats = async (params?: GetFridgeScanStatsParams, options?: Parameters<typeof apiFetch>[1]): Promise<FridgeScanStatsResponse> => {
+
+  return apiFetch<FridgeScanStatsResponse>(getGetFridgeScanStatsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFridgeScanStatsQueryKey = (params?: GetFridgeScanStatsParams,) => {
+    return [
+    `/api/v1/admin/fridge-scans/stats`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetFridgeScanStatsQueryOptions = <TData = Awaited<ReturnType<typeof getFridgeScanStats>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: GetFridgeScanStatsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFridgeScanStats>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFridgeScanStatsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFridgeScanStats>>> = ({ signal }) => getFridgeScanStats(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFridgeScanStats>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetFridgeScanStatsQueryResult = NonNullable<Awaited<ReturnType<typeof getFridgeScanStats>>>
+export type GetFridgeScanStatsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useGetFridgeScanStats<TData = Awaited<ReturnType<typeof getFridgeScanStats>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  GetFridgeScanStatsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFridgeScanStats>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFridgeScanStats>>,
+          TError,
+          Awaited<ReturnType<typeof getFridgeScanStats>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFridgeScanStats<TData = Awaited<ReturnType<typeof getFridgeScanStats>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: GetFridgeScanStatsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFridgeScanStats>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFridgeScanStats>>,
+          TError,
+          Awaited<ReturnType<typeof getFridgeScanStats>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFridgeScanStats<TData = Awaited<ReturnType<typeof getFridgeScanStats>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: GetFridgeScanStatsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFridgeScanStats>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary SnapMyFridge statistics
+ */
+
+export function useGetFridgeScanStats<TData = Awaited<ReturnType<typeof getFridgeScanStats>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: GetFridgeScanStatsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFridgeScanStats>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetFridgeScanStatsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+

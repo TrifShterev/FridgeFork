@@ -1,15 +1,26 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getGetCurrentUserQueryKey, useUpdateMyPlanRequest } from '../../api/generated/endpoints/me/me';
+import { refreshAccessToken } from '../../api/http';
+import {
+  getGetCurrentUserQueryKey,
+  getGetDashboardQueryKey,
+  getGetMyScanQuotaQueryKey,
+  getGetSpinQuotaQueryKey,
+  useDowngradeMyPlan,
+  useUpdateMyPlanRequest,
+} from '../../api/generated/endpoints/me/me';
 import type { CurrentUserDto } from '../../api/generated/model/currentUserDto';
+import { DowngradePlan } from '../../api/generated/model/downgradePlan';
 import { PlanChoice } from '../../api/generated/model/planChoice';
+import { RoleLevel } from '../../api/generated/model/roleLevel';
 import { RequestedPlan } from '../../api/generated/model/requestedPlan';
 import { isApiError } from '../../api/problem';
 import { useLanguage } from '../../i18n/useLanguage';
 import { usePlanPrices } from '../../lib/usePlanPrices';
 import { Button } from '../../ui/Button/Button';
 import { formatDate } from '../../ui/format';
+import { Modal } from '../../ui/Modal/Modal';
 import { RadioCard, RadioCardGroup } from '../../ui/RadioCard/RadioCard';
 import { useToast } from '../../ui/Toast/toastContext';
 import authStyles from '../auth/Auth.module.css';
@@ -19,7 +30,22 @@ export interface PlanTabProps {
   user: CurrentUserDto;
 }
 
-type ProChoice = typeof PlanChoice.proMonthly | typeof PlanChoice.proYearly;
+type PaidChoice =
+  | typeof PlanChoice.proMonthly
+  | typeof PlanChoice.proYearly
+  | typeof PlanChoice.premiumMonthly
+  | typeof PlanChoice.premiumYearly;
+
+const PAID_CHOICES: readonly PaidChoice[] = [
+  PlanChoice.proMonthly,
+  PlanChoice.proYearly,
+  PlanChoice.premiumMonthly,
+  PlanChoice.premiumYearly,
+];
+
+function isPaidChoice(value: string): value is PaidChoice {
+  return (PAID_CHOICES as readonly string[]).includes(value);
+}
 
 /** Plan tab: what the account has now, the pending Pro request (change or cancel) and how to ask for Pro. */
 export function PlanTab({ user }: PlanTabProps) {
@@ -29,12 +55,47 @@ export function PlanTab({ user }: PlanTabProps) {
   const queryClient = useQueryClient();
   const prices = usePlanPrices();
   const update = useUpdateMyPlanRequest();
-  const [choice, setChoice] = useState<ProChoice>(PlanChoice.proYearly);
+  const downgrade = useDowngradeMyPlan();
+  const [downgradeTo, setDowngradeTo] = useState<DowngradePlan | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const isStaff = user.capabilities.canManageRecipes;
-  const isPro = user.capabilities.canSearchCatalogue;
+  // Display only (which plans and buttons to offer); what a plan allows always comes from capabilities.
+  const isStaff = user.roleLevel === RoleLevel.admin || user.roleLevel === RoleLevel.superAdmin;
+  const isPremium = user.roleLevel === RoleLevel.premium;
+  const isPro = user.roleLevel === RoleLevel.pro || isPremium;
+  const [choice, setChoice] = useState<PaidChoice>(isPro ? PlanChoice.premiumYearly : PlanChoice.proYearly);
   const requested = user.requestedPlan;
   const pending = requested !== RequestedPlan.none;
+
+  const confirmDowngrade = () => {
+    if (downgradeTo === null) return;
+    const plan = downgradeTo;
+    setError(null);
+    downgrade.mutate(
+      { data: { plan } },
+      {
+        onSuccess: () => {
+          // The server ended our other sessions and changed the role: a new token carries the new level.
+          void refreshAccessToken().then(() => {
+            void queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
+            void queryClient.invalidateQueries({ queryKey: getGetDashboardQueryKey() });
+            void queryClient.invalidateQueries({ queryKey: getGetSpinQuotaQueryKey() });
+            void queryClient.invalidateQueries({ queryKey: getGetMyScanQuotaQueryKey() });
+            setDowngradeTo(null);
+            toast.show({
+              message: t(plan === DowngradePlan.free ? 'account.plan.downgrade.doneFree' : 'account.plan.downgrade.donePro'),
+              tone: 'success',
+              'data-cy': 'account-plan-toast',
+            });
+          });
+        },
+        onError: (failure) => {
+          setDowngradeTo(null);
+          if (isApiError(failure) && failure.problem.code === 'plan-not-applicable') setError(t('account.plan.notApplicable'));
+          else setError(isApiError(failure) && failure.kind === 'network' ? t('errors.network') : t('account.plan.downgrade.error'));
+        },
+      },
+    );
+  };
 
   const send = (plan: PlanChoice, message: string) => {
     setError(null);
@@ -60,12 +121,45 @@ export function PlanTab({ user }: PlanTabProps) {
           {t('account.plan.title')}
         </h2>
         <p className={styles.status} data-cy="account-plan-status">
-          {isStaff ? t('account.plan.staff') : isPro ? t('account.plan.currentPro') : t('account.plan.currentFree')}
+          {isStaff
+            ? t('account.plan.staff')
+            : isPremium
+              ? t('account.plan.currentPremium')
+              : isPro
+                ? t('account.plan.currentPro')
+                : t('account.plan.currentFree')}
         </p>
         {isPro && !isStaff && user.proExpiresAt ? (
           <p className={styles.muted} data-cy="account-plan-until">
             {t('account.plan.proUntil', { date: formatDate(lang, user.proExpiresAt) })}
           </p>
+        ) : null}
+
+        {isPro && !isStaff ? (
+          <div className={styles.actions}>
+            {isPremium ? (
+              <Button
+                variant="outline"
+                size="md"
+                onClick={() => {
+                  setDowngradeTo(DowngradePlan.pro);
+                }}
+                data-cy="account-plan-switch-pro"
+              >
+                {t('account.plan.downgrade.switchCta')}
+              </Button>
+            ) : null}
+            <Button
+              variant="outline"
+              size="md"
+              onClick={() => {
+                setDowngradeTo(DowngradePlan.free);
+              }}
+              data-cy="account-plan-cancel"
+            >
+              {t('account.plan.downgrade.cancelCta')}
+            </Button>
+          </div>
         ) : null}
 
         {pending ? (
@@ -82,7 +176,7 @@ export function PlanTab({ user }: PlanTabProps) {
                 onClick={() => {
                   send(PlanChoice.free, t('account.plan.cancelled'));
                 }}
-                data-cy="account-plan-cancel"
+                data-cy="account-plan-request-cancel"
               >
                 {t('account.plan.cancel')}
               </Button>
@@ -96,7 +190,7 @@ export function PlanTab({ user }: PlanTabProps) {
         ) : null}
       </section>
 
-      {!isStaff && !isPro ? (
+      {!isStaff && !isPremium ? (
         <section className={styles.card} aria-labelledby="account-plan-choose-title" data-cy="account-plan-choose">
           <h2 id="account-plan-choose-title" className={styles.h2}>
             {t('account.plan.choose')}
@@ -108,10 +202,12 @@ export function PlanTab({ user }: PlanTabProps) {
             name="account-plan"
             value={choice}
             onChange={(value) => {
-              if (value === PlanChoice.proMonthly || value === PlanChoice.proYearly) setChoice(value);
+              if (isPaidChoice(value)) setChoice(value);
             }}
             data-cy="account-plan-options"
           >
+            {isPro ? null : (
+              <>
             <RadioCard
               value={PlanChoice.proMonthly}
               title={t('plans.proMonthly.title')}
@@ -126,6 +222,22 @@ export function PlanTab({ user }: PlanTabProps) {
               badge={prices ? t('plans.bestValue') : undefined}
               description={prices ? t('plans.save', { percent: prices.savePercent }) : undefined}
               data-cy="account-plan-pro-yearly"
+            />
+              </>
+            )}
+            <RadioCard
+              value={PlanChoice.premiumMonthly}
+              title={t('plans.premiumMonthly.title')}
+              price={prices?.premium ? t('plans.premiumMonthly.price', { price: prices.premium.monthly }) : undefined}
+              description={t('plans.premiumMonthly.tagline')}
+              data-cy="account-plan-premium-monthly"
+            />
+            <RadioCard
+              value={PlanChoice.premiumYearly}
+              title={t('plans.premiumYearly.title')}
+              price={prices?.premium ? t('plans.premiumYearly.price', { price: prices.premium.yearlyPerMonth }) : undefined}
+              description={prices?.premium ? t('plans.save', { percent: prices.premium.savePercent }) : undefined}
+              data-cy="account-plan-premium-yearly"
             />
           </RadioCardGroup>
           <div className={styles.actions}>
@@ -144,6 +256,38 @@ export function PlanTab({ user }: PlanTabProps) {
           </div>
         </section>
       ) : null}
+
+      <Modal
+        open={downgradeTo !== null}
+        onClose={() => {
+          setDowngradeTo(null);
+        }}
+        title={t(downgradeTo === DowngradePlan.pro ? 'account.plan.downgrade.titlePro' : 'account.plan.downgrade.titleFree')}
+        description={t('account.plan.downgrade.body')}
+        data-cy="account-plan-downgrade-dialog"
+      >
+        <div className={styles.actions}>
+          <Button
+            variant="dark"
+            size="lg"
+            loading={downgrade.isPending}
+            onClick={confirmDowngrade}
+            data-cy="account-plan-downgrade-confirm"
+          >
+            {t('account.plan.downgrade.confirm')}
+          </Button>
+          <Button
+            variant="ghost"
+            size="lg"
+            onClick={() => {
+              setDowngradeTo(null);
+            }}
+            data-cy="account-plan-downgrade-dismiss"
+          >
+            {t('account.plan.downgrade.keep')}
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
 }

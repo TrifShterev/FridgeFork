@@ -8,7 +8,75 @@ namespace FridgeFork.Application.RecipeImages;
 /// <param name="Title">The title derived from the slug, e.g. "pizza salami close up".</param>
 /// <param name="PageUrl">The https page of the photo (the credit link).</param>
 /// <param name="ImageUrl">The https URL of the image file to download.</param>
-public sealed record StockPhoto(string Slug, string Title, Uri PageUrl, Uri ImageUrl);
+/// <param name="Attribution">The credit stored on the recipe (<c>Recipe.ImageAttribution</c>, at most
+/// <see cref="StockPhotoAttribution.MaxLength"/> characters; the handler truncates safely), e.g. "FoodiesFeed" or
+/// "jane / Pixabay".</param>
+public sealed record StockPhoto(string Slug, string Title, Uri PageUrl, Uri ImageUrl, string Attribution = StockPhotoAttribution.FoodiesFeed);
+
+/// <summary>Rules for the photo credit stored in <c>Recipe.ImageAttribution</c> (nvarchar(50)).</summary>
+public static class StockPhotoAttribution
+{
+    /// <summary>The column's length.</summary>
+    public const int MaxLength = 50;
+
+    /// <summary>The credit of a FoodiesFeed photo (the default).</summary>
+    public const string FoodiesFeed = "FoodiesFeed";
+
+    /// <summary>
+    /// Single-line text (control characters dropped, white space collapsed) of at most <paramref name="maxLength"/>
+    /// characters, cut without splitting a surrogate pair. Empty when nothing is left.
+    /// </summary>
+    public static string Clean(string? text, int maxLength = MaxLength)
+    {
+        if (string.IsNullOrWhiteSpace(text) || maxLength <= 0)
+        {
+            return string.Empty;
+        }
+
+        var builder = new System.Text.StringBuilder(Math.Min(text.Length, maxLength + 1));
+        var pendingSpace = false;
+        foreach (var c in text)
+        {
+            if (char.IsWhiteSpace(c) || char.IsControl(c))
+            {
+                pendingSpace = builder.Length > 0;
+                continue;
+            }
+
+            if (pendingSpace)
+            {
+                builder.Append(' ');
+                pendingSpace = false;
+            }
+
+            builder.Append(c);
+            if (builder.Length > maxLength)
+            {
+                break;
+            }
+        }
+
+        if (builder.Length <= maxLength)
+        {
+            return builder.ToString();
+        }
+
+        var cut = maxLength;
+        if (char.IsHighSurrogate(builder[cut - 1]))
+        {
+            cut--;
+        }
+
+        return builder.ToString(0, cut).TrimEnd();
+    }
+
+    /// <summary>The credit to store: <paramref name="attribution"/> cleaned and cut to 50, or "FoodiesFeed" when blank.</summary>
+    public static string ForStorage(string? attribution)
+    {
+        var clean = Clean(attribution);
+        return clean.Length == 0 ? FoodiesFeed : clean;
+    }
+}
 
 /// <summary>Rules for photo slugs and titles.</summary>
 public static partial class StockPhotoSlugs

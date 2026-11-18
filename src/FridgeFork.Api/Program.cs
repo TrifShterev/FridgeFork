@@ -6,10 +6,13 @@ using FridgeFork.Api.Endpoints;
 using FridgeFork.Api.Http;
 using FridgeFork.Api.Middleware;
 using FridgeFork.Api.RecipeImages;
+using FridgeFork.Api.Scans;
 using FridgeFork.Application;
 using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Contact;
+using FridgeFork.Application.MyFridge;
+using FridgeFork.Application.MyFridge.Scans;
 using FridgeFork.Application.ShoppingList;
 using FridgeFork.Application.Site;
 using FridgeFork.Application.Users;
@@ -132,15 +135,32 @@ try
     builder.Services.AddPersistence(builder.Configuration);  // domain-data
     builder.Services.AddAi(builder.Configuration);           // ai-integration (Ai:Provider defaults to Fake)
 
-    // Saves:FreeRecipeLimit (default 10), read lazily so test hosts can override it. Registered before AddApplication(),
-    // whose default registration then stays out.
+    // Limits:{Free,Pro,Premium}:{RecipeSpins,MenuSpins,SavedRecipes,SavedMenus,CustomMenus,Cookbooks,PlannerDaysAhead}
+    // (defaults 1/1/1/1/0/0/0, 5/5/3/3/3/2/14, ∞/∞/99/99/99/99/366; null = unlimited), read lazily so test hosts can
+    // override it. Registered before AddApplication(), whose default registration then stays out. Feeds the
+    // capabilities, the spin, save and My Kitchen handlers and GET /plans.
     builder.Services.AddSingleton(provider =>
-        provider.GetRequiredService<IConfiguration>().GetSection(SavesOptions.SectionName).Get<SavesOptions>() ?? new SavesOptions());
+        provider.GetRequiredService<IConfiguration>().GetSection(PlanLimitsOptions.SectionName).Get<PlanLimitsOptions>()
+        ?? new PlanLimitsOptions());
 
     // ShoppingList:MaxItems (default 200), read lazily so test hosts can override it (integration tests use 3).
     builder.Services.AddSingleton(provider =>
         provider.GetRequiredService<IConfiguration>().GetSection(ShoppingListOptions.SectionName).Get<ShoppingListOptions>()
         ?? new ShoppingListOptions());
+
+    // Fridge:MaxItems (default 100, equal to the matching engine's fridge limit), read lazily so test hosts can override it.
+    builder.Services.AddSingleton(provider =>
+        provider.GetRequiredService<IConfiguration>().GetSection(FridgeOptions.SectionName).Get<FridgeOptions>()
+        ?? new FridgeOptions());
+
+    // SnapFridge:* (SnapMyFridge: Enabled, MinLevel, ProDailyLimit 3, PoorPhotoAllowance 3, MonthlyCap 20,000, MaxImageEdge 1,280,
+    // HistoryRetentionDays 90), read lazily so test hosts can override it. Also feeds the capabilities on GET /me and
+    // snapFridgeAvailable on GET /plans. The defaults (Enabled, MinLevel Pro) keep dev and E2E working. The beta (plan §17,
+    // row 4) sets SnapFridge__MinLevel=Admin in the deployed environment: Pro/Premium then get canSnapFridge=false,
+    // snapFridgeInBeta=true and 403 feature-in-beta; /plans answers snapFridgeAvailable=false. Opening it = MinLevel=Pro.
+    builder.Services.AddSingleton(provider =>
+        provider.GetRequiredService<IConfiguration>().GetSection(SnapFridgeOptions.SectionName).Get<SnapFridgeOptions>()
+        ?? new SnapFridgeOptions());
 
     // UserRecipes:DailyLimit (default 5 submissions in any 24 hours; appsettings.Testing.json raises it for the E2E story),
     // read lazily so test hosts can override it.
@@ -199,6 +219,8 @@ try
     builder.Services.AddFridgeForkAuthorization();
     builder.Services.AddFridgeForkRateLimits(builder.Configuration, builder.Environment);
     builder.Services.AddSingleton<OriginCheck>();
+    // The legal re-acceptance gate caches "this account is up to date" per user (LegalAcceptanceMiddleware).
+    builder.Services.AddMemoryCache();
 
     // ---------------------------------------------------------------- E-mail
     // Email:Mode = None (default: log a warning, send nothing) | Pickup (Development: .eml files under .local/mail) |
@@ -219,6 +241,8 @@ try
     // RecipeImages:Enabled (default false; true in Development only): a background worker finds a CC0 FoodiesFeed photo for
     // every recipe without one and stores it through the image store. Registers options, the "foodiesfeed" HTTP client, the
     // sitemap source, the downloader, the photo cache and the handler; the worker returns at once when it is disabled.
+    // RecipeImages:Search (on in Development) adds stock-photo search sources (Pixabay, registered only when
+    // RecipeImages:Search:Pixabay:ApiKey is set in user-secrets / an environment variable).
     builder.Services.AddRecipeImages(builder.Configuration);  // application-api: FridgeFork.Infrastructure.Storage
     builder.Services.AddHostedService<RecipeImageBackfillWorker>();
 
@@ -232,24 +256,19 @@ try
     // Loaded by a hosted service after start-up (never during it): build-time OpenAPI generation makes no DB call.
     builder.Services.AddHostedService<CatalogueIndexWarmup>();
 
+    // ---------------------------------------------------------------- SnapMyFridge retention
+    // Daily: deletes scan history older than SnapFridge:HistoryRetentionDays (default 90). First run 10 minutes after start.
+    builder.Services.AddHostedService<FridgeScanRetentionWorker>();
+
     // ---------------------------------------------------------------- DI validation
-    // Development validates the container on build. Until AddPersistence() registers the persistence ports, the
-    // handlers that need them cannot be resolved, so build-time validation is skipped (and a warning logged).
-    var persistencePortsRegistered = PersistencePorts.AreRegistered(builder.Services);
+    // Development validates the container (scopes and every registration) on build, so a missing port fails start-up.
     builder.Host.UseDefaultServiceProvider((context, options) =>
     {
         options.ValidateScopes = context.HostingEnvironment.IsDevelopment();
-        options.ValidateOnBuild = context.HostingEnvironment.IsDevelopment() && persistencePortsRegistered;
+        options.ValidateOnBuild = context.HostingEnvironment.IsDevelopment();
     });
 
     var app = builder.Build();
-
-    if (!persistencePortsRegistered)
-    {
-        app.Logger.LogWarning(
-            "Persistence ports are not registered yet ({Ports}); catalogue and recipe endpoints answer 503/500 until AddPersistence() provides them",
-            string.Join(", ", PersistencePorts.Missing(builder.Services)));
-    }
 
     // ---------------------------------------------------------------- Pipeline
     // Request logging outermost, outside the exception handler: it sees the final status code, so problems that
@@ -273,6 +292,9 @@ try
     app.UseAuthentication();
     app.UseAuthorization();
     app.UseRateLimiter();
+    // Changed Terms / Privacy not yet accepted: /me and /admin writes answer 403 legal-acceptance-required (reads and
+    // POST /me/legal-acceptance stay open).
+    app.UseLegalAcceptanceGate();
 
     app.MapHealthChecks("/health");
     app.MapHealthChecks("/health/ready", new HealthCheckOptions

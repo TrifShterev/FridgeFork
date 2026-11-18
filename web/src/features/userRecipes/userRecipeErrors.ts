@@ -76,6 +76,12 @@ export function describeUserRecipeError(t: TFunction, uiLang: string, error: unk
         return t('userRecipes.errors.translationNotMissing');
       case 'source-language-mismatch':
         return t('userRecipes.errors.sourceLanguageMismatch');
+      case 'recipe-not-approved':
+        return t('userRecipes.errors.recipeNotApproved');
+      case 'visibility-unchanged':
+        return t('userRecipes.errors.visibilityUnchanged');
+      case 'no-visibility-request':
+        return t('userRecipes.errors.noVisibilityRequest');
       default:
         return t('userRecipes.errors.conflict');
     }

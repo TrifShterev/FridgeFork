@@ -93,13 +93,13 @@ public interface IUserAccounts
 /// <param name="Email">E-mail (also the user name).</param>
 /// <param name="DisplayName">Display name, or null.</param>
 /// <param name="Roles">
-/// The account's <b>effective</b> Identity role names ("User", "Pro", "Admin", "SuperAdmin"): the stored roles, minus
-/// <c>Pro</c> once <paramref name="ProExpiresAt"/> has passed. These go into the access token.
+/// The account's <b>effective</b> Identity role names ("User", "Pro", "Premium", "Admin", "SuperAdmin"): the stored roles,
+/// minus the paid roles (<c>Premium</c> and <c>Pro</c>) once <paramref name="ProExpiresAt"/> has passed. These go into the access token.
 /// </param>
 /// <param name="TwoFactorEnabled">An authenticator is enrolled and required at sign-in.</param>
 /// <param name="HasAuthenticatorKey">An authenticator key exists (possibly not confirmed yet).</param>
 /// <param name="LockoutEnd">When the current lockout ends (UTC), or null when not locked out.</param>
-/// <param name="ProExpiresAt">When Pro access ends (UTC), or null (no expiry, or not a Pro account).</param>
+/// <param name="ProExpiresAt">When the paid plan (Pro or Premium) ends (UTC), or null (no expiry, or not a paid plan).</param>
 /// <param name="PreferredLanguage">The remembered UI language (e-mails fall back to it), or null.</param>
 /// <param name="CommentEmails">The user wants comment e-mails (replies, comments on their recipes). On by default.</param>
 /// <param name="EmailConfirmed">The owner proved control of the e-mail (confirmation link, a provider's verified e-mail, or an admin-created account).</param>
@@ -107,13 +107,17 @@ public interface IUserAccounts
 /// <param name="AvatarKind">Where the avatar comes from.</param>
 /// <param name="AvatarPresetId">The preset id when <paramref name="AvatarKind"/> is Preset.</param>
 /// <param name="AvatarImageKey">The storage key of the uploaded image when <paramref name="AvatarKind"/> is Upload.</param>
-/// <param name="RequestedPlan">A pending Pro request (None when there is none).</param>
-/// <param name="PlanRequestedAt">When the pending Pro request was made (UTC), or null.</param>
+/// <param name="RequestedPlan">A pending Pro or Premium request (None when there is none).</param>
+/// <param name="PlanRequestedAt">When the pending plan request was made (UTC), or null.</param>
 /// <param name="ExternalLogins">The linked external providers' scheme names ("Google", "Facebook"); empty when none.</param>
 /// <param name="AcceptedLegalVersion">The newest legal-document version the user accepted, or null (accounts created before sign-up existed).</param>
 /// <param name="TwoFactorMethod">
 /// How the second factor arrives while 2FA is on (<c>Authenticator</c> or <c>Sms</c>); null when 2FA is off. Accounts that
 /// turned 2FA on before the method was recorded count as <c>Authenticator</c> (see <see cref="UsesSmsTwoFactor"/>).
+/// </param>
+/// <param name="AcceptedConsents">
+/// Every distinct document version the account accepted (null or empty: none). Feeds <c>pendingLegal</c> on <c>GET /me</c>
+/// (<c>LegalDocuments.PendingFor</c>).
 /// </param>
 public sealed record UserAccount(
     Guid Id,
@@ -135,7 +139,8 @@ public sealed record UserAccount(
     DateTimeOffset? PlanRequestedAt = null,
     IReadOnlyList<string>? ExternalLogins = null,
     string? AcceptedLegalVersion = null,
-    Domain.Users.TwoFactorMethod? TwoFactorMethod = null)
+    Domain.Users.TwoFactorMethod? TwoFactorMethod = null,
+    IReadOnlyList<global::FridgeFork.Application.Abstractions.Users.AcceptedConsent>? AcceptedConsents = null)
 {
     public bool IsInRole(string role) => Roles.Contains(role, StringComparer.Ordinal);
 

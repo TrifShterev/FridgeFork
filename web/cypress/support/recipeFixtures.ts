@@ -8,6 +8,7 @@ import { Origin } from '../../src/api/generated/model/origin';
 import { ProductCategory } from '../../src/api/generated/model/productCategory';
 import type { RecipeDetailDto } from '../../src/api/generated/model/recipeDetailDto';
 import { Unit } from '../../src/api/generated/model/unit';
+import { Visibility } from '../../src/api/generated/model/visibility';
 
 export const ALL_DIETS: DietCode[] = [
   DietCode.vegetarian,
@@ -28,6 +29,9 @@ export function recipeWith(diets: DietCode[], rest: Partial<RecipeDetailDto> = {
     title: 'Tomato soup',
     description: 'A quick weeknight soup.',
     origin: Origin.catalogue,
+    visibility: Visibility.public,
+    authorName: null,
+    isMine: false,
     course: Course.starter,
     cuisine: 'italian',
     minutes: 30,

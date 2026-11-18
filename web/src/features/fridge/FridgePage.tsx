@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useIsBootstrapping, useIsSignedIn } from '../../api/authToken';
+import { SnapFridgeCard } from '../snapFridge/SnapFridgeCard';
 import { ShoppingList } from '../shoppingList/ShoppingList';
 import { ShoppingListTeaser } from '../shoppingList/ShoppingListTeaser';
 import { AddProductForm } from './AddProductForm';
@@ -22,6 +23,7 @@ export function FridgePage() {
           <p className={styles.lead}>{t('fridge.subtitle')}</p>
         </header>
         <AddProductForm />
+        <SnapFridgeCard />
       </div>
       <div className={styles.side} data-cy="fridge-side">
         <FridgePanel />

@@ -139,12 +139,15 @@ describe('Cooking time: landing → fridge → results', () => {
   it('results: choosing "any" on a fresh page load sends no bounds at all', () => {
     cy.intercept('POST', '/api/v1/suggestions').as('suggest');
     cy.visitWithFridge('/en/recipes', 'en', SIX_PRODUCTS);
-    pick('results-cooking-time', '30');
+    // Settle the page-load request first: picking before it is sent makes the very first request already carry 30.
     expectRequest('@suggest', {});
+    cy.dataCy('results-recipe').should('have.length.greaterThan', 0);
+    pick('results-cooking-time', '30');
     expectRequest('@suggest', { maxMinutes: 30 });
 
     cy.reload();
     expectRequest('@suggest', { maxMinutes: 30 });
+    cy.dataCy('results-recipe').should('have.length.greaterThan', 0);
     pick('results-cooking-time', 'any');
 
     expectRequest('@suggest', {});

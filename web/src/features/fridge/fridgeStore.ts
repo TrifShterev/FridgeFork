@@ -13,6 +13,8 @@ export interface FridgeItem {
   category: ProductCategory;
   isPantryStaple: boolean;
   quantity?: QuantityDto;
+  /** yyyy-MM-dd. Signed-in fridge only: the guest store never sets it. */
+  expiresOn?: string;
 }
 
 export interface FridgeState {
@@ -122,12 +124,12 @@ export interface BoughtProductsResult {
 }
 
 /**
- * Puts bought shopping-list products into the fridge in one write. Products already there keep their place;
- * the amounts are added only when the units match, otherwise the fridge amount stays. Respects MAX_FRIDGE_ITEMS.
+ * Merges bought shopping-list products into a fridge. Products already there keep their place; the amounts are
+ * added only when the units match, otherwise the fridge amount stays. Respects `max`. Pure: used by the guest
+ * store and by the signed-in fridge (which sends the summed amounts, because the server replaces).
  */
-export function addBoughtProducts(bought: readonly FridgeItem[]): BoughtProductsResult {
-  const current = getFridge();
-  const items = [...current.items];
+export function mergeBought(current: readonly FridgeItem[], bought: readonly FridgeItem[], max: number): BoughtMerge {
+  const items = [...current];
   const positions = new Map(items.map((item, position) => [item.productId, position]));
   const moved: string[] = [];
   const skipped: string[] = [];
@@ -139,7 +141,7 @@ export function addBoughtProducts(bought: readonly FridgeItem[]): BoughtProducts
       const quantity = sum ?? existing.quantity ?? incoming.quantity;
       items[position] = quantity ? { ...existing, quantity } : existing;
       moved.push(incoming.productId);
-    } else if (items.length >= MAX_FRIDGE_ITEMS) {
+    } else if (items.length >= max) {
       skipped.push(incoming.productId);
     } else {
       positions.set(incoming.productId, items.length);
@@ -147,6 +149,17 @@ export function addBoughtProducts(bought: readonly FridgeItem[]): BoughtProducts
       moved.push(incoming.productId);
     }
   }
+  return { items, moved, skipped };
+}
+
+export interface BoughtMerge extends BoughtProductsResult {
+  items: FridgeItem[];
+}
+
+/** Puts bought shopping-list products into the guest fridge in one write. */
+export function addBoughtProducts(bought: readonly FridgeItem[]): BoughtProductsResult {
+  const current = getFridge();
+  const { items, moved, skipped } = mergeBought(current.items, bought, MAX_FRIDGE_ITEMS);
   if (moved.length > 0) commit({ ...current, items });
   return { moved, skipped };
 }
@@ -154,6 +167,12 @@ export function addBoughtProducts(bought: readonly FridgeItem[]): BoughtProducts
 export function removeProduct(productId: string): void {
   const current = getFridge();
   commit({ ...current, items: current.items.filter((item) => item.productId !== productId) });
+}
+
+/** Drops several products at once (the part of a guest fridge that reached the account). */
+export function removeProducts(productIds: ReadonlySet<string>): void {
+  const current = getFridge();
+  commit({ ...current, items: current.items.filter((item) => !productIds.has(item.productId)) });
 }
 
 export function clearFridge(): void {
@@ -168,6 +187,6 @@ export function resetFridgeStorage(): void {
 }
 
 /** The guest fridge, live. Re-renders on every change, including from another tab. */
-export function useFridge(): FridgeState {
+export function useGuestFridge(): FridgeState {
   return useSyncExternalStore(subscribe, getFridge, getFridge);
 }

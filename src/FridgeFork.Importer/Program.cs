@@ -17,7 +17,7 @@ using FridgeFork.Importer.Seeding;
 //   translate       EN and FI drafts from the original BG text of the selected recipes, plus product names
 //   load            upsert complete recipes into FridgeFork (original BG text as Source + SourceUrl), idempotent by ExternalId
 //   import-ids      targeted import of named source recipe ids (classify, optional --cuisine override, translate, load)
-//   import-csv      English recipe CSV (Epicurious) + photos: structure, products, BG/FI drafts, load (EN = Source), photos; resumable in .local/importer/csv/
+//   import-csv      English recipe CSV (Kaggle "Food Ingredients and Recipe Dataset with Images", CC BY-SA 3.0) + photos: structure, products, BG/FI drafts, load (EN = Source), photos; resumable in .local/importer/csv/
 //   seed            idempotent e2e test data (--profile e2e): recipes, products, test admin + user
 //   create-admin    create or promote an Admin/SuperAdmin (--role), or rename an account (--rename-from); password from stdin or a prompt
 //   status          progress, failures, unmapped ingredients
@@ -170,10 +170,10 @@ var csvTarget = new Option<string>("--target") { Description = "Target connectio
 var csvDryRun = new Option<bool>("--dry-run") { Description = "Read the CSV, join the staged results and the existing products, print what would be loaded. No AI call, nothing written." };
 var csvReset = NewReset();
 var csvSkipPhotos = new Option<bool>("--skip-photos") { Description = "Do not store the recipe photos." };
-var csvParallel = new Option<int>("--parallel") { Description = "How many AI batches run at the same time in each AI stage (1-64). The process-wide request gate (Ai:OpenRouter:RequestsPerMinute) still paces how fast calls start.", DefaultValueFactory = _ => 8 };
+var csvParallel = new Option<int>("--parallel") { Description = "How many AI batches run at the same time in each AI stage (1-256). The process-wide request gate (Ai:OpenRouter:RequestsPerMinute) still paces how fast calls start.", DefaultValueFactory = _ => 8 };
 var csvStructureBatch = new Option<int>("--structure-batch") { Description = "Recipes per structuring call (1-25). Smaller batches mean smaller outputs and fewer truncations.", DefaultValueFactory = _ => 5 };
 var csvTranslateBatch = new Option<int>("--translate-batch") { Description = "Recipes per recipe-translation call (1-50). Product classification and translation use their own (large) default batches.", DefaultValueFactory = _ => 10 };
-var importCsv = new Command("import-csv", "Import the English recipe CSV (Epicurious) with its photos: structure (AI), match/create products, translate to BG and FI drafts (AI), load with EN as Source, store photos. Resumable (state in .local/importer/csv/) and idempotent by ExternalId 'epi:<row index>'. AI stages run --parallel batches at once.");
+var importCsv = new Command("import-csv", "Import the English recipe CSV (Kaggle Food Ingredients and Recipe Dataset with Images, CC BY-SA 3.0) with its photos: structure (AI), match/create products, translate to BG and FI drafts (AI), load with EN as Source, store photos. Resumable (state in .local/importer/csv/) and idempotent by ExternalId 'epi:<row index>'. AI stages run --parallel batches at once.");
 foreach (var option in new Option[] { csvPath, csvImages, csvCount, csvLimit, csvTarget, csvDryRun, csvReset, csvSkipPhotos, csvParallel, csvStructureBatch, csvTranslateBatch })
 {
     importCsv.Options.Add(option);
@@ -184,9 +184,9 @@ importCsv.SetAction(async (parse, ct) =>
     var maxParallel = parse.GetValue(csvParallel);
     var structureBatch = parse.GetValue(csvStructureBatch);
     var translateBatch = parse.GetValue(csvTranslateBatch);
-    if (maxParallel is < 1 or > 64 || structureBatch is < 1 or > 25 || translateBatch is < 1 or > 50)
+    if (maxParallel is < 1 or > 256|| structureBatch is < 1 or > 25 || translateBatch is < 1 or > 50)
     {
-        Console.Error.WriteLine("--parallel must be 1-64, --structure-batch 1-25 and --translate-batch 1-50.");
+        Console.Error.WriteLine("--parallel must be 1-256, --structure-batch 1-25 and --translate-batch 1-50.");
         return 2;
     }
 

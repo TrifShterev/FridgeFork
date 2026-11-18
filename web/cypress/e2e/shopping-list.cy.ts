@@ -6,9 +6,9 @@
 // independent and can run in any order; the list itself is filled through the API unless the add is what the test is
 // about. The browser session comes from the login form (the refresh cookie then survives `cy.visit` and `cy.reload`).
 import { enterCredentials, signInThroughForm } from '../support/auth';
-import { E2E_ADMIN, SIX_PRODUCTS } from '../support/e2eData';
+import { E2E_ADMIN, POTATO_EGG_RECIPE, PRODUCTS, SIX_PRODUCTS, type ProductKey } from '../support/e2eData';
 import { LANGS, t, type Lang } from '../support/i18n';
-import { checkProduct, fillList, freshAccount, readList, REFERENCE_PRODUCTS, resetAccount } from '../support/shoppingListApi';
+import { addRecipeToList, checkProduct, fillList, freshAccount, readList, REFERENCE_PRODUCTS, resetAccount, visitWithAccountFridge } from '../support/shoppingListApi';
 
 const MOBILE = [390, 844] as const;
 const SEPARATOR = ' · ';
@@ -16,13 +16,28 @@ const SEPARATOR = ' · ';
 /** "600 ml", "50 g": an amount as the list shows it (whole numbers only, so the decimal separator never matters). */
 const amount = (value: number, unit: string, lang: Lang = 'en') => `${value} ${t(lang, `unit.${unit}`)}`;
 
-/** The olives of the seed in each language (the one product the SIX_PRODUCTS fridge lacks for the Greek salad). */
+/** The olives of the seed in each language (the Greek salad lacks them with the SIX_PRODUCTS fridge). */
 const OLIVES: Record<Lang, string> = { bg: 'Маслини', en: 'Olives', fi: 'Oliivit' };
+
+/**
+ * With the SIX_PRODUCTS fridge the Greek salad lacks olives, olive oil and salt. "Add missing" now counts pantry staples
+ * (and optional lines) as missing, and the fridge covers the other four products (four "in your fridge").
+ */
+const GREEK_SALAD_MISSING_EN: readonly string[] = ['Olive oil', 'Olives', 'Salt'];
+const GREEK_SALAD_IN_FRIDGE = 4;
 
 /** The list row of a product, found by the exact text of its name (recipe titles in other rows may repeat a name). */
 function itemOf(name: string) {
   return cy.contains('[data-cy="shopping-list-item-name"]', new RegExp(`^${name}$`)).closest('[data-cy="shopping-list-item"]');
 }
+
+/** The results card of a seeded recipe. Cards link to the recipe by its slug, in every language. */
+function cardOf(slug: string) {
+  return cy.dataCy('results-recipe').filter(`:has(a[href$="/${slug}"])`);
+}
+
+/** Every product of the potato-egg-cheese recipe in the fridge: nothing is missing, pantry staples included. */
+const FULL_POTATO_FRIDGE: readonly ProductKey[] = [...SIX_PRODUCTS, 'salt', 'sunflower-oil', 'black-pepper'];
 
 function tick(name: string) {
   itemOf(name).find('[data-cy="shopping-list-item-checkbox"]').check({ force: true });
@@ -49,13 +64,19 @@ describe('Shopping list (signed in as the e2e user)', () => {
 
   it('a recipe card → "Add missing" → one summary toast; "View list" opens the dashboard list; back on the card the button reads "On your list"', () => {
     signInThroughForm('en');
-    cy.visitWithFridge('/en/recipes', 'en', SIX_PRODUCTS);
+    visitWithAccountFridge(token, '/en/recipes', 'en', SIX_PRODUCTS);
     cy.dataCy('results-recipe').should('have.length', 3);
 
-    // With this fridge only the Greek salad lacks something: olives.
-    cy.dataCy('results-recipe-add-to-list').should('have.length', 1).and('contain.text', t('en', 'shoppingList.addMissing', { count: 1 })).click();
+    // Every shown recipe offers "Add missing": the server works out what is missing, pantry staples included.
+    cy.dataCy('results-recipe-add-to-list').should('have.length', 3);
+    cardOf('greek-salad')
+      .find('[data-cy="results-recipe-add-to-list"]')
+      .should('contain.text', t('en', 'shoppingList.addMissingToList'))
+      .click();
 
-    cy.dataCy('shopping-list-added-toast').should('contain.text', t('en', 'shoppingList.toastAdded', { count: 1 }));
+    cy.dataCy('shopping-list-added-toast')
+      .should('contain.text', t('en', 'shoppingList.toastAdded', { count: 3 }))
+      .and('contain.text', t('en', 'shoppingList.toastInFridge', { count: GREEK_SALAD_IN_FRIDGE }));
     cy.dataCy('saved-recipe-toast').should('not.exist');
     cy.dataCy('shopping-list-added-toast-action').should('have.text', t('en', 'shoppingList.viewList')).click();
 
@@ -63,15 +84,18 @@ describe('Shopping list (signed in as the e2e user)', () => {
     cy.location('hash').should('eq', '#shopping-list');
     cy.dataCy('shopping-list').should('have.attr', 'data-variant', 'section');
     cy.focused().should('have.attr', 'data-cy', 'shopping-list-title');
-    cy.dataCy('shopping-list-item').should('have.length', 1);
-    cy.dataCy('shopping-list-item-name').should('have.text', 'Olives');
-    cy.dataCy('shopping-list-item-amount').should('have.text', amount(50, 'gram'));
-    cy.dataCy('shopping-list-item-sources').should('contain.text', 'Greek salad');
-    cy.dataCy('shopping-list-item-source-link').should('have.attr', 'href', '/en/recipes/greek-salad');
+    cy.dataCy('shopping-list-item').should('have.length', 3);
+    cy.dataCy('shopping-list-item-name').then(($names) => {
+      expect([...$names].map((name) => name.textContent).sort()).to.deep.equal(GREEK_SALAD_MISSING_EN);
+    });
+    itemOf('Olives').find('[data-cy="shopping-list-item-amount"]').should('have.text', amount(50, 'gram'));
+    itemOf('Olives').find('[data-cy="shopping-list-item-sources"]').should('contain.text', 'Greek salad');
+    itemOf('Olives').find('[data-cy="shopping-list-item-source-link"]').should('have.attr', 'href', '/en/recipes/greek-salad');
 
     cy.go('back');
-    cy.dataCy('results-recipe-add-to-list').should('not.exist');
-    cy.dataCy('results-recipe-add-to-list-on-list')
+    cardOf('greek-salad').find('[data-cy="results-recipe-add-to-list"]').should('not.exist');
+    cardOf('greek-salad')
+      .find('[data-cy="results-recipe-add-to-list-on-list"]')
       .should('have.text', t('en', 'shoppingList.onList'))
       .and('have.attr', 'href', '/en/dashboard#shopping-list');
   });
@@ -79,19 +103,25 @@ describe('Shopping list (signed in as the e2e user)', () => {
   LANGS.forEach((lang) => {
     it(`/${lang}: add from a card → the toast, the list and its group titles are in ${lang}; switching language re-reads the list`, () => {
       signInThroughForm(lang);
-      cy.visitWithFridge(`/${lang}/recipes`, lang, SIX_PRODUCTS);
-      cy.dataCy('results-recipe-add-to-list').should('have.length', 1).and('contain.text', t(lang, 'shoppingList.addMissing', { count: 1 })).click();
+      visitWithAccountFridge(token, `/${lang}/recipes`, lang, SIX_PRODUCTS);
+      cardOf('greek-salad')
+        .find('[data-cy="results-recipe-add-to-list"]')
+        .should('contain.text', t(lang, 'shoppingList.addMissingToList'))
+        .click();
 
-      cy.dataCy('shopping-list-added-toast').should('contain.text', t(lang, 'shoppingList.toastAdded', { count: 1 }));
+      cy.dataCy('shopping-list-added-toast').should('contain.text', t(lang, 'shoppingList.toastAdded', { count: 3 }));
       cy.dataCy('shopping-list-added-toast-action').should('have.text', t(lang, 'shoppingList.viewList')).click();
 
       cy.location('pathname').should('eq', `/${lang}/dashboard`);
       cy.dataCy('shopping-list-title').should('have.text', t(lang, 'shoppingList.title'));
-      cy.dataCy('shopping-list-count').should('have.text', t(lang, 'common.productCount', { count: 1 }));
-      cy.dataCy('shopping-list-group-title').should('have.text', t(lang, 'category.vegetables'));
-      cy.dataCy('shopping-list-item-name').should('have.text', OLIVES[lang]);
-      cy.dataCy('shopping-list-item-amount').should('have.text', amount(50, 'gram', lang));
-      cy.dataCy('shopping-list-item-sources').should('contain.text', t(lang, 'shoppingList.forRecipes', { recipes: '' }).trim());
+      cy.dataCy('shopping-list-count').should('have.text', t(lang, 'common.productCount', { count: 3 }));
+      // Olives are vegetables; olive oil and salt are pantry staples.
+      cy.dataCy('shopping-list-group-title')
+        .should('have.length', 2)
+        .and('contain.text', t(lang, 'category.vegetables'))
+        .and('contain.text', t(lang, 'category.pantry'));
+      itemOf(OLIVES[lang]).find('[data-cy="shopping-list-item-amount"]').should('have.text', amount(50, 'gram', lang));
+      itemOf(OLIVES[lang]).find('[data-cy="shopping-list-item-sources"]').should('contain.text', t(lang, 'shoppingList.forRecipes', { recipes: '' }).trim());
       cy.dataCy('shopping-list-copy').should('have.text', t(lang, 'shoppingList.copy'));
 
       // The list is read again in the new language: product names and recipe titles come back translated.
@@ -99,14 +129,16 @@ describe('Shopping list (signed in as the e2e user)', () => {
       cy.switchLanguage(other);
       cy.location('pathname').should('eq', `/${other}/dashboard`);
       cy.dataCy('shopping-list-title').should('have.text', t(other, 'shoppingList.title'));
-      cy.dataCy('shopping-list-item-name').should('have.text', OLIVES[other]);
+      itemOf(OLIVES[other]).should('exist');
+      itemOf(PRODUCTS['olive-oil'][other]).should('exist');
+      itemOf(PRODUCTS.salt[other]).should('exist');
     });
   });
 
   it('"Add all missing" with one product already listed → the summary counts what was added and what was already there', () => {
     fillList(token, [{ recipe: 'greek-salad', products: ['Olives'] }]);
     signInThroughForm('en');
-    cy.visitWithFridge('/en/recipes', 'en', SIX_PRODUCTS);
+    visitWithAccountFridge(token, '/en/recipes', 'en', SIX_PRODUCTS);
     cy.dataCy('menu-card').should('have.length', 3);
     cy.dataCy('results-recipe-add-to-list-on-list').should('be.visible');
 
@@ -121,6 +153,42 @@ describe('Shopping list (signed in as the e2e user)', () => {
         expect(text).to.contain(t('en', 'shoppingList.toastAlready', { count: 1 }));
         expect(text).to.contain(SEPARATOR);
         readList(token).its('totalCount').should('eq', Number(added?.[1]) + 1);
+      });
+  });
+
+  it('a menu card reads "On your list" only once all three of its courses are on the list, not when two of them are', () => {
+    // The SIX_PRODUCTS fridge (menus need some of their products in the fridge: an empty one shows none). Each course
+    // still lacks something, so each one can be sourced by "Add missing".
+    signInThroughForm('en');
+    visitWithAccountFridge(token, '/en/recipes', 'en', SIX_PRODUCTS);
+    cy.dataCy('menu-card').should('have.length', 3);
+    const firstMenu = () => cy.dataCy('menu-card').first();
+
+    firstMenu()
+      .find('[data-cy="menu-card-recipe"]')
+      .should('have.length', 3)
+      .then(($links) => {
+        const courses = [...$links].map((link) => /\/recipes\/([^/?#]+)/.exec(link.getAttribute('href') ?? '')?.[1] ?? '');
+        expect(courses.every((slug) => slug !== ''), 'a slug for each course').to.equal(true);
+
+        // Two of the three courses go on the list through the API (the way their own "Add missing" puts them there).
+        addRecipeToList(token, courses[0] ?? '');
+        addRecipeToList(token, courses[1] ?? '');
+        cy.reload();
+
+        // The first menu is still the same menu, with two of its courses listed and the third not.
+        firstMenu()
+          .find('[data-cy="menu-card-recipe"]')
+          .then(($reloaded) => {
+            expect([...$reloaded].map((link) => /\/recipes\/([^/?#]+)/.exec(link.getAttribute('href') ?? '')?.[1])).to.deep.equal(courses);
+          });
+        firstMenu().find('[data-cy="menu-card-add-to-list-on-list"]').should('not.exist');
+        firstMenu().find('[data-cy="menu-card-add-to-list"]').should('contain.text', t('en', 'shoppingList.addMissingToList')).click();
+
+        // The menu's add sends all three courses; the third one is sourced now, so the card reads "On your list".
+        cy.dataCy('shopping-list-added-toast').should('be.visible');
+        firstMenu().find('[data-cy="menu-card-add-to-list-on-list"]').should('have.text', t('en', 'shoppingList.onList'));
+        firstMenu().find('[data-cy="menu-card-add-to-list"]').should('not.exist');
       });
   });
 
@@ -415,41 +483,47 @@ describe('Shopping list (signed in as the e2e user)', () => {
     cy.get('@print').should('not.have.been.called');
   });
 
-  it('the recipe page → "Add missing" puts the missing products on the list and the button turns into "On your list"', () => {
+  it('the recipe page → "Add missing" puts the missing products (olives, olive oil, salt) on the list and the button turns into "On your list"', () => {
     signInThroughForm('en');
-    cy.visitWithFridge('/en/recipes/greek-salad', 'en', SIX_PRODUCTS);
+    visitWithAccountFridge(token, '/en/recipes/greek-salad', 'en', SIX_PRODUCTS);
 
     cy.dataCy('recipe-add-to-list').should('contain.text', t('en', 'recipe.listAdd')).click();
 
-    cy.dataCy('shopping-list-added-toast').should('contain.text', t('en', 'shoppingList.toastAdded', { count: 1 }));
+    cy.dataCy('shopping-list-added-toast')
+      .should('contain.text', t('en', 'shoppingList.toastAdded', { count: 3 }))
+      .and('contain.text', t('en', 'shoppingList.toastInFridge', { count: GREEK_SALAD_IN_FRIDGE }));
     cy.dataCy('recipe-add-to-list-on-list').should('have.text', t('en', 'shoppingList.onList'));
     readList(token).then((list) => {
-      expect(list.items.map((item) => item.name)).to.deep.equal(['Olives']);
-      expect(list.items[0]?.sources.map((source) => source.title)).to.deep.equal(['Greek salad']);
+      expect(list.items.map((item) => item.name).sort()).to.deep.equal(GREEK_SALAD_MISSING_EN);
+      list.items.forEach((item) => {
+        expect(item.sources.map((source) => source.title)).to.deep.equal(['Greek salad']);
+      });
     });
   });
 
-  it('Save on the recipe page → one combined toast ("Recipe saved. 1 product added") and the missing product is on the list', () => {
+  it('Save on the recipe page → one combined toast ("Recipe saved. 3 products added") and the missing products are on the list', () => {
     signInThroughForm('en');
-    cy.visitWithFridge('/en/recipes/greek-salad', 'en', SIX_PRODUCTS);
+    visitWithAccountFridge(token, '/en/recipes/greek-salad', 'en', SIX_PRODUCTS);
 
     cy.dataCy('recipe-save').click();
 
     cy.dataCy('shopping-list-added-toast')
       .should('contain.text', t('en', 'saved.recipeSaved'))
-      .and('contain.text', t('en', 'shoppingList.toastAdded', { count: 1 }));
+      .and('contain.text', t('en', 'shoppingList.toastAdded', { count: 3 }));
     cy.dataCy('saved-recipe-toast').should('not.exist');
     cy.dataCy('recipe-save').should('have.attr', 'aria-pressed', 'true');
     cy.dataCy('recipe-add-to-list-on-list').should('be.visible');
-    readList(token).its('totalCount').should('eq', 1);
+    readList(token).its('totalCount').should('eq', 3);
     cy.dataCy('shopping-list-added-toast-action').click();
     cy.dataCy('dashboard-recipe').should('have.length', 1);
-    cy.dataCy('shopping-list-item-name').should('have.text', 'Olives');
+    cy.dataCy('shopping-list-item').should('have.length', 3);
+    itemOf('Olives').should('exist');
   });
 
   it('Save on a recipe that misses nothing → the plain "Recipe saved" toast and no list toast', () => {
     signInThroughForm('en');
-    cy.visitWithFridge('/en/recipes/shopska-salad', 'en', SIX_PRODUCTS);
+    // Every product of the recipe is in the fridge, pantry staples included (they count as missing when absent).
+    visitWithAccountFridge(token, `/en/recipes/${POTATO_EGG_RECIPE.slug}`, 'en', FULL_POTATO_FRIDGE);
 
     cy.dataCy('recipe-save').click();
 
@@ -468,9 +542,9 @@ describe('Shopping list (signed in as the e2e user)', () => {
       headers: { 'content-type': 'application/problem+json' },
       body: { type: 'https://fridgefork.app/problems/conflict', title: 'Conflict', status: 409, code: 'shopping-list-full' },
     }).as('add');
-    cy.visitWithFridge('/en/recipes', 'en', SIX_PRODUCTS);
+    visitWithAccountFridge(token, '/en/recipes', 'en', SIX_PRODUCTS);
 
-    cy.dataCy('results-recipe-add-to-list').click();
+    cardOf('greek-salad').find('[data-cy="results-recipe-add-to-list"]').click();
 
     cy.wait('@add');
     cy.dataCy('shopping-list-full-toast').should('contain.text', t('en', 'shoppingList.full', { limit: 200 }));
@@ -517,7 +591,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
       fillList(token);
       cy.viewport(width, height);
       signInThroughForm('en');
-      cy.visitWithFridge('/en/fridge', 'en', SIX_PRODUCTS);
+      visitWithAccountFridge(token, '/en/fridge', 'en', SIX_PRODUCTS);
       cy.dataCy('fridge-list-column').find('[data-cy="shopping-list-item"]').should('have.length', 5);
 
       boxOf('fridge-add').then((add) => {
@@ -548,7 +622,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
     fillList(token);
     cy.viewport(1440, 720);
     signInThroughForm('en');
-    cy.visitWithFridge('/en/fridge', 'en', SIX_PRODUCTS);
+    visitWithAccountFridge(token, '/en/fridge', 'en', SIX_PRODUCTS);
     cy.dataCy('fridge-list-column').find('[data-cy="shopping-list-item"]').should('have.length', 5);
 
     cy.dataCy('fridge-list-column').should('have.css', 'position', 'sticky').and('have.css', 'overflow-y', 'auto');
@@ -564,7 +638,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
     fillList(token);
     cy.viewport(1280, 500);
     signInThroughForm('en');
-    cy.visitWithFridge('/en/fridge', 'en', SIX_PRODUCTS);
+    visitWithAccountFridge(token, '/en/fridge', 'en', SIX_PRODUCTS);
     cy.dataCy('fridge-list-column').find('[data-cy="shopping-list-item"]').should('have.length', 5);
 
     cy.dataCy('fridge-list-column').should('have.css', 'position', 'static');
@@ -612,7 +686,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
 });
 
 describe('Shopping list: saving a menu as Admin (Pro and above may save menus)', () => {
-  it('Save on a menu card → one combined toast ("Menu saved. 1 product added") and the missing milk is on the list', () => {
+  it('Save on a menu card → one combined toast ("Menu saved. N products added") that counts what is on the list, and the milk for the pancakes is there', () => {
     cy.intercept('POST', '**/api/v1/auth/login/2fa').as('twoFactor');
     cy.visit('/en/login');
     enterCredentials(E2E_ADMIN.email, E2E_ADMIN.password);
@@ -629,23 +703,31 @@ describe('Shopping list: saving a menu as Admin (Pro and above may save menus)',
         cy.wrap(adminToken, { log: false }).as('adminToken');
       });
 
-    cy.visitWithFridge('/en/recipes', 'en', SIX_PRODUCTS);
+    // The admin's own account fridge (a different account from the other describe blocks).
+    cy.get<string>('@adminToken').then((adminToken) => visitWithAccountFridge(adminToken, '/en/recipes', 'en', SIX_PRODUCTS));
     cy.dataCy('menu-card').should('have.length', 3);
-    // The first menu is the Bulgarian one; the only thing it lacks is milk for the pancakes.
-    cy.dataCy('menu-card').first().find('[data-cy="menu-card-add-to-list"]').should('contain.text', t('en', 'shoppingList.addMissing', { count: 1 }));
+    // The first menu is the Bulgarian one. "Add missing" (and so Save) counts pantry staples and optional lines as missing
+    // too, so the count is the server's: the toast reports it, and the list must hold exactly that many products.
+    cy.dataCy('menu-card').first().find('[data-cy="menu-card-add-to-list"]').should('contain.text', t('en', 'shoppingList.addMissingToList'));
     cy.dataCy('menu-card-save').first().click();
 
     cy.dataCy('shopping-list-added-toast')
       .should('contain.text', t('en', 'saved.menuSaved'))
-      .and('contain.text', t('en', 'shoppingList.toastAdded', { count: 1 }));
-    cy.dataCy('saved-menu-toast').should('not.exist');
-    cy.dataCy('menu-card').first().find('[data-cy="menu-card-add-to-list-on-list"]').should('be.visible');
-    cy.get<string>('@adminToken').then((adminToken) => {
-      readList(adminToken).then((list) => {
-        expect(list.items.map((item) => item.name)).to.deep.equal(['Milk']);
-        expect(list.items[0]?.total).to.deep.equal({ unit: 'millilitre', amount: 300, amountMax: null });
-        expect(list.items[0]?.sources.map((source) => source.title)).to.deep.equal(['Sweet pancakes']);
+      .invoke('text')
+      .then((text) => {
+        const added = /(\d+) products? added/.exec(text);
+        expect(added, `toast "${text}"`).to.not.equal(null);
+        cy.get<string>('@adminToken').then((adminToken) => {
+          readList(adminToken).then((list) => {
+            expect(list.totalCount, 'products on the list').to.equal(Number(added?.[1]));
+            const milk = list.items.find((item) => item.name === 'Milk');
+            expect(milk?.total, 'the pancakes\' milk').to.deep.equal({ unit: 'millilitre', amount: 300, amountMax: null });
+            expect(milk?.sources.map((source) => source.title)).to.deep.equal(['Sweet pancakes']);
+          });
+        });
       });
+    cy.dataCy('saved-menu-toast').should('not.exist');
+    cy.get<string>('@adminToken').then((adminToken) => {
       // Leave the account as the next run expects it.
       resetAccount(adminToken);
     });

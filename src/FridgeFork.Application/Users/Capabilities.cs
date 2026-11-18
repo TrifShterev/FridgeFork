@@ -1,106 +1,161 @@
+using FridgeFork.Application.MyFridge.Scans;
 using FridgeFork.Domain.Common;
 
 namespace FridgeFork.Application.Users;
 
 /// <summary>
-/// The <c>Saves</c> configuration section. Registered as a singleton by the API (bound from configuration), with
-/// these defaults when the section is missing.
+/// Which recipes the caller may print. On the wire: <c>none</c>, <c>saved</c>, <c>any</c>. Under every rule the author's
+/// own approved recipes (public or private) are always printable (the recipe page's <c>isMine</c>).
 /// </summary>
-public sealed record SavesOptions
+public enum RecipePrintRule
 {
-    public const string SectionName = "Saves";
+    /// <summary>No recipe printing (guests and free accounts: the Print button opens the upsell).</summary>
+    None = 0,
 
-    /// <summary>The default saved-recipe cap of a free (User-level) account.</summary>
-    public const int DefaultFreeRecipeLimit = 10;
+    /// <summary>Only recipes the caller has saved (Pro; on an unsaved recipe the Print button opens the upsell).</summary>
+    Saved = 1,
 
-    /// <summary>
-    /// How many recipes a User-level account may keep saved (<c>Saves:FreeRecipeLimit</c>, default 10). Pro and above
-    /// have no cap. Negative values count as 0.
-    /// </summary>
-    public int FreeRecipeLimit { get; init; } = DefaultFreeRecipeLimit;
+    /// <summary>Any recipe (Premium and above).</summary>
+    Any = 2,
 }
 
 /// <summary>
 /// What the signed-in user may do. Computed on the server from the role level (<c>Capabilities.For</c>), so the
-/// web app never re-derives the rules; the server checks them again on every request.
+/// web app never re-derives the rules; the server checks them again on every request. Every limit is per account;
+/// <b>null</b> means unlimited.
 /// </summary>
-/// <param name="CanSpinMenus">"Spin the fork!" / "Rewind" on menus (<c>menuRound</c> &gt; 0). User and above.</param>
-/// <param name="CanSpinRecipes">"Spin the fork!" / "Rewind" on recipes (<c>recipeRound</c> &gt; 0). Pro and above.</param>
+/// <param name="CanSpinMenus">"Spin the fork!" / "Rewind" on menus (<c>menuRound</c> &gt; 0). User and above, within <paramref name="MenuSpinLimit"/>.</param>
+/// <param name="CanSpinRecipes">"Spin the fork!" / "Rewind" on recipes (<c>recipeRound</c> &gt; 0). User and above, within <paramref name="RecipeSpinLimit"/>.</param>
+/// <param name="RecipeSpinLimit">Recipe spins per rolling 24 hours: 1 Free, 5 Pro, null (unlimited) Premium and above, 0 for guests. Usage: <c>GET /me/spins/quota</c>.</param>
+/// <param name="MenuSpinLimit">Menu spins per rolling 24 hours: 1 Free, 5 Pro, null (unlimited) Premium and above, 0 for guests.</param>
 /// <param name="CanSaveRecipes">Save and remove recipes. User and above.</param>
-/// <param name="SavedRecipeLimit">The saved-recipe cap: a number for User-level accounts, null (no cap) for Pro and above.</param>
-/// <param name="CanSaveMenus">Save menus (and the full dashboard). Pro and above.</param>
-/// <param name="CanPrint">Print a recipe or the dashboard. User and above.</param>
+/// <param name="SavedRecipeLimit">The cap on visible saved recipes: 1 Free, 3 Pro, 99 Premium, null (no cap) Admin and above. The user's own recipes are never counted.</param>
+/// <param name="CanSaveMenus">Save and remove menus. User and above.</param>
+/// <param name="SavedMenuLimit">The cap on visible saved menus: 1 Free, 3 Pro, 99 Premium, null (no cap) Admin and above.</param>
+/// <param name="RecipePrint">
+/// Which recipes may be printed: <c>none</c> (Free), <c>saved</c> (Pro: saved recipes only), <c>any</c> (Premium and above).
+/// Whatever the rule, the author's own approved recipes (the recipe page's <c>isMine</c> with <c>visibility</c> public or
+/// private) are always printable, on every plan.
+/// </param>
+/// <param name="CanPrintShoppingList">Print the shopping list. User and above.</param>
 /// <param name="CanUseShoppingList">The shopping list (<c>/me/shopping-list</c>): add missing products, tick them off, remove them. User and above.</param>
 /// <param name="CanSubmitRecipes">Write recipes for the catalogue (<c>/me/recipes</c>); each one waits for an admin's approval. User and above, with a confirmed e-mail.</param>
-/// <param name="CanSearchCatalogue">Catalogue search (<c>GET /recipes/search</c>). Pro and above.</param>
+/// <param name="CanSearchCatalogue">Catalogue search (<c>GET /recipes/search</c>). User and above.</param>
 /// <param name="CanWebSearch">AI web search (Phase 4). Pro and above.</param>
 /// <param name="CanManageRecipes">Recipe management and translation review (<c>/admin</c>). Admin and above.</param>
-/// <param name="CanManageUsers">User management (<c>/admin/users</c>). SuperAdmin only.</param>
+/// <param name="CanManageUsers">User management (<c>/admin/users</c>): create accounts, change plans and soft-delete accounts below Admin. Admin and above.</param>
+/// <param name="CanManageAdmins">Admin accounts, restore of a soft-deleted account and permanent erase. SuperAdmin only.</param>
 /// <param name="CanComment">Post comments and replies on recipes, and edit or delete one's own. User and above.</param>
 /// <param name="CanModerateComments">Admin → Comments: edit, hide, delete and restore any comment. Admin and above.</param>
+/// <param name="CanSnapFridge">SnapMyFridge: scan a fridge photo (<c>/me/fridge/scans</c>). Pro and above while the feature is on (the beta may raise the level).</param>
+/// <param name="SnapFridgeDailyLimit">Scans per rolling 24 hours: 3 for Pro (configurable), null (no limit) for Premium and above, 0 when the caller cannot scan.</param>
+/// <param name="SnapFridgeInBeta">SnapMyFridge is in a limited beta that does not include the caller yet, although their plan (Pro and above) will: show "coming soon to your plan", not an upsell. False when <c>canSnapFridge</c> is true, when the feature is off, and below Pro.</param>
+/// <param name="CanBuildMenus">My Kitchen → Menus: create and edit named custom menus (<c>/me/menus</c>). Pro and above (<paramref name="CustomMenuLimit"/> null or above 0); otherwise show the locked card.</param>
+/// <param name="CustomMenuLimit">The cap on visible custom menus: 0 Free, 3 Pro, 99 Premium, null (no cap) Admin and above.</param>
+/// <param name="CanUseCookbooks">My Kitchen → Cookbooks (<c>/me/cookbooks</c>). Pro and above (<paramref name="CookbookLimit"/> null or above 0).</param>
+/// <param name="CookbookLimit">The cap on visible cookbooks: 0 Free, 2 Pro, 99 Premium, null (no cap) Admin and above.</param>
+/// <param name="CanUsePlanner">My Kitchen → Planner (<c>/me/meal-plan</c>). Pro and above (<paramref name="PlannerDaysAhead"/> null or above 0).</param>
+/// <param name="PlannerDaysAhead">How many days after today can be planned: 0 Free, 14 Pro, 366 Premium, null (no horizon) Admin and above. Past days are never limited.</param>
 public sealed record CapabilitiesDto(
     bool CanSpinMenus,
     bool CanSpinRecipes,
+    int? RecipeSpinLimit,
+    int? MenuSpinLimit,
     bool CanSaveRecipes,
     int? SavedRecipeLimit,
     bool CanSaveMenus,
-    bool CanPrint,
+    int? SavedMenuLimit,
+    RecipePrintRule RecipePrint,
+    bool CanPrintShoppingList,
     bool CanUseShoppingList,
     bool CanSubmitRecipes,
     bool CanSearchCatalogue,
     bool CanWebSearch,
     bool CanManageRecipes,
     bool CanManageUsers,
+    bool CanManageAdmins,
     bool CanComment,
-    bool CanModerateComments);
+    bool CanModerateComments,
+    bool CanSnapFridge,
+    int? SnapFridgeDailyLimit,
+    bool SnapFridgeInBeta,
+    bool CanBuildMenus,
+    int? CustomMenuLimit,
+    bool CanUseCookbooks,
+    int? CookbookLimit,
+    bool CanUsePlanner,
+    int? PlannerDaysAhead);
 
 /// <summary>
 /// The capability matrix, the single source of truth (docs/implementation-plan.md, "Roles &amp; Pro"). Each level
-/// inherits everything below it: every rule is "at least level X".
+/// inherits everything below it: every rule is "at least level X". The numbers come from <see cref="PlanLimitsOptions"/>.
 /// </summary>
 public static class Capabilities
 {
-    /// <summary>
-    /// The capabilities of <paramref name="level"/>, with <paramref name="freeRecipeLimit"/> as the User-level cap.
-    /// <paramref name="emailConfirmed"/>: the account's e-mail is confirmed (writing recipes needs it). Every signed-in
-    /// caller passes the account's real value (<see cref="For(Abstractions.Auth.UserAccount, SavesOptions)"/>).
-    /// </summary>
-    public static CapabilitiesDto For(RoleLevel level, int freeRecipeLimit = SavesOptions.DefaultFreeRecipeLimit, bool emailConfirmed = true) => new(
-        CanSpinMenus: level >= RoleLevel.User,
-        CanSpinRecipes: level >= RoleLevel.Pro,
-        CanSaveRecipes: level >= RoleLevel.User,
-        SavedRecipeLimit: SavedRecipeLimitFor(level, freeRecipeLimit),
-        CanSaveMenus: level >= RoleLevel.Pro,
-        CanPrint: level >= RoleLevel.User,
-        CanUseShoppingList: level >= RoleLevel.User,
-        CanSubmitRecipes: level >= RoleLevel.User && emailConfirmed,
-        CanSearchCatalogue: level >= RoleLevel.Pro,
-        CanWebSearch: level >= RoleLevel.Pro,
-        CanManageRecipes: level >= RoleLevel.Admin,
-        CanManageUsers: level >= RoleLevel.SuperAdmin,
-        CanComment: level >= RoleLevel.User,
-        CanModerateComments: level >= RoleLevel.Admin);
+    /// <summary>The plan limits used when no configured options are passed (the defaults of <see cref="PlanLimitsOptions"/>).</summary>
+    private static readonly PlanLimitsOptions DefaultLimits = new();
 
-    /// <summary>The capabilities of <paramref name="level"/> with the configured cap.</summary>
-    public static CapabilitiesDto For(RoleLevel level, SavesOptions options)
+    /// <summary>The SnapMyFridge defaults used when no configured options are passed (on, Pro and above, 3 per 24 h for Pro).</summary>
+    private static readonly SnapFridgeOptions DefaultSnapFridge = new();
+
+    /// <summary>
+    /// The capabilities of <paramref name="level"/>. <paramref name="emailConfirmed"/>: the account's e-mail is confirmed
+    /// (writing recipes needs it). Every signed-in caller passes the account's real value
+    /// (<see cref="For(Abstractions.Auth.UserAccount, PlanLimitsOptions, SnapFridgeOptions)"/>).
+    /// </summary>
+    public static CapabilitiesDto For(
+        RoleLevel level,
+        PlanLimitsOptions? limits = null,
+        bool emailConfirmed = true,
+        SnapFridgeOptions? snapFridge = null)
     {
-        ArgumentNullException.ThrowIfNull(options);
-        return For(level, options.FreeRecipeLimit);
+        var tier = (limits ?? DefaultLimits).For(level);
+        var snap = snapFridge ?? DefaultSnapFridge;
+        var signedIn = level >= RoleLevel.User;
+        return new CapabilitiesDto(
+            CanSpinMenus: signedIn,
+            CanSpinRecipes: signedIn,
+            RecipeSpinLimit: tier.RecipeSpins,
+            MenuSpinLimit: tier.MenuSpins,
+            CanSaveRecipes: signedIn,
+            SavedRecipeLimit: tier.SavedRecipes,
+            CanSaveMenus: signedIn,
+            SavedMenuLimit: tier.SavedMenus,
+            RecipePrint: RecipePrintFor(level),
+            CanPrintShoppingList: signedIn,
+            CanUseShoppingList: signedIn,
+            CanSubmitRecipes: signedIn && emailConfirmed,
+            CanSearchCatalogue: signedIn,
+            CanWebSearch: level >= RoleLevel.Pro,
+            CanManageRecipes: level >= RoleLevel.Admin,
+            CanManageUsers: level >= RoleLevel.Admin,
+            CanManageAdmins: level >= RoleLevel.SuperAdmin,
+            CanComment: signedIn,
+            CanModerateComments: level >= RoleLevel.Admin,
+            CanSnapFridge: SnapFridgeRules.CanSnap(level, snap),
+            SnapFridgeDailyLimit: SnapFridgeRules.DailyLimitFor(level, snap),
+            SnapFridgeInBeta: SnapFridgeRules.InBeta(level, snap),
+            CanBuildMenus: signedIn && PlanTierLimits.Includes(tier.CustomMenus),
+            CustomMenuLimit: tier.CustomMenus,
+            CanUseCookbooks: signedIn && PlanTierLimits.Includes(tier.Cookbooks),
+            CookbookLimit: tier.Cookbooks,
+            CanUsePlanner: signedIn && PlanTierLimits.Includes(tier.PlannerDaysAhead),
+            PlannerDaysAhead: tier.PlannerDaysAhead);
     }
 
-    /// <summary>The capabilities of an account: its effective level, the configured cap and its e-mail confirmation.</summary>
-    public static CapabilitiesDto For(Abstractions.Auth.UserAccount account, SavesOptions options)
+    /// <summary>The capabilities of an account: its effective level, the configured limits and its e-mail confirmation.</summary>
+    public static CapabilitiesDto For(Abstractions.Auth.UserAccount account, PlanLimitsOptions limits, SnapFridgeOptions? snapFridge = null)
     {
         ArgumentNullException.ThrowIfNull(account);
-        ArgumentNullException.ThrowIfNull(options);
-        return For(account.Level, options.FreeRecipeLimit, account.EmailConfirmed);
+        ArgumentNullException.ThrowIfNull(limits);
+        return For(account.Level, limits, account.EmailConfirmed, snapFridge);
     }
 
-    /// <summary>The saved-recipe cap: null (none) from Pro up, the free limit for User, 0 below (guests cannot save).</summary>
-    public static int? SavedRecipeLimitFor(RoleLevel level, int freeRecipeLimit) => level switch
+    /// <summary>Which recipes <paramref name="level"/> may print: none below Pro, saved ones for Pro, any from Premium up.</summary>
+    public static RecipePrintRule RecipePrintFor(RoleLevel level) => level switch
     {
-        >= RoleLevel.Pro => null,
-        RoleLevel.User => Math.Max(0, freeRecipeLimit),
-        _ => 0,
+        >= RoleLevel.Premium => RecipePrintRule.Any,
+        RoleLevel.Pro => RecipePrintRule.Saved,
+        _ => RecipePrintRule.None,
     };
 }

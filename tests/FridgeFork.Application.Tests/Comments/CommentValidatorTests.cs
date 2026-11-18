@@ -249,7 +249,7 @@ public sealed class CommentValidatorTests
     [Fact]
     public void Capabilities_CommentRights_DoNotDependOnTheSavedRecipeCap()
     {
-        var capabilities = Capabilities.For(RoleLevel.User, freeRecipeLimit: 0);
+        var capabilities = Capabilities.For(RoleLevel.User, new PlanLimitsOptions { Free = new PlanTierLimits { SavedRecipes = 0 } });
 
         capabilities.CanComment.ShouldBeTrue();
         capabilities.CanModerateComments.ShouldBeFalse();

@@ -260,3 +260,65 @@ export function PrintIcon({ size = 16, className }: IconProps) {
     </svg>
   );
 }
+
+/** A camera. */
+export function CameraIcon({ size = 22, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 24 24" className={className}>
+      <path
+        d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.1-1.8A1 1 0 0 1 9.7 4.7h4.6a1 1 0 0 1 .9.5L16.3 7h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        fill="none"
+        strokeLinejoin="round"
+      />
+      <circle cx="12" cy="12.8" r="3.2" stroke="currentColor" strokeWidth="1.6" fill="none" />
+    </svg>
+  );
+}
+
+export function CalendarIcon({ size = 18, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 16 16" className={className}>
+      <path
+        d="M3 4.5h10v8.5H3zM3 7h10M5.5 2.5v3M10.5 2.5v3"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function BookIcon({ size = 18, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 16 16" className={className}>
+      <path
+        d="M3.5 2.5h8a1 1 0 0 1 1 1v9.5h-8a1 1 0 0 1-1-1zM3.5 11.5a1 1 0 0 1 1-1h8"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function ArrowUpIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 16 16" className={className}>
+      <path d="M8 13V3M4 7l4-4 4 4" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function ArrowDownIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 16 16" className={className}>
+      <path d="M8 3v10M4 9l4 4 4-4" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}

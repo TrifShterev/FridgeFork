@@ -8,6 +8,6 @@ import { useLanguage } from '../../i18n/useLanguage';
 export function useDashboard(enabled: boolean) {
   const lang = useLanguage();
   return useGetDashboard({
-    query: { queryKey: [...getGetDashboardQueryKey(), lang], enabled, staleTime: 60_000 },
+    query: { queryKey: [...getGetDashboardQueryKey(), lang], enabled, staleTime: 60_000, refetchOnMount: 'always' },
   });
 }

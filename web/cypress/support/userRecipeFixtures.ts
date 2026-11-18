@@ -24,6 +24,9 @@ export function myRecipe(overrides: Partial<MyRecipeSummaryDto> = {}): MyRecipeS
     createdAt: '2026-11-01T12:00:00Z',
     updatedAt: '2026-11-02T12:00:00Z',
     etag: '"v1"',
+    requestedVisibility: null,
+    canRequestVisibilityChange: false,
+    inKitchen: false,
     ...overrides,
   };
 }
@@ -40,23 +43,29 @@ export const REJECTED = myRecipe({
   course: 'main',
 });
 
-export const APPROVED = myRecipe({
+/** Approved and public: the title links to the recipe, Print and Make private are offered, the recipe is in My Kitchen. */
+export const PUBLIC = myRecipe({
   id: 'a1b2c3d4-0000-4000-8000-000000000003',
   slug: 'poppy-seed-cake',
   title: 'Poppy seed cake',
-  status: 'approved',
+  status: 'public',
   canEdit: false,
   minutes: 70,
   course: 'dessert',
+  canRequestVisibilityChange: true,
+  inKitchen: true,
 });
 
-export const HIDDEN = myRecipe({
+/** Approved and private (the author's only): like PUBLIC, but the button offers Make public. */
+export const PRIVATE = myRecipe({
   id: 'a1b2c3d4-0000-4000-8000-000000000004',
   slug: 'hidden-dish',
-  title: 'A dish an admin took down',
-  status: 'hidden',
+  title: 'A private family dish',
+  status: 'private',
   canEdit: false,
   course: null,
+  canRequestVisibilityChange: true,
+  inKitchen: false,
 });
 
 /** Pending, and the AI translation did not finish: only the source language exists. */
@@ -69,4 +78,14 @@ export const TRANSLATION_MISSING = myRecipe({
   course: 'main',
 });
 
-export const ALL_STATUSES: readonly MyRecipeSummaryDto[] = [PENDING, REJECTED, APPROVED, TRANSLATION_MISSING, HIDDEN];
+/** Approved and public with a visibility change waiting for a reviewer. */
+export const PUBLIC_WITH_REQUEST = myRecipe({
+  ...PUBLIC,
+  id: 'a1b2c3d4-0000-4000-8000-000000000006',
+  slug: 'pending-change',
+  title: 'Waiting to go private',
+  requestedVisibility: 'private',
+  canRequestVisibilityChange: false,
+});
+
+export const ALL_STATUSES: readonly MyRecipeSummaryDto[] = [PENDING, REJECTED, PUBLIC, TRANSLATION_MISSING, PRIVATE];

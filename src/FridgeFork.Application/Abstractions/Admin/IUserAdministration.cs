@@ -3,10 +3,15 @@ using FridgeFork.Domain.Common;
 namespace FridgeFork.Application.Abstractions.Admin;
 
 /// <summary>
-/// User management for the SuperAdmin (a façade over ASP.NET Core Identity's <c>UserManager</c>). Implemented by
-/// application-api in <c>Infrastructure/Auth</c>, registered <b>scoped</b> by <c>AddAuth()</c>. It reports
+/// User management for Admins and the SuperAdmin (a façade over ASP.NET Core Identity's <c>UserManager</c>). Implemented
+/// by application-api in <c>Infrastructure/Auth</c>, registered <b>scoped</b> by <c>AddAuth()</c>. It reports
 /// <b>stored</b> roles (an expired Pro is still Pro here, with its <c>ProExpiresAt</c>), unlike <c>IUserAccounts</c>,
-/// which reports the effective roles that go into tokens. Authorization is the caller's job.
+/// which reports the effective roles that go into tokens. Authorization (who may act on whom) is the caller's job.
+/// <para>
+/// <b>Deleted accounts.</b> A soft-deleted account has <c>DeletedAt</c> / <c>DeletedBy</c> set and
+/// <c>LockoutEnd</c> = <see cref="DateTimeOffset.MaxValue"/>, which reuses the "disabled account" rule: sign-in, refresh,
+/// password reset, SMS and external sign-in all refuse it. It stays in the database until a SuperAdmin restores or erases it.
+/// </para>
 /// </summary>
 public interface IUserAdministration
 {
@@ -26,15 +31,57 @@ public interface IUserAdministration
 
     /// <summary>
     /// Replaces the account's ladder roles with <see cref="Roles.StoredRolesFor"/>(<paramref name="level"/>) and sets
-    /// <c>ProExpiresAt</c> (<paramref name="proExpiresAt"/> for Pro, null otherwise), in one transaction. Returns the
+    /// <c>ProExpiresAt</c> (<paramref name="proExpiresAt"/> for Pro and Premium, null otherwise), in one transaction. Returns the
     /// account after the change, or null when it does not exist.
     /// </summary>
     /// <param name="userId">The account.</param>
     /// <param name="level">The new level.</param>
-    /// <param name="proExpiresAt">The Pro expiry (Pro only).</param>
-    /// <param name="clearPlanRequest">Also clear a pending Pro request (<c>RequestedPlan</c>, <c>PlanRequestedAt</c>): the request was granted.</param>
+    /// <param name="proExpiresAt">The plan expiry (Pro and Premium only).</param>
+    /// <param name="clearPlanRequest">Also clear a pending plan request (<c>RequestedPlan</c>, <c>PlanRequestedAt</c>): the request was granted.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     Task<ManagedUser?> SetRoleAsync(Guid userId, RoleLevel level, DateTime? proExpiresAt, bool clearPlanRequest, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Soft-deletes an account, in one transaction: <c>DeletedAt</c> = <paramref name="nowUtc"/>, <c>DeletedBy</c> =
+    /// <paramref name="deletedBy"/>, lockout enabled with <c>LockoutEnd</c> = <see cref="DateTimeOffset.MaxValue"/>, and a
+    /// new security stamp. Idempotent: an account that is already deleted keeps its first <c>DeletedAt</c> /
+    /// <c>DeletedBy</c>. Refresh tokens are not touched here (the caller revokes the sessions). Returns the account after
+    /// the change, or null when it does not exist.
+    /// </summary>
+    /// <param name="userId">The account.</param>
+    /// <param name="deletedBy">
+    /// The acting admin, or the user themselves (<paramref name="deletedBy"/> = <paramref name="userId"/>) for a self-service
+    /// deletion (<c>DELETE /me</c>); always from the access token. The store treats both the same.
+    /// </param>
+    /// <param name="nowUtc">The request's "now".</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    Task<ManagedUser?> SoftDeleteAsync(Guid userId, Guid deletedBy, DateTime nowUtc, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Undoes a soft delete, in one transaction: <c>DeletedAt</c> and <c>DeletedBy</c> cleared, <c>LockoutEnd</c> = null,
+    /// the failed-sign-in counter and window reset, and a new security stamp. Idempotent: an account that is not deleted
+    /// is returned unchanged. Returns the account after the change, or null when it does not exist.
+    /// </summary>
+    /// <param name="userId">The account.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    Task<ManagedUser?> RestoreAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Permanently erases a soft-deleted account, in <b>one transaction</b> (inside the context's execution strategy):
+    /// <list type="number">
+    /// <item>No such account → <see cref="EraseUserOutcome.NotFound"/>; not soft-deleted →
+    /// <see cref="EraseUserOutcome.NotDeleted"/>. Nothing is written.</item>
+    /// <item><c>IUserContentEraser.EraseUserContentAsync</c> on the same context and transaction. Admin history →
+    /// roll back, <see cref="EraseUserOutcome.HasAdminHistory"/>.</item>
+    /// <item>Delete the Identity user (the foreign keys cascade or set null), commit →
+    /// <see cref="EraseUserOutcome.Erased"/>.</item>
+    /// </list>
+    /// Files are never deleted here: <see cref="EraseUserResult.StorageKeys"/> lists the avatar and the deleted recipes'
+    /// photos, which the caller removes through the storage port after the commit.
+    /// </summary>
+    /// <param name="userId">The account.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    Task<EraseUserResult> EraseAsync(Guid userId, CancellationToken cancellationToken);
 }
 
 /// <summary>The user list query.</summary>
@@ -42,16 +89,69 @@ public interface IUserAdministration
 /// <param name="Level">Only accounts whose <b>stored</b> level is exactly this, or null for all.</param>
 /// <param name="Page">1-based page.</param>
 /// <param name="PageSize">Page size.</param>
-/// <param name="PlanRequest">Only accounts with a pending Pro request (any, monthly or yearly), or null for all.</param>
-public sealed record ManagedUserQuery(string? Text, RoleLevel? Level, int Page, int PageSize, PlanRequestFilter? PlanRequest = null);
+/// <param name="PlanRequest">Only accounts with a pending plan request (any, or one Pro / Premium period), or null for all.</param>
+/// <param name="Status">Active accounts (the default), soft-deleted ones, or all.</param>
+public sealed record ManagedUserQuery(
+    string? Text,
+    RoleLevel? Level,
+    int Page,
+    int PageSize,
+    PlanRequestFilter? PlanRequest = null,
+    UserStatusFilter Status = UserStatusFilter.Active);
 
-/// <summary>The pending-Pro-request filter of the user list. On the wire: <c>any</c>, <c>proMonthly</c>, <c>proYearly</c>.</summary>
+/// <summary>The deleted-state filter of the user list. On the wire: <c>active</c>, <c>deleted</c>, <c>all</c>.</summary>
+public enum UserStatusFilter
+{
+    /// <summary>Accounts that are not soft-deleted (<c>DeletedAt</c> null).</summary>
+    Active = 0,
+
+    /// <summary>Soft-deleted accounts only.</summary>
+    Deleted = 1,
+
+    /// <summary>Every account.</summary>
+    All = 2,
+}
+
+/// <summary>How <see cref="IUserAdministration.EraseAsync"/> ended.</summary>
+public enum EraseUserOutcome
+{
+    /// <summary>The account and its content are gone.</summary>
+    Erased = 0,
+
+    /// <summary>No such account.</summary>
+    NotFound = 1,
+
+    /// <summary>The account is not soft-deleted; nothing was written (409 <c>user-not-deleted</c>).</summary>
+    NotDeleted = 2,
+
+    /// <summary>The account has review history (<c>ApprovalBatches</c>); nothing was written (409 <c>user-has-admin-history</c>).</summary>
+    HasAdminHistory = 3,
+}
+
+/// <summary>The outcome of <see cref="IUserAdministration.EraseAsync"/>.</summary>
+/// <param name="Outcome">How it ended.</param>
+/// <param name="StorageKeys">When <see cref="EraseUserOutcome.Erased"/>: the storage keys to delete after the commit (uploaded avatar, deleted recipes' photos); empty otherwise.</param>
+/// <param name="RecipesAnonymised">Public recipes kept without an author (Erased only).</param>
+/// <param name="RecipesDeleted">Other recipes of the account deleted (Erased only).</param>
+public sealed record EraseUserResult(EraseUserOutcome Outcome, IReadOnlyList<string> StorageKeys, int RecipesAnonymised = 0, int RecipesDeleted = 0)
+{
+    /// <summary>A refusal or a miss: nothing was written.</summary>
+    public static EraseUserResult Of(EraseUserOutcome outcome) => new(outcome, []);
+}
+
+/// <summary>
+/// The pending-plan-request filter of the user list. On the wire: <c>any</c>, <c>proMonthly</c>, <c>proYearly</c>,
+/// <c>premiumMonthly</c>, <c>premiumYearly</c>. Every value except <see cref="Any"/> has the name of the
+/// <see cref="Domain.Users.RequestedPlan"/> it selects.
+/// </summary>
 public enum PlanRequestFilter
 {
-    /// <summary>Any pending Pro request.</summary>
+    /// <summary>Any pending plan request.</summary>
     Any = 1,
     ProMonthly = 2,
     ProYearly = 3,
+    PremiumMonthly = 4,
+    PremiumYearly = 5,
 }
 
 /// <summary>A page of accounts.</summary>
@@ -64,12 +164,13 @@ public sealed record ManagedUserPage(IReadOnlyList<ManagedUser> Items, int Total
 /// <param name="Email">E-mail.</param>
 /// <param name="DisplayName">Display name, or null.</param>
 /// <param name="StoredRoles">Stored Identity role names.</param>
-/// <param name="ProExpiresAt">When Pro ends (UTC), or null.</param>
+/// <param name="ProExpiresAt">When the paid plan (Pro or Premium) ends (UTC), or null.</param>
 /// <param name="TwoFactorEnabled">2FA is on.</param>
 /// <param name="CreatedAt">Created (UTC).</param>
 /// <param name="LockoutEnd">When the current lockout ends, or null.</param>
-/// <param name="RequestedPlan">A pending Pro request, or None.</param>
+/// <param name="RequestedPlan">A pending plan request, or None.</param>
 /// <param name="PlanRequestedAt">When it was requested (UTC), or null.</param>
+/// <param name="DeletedAt">When the account was soft-deleted (UTC), or null when it is active.</param>
 public sealed record ManagedUser(
     Guid Id,
     string Email,
@@ -80,18 +181,22 @@ public sealed record ManagedUser(
     DateTime CreatedAt,
     DateTimeOffset? LockoutEnd,
     Domain.Users.RequestedPlan RequestedPlan = Domain.Users.RequestedPlan.None,
-    DateTime? PlanRequestedAt = null)
+    DateTime? PlanRequestedAt = null,
+    DateTime? DeletedAt = null)
 {
     /// <summary>The stored level (the highest stored role).</summary>
     public RoleLevel Level => Roles.LevelOf(StoredRoles);
+
+    /// <summary>True when the account is soft-deleted.</summary>
+    public bool IsDeleted => DeletedAt is not null;
 }
 
 /// <summary>A new account.</summary>
 /// <param name="Email">E-mail (trimmed; also the user name).</param>
 /// <param name="DisplayName">Display name, or null.</param>
-/// <param name="Level">User, Pro or Admin (the caller never passes SuperAdmin).</param>
+/// <param name="Level">User, Pro, Premium or Admin (the caller never passes SuperAdmin).</param>
 /// <param name="Password">The first password. Never log or echo it.</param>
-/// <param name="ProExpiresAt">When Pro ends (UTC) for a Pro account, else null.</param>
+/// <param name="ProExpiresAt">When the plan ends (UTC) for a Pro or Premium account, else null.</param>
 public sealed record NewManagedUser(string Email, string? DisplayName, RoleLevel Level, string Password, DateTime? ProExpiresAt)
 {
     /// <summary>Keeps the password out of logs and debugger views.</summary>

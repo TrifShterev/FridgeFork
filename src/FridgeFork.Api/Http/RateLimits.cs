@@ -63,6 +63,12 @@ internal static class RateLimits
     /// </summary>
     public const string Contact = "contact";
 
+    /// <summary>
+    /// SnapMyFridge photo scans (each one is an AI vision call): the burst limit for every tier, on top of the daily quota.
+    /// Default 6 a minute per signed-in user (<c>RateLimits:FridgeScan:PermitLimit</c>).
+    /// </summary>
+    public const string FridgeScan = "fridge-scan";
+
     private static readonly TimeSpan OneMinute = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan PasswordResetWindow = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan OneHour = TimeSpan.FromHours(1);
@@ -84,6 +90,7 @@ internal static class RateLimits
         var accountLimit = Limit("Account", 30);
         var smsLimit = Limit("Sms", 5);
         var contactLimit = Limit("Contact", 5);
+        var fridgeScanLimit = Limit("FridgeScan", 6);
 
         services.AddRateLimiter(limiter =>
         {
@@ -96,6 +103,7 @@ internal static class RateLimits
             limiter.AddPolicy(Account, context => PerUser(context, Account, accountLimit, OneMinute));
             limiter.AddPolicy(Sms, context => PerUser(context, Sms, smsLimit, PasswordResetWindow));
             limiter.AddPolicy(Contact, context => PerIp(context, Contact, contactLimit, OneHour));
+            limiter.AddPolicy(FridgeScan, context => PerUser(context, FridgeScan, fridgeScanLimit, OneMinute));
             limiter.OnRejected = OnRejectedAsync;
         });
         return services;

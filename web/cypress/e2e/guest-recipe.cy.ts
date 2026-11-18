@@ -1,5 +1,5 @@
 // The recipe page for a guest: ingredient tags, numbered steps, the servings stepper (which re-queries the API),
-// and the "Log in to save" modal when the guest taps Save anywhere.
+// and the plans gate (?gate=save) when the guest taps Save anywhere.
 import { POTATO_EGG_RECIPE, PRODUCTS, SIX_PRODUCTS, THREE_PRODUCTS } from '../support/e2eData';
 import { LANGS, t, type Lang } from '../support/i18n';
 
@@ -172,78 +172,47 @@ describe('Servings stepper', () => {
   });
 });
 
-describe('Save gate for guests', () => {
-  it('Save on the recipe page → the "Log in to save" modal; Not now closes it and nothing is sent', () => {
+// Guests and saving (plan rights rework): a guest who saves is sent to the plans page with the save gate (?gate=save); the
+// log-in dialog of the save gate is no longer shown to guests. The pending save is replayed after sign-in.
+describe('Save gate for guests: the plans page', () => {
+  it('Save on the recipe page → the plans page with the save gate; nothing is sent to the account endpoints', () => {
     cy.intercept('**/api/v1/me/**', cy.spy().as('meCalls'));
     cy.visit(RECIPE_PATH('en'));
-
     cy.dataCy('recipe-save').click();
-    cy.dataCy('save-gate').should('be.visible');
-    cy.dataCy('save-gate-title').should('have.text', t('en', 'gate.title'));
-    cy.dataCy('save-gate-signup').should('have.attr', 'href', '/en/signup').and('contain.text', t('en', 'gate.createAccount'));
-    cy.dataCy('save-gate-login').should('have.attr', 'href', '/en/login');
-
-    cy.dataCy('save-gate-dismiss').should('have.text', t('en', 'gate.notNow')).click();
-    cy.dataCy('save-gate').should('not.be.visible');
-    cy.location('pathname').should('eq', RECIPE_PATH('en'));
+    cy.location('pathname').should('eq', '/en/pro');
+    cy.location('search').should('contain', 'gate=save');
+    cy.dataCy('pro-gate').should('be.visible');
+    cy.dataCy('pro-gate-body').should('have.text', t('en', 'proGate.reason.save'));
+    cy.dataCy('save-gate').should('not.exist');
     cy.get('@meCalls').should('not.have.been.called');
   });
 
-  it('the dialog cancel request (Escape) and the close button also dismiss the modal', () => {
-    cy.visit(RECIPE_PATH('en'));
-
-    cy.dataCy('recipe-save').click();
-    cy.dataCy('save-gate').should('be.visible');
-    // The browser sends `cancel` to a <dialog> on Escape. Cypress's own clicks give the page no user activation, and
-    // Chromium then ignores a CDP Escape for dialogs, so the request is dispatched directly: it tests the app's wiring.
-    cy.dataCy('save-gate').then(($dialog) => {
-      $dialog[0]?.dispatchEvent(new Event('cancel', { cancelable: true }));
-    });
-    cy.dataCy('save-gate').should('not.be.visible');
-
-    cy.dataCy('recipe-save').click();
-    cy.dataCy('save-gate-close').click();
-    cy.dataCy('save-gate').should('not.be.visible');
-  });
-
-  it('Create free account → the sign-up page, in the same language', () => {
+  it('Create free account on the plans gate → the sign-up page, in the same language', () => {
     cy.visit(RECIPE_PATH('fi'));
     cy.dataCy('recipe-save').click();
-
-    cy.dataCy('save-gate-signup').click();
-
+    cy.dataCy('pro-signup').click();
     cy.location('pathname').should('eq', '/fi/signup');
-    cy.dataCy('save-gate').should('not.be.visible');
   });
 
-  it('Save on a result card, a menu card and the fridge list all open the same modal', () => {
+  it('Save on a result card, a menu card and the fridge list all lead to the plans gate', () => {
     cy.visitWithFridge('/bg/recipes', 'bg', SIX_PRODUCTS);
-
     cy.dataCy('results-recipe-save').first().click();
-    cy.dataCy('save-gate-title').should('have.text', t('bg', 'gate.title'));
-    cy.dataCy('save-gate-dismiss').click();
-
+    cy.location('pathname').should('eq', '/bg/pro');
+    cy.location('search').should('contain', 'gate=save');
+    cy.visitWithFridge('/bg/recipes', 'bg', SIX_PRODUCTS);
     cy.dataCy('menu-card-save').first().click();
-    cy.dataCy('save-gate-title').should('have.text', t('bg', 'gate.title'));
-    cy.dataCy('save-gate-dismiss').click();
-
-    cy.dataCy('results-edit-fridge').click();
+    cy.location('pathname').should('eq', '/bg/pro');
+    cy.visitWithFridge('/bg/fridge', 'bg', SIX_PRODUCTS);
     cy.dataCy('fridge-save-list').click();
-    cy.dataCy('save-gate-title').should('have.text', t('bg', 'gate.title'));
-    cy.dataCy('save-gate-dismiss').click();
-    cy.dataCy('save-gate').should('not.be.visible');
+    cy.location('pathname').should('eq', '/bg/pro');
   });
 
   it('browsing as a guest never calls the account endpoints', () => {
     cy.intercept('**/api/v1/auth/**', cy.spy().as('authCalls'));
     cy.intercept('**/api/v1/me**', cy.spy().as('meCalls'));
-
     cy.visitWithFridge('/en/recipes', 'en', SIX_PRODUCTS);
     cy.dataCy('results-recipe-view').first().click();
     cy.dataCy('recipe-page').should('be.visible');
-    cy.dataCy('recipe-save').click();
-    cy.dataCy('save-gate-dismiss').click();
-
     cy.get('@authCalls').should('not.have.been.called');
     cy.get('@meCalls').should('not.have.been.called');
   });

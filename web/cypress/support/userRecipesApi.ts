@@ -27,18 +27,24 @@ export interface RecipeBody {
   cuisine: string | null;
   ingredients: { productId: string; quantity: { unit: string; amount?: number }; isOptional: boolean; note: string | null }[];
   steps: string[];
+  /** What the recipe becomes once approved. The API defaults to `private`; a spec that expects a public page asks for `public`. */
+  visibility?: 'private' | 'public';
 }
 
 export interface MyRecipe {
   id: string;
   slug: string;
   title: string;
-  status: 'pending' | 'approved' | 'rejected' | 'hidden';
+  status: 'pending' | 'public' | 'private' | 'rejected';
   moderationNote: string | null;
   translationMissing: boolean;
   canEdit: boolean;
   sourceLang: Lang;
   languages: { lang: Lang; status: string }[];
+  /** The visibility the author asked for while the recipe is pending, or the change waiting on an approved one. */
+  requestedVisibility: 'private' | 'public' | null;
+  canRequestVisibilityChange: boolean;
+  inKitchen: boolean;
   etag: string;
 }
 
@@ -155,10 +161,15 @@ export interface AdminRecipe {
 
 export interface QueueItem {
   recipeId: string;
+  slug: string;
   title: string;
   sourceLang: Lang;
   authorId: string;
+  authorName: string | null;
   submittedAt: string;
+  kind: 'newRecipe' | 'visibilityChange';
+  visibility: 'private' | 'pending' | 'public' | 'rejected';
+  requestedVisibility: 'private' | 'public' | null;
 }
 
 export function adminRecipe(token: string, id: string): Cypress.Chainable<AdminRecipe> {

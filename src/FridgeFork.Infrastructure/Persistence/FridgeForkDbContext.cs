@@ -2,6 +2,7 @@ using FridgeFork.Domain.Auth;
 using FridgeFork.Domain.Catalogue;
 using FridgeFork.Domain.Comments;
 using FridgeFork.Domain.Common;
+using FridgeFork.Domain.Fridge;
 using FridgeFork.Domain.Moderation;
 using FridgeFork.Domain.Recipes;
 using FridgeFork.Domain.Search;
@@ -44,6 +45,10 @@ public class FridgeForkDbContext(DbContextOptions<FridgeForkDbContext> options)
 
     public DbSet<UserFridgeItem> UserFridgeItems => Set<UserFridgeItem>();
 
+    public DbSet<FridgeScan> FridgeScans => Set<FridgeScan>();
+
+    public DbSet<FridgeScanDetection> FridgeScanDetections => Set<FridgeScanDetection>();
+
     public DbSet<ProductList> ProductLists => Set<ProductList>();
 
     public DbSet<ProductListItem> ProductListItems => Set<ProductListItem>();
@@ -51,6 +56,18 @@ public class FridgeForkDbContext(DbContextOptions<FridgeForkDbContext> options)
     public DbSet<SavedRecipe> SavedRecipes => Set<SavedRecipe>();
 
     public DbSet<SavedMenu> SavedMenus => Set<SavedMenu>();
+
+    public DbSet<KitchenMenu> KitchenMenus => Set<KitchenMenu>();
+
+    public DbSet<KitchenMenuItem> KitchenMenuItems => Set<KitchenMenuItem>();
+
+    public DbSet<Cookbook> Cookbooks => Set<Cookbook>();
+
+    public DbSet<CookbookEntry> CookbookEntries => Set<CookbookEntry>();
+
+    public DbSet<MealPlanEntry> MealPlanEntries => Set<MealPlanEntry>();
+
+    public DbSet<SpinUse> SpinUses => Set<SpinUse>();
 
     public DbSet<ShoppingListItem> ShoppingListItems => Set<ShoppingListItem>();
 

@@ -10,11 +10,11 @@ import { Button } from '../../ui/Button/Button';
 import { Input } from '../../ui/Input/Input';
 import styles from './Auth.module.css';
 import { describeAuthError } from './authErrors';
-import { deadlineIn } from './countdown';
+import { deadlineIn } from '../../lib/countdown';
 import { LockoutNotice } from './LockoutNotice';
 import { QrCode } from './QrCode';
 import { groupKey } from './sharedKey';
-import { useCountdown } from './useCountdown';
+import { useCountdown } from '../../lib/useCountdown';
 
 const CODE_PATTERN = /^\d{6,8}$/;
 /** A recovery code is two groups of five letters or digits: XXXXX-XXXXX (the dash is optional when typing). */

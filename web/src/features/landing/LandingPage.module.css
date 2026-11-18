@@ -209,6 +209,13 @@
   font-weight: var(--ff-weight-semibold);
 }
 
+.tierTitle {
+  position: relative;
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-3xl);
+  font-weight: var(--ff-weight-semibold);
+}
+
 .checks {
   position: relative;
   display: flex;

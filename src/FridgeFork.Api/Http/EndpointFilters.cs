@@ -56,8 +56,30 @@ internal sealed class ValidationFilter<T> : IEndpointFilter
             errors,
             title: localizer[ProblemMessages.TitleValidation],
             type: ProblemTypes.Validation,
-            instance: httpContext.Request.Path);
+            instance: httpContext.Request.Path,
+            extensions: ValidationCodes.ExtensionsFor(result.Errors));
     }
+}
+
+/// <summary>
+/// Validation failures that carry a stable <c>code</c> for clients to branch on (e.g. <c>legal-documents-mismatch</c>):
+/// the first such code goes into the 400 problem's <c>code</c> extension.
+/// </summary>
+internal static class ValidationCodes
+{
+    private static readonly HashSet<string> Known = new(StringComparer.Ordinal)
+    {
+        FridgeFork.Application.Users.Legal.LegalProblemCodes.DocumentsMismatch,
+        FridgeFork.Application.Users.Legal.LegalProblemCodes.VersionMismatch,
+    };
+
+    /// <summary>The first known code among <paramref name="failures"/>, or null.</summary>
+    public static string? CodeOf(IEnumerable<FluentValidation.Results.ValidationFailure> failures) =>
+        failures.Select(f => f.ErrorCode).FirstOrDefault(code => code is not null && Known.Contains(code));
+
+    /// <summary><c>{ "code": ... }</c> when a failure carries a known code; otherwise null.</summary>
+    public static Dictionary<string, object?>? ExtensionsFor(IEnumerable<FluentValidation.Results.ValidationFailure> failures) =>
+        CodeOf(failures) is { } code ? new Dictionary<string, object?>(StringComparer.Ordinal) { ["code"] = code } : null;
 }
 
 /// <summary>JSON (camelCase) names of C# property paths, for validation error keys and messages.</summary>

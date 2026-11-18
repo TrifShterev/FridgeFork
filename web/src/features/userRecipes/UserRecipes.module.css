@@ -124,6 +124,7 @@
 .card {
   display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
   overflow: hidden;
   border: var(--ff-border-width) solid var(--ff-color-border);
@@ -132,26 +133,10 @@
   box-shadow: var(--ff-shadow-card);
 }
 
-/* No-photo variant: a tinted edge by course. */
-.cardTint {
+/* No-photo variant: the placeholder photo as a band across the top of the card. */
+.cardPhoto {
   flex: none;
-  width: var(--ff-space-3);
-}
-
-.courseStarter {
-  background: var(--ff-course-starter-bg);
-}
-
-.courseMain {
-  background: var(--ff-course-main-bg);
-}
-
-.courseDessert {
-  background: var(--ff-course-dessert-bg);
-}
-
-.courseOther {
-  background: var(--ff-course-other-bg);
+  height: 120px;
 }
 
 .cardBody {
@@ -228,7 +213,17 @@
   margin-top: auto;
 }
 
+.cardTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-2);
+}
+
 /* Form */
+
+.visibility {
+  margin-bottom: var(--ff-space-2);
+}
 
 .formBody {
   display: flex;

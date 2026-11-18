@@ -99,8 +99,8 @@ export const getSearchCatalogueUrl = (params?: SearchCatalogueParams,) => {
 }
 
 /**
- * Pro, Admin and SuperAdmin (401 guests, 403 below Pro). In memory over the listed catalogue: only recipes guests may see, in shown languages. `q` (max 100 chars): every word must appear in the title or in a product name of the recipe, in the served language; accent- and case-insensitive. Filters: `course`, `cuisine` (lower-case code), `maxMinutes` (1–1440, inclusive total time; unknown times left out), `diets` (repeat the parameter; every diet must fit). Title matches come first, then ingredient matches, each by title. Paged: `page`, `pageSize` 1–50 (default 20). Cards carry no fridge match (`coverage` 0).
- * @summary Search the catalogue (Pro)
+ * Every signed-in user (401 guests). In memory over the listed catalogue: only recipes guests may see, in shown languages. `q` (max 100 chars): every word must appear in the title or in a product name of the recipe, in the served language; accent- and case-insensitive. Filters: `course`, `cuisine` (lower-case code), `maxMinutes` (1–1440, inclusive total time; unknown times left out), `diets` (repeat the parameter; every diet must fit). Title matches come first, then ingredient matches, each by title. Paged: `page`, `pageSize` 1–50 (default 20). Cards carry no fridge match (`coverage` 0).
+ * @summary Search the catalogue (signed-in users)
  */
 export const searchCatalogue = async (params?: SearchCatalogueParams, options?: Parameters<typeof apiFetch>[1]): Promise<CatalogueSearchResponse> => {
 
@@ -171,7 +171,7 @@ export function useSearchCatalogue<TData = Awaited<ReturnType<typeof searchCatal
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Search the catalogue (Pro)
+ * @summary Search the catalogue (signed-in users)
  */
 
 export function useSearchCatalogue<TData = Awaited<ReturnType<typeof searchCatalogue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
@@ -316,7 +316,7 @@ export const getGetRecipeUrl = (slug: string,
 }
 
 /**
- * The recipe page in the request language, with amounts scaled to `servings` (whole eggs, 50 g steps; "to taste" never scales). Hidden recipes answer 404. Supports `If-None-Match` (ETag → 304).
+ * The recipe page in the request language, with amounts scaled to `servings` (whole eggs, 50 g steps; "to taste" never scales). Hidden recipes answer 404, with one exception: a user recipe that is not public (`private`, `pending` or `rejected`) is served to its author and to admins when the request carries their access token (send it when signed in); everyone else gets 404. `visibility` tells which (show a tag when not `public`; comments are closed then), `isMine` is true for the author (the author may always print an approved recipe of theirs, whatever `capabilities.recipePrint` says), and `authorName` is the byline of a user recipe (null once the author's account is deleted). Supports `If-None-Match` (ETag → 304; the ETag differs per viewer).
  * @summary Get a recipe
  */
 export const getRecipe = async (slug: string,

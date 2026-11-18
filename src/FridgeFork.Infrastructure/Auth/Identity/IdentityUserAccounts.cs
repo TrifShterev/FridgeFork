@@ -597,12 +597,11 @@ public sealed class IdentityUserAccounts(
         var roles = await users.GetRolesAsync(user);
         var key = await users.GetAuthenticatorKeyAsync(user);
         var logins = await users.GetLoginsAsync(user);
-        var acceptedLegalVersion = await db.UserConsents
-            .AsNoTracking()
-            .Where(c => c.UserId == user.Id)
-            .OrderByDescending(c => c.AcceptedAt)
-            .Select(c => c.DocumentVersion)
-            .FirstOrDefaultAsync();
+        var acceptedConsents = await IdentityUserConsents.ReadAcceptedAsync(db, user.Id, CancellationToken.None);
+        var acceptedLegalVersion = acceptedConsents
+            .OrderByDescending(c => c.AcceptedAtUtc)
+            .Select(c => c.Version)
+            .FirstOrDefault();
         return new UserAccount(
             user.Id,
             user.Email ?? user.UserName ?? string.Empty,
@@ -623,22 +622,28 @@ public sealed class IdentityUserAccounts(
             user.PlanRequestedAt is { } requested ? new DateTimeOffset(DateTime.SpecifyKind(requested, DateTimeKind.Utc)) : null,
             [.. logins.Select(l => l.LoginProvider).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)],
             acceptedLegalVersion,
-            user.TwoFactorEnabled ? user.TwoFactorMethod : null);
+            user.TwoFactorEnabled ? user.TwoFactorMethod : null,
+            acceptedConsents);
     }
 
     /// <summary>
-    /// The roles that go into the access token: the stored roles, ordered, without <c>Pro</c> once
-    /// <paramref name="proExpiresAt"/> has passed. Only the Pro role is affected: Admin and SuperAdmin keep every Pro
-    /// feature through the ladder, whatever the expiry says.
+    /// The roles that go into the access token: the stored roles, ordered, without the paid roles (<c>Premium</c> and
+    /// <c>Pro</c>) once <paramref name="proExpiresAt"/> has passed, so an expired Pro or Premium account falls back to
+    /// User. Only the paid roles are affected: Admin and SuperAdmin keep every paid feature through the ladder, whatever
+    /// the expiry says.
     /// </summary>
     public static IReadOnlyList<string> EffectiveRoles(IEnumerable<string> storedRoles, DateTime? proExpiresAt, DateTime nowUtc)
     {
         ArgumentNullException.ThrowIfNull(storedRoles);
         var expired = proExpiresAt is { } expires && DateTime.SpecifyKind(expires, DateTimeKind.Utc) <= nowUtc;
         return [.. storedRoles
-            .Where(role => !(expired && string.Equals(role, Roles.Pro, StringComparison.OrdinalIgnoreCase)))
+            .Where(role => !(expired && IsPaidRole(role)))
             .Order(StringComparer.Ordinal)];
     }
+
+    private static bool IsPaidRole(string role) =>
+        string.Equals(role, Roles.Pro, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(role, Roles.Premium, StringComparison.OrdinalIgnoreCase);
 
     private static string Group(string key)
     {

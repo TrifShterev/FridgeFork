@@ -8,8 +8,13 @@
      (about 40 catalogue recipes, 40 products, the test admin with a known TOTP key, the test user).
   3. Builds the API and the web app, starts the API in the Testing environment (fake Gemini, fake Turnstile, launched,
      high rate limits) and the web app with `vite preview`, which proxies /api to the API.
-  4. Runs `cypress run --e2e` (or `--component` with -Component).
-  5. Stops the processes it started, whatever the result, and exits with Cypress's exit code.
+  4. Runs Cypress through web/cypress/scripts/cypress-run.cjs (the Cypress Module API) with `--e2e` (or `--component` with
+     -Component). The runner writes a results file per invocation; the pass/fail verdict comes from that file, not from
+     the Cypress process. The spec reporter output stays on the console.
+  5. Stops the processes it started, whatever the result, and exits 0 when every spec passed, 1 otherwise.
+
+  Each spec gets one line, `[e2e] RESULT <spec>: <passed> passed, <failed> failed (exit <n>)`, printed at the end and
+  appended to <repo>/.local/e2e/summary.log. A crash or timeout with no results file is reported as such.
 
   Windows authentication only, no secrets: the connection string below is the local Windows-auth one.
   Owner: qa-test. The CI job (Wave 2.4) does the same steps against a SQL Server 2025 service container.
@@ -39,11 +44,26 @@
 .PARAMETER SkipBuild
   Reuse the existing builds of the API and the web app.
 
+.PARAMETER ForceBuild
+  Rebuild the web app even when web/dist is newer than every source file (the default skips the web build in that case).
+
+.PARAMETER BuildTimeoutMinutes
+  Limit for each build step: the web build (`npm run build`) and the API build (`dotnet build`). Default 5. Past it the
+  step's process tree is killed, the run writes `setup failed: <step> timed out after N min` and exits 1. The output of
+  every build step goes to .local/e2e/<step>.log (and .err.log), not to the console, so a blocked console cannot stall it.
+
 .PARAMETER NoRun
   Prepare everything and leave the servers running until you press Enter (for `cypress open`).
 
 .PARAMETER Component
   Run the component specs instead of the E2E specs (no database or servers needed).
+
+.PARAMETER TimeoutMinutes
+  Limit for the Cypress run. Default 25. Past it, the Cypress process tree is killed and the run counts as timed out,
+  unless a results file was already written. When the browser (Cypress.exe / electron) has been gone for more than 60 s
+  with no results file, the run counts as a browser crash. When the results file is complete but the runner is still
+  alive 15 s later, its tree is stopped and the results are used. In every case the API and vite preview this run
+  started are stopped (their ports are freed).
 
 .EXAMPLE
   powershell -File web/cypress/scripts/e2e-local.ps1
@@ -60,8 +80,11 @@ param(
   [string]$Browser = 'electron',
   [string]$Configuration = 'Debug',
   [switch]$SkipBuild,
+  [switch]$ForceBuild,
   [switch]$NoRun,
-  [switch]$Component
+  [switch]$Component,
+  [int]$TimeoutMinutes = 25,
+  [int]$BuildTimeoutMinutes = 5
 )
 
 $ErrorActionPreference = 'Stop'
@@ -71,24 +94,118 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $web = Join-Path $repo 'web'
 $logs = Join-Path $repo '.local\e2e'
 $null = New-Item -ItemType Directory -Force -Path $logs
+$summaryFile = Join-Path $logs 'summary.log'
+
+# An empty file given as the stdin of every child this script starts (dotnet, npm, vite, the API, the Cypress runner).
+# A child with an inherited console stdin can hang or keep the Cypress CLI alive; a file gives it EOF at once.
+$emptyStdin = Join-Path $logs 'stdin-empty.txt'
+[System.IO.File]::WriteAllText($emptyStdin, '')
+
+# Limit for the non-build steps (tool restore, migrations, seed). They take seconds; this only stops a hang.
+$stepTimeoutMinutes = 10
 
 $started = New-Object System.Collections.Generic.List[System.Diagnostics.Process]
 
 function Write-Step([string]$message) { Write-Host "[e2e] $message" -ForegroundColor Cyan }
 
+# taskkill through cmd, with its output discarded at the source: a process that already exited ("process not found")
+# must not print an ERROR line to the console.
+function Stop-ById([int]$id) {
+  $null = & cmd.exe /d /c "taskkill.exe /PID $id /T /F >nul 2>&1"
+}
+
 function Stop-Started {
   foreach ($process in $started) {
-    if (-not $process.HasExited) {
-      # taskkill /T also ends the children (dotnet host, node workers).
-      & taskkill.exe /PID $process.Id /T /F | Out-Null
-    }
+    if (-not $process.HasExited) { Stop-ById $process.Id }
   }
   $started.Clear()
+}
+
+# The descendants (not the root) of a process, found by parent id. Returns the Win32_Process rows.
+function Get-ProcessTree([int]$rootId) {
+  $all = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Select-Object ProcessId, ParentProcessId, Name)
+  $found = New-Object System.Collections.Generic.List[object]
+  $queue = New-Object System.Collections.Generic.Queue[int]
+  $seen = @{}
+  $queue.Enqueue($rootId)
+  while ($queue.Count -gt 0) {
+    $id = $queue.Dequeue()
+    if ($seen.ContainsKey($id)) { continue }
+    $seen[$id] = $true
+    foreach ($row in $all) {
+      if ([int]$row.ParentProcessId -eq $id -and -not $seen.ContainsKey([int]$row.ProcessId)) {
+        $found.Add($row)
+        $queue.Enqueue([int]$row.ProcessId)
+      }
+    }
+  }
+  return $found.ToArray()
+}
+
+# Kills a process and everything under it (taskkill /T), for the processes of this run only.
+function Stop-Tree([int]$rootId) {
+  $tree = @(Get-ProcessTree $rootId)
+  $ids = @($rootId) + @($tree | ForEach-Object { [int]$_.ProcessId })
+  foreach ($id in $ids) { Stop-ById $id }
+}
+
+# Waits (bounded) until nothing listens on the given ports; throws naming the ports still busy.
+function Wait-PortsFree([int[]]$ports, [int]$seconds) {
+  $deadline = (Get-Date).AddSeconds($seconds)
+  do {
+    $busy = @($ports | Where-Object { Get-NetTCPConnection -State Listen -LocalPort $_ -ErrorAction SilentlyContinue })
+    if ($busy.Count -eq 0) { return }
+    Start-Sleep -Milliseconds 500
+  } while ((Get-Date) -lt $deadline)
+  throw "Ports still listening after the stop: $($busy -join ', '). Another process holds them; nothing started by this run is left."
 }
 
 function Invoke-Checked([string]$what, [scriptblock]$command) {
   & $command
   if ($LASTEXITCODE -ne 0) { throw "$what failed with exit code $LASTEXITCODE" }
+}
+
+# Runs one child process with: stdin from the empty file (EOF), stdout and stderr to .local/e2e/<name>.log and
+# .err.log (never the console), and a time limit. $arguments is a ready command line for ProcessStartInfo-style
+# Start-Process (see ConvertTo-ProcessArg). Throws when the child fails, or when the limit passes (its tree is killed).
+function Invoke-Bounded([string]$what, [string]$name, [string]$file, [string]$arguments, [string]$workingDirectory, [int]$timeoutMinutes) {
+  $outLog = Join-Path $logs "$name.log"
+  $errLog = Join-Path $logs "$name.err.log"
+  $child = Start-Process -FilePath $file -ArgumentList $arguments -WorkingDirectory $workingDirectory -PassThru -WindowStyle Hidden `
+    -RedirectStandardInput $emptyStdin -RedirectStandardOutput $outLog -RedirectStandardError $errLog
+  $null = $child.Handle  # PS 5.1: cache the handle so ExitCode is readable after exit
+  if (-not $child.WaitForExit($timeoutMinutes * 60000)) {
+    Stop-Tree $child.Id
+    throw "$what timed out after $timeoutMinutes min"
+  }
+  if ($child.ExitCode -ne 0) {
+    $tail = @(Get-Content -LiteralPath $outLog -Tail 12 -ErrorAction SilentlyContinue) + @(Get-Content -LiteralPath $errLog -Tail 6 -ErrorAction SilentlyContinue)
+    foreach ($line in $tail) { Write-Host "  $line" -ForegroundColor DarkGray }
+    throw "$what failed with exit code $($child.ExitCode). See $outLog and $errLog."
+  }
+}
+
+# Joins arguments into one command line, each quoted for the Windows command line parser.
+function Join-ProcessArgs([string[]]$values) {
+  return (($values | ForEach-Object { ConvertTo-ProcessArg $_ }) -join ' ')
+}
+
+# True when web/dist was written after the last change to anything the web build reads, so a rebuild would reproduce it.
+function Test-WebBuildCurrent {
+  $builtMarker = Join-Path $web 'dist\index.html'
+  if (-not (Test-Path -LiteralPath $builtMarker) -or -not (Test-Path -LiteralPath (Join-Path $web 'dist\assets'))) { return $false }
+  $builtAt = (Get-Item -LiteralPath $builtMarker).LastWriteTime
+  $inputs = @()
+  foreach ($dir in @('src', 'public')) {
+    $path = Join-Path $web $dir
+    if (Test-Path -LiteralPath $path) { $inputs += @(Get-ChildItem -LiteralPath $path -Recurse -File) }
+  }
+  $inputs += @(Get-ChildItem -LiteralPath $web -File | Where-Object {
+    $_.Name -match '^(index\.html|package(-lock)?\.json|vite\.config\.[cm]?[jt]s|tsconfig.*\.json|\.env.*)$'
+  })
+  if ($inputs.Count -eq 0) { return $false }
+  $newestInput = ($inputs | Measure-Object -Property LastWriteTime -Maximum).Maximum
+  return $builtAt -gt $newestInput
 }
 
 function Wait-Http([string]$url, [int]$timeoutSeconds, [string]$what) {
@@ -109,19 +226,132 @@ function Assert-PortFree([int]$port, [string]$what) {
   if ($listener) { throw "Port $port ($what) is already in use. Stop that process or pass another port." }
 }
 
+# Arguments for ProcessStartInfo.Arguments: quoted, embedded quotes escaped.
+function ConvertTo-ProcessArg([string]$value) {
+  return '"' + ($value -replace '"', '\"') + '"'
+}
+
+# Prints one result line to the console and appends the same line to .local/e2e/summary.log.
+function Write-ResultLine([string]$line, [ConsoleColor]$color) {
+  Write-Host $line -ForegroundColor $color
+  # UTF-8 without a byte-order mark on every line (Add-Content in Windows PowerShell 5.1 writes one on a new file).
+  [System.IO.File]::AppendAllText($summaryFile, "$line`r`n", (New-Object System.Text.UTF8Encoding($false)))
+}
+
+# Runs Cypress through web/cypress/scripts/cypress-run.cjs and returns $true when every spec ran and passed.
+# The verdict is the results file: the runner writes it complete before it exits. The process tree is only watched
+# for the cases where no results file exists (browser crash, timeout) and to stop a runner that lingers after writing.
+function Invoke-CypressRun([string]$kind, [string]$specPattern, [string]$baseUrl) {
+  $prefix = if ($kind -eq 'component') { '[component]' } else { '[e2e]' }
+  $label = if ($specPattern -ne '') { [System.IO.Path]::GetFileName($specPattern) } else { 'all specs' }
+  $resultsDir = Join-Path $logs 'results'
+  $null = New-Item -ItemType Directory -Force -Path $resultsDir
+  $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+  $safeLabel = $label -replace '[^\w.-]', '_'
+  $resultsFile = Join-Path $resultsDir "$kind-$stamp-$safeLabel.json"
+  Remove-Item -LiteralPath $resultsFile -ErrorAction SilentlyContinue
+
+  $runnerScript = Join-Path $web 'cypress\scripts\cypress-run.cjs'
+  $runnerArgs = @($runnerScript, '--testing-type', $kind, '--browser', $Browser, '--results', $resultsFile)
+  if ($kind -eq 'e2e') { $runnerArgs += @('--base-url', $baseUrl) }
+  if ($specPattern -ne '') { $runnerArgs += @('--spec', $specPattern) }
+
+  # The runner gets its own stdin, closed at once. Measured on 2026-11-18: with vite preview holding the console stdin,
+  # the Cypress CLI stayed alive after Cypress.exe had exited; with vite's stdin redirected the same run exited on its
+  # own. Giving the runner a closed stdin keeps the console out of the Cypress process too.
+  $startInfo = New-Object System.Diagnostics.ProcessStartInfo
+  $startInfo.FileName = 'node'
+  $startInfo.Arguments = ($runnerArgs | ForEach-Object { ConvertTo-ProcessArg $_ }) -join ' '
+  $startInfo.WorkingDirectory = $web
+  $startInfo.UseShellExecute = $false
+  $startInfo.RedirectStandardInput = $true
+  $runner = [System.Diagnostics.Process]::Start($startInfo)
+  $runner.StandardInput.Close()
+
+  Write-Step "Running ${kind}: $label (limit $TimeoutMinutes min)"
+  $deadline = (Get-Date).AddMinutes($TimeoutMinutes)
+  $browserSeen = $false
+  $browserGoneSince = $null
+  $resultsSeen = $null
+  $failure = $null
+  $failureShort = $null
+  while (-not $runner.HasExited) {
+    Start-Sleep -Seconds 2
+    if ($runner.HasExited) { break }
+    if (Test-Path -LiteralPath $resultsFile) {
+      if ($null -eq $resultsSeen) { $resultsSeen = Get-Date }
+      elseif (((Get-Date) - $resultsSeen).TotalSeconds -gt 15) {
+        Write-Step 'The results are written but the Cypress runner is still alive after 15 s; stopping its process tree'
+        break
+      }
+      continue
+    }
+    if ((Get-Date) -gt $deadline) {
+      $failure = "Cypress timed out after $TimeoutMinutes min"
+      $failureShort = 'timed out'
+      break
+    }
+    $tree = @(Get-ProcessTree $runner.Id)
+    $browserAlive = @($tree | Where-Object { $_.Name -match '^(Cypress|electron)' }).Count -gt 0
+    if ($browserAlive) {
+      $browserSeen = $true
+      $browserGoneSince = $null
+    } elseif ($browserSeen) {
+      if ($null -eq $browserGoneSince) { $browserGoneSince = Get-Date }
+      elseif (((Get-Date) - $browserGoneSince).TotalSeconds -gt 60) {
+        $failure = 'Cypress browser died: the Electron process has been gone for more than 60 s and no results were written'
+        $failureShort = 'browser died'
+        break
+      }
+    }
+  }
+  if (-not $runner.HasExited) { Stop-Tree $runner.Id }
+
+  $outcome = $null
+  if (Test-Path -LiteralPath $resultsFile) {
+    try { $outcome = Get-Content -LiteralPath $resultsFile -Raw | ConvertFrom-Json } catch { $outcome = $null }
+  }
+  if ($null -eq $outcome -or $outcome.complete -ne $true) {
+    if ($null -eq $failureShort) { $failureShort = 'runner exited without results' }
+    if ($null -eq $failure) { $failure = "the Cypress runner exited with code $($runner.ExitCode) and wrote no results" }
+    Write-Host "[e2e] $failure" -ForegroundColor Red
+    Write-ResultLine "$prefix RESULT ${label}: $failureShort, no results (exit 1)" Red
+    return $false
+  }
+
+  $runs = @($outcome.runs)
+  if ($runs.Count -eq 0) {
+    $reason = (([string]$outcome.message) -split "`r?`n")[0]
+    if ($reason -eq '') { $reason = 'no spec ran' }
+    Write-ResultLine "$prefix RESULT ${label}: $reason (exit 1)" Red
+  }
+  foreach ($run in $runs) {
+    $runFailed = ([int]$run.failures -gt 0) -or ($null -ne $run.error)
+    $text = "$($run.passes) passed, $($run.failures) failed"
+    if ([int]$run.pending -gt 0) { $text += ", $($run.pending) pending" }
+    if ([int]$run.skipped -gt 0) { $text += ", $($run.skipped) skipped" }
+    $code = if ($runFailed) { 1 } else { 0 }
+    $color = if ($runFailed) { [ConsoleColor]::Red } else { [ConsoleColor]::Green }
+    Write-ResultLine "$prefix RESULT $($run.spec): $text (exit $code)" $color
+  }
+  return [bool]$outcome.ok
+}
+
 # VS Code and other Electron-based terminals export ELECTRON_RUN_AS_NODE=1, which turns Cypress's Electron into plain
 # Node ("bad option: --smoke-test"). Cypress must not inherit it.
 Remove-Item -Path Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue
 
 $exitCode = 1
+$serversStarted = $false
+$cypressRan = $false
+$specLabel = if ($Spec -ne '') { [System.IO.Path]::GetFileName($Spec) } else { 'all specs' }
+$lineKind = if ($Component) { '[component]' } else { '[e2e]' }
 try {
   if ($Component) {
     Write-Step 'Cypress component run'
-    Push-Location $web
-    try {
-      & npm exec -- cypress run --component --browser $Browser
-      $exitCode = $LASTEXITCODE
-    } finally { Pop-Location }
+    $cypressRan = $true
+    $ok = Invoke-CypressRun 'component' $Spec ''
+    $exitCode = if ($ok) { 0 } else { 1 }
     exit $exitCode
   }
 
@@ -149,25 +379,33 @@ CREATE DATABASE [$Database] COLLATE Latin1_General_100_CI_AI;
   Push-Location $repo
   try {
     Write-Step 'Applying migrations'
-    Invoke-Checked 'dotnet tool restore' { dotnet tool restore | Out-Null }
-    Invoke-Checked 'dotnet ef database update' {
-      dotnet ef database update --project src/FridgeFork.Infrastructure --startup-project src/FridgeFork.Api --configuration $Configuration --connection $connection
-    }
+    Invoke-Bounded 'dotnet tool restore' 'tool-restore' 'dotnet' (Join-ProcessArgs @('tool', 'restore')) $repo $stepTimeoutMinutes
+    Invoke-Bounded 'dotnet ef database update' 'ef-database-update' 'dotnet' (Join-ProcessArgs @(
+        'ef', 'database', 'update', '--project', 'src/FridgeFork.Infrastructure', '--startup-project', 'src/FridgeFork.Api',
+        '--configuration', $Configuration, '--connection', $connection)) $repo $stepTimeoutMinutes
 
     Write-Step 'Seeding the e2e profile'
-    Invoke-Checked 'seed' { dotnet run -c $Configuration --project src/FridgeFork.Importer -- seed --profile e2e --target $connection }
+    Invoke-Bounded 'seed' 'seed' 'dotnet' (Join-ProcessArgs @(
+        'run', '-c', $Configuration, '--project', 'src/FridgeFork.Importer', '--', 'seed', '--profile', 'e2e', '--target', $connection)) $repo $stepTimeoutMinutes
 
     # ---- 3. build
     if (-not $SkipBuild) {
-      Write-Step 'Building the API'
-      Invoke-Checked 'dotnet build' { dotnet build src/FridgeFork.Api -c $Configuration --nologo -v quiet }
+      Write-Step "Building the API (limit $BuildTimeoutMinutes min)"
+      Invoke-Bounded 'api build' 'build-api' 'dotnet' (Join-ProcessArgs @(
+          'build', 'src/FridgeFork.Api', '-c', $Configuration, '--nologo', '-v', 'quiet')) $repo $BuildTimeoutMinutes
     }
   } finally { Pop-Location }
 
   if (-not $SkipBuild) {
-    Write-Step 'Building the web app'
-    Push-Location $web
-    try { Invoke-Checked 'npm run build' { npm run build --silent } } finally { Pop-Location }
+    # The web build is skipped when web/dist is newer than every source file (-ForceBuild overrides that).
+    if (-not $ForceBuild -and (Test-WebBuildCurrent)) {
+      Write-Step 'Web build is current (web/dist is newer than the sources); skipping it. Pass -ForceBuild to rebuild.'
+    } else {
+      # cmd gives npm.cmd a shell. The build's output goes to a log file: a console that is blocked (QuickEdit selection,
+      # a full console buffer) stalls any process that writes to it, which matches the hang of 00:59.
+      Write-Step "Building the web app (limit $BuildTimeoutMinutes min)"
+      Invoke-Bounded 'web build' 'web-build' 'cmd.exe' '/d /c npm run build --silent' $web $BuildTimeoutMinutes
+    }
   }
 
   # ---- 4. start the API (Testing: launched, fake Turnstile, fake Gemini, 1000/min limits, e-mail to a pickup folder)
@@ -189,9 +427,10 @@ CREATE DATABASE [$Database] COLLATE Latin1_General_100_CI_AI;
   $env:Storage__RootDirectory = $storageDir
   $env:FRIDGEFORK_E2E_MAIL_DIR = $mailDir
   $env:DOTNET_NOLOGO = '1'
+  $serversStarted = $true
   $api = Start-Process -FilePath 'dotnet' `
     -ArgumentList @('run', '-c', $Configuration, '--project', (Join-Path $repo 'src\FridgeFork.Api'), '--no-build', '--no-launch-profile') `
-    -WorkingDirectory $repo -PassThru -WindowStyle Hidden `
+    -WorkingDirectory $repo -PassThru -WindowStyle Hidden -RedirectStandardInput $emptyStdin `
     -RedirectStandardOutput (Join-Path $logs 'api.log') -RedirectStandardError (Join-Path $logs 'api.err.log')
   $started.Add($api)
   Wait-Http "http://localhost:$ApiPort/health/ready" 120 'The API (catalogue index)'
@@ -202,7 +441,7 @@ CREATE DATABASE [$Database] COLLATE Latin1_General_100_CI_AI;
   $vite = Join-Path $web 'node_modules\vite\bin\vite.js'
   $preview = Start-Process -FilePath 'node' `
     -ArgumentList @($vite, 'preview', '--port', $WebPort, '--strictPort', '--host', 'localhost') `
-    -WorkingDirectory $web -PassThru -WindowStyle Hidden `
+    -WorkingDirectory $web -PassThru -WindowStyle Hidden -RedirectStandardInput $emptyStdin `
     -RedirectStandardOutput (Join-Path $logs 'web.log') -RedirectStandardError (Join-Path $logs 'web.err.log')
   $started.Add($preview)
   Wait-Http "http://localhost:$WebPort/" 60 'vite preview'
@@ -225,22 +464,25 @@ CREATE DATABASE [$Database] COLLATE Latin1_General_100_CI_AI;
     exit 0
   }
 
-  Write-Step 'Running Cypress'
-  Push-Location $web
-  try {
-    $cypressArgs = @('exec', '--', 'cypress', 'run', '--e2e', '--browser', $Browser, '--config', "baseUrl=http://localhost:$WebPort")
-    if ($Spec -ne '') { $cypressArgs += @('--spec', $Spec) }
-    & npm @cypressArgs
-    $exitCode = $LASTEXITCODE
-  } finally { Pop-Location }
+  $cypressRan = $true
+  $ok = Invoke-CypressRun 'e2e' $Spec "http://localhost:$WebPort"
+  $exitCode = if ($ok) { 0 } else { 1 }
 }
 catch {
   Write-Host "[e2e] $($_.Exception.Message)" -ForegroundColor Red
+  if (-not $cypressRan) { Write-ResultLine "$lineKind RESULT ${specLabel}: setup failed: $(($_.Exception.Message -split "`r?`n")[0]) (exit 1)" Red }
   $exitCode = 1
 }
 finally {
-  Write-Step 'Stopping the API and the web app'
-  Stop-Started
+  # The API and vite this run started, and nothing else. Their ports are only checked when this run started them.
+  if ($serversStarted) {
+    Write-Step 'Stopping the API and the web app'
+    Stop-Started
+    try { Wait-PortsFree @($ApiPort, $WebPort) 20 } catch {
+      Write-Host "[e2e] $($_.Exception.Message)" -ForegroundColor Red
+      $exitCode = 1
+    }
+  }
 }
 
 exit $exitCode

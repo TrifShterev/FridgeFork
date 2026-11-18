@@ -159,4 +159,64 @@
   <data name="Detail.EmailUnavailable" xml:space="preserve">
     <value>Опитайте отново след няколко минути или ни пишете директно по имейл.</value>
   </data>
+  <data name="Title.FridgeFull" xml:space="preserve">
+    <value>Хладилникът ви е пълен. Премахнете няколко продукта, преди да добавите още.</value>
+  </data>
+  <data name="Title.ScanQuotaExceeded" xml:space="preserve">
+    <value>Използвахте сканиранията си на снимки засега.</value>
+  </data>
+  <data name="Detail.ScanQuotaExceeded" xml:space="preserve">
+    <value>Всяко сканиране се връща 24 часа след като сте го направили. Premium няма лимит.</value>
+  </data>
+  <data name="Title.ScanUnavailable" xml:space="preserve">
+    <value>Снимката не можа да бъде анализирана в момента.</value>
+  </data>
+  <data name="Detail.ScanUnavailable" xml:space="preserve">
+    <value>Това не се отчете към лимита ви за сканирания. Опитайте отново по-късно.</value>
+  </data>
+  <data name="Title.ScanAlreadyConfirmed" xml:space="preserve">
+    <value>Това сканиране вече е добавено в хладилника ви.</value>
+  </data>
+  <data name="Title.ScanNotConfirmable" xml:space="preserve">
+    <value>Това сканиране няма резултат за потвърждаване.</value>
+  </data>
+  <data name="Title.InvalidImage" xml:space="preserve">
+    <value>Изображението не може да бъде прочетено.</value>
+  </data>
+  <data name="Detail.FeatureRequiresPro" xml:space="preserve">
+    <value>Тази функция изисква план Pro или Premium.</value>
+  </data>
+  <data name="Detail.FeatureDisabled" xml:space="preserve">
+    <value>Тази функция в момента не е достъпна.</value>
+  </data>
+  <data name="Title.FeatureInBeta" xml:space="preserve">
+    <value>Тази функция е в бета версия.</value>
+  </data>
+  <data name="Detail.FeatureInBeta" xml:space="preserve">
+    <value>SnapMyFridge е в ограничена бета версия. Скоро ще бъде достъпна и за вашия план.</value>
+  </data>
+  <data name="Title.SpinQuotaExceeded" xml:space="preserve">
+    <value>Използвахте завъртанията си засега.</value>
+  </data>
+  <data name="Detail.SpinQuotaExceeded" xml:space="preserve">
+    <value>Всяко завъртане се връща 24 часа след като сте го използвали. По-висок план ви дава повече завъртания.</value>
+  </data>
+  <data name="Title.SavedLimitReached" xml:space="preserve">
+    <value>Достигнахте лимита за запазени елементи на вашия план.</value>
+  </data>
+  <data name="Title.PlannerHorizonExceeded" xml:space="preserve">
+    <value>Вашият план не позволява планиране на ястия толкова напред.</value>
+  </data>
+  <data name="Title.MealPlanDayFull" xml:space="preserve">
+    <value>Менюто за този ден е пълно. Премахнете нещо, преди да добавите още.</value>
+  </data>
+  <data name="Title.UserHasAdminHistory" xml:space="preserve">
+    <value>Този акаунт има история на прегледи и не може да бъде изтрит окончателно.</value>
+  </data>
+  <data name="Title.LegalAcceptanceRequired" xml:space="preserve">
+    <value>Моля, приемете обновените правни документи.</value>
+  </data>
+  <data name="Detail.LegalAcceptanceRequired" xml:space="preserve">
+    <value>Условията за ползване или Политиката за поверителност са променени. Прочетете ги и ги приемете, за да продължите да правите промени.</value>
+  </data>
 </root>

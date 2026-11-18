@@ -1,30 +1,43 @@
 /// <reference types="cypress" />
-// features/userRecipes/MyRecipeCard (one card in "My recipes"): the status tag for pending / approved / rejected /
-// hidden, the reviewer's note on a rejected recipe, the "Translation missing" notice with Retry, Edit and Delete only
-// while the recipe can be edited, the title as a link only once it is approved, three languages, a narrow phone, axe.
-// No network: the card only reports clicks, so the callbacks are stubs.
+// features/userRecipes/MyRecipeCard (one card in "My recipes"): the status tag for pending / public / private / rejected,
+// the reviewer's note on a rejected recipe, the "Translation missing" notice with Retry, Edit and Delete only while the
+// recipe can be edited, the title as a link once it is approved (public or private), Print on every approved recipe,
+// "Add to My Kitchen" until the recipe is in the kitchen, the visibility request tag and button, three languages, a narrow
+// phone, axe. No network: the card only reports clicks, so the callbacks are stubs.
 import { createElement } from 'react';
 import type { MyRecipeSummaryDto } from '../../src/api/generated/model/myRecipeSummaryDto';
 import { MyRecipeCard } from '../../src/features/userRecipes/MyRecipeCard';
 import { dc } from '../support/dc';
 import { LANGS, t, type Lang } from '../support/i18n';
 import { mountApp } from '../support/mountApp';
-import { ALL_STATUSES, APPROVED, HIDDEN, PENDING, REJECTED, TRANSLATION_MISSING, myRecipe } from '../support/userRecipeFixtures';
+import {
+  ALL_STATUSES,
+  PENDING,
+  PRIVATE,
+  PUBLIC,
+  PUBLIC_WITH_REQUEST,
+  REJECTED,
+  TRANSLATION_MISSING,
+  myRecipe,
+} from '../support/userRecipeFixtures';
 
-function mountCard(recipe: MyRecipeSummaryDto, lang: Lang = 'en', retrying = false) {
+function mountCard(recipe: MyRecipeSummaryDto, lang: Lang = 'en', flags: { retrying?: boolean; addingToKitchen?: boolean } = {}) {
   return mountApp(
     lang,
     createElement(MyRecipeCard, {
       recipe,
-      retrying,
+      retrying: flags.retrying ?? false,
+      addingToKitchen: flags.addingToKitchen ?? false,
       onRetry: cy.stub().as('onRetry'),
       onDelete: cy.stub().as('onDelete'),
+      onRequestVisibility: cy.stub().as('onRequestVisibility'),
+      onAddToKitchen: cy.stub().as('onAddToKitchen'),
     }),
   );
 }
 
 describe('MyRecipeCard: the status of each recipe', () => {
-  it('pending: "Waiting for approval", the reviewer hint, Edit and Delete, no note', () => {
+  it('pending: "Waiting for approval", the reviewer hint, Edit and Delete, no note, no print, no visibility button', () => {
     mountCard(PENDING);
 
     dc('my-recipes-title').should('have.text', PENDING.title).and('match', 'span');
@@ -34,20 +47,23 @@ describe('MyRecipeCard: the status of each recipe', () => {
     dc('my-recipes-translation-missing').should('not.exist');
     dc('my-recipes-edit').should('have.text', t('en', 'userRecipes.card.edit')).and('have.attr', 'href', `/en/my-recipes/${PENDING.id}/edit`);
     dc('my-recipes-delete').should('be.visible');
+    dc('my-recipes-print').should('not.exist');
+    dc('my-recipes-add-kitchen').should('not.exist');
+    dc('my-recipes-request-visibility').should('not.exist');
   });
 
-  it('pending: the tag has the notice tone, approved has success and rejected has missing', () => {
+  it('the status tag tone: pending notice, public success, private neutral, rejected missing', () => {
     mountCard(PENDING);
     dc('my-recipes-status').invoke('attr', 'class').should('match', /notice/);
 
-    mountCard(APPROVED);
+    mountCard(PUBLIC);
     dc('my-recipes-status').invoke('attr', 'class').should('match', /success/);
+
+    mountCard(PRIVATE);
+    dc('my-recipes-status').invoke('attr', 'class').should('match', /neutral/);
 
     mountCard(REJECTED);
     dc('my-recipes-status').invoke('attr', 'class').should('match', /missing/);
-
-    mountCard(HIDDEN);
-    dc('my-recipes-status').invoke('attr', 'class').should('match', /neutral/);
   });
 
   it('rejected: "Rejected" with the note from the reviewer, and no pending hint; Edit and Delete stay', () => {
@@ -59,6 +75,7 @@ describe('MyRecipeCard: the status of each recipe', () => {
     dc('my-recipes-pending-hint').should('not.exist');
     dc('my-recipes-edit').should('be.visible');
     dc('my-recipes-delete').should('be.visible');
+    dc('my-recipes-print').should('not.exist');
   });
 
   it('rejected without a usable note shows no note box (null, empty and blank)', () => {
@@ -69,11 +86,13 @@ describe('MyRecipeCard: the status of each recipe', () => {
     });
   });
 
-  it('a note on a recipe that is not rejected is not shown', () => {
+  it('a note on a recipe that is not rejected is shown when it is present, and hidden when it is blank', () => {
     mountCard(myRecipe({ status: 'pending', moderationNote: 'An old note' }));
+    dc('my-recipes-note-box').should('be.visible');
+    dc('my-recipes-note').should('have.text', 'An old note');
 
+    mountCard(myRecipe({ status: 'pending', moderationNote: '   ' }));
     dc('my-recipes-note-box').should('not.exist');
-    dc('my-recipes-note').should('not.exist');
   });
 
   it('plain text only: markup in the note and the title is shown as text, not rendered', () => {
@@ -81,27 +100,55 @@ describe('MyRecipeCard: the status of each recipe', () => {
 
     dc('my-recipes-title').should('have.text', '<b>Bold</b> soup');
     dc('my-recipes-note').should('have.text', '<img src=x onerror=alert(1)> fix it');
-    cy.get('[data-cy="my-recipes-card"] b, [data-cy="my-recipes-card"] img').should('not.exist');
+    // The card's only picture is its decorative placeholder (alt=""); injected markup would add a second image or a bold tag.
+    cy.get('[data-cy="my-recipes-card"] b').should('not.exist');
+    cy.get('[data-cy="my-recipes-card"] img').should('have.length', 1).and('have.attr', 'alt', '');
+    cy.get('[data-cy="my-recipes-card"] img[onerror], [data-cy="my-recipes-card"] img[src="x"]').should('not.exist');
   });
 
-  it('approved: the title links to the public recipe page, Edit and Delete are gone', () => {
-    mountCard(APPROVED);
+  it('public: the title links to the recipe page, Print and Make private are offered, Edit and Delete are gone', () => {
+    mountCard(PUBLIC);
 
-    dc('my-recipes-status').should('have.text', t('en', 'userRecipes.status.approved'));
-    dc('my-recipes-title').should('match', 'a').and('have.attr', 'href', `/en/recipes/${APPROVED.slug}`).and('have.text', APPROVED.title);
+    dc('my-recipes-status').should('have.text', t('en', 'userRecipes.status.public'));
+    dc('my-recipes-title').should('match', 'a').and('have.attr', 'href', `/en/recipes/${PUBLIC.slug}`).and('have.text', PUBLIC.title);
     dc('my-recipes-pending-hint').should('not.exist');
     dc('my-recipes-edit').should('not.exist');
     dc('my-recipes-delete').should('not.exist');
+    dc('my-recipes-print').should('have.attr', 'href', `/en/recipes/${PUBLIC.slug}?print=1`);
+    dc('my-recipes-request-visibility').should('have.text', t('en', 'userRecipes.card.makePrivate'));
   });
 
-  it('hidden: shown as "Hidden", the title is not a link, nothing can be done', () => {
-    mountCard(HIDDEN);
+  it('private: the title still links to the recipe page (the author can open it), Print and Make public are offered', () => {
+    mountCard(PRIVATE);
 
-    dc('my-recipes-status').should('have.text', t('en', 'userRecipes.status.hidden'));
-    dc('my-recipes-title').should('match', 'span');
+    dc('my-recipes-status').should('have.text', t('en', 'userRecipes.status.private'));
+    dc('my-recipes-title').should('match', 'a').and('have.attr', 'href', `/en/recipes/${PRIVATE.slug}`);
+    dc('my-recipes-print').should('have.attr', 'href', `/en/recipes/${PRIVATE.slug}?print=1`);
+    dc('my-recipes-request-visibility').should('have.text', t('en', 'userRecipes.card.makePublic'));
     dc('my-recipes-edit').should('not.exist');
     dc('my-recipes-delete').should('not.exist');
-    dc('my-recipes-translation-missing').should('not.exist');
+  });
+
+  it('a visibility change waiting for a reviewer shows its tag and no visibility button', () => {
+    mountCard(PUBLIC_WITH_REQUEST);
+
+    dc('my-recipes-visibility-request').should('have.text', t('en', 'userRecipes.card.requestedPrivate'));
+    dc('my-recipes-request-visibility').should('not.exist');
+    dc('my-recipes-status').should('have.text', t('en', 'userRecipes.status.public'));
+  });
+
+  it('a pending recipe with a stale request flag shows no visibility tag (only approved recipes can carry one)', () => {
+    mountCard(myRecipe({ status: 'pending', requestedVisibility: 'public' }));
+
+    dc('my-recipes-visibility-request').should('not.exist');
+  });
+
+  it('a pending or rejected recipe never shows the in-kitchen tag, even when inKitchen is set', () => {
+    mountCard(myRecipe({ status: 'pending', inKitchen: true }));
+    dc('my-recipes-in-kitchen').should('not.exist');
+
+    mountCard(myRecipe({ status: 'rejected', inKitchen: true }));
+    dc('my-recipes-in-kitchen').should('not.exist');
   });
 
   it('the meta line holds the course, the time, the languages and the last update', () => {
@@ -118,6 +165,52 @@ describe('MyRecipeCard: the status of each recipe', () => {
     mountCard(myRecipe({ course: null }));
 
     dc('my-recipes-meta').should('not.contain.text', ' · ·').and('contain.text', '45 min');
+  });
+});
+
+describe('MyRecipeCard: kitchen, print and visibility actions', () => {
+  it('an approved recipe in My Kitchen shows the In My Kitchen tag and no Add button', () => {
+    mountCard(PUBLIC);
+
+    dc('my-recipes-in-kitchen').should('have.text', t('en', 'userRecipes.card.inKitchen'));
+    dc('my-recipes-add-kitchen').should('not.exist');
+  });
+
+  it('an approved recipe that left My Kitchen offers Add to My Kitchen and no In My Kitchen tag', () => {
+    mountCard(PRIVATE);
+
+    dc('my-recipes-in-kitchen').should('not.exist');
+    dc('my-recipes-add-kitchen').should('have.text', t('en', 'userRecipes.card.addToKitchen')).and('be.enabled');
+  });
+
+  it('Add to My Kitchen reports the recipe once and is busy while it runs', () => {
+    mountCard(PRIVATE);
+    dc('my-recipes-add-kitchen').click();
+
+    cy.get('@onAddToKitchen').should('have.been.calledOnceWith', PRIVATE);
+    cy.get('@onRequestVisibility').should('not.have.been.called');
+  });
+
+  it('while Add to My Kitchen runs the button is busy and cannot be pressed again', () => {
+    mountCard(PRIVATE, 'en', { addingToKitchen: true });
+
+    dc('my-recipes-add-kitchen').should('be.disabled').and('have.attr', 'aria-busy', 'true');
+  });
+
+  it('Make private reports the recipe once and does not navigate', () => {
+    mountCard(PUBLIC);
+    dc('my-recipes-request-visibility').click();
+
+    cy.get('@onRequestVisibility').should('have.been.calledOnceWith', PUBLIC);
+    cy.get('@onDelete').should('not.have.been.called');
+    cy.get('@onAddToKitchen').should('not.have.been.called');
+  });
+
+  it('a recipe that cannot be edited never offers Retry, even with the translation missing', () => {
+    mountCard(myRecipe({ translationMissing: true, canEdit: false, status: 'private' }));
+
+    dc('my-recipes-translation-missing').should('not.exist');
+    dc('my-recipes-retry').should('not.exist');
   });
 });
 
@@ -139,16 +232,9 @@ describe('MyRecipeCard: translation missing and the actions', () => {
   });
 
   it('while the retry runs the button is busy and cannot be pressed again', () => {
-    mountCard(TRANSLATION_MISSING, 'en', true);
+    mountCard(TRANSLATION_MISSING, 'en', { retrying: true });
 
     dc('my-recipes-retry').should('be.disabled').and('have.attr', 'aria-busy', 'true');
-  });
-
-  it('a recipe that cannot be edited never offers Retry, even with the translation missing', () => {
-    mountCard(myRecipe({ translationMissing: true, canEdit: false, status: 'hidden' }));
-
-    dc('my-recipes-translation-missing').should('not.exist');
-    dc('my-recipes-retry').should('not.exist');
   });
 
   it('Delete reports the recipe and names it for screen readers; it does not navigate', () => {
@@ -172,11 +258,12 @@ describe('MyRecipeCard: languages, a phone and accessibility', () => {
       dc('my-recipes-delete').should('have.attr', 'aria-label', t(lang, 'userRecipes.card.deleteLabel', { title: REJECTED.title }));
     });
 
-    it(`${lang}: an approved title links to /${lang}/recipes/<slug>`, () => {
-      mountCard(APPROVED, lang);
+    it(`${lang}: a public title links to /${lang}/recipes/<slug>, and Print follows the language too`, () => {
+      mountCard(PUBLIC, lang);
 
-      dc('my-recipes-title').should('have.attr', 'href', `/${lang}/recipes/${APPROVED.slug}`);
-      dc('my-recipes-status').should('have.text', t(lang, 'userRecipes.status.approved'));
+      dc('my-recipes-title').should('have.attr', 'href', `/${lang}/recipes/${PUBLIC.slug}`);
+      dc('my-recipes-status').should('have.text', t(lang, 'userRecipes.status.public'));
+      dc('my-recipes-print').should('have.text', t(lang, 'userRecipes.card.print')).and('have.attr', 'href', `/${lang}/recipes/${PUBLIC.slug}?print=1`);
     });
   });
 
@@ -206,7 +293,17 @@ describe('MyRecipeCard: languages, a phone and accessibility', () => {
         'ul',
         { 'data-cy': 'cards', style: { listStyle: 'none', padding: 16, margin: 0, display: 'grid', gap: 12 } },
         ...ALL_STATUSES.map((recipe) =>
-          createElement('li', { key: recipe.id }, createElement(MyRecipeCard, { recipe, onRetry: () => undefined, onDelete: () => undefined })),
+          createElement(
+            'li',
+            { key: recipe.id },
+            createElement(MyRecipeCard, {
+              recipe,
+              onRetry: () => undefined,
+              onDelete: () => undefined,
+              onRequestVisibility: () => undefined,
+              onAddToKitchen: () => undefined,
+            }),
+          ),
         ),
       ),
     );

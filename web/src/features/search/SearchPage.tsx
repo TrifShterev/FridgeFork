@@ -1,7 +1,7 @@
 import { keepPreviousData } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router';
+import { Navigate, useLocation, useSearchParams } from 'react-router';
 import { mediaUrl } from '../../api/http';
 import { useIsBootstrapping, useIsSignedIn } from '../../api/authToken';
 import { getSearchCatalogueQueryKey, useSearchCatalogue } from '../../api/generated/endpoints/recipes/recipes';
@@ -20,6 +20,7 @@ import { toCourse } from '../../ui/catalogue';
 import { DietFilter } from '../../ui/DietFilter/DietFilter';
 import { SearchIcon } from '../../ui/Icon/icons';
 import { Input } from '../../ui/Input/Input';
+import { LockedFeature } from '../../ui/LockedFeature/LockedFeature';
 import { RecipeCard } from '../../ui/RecipeCard/RecipeCard';
 import { Select } from '../../ui/Select/Select';
 import { RecipeCardSkeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
@@ -57,6 +58,7 @@ export function SearchPage() {
   const bootstrapping = useIsBootstrapping();
   const user = useCurrentUser();
   const { canSearchCatalogue } = useCapabilities();
+  const { pathname, search } = useLocation();
 
   if (bootstrapping || (signedIn && user === null)) {
     return (
@@ -66,29 +68,26 @@ export function SearchPage() {
     );
   }
 
+  // A guest goes to the plans page, which asks them to log in first and brings them back here.
+  if (!signedIn) return <Navigate to={paths.pro(lang, { gate: 'search', next: `${pathname}${search}` })} replace />;
+
   if (!canSearchCatalogue) {
     return (
-      <section className={styles.page} aria-labelledby="search-upsell-title" data-cy="search-upsell">
-        <div className={styles.upsell}>
-          <span className={styles.upsellIcon} aria-hidden="true">
-            <SearchIcon size={26} />
-          </span>
-          <h1 id="search-upsell-title" className={styles.title} data-cy="search-upsell-title">
-            {t('search.upsellTitle')}
-          </h1>
-          <p className={styles.lead}>{t('search.upsellBody')}</p>
-          <div className={styles.upsellActions}>
+      <div className={styles.page}>
+        <LockedFeature
+          size="page"
+          headingLevel="h1"
+          icon={<SearchIcon size={26} />}
+          title={t('search.upsellTitle')}
+          body={t('search.upsellBody')}
+          actions={
             <ButtonLink to={paths.pro(lang)} variant="primary" size="lg" data-cy="search-upsell-pro">
               {t('upsell.cta')}
             </ButtonLink>
-            {signedIn ? null : (
-              <ButtonLink to={paths.login(lang)} variant="outline" size="lg" data-cy="search-upsell-login">
-                {t('nav.login')}
-              </ButtonLink>
-            )}
-          </div>
-        </div>
-      </section>
+          }
+          data-cy="search-upsell"
+        />
+      </div>
     );
   }
 
@@ -164,15 +163,20 @@ function CatalogueSearch() {
   // 403 means the role lost Pro while the page was open.
   if (result.isError && isApiError(result.error) && result.error.status === 403) {
     return (
-      <section className={styles.page} data-cy="search-upsell">
-        <div className={styles.upsell}>
-          <h1 className={styles.title}>{t('search.upsellTitle')}</h1>
-          <p className={styles.lead}>{t('search.upsellBody')}</p>
-          <ButtonLink to={paths.pro(lang)} variant="primary" size="lg" data-cy="search-upsell-pro">
-            {t('upsell.cta')}
-          </ButtonLink>
-        </div>
-      </section>
+      <div className={styles.page}>
+        <LockedFeature
+          size="page"
+          headingLevel="h1"
+          title={t('search.upsellTitle')}
+          body={t('search.upsellBody')}
+          actions={
+            <ButtonLink to={paths.pro(lang)} variant="primary" size="lg" data-cy="search-upsell-pro">
+              {t('upsell.cta')}
+            </ButtonLink>
+          }
+          data-cy="search-upsell"
+        />
+      </div>
     );
   }
 
@@ -270,6 +274,7 @@ function CatalogueSearch() {
                   title={recipe.title}
                   href={paths.recipe(lang, recipe.slug)}
                   course={toCourse(recipe.course)}
+                  seed={recipe.slug}
                   imageUrl={mediaUrl(recipe.imageUrl)}
                   totalMinutes={recipe.minutes}
                   {...(recipe.difficulty ? { difficulty: recipe.difficulty } : {})}

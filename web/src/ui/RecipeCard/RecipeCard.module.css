@@ -10,7 +10,7 @@
   box-shadow: var(--ff-shadow-card);
 }
 
-/* ---------- Media: photo or tinted no-photo panel ---------- */
+/* ---------- Media: photo or placeholder photo ---------- */
 .media {
   position: relative;
   height: 230px;
@@ -33,32 +33,6 @@
   object-fit: cover;
 }
 
-.noPhoto {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-end;
-  gap: var(--ff-space-2);
-  height: 100%;
-  padding: var(--ff-space-5);
-}
-
-.noPhotoIcon {
-  opacity: 0.55;
-}
-
-.courseLabel {
-  font-family: var(--ff-font-display);
-  font-size: var(--ff-text-4xl);
-  font-style: italic;
-  font-weight: var(--ff-weight-medium);
-  line-height: 1;
-}
-
-.compact .courseLabel {
-  font-size: var(--ff-text-2xl);
-}
-
 .courseStarter {
   background: var(--ff-course-starter-bg);
   color: var(--ff-course-starter-text);
@@ -79,7 +53,7 @@
   color: var(--ff-course-other-text);
 }
 
-/* Photo variant: the course moves from the big label to a small solid pill at the top-left, clear of Save. */
+/* Course chip over the photo or the placeholder: a small solid pill at the top-left, clear of Save. */
 .courseChip {
   position: absolute;
   top: var(--ff-space-3);

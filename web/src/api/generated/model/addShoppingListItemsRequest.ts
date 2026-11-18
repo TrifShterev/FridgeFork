@@ -7,19 +7,28 @@
  */
 
 /**
- * The body of `POST /api/v1/me/shopping-list/items`.
+ *             The body of `POST /api/v1/me/shopping-list/items`. Three modes:
+ *             * Missing (recipeIds given, productIds omitted or null): the server adds every ingredient
+ *             of the recipes (required, optional and pantry staples alike) that the caller's account fridge (/me/fridge)
+ *             does not cover, quantity-aware: a product partly in the fridge goes on with the fridge amount subtracted from its
+ *             total (3 bananas needed, 1 in the fridge → 2).
+ * * Chosen (recipeIds and productIds): exactly those products, each an ingredient (any line)
+ *             of at least one of the recipes. The fridge is not consulted.
+ * * Manual (recipeIds empty, productIds given): active catalogue products added by hand.
  */
 export interface AddShoppingListItemsRequest {
   /**
-     * The recipes the products are missing from (0–12, no duplicates). Each must be listed. Empty for a manual add: then
-     * every product must be an active catalogue product.
+     * The recipes (0–300, no duplicates). Each must be listed, or be the caller's own approved recipe (Public or Private);
+     * anything else is 404. Empty only for a manual add (then `productIds` is required).
      */
   recipeIds: string[];
   /**
-     * The products to add (1–100, no duplicates). With recipes, each must be a required (not optional) ingredient of at
-     * least one of them; pantry staples are accepted.
+     * Optional. Omitted (or null) with recipes: add what is missing from the caller's fridge. Given: the products to add
+     * (1–500, no duplicates); with recipes each must be an ingredient of at least one of them (required or optional;
+     * pantry staples are accepted), otherwise 400 on `productIds[i]`.
+     * @nullable
      */
-  productIds: string[];
+  productIds?: string[] | null;
   /**
      * Optional: the servings to buy for (1–50). Only with exactly one recipe in `recipeIds` (400 on `servings`
      * otherwise, also for a manual add). Given, it sets that recipe's servings on the list (also when the recipe was

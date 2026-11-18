@@ -7,6 +7,7 @@
 //
 // While the popover is open a second `shopping-list` is mounted: selectors are scoped with `within`.
 import { signInThroughForm } from '../support/auth';
+import { E2E_PREMIUM } from '../support/e2eData';
 import { LANGS, t, type Lang } from '../support/i18n';
 import { fillList, freshAccount, saveRecipes } from '../support/shoppingListApi';
 
@@ -17,7 +18,7 @@ const DESKTOP = [1280, 600] as const;
 const MOBILE = [390, 844] as const;
 
 function openDashboard(lang: Lang = 'en') {
-  signInThroughForm(lang);
+  signInThroughForm(lang, E2E_PREMIUM);
   cy.visit(`/${lang}/dashboard`);
   cy.dataCy('dashboard-shopping-list').find('[data-cy="shopping-list-item"]').should('have.length', 5);
   cy.dataCy('dashboard-recipe').should('have.length', SAVED.length);
@@ -28,11 +29,11 @@ function scrollPastList() {
   cy.dataCy('dashboard-list-float').should('be.visible');
 }
 
-describe('The floating shopping list tab (signed in as the e2e user)', () => {
+describe('The floating shopping list tab (signed in as the e2e Premium user (six saves: the Free plan keeps one))', () => {
   let token = '';
 
   beforeEach(() => {
-    freshAccount().then((accessToken) => {
+    freshAccount(E2E_PREMIUM).then((accessToken) => {
       token = accessToken;
       fillList(token);
       saveRecipes(token, SAVED);
@@ -185,7 +186,7 @@ describe('The floating shopping list tab (signed in as the e2e user)', () => {
 
   it('a 390 px phone: the toggle sits above the bottom tab bar, the popover fits, and the page does not scroll sideways', () => {
     cy.viewport(...MOBILE);
-    signInThroughForm('en');
+    signInThroughForm('en', E2E_PREMIUM);
     cy.visit('/en/dashboard');
     cy.dataCy('dashboard-shopping-list').find('[data-cy="shopping-list-item"]').should('have.length', 5);
     scrollPastList();

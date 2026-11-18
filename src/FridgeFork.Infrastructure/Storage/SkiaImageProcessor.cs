@@ -10,10 +10,48 @@ namespace FridgeFork.Infrastructure.Storage;
 /// count before decoding (no decompression bombs), then a decode (scaled down by the codec where it can), the EXIF
 /// orientation, a centre crop to a 256 px square and a new lossy WebP. The output is encoded from pixels only, so no
 /// metadata of the upload (EXIF incl. GPS, ICC, XMP) survives; only that new image is ever stored.
+/// <para>
+/// Also <see cref="IScanPhotoProcessor"/>: SnapMyFridge photos get the same checks, are scaled to the configured longest
+/// edge and become a JPEG (quality 80) in memory; they are never stored or logged.
+/// </para>
 /// </summary>
-public sealed class SkiaImageProcessor : IImageProcessor
+public sealed class SkiaImageProcessor : IImageProcessor, IScanPhotoProcessor
 {
     private const int WebpQuality = 80;
+
+    /// <summary>JPEG quality of SnapMyFridge photos.</summary>
+    private const int ScanJpegQuality = 80;
+
+    /// <summary>Bounds of the configurable longest edge of a scan photo.</summary>
+    private const int MinScanEdge = 256;
+    private const int MaxScanEdge = 4096;
+
+    public async Task<ScanPhotoResult> ProcessScanPhotoAsync(Stream upload, int maxEdge, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(upload);
+        var bytes = await ReadCappedAsync(upload, ImageLimits.MaxUploadBytes, cancellationToken);
+        if (bytes is null)
+        {
+            return ScanPhotoResult.Rejected(ImageRejection.TooLarge);
+        }
+
+        if (bytes.Length == 0)
+        {
+            return ScanPhotoResult.Rejected(ImageRejection.Empty);
+        }
+
+        if (!HasKnownSignature(bytes))
+        {
+            return ScanPhotoResult.Rejected(ImageRejection.UnsupportedType);
+        }
+
+        // Encoded from pixels only: no EXIF, GPS, ICC or XMP of the upload survives. Transparent areas become white.
+        var edge = Math.Clamp(maxEdge, MinScanEdge, MaxScanEdge);
+        var (jpeg, width, height) = Render(bytes, edge, SKColors.White, SKEncodedImageFormat.Jpeg, ScanJpegQuality);
+        return jpeg is null
+            ? ScanPhotoResult.Rejected(ImageRejection.Invalid)
+            : ScanPhotoResult.Accepted(jpeg, width, height);
+    }
 
     /// <summary>The largest bitmap we decode into (PNG cannot be scaled while decoding): 16 MP, about 64 MB.</summary>
     private const long MaxDecodePixels = 16_000_000;
@@ -134,17 +172,33 @@ public sealed class SkiaImageProcessor : IImageProcessor
     /// </summary>
     private static byte[]? EncodeScaled(byte[] bytes, int maxEdge)
     {
+        return Render(bytes, maxEdge, SKColors.Transparent, SKEncodedImageFormat.Webp, WebpQuality).Content;
+    }
+
+    /// <summary>
+    /// The whole image, upright, with its longest edge at most <paramref name="maxEdge"/> px (never scaled up), drawn over
+    /// <paramref name="background"/> (white for JPEG output, which has no alpha) and encoded as <paramref name="format"/>;
+    /// a null content when the image cannot (or may not) be decoded or encoded.
+    /// </summary>
+    private static (byte[]? Content, int Width, int Height) Render(
+        byte[] bytes,
+        int maxEdge,
+        SKColor background,
+        SKEncodedImageFormat format,
+        int quality)
+    {
+        (byte[]? Content, int Width, int Height) none = (null, 0, 0);
         using var data = SKData.CreateCopy(bytes);
         using var codec = SKCodec.Create(data);
         if (codec is null || codec.EncodedFormat is not (SKEncodedImageFormat.Jpeg or SKEncodedImageFormat.Png or SKEncodedImageFormat.Webp))
         {
-            return null;
+            return none;
         }
 
         var source = codec.Info;
         if (source.Width <= 0 || source.Height <= 0 || (long)source.Width * source.Height > ImageLimits.MaxPixels)
         {
-            return null;
+            return none;
         }
 
         // Let the codec scale down while decoding (JPEG and WebP can); it never returns less than the requested size.
@@ -152,7 +206,7 @@ public sealed class SkiaImageProcessor : IImageProcessor
         var scaled = codec.GetScaledDimensions(scale);
         if (scaled.Width <= 0 || scaled.Height <= 0 || (long)scaled.Width * scaled.Height > MaxDecodePixels)
         {
-            return null;
+            return none;
         }
 
         var decodeInfo = new SKImageInfo(scaled.Width, scaled.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
@@ -160,7 +214,7 @@ public sealed class SkiaImageProcessor : IImageProcessor
         var result = codec.GetPixels(decodeInfo, decoded.GetPixels());
         if (result is not (SKCodecResult.Success or SKCodecResult.IncompleteInput))
         {
-            return null;
+            return none;
         }
 
         var (orientation, width, height) = Orientation(codec.EncodedOrigin, decoded.Width, decoded.Height);
@@ -172,15 +226,15 @@ public sealed class SkiaImageProcessor : IImageProcessor
         using (var canvas = new SKCanvas(target))
         using (var image = SKImage.FromBitmap(decoded))
         {
-            canvas.Clear(SKColors.Transparent);
+            canvas.Clear(background);
             canvas.Scale((float)outWidth / width, (float)outHeight / height);
             canvas.Concat(in orientation);
             canvas.DrawImage(image, 0, 0, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
         }
 
         using var output = SKImage.FromBitmap(target);
-        using var webp = output.Encode(SKEncodedImageFormat.Webp, WebpQuality);
-        return webp?.ToArray();
+        using var encoded = output.Encode(format, quality);
+        return encoded is null ? none : (encoded.ToArray(), outWidth, outHeight);
     }
 
     /// <summary>

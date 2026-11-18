@@ -11,7 +11,7 @@ import type { PlanPrices } from '../../src/features/auth/signup/signupModel';
 import { dc } from '../support/dc';
 import { freezeAnimations } from '../support/freezeAnimations';
 import type { Lang } from '../support/i18n';
-import { mountApp } from '../support/mountApp';
+import { mountConnected } from '../support/mountConnected';
 
 const MATCH = {
   deterministicRendering: true,
@@ -23,7 +23,7 @@ const PRICES: PlanPrices = { monthly: '€4.99', yearly: '€53.89', yearlyPerMo
 const PRICES_FI: PlanPrices = { monthly: '4,99 €', yearly: '53,89 €', yearlyPerMonth: '4,49 €', savePercent: 10 };
 
 function mountWizard(lang: Lang = 'en', options: { social?: boolean; prices?: PlanPrices } = {}) {
-  return mountApp(
+  return mountConnected(
     lang,
     createElement(SignUpWizard, {
       loginHref: `/${lang}/login`,

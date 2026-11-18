@@ -44,7 +44,9 @@ public sealed class RegistrationTests(SqlServerFixture database) : AccountTestBa
         var capabilities = user.GetProperty("capabilities");
         capabilities.GetProperty("canSaveRecipes").GetBoolean().ShouldBeTrue();
         capabilities.GetProperty("canSubmitRecipes").GetBoolean().ShouldBeFalse("writing recipes needs a confirmed e-mail");
-        capabilities.GetProperty("canSearchCatalogue").GetBoolean().ShouldBeFalse("a Pro request is not Pro");
+        capabilities.GetProperty("canSearchCatalogue").GetBoolean().ShouldBeTrue("search is open to every signed-in user");
+        capabilities.GetProperty("recipeSpinLimit").GetInt32().ShouldBe(1, "a Free account has one recipe spin a day");
+        capabilities.GetProperty("savedRecipeLimit").GetInt32().ShouldBe(1, "a Free account keeps one saved recipe");
         capabilities.GetProperty("canManageRecipes").GetBoolean().ShouldBeFalse();
 
         var me = await MeAsync(registered.AccessToken);

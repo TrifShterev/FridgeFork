@@ -29,17 +29,15 @@
   align-items: center;
 }
 
-/* No-photo cover: a panel tinted by course, with the course label. */
+/* Placeholder cover: the box the placeholder photo fills; the course is the first tag in the tags row. */
 .cover {
-  display: flex;
-  align-items: flex-end;
-  min-height: 320px;
-  padding: var(--ff-space-8);
+  height: 320px;
+  overflow: hidden;
   border-radius: var(--ff-radius-3xl);
   box-shadow: var(--ff-shadow-photo);
 }
 
-/* Photo cover: fills the same box as the tinted cover; the course moves to the first tag in the tags row. */
+/* Photo cover: the same box as the placeholder cover. */
 .photoFigure {
   display: flex;
   flex-direction: column;
@@ -74,34 +72,6 @@
 .creditLink:focus-visible {
   outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
   outline-offset: 2px;
-}
-
-.courseLabel {
-  font-family: var(--ff-font-display);
-  font-size: var(--ff-text-display-sm);
-  font-style: italic;
-  font-weight: var(--ff-weight-medium);
-  line-height: 1;
-}
-
-.courseStarter {
-  background: var(--ff-course-starter-bg);
-  color: var(--ff-course-starter-text);
-}
-
-.courseMain {
-  background: var(--ff-course-main-bg);
-  color: var(--ff-course-main-text);
-}
-
-.courseDessert {
-  background: var(--ff-course-dessert-bg);
-  color: var(--ff-course-dessert-text);
-}
-
-.courseOther {
-  background: var(--ff-course-other-bg);
-  color: var(--ff-course-other-text);
 }
 
 /* Course-tinted tag: outranks the Tag tone colours (two classes against one). */
@@ -301,11 +271,7 @@
     gap: var(--ff-space-5);
   }
 
-  .cover {
-    min-height: 180px;
-    padding: var(--ff-space-5);
-  }
-
+  .cover,
   .coverPhoto {
     height: 220px;
   }
@@ -347,16 +313,7 @@
     gap: var(--ff-space-4);
   }
 
-  .cover {
-    min-height: 0;
-    padding: var(--ff-space-3) var(--ff-space-4);
-    box-shadow: none;
-  }
-
-  .courseLabel {
-    font-size: var(--ff-text-2xl);
-  }
-
+  .cover,
   .coverPhoto {
     height: 200px;
     box-shadow: none;
@@ -367,4 +324,9 @@
     border-color: var(--ff-color-border-strong);
     box-shadow: none;
   }
+}
+
+.byline {
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
 }

@@ -98,8 +98,8 @@ function RecipeReview({ recipe, onReload }: RecipeReviewProps) {
     (entry) => entry.lang !== sourceLang && entry.status === TranslationStatus.draft,
   ).length;
   const anyDirty = dirty.bg || dirty.en || dirty.fi;
-  // One button approves every draft translation (all languages except the source one).
-  const showApproveBoth = editable.length > 0;
+  // One button approves every draft translation (all languages except the source one); hidden when none is a draft.
+  const showApproveBoth = draftsToApprove > 0;
 
   const runApproveBoth = () => {
     setMessage(null);

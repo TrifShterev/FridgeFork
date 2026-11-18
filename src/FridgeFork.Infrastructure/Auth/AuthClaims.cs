@@ -28,8 +28,15 @@ public static class AuthPolicies
     /// <summary>Any signed-in user.</summary>
     public const string User = "user";
 
-    /// <summary>At least Pro on the ladder (Pro, Admin, SuperAdmin). An expired Pro has no <c>Pro</c> claim.</summary>
+    /// <summary>
+    /// At least Pro on the ladder (Pro, Premium, Admin, SuperAdmin). An expired Pro or Premium has no <c>Pro</c> claim.
+    /// </summary>
     public const string Pro = "pro";
+
+    /// <summary>
+    /// At least Premium on the ladder (Premium, Admin, SuperAdmin). An expired Premium has no <c>Premium</c> claim.
+    /// </summary>
+    public const string Premium = "premium";
 
     /// <summary>At least Admin (Admin, SuperAdmin), signed in with TOTP (<c>amr=mfa</c>).</summary>
     public const string Admin = "admin";

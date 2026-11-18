@@ -124,6 +124,32 @@ public sealed class SignUpMigrationTests(SqlServerFixture database) : AccountTes
     }
 
     [Fact]
+    public async Task AUserWhoAcceptedAnOlderVersion_SeesThatVersionAndTheCurrentOne()
+    {
+        await StartAccountAsync();
+        var user = await RegisterAsync();
+
+        // The user accepted the previous documents a while ago; the current version is 2026-11-13.2.
+        await WithDbAsync(async db =>
+        {
+            db.UserConsents.RemoveRange(db.UserConsents.Where(c => c.UserId == user.UserId));
+            foreach (var kind in Enum.GetValues<ConsentKind>())
+            {
+                db.UserConsents.Add(new UserConsent { UserId = user.UserId, Kind = kind, DocumentVersion = "2026-11-06", AcceptedAt = DateTime.UtcNow.AddDays(-30) });
+            }
+
+            await db.SaveChangesAsync(Token);
+            return 0;
+        });
+
+        var me = await MeAsync(user.AccessToken);
+
+        me.GetProperty("acceptedLegalVersion").GetString().ShouldBe("2026-11-06");
+        me.GetProperty("legalVersion").GetString().ShouldBe("2026-11-13.2");
+        me.GetProperty("legalVersion").GetString().ShouldBe(CurrentLegalVersion);
+    }
+
+    [Fact]
     public async Task AConsentRow_NeedsAnExistingUser()
     {
         await StartAccountAsync();

@@ -1,0 +1,323 @@
+/* The SnapMyFridge card on the fridge page and its capture step: tips, privacy notice, drop zone, quota. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-5);
+  padding: var(--ff-space-6);
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-3xl);
+  background: var(--ff-color-surface);
+  box-shadow: var(--ff-shadow-card);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ff-space-3);
+}
+
+.headerText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-1);
+  min-width: 0;
+}
+
+.title {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-3xl);
+  font-weight: var(--ff-weight-medium);
+  line-height: var(--ff-leading-tight);
+}
+
+.lead {
+  color: var(--ff-color-text-soft);
+  font-size: var(--ff-text-md);
+  text-wrap: pretty;
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-2);
+}
+
+.link {
+  color: var(--ff-color-link);
+  font-weight: var(--ff-weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.quota {
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.tips {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  padding: var(--ff-space-4);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-surface-notice);
+}
+
+.tipsTitle {
+  font-size: var(--ff-text-base);
+  font-weight: var(--ff-weight-bold);
+}
+
+.tipsBody {
+  color: var(--ff-color-text-soft);
+  font-size: var(--ff-text-md);
+  text-wrap: pretty;
+}
+
+.tipsPoor {
+  color: var(--ff-color-danger);
+  font-size: var(--ff-text-md);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.privacy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ff-space-3);
+  padding: var(--ff-space-4);
+  border: var(--ff-border-width) solid var(--ff-color-border-strong);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-surface-subtle);
+}
+
+.privacyTitle {
+  font-size: var(--ff-text-base);
+  font-weight: var(--ff-weight-bold);
+}
+
+.privacyList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  padding-left: var(--ff-space-5);
+  color: var(--ff-color-text-soft);
+  font-size: var(--ff-text-md);
+  list-style: disc;
+}
+
+.privacyMore {
+  font-size: var(--ff-text-sm);
+}
+
+.dropWrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+}
+
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ff-space-3);
+  padding: var(--ff-space-8) var(--ff-space-4);
+  border: var(--ff-border-width-strong) dashed var(--ff-color-border-strong);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface-subtle);
+  text-align: center;
+  transition:
+    border-color var(--ff-duration-fast) var(--ff-ease),
+    background-color var(--ff-duration-fast) var(--ff-ease);
+}
+
+.dropActive {
+  border-color: var(--ff-color-accent);
+  background: var(--ff-color-surface-highlight);
+}
+
+.dropDisabled {
+  opacity: 0.6;
+}
+
+.dropIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ff-control-xl);
+  height: var(--ff-control-xl);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-surface);
+  color: var(--ff-color-accent);
+}
+
+.dropText {
+  color: var(--ff-color-text-soft);
+  font-size: var(--ff-text-md);
+}
+
+/* Dragging a file in makes no sense on a touch screen. */
+@media (pointer: coarse) {
+  .dragHint {
+    display: none;
+  }
+}
+
+.dropActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--ff-space-3);
+}
+
+.dropHint {
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+}
+
+.pick {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.pickDisabled {
+  cursor: not-allowed;
+}
+
+/* Clipped, not display:none, so the input stays focusable and keyboard-operable. */
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  opacity: 0;
+  clip-path: inset(50%);
+}
+
+.pickFace {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--ff-control-lg);
+  padding: 0 var(--ff-space-5);
+  border: var(--ff-border-width-strong) solid var(--ff-color-border-strong);
+  border-radius: var(--ff-radius-sm);
+  background: var(--ff-color-surface);
+  color: var(--ff-color-text);
+  font-weight: var(--ff-weight-semibold);
+  transition: border-color var(--ff-duration-fast) var(--ff-ease);
+}
+
+.pickPrimary .pickFace {
+  border-color: var(--ff-color-dark);
+  background: var(--ff-color-dark);
+  color: var(--ff-color-text-on-dark);
+}
+
+.pick:hover .pickFace {
+  border-color: var(--ff-color-text-muted);
+}
+
+.fileInput:focus-visible + .pickFace {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
+.fileInput:disabled + .pickFace {
+  border-color: var(--ff-color-border);
+  background: var(--ff-color-surface-neutral);
+  color: var(--ff-color-text-muted);
+}
+
+.error {
+  color: var(--ff-color-danger);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ff-space-3);
+  padding: var(--ff-space-4);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-missing-bg);
+  color: var(--ff-color-text);
+}
+
+.noticeText {
+  font-size: var(--ff-text-md);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.noticeActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-2);
+}
+
+.scanning {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ff-space-3);
+  padding: var(--ff-space-8) var(--ff-space-4);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface-subtle);
+  text-align: center;
+}
+
+
+.done {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ff-space-3);
+  padding: var(--ff-space-4);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-success-bg);
+  color: var(--ff-color-success-text);
+}
+
+.doneText {
+  font-size: var(--ff-text-md);
+  font-weight: var(--ff-weight-semibold);
+}
+
+@media (width <= 768px) {
+  .card {
+    padding: var(--ff-space-4);
+    border-radius: var(--ff-radius-xl);
+  }
+
+  .title {
+    font-size: var(--ff-text-2xl);
+  }
+
+  .drop {
+    padding: var(--ff-space-6) var(--ff-space-3);
+  }
+
+  .dropActions > * {
+    flex: 1 1 100%;
+  }
+
+  .pick {
+    display: flex;
+  }
+
+  .pickFace {
+    flex: 1;
+  }
+}
+
+.loadError {
+  align-items: flex-start;
+}

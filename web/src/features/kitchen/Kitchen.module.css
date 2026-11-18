@@ -1,0 +1,339 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-5);
+  padding-top: var(--ff-space-5);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+}
+
+.h2 {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-4xl);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.h3 {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-2xl);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.lead {
+  color: var(--ff-color-text-soft);
+}
+
+.muted {
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ff-space-3);
+}
+
+.toolbarText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-1);
+  min-width: 0;
+}
+
+.banner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  padding: var(--ff-space-4) var(--ff-space-5);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface-notice);
+}
+
+.bannerLink {
+  color: var(--ff-color-link);
+  font-weight: var(--ff-weight-bold);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ff-space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  min-width: 0;
+}
+
+.item > article:first-child {
+  flex: 1;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-2);
+}
+
+/* The search box above the tabs. */
+.search {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--ff-space-2);
+  max-width: 560px;
+}
+
+.searchField {
+  flex: 1;
+  min-width: 0;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+}
+
+/* Modal bodies. */
+.dialog.dialog {
+  max-width: 640px;
+  max-height: calc(100dvh - 2 * var(--ff-space-4));
+  overflow-y: auto;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+}
+
+.formActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ff-space-2);
+}
+
+.error {
+  color: var(--ff-color-danger);
+  font-size: var(--ff-text-sm);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--ff-space-3);
+  padding: var(--ff-space-3) var(--ff-space-4);
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-surface);
+}
+
+.rowMain {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  gap: var(--ff-space-1);
+  min-width: 0;
+}
+
+.rowTitle {
+  font-weight: var(--ff-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.rowTitle a {
+  color: inherit;
+}
+
+.rowControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--ff-space-2);
+}
+
+.gone {
+  color: var(--ff-color-text-muted);
+  font-style: italic;
+}
+
+/* The picker: a filter and a scrolling list of choices. */
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+}
+
+.pickList {
+  display: flex;
+  flex-direction: column;
+  max-height: 16rem;
+  padding: 0;
+  overflow-y: auto;
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-lg);
+  list-style: none;
+}
+
+.pickLabel {
+  display: flex;
+  gap: var(--ff-space-3);
+  align-items: center;
+  min-height: var(--ff-control-lg);
+  padding: var(--ff-space-2) var(--ff-space-3);
+  border-bottom: var(--ff-border-width) solid var(--ff-color-divider);
+  cursor: pointer;
+}
+
+.pickLabel:hover {
+  background: var(--ff-color-surface-subtle);
+}
+
+.pickInput {
+  flex: none;
+  width: var(--ff-icon-md);
+  height: var(--ff-icon-md);
+  accent-color: var(--ff-color-accent);
+}
+
+.pickText {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pickKind {
+  flex: none;
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-xs);
+}
+
+.pickEmpty {
+  padding: var(--ff-space-4);
+  color: var(--ff-color-text-muted);
+}
+
+/* Cookbook cards. */
+.bookCard {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-3xl);
+  background: var(--ff-color-surface);
+  box-shadow: var(--ff-shadow-card);
+}
+
+.bookCover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 9;
+  background: var(--ff-course-other-bg);
+  color: var(--ff-course-other-text);
+}
+
+.bookCoverImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.bookBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-1-5);
+  padding: var(--ff-space-4) var(--ff-space-5) var(--ff-space-5);
+}
+
+.bookTitle {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-2xl);
+  font-weight: var(--ff-weight-semibold);
+  line-height: var(--ff-leading-snug);
+  overflow-wrap: anywhere;
+}
+
+.bookLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.bookLink:hover,
+.bookLink:focus-visible {
+  text-decoration: underline;
+}
+
+.bookDescription {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ff-color-text-soft);
+  font-size: var(--ff-text-sm);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.back {
+  align-self: flex-start;
+}
+
+.menuDishes {
+  padding: 0;
+  color: var(--ff-color-text-soft);
+  font-size: var(--ff-text-sm);
+  list-style: none;
+}
+
+@media (width <= 1024px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width <= 768px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .search {
+    max-width: none;
+  }
+
+  .formActions > * {
+    flex: 1 1 auto;
+  }
+
+  .row {
+    align-items: stretch;
+  }
+}
+
+@media print {
+  .search {
+    display: none;
+  }
+}

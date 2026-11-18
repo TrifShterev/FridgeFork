@@ -27,10 +27,18 @@ const routes: RouteObject[] = [
             lazy: async () => ({ Component: (await import('../features/landing/LandingPage')).LandingPage }),
           },
           { path: 'fridge', lazy: async () => ({ Component: (await import('../features/fridge/FridgePage')).FridgePage }) },
+          {
+            path: 'fridge/scans',
+            lazy: async () => ({ Component: (await import('../features/snapFridge/SnapHistoryPage')).SnapHistoryPage }),
+          },
           { path: 'recipes', lazy: async () => ({ Component: (await import('../features/results/ResultsPage')).ResultsPage }) },
           { path: 'recipes/:slug', lazy: async () => ({ Component: (await import('../features/recipe/RecipePage')).RecipePage }) },
           { path: 'diets', lazy: async () => ({ Component: (await import('../features/diets/DietsPage')).DietsPage }) },
           { path: 'dashboard', lazy: async () => ({ Component: (await import('../features/dashboard/DashboardPage')).DashboardPage }) },
+          {
+            path: 'dashboard/cookbooks/:cookbookId',
+            lazy: async () => ({ Component: (await import('../features/kitchen/cookbooks/CookbookPage')).CookbookPage }),
+          },
           {
             path: 'shopping-list/print',
             lazy: async () => ({ Component: (await import('../features/shoppingList/ShoppingListPrintPage')).ShoppingListPrintPage }),
@@ -112,6 +120,10 @@ const routes: RouteObject[] = [
               {
                 path: 'comments',
                 lazy: async () => ({ Component: (await import('../features/admin/CommentsPage')).CommentsPage }),
+              },
+              {
+                path: 'scans',
+                lazy: async () => ({ Component: (await import('../features/admin/ScanStatsPage')).ScanStatsPage }),
               },
               {
                 path: 'go-live',

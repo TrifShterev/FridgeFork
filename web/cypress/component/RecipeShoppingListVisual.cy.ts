@@ -6,6 +6,9 @@
 import { createElement } from 'react';
 import { ProductCategory } from '../../src/api/generated/model/productCategory';
 import type { RecipeIngredientDto } from '../../src/api/generated/model/recipeIngredientDto';
+import type { ShoppingListPreviewItemDto } from '../../src/api/generated/model/shoppingListPreviewItemDto';
+import type { ShoppingListPreviewResponse } from '../../src/api/generated/model/shoppingListPreviewResponse';
+import type { ShoppingListResponse } from '../../src/api/generated/model/shoppingListResponse';
 import { RecipeShoppingList } from '../../src/features/shoppingList/RecipeShoppingList';
 import { freezeAnimations } from '../support/freezeAnimations';
 import { endSession, mountConnected } from '../support/mountConnected';
@@ -32,9 +35,42 @@ const INGREDIENTS = [
   line('p-salt', 'Salt', toTaste, { isPantryStaple: true }),
 ];
 const NONE_IN_FRIDGE = new Set<string>();
-const EVERYTHING_IN_FRIDGE = new Set(['p-milk', 'p-eggs', 'p-flour', 'p-herb']);
+const EVERYTHING_IN_FRIDGE = new Set(['p-milk', 'p-eggs', 'p-flour', 'p-herb', 'p-salt']);
 
-function mountPanel(width: number, fridgeIds: ReadonlySet<string>, shownServings = 4, list = listOf([])) {
+/**
+ * The server's preview for these ingredients and this fridge: every line in the fridge is covered, the rest is missing
+ * at its full need (a "to taste" line has no need). A signed-in mount gets this answer, so the visual is deterministic.
+ */
+function previewFor(fridgeIds: ReadonlySet<string>): ShoppingListPreviewResponse {
+  const items: ShoppingListPreviewItemDto[] = INGREDIENTS.map((entry) => {
+    const need = entry.quantity.unit === toTaste.unit ? [] : [entry.quantity];
+    const covered = fridgeIds.has(entry.productId);
+    return {
+      productId: entry.productId,
+      name: entry.name,
+      category: entry.category,
+      isPantryStaple: entry.isPantryStaple,
+      isOptional: entry.isOptional,
+      coverage: covered ? 'covered' : 'missing',
+      need,
+      inFridge: covered ? entry.quantity : null,
+      toBuy: covered ? [] : need,
+    };
+  });
+  return {
+    recipeId: RECIPE_ID,
+    servings: 4,
+    baseServings: 4,
+    items,
+    toBuyCount: items.filter((entry) => entry.coverage !== 'covered').length,
+    partlyInFridgeCount: 0,
+    inFridgeCount: items.filter((entry) => entry.coverage === 'covered').length,
+  };
+}
+
+/** A signed-in mount (the list it answers with and the preview) or a guest mount (no session, the local logic). */
+function mountPanel(width: number, fridgeIds: ReadonlySet<string>, shownServings = 4, list?: ShoppingListResponse) {
+  cy.intercept({ method: 'GET', pathname: '/api/v1/me/shopping-list/preview' }, { body: previewFor(fridgeIds) }).as('getPreview');
   mountConnected(
     'en',
     createElement(
@@ -49,7 +85,7 @@ function mountPanel(width: number, fridgeIds: ReadonlySet<string>, shownServings
         fridgeIds,
       }),
     ),
-    { list },
+    list === undefined ? {} : { list },
   );
   cy.get('[data-cy="recipe-list-panel"]').should('be.visible');
   freezeAnimations();
@@ -60,8 +96,8 @@ describe('RecipeShoppingList visual baselines', () => {
 
   it('missing products with their amounts and the add button', () => {
     cy.viewport(520, 620);
-    mountPanel(480, NONE_IN_FRIDGE);
-    cy.get('[data-cy="recipe-list-item"]').should('have.length', 4);
+    mountPanel(480, NONE_IN_FRIDGE, 4, listOf([]));
+    cy.get('[data-cy="recipe-list-item"]').should('have.length', 5);
 
     cy.get(`[data-cy="${GROUP}"]`).matchImage(MATCH);
   });
@@ -71,6 +107,7 @@ describe('RecipeShoppingList visual baselines', () => {
     const listed = listOf([item('p-milk', 'Milk', 'dairyAndEggs', { sources: [source(RECIPE_ID, 'Sweet pancakes', millilitres(300))] })]);
     mountPanel(480, NONE_IN_FRIDGE, 4, listed);
     cy.get('[data-cy="recipe-list-item-on-list"]').should('have.length', 1);
+    cy.get('[data-cy="recipe-list-item"]').should('have.length', 5);
 
     cy.get(`[data-cy="${GROUP}"]`).matchImage(MATCH);
   });
@@ -78,7 +115,7 @@ describe('RecipeShoppingList visual baselines', () => {
   it('everything on the list: the add button turns into the "On your list" link', () => {
     cy.viewport(520, 620);
     const all = listOf(
-      ['p-milk', 'p-eggs', 'p-flour', 'p-herb'].map((id) => item(id, id, 'dairyAndEggs', { sources: [source(RECIPE_ID, 'Sweet pancakes')] })),
+      ['p-milk', 'p-eggs', 'p-flour', 'p-herb', 'p-salt'].map((id) => item(id, id, 'dairyAndEggs', { sources: [source(RECIPE_ID, 'Sweet pancakes')] })),
     );
     mountPanel(480, NONE_IN_FRIDGE, 4, all);
     cy.get('[data-cy="recipe-add-to-list-on-list"]').should('be.visible');
@@ -86,9 +123,25 @@ describe('RecipeShoppingList visual baselines', () => {
     cy.get(`[data-cy="${GROUP}"]`).matchImage(MATCH);
   });
 
-  it('nothing missing', () => {
+  it('nothing missing (a guest: the panel works it out from the fridge)', () => {
     cy.viewport(520, 400);
-    mountPanel(480, EVERYTHING_IN_FRIDGE);
+    cy.intercept({ method: 'GET', pathname: '/api/v1/me/shopping-list/preview' }, { statusCode: 401 }).as('getPreview');
+    mountConnected(
+      'en',
+      createElement(
+        'div',
+        { 'data-cy': GROUP, style: { padding: 16, width: 480, boxSizing: 'border-box', background: 'var(--ff-color-surface-page)' } },
+        createElement(RecipeShoppingList, {
+          recipeId: RECIPE_ID,
+          title: 'Sweet pancakes',
+          defaultServings: 4,
+          shownServings: 4,
+          ingredients: INGREDIENTS,
+          fridgeIds: EVERYTHING_IN_FRIDGE,
+        }),
+      ),
+    );
+    freezeAnimations();
     cy.get('[data-cy="recipe-list-nothing"]').should('be.visible');
 
     cy.get(`[data-cy="${GROUP}"]`).matchImage(MATCH);

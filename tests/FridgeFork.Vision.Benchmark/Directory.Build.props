@@ -1,0 +1,5 @@
+<Project>
+  <!-- This folder is a tool, not a test project. The nearest Directory.Build.props wins over tests/Directory.Build.props
+       (which makes every tests/ project an xUnit project), so import only the repo-wide settings from the root. Owner: qa-test. -->
+  <Import Project="$(MSBuildThisFileDirectory)../../Directory.Build.props" />
+</Project>

@@ -3,6 +3,7 @@ import type { CurrentUserDto } from '../../api/generated/model/currentUserDto';
 import { Button } from '../../ui/Button/Button';
 import { useResendConfirmation } from '../auth/useResendConfirmation';
 import styles from './Account.module.css';
+import { DeleteAccountSection } from './DeleteAccountSection';
 import { TwoFactorSection } from './TwoFactorSection';
 
 export interface SecurityTabProps {
@@ -61,6 +62,8 @@ export function SecurityTab({ user, autoStartTwoFactor }: SecurityTabProps) {
           </ul>
         )}
       </section>
+
+      <DeleteAccountSection user={user} />
     </div>
   );
 }

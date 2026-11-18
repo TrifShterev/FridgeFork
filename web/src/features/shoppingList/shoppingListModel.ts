@@ -8,11 +8,6 @@ import { addQuantities, formatQuantity, hasAmount } from '../../lib/quantity';
 import { PRODUCT_CATEGORIES, type ProductCategory } from '../../ui/catalogue';
 import type { FridgeItem } from '../fridge/fridgeStore';
 
-/** The API accepts at most this many recipes in one add. */
-export const MAX_ADD_RECIPES = 12;
-/** The API accepts at most this many products in one add. */
-export const MAX_ADD_PRODUCTS = 100;
-
 export interface ShoppingListGroup {
   category: ProductCategory;
   items: ShoppingListItemDto[];
@@ -61,70 +56,19 @@ function amountsByUnit(item: ShoppingListItemDto): QuantityDto[] {
  * The amount to show next to a product: the server's total when the units agree, otherwise the amounts per
  * unit ("200 g + 2 tbsp"). Empty text when no recipe gave an amount.
  */
+/** The fridge covers the whole need: the total to buy is 0. */
+export function isCovered(item: ShoppingListItemDto): boolean {
+  return item.total?.amount === 0 && item.inFridge !== null;
+}
+
 export function amountLabel(t: TFunction, lang: string, item: ShoppingListItemDto): string {
-  if (item.total) return formatQuantity(t, lang, item.total);
+  if (item.total) return isCovered(item) ? '' : formatQuantity(t, lang, item.total);
   return amountsByUnit(item)
     .map((quantity) => formatQuantity(t, lang, quantity))
     .filter((text) => text !== '')
     .join(' + ');
 }
 
-type IngredientFlags = Pick<RecipeIngredientDto, 'productId' | 'isPantryStaple' | 'isOptional'>;
-
-/**
- * The product ids a recipe page flags as "Missing", worked out the way IngredientRow does: not in the fridge,
- * not a pantry staple, not optional. A product on several lines counts once.
- */
-export function missingFromIngredients(ingredients: readonly IngredientFlags[], fridgeIds: ReadonlySet<string>): string[] {
-  const missing = new Set<string>();
-  for (const ingredient of ingredients) {
-    if (fridgeIds.has(ingredient.productId) || ingredient.isPantryStaple || ingredient.isOptional) continue;
-    missing.add(ingredient.productId);
-  }
-  return [...missing];
-}
-
-/** One card's worth of missing products: the recipes they belong to (a menu has three) and the product ids. */
-export interface MissingEntry {
-  recipeIds: readonly string[];
-  productIds: readonly string[];
-}
-
-export interface CollectedMissing {
-  recipeIds: string[];
-  productIds: string[];
-  /** Some recipes or products were left out to stay inside the API limits. */
-  trimmed: boolean;
-}
-
-/**
- * Merges the missing products of several cards into one add request: no repeats, at most 12 recipes and 100
- * products. A card whose recipes do not fit is skipped whole (its products would have no recipe); extra products
- * are cut from the end. `trimmed` says something was left out so the UI can tell the user.
- */
-export function collectMissing(entries: readonly MissingEntry[]): CollectedMissing {
-  const recipeIds = new Set<string>();
-  const productIds = new Set<string>();
-  let trimmed = false;
-  for (const entry of entries) {
-    if (entry.productIds.length === 0) continue;
-    const newRecipes = entry.recipeIds.filter((id) => !recipeIds.has(id));
-    if (recipeIds.size + newRecipes.length > MAX_ADD_RECIPES) {
-      trimmed = true;
-      continue;
-    }
-    for (const id of newRecipes) recipeIds.add(id);
-    for (const id of entry.productIds) {
-      if (productIds.has(id)) continue;
-      if (productIds.size >= MAX_ADD_PRODUCTS) {
-        trimmed = true;
-        continue;
-      }
-      productIds.add(id);
-    }
-  }
-  return { recipeIds: [...recipeIds], productIds: [...productIds], trimmed };
-}
 
 /** True when there is something to add and every one of the products is already on the list. */
 export function isOnList(listed: ReadonlySet<string> | undefined, productIds: readonly string[]): boolean {
@@ -199,7 +143,7 @@ export interface RecipeListLine {
 }
 
 /**
- * The lines the recipe page lists as missing: not in the fridge, not a pantry staple, not optional. The ingredients
+ * The lines the recipe page lists as missing: every ingredient not in the fridge, pantry staples and optional ones included. The ingredients
  * are the ones GET /recipes/{slug} already scaled to the servings on screen, so the amounts follow the stepper.
  * A product on several lines appears once, with its amounts added up.
  */
@@ -209,7 +153,7 @@ export function recipeListLines(
 ): RecipeListLine[] {
   const lines = new Map<string, RecipeListLine>();
   for (const ingredient of ingredients) {
-    if (fridgeIds.has(ingredient.productId) || ingredient.isPantryStaple || ingredient.isOptional) continue;
+    if (fridgeIds.has(ingredient.productId)) continue;
     const line = lines.get(ingredient.productId) ?? { productId: ingredient.productId, name: ingredient.name, amounts: [] };
     if (hasAmount(ingredient.quantity)) {
       const at = line.amounts.findIndex((amount) => amount.unit === ingredient.quantity.unit);
@@ -221,6 +165,13 @@ export function recipeListLines(
     lines.set(ingredient.productId, line);
   }
   return [...lines.values()];
+}
+
+/** The ids of every recipe that has at least one item on the list (the recipe is among the item's sources). */
+export function listedRecipeIds(list: ShoppingListResponse): ReadonlySet<string> {
+  const ids = new Set<string>();
+  for (const item of list.items) for (const source of item.sources) ids.add(source.recipeId);
+  return ids;
 }
 
 /** The product ids on the list that were added for this recipe (the list item has the recipe among its sources). */

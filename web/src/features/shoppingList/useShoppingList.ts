@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useIsSignedIn } from '../../api/authToken';
 import {
   getGetShoppingListQueryKey,
+  getPreviewShoppingListMissingQueryKey,
   useAddShoppingListItems,
   useDeleteShoppingList,
   useGetShoppingList,
@@ -17,7 +18,7 @@ import { isApiError } from '../../api/problem';
 import { useLanguage } from '../../i18n/useLanguage';
 import { useToast } from '../../ui/Toast/toastContext';
 import { useCapabilities } from '../auth/session';
-import { emptied, listedServings, withChecked, withoutProducts, withRecipeServings } from './shoppingListModel';
+import { emptied, listedRecipeIds, listedServings, withChecked, withoutProducts, withRecipeServings } from './shoppingListModel';
 
 /** Every shopping-list write shares this scope, so TanStack Query runs them one after the other, in click order. */
 export const SHOPPING_LIST_SCOPE = { id: 'shopping-list' } as const;
@@ -53,6 +54,18 @@ export function useShoppingListIndex(): ReadonlySet<string> | undefined {
   return enabled ? query.data : undefined;
 }
 
+/** The ids of the recipes that have items on the signed-in user's list (undefined until known, and for guests). */
+export function useListedRecipeIds(): ReadonlySet<string> | undefined {
+  const lang = useLanguage();
+  const signedIn = useIsSignedIn();
+  const { canUseShoppingList } = useCapabilities();
+  const enabled = signedIn && canUseShoppingList;
+  const query = useGetShoppingList({
+    query: { queryKey: [...getGetShoppingListQueryKey(), lang], enabled, staleTime: 60_000, select: listedRecipeIds },
+  });
+  return enabled ? query.data : undefined;
+}
+
 function isListMutation(mutation: Mutation<unknown, unknown>): boolean {
   return mutation.options.scope?.id === SHOPPING_LIST_SCOPE.id;
 }
@@ -64,6 +77,7 @@ function isListMutation(mutation: Mutation<unknown, unknown>): boolean {
 function settle(queryClient: QueryClient): void {
   if (queryClient.isMutating({ predicate: isListMutation }) > 1) return;
   void queryClient.invalidateQueries({ queryKey: getGetShoppingListQueryKey() });
+  void queryClient.invalidateQueries({ queryKey: getPreviewShoppingListMissingQueryKey() });
 }
 
 /**

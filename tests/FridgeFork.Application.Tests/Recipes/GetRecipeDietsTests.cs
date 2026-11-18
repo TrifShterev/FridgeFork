@@ -3,6 +3,7 @@ using FridgeFork.Application.Abstractions.Recipes;
 using FridgeFork.Application.Recipes.GetRecipe;
 using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Application.Tests.Support;
+using FridgeFork.Application.Tests.ShoppingList;
 using FridgeFork.Domain.Catalogue;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Recipes;
@@ -74,7 +75,7 @@ public sealed class GetRecipeDietsTests
     }
 
     private static Task<RecipeDetailDto?> HandleAsync(CatalogueIndex index, string slug) =>
-        new GetRecipeHandler(new StubReader(Detail("plain"), Detail("meaty"), Detail("unclassified"), Detail("hidden")), index)
+        new GetRecipeHandler(new StubReader(Detail("plain"), Detail("meaty"), Detail("unclassified"), Detail("hidden")), index, TestCaller.Guest)
             .HandleAsync(new GetRecipeQuery(slug, null), Language.En, TestContext.Current.CancellationToken);
 
     [Fact]

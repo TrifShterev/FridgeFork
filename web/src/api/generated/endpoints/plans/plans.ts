@@ -56,8 +56,8 @@ export const getGetPlansUrl = () => {
 }
 
 /**
- * The monthly and yearly Pro prices in `currency` (configured on the server: default €4.99 a month; yearly = 12 months less 10 %, rounded to cents: €53.89, €4.49 a month). Format with `Intl.NumberFormat`. Public, never behind the launch switch.
- * @summary Pro prices
+ * The monthly and yearly Pro and Premium prices in `currency` (configured on the server: Pro default €4.99 a month, yearly = 12 months less 10 %, rounded to cents: €53.89 (€4.49 a month); Premium default €99 a month, yearly = €89 a month × 12 = €1,068, `discountPercent` 10). Format with `Intl.NumberFormat`. `limits`: per plan (`free`, `pro`, `premium`) `recipeSpins`, `menuSpins` and `snapPhotos` per rolling 24 hours, `savedRecipes` and `savedMenus` (null = unlimited, 0 = not included); read every benefit number from here. `snapFridgeAvailable`: the plans include SnapMyFridge today (false while it is switched off or in a limited beta; then do not list it as a benefit). Public, never behind the launch switch.
+ * @summary Plan prices and limits
  */
 export const getPlans = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PlansResponse> => {
 
@@ -128,7 +128,7 @@ export function useGetPlans<TData = Awaited<ReturnType<typeof getPlans>>, TError
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Pro prices
+ * @summary Plan prices and limits
  */
 
 export function useGetPlans<TData = Awaited<ReturnType<typeof getPlans>>, TError = ErrorType<unknown>>(

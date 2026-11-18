@@ -8,22 +8,31 @@ namespace FridgeFork.Application.Users.Auth;
 /// <param name="Email">E-mail.</param>
 /// <param name="DisplayName">Display name, or null.</param>
 /// <param name="Roles">
-/// Effective role names ("User", "Pro", "Admin", "SuperAdmin"). SuperAdmin accounts also hold "Admin", Pro accounts
-/// also "User"; an expired Pro is left out.
+/// Effective role names ("User", "Pro", "Premium", "Admin", "SuperAdmin"). SuperAdmin accounts also hold "Admin",
+/// Premium accounts also "Pro" and "User", Pro accounts also "User"; an expired Pro or Premium plan leaves out both
+/// "Premium" and "Pro".
 /// </param>
 /// <param name="TwoFactorEnabled">An authenticator is enrolled.</param>
-/// <param name="RoleLevel">The highest level on the ladder (user &lt; pro &lt; admin &lt; superAdmin).</param>
-/// <param name="ProExpiresAt">When Pro access ends (UTC), or null (no expiry, or not a Pro account).</param>
+/// <param name="RoleLevel">The highest level on the ladder (user &lt; pro &lt; premium &lt; admin &lt; superAdmin).</param>
+/// <param name="ProExpiresAt">When the paid plan (Pro or Premium) ends (UTC), or null (no expiry, or not a paid plan).</param>
 /// <param name="Capabilities">What the user may do; use these instead of comparing roles.</param>
 /// <param name="CommentEmails">E-mail me when someone replies to my comment or comments on my recipe (<c>PUT /me/preferences</c>).</param>
 /// <param name="EmailConfirmed">The e-mail is confirmed. Until then <c>capabilities.canSubmitRecipes</c> is false; resend the link with <c>POST /me/email/confirm/resend</c>.</param>
 /// <param name="Avatar">The avatar to show.</param>
-/// <param name="RequestedPlan">A pending Pro request (<c>none</c>, <c>proMonthly</c>, <c>proYearly</c>); a SuperAdmin (later, payment) activates it.</param>
-/// <param name="PlanRequestedAt">When the pending Pro request was made (UTC), or null.</param>
+/// <param name="RequestedPlan">
+/// A pending plan request (<c>none</c>, <c>proMonthly</c>, <c>proYearly</c>, <c>premiumMonthly</c>, <c>premiumYearly</c>);
+/// a SuperAdmin (later, payment) activates it.
+/// </param>
+/// <param name="PlanRequestedAt">When the pending plan request was made (UTC), or null.</param>
 /// <param name="HasPassword">The account has a password (false for Google- or Facebook-only accounts).</param>
 /// <param name="ExternalLogins">The linked external providers.</param>
 /// <param name="LegalVersion">The version of the legal documents in force.</param>
 /// <param name="AcceptedLegalVersion">The newest version the user accepted, or null (accounts created before sign-up existed).</param>
+/// <param name="PendingLegal">
+/// Changed legal documents the user has not accepted yet, or null when up to date. While it is set, every write under
+/// <c>/me</c> and <c>/admin</c> answers 403 <c>code</c> = <c>legal-acceptance-required</c>: show the documents and send
+/// <c>POST /me/legal-acceptance</c> with this <c>version</c> and <c>documents</c>.
+/// </param>
 public sealed record CurrentUserDto(
     Guid Id,
     string Email,
@@ -41,12 +50,13 @@ public sealed record CurrentUserDto(
     bool HasPassword,
     IReadOnlyList<ExternalProvider> ExternalLogins,
     string LegalVersion,
-    string? AcceptedLegalVersion)
+    string? AcceptedLegalVersion,
+    PendingLegalDto? PendingLegal)
 {
-    public static CurrentUserDto From(UserAccount account, SavesOptions saves)
+    public static CurrentUserDto From(UserAccount account, PlanLimitsOptions limits, MyFridge.Scans.SnapFridgeOptions? snapFridge = null)
     {
         ArgumentNullException.ThrowIfNull(account);
-        ArgumentNullException.ThrowIfNull(saves);
+        ArgumentNullException.ThrowIfNull(limits);
         var level = account.Level;
         return new CurrentUserDto(
             account.Id,
@@ -56,7 +66,7 @@ public sealed record CurrentUserDto(
             account.TwoFactorEnabled,
             level,
             account.ProExpiresAt,
-            Users.Capabilities.For(account, saves),
+            Users.Capabilities.For(account, limits, snapFridge),
             account.CommentEmails,
             account.EmailConfirmed,
             AvatarDto.From(account),
@@ -65,7 +75,8 @@ public sealed record CurrentUserDto(
             account.HasPassword,
             ExternalProviders.Parse(account.ExternalLogins),
             LegalDocuments.CurrentVersion,
-            account.AcceptedLegalVersion);
+            account.AcceptedLegalVersion,
+            LegalDocuments.PendingLegalFor(account.AcceptedConsents));
     }
 }
 
@@ -212,8 +223,9 @@ public sealed class AuthSessionIssuer(
     IRefreshTokenStore refreshTokens,
     ISessionActivity activity,
     AuthSettings settings,
-    SavesOptions saves,
-    TimeProvider timeProvider)
+    PlanLimitsOptions limits,
+    TimeProvider timeProvider,
+    MyFridge.Scans.SnapFridgeOptions? snapFridge = null)
 {
     /// <summary>The <c>amr</c> values for an account: admins and 2FA users only ever sign in with a TOTP code.</summary>
     public static IReadOnlyCollection<string> MethodsFor(UserAccount user)
@@ -260,7 +272,7 @@ public sealed class AuthSessionIssuer(
             access.Token,
             new DateTimeOffset(access.ExpiresAt, TimeSpan.Zero),
             isAdmin ? (int)settings.AdminIdleTimeout.TotalMinutes : null,
-            CurrentUserDto.From(user, saves));
+            CurrentUserDto.From(user, limits, snapFridge));
         return AuthResult<SessionResponse>.Ok(session, new RefreshCookie(issued.Token, new DateTimeOffset(issued.ExpiresAt, TimeSpan.Zero)));
     }
 }

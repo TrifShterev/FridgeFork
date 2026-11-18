@@ -1,6 +1,7 @@
 using FridgeFork.Application.Translation;
 using FridgeFork.Application.Translation.Ai;
 using FridgeFork.Application.Translation.Glossary;
+using FridgeFork.Application.Vision;
 using FridgeFork.Infrastructure.Ai.Fake;
 using FridgeFork.Infrastructure.Ai.Gemini;
 using FridgeFork.Infrastructure.Ai.OpenRouter;
@@ -115,6 +116,21 @@ public static partial class AiServiceCollectionExtensions
         });
         openRouterUserRecipe.AddHttpMessageHandler<OpenRouterQuotaHandler>();
 
+        // Fridge vision runs inside the user's scan request: its own client, 20 s per attempt, 45 s for primary plus fallback,
+        // one transient retry (Ai:OpenRouter:Vision:*). One model call (retries included) may use at most half the budget.
+        var openRouterVision = services.AddHttpClient(OpenRouterClient.VisionHttpClientName, http => http.Timeout = Timeout.InfiniteTimeSpan)
+            .RedactLoggedHeaders([OpenRouterHttp.AuthorizationHeader]);
+        openRouterVision.AddResilienceHandler(OpenRouterClient.VisionHttpClientName, static (pipeline, context) =>
+        {
+            var options = context.ServiceProvider.GetRequiredService<IOptions<AiOptions>>().Value.OpenRouter;
+            var budget = options.Vision;
+            var perModelCall = TimeSpan.FromTicks(Math.Min(budget.TotalTimeout.Ticks, Math.Max(budget.TotalTimeout.Ticks / 2, budget.AttemptTimeout.Ticks)));
+            pipeline.AddTimeout(perModelCall);
+            pipeline.AddRetry(OpenRouterRetryPolicy.CreateVisionOptions(options));
+            pipeline.AddTimeout(budget.AttemptTimeout);
+        });
+        openRouterVision.AddHttpMessageHandler<OpenRouterQuotaHandler>();
+
         services.TryAddSingleton<IStructuredAiClient>(static provider =>
         {
             var options = provider.GetRequiredService<IOptions<AiOptions>>().Value;
@@ -159,6 +175,7 @@ public static partial class AiServiceCollectionExtensions
         services.TryAddSingleton<ICatalogueClassifier, CatalogueClassifier>();
         services.TryAddSingleton<IRecipePhotoPicker, RecipePhotoPicker>();
         services.TryAddSingleton<IRecipeStructurer, RecipeStructurer>();
+        services.TryAddSingleton<IFridgeVisionService, FridgeVisionService>();
 
         return services;
     }

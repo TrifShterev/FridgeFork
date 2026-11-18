@@ -13,6 +13,7 @@ internal sealed class ProblemMessages
     public const string TitleNotFound = "Title.NotFound";
     public const string TitleMethodNotAllowed = "Title.MethodNotAllowed";
     public const string TitleConflict = "Title.Conflict";
+    public const string TitleFridgeFull = "Title.FridgeFull";
     public const string TitlePreconditionFailed = "Title.PreconditionFailed";
     public const string TitlePayloadTooLarge = "Title.PayloadTooLarge";
     public const string TitleUnsupportedMediaType = "Title.UnsupportedMediaType";
@@ -55,4 +56,23 @@ internal sealed class ProblemMessages
     public const string DetailTwoFactorSmsNotAllowedForRole = "Detail.TwoFactorSmsNotAllowedForRole";
     public const string TitleEmailUnavailable = "Title.EmailUnavailable";
     public const string DetailEmailUnavailable = "Detail.EmailUnavailable";
+    public const string TitleScanQuotaExceeded = "Title.ScanQuotaExceeded";
+    public const string DetailScanQuotaExceeded = "Detail.ScanQuotaExceeded";
+    public const string TitleScanUnavailable = "Title.ScanUnavailable";
+    public const string DetailScanUnavailable = "Detail.ScanUnavailable";
+    public const string TitleScanAlreadyConfirmed = "Title.ScanAlreadyConfirmed";
+    public const string TitleScanNotConfirmable = "Title.ScanNotConfirmable";
+    public const string TitleInvalidImage = "Title.InvalidImage";
+    public const string DetailFeatureRequiresPro = "Detail.FeatureRequiresPro";
+    public const string DetailFeatureDisabled = "Detail.FeatureDisabled";
+    public const string TitleFeatureInBeta = "Title.FeatureInBeta";
+    public const string DetailFeatureInBeta = "Detail.FeatureInBeta";
+    public const string TitleSpinQuotaExceeded = "Title.SpinQuotaExceeded";
+    public const string DetailSpinQuotaExceeded = "Detail.SpinQuotaExceeded";
+    public const string TitleSavedLimitReached = "Title.SavedLimitReached";
+    public const string TitlePlannerHorizonExceeded = "Title.PlannerHorizonExceeded";
+    public const string TitleMealPlanDayFull = "Title.MealPlanDayFull";
+    public const string TitleUserHasAdminHistory = "Title.UserHasAdminHistory";
+    public const string TitleLegalAcceptanceRequired = "Title.LegalAcceptanceRequired";
+    public const string DetailLegalAcceptanceRequired = "Detail.LegalAcceptanceRequired";
 }

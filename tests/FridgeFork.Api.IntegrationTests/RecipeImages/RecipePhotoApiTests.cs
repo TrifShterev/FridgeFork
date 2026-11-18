@@ -79,6 +79,24 @@ public sealed class RecipePhotoApiTests(SqlServerFixture database) : AccountTest
     }
 
     [Fact]
+    public async Task AnEnglishCsvPhoto_WithTheKaggleLicenceLink_ReturnsTheCreditNamingTheLicence()
+    {
+        await StartAsync(seed: db => SeedPhotoAsync(
+            db,
+            "kaggle-photo",
+            Key,
+            "Kaggle (CC BY-SA 3.0)",
+            "https://creativecommons.org/licenses/by-sa/3.0/"));
+
+        var json = await RecipeAsync("kaggle-photo");
+
+        json.GetProperty("imageUrl").GetString().ShouldBe("/api/v1/media/" + Key);
+        var credit = json.GetProperty("imageCredit");
+        credit.GetProperty("name").GetString().ShouldBe("Kaggle (CC BY-SA 3.0)");
+        credit.GetProperty("url").GetString().ShouldBe("https://creativecommons.org/licenses/by-sa/3.0/");
+    }
+
+    [Fact]
     public async Task ARecipeWithoutAPhoto_HasNullImageUrlAndNullImageCredit_EvenWithACreditOnRecord()
     {
         await StartAsync(seed: db => SeedPhotoAsync(db, "no-photo", null, "FoodiesFeed", PhotoPage, RecipeImageSearchStatus.NoMatch));

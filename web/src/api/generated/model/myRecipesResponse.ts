@@ -13,7 +13,7 @@ import type { MyRecipeSummaryDto } from './myRecipeSummaryDto';
 export interface MyRecipesResponse {
   /** The caller's recipes, most recently updated first. */
   items: MyRecipeSummaryDto[];
-  /** Submissions counted toward the daily limit in the last 24 hours. */
+  /** Submissions (new recipes and edits) counted toward the daily limit in the last 24 hours. */
   submissionsLast24Hours: number;
   /** Submissions allowed in any 24 hours. */
   dailyLimit: number;

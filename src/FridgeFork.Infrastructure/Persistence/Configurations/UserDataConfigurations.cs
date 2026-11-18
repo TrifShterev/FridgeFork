@@ -23,6 +23,9 @@ internal sealed class ApplicationUserConfiguration : IEntityTypeConfiguration<Ap
         builder.Property(u => u.AvatarPresetId).HasMaxLength(40).IsUnicode(false);
         builder.Property(u => u.AvatarImageKey).HasMaxLength(200).IsUnicode(false);
         builder.Property(u => u.PlanRequestedAt).HasColumnType("datetime2");
+        builder.Property(u => u.DeletedAt).HasColumnType("datetime2");
+        builder.Property(u => u.SavedItemsPlan).HasMaxLength(16).IsUnicode(false);
+        builder.HasIndex(u => u.DeletedAt);
 
         // Enums by name, like the rest of the model. The default matters for rows that exist before the migration.
         builder.Property(u => u.AvatarKind).HasConversion<string>().HasMaxLength(16).IsUnicode(false)
@@ -54,6 +57,9 @@ internal sealed class UserFridgeItemConfiguration : IEntityTypeConfiguration<Use
         builder.ToTable("UserFridgeItems");
         builder.HasKey(f => new { f.UserId, f.ProductId });
         builder.ComplexProperty(f => f.Quantity, QuantityMapping.Configure);
+        builder.Property(f => f.ExpiresOn).HasColumnType("date");
+        builder.Property(f => f.Source).HasConversion<string>().HasMaxLength(16).IsRequired();
+        builder.Property(f => f.AddedAt).HasColumnType("datetime2");
 
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(f => f.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Product>().WithMany().HasForeignKey(f => f.ProductId).OnDelete(DeleteBehavior.Restrict);
@@ -69,6 +75,14 @@ internal sealed class ShoppingListItemConfiguration : IEntityTypeConfiguration<S
 
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(i => i.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Product>().WithMany().HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Restrict);
+
+        // Optional: the fridge snapshot subtracted from the total on read (all three columns null = none).
+        builder.ComplexProperty(i => i.FridgeQuantity, q =>
+        {
+            q.Property(x => x.Amount).HasColumnName("FridgeAmount").HasPrecision(10, 3);
+            q.Property(x => x.AmountMax).HasColumnName("FridgeAmountMax").HasPrecision(10, 3);
+            q.Property(x => x.Unit).HasColumnName("FridgeUnit");
+        });
 
         // The source lines have no foreign key to the user of their own: the only cascade path from the user
         // is User -> Item -> Source.
@@ -165,9 +179,33 @@ internal sealed class SavedRecipeConfiguration : IEntityTypeConfiguration<SavedR
     {
         builder.ToTable("SavedRecipes");
         builder.HasKey(s => new { s.UserId, s.RecipeId });
+        builder.Property(s => s.HiddenAt).HasColumnType("datetime2");
+        builder.Property(s => s.HiddenFromPlan).HasMaxLength(16).IsUnicode(false);
+        builder.HasIndex(s => new { s.UserId, s.HiddenAt });
 
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Recipe>().WithMany().HasForeignKey(s => s.RecipeId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class SpinUseConfiguration : IEntityTypeConfiguration<SpinUse>
+{
+    public void Configure(EntityTypeBuilder<SpinUse> builder)
+    {
+        builder.ToTable("SpinUses");
+        builder.HasKey(s => s.Id);
+        builder.Property(s => s.Id).UseIdentityColumn();
+        builder.Property(s => s.Kind).HasMaxLength(8).IsUnicode(false).IsRequired();
+        builder.Property(s => s.QueryKey).HasColumnType("binary(32)").IsRequired();
+        builder.Property(s => s.At).HasColumnType("datetime2");
+
+        // Window count and oldest per kind; same-search lookup.
+        builder.HasIndex(s => new { s.UserId, s.Kind, s.At });
+        builder.HasIndex(s => new { s.UserId, s.Kind, s.QueryKey, s.Round, s.At });
+        // Retention purge by date alone.
+        builder.HasIndex(s => s.At);
+
+        builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 
@@ -178,6 +216,10 @@ internal sealed class SavedMenuConfiguration : IEntityTypeConfiguration<SavedMen
         builder.ToTable("SavedMenus");
         builder.HasKey(m => new { m.UserId, m.MenuId });
         builder.Property(m => m.Theme).HasMaxLength(60);
+        builder.Property(m => m.Name).HasMaxLength(80);
+        builder.Property(m => m.HiddenAt).HasColumnType("datetime2");
+        builder.Property(m => m.HiddenFromPlan).HasMaxLength(16).IsUnicode(false);
+        builder.HasIndex(m => new { m.UserId, m.HiddenAt });
 
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Cascade);
 

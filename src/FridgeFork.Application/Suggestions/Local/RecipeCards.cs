@@ -1,5 +1,8 @@
+using FridgeFork.Application.Abstractions.Saved;
+using FridgeFork.Application.Recipes;
 using FridgeFork.Application.Users;
 using FridgeFork.Domain.Common;
+using FridgeFork.Domain.Recipes;
 
 namespace FridgeFork.Application.Suggestions.Local;
 
@@ -27,6 +30,40 @@ public static class RecipeCards
             recipe.Difficulty,
             0,
             recipe.Required.Count,
+            0,
+            [],
+            [],
+            MediaKeys.PublicPathOrNull(recipe.ImageKey));
+    }
+
+    /// <summary>
+    /// The same plain card for the caller's own approved recipe read from the database (a Private recipe is never in the
+    /// index). The title is in the served language (rule 7 for a User recipe: the requested language when shown, else
+    /// the source, else the first shown); null when no translation is shown.
+    /// </summary>
+    public static RecipeCardDto? Own(OwnRecipeCard recipe, Language language)
+    {
+        ArgumentNullException.ThrowIfNull(recipe);
+        var statuses = recipe.Titles
+            .GroupBy(t => t.Lang)
+            .ToDictionary(g => g.Key, g => g.First().Status);
+        if (RecipeVisibility.ServedLanguage(Origin.User, statuses, language) is not { } served)
+        {
+            return null;
+        }
+
+        return new RecipeCardDto(
+            recipe.Id,
+            recipe.Slug,
+            recipe.Titles.First(t => t.Lang == served).Title,
+            served,
+            Origin.User,
+            recipe.Course,
+            string.IsNullOrWhiteSpace(recipe.Cuisine) ? null : recipe.Cuisine.Trim().ToLowerInvariant(),
+            recipe.Minutes,
+            recipe.Difficulty,
+            0,
+            recipe.RequiredCount,
             0,
             [],
             [],

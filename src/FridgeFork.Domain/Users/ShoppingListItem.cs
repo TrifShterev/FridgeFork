@@ -1,3 +1,5 @@
+using FridgeFork.Domain.Common;
+
 namespace FridgeFork.Domain.Users;
 
 /// <summary>
@@ -22,6 +24,12 @@ public class ShoppingListItem
 
     /// <summary>When the item last changed: checked, un-checked, or given a new source (UTC).</summary>
     public DateTime UpdatedAt { get; set; }
+
+    /// <summary>
+    /// What the user had of the product in the fridge when "add missing" first put it on the list as partly covered
+    /// (a single amount, never a range); subtracted from the total on read. Null = nothing subtracted.
+    /// </summary>
+    public Quantity? FridgeQuantity { get; set; }
 
     /// <summary>The recipe lines the product is on the list for, with their quantities as copied when added.</summary>
     public List<ShoppingListItemSource> Sources { get; set; } = [];

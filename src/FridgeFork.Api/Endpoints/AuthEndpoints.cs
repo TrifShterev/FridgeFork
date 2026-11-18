@@ -3,6 +3,7 @@ using FluentValidation;
 using FridgeFork.Api.Auth;
 using FridgeFork.Api.Http;
 using FridgeFork.Api.Localization;
+using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Users.Auth;
 using FridgeFork.Infrastructure.Auth;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -213,12 +214,15 @@ internal static class AuthEndpoints
             .WithTags(MeTag)
             .WithSummary("The signed-in user")
             .WithDescription(
-                "Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `admin` < " +
+                "Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `premium` < `admin` < " +
                 "`superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing " +
                 "roles; the server checks every one again), `emailConfirmed` (writing recipes needs it), `avatar` " +
-                "(`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending Pro request), " +
+                "(`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending plan request), " +
                 "`hasPassword`, `externalLogins` (`google`, `facebook`), `legalVersion` (the documents in force) and " +
-                "`acceptedLegalVersion`. An expired Pro is a `user`. Guests: 401.");
+                "`acceptedLegalVersion`, and `pendingLegal`: null when up to date, otherwise `{ version, documents }` with the " +
+                "changed documents (`terms`, `conduct`, `contentLicence`, `privacy`) the user has not accepted yet. While it is " +
+                "set, every write under `/me` and `/admin` answers 403 `code` = `legal-acceptance-required`: show the documents " +
+                "and send them to `POST /me/legal-acceptance`. An expired Pro or Premium is a `user`. Guests: 401.");
 
         return v1;
     }
@@ -252,7 +256,12 @@ internal static class AuthEndpoints
         {
             case AuthFailure.LockedOut:
                 var now = context.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
-                var seconds = lockoutEnd is { } end ? Math.Max(1, (int)Math.Ceiling((end - now).TotalSeconds)) : 60;
+                // Clamped to the longest throttle (24 h): a disabled or soft-deleted account is locked until
+                // DateTimeOffset.MaxValue, which must not overflow the int (or reveal the disable).
+                var maxSeconds = context.RequestServices.GetRequiredService<AuthSettings>().MaxLockoutDuration.TotalSeconds;
+                var seconds = lockoutEnd is { } end
+                    ? (int)Math.Clamp(Math.Ceiling((end - now).TotalSeconds), 1, Math.Max(1, maxSeconds))
+                    : 60;
                 context.Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
                 return Problems.Create(context, StatusCodes.Status429TooManyRequests, ProblemTypes.LockedOut,
                     ProblemMessages.TitleLockedOut, ProblemMessages.DetailLockedOut);

@@ -5,7 +5,9 @@ using FridgeFork.Application.Common;
 using FridgeFork.Application.Users;
 using FridgeFork.Application.Users.Account;
 using FridgeFork.Application.Users.Auth;
+using FridgeFork.Application.Users.Legal;
 using FridgeFork.Application.Users.Registration;
+using FridgeFork.Api.Middleware;
 using FridgeFork.Application.Users.Security;
 using FridgeFork.Domain.Common;
 using FridgeFork.Infrastructure.Auth;
@@ -63,10 +65,11 @@ internal static class AccountEndpoints
                 "Required: `email`, `password` (10–128 characters with a lower-case and an upper-case letter, a digit and a " +
                 "symbol), `displayName`, `phone` (`+`, digits, spaces, brackets, dashes; 7+ digits), `countryCode` (ISO " +
                 "3166-1 alpha-2, e.g. `FI`), all four `consents` `true` with `consents.version` = the current `legalVersion` " +
-                "(`2026-11-06`), `language` and `turnstileToken`. " +
+                "(`2026-11-13.2`),`language` and `turnstileToken`. " +
                 "Optional: `addressLine`, `city`, `postCode`, `avatarPresetId` (one of the 12 " +
-                "presets). `plan` = `proMonthly`/`proYearly` is stored as a pending request (`requestedPlan`); the account " +
-                "stays free until a SuperAdmin activates Pro. A confirmation link is e-mailed (`emailConfirmed` is false " +
+                "presets). `plan` = `proMonthly`/`proYearly`/`premiumMonthly`/`premiumYearly` is stored as a pending request " +
+                "(`requestedPlan`); the account " +
+                "stays free until a SuperAdmin activates the plan. A confirmation link is e-mailed (`emailConfirmed` is false " +
                 "until it is opened; writing recipes needs it). Errors: 400 `validation` (field errors keyed by JSON path, " +
                 "e.g. `consents.privacy`), 400 `turnstile-failed`, 409 `code` = `email-taken`, 403 `prelaunch` before launch.");
 
@@ -229,17 +232,88 @@ internal static class AccountEndpoints
                 "and digits, the country upper-case). While SMS two-factor is on, changing `phone` is 409 `code` = " +
                 "`phone-used-for-two-factor`.");
 
+        me.MapDelete(string.Empty, async Task<Results<NoContent, ProblemHttpResult>> (
+                [FromBody] DeleteMyAccountRequest request,
+                DeleteMyAccountHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                if (await handler.HandleAsync(request, cancellationToken) is { } failure)
+                {
+                    return AuthEndpoints.Fail(context, failure.Failure, failure.LockoutEnd);
+                }
+
+                RefreshCookies.Clear(context.Response);
+                return TypedResults.NoContent();
+            })
+            .WithValidation<DeleteMyAccountRequest>()
+            .RequireRateLimiting(RateLimits.Account)
+            .AllowPendingLegalAcceptance()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .WithName("DeleteMyAccount")
+            .WithSummary("Delete my account")
+            .WithDescription(
+                "JSON body `{ \"password\": \"...\" }` (accounts without a password send `{}`). Accounts with a " +
+                "password (`hasPassword`) must send it: missing → 400 " +
+                "`validation`; wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with " +
+                "`Retry-After` when it locks). Google/Facebook-only accounts send `{}` but must have signed in within the last " +
+                "10 minutes, else 403 `code` = `reauthentication-required`. Admin and SuperAdmin accounts: 403 `code` = " +
+                "`account-not-deletable`. The account is deleted (it can no longer sign in; a SuperAdmin may restore or erase " +
+                "it), every session ends at once (this one too), the refresh cookie is cleared and `users.self-delete` is " +
+                "audited. The user's public recipes stay on the site without a byline; recipes waiting for approval leave the " +
+                "queue. Allowed while legal documents wait for acceptance. 204: clear the session in the app (no " +
+                "`POST /auth/logout` needed).");
+
         me.MapPut("/plan-request", async (PlanRequestRequest request, RequestPlanHandler handler, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await handler.HandleAsync(request, cancellationToken)))
             .WithValidation<PlanRequestRequest>()
             .RequireRateLimiting(RateLimits.Account)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .WithName("UpdateMyPlanRequest")
-            .WithSummary("Ask for Pro, change the period, or cancel the request")
+            .WithSummary("Ask for Pro or Premium, change the plan, or cancel the request")
             .WithDescription(
-                "`plan` = `proMonthly` or `proYearly` stores a pending request (no payment yet: a SuperAdmin activates it); " +
-                "`free` cancels it. Admin accounts already have every Pro feature: 403 `code` = `plan-not-applicable`. " +
+                "`plan` = `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` stores a pending request (no payment " +
+                "yet: a SuperAdmin activates it); " +
+                "`free` cancels it. Admin accounts already have every paid feature: 403 `code` = `plan-not-applicable`. " +
                 "Returns the signed-in user (`requestedPlan`, `planRequestedAt`).");
+
+        me.MapPut("/plan", async (ChangeMyPlanRequest request, ChangeMyPlanHandler handler, CancellationToken cancellationToken) =>
+            {
+                await handler.HandleAsync(request, cancellationToken);
+                return TypedResults.NoContent();
+            })
+            .WithValidation<ChangeMyPlanRequest>()
+            .RequireRateLimiting(RateLimits.Account)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .WithName("DowngradeMyPlan")
+            .WithSummary("Cancel my plan or move from Premium down to Pro")
+            .WithDescription(
+                "Takes effect at once (confirm in the app first). `plan` = `free` cancels Pro or Premium; `pro` moves Premium " +
+                "down to Pro and keeps the plan's end date. Only accounts whose plan is Pro or Premium right now: anyone else " +
+                "(free, an expired plan, Admin and above) gets 403 `code` = `plan-not-applicable`. A target that is not below " +
+                "the current plan (`pro` from Pro) is 400 `validation`. Every other session of the account ends; call " +
+                "`POST /auth/refresh` next so the access token carries the new plan. Saved recipes and menus over the new " +
+                "plan are hidden (kept) and return on a later upgrade. 204.");
+
+        me.MapPost("/legal-acceptance", async (AcceptLegalDocumentsRequest request, AcceptLegalDocumentsHandler handler, CancellationToken cancellationToken) =>
+            {
+                await handler.HandleAsync(request, cancellationToken);
+                return TypedResults.NoContent();
+            })
+            .WithValidation<AcceptLegalDocumentsRequest>()
+            .RequireRateLimiting(RateLimits.Account)
+            .AllowPendingLegalAcceptance()
+            .WithName("AcceptLegalDocuments")
+            .WithSummary("Accept the changed Terms of Use / Privacy Notice")
+            .WithDescription(
+                "Send `pendingLegal` from `GET /me` back as is: `version` = the current `legalVersion` (otherwise 400 " +
+                "`validation` with `code` = `legal-version-mismatch`) and `documents` = exactly `pendingLegal.documents` " +
+                "(`terms`, `conduct`, `contentLicence`, `privacy`; any order; otherwise 400 `validation` on `documents` with " +
+                "`code` = `legal-documents-mismatch`). Records each document as accepted now. Nothing pending: 204 and nothing " +
+                "is recorded. While `pendingLegal` is set, every other write under `/me` and `/admin` answers 403 `forbidden` " +
+                "with `code` = `legal-acceptance-required`; reads keep working. Reload `GET /me` afterwards " +
+                "(`pendingLegal` becomes null). 204.");
 
         me.MapPost("/avatar", async Task<Results<Ok<CurrentUserDto>, ValidationProblem>> (
                 IFormFile? file,
@@ -422,11 +496,15 @@ internal static class AccountEndpoints
             })
             .WithTags(PlansTag)
             .WithName("GetPlans")
-            .WithSummary("Pro prices")
+            .WithSummary("Plan prices and limits")
             .WithDescription(
-                "The monthly and yearly Pro prices in `currency` (configured on the server: default €4.99 a month; yearly = " +
-                "12 months less 10 %, rounded to cents: €53.89, €4.49 a month). Format with `Intl.NumberFormat`. Public, " +
-                "never behind the launch switch.");
+                "The monthly and yearly Pro and Premium prices in `currency` (configured on the server: Pro default €4.99 a " +
+                "month, yearly = 12 months less 10 %, rounded to cents: €53.89 (€4.49 a month); Premium default €99 a " +
+                "month, yearly = €89 a month × 12 = €1,068, `discountPercent` 10). Format with `Intl.NumberFormat`. " +
+                "`limits`: per plan (`free`, `pro`, `premium`) `recipeSpins`, `menuSpins` and `snapPhotos` per rolling 24 " +
+                "hours, `savedRecipes` and `savedMenus` (null = unlimited, 0 = not included); read every benefit number from " +
+                "here. `snapFridgeAvailable`: the plans include SnapMyFridge today (false while it is switched off or in a " +
+                "limited beta; then do not list it as a benefit). Public, never behind the launch switch.");
 
         v1.MapGet("/media/{**key}", async Task<Results<FileStreamHttpResult, ProblemHttpResult>> (
                 string key,

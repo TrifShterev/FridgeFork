@@ -73,7 +73,7 @@ describe('Sign-up', () => {
     cy.wait('@register').then(({ request, response }) => {
       expect(response?.statusCode, 'register status').to.equal(200);
       expect(request.body).to.include({ email, plan: 'proYearly', avatarPresetId: 'carrot', language: 'en', countryCode: 'BG' });
-      expect(request.body.consents).to.deep.equal({ terms: true, conduct: true, contentLicence: true, privacy: true, version: '2026-11-06' });
+      expect(request.body.consents).to.deep.equal({ terms: true, conduct: true, contentLicence: true, privacy: true, version: '2026-11-13.2' });
     });
 
     // Signed in at once: the dashboard, the avatar in the header and the banner.
@@ -106,7 +106,8 @@ describe('Sign-up', () => {
           expect(me.requestedPlan).to.equal('proYearly');
           expect(me.emailConfirmed).to.equal(true);
           expect(me.avatar).to.deep.include({ kind: 'preset', presetId: 'carrot' });
-          expect(me.capabilities.canSearchCatalogue, 'a Pro request is not Pro').to.equal(false);
+          // Catalogue search is open to every signed-in account (User and above), so a pending Pro request does not change it.
+          expect(me.capabilities.canSearchCatalogue, 'catalogue search is open to a signed-in User').to.equal(true);
           expect(me.capabilities.canSubmitRecipes, 'confirmed e-mail unlocks recipes').to.equal(true);
         });
     });

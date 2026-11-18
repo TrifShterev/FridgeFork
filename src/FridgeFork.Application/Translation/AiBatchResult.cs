@@ -44,14 +44,15 @@ public enum AiFailureReason
 /// Token usage for one or more model calls. <c>OutputTokens</c> includes thinking tokens, which are billed as output.
 /// The fake client reports estimates (characters / 4).
 /// </summary>
-public sealed record AiUsage(int Calls, long InputTokens, long OutputTokens)
+public sealed record AiUsage(int Calls, long InputTokens, long OutputTokens, decimal? CostUsd = null)
 {
     public static AiUsage Zero { get; } = new(0, 0, 0);
 
     public AiUsage Add(AiUsage other)
     {
         ArgumentNullException.ThrowIfNull(other);
-        return new AiUsage(Calls + other.Calls, InputTokens + other.InputTokens, OutputTokens + other.OutputTokens);
+        decimal? cost = CostUsd is null && other.CostUsd is null ? null : (CostUsd ?? 0m) + (other.CostUsd ?? 0m);
+        return new AiUsage(Calls + other.Calls, InputTokens + other.InputTokens, OutputTokens + other.OutputTokens, cost);
     }
 
     public static AiUsage operator +(AiUsage left, AiUsage right)

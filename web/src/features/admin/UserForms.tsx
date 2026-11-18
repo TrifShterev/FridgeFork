@@ -12,6 +12,7 @@ import { Button } from '../../ui/Button/Button';
 import { Input } from '../../ui/Input/Input';
 import { Select } from '../../ui/Select/Select';
 import { useToast } from '../../ui/Toast/toastContext';
+import { useCapabilities } from '../auth/session';
 import { describeAdminError } from './adminErrors';
 import styles from './AdminUsers.module.css';
 
@@ -30,8 +31,17 @@ function toManagedRole(level: string): ManagedRole {
   return MANAGED_ROLES.find((role) => role === level) ?? ManagedRole.user;
 }
 
-function roleOptions(t: TFunction) {
-  return MANAGED_ROLES.map((role) => ({ value: role, label: t(`admin.users.role.${role}`) }));
+/** Pro and Premium are time-limited grants: they can carry an end date. */
+function hasExpiry(role: ManagedRole): boolean {
+  return role === ManagedRole.pro || role === ManagedRole.premium;
+}
+
+/** Admin accounts are given only by a SuperAdmin (`canManageAdmins`); the server refuses it otherwise. */
+function roleOptions(t: TFunction, canManageAdmins: boolean) {
+  return MANAGED_ROLES.filter((role) => canManageAdmins || role !== ManagedRole.admin).map((role) => ({
+    value: role,
+    label: t(`admin.users.role.${role}`),
+  }));
 }
 
 /** The "yyyy-mm-dd" part of an ISO instant (for the date field), or an empty string. */
@@ -66,7 +76,6 @@ function describeCreateError(t: TFunction, error: unknown): CreateErrors {
       }
       if (Object.keys(out).length > 0) return out;
     }
-    if (error.status === 403) return { form: t('admin.users.errors.forbiddenRole') };
   }
   return { form: describeAdminError(t, error) };
 }
@@ -81,6 +90,7 @@ export function CreateUserForm({ onDone }: CreateUserFormProps) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const create = useCreateUser();
+  const { canManageAdmins } = useCapabilities();
   const [email, setEmail] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [role, setRole] = useState<ManagedRole>(ManagedRole.user);
@@ -94,7 +104,7 @@ export function CreateUserForm({ onDone }: CreateUserFormProps) {
     const trimmedEmail = email.trim();
     if (!EMAIL_PATTERN.test(trimmedEmail)) next.email = t('admin.users.errors.emailInvalid');
     if (password === '') next.password = t('admin.users.errors.passwordRequired');
-    const expiresAt = role === ManagedRole.pro ? expiryFromDate(expires) : null;
+    const expiresAt = hasExpiry(role) ? expiryFromDate(expires) : null;
     if (expiresAt !== null && !isFuture(expiresAt)) next.expires = t('admin.users.errors.expiryPast');
     setErrors(next);
     if (Object.keys(next).length > 0) return;
@@ -155,13 +165,13 @@ export function CreateUserForm({ onDone }: CreateUserFormProps) {
       <Select
         label={t('admin.users.roleLabel')}
         value={role}
-        options={roleOptions(t)}
+        options={roleOptions(t, canManageAdmins)}
         onChange={(event) => {
           setRole(toManagedRole(event.target.value));
         }}
         data-cy="admin-users-create-role"
       />
-      {role === ManagedRole.pro ? (
+      {hasExpiry(role) ? (
         <Input
           label={t('admin.users.expires')}
           type="date"
@@ -209,19 +219,20 @@ export interface ChangeRoleFormProps {
   onDone: () => void;
 }
 
-/** "Change role": User, Pro (with an optional expiry) or Admin. The account signs in again with the new role. */
+/** "Change role": User, Pro, Premium (with an optional expiry) or, for a SuperAdmin, Admin. The account signs in again with the new role. */
 export function ChangeRoleForm({ user, onDone }: ChangeRoleFormProps) {
   const { t } = useTranslation();
   const toast = useToast();
   const queryClient = useQueryClient();
   const change = useChangeUserRole();
+  const { canManageAdmins } = useCapabilities();
   const [role, setRole] = useState<ManagedRole>(toManagedRole(user.roleLevel));
   const [expires, setExpires] = useState(datePart(user.proExpiresAt));
   const [error, setError] = useState<{ expires?: string; form?: string }>({});
 
   const submit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
-    const expiresAt = role === ManagedRole.pro ? expiryFromDate(expires) : null;
+    const expiresAt = hasExpiry(role) ? expiryFromDate(expires) : null;
     if (expiresAt !== null && !isFuture(expiresAt)) {
       setError({ expires: t('admin.users.errors.expiryPast') });
       return;
@@ -240,8 +251,7 @@ export function ChangeRoleForm({ user, onDone }: ChangeRoleFormProps) {
           onDone();
         },
         onError: (failure) => {
-          if (isApiError(failure) && failure.status === 403) setError({ form: t('admin.users.errors.forbiddenRole') });
-          else if (isApiError(failure) && failure.status === 400 && failure.problem.errors) {
+          if (isApiError(failure) && failure.status === 400 && failure.problem.errors) {
             setError({ expires: t('admin.users.errors.expiryPast') });
           } else setError({ form: describeAdminError(t, failure) });
         },
@@ -254,13 +264,13 @@ export function ChangeRoleForm({ user, onDone }: ChangeRoleFormProps) {
       <Select
         label={t('admin.users.newRole')}
         value={role}
-        options={roleOptions(t)}
+        options={roleOptions(t, canManageAdmins)}
         onChange={(event) => {
           setRole(toManagedRole(event.target.value));
         }}
         data-cy="admin-users-role-select"
       />
-      {role === ManagedRole.pro ? (
+      {hasExpiry(role) ? (
         <Input
           label={t('admin.users.expires')}
           type="date"

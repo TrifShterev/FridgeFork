@@ -5,24 +5,43 @@
  * FridgeFork REST API. All routes live under /api/v1. The response language comes from `?lang=bg|en|fi`, then `Accept-Language`, then `bg`, and is echoed in `Content-Language`. Errors are RFC 7807 Problem Details with a stable `type` URI under https://fridgefork.app/problems/ and a `traceId`.
  * OpenAPI spec version: v1
  */
+import type { HiddenSavedCountDto } from './hiddenSavedCountDto';
 import type { SavedMenuDto } from './savedMenuDto';
 import type { SavedRecipeDto } from './savedRecipeDto';
 
 /**
- * The dashboard: everything the user saved (`GET /api/v1/me/dashboard`).
+ * The dashboard: everything the user saved and can see (`GET /api/v1/me/dashboard`).
  */
 export interface DashboardResponse {
-  /** Saved recipes that are still listed, newest first, in the request language. */
+  /**
+     * Visible saved recipes that can be shown, newest first, in the request language: listed catalogue recipes and the
+     * caller's own approved recipes (public or private; `isMine`).
+     */
   recipes: SavedRecipeDto[];
-  /** Saved recipes that are no longer listed (hidden or deleted since): offer to remove them. */
+  /** Visible saved recipes that can no longer be shown (unlisted or deleted since, or no longer approved): offer to remove them. */
   unavailableRecipeIds: string[];
-  /** Saved menus, newest first (kept after a downgrade from Pro, and removable). */
+  /** Visible saved menus, newest first. */
   menus: SavedMenuDto[];
-  /** Every saved recipe, unavailable ones included (what the cap counts). */
+  /**
+     * Visible saved recipes that are not the caller's own, unavailable ones included (what the recipe cap counts; own
+     * recipes never count).
+     */
   savedRecipeCount: number;
   /**
-     * The cap for this account, or null (no cap: Pro and above).
+     * The recipe cap of this account's plan, or null (no cap: Admin and above).
      * @nullable
      */
   savedRecipeLimit: number | null;
+  /** Visible saved menus (what the menu cap counts). */
+  savedMenuCount: number;
+  /**
+     * The menu cap of this account's plan, or null (no cap: Admin and above).
+     * @nullable
+     */
+  savedMenuLimit: number | null;
+  /**
+     * Saves hidden by a downgrade, per kind and in total. They are kept, not listed and not counted toward a cap, and come
+     * back when the account is again on at least the plan it had when they were hidden.
+     */
+  hiddenCount: HiddenSavedCountDto;
 }

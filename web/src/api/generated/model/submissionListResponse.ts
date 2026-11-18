@@ -11,12 +11,12 @@ import type { SubmissionItemDto } from './submissionItemDto';
  * A page of the user-recipe queue.
  */
 export interface SubmissionListResponse {
-  /** Pending user recipes, oldest submission first. */
+  /** Queue items (new recipes and visibility changes), oldest first. */
   items: SubmissionItemDto[];
   /** Page number. */
   page: number;
   /** Page size. */
   pageSize: number;
-  /** Every pending user recipe (the "User recipes (n)" tab). */
+  /** Every queue item (the "User recipes (n)" tab). */
   totalCount: number;
 }

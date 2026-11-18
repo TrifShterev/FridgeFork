@@ -239,6 +239,11 @@ public sealed class AdminRecipeEditor(
         recipe.Course = content.Course;
         recipe.Cuisine = content.Cuisine;
         recipe.ClassificationStatus = content.Classification;
+        if (recipe.Visibility != content.Visibility)
+        {
+            recipe.RequestedVisibility = null;
+        }
+
         recipe.Visibility = content.Visibility;
         recipe.SourceUrl = content.SourceUrl;
     }

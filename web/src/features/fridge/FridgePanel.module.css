@@ -67,8 +67,17 @@
   border-bottom: var(--ff-border-width) solid var(--ff-color-divider);
 }
 
-.name {
+.nameBlock {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ff-space-0-5);
+  min-width: 0;
+  padding: var(--ff-space-1) 0;
+}
+
+.name {
   min-width: 0;
   font-size: var(--ff-text-lg);
   font-weight: var(--ff-weight-semibold);

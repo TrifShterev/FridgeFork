@@ -15,7 +15,7 @@ describe('Legal pages', () => {
 
         cy.dataCy(`legal-${doc}`).should('be.visible');
         cy.dataCy('legal-draft-banner').should('be.visible').and('have.text', t(lang, 'legal.draftBanner'));
-        cy.dataCy('legal-version').should('have.text', t(lang, 'legal.version', { version: '2026-11-06' }));
+        cy.dataCy('legal-version').should('have.text', t(lang, 'legal.version', { version: '2026-11-13.2' }));
         cy.dataCy(`legal-${doc}-title`).should('have.text', t(lang, `legal.${doc}.title`));
         cy.title().should('contain', t(lang, `legal.${doc}.title`));
         cy.get('html').should('have.attr', 'lang', lang);
@@ -102,6 +102,23 @@ describe('Sign-up agreements link to the legal pages', () => {
     // Opening a link in this tab (what the new tab does) shows the right section.
     cy.visit('/en/terms#content');
     cy.dataCy('legal-terms-section-content').should('be.visible');
+  });
+});
+
+describe('Privacy notice: the SnapMyFridge retention and transfers', () => {
+  LANGS.forEach((lang) => {
+    it(`/${lang}/privacy: the retention section names the SnapMyFridge photo and the 90-day scan history`, () => {
+      const bullet = t(lang, 'legal.privacy.sections.retention.body')
+        .split('\n')
+        .find((line) => line.includes('SnapMyFridge'));
+      expect(bullet, 'the language file has a SnapMyFridge retention bullet').to.be.a('string');
+
+      cy.visit(`/${lang}/privacy`);
+
+      cy.dataCy('legal-privacy-section-retention').should('be.visible');
+      cy.dataCy('legal-privacy-section-retention').invoke('text').should('contain', bullet!.replace(/^- /, ''));
+      cy.dataCy('legal-privacy-section-retention').invoke('text').should('contain', '90');
+    });
   });
 });
 

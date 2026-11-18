@@ -1,13 +1,24 @@
 import type { Language } from '../i18n/languages';
 
+/** Why a guest was sent to the plans page (the search, the spin, a save or the shopping list, or print). */
+export type GateReason = 'search' | 'spin' | 'save' | 'print';
+
+export const GATE_REASONS: readonly GateReason[] = ['search', 'spin', 'save', 'print'];
+
 /** Route builders. Every app route lives under its language prefix: /bg, /en or /fi. */
 export const paths = {
   home: (lang: Language) => `/${lang}`,
   fridge: (lang: Language) => `/${lang}/fridge`,
+  /** SnapMyFridge scan history (Pro and above). */
+  snapHistory: (lang: Language) => `/${lang}/fridge/scans`,
   recipes: (lang: Language) => `/${lang}/recipes`,
   recipe: (lang: Language, slug: string) => `/${lang}/recipes/${encodeURIComponent(slug)}`,
   diets: (lang: Language) => `/${lang}/diets`,
   dashboard: (lang: Language) => `/${lang}/dashboard`,
+  /** My Kitchen on one of its tabs. */
+  kitchen: (lang: Language, tab: 'recipes' | 'menus' | 'cookbooks' | 'planner') => `/${lang}/dashboard?tab=${tab}`,
+  /** One cookbook of My Kitchen. */
+  cookbook: (lang: Language, id: string) => `/${lang}/dashboard/cookbooks/${encodeURIComponent(id)}`,
   /** The shopping list section of My Dashboard (the dashboard scrolls to the hash). */
   shoppingList: (lang: Language) => `/${lang}/dashboard#shopping-list`,
   shoppingListPrint: (lang: Language) => `/${lang}/shopping-list/print`,
@@ -15,7 +26,17 @@ export const paths = {
   myRecipeNew: (lang: Language) => `/${lang}/my-recipes/new`,
   myRecipeEdit: (lang: Language, id: string) => `/${lang}/my-recipes/${encodeURIComponent(id)}/edit`,
   search: (lang: Language) => `/${lang}/search`,
-  pro: (lang: Language) => `/${lang}/pro`,
+  /**
+   * The plans page. A guest stopped by a gate arrives with `gate` (why) and `next` (the localized path to come back to
+   * after logging in or signing up); the page validates `next` with safeNext.
+   */
+  pro: (lang: Language, params?: { gate?: GateReason; next?: string }) => {
+    const query = new URLSearchParams();
+    if (params?.gate) query.set('gate', params.gate);
+    if (params?.next) query.set('next', params.next);
+    const text = query.toString();
+    return text === '' ? `/${lang}/pro` : `/${lang}/pro?${text}`;
+  },
   login: (lang: Language) => `/${lang}/login`,
   signup: (lang: Language) => `/${lang}/signup`,
   terms: (lang: Language) => `/${lang}/terms`,
@@ -41,5 +62,6 @@ export const paths = {
   adminRecipeEditFromSubmission: (lang: Language, id: string) => `/${lang}/admin/recipes/${encodeURIComponent(id)}?from=submission`,
   adminUsers: (lang: Language) => `/${lang}/admin/users`,
   adminComments: (lang: Language) => `/${lang}/admin/comments`,
+  adminScanStats: (lang: Language) => `/${lang}/admin/scans`,
   adminGoLive: (lang: Language) => `/${lang}/admin/go-live`,
 } as const;

@@ -13,7 +13,7 @@ namespace FridgeFork.Application.Saved;
 /// <summary>Problem codes of the saved-items use cases.</summary>
 public static class SavedProblemCodes
 {
-    /// <summary>A User-level account is at its saved-recipe cap (409).</summary>
+    /// <summary>The account is at its plan's cap of saved recipes or saved menus (409, with a <c>kind</c> extension).</summary>
     public const string SavedLimitReached = "saved-limit-reached";
 }
 
@@ -89,55 +89,194 @@ public sealed class RemoveSavedMenuCommandValidator : AbstractValidator<RemoveSa
 }
 
 /// <summary>
-/// Use case: save a recipe (idempotent). Signed-in users (User level and above). The recipe must be listed in the
-/// catalogue index (rule 7), otherwise 404. A User-level account at its cap (<see cref="SavesOptions.FreeRecipeLimit"/>)
-/// gets 409 <c>saved-limit-reached</c>; re-saving a recipe that is already saved always succeeds and is not counted.
-/// Pro and above have no cap. The owner is the caller, never an id from the request.
+/// What kind of kept item hit its cap. On the wire (<c>kind</c> extension): <c>recipe</c>, <c>menu</c>,
+/// <c>customMenu</c>, <c>cookbook</c>.
 /// </summary>
-public sealed class SaveRecipeHandler(ISavedItemsStore store, CatalogueIndex index, ICurrentUser caller, SavesOptions saves)
+public enum SavedItemKind
+{
+    /// <summary>A saved recipe.</summary>
+    Recipe = 0,
+
+    /// <summary>A saved menu.</summary>
+    Menu = 1,
+
+    /// <summary>A custom (user-built, named) menu (<c>/me/menus</c>).</summary>
+    CustomMenu = 2,
+
+    /// <summary>A cookbook (<c>/me/cookbooks</c>).</summary>
+    Cookbook = 3,
+}
+
+/// <summary>
+/// The account is at its cap of visible saved recipes, saved menus, custom menus or cookbooks. Maps to <b>409</b>
+/// <c>saved-limit-reached</c> with the extensions <c>code</c>, <c>kind</c> (<c>recipe</c> | <c>menu</c> |
+/// <c>customMenu</c> | <c>cookbook</c>) and <c>limit</c>.
+/// </summary>
+public sealed class SavedLimitReachedException : Exception
+{
+    public SavedLimitReachedException(SavedItemKind kind, int limit)
+        : base($"The {WireName(kind)} limit ({limit}) is reached.")
+    {
+        Kind = kind;
+        Limit = limit;
+    }
+
+    public SavedLimitReachedException()
+        : base("The saved-items limit is reached.")
+    {
+    }
+
+    public SavedLimitReachedException(string message)
+        : base(message)
+    {
+    }
+
+    public SavedLimitReachedException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+
+    public SavedItemKind Kind { get; }
+
+    public int Limit { get; }
+
+    /// <summary>The wire name of <see cref="Kind"/>.</summary>
+    public string KindName => WireName(Kind);
+
+    /// <summary>The wire name of a kind: <c>recipe</c>, <c>menu</c>, <c>customMenu</c> or <c>cookbook</c>.</summary>
+    public static string WireName(SavedItemKind kind) => kind switch
+    {
+        SavedItemKind.Menu => "menu",
+        SavedItemKind.CustomMenu => "customMenu",
+        SavedItemKind.Cookbook => "cookbook",
+        _ => "recipe",
+    };
+}
+
+/// <summary>The body of <c>PATCH /api/v1/me/saved-menus/{menuId}</c>.</summary>
+/// <param name="Name">The menu's new name (1–80 characters of plain text, trimmed), or null to clear it (the app then shows the theme).</param>
+public sealed record RenameSavedMenuRequest(string? Name);
+
+/// <summary>A saved menu to rename: the route's <c>menuId</c> and the body.</summary>
+/// <param name="MenuId">The menu id from the route.</param>
+/// <param name="Body">The body.</param>
+public sealed record RenameSavedMenuCommand(Guid MenuId, RenameSavedMenuRequest Body);
+
+/// <summary>Rules for <see cref="RenameSavedMenuCommand"/>: a menu id; a name that is null or 1–80 characters of one-line plain text after trimming.</summary>
+public sealed class RenameSavedMenuCommandValidator : AbstractValidator<RenameSavedMenuCommand>
+{
+    public const int MaxNameLength = 80;
+
+    public RenameSavedMenuCommandValidator()
+    {
+        RuleFor(c => c.MenuId).NotEmpty();
+        RuleFor(c => c.Body).NotNull();
+        RuleFor(c => c.Body.Name!.Trim())
+            .NotEmpty()
+            .MaximumLength(MaxNameLength)
+            .PlainTextLine()
+            .OverridePropertyName("name")
+            .When(c => c.Body?.Name is not null);
+    }
+}
+
+/// <summary>
+/// Use case: rename a saved menu, or clear its name (<c>null</c>). Any signed-in user (naming is not a paid feature). The
+/// menu must be saved by the caller and visible (404 otherwise: another user's menu, a hidden one, or one not saved).
+/// </summary>
+public sealed class RenameSavedMenuHandler(ISavedItemsStore store, SavedItemsPlanSync planSync)
+{
+    public async Task HandleAsync(RenameSavedMenuCommand command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var (userId, _) = await planSync.SyncAsync(cancellationToken);
+        var name = string.IsNullOrWhiteSpace(command.Body.Name) ? null : command.Body.Name.Trim();
+        if (!await store.RenameMenuAsync(userId, command.MenuId, name, cancellationToken))
+        {
+            throw new EntityNotFoundException("SavedMenu", command.MenuId.ToString());
+        }
+    }
+}
+
+/// <summary>
+/// Brings the caller's saved rows in line with their current plan, lazily, in one place: every saved-items handler (save,
+/// remove, dashboard) calls it first. It covers an admin plan change, a self-service downgrade and a lapsed paid plan
+/// alike: a drop hides the visible saves (kept, not deleted), a rise brings back the saves hidden from a plan at or
+/// below the new one (<see cref="ISavedItemsStore.SyncPlanAsync"/>).
+/// </summary>
+public sealed class SavedItemsPlanSync(ISavedItemsStore store, ICurrentUser caller, TimeProvider timeProvider)
+{
+    /// <summary>Syncs the signed-in caller (User and above) and returns their id and level. Guests: 401.</summary>
+    public async Task<(Guid UserId, RoleLevel Level)> SyncAsync(CancellationToken cancellationToken)
+    {
+        var userId = caller.RequireLevel(RoleLevel.User);
+        var level = caller.Level();
+        await store.SyncPlanAsync(userId, level, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
+        return (userId, level);
+    }
+}
+
+/// <summary>
+/// Use case: save a recipe to My Kitchen (idempotent). Signed-in users (User level and above). The recipe must be listed
+/// in the catalogue index (rule 7) <b>or</b> be the caller's own approved recipe (public or private, see
+/// <see cref="IOwnRecipeCardReader"/>), otherwise 404 (another user's private recipe looks unknown). An account at its
+/// plan's cap of visible saved recipes (<see cref="PlanLimitsOptions"/>: 1 Free, 3 Pro, 99 Premium, none for Admin and
+/// above) gets 409 <c>saved-limit-reached</c> (<c>kind</c> = <c>recipe</c>); the caller's own recipes are never capped and
+/// never counted; re-saving a recipe that is already saved always succeeds and is not counted. The owner is the caller,
+/// never an id from the request.
+/// </summary>
+public sealed class SaveRecipeHandler(
+    ISavedItemsStore store,
+    IOwnRecipeCardReader ownRecipes,
+    CatalogueIndex index,
+    SavedItemsPlanSync planSync,
+    PlanLimitsOptions limits)
 {
     public async Task HandleAsync(SavedRecipeCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        var userId = caller.RequireLevel(RoleLevel.User);
-        if (!index.Current.RecipesById.ContainsKey(command.RecipeId))
+        var (userId, level) = await planSync.SyncAsync(cancellationToken);
+        var isOwn = await OwnRecipeCards.IsOwnApprovedAsync(ownRecipes, userId, command.RecipeId, cancellationToken);
+        if (!isOwn && !index.Current.RecipesById.ContainsKey(command.RecipeId))
         {
             throw new EntityNotFoundException("Recipe", command.RecipeId.ToString());
         }
 
-        var limit = Capabilities.For(caller.Level(), saves).SavedRecipeLimit;
+        var limit = isOwn ? null : limits.For(level).SavedRecipes;
         var outcome = await store.SaveRecipeAsync(userId, command.RecipeId, limit, cancellationToken);
-        if (outcome == SaveRecipeOutcome.LimitReached)
+        if (outcome == SaveOutcome.LimitReached)
         {
-            throw new StateConflictException(SavedProblemCodes.SavedLimitReached, "The saved-recipe limit is reached.");
+            throw new SavedLimitReachedException(SavedItemKind.Recipe, limit ?? 0);
         }
     }
 }
 
 /// <summary>
 /// Use case: remove a saved recipe (idempotent). Any signed-in user, whatever the level, so a downgraded account can
-/// always clear its saves. Hidden or deleted recipes can be removed too.
+/// always clear its saves. Recipes unlisted from the catalogue, and saves hidden by a downgrade, can be removed too.
 /// </summary>
-public sealed class RemoveSavedRecipeHandler(ISavedItemsStore store, ICurrentUser caller)
+public sealed class RemoveSavedRecipeHandler(ISavedItemsStore store, SavedItemsPlanSync planSync)
 {
     public async Task HandleAsync(SavedRecipeCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        var userId = caller.RequireSignedIn();
+        var (userId, _) = await planSync.SyncAsync(cancellationToken);
         await store.RemoveRecipeAsync(userId, command.RecipeId, cancellationToken);
     }
 }
 
 /// <summary>
-/// Use case: save a menu (idempotent). Pro and above (403 below). The id/recipes match is checked by the validator;
-/// here the three recipes must be listed in the catalogue index (404 otherwise).
+/// Use case: save a menu (idempotent). Signed-in users (User level and above). The id/recipes match is checked by the
+/// validator; here the three recipes must be listed in the catalogue index (404 otherwise). An account at its plan's cap
+/// of visible saved menus (1 Free, 3 Pro, 99 Premium, none for Admin and above) gets 409 <c>saved-limit-reached</c>
+/// (<c>kind</c> = <c>menu</c>); re-saving a menu that is already saved always succeeds.
 /// </summary>
-public sealed class SaveMenuHandler(ISavedItemsStore store, CatalogueIndex index, ICurrentUser caller)
+public sealed class SaveMenuHandler(ISavedItemsStore store, CatalogueIndex index, SavedItemsPlanSync planSync, PlanLimitsOptions limits)
 {
     public async Task HandleAsync(SaveMenuCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        var userId = caller.RequireLevel(RoleLevel.Pro);
+        var (userId, level) = await planSync.SyncAsync(cancellationToken);
         var recipes = index.Current.RecipesById;
         foreach (var recipeId in new[] { command.Body.StarterId, command.Body.MainId, command.Body.DessertId })
         {
@@ -148,22 +287,28 @@ public sealed class SaveMenuHandler(ISavedItemsStore store, CatalogueIndex index
         }
 
         var theme = string.IsNullOrWhiteSpace(command.Body.Theme) ? null : command.Body.Theme.Trim();
-        await store.SaveMenuAsync(
+        var limit = limits.For(level).SavedMenus;
+        var outcome = await store.SaveMenuAsync(
             new SavedMenuEntry(userId, command.MenuId, command.Body.StarterId, command.Body.MainId, command.Body.DessertId, theme),
+            limit,
             cancellationToken);
+        if (outcome == SaveOutcome.LimitReached)
+        {
+            throw new SavedLimitReachedException(SavedItemKind.Menu, limit ?? 0);
+        }
     }
 }
 
 /// <summary>
-/// Use case: remove a saved menu (idempotent). Any signed-in user, so an account that lost Pro can still remove the
-/// menus it saved.
+/// Use case: remove a saved menu (idempotent). Any signed-in user, so a downgraded account can always remove the menus
+/// it saved (hidden ones included).
 /// </summary>
-public sealed class RemoveSavedMenuHandler(ISavedItemsStore store, ICurrentUser caller)
+public sealed class RemoveSavedMenuHandler(ISavedItemsStore store, SavedItemsPlanSync planSync)
 {
     public async Task HandleAsync(RemoveSavedMenuCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        var userId = caller.RequireSignedIn();
+        var (userId, _) = await planSync.SyncAsync(cancellationToken);
         await store.RemoveMenuAsync(userId, command.MenuId, cancellationToken);
     }
 }
@@ -171,7 +316,11 @@ public sealed class RemoveSavedMenuHandler(ISavedItemsStore store, ICurrentUser 
 /// <summary>A saved recipe on the dashboard.</summary>
 /// <param name="Recipe">The recipe card (no fridge match: <c>coverage</c> 0, no used or missing products).</param>
 /// <param name="SavedAt">When it was saved (UTC).</param>
-public sealed record SavedRecipeDto(RecipeCardDto Recipe, DateTimeOffset SavedAt);
+/// <param name="IsMine">
+/// True when the caller wrote it (show a "My recipe" tag): it is not counted toward the cap, a downgrade never hides it,
+/// and removing it from My Kitchen keeps it in My Recipes (add it back from there).
+/// </param>
+public sealed record SavedRecipeDto(RecipeCardDto Recipe, DateTimeOffset SavedAt, bool IsMine);
 
 /// <summary>A saved menu on the dashboard.</summary>
 /// <param name="MenuId">The menu id (remove it with <c>DELETE /me/saved-menus/{menuId}</c>).</param>
@@ -182,6 +331,7 @@ public sealed record SavedRecipeDto(RecipeCardDto Recipe, DateTimeOffset SavedAt
 /// <param name="Dessert">The dessert, or null when that recipe is no longer listed.</param>
 /// <param name="TotalMinutes">Sum of the listed courses' minutes.</param>
 /// <param name="IsComplete">True when all three recipes are still listed.</param>
+/// <param name="Name">The user's own name for the menu (<c>PATCH /me/saved-menus/{menuId}</c>), or null: then show the theme.</param>
 public sealed record SavedMenuDto(
     Guid MenuId,
     string? Theme,
@@ -190,40 +340,76 @@ public sealed record SavedMenuDto(
     RecipeCardDto? Main,
     RecipeCardDto? Dessert,
     int TotalMinutes,
-    bool IsComplete);
+    bool IsComplete,
+    string? Name);
 
-/// <summary>The dashboard: everything the user saved (<c>GET /api/v1/me/dashboard</c>).</summary>
-/// <param name="Recipes">Saved recipes that are still listed, newest first, in the request language.</param>
-/// <param name="UnavailableRecipeIds">Saved recipes that are no longer listed (hidden or deleted since): offer to remove them.</param>
-/// <param name="Menus">Saved menus, newest first (kept after a downgrade from Pro, and removable).</param>
-/// <param name="SavedRecipeCount">Every saved recipe, unavailable ones included (what the cap counts).</param>
-/// <param name="SavedRecipeLimit">The cap for this account, or null (no cap: Pro and above).</param>
+/// <summary>Saves kept for the user but hidden after a downgrade (see <see cref="DashboardResponse.HiddenCount"/>).</summary>
+/// <param name="Recipes">Hidden saved recipes.</param>
+/// <param name="Menus">Hidden saved menus.</param>
+/// <param name="Total">Both together (the number the "kept for you" banner shows; 0 = no banner).</param>
+public sealed record HiddenSavedCountDto(int Recipes, int Menus, int Total);
+
+/// <summary>The dashboard: everything the user saved and can see (<c>GET /api/v1/me/dashboard</c>).</summary>
+/// <param name="Recipes">
+/// Visible saved recipes that can be shown, newest first, in the request language: listed catalogue recipes and the
+/// caller's own approved recipes (public or private; <c>isMine</c>).
+/// </param>
+/// <param name="UnavailableRecipeIds">Visible saved recipes that can no longer be shown (unlisted or deleted since, or no longer approved): offer to remove them.</param>
+/// <param name="Menus">Visible saved menus, newest first.</param>
+/// <param name="SavedRecipeCount">
+/// Visible saved recipes that are not the caller's own, unavailable ones included (what the recipe cap counts; own
+/// recipes never count).
+/// </param>
+/// <param name="SavedRecipeLimit">The recipe cap of this account's plan, or null (no cap: Admin and above).</param>
+/// <param name="SavedMenuCount">Visible saved menus (what the menu cap counts).</param>
+/// <param name="SavedMenuLimit">The menu cap of this account's plan, or null (no cap: Admin and above).</param>
+/// <param name="HiddenCount">
+/// Saves hidden by a downgrade, per kind and in total. They are kept, not listed and not counted toward a cap, and come
+/// back when the account is again on at least the plan it had when they were hidden.
+/// </param>
 public sealed record DashboardResponse(
     IReadOnlyList<SavedRecipeDto> Recipes,
     IReadOnlyList<Guid> UnavailableRecipeIds,
     IReadOnlyList<SavedMenuDto> Menus,
     int SavedRecipeCount,
-    int? SavedRecipeLimit);
+    int? SavedRecipeLimit,
+    int SavedMenuCount,
+    int? SavedMenuLimit,
+    HiddenSavedCountDto HiddenCount);
 
 /// <summary>
-/// Use case: the caller's dashboard. Any signed-in user. Cards come from the in-memory catalogue index (no recipe
-/// query per item); only the saved rows are read from the database.
+/// Use case: the caller's dashboard. Any signed-in user. Syncs the saves with the caller's plan first
+/// (<see cref="SavedItemsPlanSync"/>). Cards come from the in-memory catalogue index (no recipe query per item); the
+/// caller's own approved recipes the index does not hold (private ones) are read in one query
+/// (<see cref="IOwnRecipeCardReader"/>), so they show instead of falling into <c>unavailableRecipeIds</c>. The saved
+/// recipe count leaves the caller's own recipes out (they never count toward the cap).
 /// </summary>
-public sealed class GetDashboardHandler(ISavedItemsStore store, CatalogueIndex index, ICurrentUser caller, SavesOptions saves)
+public sealed class GetDashboardHandler(
+    ISavedItemsStore store,
+    IOwnRecipeCardReader ownRecipes,
+    CatalogueIndex index,
+    SavedItemsPlanSync planSync,
+    PlanLimitsOptions limits)
 {
     public async Task<DashboardResponse> HandleAsync(Language language, CancellationToken cancellationToken)
     {
-        var userId = caller.RequireSignedIn();
+        var (userId, level) = await planSync.SyncAsync(cancellationToken);
         var data = index.Current;
         var saved = await store.ListAsync(userId, cancellationToken);
+        var hidden = await store.HiddenCountAsync(userId, cancellationToken);
+        var tier = limits.For(level);
+
+        var ownIds = saved.Recipes.Where(r => r.IsOwn).Select(r => r.RecipeId)
+            .Concat(saved.Menus.SelectMany(m => new[] { m.StarterId, m.MainId, m.DessertId }));
+        var own = await OwnRecipeCards.LoadAsync(ownRecipes, userId, ownIds, data, language, cancellationToken);
 
         var recipes = new List<SavedRecipeDto>(saved.Recipes.Count);
         var unavailable = new List<Guid>();
         foreach (var row in saved.Recipes)
         {
-            if (data.RecipesById.TryGetValue(row.RecipeId, out var recipe))
+            if (Card(row.RecipeId) is { } card)
             {
-                recipes.Add(new SavedRecipeDto(RecipeCards.Plain(recipe, language), Utc.From(row.SavedAt)));
+                recipes.Add(new SavedRecipeDto(card, Utc.From(row.SavedAt), row.IsOwn));
             }
             else
             {
@@ -244,17 +430,23 @@ public sealed class GetDashboardHandler(ISavedItemsStore store, CatalogueIndex i
                 main,
                 dessert,
                 (starter?.Minutes ?? 0) + (main?.Minutes ?? 0) + (dessert?.Minutes ?? 0),
-                starter is not null && main is not null && dessert is not null);
+                starter is not null && main is not null && dessert is not null,
+                row.Name);
         }).ToList();
 
         return new DashboardResponse(
             recipes,
             unavailable,
             menus,
-            saved.Recipes.Count,
-            Capabilities.For(caller.Level(), saves).SavedRecipeLimit);
+            saved.Recipes.Count(r => !r.IsOwn),
+            tier.SavedRecipes,
+            saved.Menus.Count,
+            tier.SavedMenus,
+            new HiddenSavedCountDto(hidden.Recipes, hidden.Menus, hidden.Total));
 
         RecipeCardDto? Card(Guid recipeId) =>
-            data.RecipesById.TryGetValue(recipeId, out var recipe) ? RecipeCards.Plain(recipe, language) : null;
+            data.RecipesById.TryGetValue(recipeId, out var recipe)
+                ? RecipeCards.Plain(recipe, language)
+                : own.GetValueOrDefault(recipeId);
     }
 }

@@ -1,0 +1,25 @@
+.editor {
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-3);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.link:hover {
+  color: var(--ff-color-text);
+}
+
+.expired {
+  color: var(--ff-color-danger);
+  font-weight: var(--ff-weight-semibold);
+}

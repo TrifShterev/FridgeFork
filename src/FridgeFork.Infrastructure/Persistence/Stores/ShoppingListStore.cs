@@ -40,7 +40,10 @@ public sealed class ShoppingListStore(DbContextOptions<FridgeForkDbContext> opti
                     .OrderBy(s => s.RecipeId)
                     .ThenBy(s => s.Position)
                     .Select(s => new ShoppingListSourceLine(s.RecipeId, s.Position, s.Quantity))
-                    .ToList()))
+                    .ToList())
+            {
+                FridgeQuantity = i.FridgeQuantity,
+            })
             .ToListAsync(cancellationToken);
     }
 
@@ -286,7 +289,7 @@ public sealed class ShoppingListStore(DbContextOptions<FridgeForkDbContext> opti
         // First statement: lock and read the user's items. Nothing below runs for this user until we commit.
         var existing = await db.Database
             .SqlQuery<ExistingItem>(
-                $"SELECT ProductId, IsManual, IsChecked FROM ShoppingListItems WITH (UPDLOCK, HOLDLOCK) WHERE UserId = {userId}")
+                $"SELECT ProductId, IsManual, IsChecked, FridgeUnit FROM ShoppingListItems WITH (UPDLOCK, HOLDLOCK) WHERE UserId = {userId}")
             .ToListAsync(cancellationToken);
         var existingById = existing.ToDictionary(e => e.ProductId);
 
@@ -317,6 +320,7 @@ public sealed class ShoppingListStore(DbContextOptions<FridgeForkDbContext> opti
         int added = 0, updated = 0, unchanged = 0;
         var gainedSources = new List<Guid>();
         var becameManual = new List<Guid>();
+        var setSnapshot = new List<(Guid ProductId, Quantity Quantity)>();
 
         foreach (var addition in additions)
         {
@@ -330,6 +334,7 @@ public sealed class ShoppingListStore(DbContextOptions<FridgeForkDbContext> opti
                     IsChecked = false,
                     AddedAt = now,
                     UpdatedAt = now,
+                    FridgeQuantity = CopyOf(addition.FridgeQuantity),
                     Sources = [.. addition.Lines.Select(line => ToSource(userId, addition.ProductId, line))],
                 });
                 added++;
@@ -338,6 +343,12 @@ public sealed class ShoppingListStore(DbContextOptions<FridgeForkDbContext> opti
 
             var newLines = addition.Lines.Where(line => !haveSource.Contains((addition.ProductId, line.RecipeId))).ToList();
             db.ShoppingListItemSources.AddRange(newLines.Select(line => ToSource(userId, addition.ProductId, line)));
+
+            // A snapshot is stored once (never overwritten), and only when this add brings a new recipe source.
+            if (addition.FridgeQuantity is { } fridge && newLines.Count > 0 && item.FridgeUnit is null)
+            {
+                setSnapshot.Add((addition.ProductId, fridge));
+            }
 
             var manualFlips = addition.IsManual && !item.IsManual;
             if (manualFlips)
@@ -380,9 +391,24 @@ public sealed class ShoppingListStore(DbContextOptions<FridgeForkDbContext> opti
                     cancellationToken);
         }
 
+        // Snapshot only where none is stored (the SELECT above held the lock, so nothing changed meanwhile).
+        foreach (var (productId, fridge) in setSnapshot)
+        {
+            var amount = fridge.Amount;
+            var amountMax = fridge.AmountMax;
+            var unit = fridge.Unit;
+            await db.ShoppingListItems
+                .Where(i => i.UserId == userId && i.ProductId == productId && i.FridgeQuantity == null)
+                .ExecuteUpdateAsync(
+                    s => s.SetProperty(i => i.FridgeQuantity, new Quantity(amount, amountMax, unit)),
+                    cancellationToken);
+        }
+
         await transaction.CommitAsync(cancellationToken);
         return new AddShoppingListOutcome(LimitReached: false, added, updated, unchanged, TotalCount: existing.Count + added);
     }
+
+    private static Quantity? CopyOf(Quantity? q) => q is null ? null : new Quantity(q.Amount, q.AmountMax, q.Unit);
 
     // A fresh Quantity per row: EF Core does not allow one complex-type instance to be shared by two tracked entities.
     private static ShoppingListItemSource ToSource(Guid userId, Guid productId, ShoppingListSourceLine line) =>
@@ -434,5 +460,5 @@ public sealed class ShoppingListStore(DbContextOptions<FridgeForkDbContext> opti
     }
 
     // The columns the locking read returns (an unmapped result type for Database.SqlQuery).
-    private sealed record ExistingItem(Guid ProductId, bool IsManual, bool IsChecked);
+    private sealed record ExistingItem(Guid ProductId, bool IsManual, bool IsChecked, string? FridgeUnit);
 }

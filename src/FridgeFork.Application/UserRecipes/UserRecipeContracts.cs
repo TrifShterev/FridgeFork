@@ -16,14 +16,15 @@ public sealed record UserRecipesOptions
     public const string SectionName = "UserRecipes";
 
     /// <summary>The default number of submissions (new recipes and edits) per user in any 24 hours.</summary>
-    public const int DefaultDailyLimit = 5;
+    public const int DefaultDailyLimit = 10;
 
     /// <summary>The rolling window the daily limit counts over.</summary>
     public static readonly TimeSpan Window = TimeSpan.FromHours(24);
 
     /// <summary>
     /// Submissions (each submit, each edit and each attempt refused for its language) a user may make in any 24 hours
-    /// (<c>UserRecipes:DailyLimit</c>, default 5). Negative values count as 0.
+    /// (<c>UserRecipes:DailyLimit</c>, default 10). Visibility requests on approved recipes do not count. Negative values
+    /// count as 0.
     /// </summary>
     public int DailyLimit { get; init; } = DefaultDailyLimit;
 }
@@ -48,6 +49,15 @@ public static class UserRecipeProblemCodes
     /// the recipe (an edit detects the language again and re-translates).
     /// </summary>
     public const string SourceLanguageMismatch = "source-language-mismatch";
+
+    /// <summary>The author asked to switch a recipe between private and public that is not approved (pending or rejected).</summary>
+    public const string RecipeNotApproved = "recipe-not-approved";
+
+    /// <summary>The author asked for the visibility the recipe already has.</summary>
+    public const string VisibilityUnchanged = "visibility-unchanged";
+
+    /// <summary>An admin declined a visibility change on a recipe that has no open request.</summary>
+    public const string NoVisibilityRequest = "no-visibility-request";
 }
 
 /// <summary>
@@ -151,6 +161,10 @@ public sealed class TranslationFailedException : Exception
 /// <param name="Cuisine">Lower-case cuisine code such as <c>bulgarian</c>, or null.</param>
 /// <param name="Ingredients">1..40 ingredient lines, in display order (pick products with <c>GET /api/v1/products</c>).</param>
 /// <param name="Steps">1..30 steps in order, each 1..1,000 chars (line breaks allowed).</param>
+/// <param name="Visibility">
+/// What the author asks for once an admin approves it: <c>private</c> (only the author sees it; the default) or
+/// <c>public</c> (everyone). Any other value is 400. Either way the approved recipe is added to the author's My Kitchen.
+/// </param>
 public sealed record UserRecipeWriteRequest(
     Language Lang,
     string Title,
@@ -163,7 +177,8 @@ public sealed record UserRecipeWriteRequest(
     Course? Course,
     string? Cuisine,
     IReadOnlyList<UserRecipeIngredientRequest> Ingredients,
-    IReadOnlyList<string> Steps);
+    IReadOnlyList<string> Steps,
+    Visibility Visibility = Visibility.Private);
 
 /// <summary>An ingredient line of a user recipe.</summary>
 /// <param name="ProductId">An existing product (pick it with <c>GET /api/v1/products</c>).</param>
@@ -188,6 +203,7 @@ public sealed class UserRecipeWriteRequestValidator : AbstractValidator<UserReci
     public UserRecipeWriteRequestValidator()
     {
         RuleFor(r => r.Lang).IsInEnum();
+        RuleFor(r => r.Visibility).Must(UserRecipeVisibility.IsRequestable).WithMessage("'visibility' must be 'private' or 'public'.");
         RuleFor(r => r.Title).NotEmpty().MaximumLength(MaxTitleLength).PlainTextLine();
         RuleFor(r => r.Description).MaximumLength(MaxDescriptionLength).PlainTextBlock();
         RuleFor(r => r.BaseServings).InclusiveBetween(1, AdminRecipeWriteRequestValidator.MaxServings);
@@ -276,20 +292,62 @@ public sealed class UserRecipeIdCommandValidator : AbstractValidator<UserRecipeI
     }
 }
 
+
+/// <summary>
+/// The author asks to switch an approved recipe between private and public (<c>POST /api/v1/me/recipes/{id}/visibility-request</c>).
+/// An admin decides; until then the recipe keeps its visibility.
+/// </summary>
+/// <param name="Visibility"><c>private</c> or <c>public</c> (anything else is 400); it must differ from the current one (409 <c>visibility-unchanged</c>).</param>
+public sealed record VisibilityRequestRequest(Visibility Visibility);
+
+/// <summary>A visibility request: URL, <c>If-Match</c> (the recipe's <c>etag</c>) and body.</summary>
+/// <param name="RecipeId">Recipe id (route).</param>
+/// <param name="IfMatch">The raw <c>If-Match</c> header: missing → 428, stale or malformed → 412.</param>
+/// <param name="Body">The requested visibility.</param>
+public sealed record RequestMyRecipeVisibilityCommand(Guid RecipeId, string? IfMatch, VisibilityRequestRequest Body);
+
+/// <summary>Rules for <see cref="RequestMyRecipeVisibilityCommand"/>: a recipe id and <c>private</c> or <c>public</c>.</summary>
+public sealed class RequestMyRecipeVisibilityCommandValidator : AbstractValidator<RequestMyRecipeVisibilityCommand>
+{
+    public RequestMyRecipeVisibilityCommandValidator()
+    {
+        RuleFor(c => c.RecipeId).NotEmpty();
+        RuleFor(c => c.Body).NotNull();
+        RuleFor(c => c.Body.Visibility)
+            .Must(UserRecipeVisibility.IsRequestable)
+            .WithMessage("'visibility' must be 'private' or 'public'.")
+            .OverridePropertyName("visibility")
+            .When(c => c.Body is not null);
+    }
+}
+
+/// <summary>The visibility rules of user recipes, for their author.</summary>
+public static class UserRecipeVisibility
+{
+    /// <summary>True for the visibilities an author may ask for: Private and Public.</summary>
+    public static bool IsRequestable(Visibility visibility) => visibility is Visibility.Private or Visibility.Public;
+
+    /// <summary>True when an admin approved the recipe (Public or Private).</summary>
+    public static bool IsApproved(Visibility visibility) => visibility is Visibility.Public or Visibility.Private;
+
+    /// <summary>The author may ask to switch between private and public: approved, and no request is open.</summary>
+    public static bool CanRequestChange(Visibility visibility, Visibility? requested) => IsApproved(visibility) && requested is null;
+}
+
 /// <summary>Where a user recipe stands, for its author.</summary>
 public enum MyRecipeStatus
 {
     /// <summary>Waiting for an admin's approval (after every submit and edit).</summary>
     Pending = 0,
 
-    /// <summary>Approved: public in every language.</summary>
-    Approved = 1,
+    /// <summary>Approved and public: everyone can find and open it (in every language).</summary>
+    Public = 1,
+
+    /// <summary>Approved and private: only the author (and admins) can open it; it is never in search or suggestions.</summary>
+    Private = 2,
 
     /// <summary>Rejected by an admin; <c>moderationNote</c> says why. The author may edit it (it goes back to the queue) or delete it.</summary>
-    Rejected = 2,
-
-    /// <summary>Taken off the site by an admin. Read-only for the author.</summary>
-    Hidden = 3,
+    Rejected = 3,
 }
 
 /// <summary>One language of a user recipe.</summary>
@@ -299,10 +357,10 @@ public sealed record RecipeLanguageDto(Language Lang, TranslationStatus Status);
 
 /// <summary>A recipe in "my recipes".</summary>
 /// <param name="Id">Recipe id.</param>
-/// <param name="Slug">Slug (the public page is <c>/recipes/{slug}</c> once approved).</param>
+/// <param name="Slug">Slug (the recipe page is <c>/recipes/{slug}</c>; the author can open it in every status).</param>
 /// <param name="Title">The title in the request language when that language is shown, else in the source language.</param>
-/// <param name="Status">pending, approved, rejected or hidden.</param>
-/// <param name="ModerationNote">Why an admin rejected it, or null.</param>
+/// <param name="Status">pending, public, private or rejected.</param>
+/// <param name="ModerationNote">Why an admin rejected it or declined a visibility request, or null. Show it whenever present.</param>
 /// <param name="TranslationMissing">True when it is not in all three languages yet (the AI translation failed): offer "Retry"; it cannot be approved until then.</param>
 /// <param name="CanEdit">True while pending or rejected: edit, delete and retry are allowed.</param>
 /// <param name="SourceLang">The language it was written in.</param>
@@ -310,8 +368,14 @@ public sealed record RecipeLanguageDto(Language Lang, TranslationStatus Status);
 /// <param name="Minutes">Total minutes.</param>
 /// <param name="Course">Course, or null.</param>
 /// <param name="CreatedAt">First submitted.</param>
-/// <param name="UpdatedAt">Last submit, edit or moderation.</param>
-/// <param name="Etag">The recipe's version: send it as <c>If-Match</c> with <c>PUT</c> and <c>DELETE</c>.</param>
+/// <param name="UpdatedAt">Last submit, edit, request or moderation.</param>
+/// <param name="Etag">The recipe's version: send it as <c>If-Match</c> with <c>PUT</c>, <c>DELETE</c> and the visibility request.</param>
+/// <param name="RequestedVisibility">
+/// What the author asked for (<c>private</c> or <c>public</c>), or null. On a pending or rejected recipe: the visibility it
+/// gets when approved (a rejection keeps it). On a public or private one: an open change request.
+/// </param>
+/// <param name="CanRequestVisibilityChange">True when approved (public or private) with no open request: offer "Make private" / "Make public". Always false for pending and rejected.</param>
+/// <param name="InKitchen">True when it is in the author's My Kitchen (saved). Approved and false: offer "Add to My Kitchen" (<c>PUT /me/saved-recipes/{id}</c>, never capped).</param>
 public sealed record MyRecipeSummaryDto(
     Guid Id,
     string Slug,
@@ -326,11 +390,14 @@ public sealed record MyRecipeSummaryDto(
     Course? Course,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    string Etag);
+    string Etag,
+    Visibility? RequestedVisibility,
+    bool CanRequestVisibilityChange,
+    bool InKitchen);
 
 /// <summary>"My recipes" (<c>GET /api/v1/me/recipes</c>).</summary>
 /// <param name="Items">The caller's recipes, most recently updated first.</param>
-/// <param name="SubmissionsLast24Hours">Submissions counted toward the daily limit in the last 24 hours.</param>
+/// <param name="SubmissionsLast24Hours">Submissions (new recipes and edits) counted toward the daily limit in the last 24 hours.</param>
 /// <param name="DailyLimit">Submissions allowed in any 24 hours.</param>
 public sealed record MyRecipesResponse(IReadOnlyList<MyRecipeSummaryDto> Items, int SubmissionsLast24Hours, int DailyLimit);
 
@@ -343,13 +410,13 @@ public sealed record MyRecipesResponse(IReadOnlyList<MyRecipeSummaryDto> Items, 
 public sealed record MyRecipeIngredientDto(Guid ProductId, string ProductName, QuantityDto Quantity, bool IsOptional, string? Note);
 
 /// <summary>
-/// The author's recipe with everything the edit form needs (<c>GET</c>, <c>POST</c>, <c>PUT /api/v1/me/recipes…</c>). Texts
-/// are in the source language. Same status fields as <see cref="MyRecipeSummaryDto"/>.
+/// The author's recipe with everything the edit form needs (<c>GET</c>, <c>POST</c>, <c>PUT /api/v1/me/recipes…</c>, the
+/// visibility request). Texts are in the source language. Same status fields as <see cref="MyRecipeSummaryDto"/>.
 /// </summary>
 /// <param name="Id">Recipe id.</param>
 /// <param name="Slug">Slug.</param>
-/// <param name="Status">pending, approved, rejected or hidden.</param>
-/// <param name="ModerationNote">Why an admin rejected it, or null.</param>
+/// <param name="Status">pending, public, private or rejected.</param>
+/// <param name="ModerationNote">Why an admin rejected it or declined a visibility request, or null.</param>
 /// <param name="TranslationMissing">True when it is not in all three languages yet.</param>
 /// <param name="CanEdit">True while pending or rejected.</param>
 /// <param name="SourceLang">The language it was written in (send it as <c>lang</c> when editing).</param>
@@ -367,7 +434,13 @@ public sealed record MyRecipeIngredientDto(Guid ProductId, string ProductName, Q
 /// <param name="Steps">Step texts in order (source language).</param>
 /// <param name="CreatedAt">First submitted.</param>
 /// <param name="UpdatedAt">Last change.</param>
-/// <param name="Etag">The recipe's version (also the <c>ETag</c> header): the <c>If-Match</c> for <c>PUT</c> and <c>DELETE</c>.</param>
+/// <param name="Etag">The recipe's version (also the <c>ETag</c> header): the <c>If-Match</c> for <c>PUT</c>, <c>DELETE</c> and the visibility request.</param>
+/// <param name="RequestedVisibility">
+/// What the author asked for (<c>private</c> or <c>public</c>), or null. On a pending or rejected recipe: the visibility
+/// it gets when approved (a rejection keeps it). On a public or private one: an open change request. Preselect the edit form's visibility with it
+/// (else the current status).
+/// </param>
+/// <param name="CanRequestVisibilityChange">True when approved (public or private) with no open request; always false for pending and rejected.</param>
 public sealed record MyRecipeDto(
     Guid Id,
     string Slug,
@@ -390,4 +463,6 @@ public sealed record MyRecipeDto(
     IReadOnlyList<string> Steps,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    string Etag);
+    string Etag,
+    Visibility? RequestedVisibility,
+    bool CanRequestVisibilityChange);

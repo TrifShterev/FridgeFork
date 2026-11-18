@@ -2,10 +2,29 @@
 // as the API returns them per language. The seed is the contract: ~40 original test recipes, 40 products.
 import type { Lang } from './i18n';
 
-export type ProductKey = 'egg' | 'tomato' | 'cucumber' | 'potato' | 'onion' | 'sirene' | 'milk' | 'rice' | 'chicken' | 'salmon';
+export type ProductKey =
+  | 'egg'
+  | 'tomato'
+  | 'cucumber'
+  | 'potato'
+  | 'onion'
+  | 'sirene'
+  | 'milk'
+  | 'rice'
+  | 'chicken'
+  | 'salmon'
+  | 'olive-oil'
+  | 'salt'
+  | 'sunflower-oil'
+  | 'black-pepper';
 
 /** Display name per language, and a prefix that finds exactly this product in the autocomplete. */
 export const PRODUCTS: Record<ProductKey, Record<Lang, string>> = {
+  // Pantry staples (seeded with IsPantryStaple): they count as missing for "add missing" when the fridge lacks them.
+  'olive-oil': { bg: 'Зехтин', en: 'Olive oil', fi: 'Oliiviöljy' },
+  salt: { bg: 'Сол', en: 'Salt', fi: 'Suola' },
+  'sunflower-oil': { bg: 'Слънчогледово олио', en: 'Sunflower oil', fi: 'Auringonkukkaöljy' },
+  'black-pepper': { bg: 'Черен пипер', en: 'Black pepper', fi: 'Mustapippuri' },
   egg: { bg: 'Яйца', en: 'Egg', fi: 'Kananmuna' },
   tomato: { bg: 'Домати', en: 'Tomato', fi: 'Tomaatti' },
   cucumber: { bg: 'Краставици', en: 'Cucumber', fi: 'Kurkku' },
@@ -55,6 +74,18 @@ export const E2E_USER = {
 } as const;
 
 /** A second ordinary user (display name "E2E User Two"): the "another user" in ownership checks and the daily-limit burn. */
+/** A Pro account (no expiry, no 2FA), seeded with the E2E set. Saved recipes and menus: 3 each. */
+export const E2E_PRO = {
+  email: 'pro@e2e.fridgefork.test',
+  password: 'E2e-Pro-Passw0rd!',
+} as const;
+
+/** A Premium account (no expiry, no 2FA), seeded with the E2E set. No spin limit, 99 saves. */
+export const E2E_PREMIUM = {
+  email: 'premium@e2e.fridgefork.test',
+  password: 'E2e-Premium-Passw0rd!',
+} as const;
+
 export const E2E_USER_TWO = {
   email: 'user2@e2e.fridgefork.test',
   password: 'E2e-User2-Passw0rd!',

@@ -5,7 +5,7 @@ import { ListIcon } from '../../ui/Icon/icons';
 import { useSaveGate } from '../auth/saveGateContext';
 import styles from './ShoppingListTeaser.module.css';
 
-/** What a guest sees on My Fridge instead of the list: a locked card whose button opens the login modal. */
+/** What a guest sees on My Fridge instead of the list: a locked card whose button sends them to the plans page. */
 export function ShoppingListTeaser() {
   const { t } = useTranslation();
   const { requestLogin } = useSaveGate();

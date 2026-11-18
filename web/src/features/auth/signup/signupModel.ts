@@ -6,8 +6,8 @@ import { passwordMeetsRules } from '../passwordRules';
 export const SIGNUP_STEPS = ['account', 'profile', 'plan', 'agreements'] as const;
 export type SignUpStepId = (typeof SIGNUP_STEPS)[number];
 
-export type PlanChoice = 'free' | 'proMonthly' | 'proYearly';
-export const PLAN_CHOICES: readonly PlanChoice[] = ['free', 'proMonthly', 'proYearly'];
+export type PlanChoice = 'free' | 'proMonthly' | 'proYearly' | 'premiumMonthly' | 'premiumYearly';
+export const PLAN_CHOICES: readonly PlanChoice[] = ['free', 'proMonthly', 'proYearly', 'premiumMonthly', 'premiumYearly'];
 
 export type ConsentId = 'terms' | 'conduct' | 'contentLicence' | 'privacy';
 export const CONSENT_IDS: readonly ConsentId[] = ['terms', 'conduct', 'contentLicence', 'privacy'];

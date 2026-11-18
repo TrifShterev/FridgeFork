@@ -22,6 +22,18 @@ export interface ProblemDetails {
   windowMinutes?: number;
   /** comment-limit: seconds until the next comment is allowed. */
   retryAfterSeconds?: number;
+  /** scan-quota-exceeded: scans already used in the current UTC day. */
+  used?: number;
+  /** scan-quota-exceeded: when the daily count starts again (UTC ISO timestamp). */
+  resetsAt?: string;
+  /** spin-quota-exceeded: which section ran out. */
+  section?: 'recipe' | 'menu';
+  /** saved-limit-reached: what the cap counts. */
+  kind?: 'recipe' | 'menu' | 'customMenu' | 'cookbook';
+  /** planner-horizon-exceeded: how many days ahead the plan allows. */
+  plannerDaysAhead?: number;
+  /** planner-horizon-exceeded: the last date (yyyy-MM-dd) the plan allows. */
+  lastPlannableDate?: string;
 }
 
 /** Stable `type` URI suffixes the API uses (see docs/implementation-plan.md). Branch on these, never on `title`. */
@@ -53,6 +65,9 @@ export type ProblemKind =
   | 'comment-limit'
   | 'translation-failed'
   | 'email-unavailable'
+  | 'scan-quota-exceeded'
+  | 'spin-quota-exceeded'
+  | 'scan-unavailable'
   | 'network'
   | 'unknown';
 
@@ -84,6 +99,9 @@ const KNOWN_KINDS: ReadonlySet<string> = new Set<ProblemKind>([
   'comment-limit',
   'translation-failed',
   'email-unavailable',
+  'scan-quota-exceeded',
+  'spin-quota-exceeded',
+  'scan-unavailable',
 ]);
 
 /** Error thrown by the API client for every non-2xx response and for network failures. */
@@ -120,6 +138,11 @@ export function isUnauthorized(error: unknown): boolean {
 
 export function isRateLimited(error: unknown): boolean {
   return isApiError(error) && error.status === 429;
+}
+
+/** 403 `legal-acceptance-required`: the account has legal documents to accept before it may change anything. */
+export function isLegalAcceptanceRequired(error: unknown): boolean {
+  return isApiError(error) && error.status === 403 && error.problem.code === 'legal-acceptance-required';
 }
 
 function asString(value: unknown): string | undefined {
@@ -161,5 +184,15 @@ export function toProblemDetails(body: unknown, status: number): ProblemDetails 
   if (typeof record.limit === 'number') problem.limit = record.limit;
   if (typeof record.windowMinutes === 'number') problem.windowMinutes = record.windowMinutes;
   if (typeof record.retryAfterSeconds === 'number') problem.retryAfterSeconds = record.retryAfterSeconds;
+  if (typeof record.used === 'number') problem.used = record.used;
+  const resetsAt = asString(record.resetsAt);
+  if (resetsAt !== undefined) problem.resetsAt = resetsAt;
+  if (record.section === 'recipe' || record.section === 'menu') problem.section = record.section;
+  if (record.kind === 'recipe' || record.kind === 'menu' || record.kind === 'customMenu' || record.kind === 'cookbook') {
+    problem.kind = record.kind;
+  }
+  if (typeof record.plannerDaysAhead === 'number') problem.plannerDaysAhead = record.plannerDaysAhead;
+  const lastPlannableDate = asString(record.lastPlannableDate);
+  if (lastPlannableDate !== undefined) problem.lastPlannableDate = lastPlannableDate;
   return problem;
 }

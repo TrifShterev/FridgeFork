@@ -7,9 +7,11 @@
  */
 import type { Course } from './course';
 import type { Language } from './language';
+import type { SubmissionKind } from './submissionKind';
+import type { Visibility } from './visibility';
 
 /**
- * A pending user recipe in the admin queue.
+ * A user recipe in the admin queue.
  */
 export interface SubmissionItemDto {
   /** Recipe id (open it with `GET /admin/recipes/{id}`). */
@@ -27,7 +29,10 @@ export interface SubmissionItemDto {
      * @nullable
      */
   authorName: string | null;
-  /** The author's last submit or edit (admin edits do not change it); the queue is ordered by it. */
+  /**
+     * For a new recipe: the author's last submit or edit (admin edits do not change it). For a visibility change: when the
+     * author asked. The queue is ordered by it.
+     */
   submittedAt: string;
   /** Languages it can be shown in (source and machine translations), bg, en, fi order. */
   languages: Language[];
@@ -36,4 +41,9 @@ export interface SubmissionItemDto {
   /** Total minutes. */
   minutes: number;
   course: null | Course;
+  /** `newRecipe` (approve or reject) or `visibilityChange` (approve the change or decline it). */
+  kind: SubmissionKind;
+  /** The recipe's current visibility: `pending` for a new recipe, `public` or `private` for a visibility change. */
+  visibility: Visibility;
+  requestedVisibility: null | Visibility;
 }

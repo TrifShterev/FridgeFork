@@ -82,15 +82,15 @@ public sealed class ShoppingListMergeTests(SqlServerFixture database) : Shopping
     // ---------------------------------------------------------------- what is rejected
 
     [Fact]
-    public async Task AnOptionalIngredient_Is400OnItsIndex_AndNothingIsAdded()
+    public async Task AnOptionalIngredient_IsAccepted_BecauseEveryLineKindCounts()
     {
         await StartAsUserAsync();
 
-        // Basil is the soup's optional garnish; tomato (index 0) is fine.
-        using var response = await AddAsync(_token, [ShoppingSeed.Soup], ShoppingSeed.Tomato, ShoppingSeed.Basil);
+        // Basil is the soup's optional garnish: chosen mode accepts required, optional and pantry lines alike.
+        var answer = await AddOkAsync(_token, [ShoppingSeed.Soup], ShoppingSeed.Tomato, ShoppingSeed.Basil);
 
-        (await response.ShouldBeValidationProblemAsync()).ShouldBe(["productIds[1]"]);
-        (await ListAsync(_token)).GetProperty("totalCount").GetInt32().ShouldBe(0);
+        Counts(answer).ShouldBe((2, 0, 0, 2));
+        ProductIdsOf(await ListAsync(_token)).ShouldBe([ShoppingSeed.Tomato, ShoppingSeed.Basil], ignoreOrder: true);
     }
 
     [Fact]
@@ -125,7 +125,8 @@ public sealed class ShoppingListMergeTests(SqlServerFixture database) : Shopping
         var answer = await AddOkAsync(_token, [ShoppingSeed.Soup, ShoppingSeed.Stew], ShoppingSeed.Basil);
 
         Counts(answer).ShouldBe((1, 0, 0, 1));
-        SourceRecipeIds(ItemOf(await ListAsync(_token), ShoppingSeed.Basil)).ShouldBe([ShoppingSeed.Stew], "only the required line counts as a source");
+        // Chosen mode takes every line that names the product (optional or required): the soup's optional garnish is a source too.
+        SourceRecipeIds(ItemOf(await ListAsync(_token), ShoppingSeed.Basil)).ShouldBe([ShoppingSeed.Soup, ShoppingSeed.Stew], ignoreOrder: true);
     }
 
     [Fact]

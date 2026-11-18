@@ -32,10 +32,17 @@ internal static class UserRecipeEndpoints
             .WithSummary("My recipes")
             .WithDescription(
                 "The caller's recipes, most recently updated first, each with `status` (`pending` = waiting for approval, " +
-                "`approved`, `rejected` with `moderationNote`, `hidden` = taken off by an admin), `translationMissing` (offer " +
+                "`public` = approved for everyone, `private` = approved for the author only, `rejected` with " +
+                "`moderationNote`), `requestedVisibility` (pending or rejected: the visibility the recipe gets when " +
+                "approved, kept through a rejection; public or private: an open change request), " +
+                "`canRequestVisibilityChange` (approved with no open request: offer Make private / Make public; never " +
+                "for pending or rejected), " +
+                "`inKitchen` (in the author's My Kitchen; approved and false: offer Add to My Kitchen with " +
+                "`PUT /me/saved-recipes/{id}`, never capped), `moderationNote` (a rejection or a declined request: show it " +
+                "whenever present), `translationMissing` (offer " +
                 "Retry), `canEdit` (pending or rejected: edit, delete and retry allowed), its languages and `etag`. `title` is " +
                 "in the request language when shown, else in the language it was written in. Also the daily-limit usage: " +
-                "`submissionsLast24Hours` of `dailyLimit`.");
+                "`submissionsLast24Hours` of `dailyLimit` (new recipes and edits only).");
 
         recipes.MapPost(string.Empty, async Task<Results<Created<MyRecipeDto>, ValidationProblem>> (
                 UserRecipeWriteRequest body,
@@ -64,9 +71,11 @@ internal static class UserRecipeEndpoints
                 "`unsupported-language` with `detectedLanguage` (ISO 639-1, `xx` when unknown) and stores nothing. When the " +
                 "translation fails the recipe is stored anyway in `lang` with `translationMissing` = true (retry with " +
                 "`POST /me/recipes/{id}/retry-translation`). Products must exist (400 on the line otherwise; pick them with " +
-                "`GET /products`). The daily limit (`UserRecipes:DailyLimit`, default 5 in any 24 hours; edits and refused " +
+                "`GET /products`). `visibility` = `private` (default) or `public`: what the recipe becomes once approved (400 " +
+                "for any other value). The daily limit (`UserRecipes:DailyLimit`, default 10 in any 24 hours; edits and refused " +
                 "languages count too) answers 429 `user-recipe-limit` with `limit`. The recipe waits for an admin " +
-                "(`status` = `pending`). Returns 201 with `Location`, the recipe and its `ETag`.");
+                "(`status` = `pending`, `requestedVisibility` = the asked visibility); when approved it gets that visibility " +
+                "and is added to the author's My Kitchen automatically. Returns 201 with `Location`, the recipe and its `ETag`.");
 
         recipes.MapGet("/{id:guid}", async Task<Results<Ok<MyRecipeDto>, ValidationProblem>> (
                 Guid id,
@@ -129,7 +138,8 @@ internal static class UserRecipeEndpoints
                 "Only while `pending` or `rejected` (409 `recipe-not-editable` otherwise). Requires `If-Match` with the " +
                 "recipe `etag` (missing: 428; stale: 412). Same body and language check as submit (422 " +
                 "`unsupported-language` changes nothing); the whole content and every translation are replaced, the recipe " +
-                "waits for approval again and the rejection note is cleared. Counts toward the daily limit (429). 404 for " +
+                "waits for approval again (with the body's `visibility`) and the rejection note is cleared. Counts toward the " +
+                "daily limit (429). 404 for " +
                 "another user's recipe. Returns the recipe and its new `ETag`.");
 
         recipes.MapDelete("/{id:guid}", async Task<Results<NoContent, ValidationProblem>> (
@@ -185,6 +195,42 @@ internal static class UserRecipeEndpoints
             .WithSummary("Translate one of my recipes again")
             .WithDescription(SharedRetryDescription + " 404 for another user's recipe. Returns the recipe and its new `ETag`.");
 
+        recipes.MapPost("/{id:guid}/visibility-request", async Task<Results<Ok<MyRecipeDto>, ValidationProblem>> (
+                Guid id,
+                [FromHeader(Name = "If-Match")] string? ifMatch,
+                VisibilityRequestRequest body,
+                RequestMyRecipeVisibilityHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var command = new RequestMyRecipeVisibilityCommand(id, ifMatch, body);
+                if (await ValidationFilter<RequestMyRecipeVisibilityCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                var recipe = await handler.HandleAsync(command, context.GetRequestLanguage(), cancellationToken);
+                context.Response.Headers.ETag = recipe.Etag;
+                return TypedResults.Ok(recipe);
+            })
+            .RequireRateLimiting(RateLimits.Account)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status412PreconditionFailed)
+            .ProducesProblem(StatusCodes.Status428PreconditionRequired)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .WithName("RequestMyRecipeVisibility")
+            .WithSummary("Ask to make one of my approved recipes private or public")
+            .WithDescription(
+                "`visibility` = `private` or `public` (400 otherwise). Only for an approved recipe (`status` `public` or " +
+                "`private`; 409 `recipe-not-approved` otherwise) and only for the other visibility (409 " +
+                "`visibility-unchanged`); an open request is replaced. Requires `If-Match` with the recipe `etag` (428 / " +
+                "412). The recipe keeps its visibility and its place in My Kitchen until an admin approves the change or " +
+                "declines it with a note; meanwhile `requestedVisibility` is set and `canRequestVisibilityChange` is false. " +
+                "Does not count toward the daily submission limit (rate limited instead: 429 `too-many-requests`). 404 for " +
+                "another user's recipe. Returns the recipe and its new `ETag`.");
+
         return v1;
     }
 
@@ -213,10 +259,13 @@ internal static class UserRecipeEndpoints
                 return TypedResults.Ok(await handler.HandleAsync(request, cancellationToken));
             })
             .WithName("ListUserSubmissions")
-            .WithSummary("User recipes waiting for approval")
+            .WithSummary("User recipes waiting for a decision")
             .WithDescription(
-                "Pending user recipes, oldest submission first, with the author, the languages they can be shown in and " +
-                "`translationMissing` (approve is refused until a retry succeeds). Paged: `page`, `pageSize` 1–100 " +
+                "User recipes waiting for an admin, oldest first: `kind` = `newRecipe` (a pending recipe or edit: approve or " +
+                "reject) or `visibilityChange` (the author of an approved recipe asks to switch it between private and " +
+                "public: approve the change or decline it), with `visibility` (current), `requestedVisibility` (what an " +
+                "approval gives), the author, the languages they can be shown in and `translationMissing` (approve is " +
+                "refused until a retry succeeds). Recipes of deleted accounts are left out. Paged: `page`, `pageSize` 1–100 " +
                 "(default 25); `totalCount` is the tab number (also `counts.submissions` on the review queue). Open one " +
                 "with `GET /admin/recipes/{id}` (every language, plus the recipe `etag` for approve and reject).");
 
@@ -244,11 +293,14 @@ internal static class UserRecipeEndpoints
             .WithName("ApproveUserSubmission")
             .WithSummary("Approve a user recipe")
             .WithDescription(
-                "Requires `If-Match` with the recipe `etag` from `GET /admin/recipes/{id}` (missing: 428; stale: 412). The " +
-                "recipe becomes public at once, shown with its machine translations. Works on a pending or a rejected " +
-                "recipe (approving a rejected one clears its note). 409 `recipe-not-pending` when it is neither pending " +
-                "nor rejected; 409 `translation-missing` while a language is missing. 404 for an unknown, deleted or " +
-                "non-user recipe. Audited (`user-recipes.approve`). Returns the recipe and its new `ETag`.");
+                "Requires `If-Match` with the recipe `etag` from `GET /admin/recipes/{id}` (missing: 428; stale: 412). A new " +
+                "recipe (pending, or rejected earlier: approving clears its note) gets the visibility the author asked for " +
+                "(`requestedVisibility`, which a rejection keeps; `public` only for older recipes without one), shown " +
+                "with its machine translations, and is added to the author's My Kitchen. A visibility change switches the approved recipe to `requestedVisibility` (My Kitchen " +
+                "untouched). A private recipe is never in search, suggestions or featured recipes. 409 `recipe-not-pending` " +
+                "when there is nothing to approve; 409 `translation-missing` while a language is missing (also for " +
+                "private). 404 for an unknown, deleted or non-user recipe. Audited (`user-recipes.approve`). Returns the " +
+                "recipe and its new `ETag`.");
 
         submissions.MapPost("/{id:guid}/reject", async Task<Results<Ok<AdminRecipeResponse>, ValidationProblem>> (
                 Guid id,
@@ -276,9 +328,41 @@ internal static class UserRecipeEndpoints
             .WithSummary("Reject a user recipe with a note")
             .WithDescription(
                 "`note` (1–1,000 characters of plain text) is shown to the author, who may then edit the recipe (it comes " +
-                "back to the queue) or delete it. Requires `If-Match` with the recipe `etag` (428 / 412). 409 " +
-                "`recipe-not-pending` when it is not waiting. Audited (`user-recipes.reject`). Returns the recipe and its " +
-                "new `ETag`.");
+                "back to the queue) or delete it. `requestedVisibility` is kept, so approving the rejected recipe later " +
+                "still gives the visibility the author asked for. Requires `If-Match` with the recipe `etag` (428 / 412). 409 " +
+                "`recipe-not-pending` when it is not pending (decline a visibility change with `.../decline-visibility`). " +
+                "Audited (`user-recipes.reject`). Returns the recipe and its new `ETag`.");
+
+        submissions.MapPost("/{id:guid}/decline-visibility", async Task<Results<Ok<AdminRecipeResponse>, ValidationProblem>> (
+                Guid id,
+                [FromHeader(Name = "If-Match")] string? ifMatch,
+                DeclineVisibilityChangeRequest body,
+                DeclineVisibilityChangeHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var command = new DeclineVisibilityChangeCommand(id, ifMatch, body);
+                if (await ValidationFilter<DeclineVisibilityChangeCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                var recipe = await handler.HandleAsync(command, cancellationToken);
+                context.Response.Headers.ETag = recipe.Etag;
+                return TypedResults.Ok(recipe);
+            })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status412PreconditionFailed)
+            .ProducesProblem(StatusCodes.Status428PreconditionRequired)
+            .WithName("DeclineUserSubmissionVisibility")
+            .WithSummary("Decline an author's request to make a recipe private or public")
+            .WithDescription(
+                "For a queue item with `kind` = `visibilityChange`. `note` (1–1,000 characters of plain text) is shown to " +
+                "the author. The recipe keeps its visibility and its place in the author's My Kitchen; the request is " +
+                "cleared (the author may ask again). Requires `If-Match` with the recipe `etag` (428 / 412). 409 " +
+                "`no-visibility-request` when no request is open. 404 for an unknown, deleted or non-user recipe. Audited " +
+                "(`user-recipes.decline-visibility`). Returns the recipe and its new `ETag`.");
 
         submissions.MapPost("/{id:guid}/retry-translation", async Task<Results<Ok<AdminRecipeResponse>, ValidationProblem>> (
                 Guid id,

@@ -35,6 +35,7 @@ export interface AdminRecipeResponse {
   sourceLang: Language;
   /** private, pending, public or rejected. */
   visibility: Visibility;
+  requestedVisibility: null | Visibility;
   /**
      * The author of a user recipe, or null.
      * @nullable

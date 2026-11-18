@@ -1,7 +1,8 @@
 /// <reference types="cypress" />
 // The recipe page with a photo: the photo is the hero cover and the course label moves from the cover to the first tag;
-// the photo credit is a link to the photo page (https only, opened in a new tab, rel per AGENTS rule 8). With no photo the
-// tinted cover with the big course label is unchanged. The photo is a stub (cypress/support/recipePhotos.ts); the recipe
+// the photo credit is a link to the photo page (https only, opened in a new tab, rel per AGENTS rule 8). With no photo (or
+// a photo that fails to load) the cover is the placeholder photo with its "No picture yet" watermark, and the course tag
+// is always shown. The photo is a stub (cypress/support/recipePhotos.ts); the recipe
 // is stubbed with cy.intercept, so no server is involved.
 // Visual baselines (desktop and a 360 px phone): create or refresh them only on purpose:
 //   npm --prefix web exec cypress -- run --component --spec cypress/component/RecipePagePhoto.cy.ts --expose "pluginVisualRegressionUpdateImages=true"
@@ -97,24 +98,50 @@ describe('Recipe page with a photo', () => {
     dc('recipe-photo-credit').should('not.exist');
   });
 
-  it('a photo that fails to load falls back to the tinted cover and shows no credit', () => {
+  it('a photo that fails to load falls back to the placeholder cover (watermark, no course text), the tag stays, and no credit', () => {
     stubPhotoFails();
     mountRecipe('en', photoRecipe());
 
     cy.wait('@photo');
     dc('recipe-photo').should('not.exist');
     dc('recipe-photo-credit').should('not.exist');
-    dc('recipe-course').should('not.exist');
-    dc('recipe-cover').should('be.visible').and('contain.text', t('en', 'course.main'));
+    dc('recipe-cover').should('be.visible').and('contain.text', t('en', 'photo.noPictureYet'));
+    dc('recipe-cover').should('not.contain.text', t('en', 'course.main'));
+    dc('recipe-course').should('be.visible').and('have.text', t('en', 'course.main'));
   });
 
-  it('a recipe with no photo keeps the tinted cover with the big course label, and no tag or credit', () => {
+  it('a recipe with no photo shows the placeholder cover with its watermark, the course in the tag, and no credit', () => {
     mountRecipe('en', recipeWith([], { course: Course.main }));
 
-    dc('recipe-cover').should('be.visible').and('contain.text', t('en', 'course.main'));
+    dc('recipe-cover').should('be.visible').and('contain.text', t('en', 'photo.noPictureYet'));
+    dc('recipe-cover').should('not.contain.text', t('en', 'course.main'));
     dc('recipe-photo').should('not.exist');
-    dc('recipe-course').should('not.exist');
+    dc('recipe-course').should('be.visible').and('have.text', t('en', 'course.main'));
     dc('recipe-photo-credit').should('not.exist');
+  });
+
+  LANGS.forEach((lang) => {
+    it(`${lang}: the placeholder watermark of a recipe with no photo is in the UI language and hidden from screen readers`, () => {
+      mountRecipe(lang, recipeWith([], { course: Course.main }));
+
+      dc('recipe-cover-watermark').should('have.text', t(lang, 'photo.noPictureYet')).and('have.attr', 'aria-hidden', 'true');
+    });
+  });
+
+  it('an English CSV photo credits Kaggle under CC BY-SA 3.0, linking the licence', () => {
+    const kaggle: ImageCreditDto = {
+      name: 'Kaggle (CC BY-SA 3.0)',
+      url: 'https://creativecommons.org/licenses/by-sa/3.0/',
+    };
+    stubPhotoLoads();
+    mountRecipe('en', photoRecipe({ imageCredit: kaggle }));
+
+    cy.wait('@photo');
+    dc('recipe-photo-credit')
+      .should('be.visible')
+      .and('have.text', 'Photo: Kaggle (CC BY-SA 3.0)')
+      .and('have.attr', 'href', kaggle.url)
+      .and('have.attr', 'rel', 'noopener noreferrer nofollow ugc');
   });
 
   it('a credit without a photo is not shown either', () => {

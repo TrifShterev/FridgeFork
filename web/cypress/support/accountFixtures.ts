@@ -44,13 +44,32 @@ export const ADMIN_USER: CurrentUserDto = {
   capabilities: {
     ...USER.capabilities,
     canSpinRecipes: true,
+    canSpinMenus: true,
+    recipeSpinLimit: null,
+    menuSpinLimit: null,
     canSaveMenus: true,
+    savedRecipeLimit: null,
+    savedMenuLimit: null,
+    recipePrint: 'any',
     canSearchCatalogue: true,
     canWebSearch: true,
     canManageRecipes: true,
+    canManageUsers: true,
     canModerateComments: true,
-    savedRecipeLimit: null,
+    canSnapFridge: true,
+    snapFridgeDailyLimit: null,
   },
+};
+
+/** A SuperAdmin: an Admin who also manages Admin accounts, restores and erases. */
+export const SUPER_ADMIN_USER: CurrentUserDto = {
+  ...ADMIN_USER,
+  id: 'u-superadmin',
+  email: 'owner@example.com',
+  displayName: 'Sam Super',
+  roles: ['User', 'Pro', 'Admin', 'SuperAdmin'],
+  roleLevel: 'superAdmin',
+  capabilities: { ...ADMIN_USER.capabilities, canManageAdmins: true },
 };
 
 /** A Pro member until a date. */
@@ -60,15 +79,82 @@ export const PRO_USER: CurrentUserDto = {
   roles: ['User', 'Pro'],
   roleLevel: 'pro',
   proExpiresAt: '2027-11-06T09:00:00Z',
-  capabilities: { ...USER.capabilities, canSpinRecipes: true, canSaveMenus: true, canSearchCatalogue: true, canWebSearch: true, savedRecipeLimit: null },
+  capabilities: {
+    ...USER.capabilities,
+    canSpinRecipes: true,
+    recipeSpinLimit: 5,
+    menuSpinLimit: 5,
+    savedRecipeLimit: 3,
+    savedMenuLimit: 3,
+    recipePrint: 'saved',
+    canWebSearch: true,
+    canSnapFridge: true,
+    snapFridgeDailyLimit: 3,
+    canBuildMenus: true,
+    customMenuLimit: 3,
+    canUseCookbooks: true,
+    cookbookLimit: 2,
+    canUsePlanner: true,
+    plannerDaysAhead: 14,
+  },
 };
 
-/** The `GET /plans` answer with the default prices. */
+/** A Premium member until a date: everything Pro has, plus Premium. */
+export const PREMIUM_USER: CurrentUserDto = {
+  ...PRO_USER,
+  id: 'u-premium',
+  roles: ['User', 'Pro', 'Premium'],
+  roleLevel: 'premium',
+  proExpiresAt: '2027-11-06T09:00:00Z',
+  capabilities: {
+    ...PRO_USER.capabilities,
+    recipeSpinLimit: null,
+    menuSpinLimit: null,
+    savedRecipeLimit: 99,
+    savedMenuLimit: 99,
+    recipePrint: 'any',
+    snapFridgeDailyLimit: null,
+    customMenuLimit: 99,
+    cookbookLimit: 99,
+    plannerDaysAhead: 366,
+  },
+};
+
+/** The limits of each plan, as `GET /plans` reports them (null = unlimited). */
+export const PLAN_LIMITS = {
+  free: { recipeSpins: 1, menuSpins: 1, savedRecipes: 1, savedMenus: 1, snapPhotos: 0, customMenus: 0, cookbooks: 0, plannerDaysAhead: 0 },
+  pro: { recipeSpins: 5, menuSpins: 5, savedRecipes: 3, savedMenus: 3, snapPhotos: 3, customMenus: 3, cookbooks: 2, plannerDaysAhead: 14 },
+  premium: {
+    recipeSpins: null,
+    menuSpins: null,
+    savedRecipes: 99,
+    savedMenus: 99,
+    snapPhotos: null,
+    customMenus: 99,
+    cookbooks: 99,
+    plannerDaysAhead: 366,
+  },
+};
+
+/** The `GET /plans` answer with the default prices (Pro and Premium). */
 export const PLANS: PlansResponse = {
   currency: 'EUR',
   proMonthly: { plan: 'proMonthly', price: 4.99, period: 'month', monthlyEquivalent: 4.99, discountPercent: 0 },
   proYearly: { plan: 'proYearly', price: 53.89, period: 'year', monthlyEquivalent: 4.49, discountPercent: 10 },
+  premiumMonthly: { plan: 'premiumMonthly', price: 99, period: 'month', monthlyEquivalent: 99, discountPercent: 0 },
+  premiumYearly: { plan: 'premiumYearly', price: 1068, period: 'year', monthlyEquivalent: 89, discountPercent: 10 },
+  snapFridgeAvailable: true,
+  limits: PLAN_LIMITS,
 };
+
+/** A `GET /plans` answer from an API build without the Premium tier (the web app then shows Pro prices only). */
+export const PLANS_WITHOUT_PREMIUM = {
+  currency: PLANS.currency,
+  proMonthly: PLANS.proMonthly,
+  proYearly: PLANS.proYearly,
+  snapFridgeAvailable: PLANS.snapFridgeAvailable,
+  limits: PLAN_LIMITS,
+} as unknown as PlansResponse;
 
 /** What `POST /auth/register` answers: a session for `user`. */
 export function sessionOf(user: CurrentUserDto): SessionResponse {
@@ -97,6 +183,7 @@ export function adminRow(patch: Partial<AdminUserDto> = {}): AdminUserDto {
     lockedOut: false,
     requestedPlan: 'none',
     planRequestedAt: null,
+    deletedAt: null,
     ...patch,
   };
 }
@@ -108,6 +195,16 @@ export function stubPlans(plans: PlansResponse | null = PLANS): void {
     return;
   }
   cy.intercept({ method: 'GET', pathname: '/api/v1/plans' }, { body: plans }).as('getPlans');
+}
+
+/**
+ * Answers `GET /plans` (alias `getPlans`) with the plans only after `ms`, so a spec can look at the copy while the limits
+ * are loading. The delay is long enough for the pending-state assertions (they finish in well under a second); the spec
+ * then waits on the alias (`cy.wait('@getPlans')`) for the answer. Do not add a static /plans stub in the same test: a
+ * static answer is not held by this delay.
+ */
+export function holdPlans(ms = 5_000): void {
+  cy.intercept({ method: 'GET', pathname: '/api/v1/plans' }, { body: PLANS, delay: ms }).as('getPlans');
 }
 
 /** Answers `GET /auth/providers` with the providers that are "switched on". */

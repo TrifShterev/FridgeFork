@@ -418,7 +418,11 @@ describe('Sign-up wizard: the plan step', () => {
       stepIs('plan');
       cy.wait('@getPlans');
 
-      cy.get('[data-cy="signup-plan"] input[type="radio"]').should('have.length', 3);
+      // Free, Pro monthly and yearly, Premium monthly and yearly.
+      cy.get('[data-cy="signup-plan"] input[type="radio"]').should('have.length', 5);
+      dc('signup-plan-premium-monthly-price').should('have.text', t(lang, 'plans.premiumMonthly.price', { price: money(lang, PLANS.premiumMonthly.price) }));
+      dc('signup-plan-premium-yearly-price').should('have.text', t(lang, 'plans.premiumYearly.price', { price: money(lang, PLANS.premiumYearly.monthlyEquivalent) }));
+      dc('signup-plan-premium-yearly-badge').should('have.text', t(lang, 'plans.bestValue'));
       dc('signup-plan-free').should('be.checked');
       dc('signup-plan-free-price').should('have.text', t(lang, 'plans.free.price'));
       dc('signup-plan-pro-monthly-price').should('have.text', t(lang, 'plans.proMonthly.price', { price: money(lang, PLANS.proMonthly.price) }));
@@ -464,6 +468,7 @@ describe('Sign-up wizard: the plan step', () => {
 
   it('the displayed prices are exactly what the API said, so a changed price is shown without a code change', () => {
     stubPlans({
+      ...PLANS,
       currency: 'EUR',
       proMonthly: { plan: 'proMonthly', price: 6, period: 'month', monthlyEquivalent: 6, discountPercent: 0 },
       proYearly: { plan: 'proYearly', price: 57.6, period: 'year', monthlyEquivalent: 4.8, discountPercent: 20 },
@@ -602,7 +607,7 @@ describe('Sign-up wizard: submitting', () => {
       countryCode: 'BG',
       avatarPresetId: 'tomato',
       plan: 'proYearly',
-      consents: { terms: true, conduct: true, contentLicence: true, privacy: true, version: '2026-11-06' },
+      consents: { terms: true, conduct: true, contentLicence: true, privacy: true, version: '2026-11-13.2' },
       language: 'en',
       turnstileToken: 'turnstile-not-configured',
     });

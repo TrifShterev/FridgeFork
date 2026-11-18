@@ -15,4 +15,9 @@ export interface SavedRecipeDto {
   recipe: RecipeCardDto;
   /** When it was saved (UTC). */
   savedAt: string;
+  /**
+     * True when the caller wrote it (show a "My recipe" tag): it is not counted toward the cap, a downgrade never hides it,
+     * and removing it from My Kitchen keeps it in My Recipes (add it back from there).
+     */
+  isMine: boolean;
 }

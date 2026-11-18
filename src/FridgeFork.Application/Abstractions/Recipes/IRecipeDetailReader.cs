@@ -75,6 +75,20 @@ public sealed record RecipeDetailRecord(
 
     /// <summary><see cref="Recipe.ImageSourceUrl"/> (the photo's page), or null. Set by the reader next to <c>ImageKey</c>.</summary>
     public string? ImageSourceUrl { get; init; }
+
+    /// <summary>
+    /// <see cref="Recipe.AuthorId"/> as stored (set on User recipes; null on other origins and once the author's account
+    /// was erased). Set whether or not the author's account is soft-deleted: the handler uses it for "is this the caller's
+    /// own recipe".
+    /// </summary>
+    public Guid? AuthorId { get; init; }
+
+    /// <summary>
+    /// The byline: the author's <c>ApplicationUser.DisplayName</c>, projected inline in the same query, <b>only</b> when
+    /// <c>Origin</c> = User, <c>AuthorId</c> is set, the account exists and is <b>not soft-deleted</b>
+    /// (<c>AspNetUsers.DeletedAt</c> null) and the name is not blank; null otherwise. Never the e-mail.
+    /// </summary>
+    public string? AuthorName { get; init; }
 }
 
 /// <summary>The texts of one language.</summary>

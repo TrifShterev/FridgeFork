@@ -1,0 +1,63 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ff-space-4);
+  max-width: 640px;
+  padding: var(--ff-space-8);
+  border-radius: var(--ff-radius-3xl);
+  background: var(--ff-color-surface-notice);
+}
+
+.card {
+  max-width: none;
+  gap: var(--ff-space-3);
+  padding: var(--ff-space-6);
+  border-radius: var(--ff-radius-xl);
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ff-control-xl);
+  height: var(--ff-control-xl);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-surface);
+  color: var(--ff-color-accent);
+}
+
+.title {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-display-md);
+  font-weight: var(--ff-weight-medium);
+  line-height: var(--ff-leading-tight);
+  letter-spacing: var(--ff-tracking-display);
+  text-wrap: balance;
+}
+
+.cardTitle {
+  font-size: var(--ff-text-2xl);
+}
+
+.body {
+  color: var(--ff-color-text-soft);
+  font-size: var(--ff-text-lead);
+  text-wrap: pretty;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-3);
+}
+
+@media (width <= 768px) {
+  .root {
+    padding: var(--ff-space-6);
+  }
+}
+
+.card .body {
+  font-size: var(--ff-text-base);
+}

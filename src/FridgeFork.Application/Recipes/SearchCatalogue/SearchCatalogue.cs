@@ -10,7 +10,7 @@ using FridgeFork.Domain.Recipes;
 
 namespace FridgeFork.Application.Recipes.SearchCatalogue;
 
-/// <summary>Catalogue search input (<c>GET /api/v1/recipes/search</c>, Pro and above).</summary>
+/// <summary>Catalogue search input (<c>GET /api/v1/recipes/search</c>, every signed-in user).</summary>
 /// <param name="Q">
 /// Free text, at most 100 characters: every word must appear in the recipe's title or in the name of one of its
 /// products, in the served language. Accent- and case-insensitive. Null or blank: no text filter.
@@ -62,7 +62,7 @@ public sealed record CatalogueSearchResponse(IReadOnlyList<RecipeCardDto> Items,
 
 /// <summary>
 /// Use case: search the listed catalogue (rule 7: only recipes guests may see, in shown languages) in memory over
-/// <see cref="CatalogueIndex"/> (rule 6, no database query). Pro and above: 401 guests, 403 below Pro.
+/// <see cref="CatalogueIndex"/> (rule 6, no database query). Every signed-in user (User and above): 401 for guests.
 /// <para>
 /// Order: recipes whose title contains every word first, then those that match through their ingredients; within each
 /// group recipes with a photo (<see cref="IndexedRecipe.HasPhoto"/>) before those without, then by folded title, then
@@ -75,7 +75,7 @@ public sealed class SearchCatalogueHandler(CatalogueIndex index, ICurrentUser ca
     public CatalogueSearchResponse Handle(CatalogueSearchRequest request, Language language)
     {
         ArgumentNullException.ThrowIfNull(request);
-        caller.RequireLevel(RoleLevel.Pro);
+        caller.RequireLevel(RoleLevel.User);
 
         var data = index.Current;
         var text = data.RecipeTextIn(language);

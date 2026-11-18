@@ -26,7 +26,7 @@ public abstract partial class AccountTestBase(SqlServerFixture database) : Datab
 {
     public const string PublicWebBase = "https://fridgefork.test";
     public const string StrongPassword = "Correct-Horse-9!";
-    public const string CurrentLegalVersion = "2026-11-06";
+    public const string CurrentLegalVersion = "2026-11-13.2";
 
     protected static CancellationToken Token => TestContext.Current.CancellationToken;
 

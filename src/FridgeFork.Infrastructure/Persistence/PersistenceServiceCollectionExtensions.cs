@@ -49,7 +49,16 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<IGoLiveStatsReader, GoLiveStatsReader>();
         services.AddScoped<IAuditLogWriter, AuditLogWriter>();
         services.AddScoped<ISavedItemsStore, SavedItemsStore>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Saved.IOwnRecipeCardReader, OwnRecipeCardReader>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Kitchen.IKitchenMenuStore, KitchenMenuStore>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Kitchen.ICookbookStore, CookbookStore>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Kitchen.IMealPlanStore, MealPlanStore>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Kitchen.IKitchenTargetReader, KitchenTargetReader>();
         services.AddScoped<IShoppingListStore, ShoppingListStore>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Fridge.IUserFridgeStore, UserFridgeStore>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Fridge.IFridgeScanStore, FridgeScanStore>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Spins.ISpinUsageStore, SpinUsageStore>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Users.IUserContentEraser, UserContentEraser>();
         services.AddScoped<IRecipeIngredientReader, RecipeIngredientReader>();
         services.AddScoped<FridgeFork.Application.Abstractions.UserRecipes.IUserRecipeStore, UserRecipeStore>();
         services.AddScoped<FridgeFork.Application.Abstractions.UserRecipes.IUserSubmissionReader, UserSubmissionReader>();

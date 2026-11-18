@@ -7,6 +7,11 @@ namespace FridgeFork.Importer.Csv;
 /// <summary>
 /// Matches English product names from the structurer to products already in the database, by their EN translation
 /// name or synonyms (case-insensitive, trimmed, plural/singular tolerant). A name match beats a synonym match.
+/// <para>
+/// TODO: the singular rules were copied to <c>FridgeFork.Application.Products.Matching.ProductNameKeys</c> (used by the
+/// SnapMyFridge resolver). Switch to it once the importer tests confirm that the key folding (accents, punctuation) is
+/// identical; it was left alone so the import behaviour does not change.
+/// </para>
 /// </summary>
 internal sealed class ProductMatcher
 {

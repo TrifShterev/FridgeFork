@@ -7,13 +7,11 @@ import type { AddShoppingListItemsResponse } from '../../src/api/generated/model
 import { getFridge, addBoughtProducts, MAX_FRIDGE_ITEMS, resetFridgeStorage, type FridgeItem } from '../../src/features/fridge/fridgeStore';
 import {
   amountLabel,
-  collectMissing,
   emptied,
   groupItems,
+  isCovered,
   isOnList,
-  MAX_ADD_PRODUCTS,
-  MAX_ADD_RECIPES,
-  missingFromIngredients,
+  listedRecipeIds,
   toFridgeItem,
   withChecked,
   withoutProducts,
@@ -31,6 +29,7 @@ import {
   SALMON,
   SPICE,
   TOMATO,
+  addResult,
   goneSource,
   grams,
   item,
@@ -129,90 +128,42 @@ describe('amountLabel', () => {
   });
 });
 
-describe('missingFromIngredients', () => {
-  const line = (productId: string, flags: { isPantryStaple?: boolean; isOptional?: boolean } = {}) => ({
-    productId,
-    isPantryStaple: flags.isPantryStaple ?? false,
-    isOptional: flags.isOptional ?? false,
+describe('listedRecipeIds', () => {
+  it('collects each recipe that is a source of some item, once, across all items', () => {
+    const list = listOf([
+      item('a', 'A', 'vegetables', { sources: [source('r1', 'One', toTaste), source('r2', 'Two', toTaste)] }),
+      item('b', 'B', 'pantry', { sources: [source('r1', 'One', toTaste)] }),
+    ]);
+
+    expect([...listedRecipeIds(list)].sort()).to.deep.equal(['r1', 'r2']);
   });
 
-  it('keeps what is not in the fridge, not a pantry staple and not optional, once each, in order', () => {
-    const missing = missingFromIngredients(
-      [line('a'), line('b'), line('salt', { isPantryStaple: true }), line('c', { isOptional: true }), line('d'), line('a')],
-      new Set(['b']),
-    );
-
-    expect(missing).to.deep.equal(['a', 'd']);
-  });
-
-  it('is empty when the fridge has everything', () => {
-    expect(missingFromIngredients([line('a'), line('b')], new Set(['a', 'b']))).to.deep.equal([]);
-    expect(missingFromIngredients([], new Set())).to.deep.equal([]);
+  it('is empty for an empty list and for an item added by hand (no sources)', () => {
+    expect(listedRecipeIds(listOf([])).size).to.equal(0);
+    expect(listedRecipeIds(listOf([item('m', 'Manual', 'pantry', { isManual: true, sources: [] })])).size).to.equal(0);
   });
 });
 
-describe('collectMissing', () => {
-  const ids = (prefix: string, count: number) => Array.from({ length: count }, (_value, index) => `${prefix}${index + 1}`);
+describe('isCovered', () => {
+  it('is true only when the total is 0 and the fridge snapshot is there', () => {
+    expect(isCovered(item('x', 'Egg', 'dairyAndEggs', { total: pieces(0), inFridge: pieces(3) }))).to.equal(true);
+    expect(isCovered(item('x', 'Egg', 'dairyAndEggs', { total: pieces(2), inFridge: pieces(1) }))).to.equal(false);
+    expect(isCovered(item('x', 'Egg', 'dairyAndEggs', { total: pieces(0), inFridge: null }))).to.equal(false);
+    expect(isCovered(item('x', 'Egg', 'dairyAndEggs', { total: null }))).to.equal(false);
+  });
+});
 
-  it('exposes the API limits: 12 recipes and 100 products', () => {
-    expect(MAX_ADD_RECIPES).to.equal(12);
-    expect(MAX_ADD_PRODUCTS).to.equal(100);
+describe('amountLabel with the fridge', () => {
+  it('shows the amount still to buy (the server total), not the amount needed', () => {
+    const egg = item('x', 'Egg', 'dairyAndEggs', { total: pieces(2), inFridge: pieces(1) });
+
+    expect(amountLabel(translator('en'), 'en', egg)).to.equal('2');
   });
 
-  it('merges cards into one request without repeats', () => {
-    const collected = collectMissing([
-      { recipeIds: ['r1'], productIds: ['p1', 'p2'] },
-      { recipeIds: ['r1', 'r2', 'r3'], productIds: ['p2', 'p3'] },
-    ]);
+  it('is empty for a covered item, which the list shows as "covered by your fridge" instead', () => {
+    const egg = item('x', 'Egg', 'dairyAndEggs', { total: pieces(0), inFridge: pieces(3) });
 
-    expect(collected).to.deep.equal({ recipeIds: ['r1', 'r2', 'r3'], productIds: ['p1', 'p2', 'p3'], trimmed: false });
-  });
-
-  it('ignores a card that misses nothing, so its recipes are not sent', () => {
-    expect(collectMissing([{ recipeIds: ['r1'], productIds: [] }, { recipeIds: ['r2'], productIds: ['p1'] }])).to.deep.equal({
-      recipeIds: ['r2'],
-      productIds: ['p1'],
-      trimmed: false,
-    });
-    expect(collectMissing([])).to.deep.equal({ recipeIds: [], productIds: [], trimmed: false });
-  });
-
-  it('takes exactly 12 recipes without trimming', () => {
-    const entries = ids('r', 12).map((recipe, index) => ({ recipeIds: [recipe], productIds: [`p${index}`] }));
-
-    const collected = collectMissing(entries);
-
-    expect(collected.recipeIds).to.have.length(12);
-    expect(collected.trimmed).to.equal(false);
-  });
-
-  it('skips a whole card whose recipes would pass 12, keeps the earlier ones, and says it trimmed', () => {
-    const entries = [
-      ...ids('r', 11).map((recipe, index) => ({ recipeIds: [recipe], productIds: [`p${index}`] })),
-      { recipeIds: ['m1', 'm2', 'm3'], productIds: ['pm'] },
-      { recipeIds: ['r1'], productIds: ['late'] },
-    ];
-
-    const collected = collectMissing(entries);
-
-    expect(collected.recipeIds).to.have.length(11);
-    expect(collected.recipeIds).to.not.include('m1');
-    expect(collected.productIds).to.not.include('pm');
-    // A later card whose recipe is already in the request still fits.
-    expect(collected.productIds).to.include('late');
-    expect(collected.trimmed).to.equal(true);
-  });
-
-  it('cuts the products at 100, from the end, and says it trimmed', () => {
-    const collected = collectMissing([{ recipeIds: ['r1'], productIds: ids('p', 130) }]);
-
-    expect(collected.productIds).to.have.length(100);
-    expect(collected.productIds[99]).to.equal('p100');
-    expect(collected.trimmed).to.equal(true);
-  });
-
-  it('exactly 100 products is not trimmed', () => {
-    expect(collectMissing([{ recipeIds: ['r1'], productIds: ids('p', 100) }]).trimmed).to.equal(false);
+    expect(amountLabel(translator('en'), 'en', egg)).to.equal('');
   });
 });
 
@@ -336,7 +287,7 @@ describe('formatShoppingListText', () => {
 });
 
 describe('addSummary', () => {
-  const result = (parts: Partial<AddShoppingListItemsResponse>): AddShoppingListItemsResponse => ({ added: 0, updated: 0, alreadyOnList: 0, totalCount: 0, limit: 200, ...parts });
+  const result = (parts: Partial<AddShoppingListItemsResponse>): AddShoppingListItemsResponse => addResult(parts);
 
   LANGS.forEach((lang) => {
     it(`${lang}: joins added, updated and already-on-list with a dot`, () => {
@@ -363,8 +314,27 @@ describe('addSummary', () => {
     expect(addSummary(translator('en'), result({ updated: 2 }))).to.equal('2 updated');
   });
 
-  it('appends the "only the first N" note when the request was trimmed', () => {
-    expect(addSummary(translator('en'), result({ added: 100 }), 100)).to.equal(`100 products added. ${text('en', 'shoppingList.trimmed', { count: 100 })}`);
+  LANGS.forEach((lang) => {
+    it(`${lang}: reports the partly-covered products among the added ones`, () => {
+      expect(addSummary(translator(lang), result({ added: 3, partlyInFridgeCount: 1 }))).to.equal(
+        `${text(lang, 'shoppingList.toastAdded', { count: 3 })} · ${text(lang, 'shoppingList.toastPartlyInFridge', { count: 1 })}`,
+      );
+    });
+
+    it(`${lang}: reports the products the fridge covers fully`, () => {
+      expect(addSummary(translator(lang), result({ added: 1, inFridgeCount: 2 }))).to.equal(
+        `${text(lang, 'shoppingList.toastAdded', { count: 1 })} · ${text(lang, 'shoppingList.toastInFridge', { count: 2 })}`,
+      );
+    });
+
+    it(`${lang}: says you already have everything when the fridge covers it all`, () => {
+      expect(addSummary(translator(lang), result({ inFridgeCount: 3 }))).to.equal(text(lang, 'shoppingList.toastAllInFridge'));
+    });
+  });
+
+  it('never says "nothing new" when something was added, and writes no fridge note for a fully covered empty add', () => {
+    expect(addSummary(translator('en'), result({ added: 1, inFridgeCount: 0 }))).to.not.contain('already');
+    expect(addSummary(translator('en'), result({ inFridgeCount: 2 }))).to.equal(text('en', 'shoppingList.toastAllInFridge'));
   });
 });
 

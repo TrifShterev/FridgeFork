@@ -54,7 +54,10 @@ public interface IAdminRecipeEditor
     /// <item><see cref="EntityNotFoundException"/> for an unknown id; <see cref="StateConflictException"/>
     /// <c>recipe-deleted</c> when soft-deleted; <see cref="ConcurrencyConflictException"/> on a version mismatch.</item>
     /// <item>Writes every language-neutral field of <see cref="AdminRecipeContent"/> (Slug, Origin, AuthorId,
-    /// ExternalId, SourceHash, SourceCategory and ImageKey are kept), UpdatedAt = AdminEditedAt = now.</item>
+    /// ExternalId, SourceHash, SourceCategory and ImageKey are kept), UpdatedAt = AdminEditedAt = now. When the stored
+    /// <c>Visibility</c> differs from <see cref="AdminRecipeContent.Visibility"/>, <c>Recipe.RequestedVisibility</c> is set
+    /// to null (the admin decided; an author's open request is closed). When the visibility is unchanged,
+    /// <c>RequestedVisibility</c> is kept.</item>
     /// <item>Ingredient lines and steps are replaced as a whole, in list order (new ids; delete before insert so the
     /// unique (RecipeId, Position) / (RecipeId, Order) indexes hold).</item>
     /// <item>Translations: upserts each one given with its Title, Description and Status; a language not given is

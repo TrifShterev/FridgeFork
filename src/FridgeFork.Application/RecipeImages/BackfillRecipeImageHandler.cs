@@ -28,7 +28,10 @@ public enum BackfillOutcome
 /// Use case: give one recipe its photo. Download (bounded) → re-encode to a 1200 px WebP without metadata → store under a
 /// new random key (<see cref="MediaKeys.NewRecipeKey"/>; keys are never reused because <c>/media</c> is served
 /// <c>immutable</c>) → set it on the recipe → delete the previous file, but only after the database update. No photo →
-/// NoMatch. Any failure → Failed, logged, never thrown: the worker goes on with the next recipe. Only cancellation escapes.
+/// NoMatch. Any failure → Failed, logged, never thrown: the worker goes on with the next recipe. Only cancellation escapes,
+/// and a <see cref="PhotoSourceThrottledException"/> from the download of a search source's photo (slug prefixed with a
+/// <see cref="PhotoSearchSourceNames"/> name): the recipe is then not marked, so the worker can pause the source and leave
+/// the recipe undecided. A throttled FoodiesFeed download is Failed, as before.
 /// Scoped: it uses the scoped <see cref="IRecipeImageQueue"/>.
 /// </summary>
 public sealed partial class BackfillRecipeImageHandler(
@@ -40,8 +43,8 @@ public sealed partial class BackfillRecipeImageHandler(
     TimeProvider clock,
     ILogger<BackfillRecipeImageHandler> logger)
 {
-    /// <summary>The credit stored on the recipe (<c>Recipe.ImageAttribution</c>).</summary>
-    public const string Attribution = "FoodiesFeed";
+    /// <summary>The default credit (a FoodiesFeed photo); the stored credit is the photo's own <see cref="StockPhoto.Attribution"/>.</summary>
+    public const string Attribution = StockPhotoAttribution.FoodiesFeed;
 
     public async Task<BackfillOutcome> HandleAsync(BackfillRecipeImageCommand command, CancellationToken cancellationToken)
     {
@@ -70,7 +73,7 @@ public sealed partial class BackfillRecipeImageHandler(
             await store.PutAsync(newKey, processed.Content, processed.ContentType ?? "image/webp", cancellationToken);
 
             var previous = await queue.SetImageAsync(
-                command.RecipeId, newKey, Attribution, photo.PageUrl.AbsoluteUri, clock.GetUtcNow(), cancellationToken);
+                command.RecipeId, newKey, StockPhotoAttribution.ForStorage(photo.Attribution), photo.PageUrl.AbsoluteUri, clock.GetUtcNow(), cancellationToken);
             saved = true;
             LogMatched(logger, command.RecipeId, photo.Slug);
 
@@ -79,6 +82,18 @@ public sealed partial class BackfillRecipeImageHandler(
         }
         catch (OperationCanceledException)
         {
+            if (!saved && newKey is not null)
+            {
+                await TryDeleteAsync(newKey);
+            }
+
+            throw;
+        }
+        catch (PhotoSourceThrottledException ex) when (PhotoSearchSourceNames.OfSlug(photo.Slug) is not null)
+        {
+            // A search source's image host said "slow down": not this recipe's fault. It stays undecided (no mark) and the
+            // worker pauses that source.
+            LogThrottled(logger, command.RecipeId, photo.Slug, ex.RetryAfter.TotalSeconds);
             if (!saved && newKey is not null)
             {
                 await TryDeleteAsync(newKey);
@@ -162,6 +177,9 @@ public sealed partial class BackfillRecipeImageHandler(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Recipe {RecipeId}: no fitting photo (NoMatch)")]
     private static partial void LogNoMatch(ILogger logger, Guid recipeId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Recipe {RecipeId}: the image host of photo {Slug} is throttled ({Seconds:F0} s); the recipe stays undecided")]
+    private static partial void LogThrottled(ILogger logger, Guid recipeId, string slug, double seconds);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Recipe {RecipeId}: storing photo {Slug} failed (Failed)")]
     private static partial void LogFailed(ILogger logger, Exception exception, Guid recipeId, string slug);

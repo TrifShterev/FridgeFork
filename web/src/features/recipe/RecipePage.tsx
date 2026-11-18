@@ -1,12 +1,14 @@
 import { keepPreviousData } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { getGetRecipeQueryKey, useGetRecipe } from '../../api/generated/endpoints/recipes/recipes';
 import type { ImageCreditDto } from '../../api/generated/model/imageCreditDto';
 import { Origin } from '../../api/generated/model/origin';
 import type { RecipeIngredientDto } from '../../api/generated/model/recipeIngredientDto';
+import { Visibility } from '../../api/generated/model/visibility';
 import { mediaUrl } from '../../api/http';
+import { useIsSignedIn } from '../../api/authToken';
 import { paths } from '../../app/paths';
 import { QueryErrorView } from '../../app/QueryErrorView';
 import { useLanguage } from '../../i18n/useLanguage';
@@ -16,15 +18,15 @@ import { toCourse, type Course } from '../../ui/catalogue';
 import { cx } from '../../ui/cx';
 import { formatDuration } from '../../ui/format';
 import { BookmarkIcon, ChevronLeftIcon, LeafIcon } from '../../ui/Icon/icons';
+import { PlaceholderPhoto } from '../../ui/PlaceholderPhoto/PlaceholderPhoto';
 import { Stepper } from '../../ui/Stepper/Stepper';
 import { Tag } from '../../ui/Tag/Tag';
 import { RecipeComments } from '../comments/RecipeComments';
 import { useSaveGate } from '../auth/saveGateContext';
 import { useCapabilities } from '../auth/session';
 import { useSavedIds } from '../auth/useSavedIds';
-import { useFridge } from '../fridge/fridgeStore';
+import { useFridge } from '../fridge/useFridge';
 import { RecipeShoppingList } from '../shoppingList/RecipeShoppingList';
-import { missingFromIngredients } from '../shoppingList/shoppingListModel';
 import { useListedServings, useSetRecipeListServings } from '../shoppingList/useShoppingList';
 import { IngredientRow } from './IngredientRow';
 import styles from './RecipePage.module.css';
@@ -60,6 +62,8 @@ function isHttps(url: string): boolean {
 
 interface RecipeCoverProps {
   course: Course;
+  /** Picks which of the course's placeholder photos is shown (the recipe slug). */
+  seed: string;
   /** The photo to show; undefined when there is none or it failed to load (the parent tracks that). */
   photoUrl: string | undefined;
   onPhotoError: (url: string) => void;
@@ -67,16 +71,16 @@ interface RecipeCoverProps {
 }
 
 /**
- * The hero cover: the recipe photo with its credit line, or the tinted course panel when there is no photo
- * (also when the photo fails to load). Remembering the failed URL resets the fallback for another recipe.
+ * The hero cover: the recipe photo with its credit line, or the placeholder photo with its watermark when there is
+ * no photo (also when the photo fails to load). Remembering the failed URL resets the fallback for another recipe.
  */
-function RecipeCover({ course, photoUrl, onPhotoError, credit }: RecipeCoverProps) {
+function RecipeCover({ course, seed, photoUrl, onPhotoError, credit }: RecipeCoverProps) {
   const { t } = useTranslation();
 
   if (photoUrl === undefined) {
     return (
-      <div className={cx(styles.cover, courseClass[course])} aria-hidden="true" data-cy="recipe-cover">
-        <span className={styles.courseLabel}>{t(`course.${course}`)}</span>
+      <div className={styles.cover}>
+        <PlaceholderPhoto course={course} seed={seed} data-cy="recipe-cover" />
       </div>
     );
   }
@@ -115,8 +119,12 @@ export function RecipePage() {
   const { t } = useTranslation();
   const lang = useLanguage();
   const { slug = '' } = useParams();
-  const { requestSave, requestUnsave } = useSaveGate();
-  const { canPrint } = useCapabilities();
+  const [searchParams] = useSearchParams();
+  const printRequested = searchParams.get('print') === '1';
+  const printed = useRef(false);
+  const { requestSave, requestUnsave, requestLogin, requestUpsell } = useSaveGate();
+  const signedIn = useIsSignedIn();
+  const { recipePrint } = useCapabilities();
   const savedIds = useSavedIds();
   const { items } = useFridge();
   // null = the recipe's own servings. The stepper updates at once; the request waits for a pause.
@@ -131,7 +139,7 @@ export function RecipePage() {
 
   const query = useGetRecipe(encodeURIComponent(slug), params, {
     query: {
-      queryKey: [...getGetRecipeQueryKey(encodeURIComponent(slug), params), lang],
+      queryKey: [...getGetRecipeQueryKey(encodeURIComponent(slug), params), lang, signedIn],
       placeholderData: keepPreviousData,
       staleTime: 5 * 60_000,
       enabled: slug !== '',
@@ -147,6 +155,18 @@ export function RecipePage() {
       document.title = previous;
     };
   }, [recipe, t]);
+
+  // The author may print every approved recipe of their own, on any plan; otherwise the plan decides.
+  const isApprovedMine = recipe?.isMine === true && (recipe.visibility === Visibility.public || recipe.visibility === Visibility.private);
+  const isSavedRecipe = recipe !== undefined && savedIds.recipes.has(recipe.id);
+  const canPrint = recipePrint === 'any' || (recipePrint === 'saved' && isSavedRecipe) || isApprovedMine;
+
+  // `?print=1` (from My Recipes): open the print dialog once, after the recipe has loaded.
+  useEffect(() => {
+    if (!printRequested || printed.current || !recipe || query.isPlaceholderData || !canPrint) return;
+    printed.current = true;
+    window.print();
+  }, [printRequested, recipe, query.isPlaceholderData, canPrint]);
 
   // The recipe is on the user's list at some servings: the stepper starts there, and moving it updates the list.
   const recipeId = recipe?.id;
@@ -169,8 +189,9 @@ export function RecipePage() {
   // recipe.servings is the scaled count the API returned; baseServings is what the recipe is written for.
   const shownServings = wanted ?? recipe.baseServings;
   const isSaved = savedIds.recipes.has(recipe.id);
-  // The lines IngredientRow tags "Missing": they go on the shopping list, also when the recipe is saved.
-  const missingIds = missingFromIngredients(recipe.ingredients, fridgeIds);
+  const isPublic = recipe.visibility === Visibility.public;
+  // Saving is for public recipes and for the author's own approved private ones; a pending recipe is not in My Kitchen yet.
+  const canSave = isPublic || isApprovedMine;
 
   return (
     <article className={styles.page} aria-labelledby="recipe-title" data-cy="recipe-page">
@@ -180,17 +201,25 @@ export function RecipePage() {
       </Link>
 
       <header className={styles.hero}>
-        <RecipeCover course={course} photoUrl={photoUrl} onPhotoError={setFailedPhoto} credit={recipe.imageCredit} />
+        <RecipeCover course={course} seed={recipe.slug} photoUrl={photoUrl} onPhotoError={setFailedPhoto} credit={recipe.imageCredit} />
         <div className={styles.heroText}>
           <div className={styles.tags}>
-            {photoUrl ? (
-              <Tag size="large" className={cx(styles.courseTag, courseClass[course])} data-cy="recipe-course">
-                {t(`course.${course}`)}
-              </Tag>
-            ) : null}
+            <Tag size="large" className={cx(styles.courseTag, courseClass[course])} data-cy="recipe-course">
+              {t(`course.${course}`)}
+            </Tag>
             {usedCount > 0 ? (
               <Tag tone="success" size="large" data-cy="recipe-uses">
                 {t('recipeCard.uses', { count: usedCount })}
+              </Tag>
+            ) : null}
+            {recipe.visibility === Visibility.private ? (
+              <Tag tone="neutral" size="large" data-cy="recipe-tag-private">
+                {t('recipe.privateTag')}
+              </Tag>
+            ) : null}
+            {recipe.visibility === Visibility.pending ? (
+              <Tag tone="notice" size="large" data-cy="recipe-tag-pending">
+                {t('recipe.pendingTag')}
               </Tag>
             ) : null}
             {isWeb ? (
@@ -207,6 +236,11 @@ export function RecipePage() {
           <h1 id="recipe-title" className={styles.title} data-cy="recipe-title">
             {recipe.title}
           </h1>
+          {recipe.authorName ? (
+            <p className={styles.byline} data-cy="recipe-author">
+              {t('recipe.author', { name: recipe.authorName })}
+            </p>
+          ) : null}
           {recipe.description ? (
             <p className={styles.description} data-cy="recipe-description">
               {recipe.description}
@@ -231,38 +265,44 @@ export function RecipePage() {
           </dl>
 
           <div className={styles.actions}>
-            <Button
-              variant="primary"
-              size="lg"
-              iconStart={<BookmarkIcon size={18} filled={isSaved} />}
-              aria-pressed={isSaved}
-              onClick={() => {
-                if (isSaved) requestUnsave({ kind: 'recipe', recipeId: recipe.id });
-                else {
-                  requestSave({
-                    kind: 'recipe',
-                    recipeId: recipe.id,
-                    slug: recipe.slug,
-                    ...(missingIds.length > 0 ? { missingProductIds: missingIds } : {}),
-                  });
-                }
-              }}
-              data-cy="recipe-save"
-            >
-              {isSaved ? t('recipeCard.saved') : t('recipeCard.save')}
-            </Button>
-            {canPrint ? (
+            {canSave ? (
               <Button
-                variant="outline"
+                variant="primary"
                 size="lg"
+                iconStart={<BookmarkIcon size={18} filled={isSaved} />}
+                aria-pressed={isSaved}
                 onClick={() => {
-                  window.print();
+                  if (isSaved) requestUnsave({ kind: 'recipe', recipeId: recipe.id });
+                  else {
+                    requestSave({
+                      kind: 'recipe',
+                      recipeId: recipe.id,
+                      slug: recipe.slug,
+                    });
+                  }
                 }}
-                data-cy="recipe-print"
+                data-cy="recipe-save"
               >
-                {t('recipe.print')}
+                {isSaved ? t('recipeCard.saved') : t('recipeCard.save')}
               </Button>
             ) : null}
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() => {
+                // A guest is sent to the plans page and comes back to this recipe after logging in.
+                if (!signedIn) {
+                  requestLogin('print');
+                  return;
+                }
+                // Free: never. Pro: saved recipes only. Premium and above: any recipe. The author: every approved recipe of their own.
+                if (canPrint) window.print();
+                else requestUpsell('print');
+              }}
+              data-cy="recipe-print"
+            >
+              {t('recipe.print')}
+            </Button>
           </div>
           {recipe.diets.length > 0 ? (
             <ul className={styles.diets} aria-label={t('recipe.dietsLabel')} data-cy="recipe-diets">
@@ -300,16 +340,19 @@ export function RecipePage() {
           </ul>
         </section>
 
-        <RecipeShoppingList
-          className={styles.shopping}
-          recipeId={recipe.id}
-          title={recipe.title}
-          defaultServings={recipe.baseServings}
-          shownServings={shownServings}
-          ingredients={recipe.ingredients}
-          fridgeIds={fridgeIds}
-          busy={query.isPlaceholderData}
-        />
+        {/* Public recipes and the author's own approved ones (public or private) can be shopped for; pending or rejected ones cannot. */}
+        {canSave ? (
+          <RecipeShoppingList
+            className={styles.shopping}
+            recipeId={recipe.id}
+            title={recipe.title}
+            defaultServings={recipe.baseServings}
+            shownServings={shownServings}
+            ingredients={recipe.ingredients}
+            fridgeIds={fridgeIds}
+            busy={query.isPlaceholderData}
+          />
+        ) : null}
 
         <section className={styles.method} aria-labelledby="recipe-method-title" data-cy="recipe-method">
           <h2 id="recipe-method-title" className={styles.h2}>
@@ -328,7 +371,7 @@ export function RecipePage() {
           </ol>
         </section>
 
-        <RecipeComments recipeId={recipe.id} className={styles.comments} />
+        {isPublic ? <RecipeComments recipeId={recipe.id} className={styles.comments} /> : null}
       </div>
     </article>
   );

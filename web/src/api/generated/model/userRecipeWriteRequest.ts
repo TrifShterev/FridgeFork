@@ -9,6 +9,7 @@ import type { Course } from './course';
 import type { Difficulty } from './difficulty';
 import type { Language } from './language';
 import type { UserRecipeIngredientRequest } from './userRecipeIngredientRequest';
+import type { Visibility } from './visibility';
 
 /**
  * A recipe as its author writes it (`POST /api/v1/me/recipes` and `PUT /api/v1/me/recipes/{id}`), in one language.
@@ -50,4 +51,9 @@ export interface UserRecipeWriteRequest {
   ingredients: UserRecipeIngredientRequest[];
   /** 1..30 steps in order, each 1..1,000 chars (line breaks allowed). */
   steps: string[];
+  /**
+     * What the author asks for once an admin approves it: `private` (only the author sees it; the default) or
+     * `public` (everyone). Any other value is 400. Either way the approved recipe is added to the author's My Kitchen.
+     */
+  visibility?: Visibility;
 }

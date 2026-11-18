@@ -1,0 +1,105 @@
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 220px));
+  gap: var(--ff-space-4);
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--ff-space-3);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-1);
+  padding: var(--ff-space-4);
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-surface);
+}
+
+.statLabel {
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.statValue {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-2xl);
+  font-weight: var(--ff-weight-medium);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+}
+
+.sectionTitle {
+  font-size: var(--ff-text-xl);
+  font-weight: var(--ff-weight-bold);
+}
+
+.hint,
+.empty {
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+}
+
+/* The wide daily table scrolls sideways on a phone instead of squeezing its columns. */
+.scroll {
+  overflow-x: auto;
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-surface);
+}
+
+.scroll:focus-visible {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--ff-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: var(--ff-space-2) var(--ff-space-3);
+  border-bottom: var(--ff-border-width) solid var(--ff-color-divider);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table thead th {
+  background: var(--ff-color-surface-subtle);
+  color: var(--ff-color-text-soft);
+  font-weight: var(--ff-weight-bold);
+}
+
+.table tbody th {
+  font-weight: var(--ff-weight-semibold);
+}
+
+.table th:first-child,
+.table td:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--ff-color-surface);
+  text-align: left;
+}
+
+.table thead th:first-child {
+  background: var(--ff-color-surface-subtle);
+}
+
+.table tbody tr:last-child th,
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}

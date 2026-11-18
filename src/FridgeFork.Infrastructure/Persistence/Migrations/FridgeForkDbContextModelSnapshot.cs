@@ -222,6 +222,170 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.ToTable("Comments", (string)null);
                 });
 
+            modelBuilder.Entity("FridgeFork.Domain.Fridge.FridgeScan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ClientKey")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<int>("CompletionTokens")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ConfirmedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("CostUsd")
+                        .HasPrecision(12, 6)
+                        .HasColumnType("decimal(12,6)");
+
+                    b.Property<bool>("CountsTowardQuota")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FailureCode")
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<bool>("FromFallback")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ImageHeight")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ImageQuality")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<byte[]>("ImageSha256")
+                        .IsRequired()
+                        .HasColumnType("binary(32)");
+
+                    b.Property<int>("ImageWidth")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LatencyMs")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Model")
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<int>("PromptTokens")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("UserId", "ClientKey")
+                        .IsUnique()
+                        .HasFilter("[ClientKey] IS NOT NULL");
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.HasIndex("UserId", "ImageSha256", "CreatedAt");
+
+                    b.ToTable("FridgeScans", (string)null);
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Fridge.FridgeScanDetection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AlternativeProductIds")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<string>("Confidence")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<string>("Evidence")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<Guid?>("FinalProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("MatchKind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<string>("Outcome")
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("ProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Review")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<Guid>("ScanId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("VisibleCount")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FinalProductId");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("ScanId");
+
+                    b.ToTable("FridgeScanDetections", (string)null);
+                });
+
             modelBuilder.Entity("FridgeFork.Domain.Moderation.ApprovalBatch", b =>
                 {
                     b.Property<Guid>("Id")
@@ -499,6 +663,11 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.Property<int?>("PrepMinutes")
                         .HasColumnType("int");
 
+                    b.Property<string>("RequestedVisibility")
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -537,6 +706,10 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("AuthorId");
+
+                    b.HasIndex("RequestedVisibility")
+                        .HasDatabaseName("IX_Recipes_RequestedVisibility")
+                        .HasFilter("[RequestedVisibility] IS NOT NULL AND [DeletedAt] IS NULL");
 
                     b.HasIndex("Slug")
                         .IsUnique();
@@ -785,6 +958,202 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.ToTable("WebSearchLogs", (string)null);
                 });
 
+            modelBuilder.Entity("FridgeFork.Domain.Users.Cookbook", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime?>("HiddenAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("HiddenFromPlan")
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "HiddenAt");
+
+                    b.ToTable("Cookbooks", (string)null);
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Users.CookbookEntry", b =>
+                {
+                    b.Property<Guid>("CookbookId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<Guid?>("KitchenMenuId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("RecipeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("SavedMenuId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("CookbookId", "Position");
+
+                    b.HasIndex("KitchenMenuId");
+
+                    b.HasIndex("RecipeId");
+
+                    b.HasIndex("UserId", "SavedMenuId");
+
+                    b.ToTable("CookbookEntries", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CookbookEntries_OneTarget", "([Kind] = 'Recipe' AND [RecipeId] IS NOT NULL AND [SavedMenuId] IS NULL AND [KitchenMenuId] IS NULL) OR ([Kind] = 'SavedMenu' AND [RecipeId] IS NULL AND [SavedMenuId] IS NOT NULL AND [KitchenMenuId] IS NULL) OR ([Kind] = 'KitchenMenu' AND [RecipeId] IS NULL AND [SavedMenuId] IS NULL AND [KitchenMenuId] IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Users.KitchenMenu", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("HiddenAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("HiddenFromPlan")
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "HiddenAt");
+
+                    b.ToTable("KitchenMenus", (string)null);
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Users.KitchenMenuItem", b =>
+                {
+                    b.Property<Guid>("KitchenMenuId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Course")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<Guid>("RecipeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("KitchenMenuId", "Position");
+
+                    b.HasIndex("RecipeId");
+
+                    b.ToTable("KitchenMenuItems", (string)null);
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Users.MealPlanEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<Guid?>("KitchenMenuId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("RecipeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("SavedMenuId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("Servings")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Slot")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KitchenMenuId");
+
+                    b.HasIndex("RecipeId");
+
+                    b.HasIndex("UserId", "Date");
+
+                    b.HasIndex("UserId", "SavedMenuId");
+
+                    b.ToTable("MealPlanEntries", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MealPlanEntries_OneTarget", "([Kind] = 'Recipe' AND [RecipeId] IS NOT NULL AND [SavedMenuId] IS NULL AND [KitchenMenuId] IS NULL) OR ([Kind] = 'SavedMenu' AND [RecipeId] IS NULL AND [SavedMenuId] IS NOT NULL AND [KitchenMenuId] IS NULL) OR ([Kind] = 'KitchenMenu' AND [RecipeId] IS NULL AND [SavedMenuId] IS NULL AND [KitchenMenuId] IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("FridgeFork.Domain.Users.ProductList", b =>
                 {
                     b.Property<Guid>("Id")
@@ -860,8 +1229,20 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("DessertId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("HiddenAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("HiddenFromPlan")
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
                     b.Property<Guid>("MainId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
 
                     b.Property<DateTime>("SavedAt")
                         .HasColumnType("datetime2");
@@ -881,6 +1262,8 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("StarterId");
 
+                    b.HasIndex("UserId", "HiddenAt");
+
                     b.ToTable("SavedMenus", (string)null);
                 });
 
@@ -892,12 +1275,22 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("RecipeId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("HiddenAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("HiddenFromPlan")
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
                     b.Property<DateTime>("SavedAt")
                         .HasColumnType("datetime2");
 
                     b.HasKey("UserId", "RecipeId");
 
                     b.HasIndex("RecipeId");
+
+                    b.HasIndex("UserId", "HiddenAt");
 
                     b.ToTable("SavedRecipes", (string)null);
                 });
@@ -921,6 +1314,26 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "FridgeQuantity", "FridgeFork.Domain.Users.ShoppingListItem.FridgeQuantity#Quantity", b1 =>
+                        {
+                            b1.Property<decimal?>("Amount")
+                                .HasPrecision(10, 3)
+                                .HasColumnType("decimal(10,3)")
+                                .HasColumnName("FridgeAmount");
+
+                            b1.Property<decimal?>("AmountMax")
+                                .HasPrecision(10, 3)
+                                .HasColumnType("decimal(10,3)")
+                                .HasColumnName("FridgeAmountMax");
+
+                            b1.Property<string>("Unit")
+                                .IsRequired()
+                                .HasMaxLength(16)
+                                .IsUnicode(false)
+                                .HasColumnType("varchar(16)")
+                                .HasColumnName("FridgeUnit");
+                        });
 
                     b.HasKey("UserId", "ProductId");
 
@@ -993,6 +1406,44 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.ToTable("ShoppingListRecipes", (string)null);
                 });
 
+            modelBuilder.Entity("FridgeFork.Domain.Users.SpinUse", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(8)");
+
+                    b.Property<byte[]>("QueryKey")
+                        .IsRequired()
+                        .HasColumnType("binary(32)");
+
+                    b.Property<byte>("Round")
+                        .HasColumnType("tinyint");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("At");
+
+                    b.HasIndex("UserId", "Kind", "At");
+
+                    b.HasIndex("UserId", "Kind", "QueryKey", "Round", "At");
+
+                    b.ToTable("SpinUses", (string)null);
+                });
+
             modelBuilder.Entity("FridgeFork.Domain.Users.UserConsent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1031,6 +1482,17 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("ProductId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly?>("ExpiresOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
@@ -1141,6 +1603,12 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("DisplayName")
                         .HasMaxLength(80)
                         .HasColumnType("nvarchar(80)");
@@ -1202,6 +1670,11 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .HasColumnType("varchar(16)")
                         .HasDefaultValue("None");
 
+                    b.Property<string>("SavedItemsPlan")
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
 
@@ -1218,6 +1691,8 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(256)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DeletedAt");
 
                     b.HasIndex("NormalizedEmail")
                         .HasDatabaseName("EmailIndex");
@@ -1403,6 +1878,34 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.NoAction);
                 });
 
+            modelBuilder.Entity("FridgeFork.Domain.Fridge.FridgeScan", b =>
+                {
+                    b.HasOne("FridgeFork.Infrastructure.Persistence.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Fridge.FridgeScanDetection", b =>
+                {
+                    b.HasOne("FridgeFork.Domain.Catalogue.Product", null)
+                        .WithMany()
+                        .HasForeignKey("FinalProductId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("FridgeFork.Domain.Catalogue.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("FridgeFork.Domain.Fridge.FridgeScan", null)
+                        .WithMany("Detections")
+                        .HasForeignKey("ScanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("FridgeFork.Domain.Moderation.ApprovalBatch", b =>
                 {
                     b.HasOne("FridgeFork.Infrastructure.Persistence.ApplicationUser", null)
@@ -1512,6 +2015,87 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Users.Cookbook", b =>
+                {
+                    b.HasOne("FridgeFork.Infrastructure.Persistence.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Users.CookbookEntry", b =>
+                {
+                    b.HasOne("FridgeFork.Domain.Users.Cookbook", null)
+                        .WithMany("Entries")
+                        .HasForeignKey("CookbookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FridgeFork.Domain.Users.KitchenMenu", null)
+                        .WithMany()
+                        .HasForeignKey("KitchenMenuId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("FridgeFork.Domain.Recipes.Recipe", null)
+                        .WithMany()
+                        .HasForeignKey("RecipeId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("FridgeFork.Domain.Users.SavedMenu", null)
+                        .WithMany()
+                        .HasForeignKey("UserId", "SavedMenuId")
+                        .OnDelete(DeleteBehavior.NoAction);
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Users.KitchenMenu", b =>
+                {
+                    b.HasOne("FridgeFork.Infrastructure.Persistence.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Users.KitchenMenuItem", b =>
+                {
+                    b.HasOne("FridgeFork.Domain.Users.KitchenMenu", null)
+                        .WithMany("Items")
+                        .HasForeignKey("KitchenMenuId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FridgeFork.Domain.Recipes.Recipe", null)
+                        .WithMany()
+                        .HasForeignKey("RecipeId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Users.MealPlanEntry", b =>
+                {
+                    b.HasOne("FridgeFork.Domain.Users.KitchenMenu", null)
+                        .WithMany()
+                        .HasForeignKey("KitchenMenuId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("FridgeFork.Domain.Recipes.Recipe", null)
+                        .WithMany()
+                        .HasForeignKey("RecipeId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("FridgeFork.Infrastructure.Persistence.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FridgeFork.Domain.Users.SavedMenu", null)
+                        .WithMany()
+                        .HasForeignKey("UserId", "SavedMenuId")
+                        .OnDelete(DeleteBehavior.NoAction);
                 });
 
             modelBuilder.Entity("FridgeFork.Domain.Users.ProductList", b =>
@@ -1625,6 +2209,15 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("FridgeFork.Domain.Users.SpinUse", b =>
+                {
+                    b.HasOne("FridgeFork.Infrastructure.Persistence.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("FridgeFork.Domain.Users.UserConsent", b =>
                 {
                     b.HasOne("FridgeFork.Infrastructure.Persistence.ApplicationUser", null)
@@ -1719,6 +2312,11 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.Navigation("Translations");
                 });
 
+            modelBuilder.Entity("FridgeFork.Domain.Fridge.FridgeScan", b =>
+                {
+                    b.Navigation("Detections");
+                });
+
             modelBuilder.Entity("FridgeFork.Domain.Recipes.Recipe", b =>
                 {
                     b.Navigation("Ingredients");
@@ -1736,6 +2334,16 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("FridgeFork.Domain.Recipes.RecipeStep", b =>
                 {
                     b.Navigation("Translations");
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Users.Cookbook", b =>
+                {
+                    b.Navigation("Entries");
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Users.KitchenMenu", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("FridgeFork.Domain.Users.ProductList", b =>

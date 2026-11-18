@@ -8,21 +8,24 @@ import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { CheckIcon, ListIcon } from '../../ui/Icon/icons';
 import { useSaveGate } from '../auth/saveGateContext';
 import { isOnList } from './shoppingListModel';
-import { useShoppingListIndex } from './useShoppingList';
+import { useListedRecipeIds, useShoppingListIndex } from './useShoppingList';
 
 export interface AddToListButtonProps {
-  /** The recipes the products are missing from: one for a recipe card, three for a menu, many for "add all". */
+  /** The recipes to add from: one for a recipe card, a menu's courses, many for "add all". */
   recipeIds: readonly string[];
-  /** The missing products. Nothing renders when there are none. */
-  productIds: readonly string[];
-  /** The ids were cut to the API limits: the toast says so. */
-  trimmed?: boolean;
+  /**
+   * Chosen products (each a line of one of the recipes). Omit for missing mode: the server adds every ingredient
+   * that is not in the user's fridge. Nothing renders when it is an empty array.
+   */
+  productIds?: readonly string[];
+  /** Missing mode only: product ids used just to show "On your list" once all of them are listed. */
+  onListIds?: readonly string[];
   /** Portions to buy for; only for a single recipe, and only when they differ from the recipe's own. */
   servings?: number | undefined;
   /** Names the recipe or menu for screen readers (the accessible name says whose products these are). */
   title?: string;
-  /** "count" = "Add N missing products to list"; "all" = "Add all missing to list"; "recipe" = "Add those to the shopping list". */
-  label?: 'count' | 'all' | 'recipe';
+  /** "missing" = "Add missing to list" (count-free); "count" = "Add N products to list" (chosen mode); "all" = "Add all missing to list"; "recipe" = "Add those to the shopping list". */
+  label?: 'missing' | 'count' | 'all' | 'recipe';
   variant?: ButtonVariant;
   size?: ButtonSize;
   block?: boolean;
@@ -38,10 +41,10 @@ export interface AddToListButtonProps {
 export function AddToListButton({
   recipeIds,
   productIds,
-  trimmed = false,
+  onListIds,
   servings,
   title,
-  label = 'count',
+  label = 'missing',
   variant = 'outline',
   size = 'md',
   block = true,
@@ -52,11 +55,18 @@ export function AddToListButton({
   const lang = useLanguage();
   const { requestAddToList } = useSaveGate();
   const listed = useShoppingListIndex();
+  const listedRecipes = useListedRecipeIds();
   const [busy, setBusy] = useState(false);
 
-  if (productIds.length === 0) return null;
+  if (productIds?.length === 0 || (recipeIds.length === 0 && productIds === undefined)) return null;
 
-  if (isOnList(listed, productIds)) {
+  // Missing mode: the server picks the products, so "on the list" means every recipe already has items sourced from it.
+  const onList =
+    productIds !== undefined || onListIds !== undefined
+      ? isOnList(listed, productIds ?? onListIds ?? [])
+      : listedRecipes !== undefined && recipeIds.length > 0 && recipeIds.every((id) => listedRecipes.has(id));
+
+  if (onList) {
     return (
       <ButtonLink
         to={paths.shoppingList(lang)}
@@ -77,8 +87,7 @@ export function AddToListButton({
     try {
       await requestAddToList({
         recipeIds,
-        productIds,
-        ...(trimmed ? { trimmed } : {}),
+        ...(productIds !== undefined ? { productIds } : {}),
         ...(servings !== undefined && recipeIds.length === 1 ? { servings } : {}),
       });
     } finally {
@@ -92,7 +101,9 @@ export function AddToListButton({
       ? t('recipe.listAdd')
       : label === 'all'
         ? t('shoppingList.addAllMissing')
-        : t('shoppingList.addMissing', { count: productIds.length });
+        : label === 'count' && productIds !== undefined
+          ? t('shoppingList.addMissing', { count: productIds.length })
+          : t('shoppingList.addMissingToList');
 
   return (
     <Button

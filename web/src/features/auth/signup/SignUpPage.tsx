@@ -13,6 +13,8 @@ import { usePlanPrices } from '../../../lib/usePlanPrices';
 import { useToast } from '../../../ui/Toast/toastContext';
 import styles from '../Auth.module.css';
 import { useProviderHrefs } from '../externalProviders';
+import { useSaveGate } from '../saveGateContext';
+import { safeNext } from '../safeNext';
 import { useCompleteSignIn } from '../session';
 import { NO_WIDGET_TOKEN, TurnstileWidget } from '../TurnstileWidget';
 import { LEGAL_VERSION } from '../../legal/legalVersion';
@@ -61,7 +63,6 @@ export function SignUpPage() {
   const signedIn = useIsSignedIn();
   const completeSignIn = useCompleteSignIn();
   const [searchParams] = useSearchParams();
-  const providerHrefs = useProviderHrefs();
   const prices = usePlanPrices();
   const register = useRegister();
   const registerExternal = useRegisterExternal();
@@ -70,6 +71,11 @@ export function SignUpPage() {
 
   // Read once; the effect below removes the ticket from the address bar and history.
   const [ticket] = useState(() => searchParams.get('ext'));
+  // Where the plans page's gate banner came from: a same-app path to return to after signing up.
+  const [destination] = useState(() => safeNext(searchParams.get('next'), lang));
+  // Social sign-up returns to the same place as the e-mail form (the address bar is cleaned below, so read the saved value).
+  const providerHrefs = useProviderHrefs(destination ?? undefined);
+  const { replayPendingSave } = useSaveGate();
   const [external, setExternal] = useState<(ExternalSignUp & { displayName: string | null }) | null>(null);
   const [ticketFailed, setTicketFailed] = useState(false);
   const [serverErrors, setServerErrors] = useState<SignUpFieldErrors | undefined>();
@@ -106,7 +112,7 @@ export function SignUpPage() {
     setTurnstileToken(token);
   }, []);
 
-  if (signedIn && !finished) return <Navigate to={paths.dashboard(lang)} replace />;
+  if (signedIn && !finished) return <Navigate to={destination ?? paths.dashboard(lang)} replace />;
 
   if (ticket !== null && external === null && !ticketFailed) {
     return (
@@ -133,7 +139,9 @@ export function SignUpPage() {
     }
     // A social account arrives with a confirmed e-mail; an e-mail account has a link to follow.
     if (!social) toast.show({ message: t('auth.signup.confirmEmailToast'), tone: 'success', durationMs: 10_000, 'data-cy': 'signup-welcome-toast' });
-    void navigate(draft.enableTwoFactor ? `${paths.account(lang)}?tab=security&setup=2fa` : paths.dashboard(lang), { replace: true });
+    // Perform the save the guest asked for before signing up (a toast says how it went).
+    replayPendingSave(session.user);
+    void navigate(draft.enableTwoFactor ? `${paths.account(lang)}?tab=security&setup=2fa` : (destination ?? paths.dashboard(lang)), { replace: true });
   };
 
   const onFailed = (failure: unknown) => {

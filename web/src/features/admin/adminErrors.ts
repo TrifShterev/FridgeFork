@@ -4,6 +4,21 @@ import { isApiError } from '../../api/problem';
 /** Translated message for a failed admin call. Branches on the Problem Details `type` (and status), never on `title`. */
 export function describeAdminError(t: TFunction, error: unknown): string {
   if (!isApiError(error)) return t('errors.generic');
+  // User management refusals carry a `code` of their own (403 and 409).
+  switch (error.problem.code) {
+    case 'cannot-manage-self':
+      return t('admin.users.errors.cannotManageSelf');
+    case 'user-not-manageable':
+      return t('admin.users.errors.userNotManageable');
+    case 'role-not-assignable':
+      return t('admin.users.errors.roleNotAssignable');
+    case 'user-deleted':
+      return t('admin.users.errors.userDeleted');
+    case 'user-not-deleted':
+      return t('admin.users.errors.userNotDeleted');
+    case 'user-has-admin-history':
+      return t('admin.users.errors.userHasAdminHistory');
+  }
   switch (error.kind) {
     case 'network':
       return t('errors.network');

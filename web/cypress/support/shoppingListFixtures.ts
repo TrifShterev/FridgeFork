@@ -2,6 +2,7 @@
 // Product and recipe names are plain English test data; the labels around them come from the real i18n bundles.
 import type { QuantityDto } from '../../src/api/generated/model/quantityDto';
 import type { ShoppingListItemDto } from '../../src/api/generated/model/shoppingListItemDto';
+import type { AddShoppingListItemsResponse } from '../../src/api/generated/model/addShoppingListItemsResponse';
 import type { ShoppingListResponse } from '../../src/api/generated/model/shoppingListResponse';
 import type { ShoppingListSourceDto } from '../../src/api/generated/model/shoppingListSourceDto';
 import { ProductCategory } from '../../src/api/generated/model/productCategory';
@@ -49,9 +50,15 @@ export function item(
     isManual: false,
     addedAt: '2026-11-01T10:00:00Z',
     total: null,
+    inFridge: null,
     sources: [],
     ...rest,
   };
+}
+
+/** The answer of an add: every count, zero unless given (the fields the client reads, `inFridgeCount` included). */
+export function addResult(parts: Partial<AddShoppingListItemsResponse> = {}): AddShoppingListItemsResponse {
+  return { added: 0, updated: 0, alreadyOnList: 0, totalCount: 0, limit: 200, inFridgeCount: 0, partlyInFridgeCount: 0, ...parts };
 }
 
 /** A response whose counts follow the items. */

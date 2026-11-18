@@ -19,5 +19,14 @@ public class SavedMenu
     /// <summary>The menu's theme, e.g. the cuisine code it was named after ("italian").</summary>
     public string? Theme { get; set; }
 
+    /// <summary>The user's own name for the menu; null falls back to the theme title.</summary>
+    public string? Name { get; set; }
+
     public DateTime SavedAt { get; set; }
+
+    /// <summary>When a plan downgrade hid this save (UTC); null while it is visible.</summary>
+    public DateTime? HiddenAt { get; set; }
+
+    /// <summary>The plan (role name) the user had when this save was hidden; null while visible.</summary>
+    public string? HiddenFromPlan { get; set; }
 }

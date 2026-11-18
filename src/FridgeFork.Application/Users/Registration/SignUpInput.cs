@@ -13,7 +13,7 @@ namespace FridgeFork.Application.Users.Registration;
 /// <param name="Conduct">I will keep to the respectful-conduct rules (no offensive content, racism or discrimination).</param>
 /// <param name="ContentLicence">Anything I upload becomes part of the FridgeFork database and may be used in every lawful way, commercial use included.</param>
 /// <param name="Privacy">I have read the Privacy Notice and agree to the processing of my data under GDPR.</param>
-/// <param name="Version">The version of the documents shown (<c>legalVersion</c>, today <c>2026-11-06</c>).</param>
+/// <param name="Version">The version of the documents shown (<c>legalVersion</c>, today <c>2026-11-13.2</c>).</param>
 public sealed record ConsentsDto(bool Terms, bool Conduct, bool ContentLicence, bool Privacy, string Version);
 
 /// <summary>The profile fields shared by sign-up and <c>PUT /me/profile</c>.</summary>
@@ -93,6 +93,8 @@ public sealed class SignUpInputValidator : AbstractValidator<ISignUpInput>
         RuleFor(r => r.AvatarPresetId).Must(AvatarPresets.IsKnown).WithMessage("'avatarPresetId' is not a known preset.")
             .When(r => r.AvatarPresetId is not null);
         RuleFor(r => r.Plan).IsInEnum();
+        RuleFor(r => r.Plan).Must(PlanChoices.IsRequestable).WithMessage("'plan' cannot be requested yet.")
+            .When(r => Enum.IsDefined(r.Plan));
         RuleFor(r => r.Language).NotNull().IsInEnum();
         RuleFor(r => r.TurnstileToken).NotEmpty().MaximumLength(LoginRequestValidator.MaxTurnstileTokenLength);
         RuleFor(r => r.Consents).NotNull();

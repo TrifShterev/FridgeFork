@@ -23,7 +23,7 @@ internal sealed record CsvLoadPlan(
 /// <summary>The text that goes to translation for one structured recipe, and the same text the Source (EN) translation stores.</summary>
 internal static class CsvRecipeText
 {
-    public const string SourceCategory = "Epicurious";
+    public const string SourceCategory = "Kaggle";
 
     public static string NormalisedProduct(StructuredRowRecord row) =>
         CsvText.Truncate(ProductMatcher.Normalise(row.Product), RecipeStructuringLimits.MaxProductLength);

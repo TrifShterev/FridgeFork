@@ -7,7 +7,8 @@
  */
 
 /**
- * The plan chosen at sign-up or in the account. On the wire: `free`, `proMonthly`, `proYearly`.
+ * The plan chosen at sign-up or in the account. On the wire: `free`, `proMonthly`, `proYearly`,
+ * `premiumMonthly`, `premiumYearly`.
  */
 export type PlanChoice = typeof PlanChoice[keyof typeof PlanChoice];
 
@@ -16,4 +17,6 @@ export const PlanChoice = {
   free: 'free',
   proMonthly: 'proMonthly',
   proYearly: 'proYearly',
+  premiumMonthly: 'premiumMonthly',
+  premiumYearly: 'premiumYearly',
 } as const;

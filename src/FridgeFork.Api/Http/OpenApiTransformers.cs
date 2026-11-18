@@ -64,6 +64,46 @@ internal static class OpenApiTransformers
         }
     }
 
+    /// <summary>
+    /// Describes a required <c>multipart/form-data</c> body with one file field, for an endpoint that reads its form
+    /// itself instead of binding <see cref="IFormFile"/>. Binding would add accepts metadata, and routing would then answer
+    /// 415 before authentication or the level check run. The schema is the one the binder produced
+    /// (<c>{ file: $ref IFormFile }</c>), so the generated client does not change.
+    /// </summary>
+    public static Func<OpenApiOperation, OpenApiOperationTransformerContext, CancellationToken, Task> MultipartFileBody(string fieldName) =>
+        async (operation, context, cancellationToken) =>
+        {
+            ArgumentNullException.ThrowIfNull(operation);
+            ArgumentNullException.ThrowIfNull(context);
+            const string schemaName = nameof(IFormFile);
+            if (context.Document is { } document && document.Components?.Schemas?.ContainsKey(schemaName) != true)
+            {
+                var fileSchema = await context.GetOrCreateSchemaAsync(typeof(IFormFile), null, cancellationToken);
+                document.Components ??= new OpenApiComponents();
+                document.Components.Schemas ??= new Dictionary<string, IOpenApiSchema>(StringComparer.Ordinal);
+                document.Components.Schemas.TryAdd(schemaName, fileSchema);
+            }
+
+            operation.RequestBody = new OpenApiRequestBody
+            {
+                Required = true,
+                Content = new Dictionary<string, OpenApiMediaType>(StringComparer.Ordinal)
+                {
+                    ["multipart/form-data"] = new OpenApiMediaType
+                    {
+                        Schema = new OpenApiSchema
+                        {
+                            Type = JsonSchemaType.Object,
+                            Properties = new Dictionary<string, IOpenApiSchema>(StringComparer.Ordinal)
+                            {
+                                [fieldName] = new OpenApiSchemaReference(schemaName, context.Document),
+                            },
+                        },
+                    },
+                },
+            };
+        };
+
     private static async Task EnsureEnumSchemaAsync(Type enumType, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
     {
         if (context.Document is not { } document || document.Components?.Schemas?.ContainsKey(enumType.Name) == true)

@@ -4,7 +4,8 @@
 // the list the same way when the list is not what the test is about. Recipe and product ids always come from the API.
 import type { Credentials } from './auth';
 import { apiLogin } from './auth';
-import { E2E_USER } from './e2eData';
+import { E2E_USER, PRODUCTS, type ProductKey } from './e2eData';
+import type { Lang } from './i18n';
 
 export const LIST_URL = '/api/v1/me/shopping-list';
 
@@ -46,8 +47,14 @@ function authorize(token: string) {
   return { Authorization: `Bearer ${token}` };
 }
 
-/** Empties the shopping list and removes the saved recipes and menus of the account behind `token`. */
+/**
+ * Empties the shopping list, the server fridge (SnapMyFridge S1: a signed-in fridge lives on the server, so an earlier spec's
+ * items would leak into the next one's results) and removes the saved recipes and menus of the account behind `token`.
+ */
 export function resetAccount(token: string): void {
+  cy.request({ method: 'DELETE', url: '/api/v1/me/fridge', headers: authorize(token) })
+    .its('status')
+    .should('eq', 204);
   cy.request({ method: 'DELETE', url: LIST_URL, headers: authorize(token) })
     .its('status')
     .should('eq', 204);
@@ -185,3 +192,37 @@ export function saveRecipes(token: string, slugs: readonly string[]): void {
 }
 
 export {};
+
+interface ProductLookup {
+  items: { id: string; name: string }[];
+}
+
+/**
+ * Replaces the account's server fridge with the named seeded products, through the API (SnapMyFridge S1: a signed-in fridge
+ * lives on the server, so the browser's guest store is not read). Then opens `path` in the browser, signed in as the same
+ * account. Set-up only: the page is what the test is about.
+ */
+export function visitWithAccountFridge(token: string, path: string, lang: Lang, keys: readonly ProductKey[]): void {
+  const headers = authorize(token);
+  cy.request({ method: 'DELETE', url: '/api/v1/me/fridge', headers }).its('status').should('eq', 204);
+  const ids: string[] = [];
+  keys.forEach((key) => {
+    const name = PRODUCTS[key][lang];
+    cy.request<ProductLookup>({ url: '/api/v1/products', qs: { search: name, lang, limit: 8 } }).then((response) => {
+      const exact = response.body.items.find((item) => item.name.toLowerCase() === name.toLowerCase());
+      expect(exact, `seeded product "${name}" in ${lang}`).to.exist;
+      ids.push((exact as { id: string }).id);
+    });
+  });
+  cy.then(() => {
+    cy.request({
+      method: 'POST',
+      url: '/api/v1/me/fridge/items',
+      headers,
+      body: { items: ids.map((productId) => ({ productId })) },
+    })
+      .its('status')
+      .should('eq', 200);
+  });
+  cy.visit(path);
+}

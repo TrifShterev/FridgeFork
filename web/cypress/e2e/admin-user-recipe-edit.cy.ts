@@ -103,6 +103,8 @@ describe('Admin edits a user recipe before approval (one story)', { testIsolatio
         salmonId = salmon;
         productIdOf('rice').then((rice) => {
           const withRice = recipeBody(salmon, TITLE.x, {
+            // The API defaults a new recipe to private; test 13 approves X as a public recipe, so ask for it.
+            visibility: 'public',
             description: 'A simple dinner for two.',
             ingredients: [
               { productId: salmon, quantity: { unit: 'gram', amount: 300 }, isOptional: false, note: null },
@@ -329,7 +331,9 @@ describe('Admin edits a user recipe before approval (one story)', { testIsolatio
 
   it('10. an author edit moves X to the back of the queue and bumps submittedAt (the author\'s edit does count)', () => {
     findMine(userToken, WORD_X).then((mine) => {
-      const body = recipeBody(salmonId, TITLE.xByAuthor, { steps: ['Bake it with dill.'] });
+      // The author's edit states the choice again: without it the API takes the default (private), and the approval in
+      // test 13 would (correctly) publish a private recipe.
+      const body = recipeBody(salmonId, TITLE.xByAuthor, { steps: ['Bake it with dill.'], visibility: 'public' });
       cy.request({ method: 'PUT', url: `${ME_RECIPES}/${mine.id}`, headers: { ...bearer(userToken), 'If-Match': mine.etag }, body }).its('status').should('eq', 200);
     });
     adminQueue(adminToken).then((items) => {
@@ -386,16 +390,34 @@ describe('Admin edits a user recipe before approval (one story)', { testIsolatio
     });
     listMine(userToken).then((list) => {
       const mine = list.items.find((item) => item.id === xId);
-      expect(mine?.status).to.equal('approved');
+      expect(mine?.status, 'author status after approval').to.equal('public');
       expect(mine?.moderationNote).to.equal(null);
+      // Approving a submission puts it in the author's My Kitchen (the row is added with the approval).
+      expect(mine?.inKitchen, 'in the author\'s My Kitchen').to.equal(true);
     });
   });
 
   // ---------------------------------------------------------------- phase 5: the catalogue is unchanged (regression)
 
-  it('14. a catalogue recipe still has a Bulgarian source: the form and the review page are as before', () => {
-    cy.request<{ id: string }>('/api/v1/recipes/potatoes-eggs-cheese').then((response) => {
-      catalogueId = response.body.id;
+  it('14. a catalogue recipe with a Bulgarian source and draft EN and FI: the form and the review page offer approve-both', () => {
+    // The e2e seed gives "mushroom-risotto" EN and FI drafts. "potatoes-eggs-cheese" has none (both Reviewed), so the
+    // approve-both bar is correctly hidden there; the draft is the precondition this step needs.
+    // Found through the admin list: a recipe with draft translations is not public, so the public endpoint answers 404.
+    cy.then(() =>
+      cy.request<{ items: { id: string; slug: string }[] }>({
+        url: ADMIN_RECIPES,
+        qs: { q: 'mushroom-risotto', pageSize: 5 },
+        headers: bearer(adminToken),
+      }),
+    ).then((response) => {
+      const seeded = response.body.items.find((item) => item.slug === 'mushroom-risotto');
+      expect(seeded, 'the seeded draft recipe').to.not.equal(undefined);
+      catalogueId = seeded?.id ?? '';
+    });
+    cy.then(() => adminRecipe(adminToken, catalogueId)).then((recipe) => {
+      expect(recipe.sourceLang, 'source language').to.equal('bg');
+      expect(recipe.translations.find((entry) => entry.lang === 'en')?.status, 'EN draft').to.equal('draft');
+      expect(recipe.translations.find((entry) => entry.lang === 'fi')?.status, 'FI draft').to.equal('draft');
     });
     cy.intercept({ method: 'GET', url: '**/api/v1/admin/recipes/*' }).as('adminRecipe');
     cy.then(() => {
@@ -419,11 +441,11 @@ describe('Admin edits a user recipe before approval (one story)', { testIsolatio
     });
     cy.dataCy('admin-recipe').should('be.visible');
     cy.dataCy('admin-recipe-bg').find('h2').should('have.text', t('en', 'admin.recipe.sourceHeading', { language: t('en', 'language.bg') }));
-    cy.dataCy('admin-recipe-bg-title').should('have.text', 'Картофи с яйца и сирене');
+    cy.dataCy('admin-recipe-bg-title').should('have.text', 'Ризото с гъби');
     cy.dataCy('admin-recipe-approve-both').should('exist');
     cy.dataCy('admin-recipe-en').should('be.visible');
     cy.dataCy('admin-recipe-fi').should('be.visible');
-    cy.dataCy('admin-recipe-en').should('contain.text', t('en', 'admin.recipe.source', { lang: 'BG', text: 'Картофи с яйца и сирене' }));
+    cy.dataCy('admin-recipe-en').should('contain.text', t('en', 'admin.recipe.source', { lang: 'BG', text: 'Ризото с гъби' }));
   });
 
   // ---------------------------------------------------------------- phase 6: guards through the API, then clean-up

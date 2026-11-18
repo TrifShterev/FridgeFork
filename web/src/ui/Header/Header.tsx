@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink } from 'react-router';
 import { paths } from '../../app/paths';
@@ -21,8 +22,8 @@ export interface HeaderUser {
   avatar?: HeaderAvatar;
   /** Shows the Admin link. */
   isAdmin?: boolean;
-  /** Shows the Search link (catalogue search is Pro and above). */
-  canSearch?: boolean;
+  /** Shows the plans link (false for Premium and staff; shown when unset). */
+  showPlans?: boolean;
   /** Shows the My recipes link (every signed-in user can submit recipes). */
   canSubmitRecipes?: boolean;
 }
@@ -41,9 +42,28 @@ export interface HeaderProps {
 export function Header({ user, onLogout }: HeaderProps) {
   const { t } = useTranslation();
   const lang = useLanguage();
+  const headerRef = useRef<HTMLElement>(null);
+
+  // The nav can wrap onto a second row in longer languages, so the real height is published as --ff-header-height
+  // for everything that sits below the sticky header (anchor scroll margins, sticky columns).
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const root = document.documentElement;
+    const publish = () => {
+      root.style.setProperty('--ff-header-height', `${Math.ceil(header.getBoundingClientRect().height)}px`);
+    };
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--ff-header-height');
+    };
+  }, []);
 
   return (
-    <header className={styles.header} data-cy="header">
+    <header ref={headerRef} className={styles.header} data-cy="header">
       <div className={styles.inner}>
         <Logo to={paths.home(lang)} data-cy="header-logo" />
         <nav aria-label={t('nav.main')} className={styles.nav} data-cy="header-nav">
@@ -56,11 +76,9 @@ export function Header({ user, onLogout }: HeaderProps) {
           <NavLink to={paths.diets(lang)} className={styles.navLink} data-cy="header-nav-diets">
             {t('nav.diets')}
           </NavLink>
-          {user?.canSearch ? (
-            <NavLink to={paths.search(lang)} className={styles.navLink} data-cy="header-nav-search">
-              {t('nav.search')}
-            </NavLink>
-          ) : null}
+          <NavLink to={paths.search(lang)} className={styles.navLink} data-cy="header-nav-search">
+            {t('nav.search')}
+          </NavLink>
           {user ? (
             <NavLink to={paths.dashboard(lang)} className={styles.navLink} data-cy="header-nav-dashboard">
               {t('nav.dashboard')}
@@ -71,7 +89,7 @@ export function Header({ user, onLogout }: HeaderProps) {
               {t('nav.myRecipes')}
             </NavLink>
           ) : null}
-          {user?.canSearch ? null : (
+          {user?.showPlans === false ? null : (
             <NavLink to={paths.pro(lang)} className={styles.navLink} data-cy="header-nav-pro">
               {t('nav.pro')}
             </NavLink>

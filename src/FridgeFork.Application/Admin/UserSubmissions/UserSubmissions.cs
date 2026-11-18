@@ -32,18 +32,37 @@ public sealed class SubmissionListRequestValidator : AbstractValidator<Submissio
     }
 }
 
-/// <summary>A pending user recipe in the admin queue.</summary>
+/// <summary>What a queue item asks the admin to decide. On the wire: <c>newRecipe</c>, <c>visibilityChange</c>.</summary>
+public enum SubmissionKind
+{
+    /// <summary>A new recipe or an edit, waiting for approval (visibility <c>pending</c>).</summary>
+    NewRecipe = 0,
+
+    /// <summary>The author of an approved recipe asks to switch it between private and public.</summary>
+    VisibilityChange = 1,
+}
+
+/// <summary>A user recipe in the admin queue.</summary>
 /// <param name="RecipeId">Recipe id (open it with <c>GET /admin/recipes/{id}</c>).</param>
 /// <param name="Slug">Slug.</param>
 /// <param name="Title">The title in the language it was written in.</param>
 /// <param name="SourceLang">The language it was written in.</param>
 /// <param name="AuthorId">The author's user id.</param>
 /// <param name="AuthorName">The author's display name, or null.</param>
-/// <param name="SubmittedAt">The author's last submit or edit (admin edits do not change it); the queue is ordered by it.</param>
+/// <param name="SubmittedAt">
+/// For a new recipe: the author's last submit or edit (admin edits do not change it). For a visibility change: when the
+/// author asked. The queue is ordered by it.
+/// </param>
 /// <param name="Languages">Languages it can be shown in (source and machine translations), bg, en, fi order.</param>
 /// <param name="TranslationMissing">True when it is not in all three languages: it cannot be approved until a translation retry succeeds.</param>
 /// <param name="Minutes">Total minutes.</param>
 /// <param name="Course">Course, or null.</param>
+/// <param name="Kind"><c>newRecipe</c> (approve or reject) or <c>visibilityChange</c> (approve the change or decline it).</param>
+/// <param name="Visibility">The recipe's current visibility: <c>pending</c> for a new recipe, <c>public</c> or <c>private</c> for a visibility change.</param>
+/// <param name="RequestedVisibility">
+/// For a new recipe: the visibility it gets when approved (<c>private</c> or <c>public</c>); null only on older pending
+/// recipes (approval makes them public). For a visibility change: the open request (the visibility an approval gives).
+/// </param>
 public sealed record SubmissionItemDto(
     Guid RecipeId,
     string Slug,
@@ -55,13 +74,16 @@ public sealed record SubmissionItemDto(
     IReadOnlyList<Language> Languages,
     bool TranslationMissing,
     int Minutes,
-    Course? Course);
+    Course? Course,
+    SubmissionKind Kind,
+    Visibility Visibility,
+    Visibility? RequestedVisibility);
 
 /// <summary>A page of the user-recipe queue.</summary>
-/// <param name="Items">Pending user recipes, oldest submission first.</param>
+/// <param name="Items">Queue items (new recipes and visibility changes), oldest first.</param>
 /// <param name="Page">Page number.</param>
 /// <param name="PageSize">Page size.</param>
-/// <param name="TotalCount">Every pending user recipe (the "User recipes (n)" tab).</param>
+/// <param name="TotalCount">Every queue item (the "User recipes (n)" tab).</param>
 public sealed record SubmissionListResponse(IReadOnlyList<SubmissionItemDto> Items, int Page, int PageSize, int TotalCount);
 
 /// <summary>An approve: URL and <c>If-Match</c> (the recipe <c>etag</c> from <c>GET /admin/recipes/{id}</c>).</summary>
@@ -106,7 +128,33 @@ public sealed class RejectUserRecipeCommandValidator : AbstractValidator<RejectU
     }
 }
 
-/// <summary>Use case: the queue of pending user recipes (paged, oldest first).</summary>
+/// <summary>The body of a decline of a visibility change.</summary>
+/// <param name="Note">Why (1..1,000 chars of plain text, line breaks allowed). The author sees it.</param>
+public sealed record DeclineVisibilityChangeRequest(string Note);
+
+/// <summary>A decline of a visibility change: URL, <c>If-Match</c> and body.</summary>
+/// <param name="RecipeId">Recipe id (route).</param>
+/// <param name="IfMatch">The raw <c>If-Match</c> header: missing → 428, stale or malformed → 412.</param>
+/// <param name="Body">The note.</param>
+public sealed record DeclineVisibilityChangeCommand(Guid RecipeId, string? IfMatch, DeclineVisibilityChangeRequest Body);
+
+/// <summary>Rules for <see cref="DeclineVisibilityChangeCommand"/>.</summary>
+public sealed class DeclineVisibilityChangeCommandValidator : AbstractValidator<DeclineVisibilityChangeCommand>
+{
+    public DeclineVisibilityChangeCommandValidator()
+    {
+        RuleFor(c => c.RecipeId).NotEmpty();
+        RuleFor(c => c.Body).NotNull();
+        RuleFor(c => c.Body.Note)
+            .NotEmpty()
+            .MaximumLength(RejectUserRecipeCommandValidator.MaxNoteLength)
+            .PlainTextBlock()
+            .OverridePropertyName("note")
+            .When(c => c.Body is not null);
+    }
+}
+
+/// <summary>Use case: the queue of user recipes waiting for a decision (new recipes and visibility changes; paged, oldest first).</summary>
 public sealed class ListPendingSubmissionsHandler(IUserSubmissionReader reader, ICurrentUser caller)
 {
     public async Task<SubmissionListResponse> HandleAsync(SubmissionListRequest request, CancellationToken cancellationToken)
@@ -126,7 +174,10 @@ public sealed class ListPendingSubmissionsHandler(IUserSubmissionReader reader, 
                 i.Languages,
                 i.TranslationMissing,
                 i.Minutes,
-                i.Course))],
+                i.Course,
+                UserSubmissionAccess.KindOf(i.Visibility),
+                i.Visibility,
+                i.RequestedVisibility))],
             page.Page,
             page.PageSize,
             page.TotalCount);
@@ -134,10 +185,19 @@ public sealed class ListPendingSubmissionsHandler(IUserSubmissionReader reader, 
 }
 
 /// <summary>
-/// Use case: an admin approves a pending or rejected user recipe, with <c>If-Match</c>. 409 <c>recipe-not-pending</c> when
-/// it is neither pending nor rejected; 409 <c>translation-missing</c> while a language is missing. The recipe becomes public (shown with its machine
-/// translations), the rejection note is cleared, the audit row (<see cref="AuditActions.UserRecipeApprove"/>) is written
-/// in the same transaction and the catalogue index is refreshed. Returns the recipe.
+/// Use case: an admin approves a user recipe, with <c>If-Match</c>:
+/// <list type="bullet">
+/// <item>a <b>new recipe</b> (pending, or rejected earlier) gets the visibility the author asked for
+/// (<c>RequestedVisibility</c>, which a rejection keeps; public only for older rows that have none) and is added to the
+/// author's My Kitchen;</item>
+/// <item>a <b>visibility change</b> (an approved recipe with an open request) switches to the requested visibility; My
+/// Kitchen is not touched.</item>
+/// </list>
+/// 409 <c>recipe-not-pending</c> when there is nothing to approve; 409 <c>translation-missing</c> while a language is
+/// missing (also for private). The request and the note are cleared, the audit row
+/// (<see cref="AuditActions.UserRecipeApprove"/>, with <c>kind</c> and <c>visibility</c>) is written in the same
+/// transaction and the catalogue index is refreshed (a recipe that became private leaves it: the index lists only public
+/// recipes). Returns the recipe.
 /// </summary>
 public sealed class ApproveUserRecipeHandler(IUserRecipeStore store, IAdminRecipeStore recipes, CatalogueIndexUpdater index, ICurrentUser caller)
 {
@@ -148,9 +208,21 @@ public sealed class ApproveUserRecipeHandler(IUserRecipeStore store, IAdminRecip
         var expected = AdminRecipeWrites.RequireVersion(command.IfMatch);
         var record = await UserSubmissionAccess.RequireSubmissionAsync(recipes, command.RecipeId, cancellationToken);
 
-        var details = AdminRecipeWrites.Json(new { slug = record.Slug, authorId = record.AuthorId });
+        // The author's choice, kept through a rejection (only an approval or a declined change clears it). Only rows that
+        // predate the choice have none; they go public, as before. Pending and Rejected follow the same rule.
+        var target = record.RequestedVisibility is { } requested && UserRecipeVisibility.IsRequestable(requested)
+            ? requested
+            : Visibility.Public;
+        var kind = UserSubmissionAccess.KindOf(record.Visibility);
+        var details = AdminRecipeWrites.Json(new
+        {
+            slug = record.Slug,
+            authorId = record.AuthorId,
+            kind = kind == SubmissionKind.NewRecipe ? "newRecipe" : "visibilityChange",
+            visibility = target == Visibility.Private ? "private" : "public",
+        });
         await store.SetModerationAsync(
-            new UserRecipeModeration(command.RecipeId, expected, Visibility.Public, null, actor, AuditActions.UserRecipeApprove, details),
+            new UserRecipeModeration(command.RecipeId, expected, target, null, actor, AuditActions.UserRecipeApprove, details),
             cancellationToken);
         await index.RefreshAsync([command.RecipeId], cancellationToken);
 
@@ -163,7 +235,8 @@ public sealed class ApproveUserRecipeHandler(IUserRecipeStore store, IAdminRecip
 /// <summary>
 /// Use case: an admin rejects a pending user recipe with a note the author sees, with <c>If-Match</c>. 409
 /// <c>recipe-not-pending</c> when it is not waiting. Audited (<see cref="AuditActions.UserRecipeReject"/>) in the same
-/// transaction. The author may then edit it (back to the queue) or delete it. Returns the recipe.
+/// transaction. The author's <c>RequestedVisibility</c> is kept, so a later approval still honours it. The author may
+/// then edit it (back to the queue) or delete it. Returns the recipe.
 /// </summary>
 public sealed class RejectUserRecipeHandler(IUserRecipeStore store, IAdminRecipeStore recipes, ICurrentUser caller)
 {
@@ -178,6 +251,43 @@ public sealed class RejectUserRecipeHandler(IUserRecipeStore store, IAdminRecipe
         var details = AdminRecipeWrites.Json(new { slug = record.Slug, authorId = record.AuthorId, note });
         await store.SetModerationAsync(
             new UserRecipeModeration(command.RecipeId, expected, Visibility.Rejected, note, actor, AuditActions.UserRecipeReject, details),
+            cancellationToken);
+
+        var updated = await recipes.GetAsync(command.RecipeId, cancellationToken)
+            ?? throw new EntityNotFoundException("Recipe", command.RecipeId.ToString());
+        return AdminRecipeResponse.From(updated);
+    }
+}
+
+/// <summary>
+/// Use case: an admin declines an author's request to switch an approved recipe between private and public, with a note
+/// the author sees, and <c>If-Match</c>. 409 <c>no-visibility-request</c> when no request is open. The recipe keeps its
+/// visibility and its place in the author's My Kitchen; the request is cleared and the note stored. Audited
+/// (<see cref="AuditActions.UserRecipeDeclineVisibility"/>) in the same transaction. Returns the recipe.
+/// </summary>
+public sealed class DeclineVisibilityChangeHandler(IUserRecipeStore store, IAdminRecipeStore recipes, ICurrentUser caller)
+{
+    public async Task<AdminRecipeResponse> HandleAsync(DeclineVisibilityChangeCommand command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var actor = caller.RequireAdmin();
+        var expected = AdminRecipeWrites.RequireVersion(command.IfMatch);
+        var record = await UserSubmissionAccess.RequireSubmissionAsync(recipes, command.RecipeId, cancellationToken);
+        if (record.RequestedVisibility is not { } requested || !UserRecipeVisibility.IsApproved(record.Visibility))
+        {
+            throw new StateConflictException(UserRecipeProblemCodes.NoVisibilityRequest, "The recipe has no open visibility request.");
+        }
+
+        var note = command.Body.Note.Trim();
+        var details = AdminRecipeWrites.Json(new
+        {
+            slug = record.Slug,
+            authorId = record.AuthorId,
+            requested = requested == Visibility.Private ? "private" : "public",
+            note,
+        });
+        await store.DeclineVisibilityRequestAsync(
+            new UserRecipeVisibilityDecline(command.RecipeId, expected, note, actor, AuditActions.UserRecipeDeclineVisibility, details),
             cancellationToken);
 
         var updated = await recipes.GetAsync(command.RecipeId, cancellationToken)
@@ -253,4 +363,8 @@ internal static class UserSubmissionAccess
 
         return record;
     }
+
+    /// <summary>A pending (or rejected) recipe is a new recipe; an approved one in the queue is a visibility change.</summary>
+    public static SubmissionKind KindOf(Visibility visibility) =>
+        UserRecipeVisibility.IsApproved(visibility) ? SubmissionKind.VisibilityChange : SubmissionKind.NewRecipe;
 }

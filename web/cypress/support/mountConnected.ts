@@ -9,6 +9,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { setAccessToken } from '../../src/api/authToken';
 import type { CurrentUserDto } from '../../src/api/generated/model/currentUserDto';
 import type { ShoppingListResponse } from '../../src/api/generated/model/shoppingListResponse';
+import { SaveGateProvider } from '../../src/features/auth/SaveGateProvider';
 import { SaveGateContext, type SaveGateApi } from '../../src/features/auth/saveGateContext';
 import { activateLanguage } from '../../src/i18n/i18n';
 import { ToastProvider } from '../../src/ui/Toast/ToastProvider';
@@ -22,21 +23,38 @@ export const USER: CurrentUserDto = {
   twoFactorEnabled: false,
   roleLevel: 'user',
   proExpiresAt: null,
+  // A Free account (the target plan table): one recipe and one menu spin a day, one saved recipe and one saved menu,
+  // no printing but the shopping list, search open, no SnapMyFridge.
   capabilities: {
     canSpinMenus: true,
-    canSpinRecipes: false,
+    canSpinRecipes: true,
+    recipeSpinLimit: 1,
+    menuSpinLimit: 1,
     canSaveRecipes: true,
-    savedRecipeLimit: 20,
-    canSaveMenus: false,
-    canPrint: true,
+    savedRecipeLimit: 1,
+    canSaveMenus: true,
+    savedMenuLimit: 1,
+    recipePrint: 'none',
+    canPrintShoppingList: true,
     canUseShoppingList: true,
-    canSearchCatalogue: false,
+    canSubmitRecipes: true,
+    canSearchCatalogue: true,
     canWebSearch: false,
     canManageRecipes: false,
     canManageUsers: false,
-    canSubmitRecipes: true,
+    canManageAdmins: false,
     canComment: true,
     canModerateComments: false,
+    canSnapFridge: false,
+    snapFridgeDailyLimit: 0,
+    snapFridgeInBeta: false,
+    // My Kitchen: no custom menus, cookbooks or planner on Free (the tabs show their locked cards).
+    canBuildMenus: false,
+    customMenuLimit: 0,
+    canUseCookbooks: false,
+    cookbookLimit: 0,
+    canUsePlanner: false,
+    plannerDaysAhead: 0,
   },
   commentEmails: true,
   emailConfirmed: true,
@@ -45,8 +63,10 @@ export const USER: CurrentUserDto = {
   planRequestedAt: null,
   hasPassword: true,
   externalLogins: [],
-  legalVersion: '2026-11-06',
-  acceptedLegalVersion: '2026-11-06',
+  legalVersion: '2026-11-13.2',
+  acceptedLegalVersion: '2026-11-13.2',
+  // Up to date: no changed legal document waits for an acceptance (the re-accept dialog stays closed).
+  pendingLegal: null,
 };
 
 export interface ConnectedOptions {
@@ -56,6 +76,10 @@ export interface ConnectedOptions {
   user?: CurrentUserDto;
   /** Mounts the element at a route, for pages that read `useParams`: `path` like `/:lang/recipes/:slug`, `entry` the URL. */
   route?: { path: string; entry: string };
+  /** The saved-items dashboard GET /me/dashboard answers with (an empty Free account by default). */
+  dashboard?: unknown;
+  /** `real` mounts the app's SaveGateProvider (its dialogs render); the default stubs the save-gate callbacks. */
+  saveGate?: 'stub' | 'real';
 }
 
 /** Stub callbacks of the save gate, aliased so a spec can assert on them. */
@@ -70,16 +94,30 @@ export function stubSaveGate(): SaveGateApi {
   };
 }
 
+/** An empty saved-items dashboard with the Free caps (one recipe, one menu), nothing hidden. */
+export const EMPTY_DASHBOARD = {
+  recipes: [],
+  unavailableRecipeIds: [],
+  menus: [],
+  savedRecipeCount: 0,
+  savedRecipeLimit: 1,
+  savedMenuCount: 0,
+  savedMenuLimit: 1,
+  hiddenCount: { recipes: 0, menus: 0, total: 0 },
+};
+
 /** Ends the fake session; call it from afterEach of any spec that mounted with a list. */
 export function endSession(): void {
   setAccessToken(null);
 }
 
 export function mountConnected(lang: Lang, element: ReactElement, options: ConnectedOptions = {}): Cypress.Chainable {
-  const { list, user, route } = options;
+  const { list, user, route, dashboard, saveGate } = options;
   const signedIn = list !== undefined || user !== undefined;
   if (signedIn) {
     cy.intercept({ method: 'GET', pathname: '/api/v1/me' }, { body: user ?? USER }).as('getMe');
+    // The saved-items dashboard (used by the saved-id lookup of signed-in pages): an empty account by default.
+    cy.intercept({ method: 'GET', pathname: '/api/v1/me/dashboard' }, { body: dashboard ?? EMPTY_DASHBOARD }).as('getDashboard');
   }
   if (list) {
     cy.intercept({ method: 'GET', pathname: '/api/v1/me/shopping-list' }, { body: list }).as('getList');
@@ -92,6 +130,13 @@ export function mountConnected(lang: Lang, element: ReactElement, options: Conne
     })
     .then(() => {
       const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 60_000 }, mutations: { retry: false } } });
+      const routerProps = route ? { initialEntries: [route.entry] } : null;
+      if (saveGate === 'real') {
+        // The app's own save gate: its dialogs (login, upsell) render and the spec drives them through useSaveGate().
+        // The router wraps the toasts, as in the app (AppShell): a toast action is a Link.
+        const routed = createElement(ToastProvider, null, createElement(SaveGateProvider, null, page));
+        return cy.mount(createElement(QueryClientProvider, { client }, createElement(MemoryRouter, routerProps, routed)));
+      }
       return cy.mount(
         createElement(
           QueryClientProvider,
@@ -99,7 +144,7 @@ export function mountConnected(lang: Lang, element: ReactElement, options: Conne
           createElement(
             SaveGateContext.Provider,
             { value: stubSaveGate() },
-            createElement(ToastProvider, null, createElement(MemoryRouter, route ? { initialEntries: [route.entry] } : null, page)),
+            createElement(MemoryRouter, routerProps, createElement(ToastProvider, null, page)),
           ),
         ),
       );

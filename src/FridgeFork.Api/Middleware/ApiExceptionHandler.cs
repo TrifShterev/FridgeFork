@@ -2,9 +2,16 @@ using FridgeFork.Api.Http;
 using FridgeFork.Api.Localization;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Abstractions.Storage;
+using FridgeFork.Application.Admin.Users;
 using FridgeFork.Application.Admin.Recipes;
 using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Kitchen;
+using FridgeFork.Application.MyFridge;
+using FridgeFork.Application.MyFridge.Scans;
+using FridgeFork.Application.Saved;
+using FridgeFork.Application.Spins;
+using FridgeFork.Application.Vision;
 using FridgeFork.Application.UserRecipes;
 using FridgeFork.Application.Users.Auth;
 using FluentValidation;
@@ -29,6 +36,9 @@ internal sealed partial class ApiExceptionHandler(
     /// <summary>Retry-After of a failed translation retry (503 <c>translation-failed</c>).</summary>
     public const int TranslationRetryAfterSeconds = 60;
 
+    /// <summary>Retry-After when no vision model could analyse a fridge photo (503 <c>scan-unavailable</c>).</summary>
+    public const int ScanRetryAfterSeconds = 30;
+
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(httpContext);
@@ -51,6 +61,12 @@ internal sealed partial class ApiExceptionHandler(
             CommentLimitException commentLimit => CommentLimit(commentLimit, extensions),
             CommentUnavailableException => CommentUnavailable(extensions),
             SmsSendLimitException smsLimit => SmsSendLimit(smsLimit, extensions),
+            ScanQuotaExceededException scanQuota => ScanQuota(scanQuota, extensions),
+            SpinQuotaExceededException spinQuota => SpinQuota(spinQuota, extensions),
+            SavedLimitReachedException savedLimit => SavedLimit(savedLimit, extensions),
+            PlannerHorizonExceededException horizon => PlannerHorizon(horizon, extensions),
+            ScanUnavailableException scanUnavailable => ScanUnavailable(scanUnavailable.RetryAfter, extensions),
+            FridgeVisionUnavailableException => ScanUnavailable(TimeSpan.FromSeconds(ScanRetryAfterSeconds), extensions),
             UnsupportedLanguageException unsupported => Unsupported(unsupported, extensions),
             TranslationFailedException => (StatusCodes.Status503ServiceUnavailable, ProblemTypes.TranslationFailed,
                 ProblemMessages.TitleTranslationFailed, ProblemMessages.DetailTranslationFailed),
@@ -88,6 +104,22 @@ internal sealed partial class ApiExceptionHandler(
         {
             httpContext.Response.Headers.RetryAfter = RetryAfterSeconds(smsLimitHit.RetryAfter).ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
+        else if (exception is ScanQuotaExceededException scanQuotaHit)
+        {
+            httpContext.Response.Headers.RetryAfter = RetryAfterSeconds(scanQuotaHit.RetryAfter).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+        else if (exception is SpinQuotaExceededException spinQuotaHit)
+        {
+            httpContext.Response.Headers.RetryAfter = RetryAfterSeconds(spinQuotaHit.RetryAfter).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+        else if (exception is ScanUnavailableException scanUnavailableHit)
+        {
+            httpContext.Response.Headers.RetryAfter = RetryAfterSeconds(scanUnavailableHit.RetryAfter).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+        else if (exception is FridgeVisionUnavailableException)
+        {
+            httpContext.Response.Headers.RetryAfter = ScanRetryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
         else if (exception is CommentLimitException commentLimitHit)
         {
             httpContext.Response.Headers.RetryAfter = RetryAfterSeconds(commentLimitHit.RetryAfter).ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -124,16 +156,22 @@ internal sealed partial class ApiExceptionHandler(
             .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).Distinct(StringComparer.Ordinal).ToArray(), StringComparer.Ordinal);
 
         httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
+        var details = new HttpValidationProblemDetails(errors)
+        {
+            Status = StatusCodes.Status400BadRequest,
+            Type = ProblemTypes.Validation,
+            Title = localizer[ProblemMessages.TitleValidation].Value,
+            Instance = httpContext.Request.Path,
+        };
+        if (ValidationCodes.CodeOf(validation.Errors) is { } code)
+        {
+            details.Extensions["code"] = code;
+        }
+
         return await problemDetails.TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = httpContext,
-            ProblemDetails = new HttpValidationProblemDetails(errors)
-            {
-                Status = StatusCodes.Status400BadRequest,
-                Type = ProblemTypes.Validation,
-                Title = localizer[ProblemMessages.TitleValidation].Value,
-                Instance = httpContext.Request.Path,
-            },
+            ProblemDetails = details,
             Exception = validation,
         });
     }
@@ -185,8 +223,60 @@ internal sealed partial class ApiExceptionHandler(
     private static (int, string, string, string?) Forbidden(ActionForbiddenException forbidden, Dictionary<string, object?> extensions)
     {
         extensions["code"] = forbidden.Code;
-        var detail = forbidden.Code == ForbiddenCodes.TwoFactorSmsNotAllowedForRole ? ProblemMessages.DetailTwoFactorSmsNotAllowedForRole : null;
-        return (StatusCodes.Status403Forbidden, ProblemTypes.Forbidden, ProblemMessages.TitleForbidden, detail);
+        var detail = forbidden.Code switch
+        {
+            ForbiddenCodes.TwoFactorSmsNotAllowedForRole => ProblemMessages.DetailTwoFactorSmsNotAllowedForRole,
+            ForbiddenCodes.FeatureRequiresPro => ProblemMessages.DetailFeatureRequiresPro,
+            ForbiddenCodes.FeatureDisabled => ProblemMessages.DetailFeatureDisabled,
+            ForbiddenCodes.FeatureInBeta => ProblemMessages.DetailFeatureInBeta,
+            _ => null,
+        };
+        var title = forbidden.Code == ForbiddenCodes.FeatureInBeta ? ProblemMessages.TitleFeatureInBeta : ProblemMessages.TitleForbidden;
+        return (StatusCodes.Status403Forbidden, ProblemTypes.Forbidden, title, detail);
+    }
+
+    private static (int, string, string, string?) ScanQuota(ScanQuotaExceededException limit, Dictionary<string, object?> extensions)
+    {
+        extensions["code"] = ScanProblemCodes.ScanQuotaExceeded;
+        extensions["limit"] = limit.Limit;
+        extensions["used"] = limit.Used;
+        extensions["resetsAt"] = limit.ResetsAt;
+        extensions["retryAfterSeconds"] = RetryAfterSeconds(limit.RetryAfter);
+        return (StatusCodes.Status429TooManyRequests, ProblemTypes.ScanQuotaExceeded, ProblemMessages.TitleScanQuotaExceeded, ProblemMessages.DetailScanQuotaExceeded);
+    }
+
+    private static (int, string, string, string?) SpinQuota(SpinQuotaExceededException limit, Dictionary<string, object?> extensions)
+    {
+        extensions["code"] = SpinProblemCodes.SpinQuotaExceeded;
+        extensions["section"] = SpinRules.WireName(limit.Section);
+        extensions["limit"] = limit.Limit;
+        extensions["used"] = limit.Used;
+        extensions["resetsAt"] = limit.ResetsAt;
+        extensions["retryAfterSeconds"] = RetryAfterSeconds(limit.RetryAfter);
+        return (StatusCodes.Status429TooManyRequests, ProblemTypes.SpinQuotaExceeded, ProblemMessages.TitleSpinQuotaExceeded, ProblemMessages.DetailSpinQuotaExceeded);
+    }
+
+    private static (int, string, string, string?) SavedLimit(SavedLimitReachedException limit, Dictionary<string, object?> extensions)
+    {
+        extensions["code"] = SavedProblemCodes.SavedLimitReached;
+        extensions["kind"] = limit.KindName;
+        extensions["limit"] = limit.Limit;
+        return (StatusCodes.Status409Conflict, ProblemTypes.Conflict, ProblemMessages.TitleSavedLimitReached, null);
+    }
+
+    private static (int, string, string, string?) PlannerHorizon(PlannerHorizonExceededException horizon, Dictionary<string, object?> extensions)
+    {
+        extensions["code"] = KitchenProblemCodes.PlannerHorizonExceeded;
+        extensions["plannerDaysAhead"] = horizon.DaysAhead;
+        extensions["lastPlannableDate"] = horizon.LastPlannableDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        return (StatusCodes.Status409Conflict, ProblemTypes.Conflict, ProblemMessages.TitlePlannerHorizonExceeded, null);
+    }
+
+    private static (int, string, string, string?) ScanUnavailable(TimeSpan retryAfter, Dictionary<string, object?> extensions)
+    {
+        extensions["code"] = ScanProblemCodes.ScanUnavailable;
+        extensions["retryAfterSeconds"] = RetryAfterSeconds(retryAfter);
+        return (StatusCodes.Status503ServiceUnavailable, ProblemTypes.ScanUnavailable, ProblemMessages.TitleScanUnavailable, ProblemMessages.DetailScanUnavailable);
     }
 
     private static (int, string, string, string?) SmsSendLimit(SmsSendLimitException limit, Dictionary<string, object?> extensions)
@@ -203,6 +293,8 @@ internal sealed partial class ApiExceptionHandler(
         {
             ImageRejection.TooLarge => (StatusCodes.Status413PayloadTooLarge, ProblemTypes.PayloadTooLarge, ProblemMessages.TitlePayloadTooLarge, null),
             ImageRejection.Empty => (StatusCodes.Status400BadRequest, ProblemTypes.BadRequest, ProblemMessages.TitleBadRequest, null),
+            ImageRejection.Invalid when image.InvalidIsBadRequest =>
+                (StatusCodes.Status400BadRequest, ProblemTypes.InvalidImage, ProblemMessages.TitleInvalidImage, null),
             _ => (StatusCodes.Status415UnsupportedMediaType, ProblemTypes.UnsupportedMediaType, ProblemMessages.TitleUnsupportedMediaType, null),
         };
     }
@@ -210,7 +302,16 @@ internal sealed partial class ApiExceptionHandler(
     private static (int, string, string, string?) Conflict(StateConflictException conflict, Dictionary<string, object?> extensions)
     {
         extensions["code"] = conflict.Code;
-        return (StatusCodes.Status409Conflict, ProblemTypes.Conflict, ProblemMessages.TitleConflict, null);
+        var title = conflict.Code switch
+        {
+            FridgeProblemCodes.FridgeFull => ProblemMessages.TitleFridgeFull,
+            ScanProblemCodes.ScanAlreadyConfirmed => ProblemMessages.TitleScanAlreadyConfirmed,
+            ScanProblemCodes.ScanNotConfirmable => ProblemMessages.TitleScanNotConfirmable,
+            UserProblemCodes.UserHasAdminHistory => ProblemMessages.TitleUserHasAdminHistory,
+            KitchenProblemCodes.MealPlanDayFull => ProblemMessages.TitleMealPlanDayFull,
+            _ => ProblemMessages.TitleConflict,
+        };
+        return (StatusCodes.Status409Conflict, ProblemTypes.Conflict, title, null);
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Mapped {ExceptionType} to HTTP {StatusCode}")]

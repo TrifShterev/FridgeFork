@@ -1,5 +1,6 @@
 using FridgeFork.Application.Abstractions.Recipes;
 using FridgeFork.Domain.Common;
+using FridgeFork.Domain.Recipes;
 using Microsoft.EntityFrameworkCore;
 
 namespace FridgeFork.Infrastructure.Persistence.Stores;
@@ -37,6 +38,10 @@ public sealed class RecipeDetailReader(FridgeForkDbContext db) : IRecipeDetailRe
                 r.ImageSourceUrl,
                 r.SourceUrl,
                 r.UpdatedAt,
+                r.AuthorId,
+                AuthorName = r.Origin == Origin.User
+                    ? db.Users.Where(u => u.Id == r.AuthorId && u.DeletedAt == null).Select(u => u.DisplayName).FirstOrDefault()
+                    : null,
             })
             .FirstOrDefaultAsync(cancellationToken);
 
@@ -85,6 +90,8 @@ public sealed class RecipeDetailReader(FridgeForkDbContext db) : IRecipeDetailRe
         {
             ImageAttribution = recipe.ImageAttribution,
             ImageSourceUrl = recipe.ImageSourceUrl,
+            AuthorId = recipe.AuthorId,
+            AuthorName = string.IsNullOrWhiteSpace(recipe.AuthorName) ? null : recipe.AuthorName.Trim(),
         };
     }
 

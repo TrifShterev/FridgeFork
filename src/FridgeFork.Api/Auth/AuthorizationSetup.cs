@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 namespace FridgeFork.Api.Auth;
 
 /// <summary>
-/// Authorization policies, built on the role ladder (SuperAdmin ⊃ Admin ⊃ Pro ⊃ User, <see cref="Roles.AtLeast"/>).
+/// Authorization policies, built on the role ladder (SuperAdmin ⊃ Admin ⊃ Premium ⊃ Pro ⊃ User, <see cref="Roles.AtLeast"/>).
 /// Endpoints use them as the first line; every <c>/me</c> and <c>/admin</c> handler checks again itself
 /// (<c>AdminAccess.RequireAdmin</c> / <c>RequireSuperAdmin</c>, <c>UserAccess.RequireLevel</c>, <c>ICurrentUser</c>).
 /// </summary>
@@ -21,6 +21,9 @@ internal static class AuthorizationSetup
             .AddPolicy(AuthPolicies.Pro, policy => policy
                 .RequireAuthenticatedUser()
                 .RequireAssertion(context => IsAtLeast(context.User, RoleLevel.Pro)))
+            .AddPolicy(AuthPolicies.Premium, policy => policy
+                .RequireAuthenticatedUser()
+                .RequireAssertion(context => IsAtLeast(context.User, RoleLevel.Premium)))
             .AddPolicy(AuthPolicies.Admin, policy => policy
                 .RequireAuthenticatedUser()
                 .RequireAssertion(context => IsAtLeast(context.User, RoleLevel.Admin))

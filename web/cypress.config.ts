@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { defineConfig } from 'cypress';
@@ -5,6 +6,33 @@ import { generate } from 'otplib';
 import { initPlugin as initVisualRegressionPlugin } from '@pixsame/cypress-plugin-visual-regression-diff/plugins';
 
 const usedTotpCodes = new Set<string>();
+
+/** A guid's 16 bytes in .NET's `Guid.TryWriteBytes` layout (the first three fields little-endian). */
+function dotnetGuidBytes(guid: string): Buffer {
+  const big = Buffer.from(guid.replace(/-/g, ''), 'hex');
+  const out = Buffer.alloc(16);
+  big.subarray(0, 4).reverse().copy(out, 0);
+  big.subarray(4, 6).reverse().copy(out, 4);
+  big.subarray(6, 8).reverse().copy(out, 6);
+  big.subarray(8, 16).copy(out, 8);
+  return out;
+}
+
+/**
+ * The id of a saved menu made of three catalogue recipes: the API's `MenuKey.From` (SHA-256 of the three ids in .NET's byte
+ * layout, the first 16 bytes with version 8 and the RFC 9562 variant). The API refuses a PUT /me/saved-menus/{menuId} whose
+ * id is not this one, so the E2E specs compute it here instead of hard-coding it. Owner: qa-test.
+ */
+function savedMenuKey(ids: string[]): string {
+  const digest = createHash('sha256')
+    .update(Buffer.concat(ids.slice(0, 3).map(dotnetGuidBytes)))
+    .digest();
+  const bytes = Buffer.from(digest.subarray(0, 16));
+  bytes[6] = (bytes[6]! & 0x0f) | 0x80;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  const hex = bytes.toString('hex');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
 
 /**
  * The e-mail pickup folder the E2E API writes to (web/cypress/scripts/e2e-local.ps1 sets FRIDGEFORK_E2E_MAIL_DIR and the
@@ -106,6 +134,26 @@ export default defineConfig({
           }
         },
 
+        // A set-up scan (SnapMyFridge): posts one PNG to POST /me/fridge/scans the way the browser does (multipart field
+        // `file`, Idempotency-Key). Used only to spend quota or create history before a UI step; the spec under test
+        // never goes through here. Owner: qa-test.
+        async snapScanPost(input: { baseUrl: string; token: string; key: string; fileName: string; pngBase64: string }) {
+          const form = new FormData();
+          form.append('file', new Blob([Buffer.from(input.pngBase64, 'base64')], { type: 'image/png' }), input.fileName);
+          const response = await fetch(`${input.baseUrl}/api/v1/me/fridge/scans`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${input.token}`, 'Idempotency-Key': input.key },
+            body: form,
+          });
+          const text = await response.text();
+          return { status: response.status, body: text === '' ? null : JSON.parse(text) };
+        },
+
+        // The saved-menu id for three catalogue recipe ids (see savedMenuKey). Used by the Kitchen E2E specs.
+        savedMenuKey(ids: string[]): string {
+          return savedMenuKey(ids);
+        },
+
         async totp(secret: string): Promise<string> {
           const STEP_SECONDS = 30;
           const SAFETY_SECONDS = 3;
@@ -124,16 +172,38 @@ export default defineConfig({
           }
         },
       });
+      // Same as the component block: a long E2E run (the story specs run 20-40 tests on one browser) keeps every test's
+      // command-log snapshot in memory by default (50), and the Electron renderer died on the long manual runs. Run mode
+      // keeps none; interactive (`cypress open`) keeps 50 so time-travel still works.
+      return { ...config, numTestsKeptInMemory: config.isInteractive ? 50 : 0 };
     },
   },
   component: {
-    devServer: { framework: 'react', bundler: 'vite' },
+    // Its own optimized-deps cache: the component dev server must never re-optimize node_modules/.vite, the cache the
+    // developer's `vite` dev server (:5173) serves from. Re-optimizing there changes the chunk hashes of an open tab and
+    // breaks its lazy imports ("Failed to fetch dynamically imported module"). cacheDir is relative to the Vite root (web/).
+    devServer: {
+      framework: 'react',
+      bundler: 'vite',
+      // strictPort false: if :5173 (the developer's dev server) is taken, Vite moves to the next free port instead of failing.
+      viteConfig: { cacheDir: 'node_modules/.vite-cypress', server: { strictPort: false } },
+    },
     // Specs beside the components (src) and the ones qa-test owns (cypress/component).
     specPattern: ['src/**/*.cy.{ts,tsx}', 'cypress/component/**/*.cy.{ts,tsx}'],
     supportFile: 'cypress/support/component.ts',
     indexHtmlFile: 'cypress/support/component-index.html',
+    // Same retry policy as e2e. A long run (81 specs) in Electron used to fail a visual `cy.screenshot` step with a
+    // 30 s timeout that passed on a re-run; one retry in run mode absorbs that flake. Open mode keeps no retries.
+    retries: { runMode: 1, openMode: 0 },
+    // cy.screenshot() waits on responseTimeout (30 s by default). Under a long run the screenshot step of a visual spec
+    // hit that limit with 0 pixels of diff; 60 s covers the slow capture. Only affects waits that would otherwise fail.
+    responseTimeout: 60000,
     setupNodeEvents(on, config) {
       initVisualRegressionPlugin(on, config);
+      // Run mode keeps no per-test snapshots in memory: a long component run otherwise grows the Electron heap (every
+      // test's command-log snapshot stays alive) and the screenshot step starts to time out. Interactive (`cypress open`)
+      // keeps the default so time-travel still works while debugging.
+      return { ...config, numTestsKeptInMemory: config.isInteractive ? 50 : 0 };
     },
     viewportWidth: 800,
     viewportHeight: 600,

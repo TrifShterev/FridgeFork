@@ -29,7 +29,10 @@ public static class StorageServiceCollectionExtensions
                 "Storage:Provider is R2 but Storage:R2 (AccountId or ServiceUrl, Bucket, AccessKeyId, SecretAccessKey) is incomplete.")
             .ValidateOnStart();
 
-        services.TryAddSingleton<IImageProcessor, SkiaImageProcessor>();
+        // One processor serves both ports (avatars / recipe photos, and SnapMyFridge photos, which never leave memory).
+        services.TryAddSingleton<SkiaImageProcessor>();
+        services.TryAddSingleton<IImageProcessor>(provider => provider.GetRequiredService<SkiaImageProcessor>());
+        services.TryAddSingleton<IScanPhotoProcessor>(provider => provider.GetRequiredService<SkiaImageProcessor>());
         services.TryAddSingleton<IImageStore>(provider =>
         {
             var options = provider.GetRequiredService<IOptions<StorageOptions>>().Value;
