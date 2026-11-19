@@ -185,6 +185,14 @@ import type {
 } from '../../model/profileDto';
 
 import type {
+  RateRecipeRequest
+} from '../../model/rateRecipeRequest';
+
+import type {
+  RecipeRatingDto
+} from '../../model/recipeRatingDto';
+
+import type {
   RecoveryCodesResponse
 } from '../../model/recoveryCodesResponse';
 
@@ -907,6 +915,169 @@ export const useRenameSavedMenu = <TError = ErrorType<HttpValidationProblemDetai
         TContext
       > => {
       return useMutation(getRenameSavedMenuMutationOptions(options), queryClient);
+    }
+    export const getRateRecipeUrl = (recipeId: string,) => {
+
+
+
+
+  return `/api/v1/me/recipe-ratings/${recipeId}`
+}
+
+/**
+ * Every signed-in account (`capabilities.canRateRecipes`). Body `{ "stars": 1..5 }` (400 otherwise). One vote per user and recipe: voting again replaces the earlier vote. Only public, listed recipes can be rated (404 for private, pending, rejected or unknown ones); the author of a user recipe gets 409 with `code` = `rating-own-recipe`. Returns the recipe's new rating (`average` rounded to one decimal, `count`, and `myStars`): put it straight into the recipe page's `rating`.
+ * @summary Rate a recipe (Fork-o-meter)
+ */
+export const rateRecipe = async (recipeId: string,
+    rateRecipeRequest: RateRecipeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<RecipeRatingDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<RecipeRatingDto>(getRateRecipeUrl(recipeId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(rateRecipeRequest)
+  }
+);}
+
+
+
+
+
+export const getRateRecipeMutationKey = () => ['rateRecipe'] as const;
+
+export const getRateRecipeMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rateRecipe>>, TError,RateRecipeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof rateRecipe>>, TError,RateRecipeMutationVariables, TContext> => {
+
+const mutationKey = getRateRecipeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rateRecipe>>, RateRecipeMutationVariables> = (props) => {
+          const {recipeId,data} = props ?? {};
+
+          return  rateRecipe(recipeId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RateRecipeMutationResult = NonNullable<Awaited<ReturnType<typeof rateRecipe>>>
+    export type RateRecipeMutationBody = BodyType<RateRecipeRequest>
+    export type RateRecipeMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RateRecipeMutationVariables = {recipeId: string;data: BodyType<RateRecipeRequest>}
+
+    /**
+ * @summary Rate a recipe (Fork-o-meter)
+ */
+export const useRateRecipe = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rateRecipe>>, TError,RateRecipeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof rateRecipe>>,
+        TError,
+        RateRecipeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRateRecipeMutationOptions(options), queryClient);
+    }
+    export const getRemoveRecipeRatingUrl = (recipeId: string,) => {
+
+
+
+
+  return `/api/v1/me/recipe-ratings/${recipeId}`
+}
+
+/**
+ * Removes the caller's vote on a recipe. Idempotent: 200 also when there was none. Returns the recipe's rating without the caller's vote (`myStars` null; an empty rating when the recipe is no longer listed).
+ * @summary Take back my vote
+ */
+export const removeRecipeRating = async (recipeId: string, options?: Parameters<typeof apiFetch>[1]): Promise<RecipeRatingDto> => {
+
+  return apiFetch<RecipeRatingDto>(getRemoveRecipeRatingUrl(recipeId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveRecipeRatingMutationKey = () => ['removeRecipeRating'] as const;
+
+export const getRemoveRecipeRatingMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeRecipeRating>>, TError,RemoveRecipeRatingMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeRecipeRating>>, TError,RemoveRecipeRatingMutationVariables, TContext> => {
+
+const mutationKey = getRemoveRecipeRatingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeRecipeRating>>, RemoveRecipeRatingMutationVariables> = (props) => {
+          const {recipeId} = props ?? {};
+
+          return  removeRecipeRating(recipeId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveRecipeRatingMutationResult = NonNullable<Awaited<ReturnType<typeof removeRecipeRating>>>
+
+    export type RemoveRecipeRatingMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RemoveRecipeRatingMutationVariables = {recipeId: string}
+
+    /**
+ * @summary Take back my vote
+ */
+export const useRemoveRecipeRating = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeRecipeRating>>, TError,RemoveRecipeRatingMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeRecipeRating>>,
+        TError,
+        RemoveRecipeRatingMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemoveRecipeRatingMutationOptions(options), queryClient);
     }
     export const getGetDashboardUrl = () => {
 

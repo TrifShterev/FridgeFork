@@ -3,6 +3,7 @@ using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Abstractions.Saved;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Ratings;
 using FridgeFork.Application.Suggestions;
 using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Application.Users;
@@ -393,7 +394,8 @@ public sealed class GetDashboardHandler(
     IOwnRecipeCardReader ownRecipes,
     CatalogueIndex index,
     SavedItemsPlanSync planSync,
-    PlanLimitsOptions limits)
+    PlanLimitsOptions limits,
+    RecipeRatingCache? ratings = null)
 {
     public async Task<DashboardResponse> HandleAsync(Language language, CancellationToken cancellationToken)
     {
@@ -450,7 +452,7 @@ public sealed class GetDashboardHandler(
 
         RecipeCardDto? Card(Guid recipeId) =>
             data.RecipesById.TryGetValue(recipeId, out var recipe)
-                ? RecipeCards.Plain(recipe, language)
+                ? RecipeCards.Plain(recipe, language, ratings)
                 : own.GetValueOrDefault(recipeId);
     }
 }

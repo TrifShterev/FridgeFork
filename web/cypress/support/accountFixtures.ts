@@ -98,6 +98,7 @@ export const PRO_USER: CurrentUserDto = {
     plannerDaysAhead: 14,
     canSaveFridges: true,
     extraFridgeLimit: 1,
+    canRateRecipes: true,
   },
 };
 
@@ -121,6 +122,7 @@ export const PREMIUM_USER: CurrentUserDto = {
     plannerDaysAhead: 366,
     canSaveFridges: true,
     extraFridgeLimit: 3,
+    canRateRecipes: true,
   },
 };
 

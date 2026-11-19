@@ -1,7 +1,9 @@
 using FluentValidation;
 using FridgeFork.Application.Abstractions.Auth;
+using FridgeFork.Application.Abstractions.Ratings;
 using FridgeFork.Application.Abstractions.Recipes;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Ratings;
 using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Application.Users;
 using FridgeFork.Domain.Catalogue;
@@ -59,6 +61,11 @@ public sealed class GetRecipeQueryValidator : AbstractValidator<GetRecipeQuery>
 /// <param name="IsMine">True when the signed-in caller wrote this recipe (always false for guests).</param>
 /// <param name="ImageUrl">Path of the recipe's photo (<c>/api/v1/media/recipes/{key}.webp</c>), or null when it has none (the app shows a placeholder).</param>
 /// <param name="ImageCredit">Who to credit for the photo, or null when there is no photo or no usable credit.</param>
+/// <param name="Rating">
+/// The Fork-o-meter: average, vote count and the signed-in caller's own vote (<c>myStars</c>). Present only when the
+/// recipe is public and listed (where comments are open); null otherwise. Signed-in users vote with
+/// <c>PUT /me/recipe-ratings/{id}</c>, except on their own recipe (<c>isMine</c>).
+/// </param>
 public sealed record RecipeDetailDto(
     Guid Id,
     string Slug,
@@ -83,7 +90,8 @@ public sealed record RecipeDetailDto(
     string? AuthorName,
     bool IsMine,
     string? ImageUrl = null,
-    ImageCreditDto? ImageCredit = null);
+    ImageCreditDto? ImageCredit = null,
+    RecipeRatingDto? Rating = null);
 
 /// <summary>The credit line of a recipe photo.</summary>
 /// <param name="Name">The source's name, e.g. "FoodiesFeed".</param>
@@ -122,8 +130,15 @@ public sealed record RecipeStepDto(int Number, string Text);
 /// to their source language when the requested one is not shown. The byline (<c>authorName</c>) comes from the reader,
 /// which leaves it null once the author's account is deleted. Diets come from the in-memory <see cref="CatalogueIndex"/>
 /// (no extra query); they are empty when the recipe is not indexed (never for a private one) or the index is not loaded yet.
+/// The rating of a listed recipe comes from the in-memory <see cref="RecipeRatingCache"/>; the caller's own vote is one
+/// keyed read, only when signed in and not the author.
 /// </summary>
-public sealed class GetRecipeHandler(IRecipeDetailReader reader, CatalogueIndex index, ICurrentUser caller)
+public sealed class GetRecipeHandler(
+    IRecipeDetailReader reader,
+    CatalogueIndex index,
+    ICurrentUser caller,
+    RecipeRatingCache? ratings = null,
+    IRecipeRatingStore? ratingStore = null)
 {
     /// <summary>Returns the page, or null when the recipe does not exist or the caller may not see it.</summary>
     public async Task<RecipeDetailDto?> HandleAsync(GetRecipeQuery query, Language language, CancellationToken cancellationToken)
@@ -165,6 +180,7 @@ public sealed class GetRecipeHandler(IRecipeDetailReader reader, CatalogueIndex 
             .Where(l => record.Statuses.TryGetValue(l, out var status) && RecipeVisibility.IsShown(record.Origin, status))
             .ToList();
 
+        var rating = await RatingOfAsync(record, isMine, cancellationToken);
         var imageUrl = MediaKeys.PublicPathOrNull(record.ImageKey);
         return new RecipeDetailDto(
             record.Id,
@@ -190,7 +206,28 @@ public sealed class GetRecipeHandler(IRecipeDetailReader reader, CatalogueIndex 
             record.Origin == Origin.User && !string.IsNullOrWhiteSpace(record.AuthorName) ? record.AuthorName.Trim() : null,
             isMine,
             imageUrl,
-            imageUrl is null ? null : CreditOf(record.ImageAttribution, record.ImageSourceUrl));
+            imageUrl is null ? null : CreditOf(record.ImageAttribution, record.ImageSourceUrl),
+            rating);
+    }
+
+    /// <summary>
+    /// The rating of a listed recipe (null for one that is not listed, or without a rating cache), with the caller's vote
+    /// when signed in. The author never has a vote on their own recipe, so no read then.
+    /// </summary>
+    private async Task<RecipeRatingDto?> RatingOfAsync(RecipeDetailRecord record, bool isMine, CancellationToken cancellationToken)
+    {
+        if (ratings is null || !RecipeVisibility.IsListed(record.Origin, record.Visibility, record.Statuses))
+        {
+            return null;
+        }
+
+        int? myStars = null;
+        if (!isMine && ratingStore is not null && caller.IsAuthenticated && caller.UserId is { } userId)
+        {
+            myStars = await ratingStore.GetMineAsync(userId, record.Id, cancellationToken);
+        }
+
+        return RecipeRatingDto.From(ratings.Get(record.Id), myStars);
     }
 
     /// <summary>True when the signed-in caller is the author of this user recipe.</summary>

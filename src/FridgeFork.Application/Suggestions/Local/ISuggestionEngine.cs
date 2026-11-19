@@ -151,6 +151,12 @@ public sealed record SuggestionsResponse(
 /// <param name="UsedProductIds">Fridge products the recipe uses ("Uses N of your products"); pantry staples excluded.</param>
 /// <param name="Missing">Required products that are missing; optional ingredients and pantry staples are never listed.</param>
 /// <param name="ImageUrl">Path of the recipe's photo (<c>/api/v1/media/recipes/{key}.webp</c>), or null when it has none (the app shows a placeholder).</param>
+/// <param name="RatingAverage">
+/// The recipe's average rating ("Fork-o-meter", 1..5, one decimal), or null when nobody has voted: show the badge only
+/// when <paramref name="RatingCount"/> is 1 or more. From the in-memory rating cache (refreshed after each vote and every
+/// 10 minutes), never a database query per search.
+/// </param>
+/// <param name="RatingCount">How many votes the average is from (0 = no badge).</param>
 public sealed record RecipeCardDto(
     Guid RecipeId,
     string Slug,
@@ -166,7 +172,9 @@ public sealed record RecipeCardDto(
     int MatchedCount,
     IReadOnlyList<Guid> UsedProductIds,
     IReadOnlyList<MissingProductDto> Missing,
-    string? ImageUrl = null);
+    string? ImageUrl = null,
+    double? RatingAverage = null,
+    int RatingCount = 0);
 
 /// <summary>A product a recipe or menu needs that the fridge lacks.</summary>
 /// <param name="ProductId">Product id (so the client can add it to the fridge or a list).</param>

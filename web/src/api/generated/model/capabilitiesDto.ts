@@ -104,4 +104,6 @@ export interface CapabilitiesDto {
      * @nullable
      */
   extraFridgeLimit: number | null;
+  /** Rate public recipes 1..5 on the Fork-o-meter (`PUT /me/recipe-ratings/{id}`), except one's own. User and above; guests see the average and get the sign-in gate when they click a fork. */
+  canRateRecipes: boolean;
 }

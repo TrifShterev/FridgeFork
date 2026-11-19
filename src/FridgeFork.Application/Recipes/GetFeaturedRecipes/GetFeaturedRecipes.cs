@@ -1,4 +1,5 @@
 using FluentValidation;
+using FridgeFork.Application.Ratings;
 using FridgeFork.Application.Suggestions;
 using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Domain.Common;
@@ -38,7 +39,7 @@ public sealed record FeaturedRecipesResponse(IReadOnlyList<RecipeCardDto> Items)
 /// to another language). A new uniform random sample on every call. Open to guests.
 /// Throws <see cref="Common.CatalogueNotReadyException"/> before the index is loaded.
 /// </summary>
-public sealed class GetFeaturedRecipesHandler(CatalogueIndex index, Random? random = null)
+public sealed class GetFeaturedRecipesHandler(CatalogueIndex index, Random? random = null, RecipeRatingCache? ratings = null)
 {
     private readonly Random _random = random ?? Random.Shared;
 
@@ -64,7 +65,7 @@ public sealed class GetFeaturedRecipesHandler(CatalogueIndex index, Random? rand
         {
             var j = _random.Next(i, indices.Length);
             (indices[i], indices[j]) = (indices[j], indices[i]);
-            items.Add(RecipeCards.Plain(pool[indices[i]], language));
+            items.Add(RecipeCards.Plain(pool[indices[i]], language, ratings));
         }
 
         return new FeaturedRecipesResponse(items);

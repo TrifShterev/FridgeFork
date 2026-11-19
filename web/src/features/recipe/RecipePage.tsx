@@ -31,6 +31,7 @@ import { RecipeShoppingList } from '../shoppingList/RecipeShoppingList';
 import { useListedServings, useSetRecipeListServings } from '../shoppingList/useShoppingList';
 import { IngredientRow } from './IngredientRow';
 import styles from './RecipePage.module.css';
+import { RecipeRating } from './RecipeRating';
 import { RecipeSkeleton } from './RecipeSkeleton';
 
 const MIN_SERVINGS = 1;
@@ -277,6 +278,10 @@ export function RecipePage() {
               <dd>{shownServings}</dd>
             </div>
           </dl>
+
+          {recipe.rating ? (
+            <RecipeRating recipeId={recipe.id} slug={recipe.slug} rating={recipe.rating} isMine={recipe.isMine} />
+          ) : null}
 
           <div className={styles.actions}>
             {canSave ? (

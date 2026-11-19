@@ -200,3 +200,15 @@
   flex-direction: column;
   min-width: 0;
 }
+
+/* Fork-o-meter badge in the meta line: a gold fork, then "4.3 (12)". */
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ff-space-1);
+  color: var(--ff-color-text-soft);
+}
+
+.ratingFork {
+  color: var(--ff-color-gold);
+}

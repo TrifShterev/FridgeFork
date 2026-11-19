@@ -31,6 +31,7 @@ import { AddToListButton } from '../shoppingList/AddToListButton';
 import { MenuCard } from './MenuCard';
 import styles from './ResultsPage.module.css';
 import { VisuallyHidden } from '../../ui/VisuallyHidden/VisuallyHidden';
+import { cardRating } from './cardRating';
 import { SpinAccountFailed, SpinControls, SpinFailed, type SpinSection } from './SpinControls';
 import { suggestionsScope, useSuggestions } from './useSuggestions';
 
@@ -415,6 +416,7 @@ export function ResultsPage() {
                     seed={recipe.slug}
                     imageUrl={mediaUrl(recipe.imageUrl)}
                     totalMinutes={recipe.minutes}
+                    {...cardRating(recipe)}
                     {...(recipe.difficulty ? { difficulty: recipe.difficulty } : {})}
                     usedProducts={recipe.usedProductIds.flatMap((id) => {
                       const name = names.get(id);

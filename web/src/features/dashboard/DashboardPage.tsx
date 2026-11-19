@@ -25,6 +25,7 @@ import { Tag } from '../../ui/Tag/Tag';
 import { RecipeCardSkeleton, Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { Tabs } from '../../ui/Tabs/Tabs';
 import { useToast } from '../../ui/Toast/toastContext';
+import { cardRating } from '../results/cardRating';
 import { useCapabilities, useCurrentUser } from '../auth/session';
 import { MIN_SEARCH_LENGTH } from '../kitchen/kitchenData';
 import { KitchenSearchBox, KitchenSearchResults } from '../kitchen/KitchenSearch';
@@ -238,6 +239,7 @@ export function DashboardPage() {
                   seed={recipe.slug}
                   imageUrl={mediaUrl(recipe.imageUrl)}
                   totalMinutes={recipe.minutes}
+                  {...cardRating(recipe)}
                   {...(recipe.difficulty ? { difficulty: recipe.difficulty } : {})}
                   isWebRecipe={recipe.origin === 'web'}
                   isMachineTranslated={recipe.origin === 'web' && recipe.language !== lang}

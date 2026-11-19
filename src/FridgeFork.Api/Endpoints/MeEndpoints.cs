@@ -1,4 +1,5 @@
 using FridgeFork.Api.Http;
+using FridgeFork.Application.Ratings;
 using FridgeFork.Application.Saved;
 using FridgeFork.Application.Spins;
 using FridgeFork.Application.Users;
@@ -149,6 +150,57 @@ internal static class MeEndpoints
                 "Any signed-in account. `name`: 1–80 characters of one-line plain text (trimmed), or null to clear it (the " +
                 "app then shows the theme). The menu must be saved by the caller and visible: 404 otherwise (not saved, " +
                 "hidden by a downgrade, or another user's). 204 on success.");
+
+        me.MapPut("/recipe-ratings/{recipeId:guid}", async Task<Results<Ok<RecipeRatingDto>, ValidationProblem>> (
+                Guid recipeId,
+                RateRecipeRequest body,
+                RateRecipeHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var command = new RateRecipeCommand(recipeId, body.Stars);
+                if (await ValidationFilter<RateRecipeCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(command, cancellationToken));
+            })
+            .RequireRateLimiting(RateLimits.Account)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+            .WithName("RateRecipe")
+            .WithSummary("Rate a recipe (Fork-o-meter)")
+            .WithDescription(
+                "Every signed-in account (`capabilities.canRateRecipes`). Body `{ \"stars\": 1..5 }` (400 otherwise). One vote " +
+                "per user and recipe: voting again replaces the earlier vote. Only public, listed recipes can be rated " +
+                "(404 for private, pending, rejected or unknown ones); the author of a user recipe gets 409 with `code` = " +
+                "`rating-own-recipe`. Returns the recipe's new rating (`average` rounded to one decimal, `count`, and " +
+                "`myStars`): put it straight into the recipe page's `rating`.");
+
+        me.MapDelete("/recipe-ratings/{recipeId:guid}", async Task<Results<Ok<RecipeRatingDto>, ValidationProblem>> (
+                Guid recipeId,
+                RemoveRecipeRatingHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var command = new RemoveRecipeRatingCommand(recipeId);
+                if (await ValidationFilter<RemoveRecipeRatingCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(command, cancellationToken));
+            })
+            .RequireRateLimiting(RateLimits.Account)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .WithName("RemoveRecipeRating")
+            .WithSummary("Take back my vote")
+            .WithDescription(
+                "Removes the caller's vote on a recipe. Idempotent: 200 also when there was none. Returns the recipe's " +
+                "rating without the caller's vote (`myStars` null; an empty rating when the recipe is no longer listed).");
 
         me.MapGet("/dashboard",async (GetDashboardHandler handler, HttpContext context, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await handler.HandleAsync(context.GetRequestLanguage(), cancellationToken)))

@@ -24,6 +24,7 @@ import { LockedFeature } from '../../ui/LockedFeature/LockedFeature';
 import { RecipeCard } from '../../ui/RecipeCard/RecipeCard';
 import { Select } from '../../ui/Select/Select';
 import { RecipeCardSkeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
+import { cardRating } from '../results/cardRating';
 import { CUISINE_CODES } from '../admin/cuisines';
 import { useSaveGate } from '../auth/saveGateContext';
 import { useCapabilities, useCurrentUser } from '../auth/session';
@@ -299,6 +300,7 @@ function CatalogueSearch() {
                   seed={recipe.slug}
                   imageUrl={mediaUrl(recipe.imageUrl)}
                   totalMinutes={recipe.minutes}
+                  {...cardRating(recipe)}
                   {...(recipe.difficulty ? { difficulty: recipe.difficulty } : {})}
                   isWebRecipe={recipe.origin === 'web'}
                   isMachineTranslated={recipe.origin === 'web' && recipe.language !== lang}

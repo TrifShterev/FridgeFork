@@ -8,6 +8,7 @@ import { CloseIcon } from '../../ui/Icon/icons';
 import { Input } from '../../ui/Input/Input';
 import { RecipeCard } from '../../ui/RecipeCard/RecipeCard';
 import { RecipeCardSkeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
+import { cardRating } from '../results/cardRating';
 import { CookbookCard } from './cookbooks/CookbookCard';
 import { MIN_SEARCH_LENGTH, useKitchenSearch } from './kitchenData';
 import styles from './Kitchen.module.css';
@@ -129,6 +130,7 @@ export function KitchenSearchResults({ query }: { query: string }) {
                   seed={recipe.slug}
                   imageUrl={mediaUrl(recipe.imageUrl)}
                   totalMinutes={recipe.minutes}
+                  {...cardRating(recipe)}
                   footerAction={<KitchenAddToList recipeIds={[recipe.recipeId]} title={recipe.title} data-cy="kitchen-search-add-to-list" />}
                   data-cy="kitchen-search-recipe"
                 />

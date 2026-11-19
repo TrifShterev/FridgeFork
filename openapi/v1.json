@@ -595,7 +595,7 @@
           "Recipes"
         ],
         "summary": "Get a recipe",
-        "description": "The recipe page in the request language, with amounts scaled to `servings` (whole eggs, 50 g steps; \"to taste\" never scales). Hidden recipes answer 404, with one exception: a user recipe that is not public (`private`, `pending` or `rejected`) is served to its author and to admins when the request carries their access token (send it when signed in); everyone else gets 404. `visibility` tells which (show a tag when not `public`; comments are closed then), `isMine` is true for the author (the author may always print an approved recipe of theirs, whatever `capabilities.recipePrint` says), and `authorName` is the byline of a user recipe (null once the author's account is deleted). Supports `If-None-Match` (ETag → 304; the ETag differs per viewer).",
+        "description": "The recipe page in the request language, with amounts scaled to `servings` (whole eggs, 50 g steps; \"to taste\" never scales). Hidden recipes answer 404, with one exception: a user recipe that is not public (`private`, `pending` or `rejected`) is served to its author and to admins when the request carries their access token (send it when signed in); everyone else gets 404. `visibility` tells which (show a tag when not `public`; comments are closed then), `isMine` is true for the author (the author may always print an approved recipe of theirs, whatever `capabilities.recipePrint` says), and `authorName` is the byline of a user recipe (null once the author's account is deleted). `rating` is the Fork-o-meter of a public recipe (`average`, `count`, and `myStars` when the request carries an access token; null when the recipe is not public). Supports `If-None-Match` (ETag → 304; the ETag differs per viewer).",
         "operationId": "GetRecipe",
         "parameters": [
           {
@@ -3501,6 +3501,180 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/recipe-ratings/{recipeId}": {
+      "put": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Rate a recipe (Fork-o-meter)",
+        "description": "Every signed-in account (`capabilities.canRateRecipes`). Body `{ \"stars\": 1..5 }` (400 otherwise). One vote per user and recipe: voting again replaces the earlier vote. Only public, listed recipes can be rated (404 for private, pending, rejected or unknown ones); the author of a user recipe gets 409 with `code` = `rating-own-recipe`. Returns the recipe's new rating (`average` rounded to one decimal, `count`, and `myStars`): put it straight into the recipe page's `rating`.",
+        "operationId": "RateRecipe",
+        "parameters": [
+          {
+            "name": "recipeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateRecipeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeRatingDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Take back my vote",
+        "description": "Removes the caller's vote on a recipe. Idempotent: 200 also when there was none. Returns the recipe's rating without the caller's vote (`myStars` null; an empty rating when the recipe is no longer listed).",
+        "operationId": "RemoveRecipeRating",
+        "parameters": [
+          {
+            "name": "recipeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeRatingDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11926,7 +12100,8 @@
           "canUsePlanner",
           "plannerDaysAhead",
           "canSaveFridges",
-          "extraFridgeLimit"
+          "extraFridgeLimit",
+          "canRateRecipes"
         ],
         "type": "object",
         "properties": {
@@ -12085,6 +12260,10 @@
             ],
             "description": "The cap on visible extra fridges besides the main fridge: 0 guests and Free, 1 Pro, 3 Premium, null (no cap) Admin and above.",
             "format": "int32"
+          },
+          "canRateRecipes": {
+            "type": "boolean",
+            "description": "Rate public recipes 1..5 on the Fork-o-meter (`PUT /me/recipe-ratings/{id}`), except one's own. User and above; guests see the average and get the sign-in gate when they click a fork."
           }
         },
         "description": "What the signed-in user may do. Computed on the server from the role level (`Capabilities.For`), so the\r\nweb app never re-derives the rules; the server checks them again on every request. Every limit is per account;\r\n<b>null</b> means unlimited."
@@ -13799,6 +13978,46 @@
           }
         },
         "description": "A quantity, flattened (see Quantity)."
+      },
+      "ExportRating": {
+        "required": [
+          "recipeId",
+          "title",
+          "stars",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "recipeId": {
+            "type": "string",
+            "description": "The recipe.",
+            "format": "uuid"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its readable title (the same naming rule as string? ExportSavedRecipe.Title), or null."
+          },
+          "stars": {
+            "type": "integer",
+            "description": "The vote, 1..5.",
+            "format": "uint8"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When the user first voted (UTC).",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When the user last changed the vote (UTC).",
+            "format": "date-time"
+          }
+        },
+        "description": "A recipe rating (one Fork-o-meter vote)."
       },
       "ExportRecipeIngredient": {
         "required": [
@@ -16736,6 +16955,20 @@
         },
         "description": "An amount with a unit, optionally a range (\"2–3 tablespoons\"). `amount` is null for \"to taste\" and unspecified amounts."
       },
+      "RateRecipeRequest": {
+        "required": [
+          "stars"
+        ],
+        "type": "object",
+        "properties": {
+          "stars": {
+            "type": "integer",
+            "description": "The vote: 1 (\"Feed it to the cat\") to 5 (\"Chef's kiss!\").",
+            "format": "int32"
+          }
+        },
+        "description": "The body of `PUT /api/v1/me/recipe-ratings/{recipeId}`."
+      },
       "RecipeCardDto": {
         "required": [
           "recipeId",
@@ -16846,6 +17079,20 @@
               "string"
             ],
             "description": "Path of the recipe's photo (`/api/v1/media/recipes/{key}.webp`), or null when it has none (the app shows a placeholder)."
+          },
+          "ratingAverage": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The recipe's average rating (\"Fork-o-meter\", 1..5, one decimal), or null when nobody has voted: show the badge only\r\nwhen RatingCount is 1 or more. From the in-memory rating cache (refreshed after each vote and every\r\n10 minutes), never a database query per search.",
+            "format": "double"
+          },
+          "ratingCount": {
+            "type": "integer",
+            "description": "How many votes the average is from (0 = no badge).",
+            "format": "int32",
+            "default": 0
           }
         },
         "description": "A recipe card with its match against the fridge."
@@ -17032,6 +17279,17 @@
                 "$ref": "#/components/schemas/ImageCreditDto"
               }
             ]
+          },
+          "rating": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The Fork-o-meter: average, vote count and the signed-in caller's own vote (`myStars`). Present only when the\r\nrecipe is public and listed (where comments are open); null otherwise. Signed-in users vote with\r\n`PUT /me/recipe-ratings/{id}`, except on their own recipe (`isMine`).",
+                "$ref": "#/components/schemas/RecipeRatingDto"
+              }
+            ]
           }
         },
         "description": "A recipe page."
@@ -17114,6 +17372,38 @@
         ],
         "type": "string",
         "description": "Which recipes the caller may print. On the wire: `none`, `saved`, `any`. Under every rule the author's\r\nown approved recipes (public or private) are always printable (the recipe page's `isMine`)."
+      },
+      "RecipeRatingDto": {
+        "required": [
+          "average",
+          "count",
+          "myStars"
+        ],
+        "type": "object",
+        "properties": {
+          "average": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The average of the counted votes (1..5), rounded to one decimal; null when nobody has voted.",
+            "format": "double"
+          },
+          "count": {
+            "type": "integer",
+            "description": "How many votes are counted (votes of deleted accounts are not).",
+            "format": "int32"
+          },
+          "myStars": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The signed-in caller's own vote (1..5), or null (no vote, or a guest).",
+            "format": "int32"
+          }
+        },
+        "description": "A recipe's rating (\"Fork-o-meter\")."
       },
       "RecipeStepDto": {
         "required": [
@@ -19095,6 +19385,13 @@
               "$ref": "#/components/schemas/ExportLegalAcceptance"
             },
             "description": "Every legal-document acceptance row (append-only history), by `AcceptedAt`, then document."
+          },
+          "ratings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportRating"
+            },
+            "description": "The user's recipe ratings (Fork-o-meter votes, `RecipeRating` rows), newest `UpdatedAt` first, then recipe\r\nid. Every vote of the user, on any recipe, whatever its visibility now. Never null (empty when none)."
           }
         },
         "description": "Everything a user owns (see IUserDataExportStore)."
@@ -19123,7 +19420,7 @@
             "$ref": "#/components/schemas/Language"
           },
           "data": {
-            "description": "The account's data: profile, every fridge (hidden ones included) with its items, saved recipes and menus, custom menus, cookbooks, meal plan, shopping list, own recipes, comments, SnapMyFridge scans and legal acceptances.",
+            "description": "The account's data: profile, every fridge (hidden ones included) with its items, saved recipes and menus, custom menus, cookbooks, meal plan, shopping list, own recipes, comments, recipe ratings, SnapMyFridge scans and legal acceptances.",
             "$ref": "#/components/schemas/UserDataExport"
           }
         },

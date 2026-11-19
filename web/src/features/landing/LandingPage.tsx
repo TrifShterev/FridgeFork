@@ -13,6 +13,7 @@ import { cx } from '../../ui/cx';
 import { ArrowRightIcon, CheckCircleIcon, LockIcon } from '../../ui/Icon/icons';
 import { RecipeCard } from '../../ui/RecipeCard/RecipeCard';
 import { RecipeCardSkeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
+import { cardRating } from '../results/cardRating';
 import { MENUS_AT, RECIPES_AT } from '../fridge/gates';
 import { useCookingTime } from '../search/cookingTimeStore';
 import styles from './LandingPage.module.css';
@@ -110,6 +111,7 @@ export function LandingPage() {
                     seed={recipe.slug}
                     imageUrl={mediaUrl(recipe.imageUrl)}
                     totalMinutes={recipe.minutes}
+                    {...cardRating(recipe)}
                     {...(recipe.difficulty ? { difficulty: recipe.difficulty } : {})}
                     isWebRecipe={recipe.origin === 'web'}
                     isMachineTranslated={recipe.origin === 'web' && recipe.language !== lang}

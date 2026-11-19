@@ -18,6 +18,7 @@ using FridgeFork.Application.MyFridge;
 using FridgeFork.Application.MyFridge.Scans;
 using FridgeFork.Application.Products.Matching;
 using FridgeFork.Application.Products.SearchProducts;
+using FridgeFork.Application.Ratings;
 using FridgeFork.Application.Recipes.GetFeaturedRecipes;
 using FridgeFork.Application.Recipes.GetRecipe;
 using FridgeFork.Application.Recipes.SearchCatalogue;
@@ -63,11 +64,20 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddKeyedSingleton<ISuggestionEngine, LocalSuggestionEngine>(SuggestionEngineKeys.Local);
         services.TryAddScoped<CatalogueIndexRefresher>();
 
+        // Recipe ratings (Fork-o-meter): totals in memory for cards and the recipe page (rule 6). IRecipeRatingStore comes
+        // from AddPersistence(); the API's hosted refresher loads the cache at start-up and every 10 minutes.
+        services.TryAddSingleton<RecipeRatingCache>();
+        services.TryAddScoped<RecipeRatingCacheRefresher>();
+        services.TryAddScoped<RateRecipeHandler>();
+        services.TryAddScoped<RemoveRecipeRatingHandler>();
+
         // Handlers: one per use case.
         services.TryAddScoped<SearchProductsHandler>();
         services.TryAddScoped<GetSuggestionsHandler>();
         services.TryAddScoped<GetRecipeHandler>();
-        services.TryAddScoped(sp => new GetFeaturedRecipesHandler(sp.GetRequiredService<CatalogueIndex>()));
+        services.TryAddScoped(sp => new GetFeaturedRecipesHandler(
+            sp.GetRequiredService<CatalogueIndex>(),
+            ratings: sp.GetRequiredService<RecipeRatingCache>()));
         services.TryAddScoped<GetSiteStatusHandler>();
 
         // Auth (Phase 2 core). The ports (IUserAccounts, IRefreshTokenStore, ICurrentUser, ...) and AuthSettings come from AddAuth().
@@ -308,6 +318,8 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<SaveMenuCommand>, SaveMenuCommandValidator>();
         services.TryAddSingleton<IValidator<RemoveSavedMenuCommand>, RemoveSavedMenuCommandValidator>();
         services.TryAddSingleton<IValidator<RenameSavedMenuCommand>, RenameSavedMenuCommandValidator>();
+        services.TryAddSingleton<IValidator<RateRecipeCommand>, RateRecipeCommandValidator>();
+        services.TryAddSingleton<IValidator<RemoveRecipeRatingCommand>, RemoveRecipeRatingCommandValidator>();
         services.TryAddSingleton<IValidator<KitchenSearchQuery>, KitchenSearchQueryValidator>();
         services.TryAddSingleton<IValidator<KitchenTargetRequest>, KitchenTargetRequestValidator>();
         services.TryAddSingleton<IValidator<KitchenMenuWriteRequest>, KitchenMenuWriteRequestValidator>();

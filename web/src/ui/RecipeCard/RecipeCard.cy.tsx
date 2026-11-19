@@ -32,6 +32,31 @@ describe('RecipeCard source link', () => {
     cy.get('[data-cy="recipe-card-source"]').should('not.exist');
   });
 
+  for (const lang of LANGS) {
+    it(`${lang}: the rating badge shows the average and the count, with an accessible label`, () => {
+      mountApp(lang, <RecipeCard title="Soup" href={`/${lang}/recipes/soup`} course="main" rating={{ average: 4.25, count: 12 }} />);
+
+      cy.get('[data-cy="recipe-card-rating"]')
+        .should('be.visible')
+        .and('contain.text', '4.3 (12)')
+        .and('have.attr', 'aria-label', t(lang, 'recipeCard.rating', { average: '4.3', count: 12 }));
+    });
+  }
+
+  it('a card without a rating has no badge', () => {
+    mountApp('en', <RecipeCard title="Soup" href="/en/recipes/soup" course="main" />);
+
+    cy.get('[data-cy="recipe-card"]').should('be.visible');
+    cy.get('[data-cy="recipe-card-rating"]').should('not.exist');
+  });
+
+  it('the badge follows a custom root selector', () => {
+    mountApp('en', <RecipeCard title="Soup" href="/en/recipes/soup" course="main" rating={{ average: 5, count: 1 }} data-cy="result-card" />);
+
+    cy.get('[data-cy="result-card-rating"]').should('contain.text', '5.0 (1)');
+    cy.get('[data-cy="recipe-card-rating"]').should('not.exist');
+  });
+
   it('a catalogue card with an http source renders no link', () => {
     mountApp('en', <RecipeCard title="Soup" href="/en/recipes/soup" course="main" sourceUrl="http://gotvach.bg/x" sourceKind="catalogue" />);
 

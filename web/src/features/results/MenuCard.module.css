@@ -153,3 +153,15 @@
   background: var(--ff-color-surface-highlight);
   color: var(--ff-color-accent);
 }
+
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ff-space-1);
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+}
+
+.ratingFork {
+  color: var(--ff-color-gold);
+}

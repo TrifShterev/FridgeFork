@@ -1,9 +1,9 @@
 import type { Language } from '../i18n/languages';
 
 /** Why a guest was sent to the plans page (the search, the spin, a save or the shopping list, or print). */
-export type GateReason = 'search' | 'spin' | 'save' | 'print';
+export type GateReason = 'search' | 'spin' | 'save' | 'print' | 'rate';
 
-export const GATE_REASONS: readonly GateReason[] = ['search', 'spin', 'save', 'print'];
+export const GATE_REASONS: readonly GateReason[] = ['search', 'spin', 'save', 'print', 'rate'];
 
 /** Route builders. Every app route lives under its language prefix: /bg, /en or /fi. */
 export const paths = {

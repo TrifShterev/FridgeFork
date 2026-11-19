@@ -57,6 +57,7 @@ export const USER: CurrentUserDto = {
     plannerDaysAhead: 0,
     canSaveFridges: false,
     extraFridgeLimit: 0,
+    canRateRecipes: true,
   },
   commentEmails: true,
   emailConfirmed: true,

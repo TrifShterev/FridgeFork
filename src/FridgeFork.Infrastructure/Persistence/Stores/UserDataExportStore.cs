@@ -30,6 +30,7 @@ public sealed class UserDataExportStore(DbContextOptions<FridgeForkDbContext> op
         var fridgeIds = fridges.Select(f => f.Id).ToList();
         var fridgeItems = await db.UserFridgeItems.Where(i => fridgeIds.Contains(i.FridgeId)).ToListAsync(cancellationToken);
         var savedRecipes = await db.SavedRecipes.Where(s => s.UserId == userId).ToListAsync(cancellationToken);
+        var ratings = await db.RecipeRatings.Where(r => r.UserId == userId).ToListAsync(cancellationToken);
         var savedMenus = await db.SavedMenus.Where(m => m.UserId == userId).ToListAsync(cancellationToken);
         var kitchenMenus = await db.KitchenMenus.Include(m => m.Items).Where(m => m.UserId == userId).AsSplitQuery().ToListAsync(cancellationToken);
         var cookbooks = await db.Cookbooks.Include(c => c.Entries).Where(c => c.UserId == userId).AsSplitQuery().ToListAsync(cancellationToken);
@@ -63,6 +64,7 @@ public sealed class UserDataExportStore(DbContextOptions<FridgeForkDbContext> op
         // ---- readable names ----
         var recipeIds = new HashSet<Guid>();
         recipeIds.UnionWith(savedRecipes.Select(s => s.RecipeId));
+        recipeIds.UnionWith(ratings.Select(r => r.RecipeId));
         foreach (var m in savedMenus)
         {
             recipeIds.UnionWith([m.StarterId, m.MainId, m.DessertId]);
@@ -161,7 +163,11 @@ public sealed class UserDataExportStore(DbContextOptions<FridgeForkDbContext> op
             [.. scans.OrderByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)
                 .Select(s => new ExportScan(s.Id, s.CreatedAt, s.Status, s.ImageQuality, s.ConfirmedAt, s.Detections, s.Added))],
             [.. consents.OrderBy(c => c.AcceptedAt).ThenBy(c => (int)c.Kind)
-                .Select(c => new ExportLegalAcceptance(c.Kind, c.DocumentVersion, c.AcceptedAt))]);
+                .Select(c => new ExportLegalAcceptance(c.Kind, c.DocumentVersion, c.AcceptedAt))])
+        {
+            Ratings = [.. ratings.OrderByDescending(r => r.UpdatedAt).ThenBy(r => r.RecipeId)
+                .Select(r => new ExportRating(r.RecipeId, recipeTitles.GetValueOrDefault(r.RecipeId), r.Stars, r.CreatedAt, r.UpdatedAt))],
+        };
     }
 
     private static ExportUserRecipe ToExport(Recipe r, Func<Guid, string?> productName, Func<Quantity, ExportQuantity> q) =>

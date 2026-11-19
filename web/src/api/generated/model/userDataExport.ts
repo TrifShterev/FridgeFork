@@ -12,6 +12,7 @@ import type { ExportFridge } from './exportFridge';
 import type { ExportLegalAcceptance } from './exportLegalAcceptance';
 import type { ExportMealPlanEntry } from './exportMealPlanEntry';
 import type { ExportProfile } from './exportProfile';
+import type { ExportRating } from './exportRating';
 import type { ExportSavedMenu } from './exportSavedMenu';
 import type { ExportSavedRecipe } from './exportSavedRecipe';
 import type { ExportScan } from './exportScan';
@@ -46,4 +47,9 @@ export interface UserDataExport {
   scans: ExportScan[];
   /** Every legal-document acceptance row (append-only history), by `AcceptedAt`, then document. */
   legalAcceptances: ExportLegalAcceptance[];
+  /**
+     * The user's recipe ratings (Fork-o-meter votes, `RecipeRating` rows), newest `UpdatedAt` first, then recipe
+     * id. Every vote of the user, on any recipe, whatever its visibility now. Never null (empty when none).
+     */
+  ratings?: ExportRating[];
 }

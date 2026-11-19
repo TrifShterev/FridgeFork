@@ -19,6 +19,6 @@ export interface UserDataExportDocument {
   exportedAt: string;
   /** The language product and recipe names are in (the request language; Bulgarian where there is no translation). */
   language: Language;
-  /** The account's data: profile, every fridge (hidden ones included) with its items, saved recipes and menus, custom menus, cookbooks, meal plan, shopping list, own recipes, comments, SnapMyFridge scans and legal acceptances. */
+  /** The account's data: profile, every fridge (hidden ones included) with its items, saved recipes and menus, custom menus, cookbooks, meal plan, shopping list, own recipes, comments, recipe ratings, SnapMyFridge scans and legal acceptances. */
   data: UserDataExport;
 }

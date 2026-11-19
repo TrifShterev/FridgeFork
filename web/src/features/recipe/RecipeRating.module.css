@@ -1,0 +1,258 @@
+/* The Fork-o-meter: a parchment strip with the average on top and the voting forks below. */
+.rating {
+  position: relative;
+  display: grid;
+  gap: var(--ff-space-3);
+  padding: var(--ff-space-4) var(--ff-space-5);
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-surface-raised);
+  overflow: hidden;
+}
+
+/* A warm gold glow behind the average, like a lamp over the table. */
+.rating::before {
+  content: '';
+  position: absolute;
+  inset-block-start: calc(var(--ff-space-10) * -1);
+  inset-inline-end: calc(var(--ff-space-10) * -1);
+  width: calc(var(--ff-space-20) * 3);
+  height: calc(var(--ff-space-20) * 2);
+  background: var(--ff-glow-gold);
+  pointer-events: none;
+}
+
+.heading {
+  margin: 0;
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-xs);
+  font-weight: var(--ff-weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.average {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-1) var(--ff-space-3);
+}
+
+.averageForks {
+  display: inline-flex;
+  gap: var(--ff-space-0-5);
+  color: var(--ff-color-gold);
+}
+
+.averageFork {
+  display: block;
+}
+
+.number {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-2xl);
+  font-weight: var(--ff-weight-bold);
+}
+
+.caption {
+  font-weight: var(--ff-weight-semibold);
+}
+
+.count {
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+}
+
+.vote {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-2) var(--ff-space-4);
+}
+
+.forks {
+  display: flex;
+  gap: var(--ff-space-1);
+}
+
+.fork {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ff-radius-sm);
+  background: transparent;
+  color: var(--ff-color-border-strong);
+  cursor: pointer;
+  transition:
+    color var(--ff-duration-base) var(--ff-ease),
+    transform var(--ff-duration-base) var(--ff-ease);
+}
+
+.fork:focus-visible {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
+.fork:disabled {
+  cursor: progress;
+}
+
+.forkIcon {
+  display: block;
+  transform-origin: 50% 90%;
+}
+
+.forkOn {
+  color: var(--ff-color-gold);
+}
+
+.forkOn .forkIcon {
+  filter: drop-shadow(0 2px 3px var(--ff-color-surface-notice));
+}
+
+.forkHover .forkIcon {
+  animation: forkWiggle var(--ff-duration-slow) var(--ff-ease) 2;
+  transform: rotate(-12deg) scale(1.18);
+}
+
+.label {
+  flex: 1 1 12rem;
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--ff-color-text-soft);
+  font-size: var(--ff-text-base);
+  font-style: italic;
+  font-weight: var(--ff-weight-semibold);
+}
+
+.remove {
+  padding: var(--ff-space-1) var(--ff-space-2);
+  border: 0;
+  background: transparent;
+  color: var(--ff-color-accent);
+  font: inherit;
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-semibold);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.remove:focus-visible {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
+.own {
+  margin: 0;
+  color: var(--ff-color-text-soft);
+  font-style: italic;
+  font-weight: var(--ff-weight-semibold);
+}
+
+/* The confetti of tiny forks thrown out of the fork that was just chosen. */
+.burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.crumb {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  display: block;
+  color: var(--ff-color-gold);
+  opacity: 0;
+  animation: forkBurst calc(var(--ff-duration-slow) * 3) var(--ff-ease) both;
+}
+
+.crumb:nth-child(1) {
+  --ff-burst-dx: -1;
+  --ff-burst-dy: -1.1;
+  --ff-burst-rot: -40deg;
+}
+
+.crumb:nth-child(2) {
+  --ff-burst-dx: 0;
+  --ff-burst-dy: -1.5;
+  --ff-burst-rot: 10deg;
+}
+
+.crumb:nth-child(3) {
+  --ff-burst-dx: 1;
+  --ff-burst-dy: -1.1;
+  --ff-burst-rot: 40deg;
+}
+
+.crumb:nth-child(4) {
+  --ff-burst-dx: -1.5;
+  --ff-burst-dy: 0;
+  --ff-burst-rot: -80deg;
+}
+
+.crumb:nth-child(5) {
+  --ff-burst-dx: 1.5;
+  --ff-burst-dy: 0;
+  --ff-burst-rot: 80deg;
+}
+
+.crumb:nth-child(6) {
+  --ff-burst-dx: -1;
+  --ff-burst-dy: 1;
+  --ff-burst-rot: -140deg;
+}
+
+.crumb:nth-child(7) {
+  --ff-burst-dx: 0;
+  --ff-burst-dy: 1.4;
+  --ff-burst-rot: 180deg;
+}
+
+.crumb:nth-child(8) {
+  --ff-burst-dx: 1;
+  --ff-burst-dy: 1;
+  --ff-burst-rot: 140deg;
+}
+
+@keyframes forkWiggle {
+  0%,
+  100% {
+    transform: rotate(-12deg) scale(1.18);
+  }
+
+  35% {
+    transform: rotate(10deg) scale(1.22);
+  }
+
+  70% {
+    transform: rotate(-16deg) scale(1.18);
+  }
+}
+
+@keyframes forkBurst {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.4) rotate(0deg);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--ff-burst-dx) * var(--ff-space-12)), calc(-50% + var(--ff-burst-dy) * var(--ff-space-12))) scale(1) rotate(var(--ff-burst-rot));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .forkHover .forkIcon {
+    animation: none;
+  }
+
+  .crumb {
+    animation: none;
+  }
+}

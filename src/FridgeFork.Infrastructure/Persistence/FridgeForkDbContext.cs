@@ -53,6 +53,8 @@ public class FridgeForkDbContext(DbContextOptions<FridgeForkDbContext> options)
 
     public DbSet<SavedRecipe> SavedRecipes => Set<SavedRecipe>();
 
+    public DbSet<RecipeRating> RecipeRatings => Set<RecipeRating>();
+
     public DbSet<SavedMenu> SavedMenus => Set<SavedMenu>();
 
     public DbSet<KitchenMenu> KitchenMenus => Set<KitchenMenu>();

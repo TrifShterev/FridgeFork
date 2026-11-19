@@ -7,7 +7,7 @@ import type { Course, Difficulty } from '../catalogue';
 import { Chip } from '../Chip/Chip';
 import { cx } from '../cx';
 import { formatDuration } from '../format';
-import { BookmarkIcon } from '../Icon/icons';
+import { BookmarkIcon, ForkRatingIcon } from '../Icon/icons';
 import { PlaceholderPhoto } from '../PlaceholderPhoto/PlaceholderPhoto';
 import { SourceLink } from '../SourceLink/SourceLink';
 import { Tag } from '../Tag/Tag';
@@ -39,6 +39,8 @@ export interface RecipeCardProps {
   sourceUrl?: string | null;
   /** Catalogue recipes link to their named source without nofollow; the default 'web' is the safe nofollow ugc variant. */
   sourceKind?: 'catalogue' | 'web';
+  /** Fork-o-meter badge (a small fork and "4.3 (12)") in the meta line. Pass it only when count >= 1. */
+  rating?: { average: number; count: number };
   /** Shows the Save toggle on the media when provided. */
   onToggleSave?: () => void;
   saved?: boolean;
@@ -52,7 +54,7 @@ export interface RecipeCardProps {
   className?: string;
   /**
    * Root selector (default "recipe-card"). Children: `-title`, `-meta`, `-photo` and `-course` (photo variant), `-no-photo` (placeholder root), `-no-photo-watermark`, `-no-photo-course`, `-save`, `-uses`,
-   * `-used-product`, `-missing`, `-tag-web`, `-tag-translated`, `-source`, `-footer-action`, `-view`.
+   * `-rating`, `-used-product`, `-missing`, `-tag-web`, `-tag-translated`, `-source`, `-footer-action`, `-view`.
    */
   'data-cy'?: string;
 }
@@ -86,6 +88,7 @@ export function RecipeCard({
   sourceKind = 'web',
   onToggleSave,
   saved = false,
+  rating,
   footerAction,
   variant = 'full',
   className,
@@ -164,9 +167,18 @@ export function RecipeCard({
             {title}
           </Link>
         </h3>
-        {meta ? (
+        {meta || rating ? (
           <p className={styles.meta} data-cy={sel('meta')}>
             {meta}
+            {rating ? (
+              <>
+                {meta ? ' · ' : null}
+                <span className={styles.rating} data-cy={sel('rating')} aria-label={t('recipeCard.rating', { average: rating.average.toFixed(1), count: rating.count })}>
+                  <ForkRatingIcon size={14} fill={1} className={styles.ratingFork} />
+                  <span aria-hidden="true">{`${rating.average.toFixed(1)} (${rating.count})`}</span>
+                </span>
+              </>
+            ) : null}
           </p>
         ) : null}
 

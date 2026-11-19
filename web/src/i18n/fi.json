@@ -221,7 +221,8 @@
     "nothingMissing": "Kaikki löytyy",
     "optional": "Valinnainen: {{items}}",
     "servings_one": "{{count}} annos",
-    "servings_other": "{{count}} annosta"
+    "servings_other": "{{count}} annosta",
+    "rating": "{{average}}/5 haarukkaa, {{count}} ääntä"
   },
   "tags": {
     "web": "Löydetty verkosta",
@@ -444,6 +445,39 @@
       "diets": "Takaisin ruokavalioihin",
       "myRecipes": "Takaisin omiin resepteihin",
       "previous": "Takaisin"
+    },
+    "rating": {
+      "title": "Haarukkamittari",
+      "prompt": "Nosta haarukka arvioidaksesi",
+      "yours": "Tuomiosi: {{label}}",
+      "voteLabel": "Arvioi resepti haarukoilla",
+      "forkLabel": "{{count}}/5 haarukkaa: {{label}}",
+      "averageLabel": "{{value}} / 5 haarukkaa",
+      "level": {
+        "1": "Kissalle vaan",
+        "2": "Syötävää... teknisesti",
+        "3": "Kelpo arkiateria",
+        "4": "Nuolin lautasen",
+        "5": "Kokin suukko!"
+      },
+      "caption": {
+        "1": "Kissa miettii vielä",
+        "2": "Vain rohkeille",
+        "3": "Päivällinen pelastui",
+        "4": "Lisää, kiitos",
+        "5": "Haarukkamaisen mahtavaa"
+      },
+      "count_one": "{{count}} nälkäisen haarukan mukaan",
+      "count_other": "{{count}} nälkäisen haarukan mukaan",
+      "none": "Yhtään haarukkaa ei ole vielä nostettu. Ole ensimmäinen!",
+      "toast": "Äänesi tipahti padassa!",
+      "removedToast": "Ääni peruttu. Haarukka palasi vetimeen.",
+      "remove": "Peru ääneni",
+      "own": "Omaa ruoanlaittoa ei arvioida. Haarukat katsovat.",
+      "errors": {
+        "own": "Et voi arvioida omaa reseptiäsi. Jätä kehut muille.",
+        "limit": "Hitaasti, haarukkajonglööri. Yritä uudelleen minuutin päästä."
+      }
     }
   },
   "unit": {
@@ -2426,7 +2460,8 @@
       "search": "Koko valikoimasta hakeminen on ilmaista tilillä. Kirjaudu sisään tai luo tili, niin olet hetken päästä takaisin hakusi ääressä.",
       "spin": "Haarukan pyörittäminen uusille resepteille ja menuille vaatii ilmaisen tilin. Kirjaudu sisään, niin palaat heti tuloksiisi.",
       "save": "Reseptien, menujen ja ostoslistan tallentaminen vaatii ilmaisen tilin. Kirjaudu sisään, niin viimeistelemme tallennuksen puolestasi.",
-      "print": "Tulostus vaatii tilin. Ostoslista tulostuu millä tahansa tilillä, reseptien tulostus kuuluu Pro- tai Premium-tilaukseen. Kirjaudu sisään, niin palaat takaisin sinne, missä olit."
+      "print": "Tulostus vaatii tilin. Ostoslista tulostuu millä tahansa tilillä, reseptien tulostus kuuluu Pro- tai Premium-tilaukseen. Kirjaudu sisään, niin palaat takaisin sinne, missä olit.",
+      "rate": "Haarukan nostaminen vaatii ilmaisen tilin. Kirjaudu, niin äänesi odottaa."
     },
     "free": "Tili on ilmainen. Alla näet, mitä kukin paketti lisää.",
     "signup": "Luo ilmainen tili"

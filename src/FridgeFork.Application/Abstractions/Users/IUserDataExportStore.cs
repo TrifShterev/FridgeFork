@@ -66,7 +66,14 @@ public sealed record UserDataExport(
     IReadOnlyList<ExportUserRecipe> Recipes,
     IReadOnlyList<ExportComment> Comments,
     IReadOnlyList<ExportScan> Scans,
-    IReadOnlyList<ExportLegalAcceptance> LegalAcceptances);
+    IReadOnlyList<ExportLegalAcceptance> LegalAcceptances)
+{
+    /// <summary>
+    /// The user's recipe ratings (Fork-o-meter votes, <c>RecipeRating</c> rows), newest <c>UpdatedAt</c> first, then recipe
+    /// id. Every vote of the user, on any recipe, whatever its visibility now. Never null (empty when none).
+    /// </summary>
+    public IReadOnlyList<ExportRating> Ratings { get; init; } = [];
+}
 
 /// <summary>The account and profile. No credential of any kind.</summary>
 /// <param name="UserId">The account id.</param>
@@ -165,6 +172,14 @@ public sealed record ExportFridgeItem(
 /// <param name="SavedAt">When it was saved (UTC).</param>
 /// <param name="Hidden">True when hidden by a plan downgrade.</param>
 public sealed record ExportSavedRecipe(Guid RecipeId, string? Title, DateTime SavedAt, bool Hidden);
+
+/// <summary>A recipe rating (one Fork-o-meter vote).</summary>
+/// <param name="RecipeId">The recipe.</param>
+/// <param name="Title">Its readable title (the same naming rule as <see cref="ExportSavedRecipe.Title"/>), or null.</param>
+/// <param name="Stars">The vote, 1..5.</param>
+/// <param name="CreatedAt">When the user first voted (UTC).</param>
+/// <param name="UpdatedAt">When the user last changed the vote (UTC).</param>
+public sealed record ExportRating(Guid RecipeId, string? Title, byte Stars, DateTime CreatedAt, DateTime UpdatedAt);
 
 /// <summary>A saved menu (starter, main, dessert).</summary>
 /// <param name="MenuId">The menu id.</param>

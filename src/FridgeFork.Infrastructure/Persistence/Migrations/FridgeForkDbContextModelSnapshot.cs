@@ -801,6 +801,35 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.ToTable("RecipeIngredientTranslations", (string)null);
                 });
 
+            modelBuilder.Entity("FridgeFork.Domain.Recipes.RecipeRating", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("RecipeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte>("Stars")
+                        .HasColumnType("tinyint");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("UserId", "RecipeId");
+
+                    b.HasIndex("RecipeId");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("RecipeId"), new[] { "Stars" });
+
+                    b.ToTable("RecipeRatings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RecipeRatings_Stars", "[Stars] BETWEEN 1 AND 5");
+                        });
+                });
+
             modelBuilder.Entity("FridgeFork.Domain.Recipes.RecipeStep", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1957,6 +1986,21 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.HasOne("FridgeFork.Domain.Recipes.RecipeIngredient", null)
                         .WithMany("Translations")
                         .HasForeignKey("RecipeIngredientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Recipes.RecipeRating", b =>
+                {
+                    b.HasOne("FridgeFork.Domain.Recipes.Recipe", null)
+                        .WithMany()
+                        .HasForeignKey("RecipeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FridgeFork.Infrastructure.Persistence.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

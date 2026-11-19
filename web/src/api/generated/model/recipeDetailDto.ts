@@ -12,6 +12,7 @@ import type { ImageCreditDto } from './imageCreditDto';
 import type { Language } from './language';
 import type { Origin } from './origin';
 import type { RecipeIngredientDto } from './recipeIngredientDto';
+import type { RecipeRatingDto } from './recipeRatingDto';
 import type { RecipeStepDto } from './recipeStepDto';
 import type { Visibility } from './visibility';
 
@@ -90,4 +91,5 @@ export interface RecipeDetailDto {
      */
   imageUrl?: string | null;
   imageCredit?: null | ImageCreditDto;
+  rating?: null | RecipeRatingDto;
 }

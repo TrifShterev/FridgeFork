@@ -15,7 +15,7 @@ namespace FridgeFork.Application.Users.Account;
 /// <param name="SchemaVersion">The version of this file's layout (1 today); it changes only when a field is removed or renamed.</param>
 /// <param name="ExportedAt">When the file was made (UTC).</param>
 /// <param name="Language">The language product and recipe names are in (the request language; Bulgarian where there is no translation).</param>
-/// <param name="Data">The account's data: profile, every fridge (hidden ones included) with its items, saved recipes and menus, custom menus, cookbooks, meal plan, shopping list, own recipes, comments, SnapMyFridge scans and legal acceptances.</param>
+/// <param name="Data">The account's data: profile, every fridge (hidden ones included) with its items, saved recipes and menus, custom menus, cookbooks, meal plan, shopping list, own recipes, comments, recipe ratings, SnapMyFridge scans and legal acceptances.</param>
 public sealed record UserDataExportDocument(int SchemaVersion, DateTimeOffset ExportedAt, Language Language, UserDataExport Data)
 {
     /// <summary>The current <see cref="SchemaVersion"/>.</summary>

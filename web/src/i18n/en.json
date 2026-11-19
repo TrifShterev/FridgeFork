@@ -221,7 +221,8 @@
     "nothingMissing": "Nothing missing",
     "optional": "Optional: {{items}}",
     "servings_one": "{{count}} serving",
-    "servings_other": "{{count}} servings"
+    "servings_other": "{{count}} servings",
+    "rating": "{{average}} out of 5 forks, {{count}} votes"
   },
   "tags": {
     "web": "Found on the web",
@@ -444,6 +445,39 @@
       "diets": "Back to diets",
       "myRecipes": "Back to my recipes",
       "previous": "Back"
+    },
+    "rating": {
+      "title": "Fork-o-meter",
+      "prompt": "Raise a fork to rate it",
+      "yours": "Your verdict: {{label}}",
+      "voteLabel": "Rate this recipe with forks",
+      "forkLabel": "{{count}} of 5 forks: {{label}}",
+      "averageLabel": "{{value}} out of 5 forks",
+      "level": {
+        "1": "Feed it to the cat",
+        "2": "Edible... technically",
+        "3": "Solid weeknight dinner",
+        "4": "Licked the plate",
+        "5": "Chef's kiss!"
+      },
+      "caption": {
+        "1": "The cat is still thinking it over",
+        "2": "Brave eaters only",
+        "3": "Dinner is saved",
+        "4": "Seconds, please",
+        "5": "Absolute fork-tastic"
+      },
+      "count_one": "from {{count}} hungry fork",
+      "count_other": "from {{count}} hungry forks",
+      "none": "No forks raised yet. Be the first!",
+      "toast": "Your vote is in the pot!",
+      "removedToast": "Vote taken back. The fork is back in the drawer.",
+      "remove": "Take back my vote",
+      "own": "No voting for your own cooking. The forks are watching.",
+      "errors": {
+        "own": "You cannot rate your own recipe. Let the others do the praising.",
+        "limit": "Easy there, fork juggler. Try again in a minute."
+      }
     }
   },
   "unit": {
@@ -2426,7 +2460,8 @@
       "search": "Searching the whole catalogue is free with an account. Log in or create one and you'll be back at your search in a moment.",
       "spin": "Spinning the fork for fresh recipes and menus needs a free account. Log in and we'll take you right back to your results.",
       "save": "Saving recipes, menus and your shopping list needs a free account. Log in and we'll finish the save for you.",
-      "print": "Printing needs an account. The shopping list prints with any account; printing recipes comes with Pro or Premium. Log in and we will take you back to where you were."
+      "print": "Printing needs an account. The shopping list prints with any account; printing recipes comes with Pro or Premium. Log in and we will take you back to where you were.",
+      "rate": "Raising a fork takes a free account. Log in and your vote will be waiting."
     },
     "free": "An account is free. Below you can see what each plan adds.",
     "signup": "Create free account"

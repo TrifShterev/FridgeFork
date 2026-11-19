@@ -179,7 +179,25 @@ internal sealed class SavedRecipeConfiguration : IEntityTypeConfiguration<SavedR
     }
 }
 
-internal sealed class SpinUseConfiguration : IEntityTypeConfiguration<SpinUse>
+internal sealed class RecipeRatingConfiguration : IEntityTypeConfiguration<RecipeRating>
+{
+    public void Configure(EntityTypeBuilder<RecipeRating> builder)
+    {
+        builder.ToTable("RecipeRatings", t => t.HasCheckConstraint("CK_RecipeRatings_Stars", "[Stars] BETWEEN 1 AND 5"));
+        builder.HasKey(r => new { r.UserId, r.RecipeId });
+        builder.Property(r => r.CreatedAt).HasColumnType("datetime2");
+        builder.Property(r => r.UpdatedAt).HasColumnType("datetime2");
+
+        // The totals aggregate by recipe: a covering index (RecipeId, Stars) also serves the FK cascade from Recipes.
+        builder.HasIndex(r => r.RecipeId).IncludeProperties(r => r.Stars);
+
+        // Two independent cascade paths to different parents (User, Recipe), as for SavedRecipe.
+        builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Recipe>().WithMany().HasForeignKey(r => r.RecipeId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class SpinUseConfiguration: IEntityTypeConfiguration<SpinUse>
 {
     public void Configure(EntityTypeBuilder<SpinUse> builder)
     {

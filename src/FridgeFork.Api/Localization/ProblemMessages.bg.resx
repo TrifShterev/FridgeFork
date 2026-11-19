@@ -216,6 +216,9 @@
   <data name="Title.MainFridge" xml:space="preserve">
     <value>Основният хладилник не може да бъде преименуван или изтрит.</value>
   </data>
+  <data name="Title.RatingOwnRecipe" xml:space="preserve">
+    <value>Не можете да оценявате собствената си рецепта. Оставете другите готвачи да преценят.</value>
+  </data>
   <data name="Title.UserHasAdminHistory" xml:space="preserve">
     <value>Този акаунт има история на прегледи и не може да бъде изтрит окончателно.</value>
   </data>
