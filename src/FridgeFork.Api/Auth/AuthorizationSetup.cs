@@ -32,9 +32,17 @@ internal static class AuthorizationSetup
                 .RequireAuthenticatedUser()
                 .RequireAssertion(context => IsAtLeast(context.User, RoleLevel.SuperAdmin))
                 .RequireClaim(AuthClaims.AuthMethod, AuthMethods.MultiFactor))
+            // Company admins: the role claim only (orthogonal to the ladder; no TOTP requirement).
+            .AddPolicy(AuthPolicies.CompanyAdmin, policy => policy
+                .RequireAuthenticatedUser()
+                .RequireAssertion(context => IsCompanyAdmin(context.User)))
             .AddPolicy(AuthPolicies.AdminOrOpsKey, policy => policy.AddRequirements(new AdminOrOpsKeyRequirement()));
         return services;
     }
+
+    /// <summary>True when the principal is signed in and holds the <c>CompanyAdmin</c> role claim.</summary>
+    public static bool IsCompanyAdmin(ClaimsPrincipal user) =>
+        user.Identity?.IsAuthenticated == true && Roles.IsCompanyAdmin(AuthClaims.RolesOf(user));
 
     /// <summary>True when the principal's role claims reach <paramref name="level"/> on the ladder.</summary>
     public static bool IsAtLeast(ClaimsPrincipal user, RoleLevel level) =>

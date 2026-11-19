@@ -602,6 +602,12 @@ public sealed class IdentityUserAccounts(
             .OrderByDescending(c => c.AcceptedAtUtc)
             .Select(c => c.Version)
             .FirstOrDefault();
+        var organization = user.OrganizationId is { } organizationId
+            ? await db.Organizations.AsNoTracking()
+                .Where(o => o.Id == organizationId)
+                .Select(o => new { o.Name, o.DeactivatedAt })
+                .FirstOrDefaultAsync()
+            : null;
         return new UserAccount(
             user.Id,
             user.Email ?? user.UserName ?? string.Empty,
@@ -623,7 +629,10 @@ public sealed class IdentityUserAccounts(
             [.. logins.Select(l => l.LoginProvider).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)],
             acceptedLegalVersion,
             user.TwoFactorEnabled ? user.TwoFactorMethod : null,
-            acceptedConsents);
+            acceptedConsents,
+            organization is null ? null : user.OrganizationId,
+            organization?.Name,
+            organization is { DeactivatedAt: null });
     }
 
     /// <summary>

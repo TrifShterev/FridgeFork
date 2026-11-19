@@ -227,6 +227,8 @@ export function ChangeRoleForm({ user, onDone }: ChangeRoleFormProps) {
   const queryClient = useQueryClient();
   const change = useChangeUserRole();
   const { canManageAdmins } = useCapabilities();
+  // A company member's plan has no end date and the Admin role is not for them (the server refuses both).
+  const isMember = user.organizationId !== null;
   const [role, setRole] = useState<ManagedRole>(toManagedRole(user.roleLevel));
   const [expires, setExpires] = useState(datePart(user.proExpiresAt));
   const [error, setError] = useState<{ expires?: string; form?: string }>({});
@@ -234,7 +236,7 @@ export function ChangeRoleForm({ user, onDone }: ChangeRoleFormProps) {
 
   const submit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
-    const expiresAt = hasExpiry(role) ? expiryFromDate(expires) : null;
+    const expiresAt = hasExpiry(role) && !isMember ? expiryFromDate(expires) : null;
     if (expiresAt !== null && !isFuture(expiresAt)) {
       setError({ expires: t('admin.users.errors.expiryPast') });
       return;
@@ -266,13 +268,13 @@ export function ChangeRoleForm({ user, onDone }: ChangeRoleFormProps) {
       <Select
         label={t('admin.users.newRole')}
         value={role}
-        options={roleOptions(t, canManageAdmins)}
+        options={roleOptions(t, canManageAdmins && !isMember)}
         onChange={(event) => {
           setRole(toManagedRole(event.target.value));
         }}
         data-cy="admin-users-role-select"
       />
-      {hasExpiry(role) ? (
+      {hasExpiry(role) && !isMember ? (
         <Input
           label={t('admin.users.expires')}
           type="date"

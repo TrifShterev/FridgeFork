@@ -567,7 +567,7 @@ describe('Admin edits a user recipe before approval (one story)', { testIsolatio
     listMine(userToken).then((list) => {
       expect(list.items.filter((item) => item.title.includes(WORD_X) || item.title.includes(WORD_Y)), 'leftover test recipes').to.have.length(0);
     });
-    cy.dataCy('admin-logout').click();
+    cy.dataCy('header-logout').click();
     cy.dataCy('admin').should('not.exist');
   });
 });

@@ -10,6 +10,8 @@ import styles from './BottomTabBar.module.css';
 
 export interface BottomTabBarUser {
   isAdmin: boolean;
+  /** A CompanyAdmin: the More sheet lists the Company area. */
+  canManageCompany?: boolean;
   showPlans: boolean;
   canSubmitRecipes: boolean;
   canSnapFridge: boolean;
@@ -36,6 +38,7 @@ export function BottomTabBar({ user, onLogout }: BottomTabBarProps) {
           ...(user.showPlans ? [{ to: paths.pro(lang), label: t('nav.pro'), cy: 'more-pro' }] : []),
           ...(user.canSubmitRecipes ? [{ to: paths.myRecipes(lang), label: t('nav.myRecipes'), cy: 'more-my-recipes' }] : []),
           ...(user.canSnapFridge ? [{ to: paths.snapHistory(lang), label: t('nav.snapHistory'), cy: 'more-snap-history' }] : []),
+          ...(user.canManageCompany ? [{ to: paths.company(lang), label: t('nav.company'), cy: 'more-company' }] : []),
           ...(user.isAdmin ? [{ to: paths.admin(lang), label: t('nav.admin'), cy: 'more-admin' }] : []),
         ]
       : [

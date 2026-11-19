@@ -52,4 +52,19 @@ export interface AdminUserDto {
      * @nullable
      */
   deletedAt: string | null;
+  /**
+     * The organization (company) the account belongs to, or null.
+     * @nullable
+     */
+  organizationId: string | null;
+  /**
+     * That organization's name (plain text), or null.
+     * @nullable
+     */
+  organizationName: string | null;
+  /**
+     * True for a company admin (the `CompanyAdmin` role, outside the ladder): only the SuperAdmin manages these accounts
+     * (403 `user-not-manageable` for an Admin).
+     */
+  isCompanyAdmin: boolean;
 }

@@ -457,6 +457,8 @@ internal static class AdminEndpoints
                 "`requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a " +
                 "pending plan request " +
                 "(`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). " +
+                "`organizationId` keeps the members of one organization (company); each item has `organizationId`, " +
+                "`organizationName` and `isCompanyAdmin` (company admins are managed by the SuperAdmin only). " +
                 "Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose " +
                 "`proExpiresAt` has passed gets User features until renewed.");
 
@@ -535,6 +537,8 @@ internal static class AdminEndpoints
                 "+1 year). 403 `code` = `cannot-manage-self` for your own account, `user-not-manageable` for an account at " +
                 "or above your reach (an Admin manages accounts below Admin; the SuperAdmin also Admins, never a " +
                 "SuperAdmin); 404 unknown id; 409 `code` = `user-deleted` for a soft-deleted account (restore it first). " +
+                "A company member (`organizationId` set) never gets `admin` (409 `code` = `company-member-not-promotable`) nor " +
+                "a `proExpiresAt` (400); a company admin is managed by the SuperAdmin only (403 `user-not-manageable` for an Admin). " +
                 "Every session of the account ends at once (it signs in again with the new role). Audited " +
                 "(`auth.role-changed`, levels before and after). Returns the account.");
 
@@ -666,13 +670,15 @@ internal static class AdminEndpoints
         [FromQuery(Name = "page")] int? Page,
         [FromQuery(Name = "pageSize")] int? PageSize,
         [FromQuery(Name = "requestedPlan"), EnumParameter(typeof(PlanRequestFilter))] string? RequestedPlan,
-        [FromQuery(Name = "status"), EnumParameter(typeof(UserStatusFilter))] string? Status)
+        [FromQuery(Name = "status"), EnumParameter(typeof(UserStatusFilter))] string? Status,
+        [FromQuery(Name = "organizationId")] Guid? OrganizationId)
     {
         /// <summary>The request; an unknown <c>role</c>, <c>requestedPlan</c> or <c>status</c> is recorded in <paramref name="errors"/>.</summary>
         public AdminUserListRequest ToRequest(IDictionary<string, string[]> errors) =>
             new(Q, EnumParameter.Parse<RoleLevel>(Role, "role", errors), Page, PageSize,
                 EnumParameter.Parse<PlanRequestFilter>(RequestedPlan, "requestedPlan", errors),
-                EnumParameter.Parse<UserStatusFilter>(Status, "status", errors));
+                EnumParameter.Parse<UserStatusFilter>(Status, "status", errors),
+                OrganizationId);
     }
 
     /// <summary>Query string of <c>GET /admin/recipes</c>.</summary>

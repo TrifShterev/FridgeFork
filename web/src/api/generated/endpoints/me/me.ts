@@ -53,6 +53,10 @@ import type {
 } from '../../model/changeMyPlanRequest';
 
 import type {
+  CompanyRecipeListResponse
+} from '../../model/companyRecipeListResponse';
+
+import type {
   ConfirmScanRequest
 } from '../../model/confirmScanRequest';
 
@@ -139,6 +143,10 @@ import type {
 import type {
   KitchenSearchResponse
 } from '../../model/kitchenSearchResponse';
+
+import type {
+  ListCompanyRecipesParams
+} from '../../model/listCompanyRecipesParams';
 
 import type {
   ListMyScansParams
@@ -6970,3 +6978,111 @@ export const useRequestMyRecipeVisibility = <TError = ErrorType<HttpValidationPr
       > => {
       return useMutation(getRequestMyRecipeVisibilityMutationOptions(options), queryClient);
     }
+    export const getListCompanyRecipesUrl = (params?: ListCompanyRecipesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/me/company-recipes?${stringifiedParams}` : `/api/v1/me/company-recipes`
+}
+
+/**
+ * Colleagues' approved private recipes (never the caller's own, never pending or rejected ones, never a deleted colleague's), newest first, as cards in the request language with the author. They are not in search, suggestions or ratings; open one with `GET /recipes/{slug}` (`isCompanyShared` = true). An account without a company gets an empty page. Paged: `page`, `pageSize` 1–100 (default 24).
+ * @summary Recipes shared in my company
+ */
+export const listCompanyRecipes = async (params?: ListCompanyRecipesParams, options?: Parameters<typeof apiFetch>[1]): Promise<CompanyRecipeListResponse> => {
+
+  return apiFetch<CompanyRecipeListResponse>(getListCompanyRecipesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCompanyRecipesQueryKey = (params?: ListCompanyRecipesParams,) => {
+    return [
+    `/api/v1/me/company-recipes`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListCompanyRecipesQueryOptions = <TData = Awaited<ReturnType<typeof listCompanyRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: ListCompanyRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanyRecipes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCompanyRecipesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCompanyRecipes>>> = ({ signal }) => listCompanyRecipes(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCompanyRecipes>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListCompanyRecipesQueryResult = NonNullable<Awaited<ReturnType<typeof listCompanyRecipes>>>
+export type ListCompanyRecipesQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useListCompanyRecipes<TData = Awaited<ReturnType<typeof listCompanyRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  ListCompanyRecipesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanyRecipes>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCompanyRecipes>>,
+          TError,
+          Awaited<ReturnType<typeof listCompanyRecipes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCompanyRecipes<TData = Awaited<ReturnType<typeof listCompanyRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListCompanyRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanyRecipes>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCompanyRecipes>>,
+          TError,
+          Awaited<ReturnType<typeof listCompanyRecipes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCompanyRecipes<TData = Awaited<ReturnType<typeof listCompanyRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListCompanyRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanyRecipes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Recipes shared in my company
+ */
+
+export function useListCompanyRecipes<TData = Awaited<ReturnType<typeof listCompanyRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListCompanyRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanyRecipes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListCompanyRecipesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+

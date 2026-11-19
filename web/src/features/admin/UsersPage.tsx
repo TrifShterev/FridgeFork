@@ -118,6 +118,8 @@ function UserList() {
   const requestedPlan = oneOf(PLAN_REQUESTS, searchParams.get('requestedPlan'));
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
   const sort = oneOf(USER_SORTS, searchParams.get('sort')) ?? 'default';
+  // From the organization page: only the members of that company.
+  const organizationId = searchParams.get('organizationId')?.trim() ?? '';
 
   // The search box keeps its own text so typing does not hit the API per key.
   const [searchText, setSearchText] = useState(search);
@@ -152,6 +154,7 @@ function UserList() {
     ...(search ? { q: search } : {}),
     ...(role ? { role } : {}),
     ...(requestedPlan ? { requestedPlan } : {}),
+    ...(organizationId ? { organizationId } : {}),
     ...(status !== UserStatusFilter.active ? { status } : {}),
   };
   const list = useListUsers(params, { query: { placeholderData: keepPreviousData, staleTime: 15_000 } });
@@ -232,6 +235,24 @@ function UserList() {
         </Button>
       </div>
       <p className={styles.lead}>{t('admin.users.lead')}</p>
+
+      {organizationId ? (
+        <p className={styles.bannerInfo} data-cy="admin-users-org-filter">
+          <span data-cy="admin-users-org-filter-name">
+            {t('admin.users.orgFilter', { company: list.data?.items[0]?.organizationName ?? '…' })}
+          </span>{' '}
+          <button
+            type="button"
+            className={styles.inlineLink}
+            onClick={() => {
+              update({ organizationId: null });
+            }}
+            data-cy="admin-users-org-filter-clear"
+          >
+            {t('admin.users.orgFilterClear')}
+          </button>
+        </p>
+      ) : null}
 
       <div className={styles.filters} role="search" data-cy="admin-users-filters">
         <Input
@@ -366,7 +387,8 @@ function UserRow({ item, isSelf, canManageAdmins, onChangeRole, onAction }: User
   const isAdmin = item.roleLevel === RoleLevel.admin;
   const isDeleted = item.deletedAt !== null;
   // Display only, to hide what the server would refuse (it checks again): Admins act below Admin, SuperAdmins also on Admins.
-  const reachable = !isSelf && !isSuperAdmin && (!isAdmin || canManageAdmins);
+  // A CompanyAdmin account is managed by a SuperAdmin only.
+  const reachable = !isSelf && !isSuperAdmin && (!isAdmin || canManageAdmins) && (!item.isCompanyAdmin || canManageAdmins);
   const locked = !reachable || isDeleted;
   const reason = isSelf
     ? t('admin.users.disabledSelf')
@@ -374,7 +396,9 @@ function UserRow({ item, isSelf, canManageAdmins, onChangeRole, onAction }: User
       ? t('admin.users.disabledSuper')
       : isAdmin && !canManageAdmins
         ? t('admin.users.disabledAdmin')
-        : isDeleted
+        : item.isCompanyAdmin && !canManageAdmins
+          ? t('admin.users.disabledCompanyAdmin')
+          : isDeleted
           ? t('admin.users.disabledDeleted')
           : null;
   const reasonId = `admin-users-reason-${item.id}`;
@@ -414,6 +438,16 @@ function UserRow({ item, isSelf, canManageAdmins, onChangeRole, onAction }: User
           <Tag tone={item.twoFactorEnabled ? 'success' : 'neutral'} data-cy="admin-users-row-2fa">
             {item.twoFactorEnabled ? t('admin.users.twoFactorOn') : t('admin.users.twoFactorOff')}
           </Tag>
+          {item.organizationName !== null ? (
+            <Tag tone="pantry" data-cy="admin-users-row-company">
+              {item.organizationName}
+            </Tag>
+          ) : null}
+          {item.isCompanyAdmin ? (
+            <Tag tone="notice" data-cy="admin-users-row-company-admin">
+              {t('admin.users.companyAdminTag')}
+            </Tag>
+          ) : null}
           {item.deletedAt !== null ? (
             <Tag tone="missing" data-cy="admin-users-row-deleted">
               {t('admin.users.deletedOn', { date: formatDate(lang, item.deletedAt) })}

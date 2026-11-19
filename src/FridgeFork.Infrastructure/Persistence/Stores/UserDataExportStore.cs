@@ -226,6 +226,7 @@ public sealed class UserDataExportStore(DbContextOptions<FridgeForkDbContext> op
                 x.AvatarPresetId,
                 HasUploadedAvatar = x.AvatarImageKey != null,
                 x.CreatedAt,
+                x.OrganizationId,
             })
             .FirstOrDefaultAsync(cancellationToken);
         if (u is null)
@@ -245,6 +246,13 @@ public sealed class UserDataExportStore(DbContextOptions<FridgeForkDbContext> op
             .Distinct()
             .ToListAsync(cancellationToken);
         providers.Sort(StringComparer.Ordinal);
+
+        var organizationName = u.OrganizationId is null
+            ? null
+            : await db.Organizations
+                .Where(o => o.Id == u.OrganizationId)
+                .Select(o => o.Name)
+                .FirstOrDefaultAsync(cancellationToken);
 
         return new ExportProfile(
             u.Id,
@@ -268,7 +276,11 @@ public sealed class UserDataExportStore(DbContextOptions<FridgeForkDbContext> op
             u.AvatarPresetId,
             u.HasUploadedAvatar,
             providers,
-            u.CreatedAt);
+            u.CreatedAt)
+        {
+            OrganizationName = organizationName,
+            IsCompanyAdmin = Roles.IsCompanyAdmin(roleNames),
+        };
     }
 
     // A recipe's title in the language when that translation may be shown, else the Bulgarian source; gone or

@@ -261,7 +261,7 @@ internal static class AccountEndpoints
                 "password (`hasPassword`) must send it: missing → 400 " +
                 "`validation`; wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with " +
                 "`Retry-After` when it locks). Google/Facebook-only accounts send `{}` but must have signed in within the last " +
-                "10 minutes, else 403 `code` = `reauthentication-required`. Admin and SuperAdmin accounts: 403 `code` = " +
+                "10 minutes, else 403 `code` = `reauthentication-required`. Admin, SuperAdmin and company admin accounts: 403 `code` = " +
                 "`account-not-deletable`. The account is deleted (it can no longer sign in; a SuperAdmin may restore or erase " +
                 "it), every session ends at once (this one too), the refresh cookie is cleared and `users.self-delete` is " +
                 "audited. The user's public recipes stay on the site without a byline; recipes waiting for approval leave the " +

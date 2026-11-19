@@ -103,9 +103,10 @@ public sealed class RateRecipeHandler(
             throw new EntityNotFoundException("Recipe", command.RecipeId.ToString());
         }
 
-        // Only user recipes have an author; the reader answers for the caller's own approved recipes only.
+        // Only user recipes have an author. The reader also answers for recipes shared in the caller's company (never
+        // listed, so never here), so only a card the caller wrote (IsOwn) blocks the vote.
         if (recipe.Origin == Origin.User
-            && (await ownRecipes.GetApprovedAsync(userId, [command.RecipeId], cancellationToken)).Count > 0)
+            && (await ownRecipes.GetApprovedAsync(userId, [command.RecipeId], cancellationToken)).Any(card => card.IsOwn))
         {
             throw new StateConflictException(RatingProblemCodes.RatingOwnRecipe, "Authors can't rate their own recipe.");
         }

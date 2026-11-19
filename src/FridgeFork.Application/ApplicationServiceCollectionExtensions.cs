@@ -5,6 +5,7 @@ using FridgeFork.Application.Admin.Audit;
 using FridgeFork.Application.Admin.Catalogue;
 using FridgeFork.Application.Admin.Comments;
 using FridgeFork.Application.Admin.GoLive;
+using FridgeFork.Application.Admin.Organizations;
 using FridgeFork.Application.Admin.Recipes;
 using FridgeFork.Application.Admin.ReviewQueue;
 using FridgeFork.Application.Admin.Translations;
@@ -12,6 +13,7 @@ using FridgeFork.Application.Admin.Users;
 using FridgeFork.Application.Admin.UserSubmissions;
 using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Companies;
 using FridgeFork.Application.Contact;
 using FridgeFork.Application.Kitchen;
 using FridgeFork.Application.MyFridge;
@@ -289,7 +291,65 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<DeleteAdminCommentHandler>();
         services.TryAddScoped<RestoreCommentHandler>();
 
+        // Organizations (SuperAdmin: /admin/organizations). IOrganizationStore / ICompanyDirectory come from
+        // AddPersistence(), ICompanyAdminRoles from AddAuth().
+        services.TryAddScoped<ListOrganizationsHandler>();
+        services.TryAddScoped<GetOrganizationHandler>();
+        services.TryAddScoped<CreateOrganizationHandler>();
+        services.TryAddScoped<UpdateOrganizationHandler>();
+        services.TryAddScoped<DeactivateOrganizationHandler>();
+        services.TryAddScoped<ReactivateOrganizationHandler>();
+        services.TryAddScoped<DeleteOrganizationHandler>();
+        services.TryAddScoped<CreateCompanyAdminHandler>();
+        services.TryAddScoped<RevokeCompanyAdminHandler>();
+
+        // Company admin tools (/company/*). Every handler re-reads the caller's organization (CompanyAccess);
+        // IFridgeItemStore, ICompanySubmissionReader and ICompanyRecipeReader come from AddPersistence().
+        services.TryAddScoped<CompanyMemberResolver>();
+        services.TryAddScoped<GetMyCompanyHandler>();
+        services.TryAddScoped<ListCompanyUsersHandler>();
+        services.TryAddScoped<GetCompanyUserHandler>();
+        services.TryAddScoped<CreateCompanyUserHandler>();
+        services.TryAddScoped<ChangeCompanyUserPlanHandler>();
+        services.TryAddScoped<SoftDeleteCompanyUserHandler>();
+        services.TryAddScoped<ListCompanyUserFridgesHandler>();
+        services.TryAddScoped<GetCompanyUserFridgeHandler>();
+        services.TryAddScoped<AddCompanyFridgeItemsHandler>();
+        services.TryAddScoped<UpdateCompanyFridgeItemHandler>();
+        services.TryAddScoped<RemoveCompanyFridgeItemHandler>();
+        services.TryAddScoped<ListCompanyUserMenusHandler>();
+        services.TryAddScoped<GetCompanyUserMealPlanHandler>();
+        services.TryAddScoped<GetCompanyUserShoppingListHandler>();
+        services.TryAddScoped<CompanyShoppingListPlanner>();
+        services.TryAddScoped<PreviewCompanyShoppingListHandler>();
+        services.TryAddScoped<BuildCompanyShoppingListHandler>();
+        services.TryAddScoped<ListCompanySubmissionsHandler>();
+        services.TryAddScoped<GetCompanySubmissionHandler>();
+        services.TryAddScoped<ApproveCompanySubmissionHandler>();
+        services.TryAddScoped<RejectCompanySubmissionHandler>();
+        services.TryAddScoped<DeclineCompanyVisibilityChangeHandler>();
+        services.TryAddScoped<ListCompanyRecipesHandler>();
+
         // Validators for every input.
+        services.TryAddSingleton<IValidator<OrganizationListRequest>, OrganizationListRequestValidator>();
+        services.TryAddSingleton<IValidator<OrganizationWriteRequest>, OrganizationWriteRequestValidator>();
+        services.TryAddSingleton<IValidator<UpdateOrganizationCommand>, UpdateOrganizationCommandValidator>();
+        services.TryAddSingleton<IValidator<OrganizationIdCommand>, OrganizationIdCommandValidator>();
+        services.TryAddSingleton<IValidator<CreateCompanyAdminRequest>, CreateCompanyAdminRequestValidator>();
+        services.TryAddSingleton<IValidator<CreateCompanyAdminCommand>, CreateCompanyAdminCommandValidator>();
+        services.TryAddSingleton<IValidator<RevokeCompanyAdminCommand>, RevokeCompanyAdminCommandValidator>();
+        services.TryAddSingleton<IValidator<CompanyUserListRequest>, CompanyUserListRequestValidator>();
+        services.TryAddSingleton<IValidator<CompanyMemberQuery>, CompanyMemberQueryValidator>();
+        services.TryAddSingleton<IValidator<CreateCompanyUserRequest>, CreateCompanyUserRequestValidator>();
+        services.TryAddSingleton<IValidator<ChangeCompanyUserPlanCommand>, ChangeCompanyUserPlanCommandValidator>();
+        services.TryAddSingleton<IValidator<CompanyFridgeQuery>, CompanyFridgeQueryValidator>();
+        services.TryAddSingleton<IValidator<CompanyAddFridgeItemsCommand>, CompanyAddFridgeItemsCommandValidator>();
+        services.TryAddSingleton<IValidator<CompanyUpdateFridgeItemCommand>, CompanyUpdateFridgeItemCommandValidator>();
+        services.TryAddSingleton<IValidator<CompanyFridgeItemCommand>, CompanyFridgeItemCommandValidator>();
+        services.TryAddSingleton<IValidator<CompanyMealPlanQuery>, CompanyMealPlanQueryValidator>();
+        services.TryAddSingleton<IValidator<CompanyShoppingListCommand>, CompanyShoppingListCommandValidator>();
+        services.TryAddSingleton<IValidator<CompanySubmissionQuery>, CompanySubmissionQueryValidator>();
+        services.TryAddSingleton<IValidator<CompanyRecipeListRequest>, CompanyRecipeListRequestValidator>();
         services.TryAddSingleton<IValidator<SearchProductsQuery>, SearchProductsQueryValidator>();
         services.TryAddSingleton<IValidator<SuggestionsRequest>, SuggestionsRequestValidator>();
         services.TryAddSingleton<IValidator<GetRecipeQuery>, GetRecipeQueryValidator>();

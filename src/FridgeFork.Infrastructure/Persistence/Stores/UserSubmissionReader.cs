@@ -10,12 +10,20 @@ public sealed class UserSubmissionReader(FridgeForkDbContext db) : IUserSubmissi
 {
     private static readonly TranslationStatus[] ShownStatuses = [TranslationStatus.Source, TranslationStatus.Reviewed, TranslationStatus.Machine];
 
-    public async Task<UserSubmissionPage> ListPendingAsync(int page, int pageSize, CancellationToken cancellationToken)
+    public Task<UserSubmissionPage> ListPendingAsync(int page, int pageSize, CancellationToken cancellationToken) =>
+        ListPageAsync(db, Pending(), page, pageSize, cancellationToken);
+
+    /// <summary>The page projection shared with the company queue (same rows shape, order and SubmittedAt rule).</summary>
+    internal static async Task<UserSubmissionPage> ListPageAsync(
+        FridgeForkDbContext db,
+        IQueryable<Recipe> pending,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken)
     {
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, 100);
 
-        var pending = Pending();
         var total = await pending.CountAsync(cancellationToken);
 
         // SubmittedAt is the latest author submit or edit from the UserRecipeSubmissions ledger, which only the author's
@@ -73,10 +81,13 @@ public sealed class UserSubmissionReader(FridgeForkDbContext db) : IUserSubmissi
         return new UserSubmissionPage(items, page, pageSize, total);
     }
 
+    private IQueryable<Recipe> Pending() => PendingFilter(db.Recipes, db);
+
     public Task<int> CountPendingAsync(CancellationToken cancellationToken) => Pending().CountAsync(cancellationToken);
 
-    private IQueryable<Recipe> Pending() =>
-        db.Recipes.AsNoTracking().Where(r =>
+    /// <summary>The admin queue filter, shared with the company queue.</summary>
+    internal static IQueryable<Recipe> PendingFilter(IQueryable<Recipe> recipes, FridgeForkDbContext db) =>
+        recipes.AsNoTracking().Where(r =>
             r.Origin == Origin.User
             && r.DeletedAt == null
             && (r.Visibility == Visibility.Pending

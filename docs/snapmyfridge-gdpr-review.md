@@ -2,6 +2,8 @@
 
 Date: 13 Nov 2026. Reviewer: Claude (AI), for the product owner. **This is a structured compliance check, not legal advice.** The Privacy Notice still carries the "Draft – needs legal review before launch" banner, and a lawyer should sign off before public launch.
 
+**Update 2026-11-19:** the Privacy Notice now names the controller: Shterev TD (Business ID 2757634-1), registered in Finland. It still has no postal address. The Terms say Finnish law. A "company accounts" section was added to both documents: a CompanyAdmin can see and edit a member's fridges, see the member's menus and meal plan, and add to the member's shopping list. Each such action is logged, and the data export includes the organization. The legal version is now `2026-11-19`.
+
 ## Sources
 
 - Regulation (EU) 2016/679 (GDPR): https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng

@@ -31,7 +31,7 @@ import {
 
 const dc = (name: string) => cy.get(`[data-cy="${name}"]`);
 
-type Callbacks = Pick<ShoppingListViewProps, 'onToggle' | 'onRemove' | 'onMoveToFridge' | 'onClearChecked' | 'onCopy' | 'onDeleteList'>;
+type Callbacks = Required<Pick<ShoppingListViewProps, 'onToggle' | 'onRemove' | 'onMoveToFridge' | 'onClearChecked' | 'onCopy' | 'onDeleteList'>>;
 
 function stubs(): Callbacks {
   return {
@@ -659,5 +659,49 @@ describe('ShoppingListView: per-recipe servings', () => {
     mountView(listOf([SCALED, MILK, BUTTER, OLIVES]), 'fi', { variant: 'card' });
     cy.injectAxe();
     cy.checkA11y('[data-cy="shopping-list"]', { includedImpacts: ['serious', 'critical'] });
+  });
+
+  // ---------------------------------------------------------------- read-only (someone else's list: the company admin's view)
+
+  describe('read-only', () => {
+    function mountReadOnly(list: ShoppingListResponse, lang: Lang = 'en') {
+      return mountApp(lang, createElement(ShoppingListView, { list, variant: 'section', canPrint: true, fridgeEmpty: false, readOnly: true }) as ReactElement);
+    }
+
+    it('shows the products and amounts, but no toolbar, no remove buttons and no delete dialog', () => {
+      mountReadOnly(listOf([SCALED, MILK, BUTTER]));
+
+      dc('shopping-list-groups').should('be.visible');
+      dc('shopping-list-item').should('have.length', 3);
+      dc('shopping-list-toolbar').should('not.exist');
+      dc('shopping-list-move').should('not.exist');
+      dc('shopping-list-delete').should('not.exist');
+      dc('shopping-list-item-remove').should('not.exist');
+      dc('shopping-list-delete-modal').should('not.exist');
+      rowOf('Milk').find('[data-cy="shopping-list-item-amount"]').should('exist');
+    });
+
+    it('the tick boxes are shown but cannot be changed', () => {
+      mountReadOnly(listOf([MILK]));
+
+      rowOf('Milk').find('input[type="checkbox"]').should('be.disabled');
+    });
+
+    it('an empty list has no call to action and no hint to add recipes', () => {
+      mountReadOnly(listOf([]));
+
+      dc('shopping-list-empty').should('be.visible');
+      dc('shopping-list-empty-cta').should('not.exist');
+      dc('shopping-list-empty').should('not.contain.text', t('en', 'shoppingList.emptyBody'));
+    });
+
+    LANGS.forEach((lang) => {
+      it(`${lang}: the read-only list keeps its groups and hides its actions`, () => {
+        mountReadOnly(listOf([MILK, OLIVES]), lang);
+
+        dc('shopping-list-group').should('have.length.at.least', 1);
+        dc('shopping-list-toolbar').should('not.exist');
+      });
+    });
   });
 });

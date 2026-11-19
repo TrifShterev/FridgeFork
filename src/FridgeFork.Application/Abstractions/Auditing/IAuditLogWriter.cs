@@ -133,6 +133,50 @@ public static class AuditActions
     /// </summary>
     public const string UserRecipeDeclineVisibility = "user-recipes.decline-visibility";
 
+    // ---------------------------------------------------------------- Organizations and company admins
+
+    /// <summary>A SuperAdmin created an organization (details: name, registry id, country).</summary>
+    public const string OrganizationCreate = "organizations.create";
+
+    /// <summary>A SuperAdmin changed an organization (details: the values before and after).</summary>
+    public const string OrganizationUpdate = "organizations.update";
+
+    /// <summary>A SuperAdmin deactivated an organization (its company admin tools close at once).</summary>
+    public const string OrganizationDeactivate = "organizations.deactivate";
+
+    /// <summary>A SuperAdmin reactivated an organization.</summary>
+    public const string OrganizationReactivate = "organizations.reactivate";
+
+    /// <summary>A SuperAdmin deleted an empty organization.</summary>
+    public const string OrganizationDelete = "organizations.delete";
+
+    /// <summary>A SuperAdmin created a company admin account (details: the organization; never the e-mail or password).</summary>
+    public const string CompanyAdminCreate = "company-admins.create";
+
+    /// <summary>A SuperAdmin took the CompanyAdmin role away (the account stays a member; its sessions end).</summary>
+    public const string CompanyAdminRevoke = "company-admins.revoke";
+
+    /// <summary>A company admin created an account in their company (details: organization, plan).</summary>
+    public const string CompanyUserCreate = "company.users.create";
+
+    /// <summary>A company admin changed a member's plan (details: organization, levels before and after).</summary>
+    public const string CompanyUserPlanChanged = "company.users.plan-changed";
+
+    /// <summary>A company admin soft-deleted a member (details: organization, level).</summary>
+    public const string CompanyUserSoftDelete = "company.users.soft-delete";
+
+    /// <summary>A company admin added products to a member's fridge (details: organization, fridge, counts).</summary>
+    public const string CompanyFridgeItemsAdd = "company.fridge.items-add";
+
+    /// <summary>A company admin changed an item of a member's fridge (details: organization, fridge, product).</summary>
+    public const string CompanyFridgeItemUpdate = "company.fridge.item-update";
+
+    /// <summary>A company admin removed an item from a member's fridge (details: organization, fridge, product).</summary>
+    public const string CompanyFridgeItemRemove = "company.fridge.item-remove";
+
+    /// <summary>A company admin put missing products on a member's shopping list (details: organization, fridge, sources, counts).</summary>
+    public const string CompanyShoppingListBuild = "company.shopping-list.build";
+
     /// <summary>An admin edited a comment's text.</summary>
     public const string CommentEdit = "comments.edit";
 

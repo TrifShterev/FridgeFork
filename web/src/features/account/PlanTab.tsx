@@ -60,6 +60,8 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
   const [downgradeTo, setDowngradeTo] = useState<DowngradePlan | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Display only (which plans and buttons to offer); what a plan allows always comes from capabilities.
+  // A company member's plan is set by the company: no plan change and no request (the server refuses both, 403 plan-managed-by-company).
+  const managedBy = user.company?.name ?? null;
   const isStaff = user.roleLevel === RoleLevel.admin || user.roleLevel === RoleLevel.superAdmin;
   const isPremium = user.roleLevel === RoleLevel.premium;
   const isPro = user.roleLevel === RoleLevel.pro || isPremium;
@@ -94,6 +96,7 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
         onError: (failure) => {
           setDowngradeTo(null);
           if (isApiError(failure) && failure.problem.code === 'plan-not-applicable') setError(t('account.plan.notApplicable'));
+          else if (isApiError(failure) && failure.problem.code === 'plan-managed-by-company') setError(t('company.errors.plan-managed-by-company'));
           else setError(isApiError(failure) && failure.kind === 'network' ? t('errors.network') : t('account.plan.downgrade.error'));
         },
       },
@@ -111,6 +114,7 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
         },
         onError: (failure) => {
           if (isApiError(failure) && failure.problem.code === 'plan-not-applicable') setError(t('account.plan.notApplicable'));
+          else if (isApiError(failure) && failure.problem.code === 'plan-managed-by-company') setError(t('company.errors.plan-managed-by-company'));
           else setError(isApiError(failure) && failure.kind === 'network' ? t('errors.network') : t('account.plan.error'));
         },
       },
@@ -132,13 +136,18 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
                 ? t('account.plan.currentPro')
                 : t('account.plan.currentFree')}
         </p>
+        {managedBy !== null ? (
+          <p className={styles.note} data-cy="account-plan-managed">
+            {t('account.plan.managedByCompany', { company: managedBy })}
+          </p>
+        ) : null}
         {isPro && !isStaff && user.proExpiresAt ? (
           <p className={styles.muted} data-cy="account-plan-until">
             {t('account.plan.proUntil', { date: formatDate(lang, user.proExpiresAt) })}
           </p>
         ) : null}
 
-        {isPro && !isStaff ? (
+        {isPro && !isStaff && managedBy === null ? (
           <div className={styles.actions}>
             {isPremium ? (
               <Button
@@ -193,7 +202,7 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
         ) : null}
       </section>
 
-      {!isStaff && !isPremium ? (
+      {!isStaff && !isPremium && managedBy === null ? (
         <section className={styles.card} aria-labelledby="account-plan-choose-title" data-cy="account-plan-choose">
           <h2 id="account-plan-choose-title" className={styles.h2}>
             {t('account.plan.choose')}

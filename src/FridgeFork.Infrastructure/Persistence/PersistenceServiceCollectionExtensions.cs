@@ -70,6 +70,11 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<FridgeFork.Application.Abstractions.Comments.ICommentReader, CommentReader>();
         services.AddScoped<FridgeFork.Application.Abstractions.Comments.ICommentRecipientsReader, CommentRecipientsReader>();
         services.AddScoped<FridgeFork.Application.Abstractions.RecipeImages.IRecipeImageQueue, RecipeImageQueue>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Companies.IOrganizationStore, OrganizationStore>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Companies.ICompanyDirectory, CompanyDirectory>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Companies.IFridgeItemStore, FridgeItemStore>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Companies.ICompanySubmissionReader, CompanySubmissionReader>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Companies.ICompanyRecipeReader, CompanyRecipeReader>();
 
         return services;
     }

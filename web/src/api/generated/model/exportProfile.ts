@@ -84,4 +84,12 @@ export interface ExportProfile {
   externalLoginProviders: string[];
   /** When the account was created (UTC). */
   createdAt: string;
+  /**
+     * The name of the organization (company) the account belongs to, or null for an ordinary account. Filled by the store
+     * from `ApplicationUser.OrganizationId`; defaults to null.
+     * @nullable
+     */
+  organizationName?: string | null;
+  /** True when the account holds the `CompanyAdmin` role of its organization. Defaults to false. */
+  isCompanyAdmin?: boolean;
 }

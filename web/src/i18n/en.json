@@ -4,7 +4,7 @@
     "loading": "Loading…",
     "close": "Close",
     "remove": "Remove {{name}}",
-    "copyright": "© FridgeFork",
+    "copyright": "© Shterev TD · FridgeFork",
     "productCount_one": "{{count}} product",
     "productCount_other": "{{count}} products",
     "cancel": "Cancel",
@@ -115,7 +115,8 @@
     "contact": "Contact",
     "partners": "Partners",
     "snapHistory": "SnapMyFridge history",
-    "searchLocked": "(log in to use)"
+    "searchLocked": "(log in to use)",
+    "company": "Company"
   },
   "tabs": {
     "home": "Home",
@@ -368,6 +369,11 @@
       "body_one": "Its {{count}} product is removed with it. This can't be undone. Your main fridge becomes the active one.",
       "body_other": "Its {{count}} products are removed with it. This can't be undone. Your main fridge becomes the active one.",
       "confirm": "Delete fridge"
+    },
+    "quantity": {
+      "label": "Amount of {{name}}",
+      "add": "Add amount",
+      "edit": "{{amount}}"
     }
   },
   "results": {
@@ -478,7 +484,9 @@
         "own": "You cannot rate your own recipe. Let the others do the praising.",
         "limit": "Easy there, fork juggler. Try again in a minute."
       }
-    }
+    },
+    "companySharedTag": "Shared within {{company}}",
+    "companySharedTagPlain": "Shared within your company"
   },
   "unit": {
     "unspecified": "as needed",
@@ -781,7 +789,8 @@
       "users": "Users",
       "comments": "Comments",
       "scans": "Photo scans",
-      "audit": "Audit log"
+      "audit": "Audit log",
+      "organizations": "Companies"
     },
     "forbidden": {
       "eyebrow": "Error 403",
@@ -1102,7 +1111,8 @@
         "cannotManageSelf": "You can't do that to your own account.",
         "userNotManageable": "You can't manage this account. Admins manage accounts below Admin, and nobody manages a SuperAdmin here.",
         "roleNotAssignable": "Only a SuperAdmin can give the Admin role.",
-        "userDeleted": "This account is deleted. A SuperAdmin must restore it first."
+        "userDeleted": "This account is deleted. A SuperAdmin must restore it first.",
+        "companyMemberNotPromotable": "A company member can't become an Admin. Their plan is set by the company."
       },
       "planRequestLabel": "Pro request",
       "planRequestAll": "Any",
@@ -1153,7 +1163,12 @@
         "actionFor": "Erase {{email}} permanently"
       },
       "disabledAdmin": "Only a SuperAdmin can change an Admin account.",
-      "disabledDeleted": "Restore the account before changing its role."
+      "disabledDeleted": "Restore the account before changing its role.",
+      "companyBadge": "Company",
+      "orgFilter": "Showing the people of {{company}}.",
+      "orgFilterClear": "Show everyone",
+      "companyAdminTag": "Company admin",
+      "disabledCompanyAdmin": "Only a SuperAdmin manages company admins."
     },
     "submissions": {
       "empty": "No user recipes are waiting for approval.",
@@ -1328,6 +1343,93 @@
       "details": "Details",
       "anonymous": "Not signed in",
       "showDetails": "(show details)"
+    },
+    "organizations": {
+      "title": "Companies",
+      "lead": "Companies with their own administrators.",
+      "search": "Search by name or registry ID",
+      "status": {
+        "label": "Status",
+        "active": "Active",
+        "deactivated": "Deactivated",
+        "all": "All"
+      },
+      "empty": "No companies found.",
+      "columns": {
+        "name": "Name",
+        "registryId": "Registry ID",
+        "country": "Country",
+        "status": "Status",
+        "users": "Users"
+      },
+      "create": "New company",
+      "createTitle": "Create a company",
+      "editTitle": "Edit company",
+      "submit": "Save",
+      "name": "Name",
+      "registryId": "Registry ID",
+      "registryHelp": "Official business ID: EIK / VAT / Y-tunnus",
+      "country": "Country",
+      "deactivate": {
+        "action": "Deactivate",
+        "title": "Deactivate this company?",
+        "body": "Its users keep their accounts, but the company tools are switched off.",
+        "confirm": "Deactivate",
+        "done": "Company deactivated."
+      },
+      "reactivate": {
+        "action": "Reactivate",
+        "title": "Reactivate this company?",
+        "body": "The company tools are switched on again.",
+        "confirm": "Reactivate",
+        "done": "Company reactivated."
+      },
+      "delete": {
+        "action": "Delete",
+        "title": "Delete this company?",
+        "body": "This cannot be undone. Only an empty company can be deleted.",
+        "confirm": "Delete",
+        "done": "Company deleted."
+      },
+      "admins": {
+        "title": "Company admins",
+        "empty": "No company admins yet.",
+        "create": "Add a company admin",
+        "email": "Email",
+        "displayName": "Display name",
+        "password": "Password",
+        "submit": "Create company admin",
+        "revoke": "Revoke",
+        "revokeTitle": "Revoke company admin rights?",
+        "revokeBody": "{{name}} will no longer manage this company.",
+        "lead": "The account gets Premium limits and the company tools. You choose the first password and share it yourself.",
+        "created": "Company admin created for {{email}}.",
+        "revoked": "Company admin rights revoked.",
+        "revokeFor": "Revoke company admin rights of {{email}}"
+      },
+      "errors": {
+        "registry-id-taken": "This registry ID is already used by another company.",
+        "organization-not-empty": "The company still has users. Remove them first.",
+        "generic": "Something went wrong. Try again.",
+        "nameRequired": "Enter the name of the company.",
+        "registryRequired": "Enter the registry ID.",
+        "registryInvalid": "That registry ID is not valid.",
+        "nameInvalid": "That name is not valid."
+      },
+      "noCountry": "No country",
+      "forbiddenBody": "This area is for SuperAdmins.",
+      "count_one": "{{count}} company",
+      "count_other": "{{count}} companies",
+      "createdOn": "Created {{date}}",
+      "members_one": "{{count}} member",
+      "members_other": "{{count}} members",
+      "adminCount_one": "{{count}} company admin",
+      "adminCount_other": "{{count}} company admins",
+      "back": "Back to companies",
+      "viewMembers": "See the members",
+      "stateTitle": "Status",
+      "created": "Company created.",
+      "updated": "Company saved."
     }
   },
   "placeholder": {
@@ -1796,7 +1898,7 @@
       "sections": {
         "about": {
           "title": "Who we are and what these terms cover",
-          "body": "FridgeFork (\"we\", \"us\") provides a recipe search and menu planning service. These Terms of Use apply to everyone who visits the site or has an account.\n\nIf you do not agree with them, please do not create an account or use the service."
+          "body": "FridgeFork (\"we\", \"us\") provides a recipe search and menu planning service. FridgeFork is owned and operated by Shterev TD (Business ID 2757634-1), a company registered in Finland. These Terms of Use apply to everyone who visits the site or has an account.\n\nIf you do not agree with them, please do not create an account or use the service."
         },
         "account": {
           "title": "Your account",
@@ -1804,7 +1906,7 @@
         },
         "use": {
           "title": "Using the service",
-          "body": "You may use FridgeFork for personal, non-commercial cooking and meal planning. You agree not to:\n- try to break, overload or bypass the security or rate limits of the service;\n- scrape or copy the catalogue in bulk, or resell it;\n- use automated tools to create accounts or to submit content;\n- use the service for anything unlawful."
+          "body": "You may use FridgeFork for personal, non-commercial cooking and meal planning. Business use is allowed only through company accounts that FridgeFork sets up for a business (see \"Company accounts\"). You agree not to:\n- try to break, overload or bypass the security or rate limits of the service;\n- scrape or copy the catalogue in bulk, or resell it;\n- use automated tools to create accounts or to submit content;\n- use the service for anything unlawful."
         },
         "conduct": {
           "title": "Community conduct",
@@ -1822,6 +1924,10 @@
           "title": "Plans and payments",
           "body": "FridgeFork has a Free plan, a Pro plan and a Premium plan (Pro and Premium are monthly or yearly). Each plan has its own limits on recipe and menu spins, saved recipes and menus, printing and SnapMyFridge photos. The limits are shown on the Plans page. Limits that reset use a rolling 24-hour window.\n\nOnline payments are not available yet. If you ask for a paid plan, your request is saved and we activate it by hand. We will tell you before anything is charged.\n\nPrices and limits are shown on the Plans page and may change in the future. A change never affects a period you have already paid for. If you move to a lower plan, saved recipes and menus above its limit are hidden, not deleted, and they return if you go back to a plan that covers them."
         },
+        "company": {
+          "title": "Company accounts",
+          "body": "FridgeFork can set up a company account for a business. The company's administrator (CompanyAdmin) can:\n- create accounts for the company and choose their plans;\n- see and change the products in those accounts' fridges, see their menus and meal plans, and add products to their shopping lists;\n- approve the private recipes of those accounts.\n\nApproved private recipes are shared with everyone in the same company. They are not public.\n\nBecause the company manages the plan, members cannot change it themselves."
+        },
         "liability": {
           "title": "Availability and liability",
           "body": "We work hard to keep FridgeFork running, but the service is provided \"as is\" and may be unavailable from time to time. As far as the law allows, we are not liable for indirect losses, or for harm from relying on a recipe, an ingredient substitution or nutrition information.\n\nNothing in these terms limits liability that cannot be limited by law, including your rights as a consumer."
@@ -1836,7 +1942,7 @@
         },
         "law": {
           "title": "Governing law and contact",
-          "body": "These terms are governed by the law of [country to be confirmed by legal review]. Courts there have jurisdiction, without taking away the mandatory consumer rights you have in your own country.\n\nQuestions: info@fridgefork.com."
+          "body": "These terms are governed by the law of Finland. Finnish courts have jurisdiction, without taking away the mandatory consumer rights you have in your own country.\n\nQuestions: info@fridgefork.com."
         }
       }
     },
@@ -1846,7 +1952,7 @@
       "sections": {
         "controller": {
           "title": "Who is responsible (the controller)",
-          "body": "The controller is FridgeFork, [legal name, address and registration number to be added].\n\nContact for privacy questions: info@fridgefork.com."
+          "body": "The controller is Shterev TD (Business ID 2757634-1), a company registered in Finland, which owns and operates FridgeFork.\n\nContact for privacy questions: info@fridgefork.com."
         },
         "data": {
           "title": "Data we collect",
@@ -1859,6 +1965,10 @@
         "processors": {
           "title": "Who receives your data (processors)",
           "body": "We use carefully chosen providers who process data on our instructions:\n- Hosting and database providers that run the service.\n- OpenRouter and the AI model providers it routes requests to. Recipe and comment text, and the photos you send with SnapMyFridge, may be sent for translation, classification, web recipe search and food recognition. We never send your email, phone number or password. For photos we only use providers that do not keep them or train on them.\n- Cloudflare, for Turnstile human verification (it receives technical data such as your IP address) and content delivery.\n- Google and Facebook (Meta), only if you choose to sign in with them.\n- An email provider that delivers our service emails.\n\nWe do not sell your personal data."
+        },
+        "company": {
+          "title": "Company accounts",
+          "body": "If your account belongs to a company, the company's administrator (CompanyAdmin) can see your name, email, plan, fridges, menus and meal plan. They can change your fridges and shopping list and approve your private recipes. These actions are logged.\n\nYour approved private recipes are visible to your colleagues in the same company."
         },
         "transfers": {
           "title": "Transfers outside the EEA",
@@ -2037,7 +2147,8 @@
         "doneFree": "You're on the Free plan now.",
         "donePro": "You're on Pro now.",
         "error": "We couldn't change your plan. Please try again."
-      }
+      },
+      "managedByCompany": "Your plan is managed by {{company}}."
     },
     "delete": {
       "title": "Delete account",
@@ -2691,6 +2802,12 @@
       "moveLead": "Change the day, meal or servings of “{{title}}”.",
       "moveSubmit": "Save",
       "moved": "“{{title}}” updated."
+    },
+    "company": {
+      "title": "Company recipes",
+      "empty": "Your company has no shared recipes yet.",
+      "lead": "Private recipes your colleagues at {{company}} shared with the whole company.",
+      "by": "By {{name}}"
     }
   },
   "routeTitle": {
@@ -2731,7 +2848,14 @@
     "adminScans": "Admin: photo scans",
     "adminGoLive": "Admin: go-live progress",
     "notFound": "Page not found",
-    "adminAudit": "Admin: audit log"
+    "adminAudit": "Admin: audit log",
+    "company": "My company",
+    "companyUsers": "Company users",
+    "companyUser": "Company user",
+    "companySubmissions": "Recipes to approve",
+    "companySubmission": "Recipe to approve",
+    "adminOrganizations": "Admin: companies",
+    "adminOrganization": "Admin: company"
   },
   "unsaved": {
     "title": "Discard your changes?",
@@ -2741,5 +2865,213 @@
   },
   "more": {
     "title": "More"
+  },
+  "company": {
+    "nav": {
+      "label": "Company sections",
+      "overview": "Overview",
+      "users": "Users",
+      "submissions": "Recipes to approve"
+    },
+    "title": "My company",
+    "lead": "Manage the people and recipes of {{company}}.",
+    "overview": {
+      "title": "Overview",
+      "users": "Users",
+      "pending": "Recipes waiting for approval"
+    },
+    "users": {
+      "title": "Users",
+      "empty": "No users yet.",
+      "count_one": "{{count}} user",
+      "count_other": "{{count}} users",
+      "columns": {
+        "name": "Name",
+        "email": "Email",
+        "plan": "Plan",
+        "created": "Created"
+      },
+      "noName": "(no name)",
+      "deleted": "Deleted",
+      "lead": "The people of your company. Open a person to see and edit their fridges, see their menus and build their shopping list.",
+      "search": "Search by e-mail or name",
+      "statusLabel": "Status",
+      "status": {
+        "active": "Active",
+        "deleted": "Deleted",
+        "all": "All"
+      },
+      "createdOn": "Created {{date}}",
+      "deletedOn": "Deleted {{date}}",
+      "lockedOut": "Locked out",
+      "adminTag": "Company admin",
+      "selfTag": "You",
+      "disabledSelf": "This is your own account.",
+      "disabledAdmin": "Company admins are managed by FridgeFork.",
+      "disabledDeleted": "This account is deleted."
+    },
+    "plan": {
+      "user": "User",
+      "pro": "Pro",
+      "premium": "Premium"
+    },
+    "create": {
+      "title": "Create a user",
+      "email": "Email",
+      "displayName": "Display name",
+      "password": "Temporary password",
+      "passwordHint": "At least 10 characters.",
+      "plan": "Plan",
+      "submit": "Create user",
+      "created": "User created.",
+      "open": "Create user",
+      "lead": "You choose the first password and share it yourself. It is never shown again. The plan has no end date while the person is in the company.",
+      "errors": {
+        "emailInvalid": "Enter a valid e-mail address.",
+        "passwordRequired": "Enter a password.",
+        "passwordWeak": "That password is too weak. Use at least 10 characters with letters and numbers.",
+        "displayNameInvalid": "That display name is not valid."
+      }
+    },
+    "changePlan": {
+      "title": "Change plan",
+      "label": "New plan",
+      "submit": "Change plan",
+      "done": "Plan changed.",
+      "lead": "{{name}} will have to sign in again to get the new plan.",
+      "action": "Change plan",
+      "actionFor": "Change plan for {{name}}"
+    },
+    "delete": {
+      "action": "Delete user",
+      "title": "Delete this user?",
+      "body": "{{name}} will lose access to the account. You can ask FridgeFork to restore it.",
+      "confirm": "Delete",
+      "cancel": "Cancel",
+      "done": "User deleted.",
+      "actionFor": "Delete {{name}}"
+    },
+    "detail": {
+      "back": "Back to users",
+      "tabs": {
+        "fridges": "Fridges",
+        "menus": "Menus",
+        "mealPlan": "Meal plan",
+        "shoppingList": "Shopping list"
+      },
+      "tabsLabel": "User sections"
+    },
+    "fridge": {
+      "title": "Fridge",
+      "choose": "Choose a fridge",
+      "main": "Main fridge",
+      "edit": "Edit products",
+      "saved": "Fridge updated.",
+      "none": "This person has no fridges.",
+      "count": "{{count}} of {{max}} products",
+      "unnamed": "Unnamed fridge"
+    },
+    "menus": {
+      "title": "Menus",
+      "empty": "No saved menus.",
+      "custom": "Custom menus",
+      "saved": "Saved menus"
+    },
+    "mealPlan": {
+      "title": "Meal plan",
+      "empty": "Nothing planned for this period.",
+      "noPlanner": "This person's plan has no meal planner."
+    },
+    "shopping": {
+      "title": "Shopping list",
+      "lead": "Build a shopping list from the missing products of selected menus.",
+      "chooseMenus": "Choose menus",
+      "chooseSaved": "Choose saved menus",
+      "range": "Meal-plan range",
+      "from": "From",
+      "to": "To",
+      "fridge": "Compare with fridge",
+      "preview": "Preview",
+      "build": "Add to shopping list",
+      "willAdd_one": "{{count}} item will be added",
+      "willAdd_other": "{{count}} items will be added",
+      "full": "The shopping list is full. Some items will not be added.",
+      "skipped": "{{count}} skipped",
+      "done": "Shopping list updated: {{added}} added, {{updated}} updated, {{skipped}} skipped.",
+      "empty": "The shopping list is empty.",
+      "useRange": "Include the meal plan",
+      "tooMany": "Choose at most {{max}} menus of each kind.",
+      "pickSource": "Choose at least one menu or a meal-plan range.",
+      "summary": "Preview summary",
+      "recipeCount_one": "{{count}} recipe",
+      "recipeCount_other": "{{count}} recipes",
+      "toBuyCount_one": "{{count}} product to buy",
+      "toBuyCount_other": "{{count}} products to buy",
+      "inFridgeCount_one": "{{count}} in the fridge",
+      "inFridgeCount_other": "{{count}} in the fridge",
+      "partlyCount_one": "{{count}} partly in the fridge",
+      "partlyCount_other": "{{count}} partly in the fridge",
+      "nothing": "Nothing is missing: the fridge covers everything.",
+      "alreadyOnList": "already on the list",
+      "columns": {
+        "product": "Product",
+        "coverage": "In the fridge",
+        "need": "Needed",
+        "fridge": "Fridge has",
+        "toBuy": "To buy"
+      },
+      "coverage": {
+        "missing": "Missing",
+        "partial": "Partly",
+        "covered": "Covered",
+        "notCompared": "Not compared"
+      },
+      "projected": "The list would have {{projected}} of {{limit}} products (now {{current}})."
+    },
+    "submissions": {
+      "title": "Recipes to approve",
+      "empty": "No recipes are waiting.",
+      "approve": "Approve",
+      "reject": "Reject",
+      "decline": "Decline",
+      "reason": "Reason",
+      "approved": "Recipe approved.",
+      "rejected": "Recipe rejected.",
+      "declined": "Recipe declined.",
+      "back": "Back to recipes",
+      "count_one": "{{count}} recipe waiting",
+      "count_other": "{{count}} recipes waiting",
+      "privateOnly": "Only recipes that people want to keep private to the company appear here. Public requests go to FridgeFork.",
+      "approveBlocked": "A translation is missing, so the recipe cannot be approved yet."
+    },
+    "errors": {
+      "company-inactive": "This company is not active.",
+      "user-not-manageable": "You cannot manage this user.",
+      "cannot-manage-self": "You cannot manage your own account here.",
+      "user-deleted": "This user has been deleted.",
+      "shopping-list-full": "The shopping list is full.",
+      "company-public-approval-forbidden": "Company recipes cannot be made public.",
+      "plan-managed-by-company": "The plan is managed by the company.",
+      "email-taken": "This email is already in use.",
+      "generic": "Something went wrong. Try again.",
+      "fridge-full": "This fridge is full.",
+      "feature-requires-pro": "This person's plan does not include that feature.",
+      "no-visibility-request": "There is no visibility change to decline."
+    },
+    "eyebrow": "Company admin",
+    "registryId": "Registry ID: {{id}}",
+    "forbidden": {
+      "eyebrow": "Company",
+      "title": "This area is for company admins",
+      "body": "Your account does not manage a company. If you think it should, ask FridgeFork."
+    },
+    "inactive": {
+      "title": "This company is switched off",
+      "body": "The company tools are not available right now. Contact FridgeFork to switch them on again."
+    },
+    "range": {
+      "order": "The end date is before the start date.",
+      "long": "Choose at most {{max}} days."
+    }
   }
 }

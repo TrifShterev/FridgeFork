@@ -53,6 +53,38 @@ describe('The plans link follows showPlans', () => {
   });
 });
 
+describe('The Company link follows the company capability', () => {
+  const SIGNED_IN_USER = { displayName: 'Cook', isAdmin: false, canSubmitRecipes: true, showPlans: true };
+
+  LANGS.forEach((lang) => {
+    it(`/${lang}: a company admin sees the Company link in the header, in the language`, () => {
+      mountApp(lang, createElement(Header, { user: { ...SIGNED_IN_USER, canManageCompany: true }, onLogout: () => undefined }));
+
+      dc('header-nav-company').should('be.visible').and('have.attr', 'href', `/${lang}/company`).and('contain.text', t(lang, 'nav.company'));
+    });
+  });
+
+  it('an ordinary account has no Company link', () => {
+    mountApp('en', createElement(Header, { user: SIGNED_IN_USER, onLogout: () => undefined }));
+
+    dc('header-nav-search').should('be.visible');
+    dc('header-nav-company').should('not.exist');
+  });
+
+  it('an admin keeps the Admin link and gets no Company link', () => {
+    mountApp('en', createElement(Header, { user: { ...SIGNED_IN_USER, isAdmin: true }, onLogout: () => undefined }));
+
+    dc('header-nav-admin').should('be.visible');
+    dc('header-nav-company').should('not.exist');
+  });
+
+  it('a guest has no Company link', () => {
+    mountApp('en', createElement(Header, { user: null, onLogout: () => undefined }));
+
+    dc('header-nav-company').should('not.exist');
+  });
+});
+
 describe('The More sheet', () => {
   const MEMBER = { isAdmin: false, showPlans: true, canSubmitRecipes: true, canSnapFridge: true };
 
@@ -94,6 +126,19 @@ describe('The More sheet', () => {
     mountBar({ ...MEMBER, isAdmin: true });
     dc('tabbar-more').click();
     dc('more-admin').should('have.attr', 'href', '/en/admin');
+  });
+
+  it('a company admin gets the Company link, before the admin link; an ordinary member does not', () => {
+    mountBar({ ...MEMBER, canManageCompany: true });
+    dc('tabbar-more').click();
+    dc('more-company').should('have.attr', 'href', '/en/company');
+    dc('more-admin').should('not.exist');
+  });
+
+  it('an ordinary member and an admin without a company do not get the Company link', () => {
+    mountBar(MEMBER);
+    dc('tabbar-more').click();
+    dc('more-company').should('not.exist');
   });
 
   it('a user without Pro plans, recipes or scans does not see those links', () => {

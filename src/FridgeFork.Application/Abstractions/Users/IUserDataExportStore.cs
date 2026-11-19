@@ -122,6 +122,15 @@ public sealed record ExportProfile(
     IReadOnlyList<string> ExternalLoginProviders,
     DateTime CreatedAt)
 {
+    /// <summary>
+    /// The name of the organization (company) the account belongs to, or null for an ordinary account. Filled by the store
+    /// from <c>ApplicationUser.OrganizationId</c>; defaults to null.
+    /// </summary>
+    public string? OrganizationName { get; init; }
+
+    /// <summary>True when the account holds the <c>CompanyAdmin</c> role of its organization. Defaults to false.</summary>
+    public bool IsCompanyAdmin { get; init; }
+
     /// <summary>Keeps personal data out of logs.</summary>
     public override string ToString() => "ExportProfile { }";
 }

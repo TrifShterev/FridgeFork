@@ -80,6 +80,9 @@ export const GUEST_CAPABILITIES: CapabilitiesDto = {
   plannerDaysAhead: 0,
   canSaveFridges: false,
   extraFridgeLimit: 0,
+  canManageCompanyUsers: false,
+  canModerateCompanyRecipes: false,
+  canManageOrganizations: false,
 };
 
 /** The signed-in user's capabilities from GET /me (guest defaults while signed out or loading). Never compare role strings for features. */

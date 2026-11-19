@@ -42,7 +42,14 @@ const ROUTE_TITLES = [
   [/^\/admin\/scans\/?$/, 'routeTitle.adminScans'],
   [/^\/admin\/audit\/?$/, 'routeTitle.adminAudit'],
   [/^\/admin\/go-live\/?$/, 'routeTitle.adminGoLive'],
+  [/^\/admin\/organizations\/[^/]+\/?$/, 'routeTitle.adminOrganization'],
+  [/^\/admin\/organizations\/?$/, 'routeTitle.adminOrganizations'],
   [/^\/admin\/?$/, 'routeTitle.admin'],
+  [/^\/company\/users\/[^/]+\/?$/, 'routeTitle.companyUser'],
+  [/^\/company\/users\/?$/, 'routeTitle.companyUsers'],
+  [/^\/company\/submissions\/[^/]+\/?$/, 'routeTitle.companySubmission'],
+  [/^\/company\/submissions\/?$/, 'routeTitle.companySubmissions'],
+  [/^\/company\/?$/, 'routeTitle.company'],
 ] as const;
 
 const LANG_PREFIX = /^\/(bg|en|fi)(?=\/|$)/;

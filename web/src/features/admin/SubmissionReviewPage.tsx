@@ -477,23 +477,24 @@ function textFor(texts: readonly { lang: Language; text: string }[], code: Langu
   return texts.find((entry) => entry.lang === code)?.text ?? '';
 }
 
-function LanguageColumn({ recipe, code }: { recipe: AdminRecipeResponse; code: Language }) {
+/** One language of a submission: title, description, ingredients and steps. Also used by the company review page (own selector prefix). */
+export function LanguageColumn({ recipe, code, cyPrefix = 'admin-submission' }: { recipe: AdminRecipeResponse; code: Language; cyPrefix?: string }) {
   const { t } = useTranslation();
   const lang = useLanguage();
   const translation = recipe.translations.find((entry) => entry.lang === code);
 
   if (!translation) {
     return (
-      <section className={styles.editor} aria-labelledby={`admin-submission-${code}-heading`} data-cy={`admin-submission-${code}`}>
+      <section className={styles.editor} aria-labelledby={`${cyPrefix}-${code}-heading`} data-cy={`${cyPrefix}-${code}`}>
         <header className={styles.editorHeader}>
-          <h2 id={`admin-submission-${code}-heading`} className={styles.editorTitle}>
+          <h2 id={`${cyPrefix}-${code}-heading`} className={styles.editorTitle}>
             {t(`language.${code}`)}
           </h2>
-          <Tag tone="missing" data-cy={`admin-submission-${code}-status`}>
+          <Tag tone="missing" data-cy={`${cyPrefix}-${code}-status`}>
             {t('admin.submissions.missingLanguage')}
           </Tag>
         </header>
-        <p className={styles.hint} data-cy={`admin-submission-${code}-empty`}>
+        <p className={styles.hint} data-cy={`${cyPrefix}-${code}-empty`}>
           {t('admin.submissions.missingLanguageBody')}
         </p>
       </section>
@@ -501,24 +502,24 @@ function LanguageColumn({ recipe, code }: { recipe: AdminRecipeResponse; code: L
   }
 
   return (
-    <section className={styles.editor} aria-labelledby={`admin-submission-${code}-heading`} data-cy={`admin-submission-${code}`}>
+    <section className={styles.editor} aria-labelledby={`${cyPrefix}-${code}-heading`} data-cy={`${cyPrefix}-${code}`}>
       <header className={styles.editorHeader}>
-        <h2 id={`admin-submission-${code}-heading`} className={styles.editorTitle}>
+        <h2 id={`${cyPrefix}-${code}-heading`} className={styles.editorTitle}>
           {code === recipe.sourceLang
             ? t('admin.recipe.sourceHeading', { language: t(`language.${code}`) })
             : t(`language.${code}`)}
         </h2>
-        <Tag tone={translation.status === 'source' ? 'neutral' : 'notice'} data-cy={`admin-submission-${code}-status`}>
+        <Tag tone={translation.status === 'source' ? 'neutral' : 'notice'} data-cy={`${cyPrefix}-${code}-status`}>
           {t(`admin.status.${translation.status}`)}
         </Tag>
       </header>
-      <p className={styles.sourceTitle} data-cy={`admin-submission-${code}-title`}>
+      <p className={styles.sourceTitle} data-cy={`${cyPrefix}-${code}-title`}>
         {translation.title}
       </p>
-      {translation.description ? <p data-cy={`admin-submission-${code}-description`}>{translation.description}</p> : null}
+      {translation.description ? <p data-cy={`${cyPrefix}-${code}-description`}>{translation.description}</p> : null}
 
       <h3 className={styles.legend}>{t('admin.recipe.ingredients')}</h3>
-      <ul className={submissionStyles.ingredients} data-cy={`admin-submission-${code}-ingredients`}>
+      <ul className={submissionStyles.ingredients} data-cy={`${cyPrefix}-${code}-ingredients`}>
         {recipe.ingredients.map((ingredient) => {
           const name =
             ingredient.productNames.find((entry) => entry.lang === code)?.name ??
@@ -527,7 +528,7 @@ function LanguageColumn({ recipe, code }: { recipe: AdminRecipeResponse; code: L
           const quantity = formatQuantity(t, lang, ingredient.quantity);
           const lineNote = textFor(ingredient.notes, code);
           return (
-            <li key={ingredient.ingredientId} data-cy={`admin-submission-${code}-ingredient`}>
+            <li key={ingredient.ingredientId} data-cy={`${cyPrefix}-${code}-ingredient`}>
               <span>{[quantity, name].filter((part) => part !== '').join(' ')}</span>
               {ingredient.isOptional ? <span className={styles.hint}> ({t('admin.submissions.optional')})</span> : null}
               {lineNote === '' ? null : <span className={styles.hint}> — {lineNote}</span>}
@@ -537,9 +538,9 @@ function LanguageColumn({ recipe, code }: { recipe: AdminRecipeResponse; code: L
       </ul>
 
       <h3 className={styles.legend}>{t('admin.recipe.steps')}</h3>
-      <ol className={styles.sourceSteps} data-cy={`admin-submission-${code}-steps`}>
+      <ol className={styles.sourceSteps} data-cy={`${cyPrefix}-${code}-steps`}>
         {recipe.steps.map((step) => (
-          <li key={step.order} data-cy={`admin-submission-${code}-step`}>
+          <li key={step.order} data-cy={`${cyPrefix}-${code}-step`}>
             {textFor(step.texts, code)}
           </li>
         ))}

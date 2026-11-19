@@ -2,17 +2,13 @@ import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
-import { formatQuantity } from '../../lib/quantity';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
-import { PRODUCT_CATEGORIES, type ProductCategory } from '../../ui/catalogue';
-import { CategoryDot } from '../../ui/CategoryDot/CategoryDot';
 import { cx } from '../../ui/cx';
 import { CookingTimeFilter } from '../../ui/CookingTimeFilter/CookingTimeFilter';
 import { DietFilter } from '../../ui/DietFilter/DietFilter';
 import { Modal } from '../../ui/Modal/Modal';
-import { CloseIcon, LockIcon } from '../../ui/Icon/icons';
-import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
+import { LockIcon } from '../../ui/Icon/icons';
 import { useToast } from '../../ui/Toast/toastContext';
 import { ProgressBar } from '../../ui/ProgressBar/ProgressBar';
 import { LIMIT_MESSAGE_KEY } from '../auth/limitMessages';
@@ -23,40 +19,11 @@ import { useCookingTime } from '../search/cookingTimeStore';
 import { useDiets } from '../search/dietStore';
 import styles from './FridgePanel.module.css';
 import { useAddedSignal } from './addedSignal';
-import { ExpiryEditor } from './ExpiryEditor';
-import type { FridgeItem } from './fridgeStore';
+import { FridgeItemsView } from './FridgeItemsView';
 import { MENUS_AT, RECIPES_AT } from './gates';
 import { FridgeSwitcher } from './FridgeSwitcher';
 import { useFridge } from './useFridge';
 import { useFridges } from './useFridges';
-
-function groupByCategory(items: readonly FridgeItem[]): [ProductCategory, FridgeItem[]][] {
-  const groups = new Map<ProductCategory, FridgeItem[]>();
-  for (const item of items) {
-    const list = groups.get(item.category);
-    if (list) list.push(item);
-    else groups.set(item.category, [item]);
-  }
-  return PRODUCT_CATEGORIES.flatMap((category) => {
-    const list = groups.get(category);
-    return list ? [[category, list] as [ProductCategory, FridgeItem[]]] : [];
-  });
-}
-
-/**
- * Before an item disappears, moves focus to the remove button of the next (else previous) item, or to the
- * panel title when it was the last one, so keyboard users do not land on the page top.
- */
-function focusNeighbour(button: HTMLElement) {
-  const row = button.closest('li');
-  const neighbour = row?.nextElementSibling ?? row?.previousElementSibling ?? null;
-  const target =
-    neighbour?.querySelector<HTMLElement>('button[data-cy="fridge-item-remove"]') ??
-    button.closest('aside')?.querySelector<HTMLElement>('#fridge-panel-title');
-  if (!target) return;
-  if (!target.hasAttribute('tabindex') && target.tagName !== 'BUTTON') target.setAttribute('tabindex', '-1');
-  target.focus({ preventScroll: true });
-}
 
 /** "In your fridge": the guest's products by category, the two gate progress bars and the actions. */
 export function FridgePanel() {
@@ -76,7 +43,6 @@ export function FridgePanel() {
   const findReasonId = useId();
   const count = items.length;
   const missing = Math.max(RECIPES_AT - count, 0);
-  const groups = groupByCategory(items);
   const showError = () => {
     toast.show({ message: t('errors.generic'), tone: 'error', 'data-cy': 'fridge-error' });
   };
@@ -143,70 +109,16 @@ export function FridgePanel() {
 
       <FridgeSwitcher />
 
-      <div className={styles.list}>
-        {loading ? (
-          <SkeletonGroup label={t('common.loading')} data-cy="fridge-loading">
-            <Skeleton shape="text" width="lg" />
-            <Skeleton shape="text" width="md" />
-            <Skeleton shape="text" width="lg" />
-          </SkeletonGroup>
-        ) : count === 0 ? (
-          <p className={styles.empty} data-cy="fridge-empty">
-            {t('fridge.empty')}
-          </p>
-        ) : (
-          groups.map(([category, list]) => (
-            <section key={category} className={styles.group} aria-labelledby={`fridge-group-${category}`} data-cy="fridge-group">
-              <h3 id={`fridge-group-${category}`} className={styles.groupTitle}>
-                <CategoryDot category={category} />
-                {t(`category.${category}`)}
-              </h3>
-              <ul className={styles.items}>
-                {list.map((item) => {
-                  const amount = formatQuantity(t, lang, item.quantity);
-                  return (
-                    <li key={item.productId} className={styles.item} data-cy="fridge-item">
-                      {added.productId === item.productId ? (
-                        <span key={added.seq} className={styles.flash} aria-hidden="true" data-cy="fridge-item-added" />
-                      ) : null}
-                      <div className={styles.nameBlock}>
-                        <span className={styles.name} data-cy="fridge-item-name">
-                          {item.name}
-                        </span>
-                        {isAccount ? (
-                          <ExpiryEditor
-                            name={item.name}
-                            lang={lang}
-                            expiresOn={item.expiresOn}
-                            onChange={(value) => setExpiry(item.productId, value)}
-                          />
-                        ) : null}
-                      </div>
-                      {amount ? (
-                        <span className={styles.amount} data-cy="fridge-item-amount">
-                          {amount}
-                        </span>
-                      ) : null}
-                      <button
-                        type="button"
-                        className={styles.remove}
-                        aria-label={t('common.remove', { name: item.name })}
-                        onClick={(event) => {
-                          focusNeighbour(event.currentTarget);
-                          remove(item.productId).catch(showError);
-                        }}
-                        data-cy="fridge-item-remove"
-                      >
-                        <CloseIcon size={14} />
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))
-        )}
-      </div>
+      <FridgeItemsView
+        items={items}
+        loading={loading}
+        editExpiry={isAccount}
+        added={added}
+        onRemove={(productId) => {
+          remove(productId).catch(showError);
+        }}
+        onSetExpiry={setExpiry}
+      />
 
       <div className={styles.footer}>
         <div className={styles.gates}>

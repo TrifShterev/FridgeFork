@@ -15,6 +15,12 @@ export function adminIndexLoader({ params }: LoaderFunctionArgs): Response {
   return redirect(paths.adminReview(isLanguage(segment) ? segment : detectBrowserLanguage()));
 }
 
+/** "/:lang/company" → the company users list. */
+export function companyIndexLoader({ params }: LoaderFunctionArgs): Response {
+  const segment = params.lang ?? '';
+  return redirect(paths.companyUsers(isLanguage(segment) ? segment : detectBrowserLanguage()));
+}
+
 /**
  * Validates the /:lang prefix and activates that language before the shell renders,
  * so a page never flashes in the wrong language.

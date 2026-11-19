@@ -1,5 +1,6 @@
 using FluentValidation;
 using FridgeFork.Application.Abstractions.Auth;
+using FridgeFork.Application.Abstractions.Companies;
 using FridgeFork.Application.Abstractions.Ratings;
 using FridgeFork.Application.Abstractions.Recipes;
 using FridgeFork.Application.Common;
@@ -66,6 +67,10 @@ public sealed class GetRecipeQueryValidator : AbstractValidator<GetRecipeQuery>
 /// recipe is public and listed (where comments are open); null otherwise. Signed-in users vote with
 /// <c>PUT /me/recipe-ratings/{id}</c>, except on their own recipe (<c>isMine</c>).
 /// </param>
+/// <param name="IsCompanyShared">
+/// True when the recipe is a colleague's approved <c>private</c> recipe, shown because the caller and its author belong to
+/// the same company. It is not in search or suggestions, has no rating and no comments; show a "Company recipe" tag.
+/// </param>
 public sealed record RecipeDetailDto(
     Guid Id,
     string Slug,
@@ -91,7 +96,8 @@ public sealed record RecipeDetailDto(
     bool IsMine,
     string? ImageUrl = null,
     ImageCreditDto? ImageCredit = null,
-    RecipeRatingDto? Rating = null);
+    RecipeRatingDto? Rating = null,
+    bool IsCompanyShared = false);
 
 /// <summary>The credit line of a recipe photo.</summary>
 /// <param name="Name">The source's name, e.g. "FoodiesFeed".</param>
@@ -126,7 +132,9 @@ public sealed record RecipeStepDto(int Number, string Text);
 /// Use case: the recipe page. Open to guests. Recipes that are not listed (not Public, or a catalogue recipe whose EN or
 /// FI translation is not Reviewed) are not found, with one exception: a <b>user</b> recipe that is not listed (private,
 /// pending or rejected) is served to its author and to Admin and above (the bearer token, when sent, is read into
-/// <see cref="ICurrentUser"/>); everyone else gets 404, so a private recipe looks unknown. Web and user recipes fall back
+/// <see cref="ICurrentUser"/>), and an approved <b>private</b> one also to the author's colleagues (signed-in members of the
+/// same organization, <see cref="ICompanyDirectory.ShareOrganizationAsync"/>; <c>isCompanyShared</c>); everyone else gets
+/// 404, so a private recipe looks unknown. Web and user recipes fall back
 /// to their source language when the requested one is not shown. The byline (<c>authorName</c>) comes from the reader,
 /// which leaves it null once the author's account is deleted. Diets come from the in-memory <see cref="CatalogueIndex"/>
 /// (no extra query); they are empty when the recipe is not indexed (never for a private one) or the index is not loaded yet.
@@ -138,7 +146,8 @@ public sealed class GetRecipeHandler(
     CatalogueIndex index,
     ICurrentUser caller,
     RecipeRatingCache? ratings = null,
-    IRecipeRatingStore? ratingStore = null)
+    IRecipeRatingStore? ratingStore = null,
+    ICompanyDirectory? companies = null)
 {
     /// <summary>Returns the page, or null when the recipe does not exist or the caller may not see it.</summary>
     public async Task<RecipeDetailDto?> HandleAsync(GetRecipeQuery query, Language language, CancellationToken cancellationToken)
@@ -152,10 +161,16 @@ public sealed class GetRecipeHandler(
         }
 
         var isMine = IsMine(record);
+        var isCompanyShared = false;
         if (!RecipeVisibility.IsListed(record.Origin, record.Visibility, record.Statuses)
             && !(record.Origin == Origin.User && (isMine || caller.IsAtLeast(RoleLevel.Admin))))
         {
-            return null;
+            // A colleague's approved Private recipe is shared inside the company (never a Pending or Rejected one).
+            isCompanyShared = await IsCompanySharedAsync(record, cancellationToken);
+            if (!isCompanyShared)
+            {
+                return null;
+            }
         }
 
         var served = RecipeVisibility.ServedLanguage(record.Origin, record.Statuses, language);
@@ -207,8 +222,23 @@ public sealed class GetRecipeHandler(
             isMine,
             imageUrl,
             imageUrl is null ? null : CreditOf(record.ImageAttribution, record.ImageSourceUrl),
-            rating);
+            rating,
+            isCompanyShared);
     }
+
+    /// <summary>
+    /// True when the signed-in caller and the author of this approved <b>Private</b> user recipe belong to the same
+    /// organization (one query; none for guests, other origins or other visibilities).
+    /// </summary>
+    private async Task<bool> IsCompanySharedAsync(RecipeDetailRecord record, CancellationToken cancellationToken) =>
+        companies is not null
+        && record.Origin == Origin.User
+        && record.Visibility == Visibility.Private
+        && record.AuthorId is { } authorId
+        && caller.IsAuthenticated
+        && caller.UserId is { } viewerId
+        && viewerId != authorId
+        && await companies.ShareOrganizationAsync(viewerId, authorId, cancellationToken);
 
     /// <summary>
     /// The rating of a listed recipe (null for one that is not listed, or without a rating cache), with the caller's vote

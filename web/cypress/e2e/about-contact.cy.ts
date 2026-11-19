@@ -160,6 +160,15 @@ describe('About and Contact pages: head, copy and links', () => {
 });
 
 describe('Shared footer', () => {
+  LANGS.forEach((lang) => {
+    it('/' + lang + ': the copyright line names the operator (Shterev TD), not just the brand', () => {
+      cy.visit('/' + lang);
+
+      cy.dataCy('footer').should('contain.text', t(lang, 'common.copyright'));
+      cy.dataCy('footer').should('contain.text', 'Shterev TD');
+    });
+  });
+
   it('the footer is on the landing page and on the About page, once each', () => {
     cy.visit('/en');
     cy.dataCy('footer').should('have.length', 1);

@@ -92,4 +92,9 @@ export interface RecipeDetailDto {
   imageUrl?: string | null;
   imageCredit?: null | ImageCreditDto;
   rating?: null | RecipeRatingDto;
+  /**
+     * True when the recipe is a colleague's approved `private` recipe, shown because the caller and its author belong to
+     * the same company. It is not in search or suggestions, has no rating and no comments; show a "Company recipe" tag.
+     */
+  isCompanyShared?: boolean;
 }

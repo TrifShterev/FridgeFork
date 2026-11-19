@@ -241,8 +241,11 @@ public sealed class SaveRecipeHandler(
     {
         ArgumentNullException.ThrowIfNull(command);
         var (userId, level) = await planSync.SyncAsync(cancellationToken);
-        var isOwn = await OwnRecipeCards.IsOwnApprovedAsync(ownRecipes, userId, command.RecipeId, cancellationToken);
-        if (!isOwn && !index.Current.RecipesById.ContainsKey(command.RecipeId))
+        // The reader answers for the caller's own approved recipes and for recipes shared in their company; only the
+        // caller's own (IsOwn) are exempt from the cap.
+        var card = (await ownRecipes.GetApprovedAsync(userId, [command.RecipeId], cancellationToken)).FirstOrDefault(c => c.Id == command.RecipeId);
+        var isOwn = card?.IsOwn == true;
+        if (card is null && !index.Current.RecipesById.ContainsKey(command.RecipeId))
         {
             throw new EntityNotFoundException("Recipe", command.RecipeId.ToString());
         }
@@ -405,7 +408,8 @@ public sealed class GetDashboardHandler(
         var hidden = await store.HiddenCountAsync(userId, cancellationToken);
         var tier = limits.For(level);
 
-        var ownIds = saved.Recipes.Where(r => r.IsOwn).Select(r => r.RecipeId)
+        // Every saved recipe the index does not hold is looked up (once): own approved recipes and company-shared ones.
+        var ownIds = saved.Recipes.Select(r => r.RecipeId)
             .Concat(saved.Menus.SelectMany(m => new[] { m.StarterId, m.MainId, m.DessertId }));
         var own = await OwnRecipeCards.LoadAsync(ownRecipes, userId, ownIds, data, language, cancellationToken);
 

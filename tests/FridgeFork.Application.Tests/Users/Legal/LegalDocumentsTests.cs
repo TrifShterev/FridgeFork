@@ -12,7 +12,7 @@ public sealed class LegalDocumentsTests
 {
     private const string Old = "2026-11-06";
     private const string PrivacyChange = "2026-11-13";
-    private const string Current = "2026-11-13.2";
+    private const string Current = "2026-11-19";
 
     private static readonly ConsentKind[] Everything = [ConsentKind.Terms, ConsentKind.Conduct, ConsentKind.ContentLicence, ConsentKind.Privacy];
 
@@ -53,10 +53,18 @@ public sealed class LegalDocumentsTests
         LegalDocuments.PendingFor(AllAt(Current)).ShouldBeEmpty();
 
     [Fact]
-    public void EverythingAtThePrivacyChange_MeansOnlyTheTermsArePending()
+    public void EverythingAtThePrivacyChange_MeansTermsAndPrivacyArePending()
     {
-        // Terms changed in the current version; Conduct and Content licence last changed in the first one, Privacy in 2026-11-13.
-        LegalDocuments.PendingFor(AllAt(PrivacyChange)).ShouldBe([ConsentKind.Terms]);
+        // Terms and Privacy both changed in 2026-11-19 (company accounts and operator identity); Conduct and Content licence did not.
+        LegalDocuments.PendingFor(AllAt(PrivacyChange)).ShouldBe([ConsentKind.Terms, ConsentKind.Privacy]);
+    }
+
+    [Fact]
+    public void EverythingAtTheCompanyAccountsVersion_IsNotPending_ButThePreviousVersionIs()
+    {
+        LegalDocuments.CurrentVersion.ShouldBe("2026-11-19");
+        LegalDocuments.History[^1].Documents.ShouldBe([ConsentKind.Terms, ConsentKind.Privacy]);
+        LegalDocuments.PendingFor(AllAt("2026-11-13.2")).ShouldBe([ConsentKind.Terms, ConsentKind.Privacy]);
     }
 
     [Fact]

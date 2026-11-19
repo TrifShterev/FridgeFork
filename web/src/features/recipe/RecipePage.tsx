@@ -24,7 +24,7 @@ import { Stepper } from '../../ui/Stepper/Stepper';
 import { Tag } from '../../ui/Tag/Tag';
 import { RecipeComments } from '../comments/RecipeComments';
 import { useSaveGate } from '../auth/saveGateContext';
-import { useCapabilities } from '../auth/session';
+import { useCapabilities, useCurrentUser } from '../auth/session';
 import { useSavedIds } from '../auth/useSavedIds';
 import { useFridge } from '../fridge/useFridge';
 import { RecipeShoppingList } from '../shoppingList/RecipeShoppingList';
@@ -129,6 +129,7 @@ export function RecipePage() {
   const { requestSave, requestUnsave, requestLogin, requestUpsell } = useSaveGate();
   const signedIn = useIsSignedIn();
   const { recipePrint } = useCapabilities();
+  const companyName = useCurrentUser()?.company?.name;
   const savedIds = useSavedIds();
   const { items } = useFridge();
   // null = the recipe's own servings. The stepper updates at once; the request waits for a pause.
@@ -235,6 +236,11 @@ export function RecipePage() {
             {recipe.visibility === Visibility.pending ? (
               <Tag tone="notice" size="large" data-cy="recipe-tag-pending">
                 {t('recipe.pendingTag')}
+              </Tag>
+            ) : null}
+            {recipe.isCompanyShared === true ? (
+              <Tag tone="pantry" size="large" data-cy="recipe-tag-company-shared">
+                {companyName ? t('recipe.companySharedTag', { company: companyName }) : t('recipe.companySharedTagPlain')}
               </Tag>
             ) : null}
             {isWeb ? (

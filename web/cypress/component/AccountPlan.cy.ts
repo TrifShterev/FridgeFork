@@ -6,6 +6,8 @@ import { AccountPage } from '../../src/features/account/AccountPage';
 import type { CurrentUserDto } from '../../src/api/generated/model/currentUserDto';
 import {
   ADMIN_USER,
+  COMPANY_ADMIN_USER,
+  COMPANY_MEMBER_USER,
   money,
   NEW_USER,
   PLANS,
@@ -210,5 +212,51 @@ describe('Account Plan tab: nothing to ask for', () => {
     dc('account-plan-status').should('have.text', t('en', 'account.plan.staff'));
     dc('account-plan-choose').should('not.exist');
     dc('account-plan-until').should('not.exist');
+  });
+});
+
+describe('Account Plan tab: a plan managed by the company', () => {
+  LANGS.forEach((lang) => {
+    it(`/${lang}: a company member sees who manages the plan, and no cards, no switch and no cancel`, () => {
+      mountPlan({ ...COMPANY_MEMBER_USER, roleLevel: 'pro', proExpiresAt: null }, lang);
+
+      dc('account-plan-managed').should('have.text', t(lang, 'account.plan.managedByCompany', { company: 'E2E Company' }));
+      dc('account-plan-choose').should('not.exist');
+      dc('account-plan-request').should('not.exist');
+      dc('account-plan-switch-pro').should('not.exist');
+      dc('account-plan-cancel').should('not.exist');
+    });
+  });
+
+  it('a free company member has no plan cards either', () => {
+    mountPlan({ ...COMPANY_MEMBER_USER, roleLevel: 'user', roles: ['User'] });
+
+    dc('account-plan-status').should('have.text', t('en', 'account.plan.currentFree'));
+    dc('account-plan-managed').should('be.visible');
+    dc('account-plan-choose').should('not.exist');
+  });
+
+  it('a company admin (Premium limits) sees the same note and no cards', () => {
+    mountPlan(COMPANY_ADMIN_USER);
+
+    dc('account-plan-managed').should('contain.text', 'E2E Company');
+    dc('account-plan-choose').should('not.exist');
+    dc('account-plan-cancel').should('not.exist');
+  });
+
+  it('an account outside any company has no such note', () => {
+    mountPlan(FREE_USER);
+    cy.wait('@getPlans');
+
+    dc('account-plan-managed').should('not.exist');
+    dc('account-plan-choose').should('exist');
+  });
+
+  it('a Pro account outside any company keeps its cancel button', () => {
+    mountPlan(PRO_USER);
+    cy.wait('@getPlans');
+
+    dc('account-plan-managed').should('not.exist');
+    dc('account-plan-cancel').should('exist');
   });
 });

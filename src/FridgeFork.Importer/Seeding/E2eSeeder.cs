@@ -30,7 +30,17 @@ internal sealed record SeedOptions(
     string ProEmail = "pro@e2e.fridgefork.test",
     string ProPassword = "E2e-Pro-Passw0rd!",
     string PremiumEmail = "premium@e2e.fridgefork.test",
-    string PremiumPassword = "E2e-Premium-Passw0rd!");
+    string PremiumPassword = "E2e-Premium-Passw0rd!",
+    string CompanyAdminEmail = "companyadmin@e2e.fridgefork.test",
+    string CompanyAdminPassword = "E2e-CompanyAdmin-Passw0rd!",
+    string CompanyUserEmail = "companyuser@e2e.fridgefork.test",
+    string CompanyUserPassword = "E2e-CompanyUser-Passw0rd!",
+    string OtherCoEmail = "otherco@e2e.fridgefork.test",
+    string OtherCoPassword = "E2e-OtherCo-Passw0rd!")
+{
+    /// <summary>Every e2e account email (consents, spin ledger).</summary>
+    public IReadOnlyList<string> AllEmails => [AdminEmail, UserEmail, User2Email, SuperAdminEmail, ProEmail, PremiumEmail, CompanyAdminEmail, CompanyUserEmail, OtherCoEmail];
+}
 
 internal sealed record SeedResult(
     int ProductsInserted, int ProductsUpdated, int ProductsUnchanged,
@@ -75,7 +85,7 @@ internal static class E2eSeeder
         }
 
         // Every run empties the spin ledger of the e2e accounts, so Free-limit spin specs are repeatable.
-        var e2eUserIds = new[] { options.AdminEmail, options.UserEmail, options.User2Email, options.SuperAdminEmail, options.ProEmail, options.PremiumEmail }
+        var e2eUserIds = options.AllEmails
             .Select(SeedIds.User).ToList();
         var spinsCleared = await db.SpinUses.Where(s => e2eUserIds.Contains(s.UserId)).ExecuteDeleteAsync(ct);
         if (spinsCleared > 0)
@@ -90,11 +100,12 @@ internal static class E2eSeeder
             var userId = SeedIds.User(options.UserEmail);
             var user2Id = SeedIds.User(options.User2Email);
             var superAdminId = SeedIds.User(options.SuperAdminEmail);
+            var companyUserId = SeedIds.User(options.CompanyUserEmail);
             var cleared = await db.ShoppingListItems
-                .Where(i => i.UserId == adminId || i.UserId == userId || i.UserId == user2Id || i.UserId == superAdminId)
+                .Where(i => i.UserId == adminId || i.UserId == userId || i.UserId == user2Id || i.UserId == superAdminId || i.UserId == companyUserId)
                 .ExecuteDeleteAsync(ct);
             await db.ShoppingListRecipes
-                .Where(r => r.UserId == adminId || r.UserId == userId || r.UserId == user2Id || r.UserId == superAdminId)
+                .Where(r => r.UserId == adminId || r.UserId == userId || r.UserId == user2Id || r.UserId == superAdminId || r.UserId == companyUserId)
                 .ExecuteDeleteAsync(ct);
             if (cleared > 0)
             {
@@ -104,6 +115,7 @@ internal static class E2eSeeder
 
         var (pIns, pUpd, pSame, productIds) = await SeedProductsAsync(db, ct);
         var (rIns, rUpd, rSame) = await SeedRecipesAsync(db, productIds, adminId, options.Reset, ct);
+        await SeedCompanyFridgesAsync(db, options, productIds, ct);
 
         var result = new SeedResult(pIns, pUpd, pSame, rIns, rUpd, rSame, usersChanged);
         log.WriteLine($"products: {pIns} inserted, {pUpd} updated, {pSame} unchanged");
@@ -128,11 +140,96 @@ internal static class E2eSeeder
         // Pro and Premium without an expiry (ProExpiresAt stays null).
         changed += await EnsureUserAsync(users, keyStore, options.ProEmail, options.ProPassword, "E2E Pro", Roles.StoredRolesFor(RoleLevel.Pro), null, ct);
         changed += await EnsureUserAsync(users, keyStore, options.PremiumEmail, options.PremiumPassword, "E2E Premium", Roles.StoredRolesFor(RoleLevel.Premium), null, ct);
+
+        // Organizations and their members. A company admin holds the Premium ladder roles plus CompanyAdmin (outside the
+        // ladder), has no 2FA and no expiry. The company user is Pro so the extra fridge stays visible.
+        var db = sp.GetRequiredService<FridgeForkDbContext>();
+        var companyId = await EnsureOrganizationAsync(db, SeedIds.For("org:e2e-company"), "E2E Company", "E2E-0001", "BG", ct);
+        var otherId = await EnsureOrganizationAsync(db, SeedIds.For("org:e2e-other-co"), "E2E Other Co", "E2E-0002", "FI", ct);
+        string[] companyAdminRoles = [.. Roles.StoredRolesFor(RoleLevel.Premium), Roles.CompanyAdmin];
+        changed += await EnsureUserAsync(users, keyStore, options.CompanyAdminEmail, options.CompanyAdminPassword, "E2E Company Admin", companyAdminRoles, null, ct, companyId);
+        changed += await EnsureUserAsync(users, keyStore, options.CompanyUserEmail, options.CompanyUserPassword, "E2E Company User", Roles.StoredRolesFor(RoleLevel.Pro), null, ct, companyId);
+        changed += await EnsureUserAsync(users, keyStore, options.OtherCoEmail, options.OtherCoPassword, "E2E Other Co User", Roles.StoredRolesFor(RoleLevel.User), null, ct, otherId);
         return changed;
     }
 
+    private static async Task<Guid> EnsureOrganizationAsync(FridgeForkDbContext db, Guid id, string name, string registryId, string countryCode, CancellationToken ct)
+    {
+        var normalized = FridgeFork.Application.Abstractions.Companies.OrganizationRegistryId.Normalize(registryId);
+        var existing = await db.Organizations.FirstOrDefaultAsync(o => o.NormalizedRegistryId == normalized, ct);
+        if (existing is not null)
+        {
+            if (existing.Name != name || existing.DeactivatedAt is not null)
+            {
+                existing.Name = name;
+                existing.DeactivatedAt = null;
+                existing.DeactivatedBy = null;
+                existing.UpdatedAt = DateTime.UtcNow;
+                await db.SaveChangesAsync(ct);
+            }
+
+            return existing.Id;
+        }
+
+        var now = DateTime.UtcNow;
+        db.Organizations.Add(new FridgeFork.Domain.Organizations.Organization
+        {
+            Id = id, Name = name, RegistryId = registryId, NormalizedRegistryId = normalized, CountryCode = countryCode, CreatedAt = now, UpdatedAt = now,
+        });
+        await db.SaveChangesAsync(ct);
+        return id;
+    }
+
+    // The company user's fridges: the main fridge (active) and one extra fridge, each with a few products.
+    private static async Task SeedCompanyFridgesAsync(FridgeForkDbContext db, SeedOptions options, Dictionary<string, Guid> productIds, CancellationToken ct)
+    {
+        var userId = SeedIds.User(options.CompanyUserEmail);
+        var now = DateTime.UtcNow;
+        await EnsureFridgeAsync(db, userId, SeedIds.For("fridge:e2e-company-user:main"), null, true, true, ["egg", "tomato", "cucumber"], productIds, now, ct);
+        await EnsureFridgeAsync(db, userId, SeedIds.For("fridge:e2e-company-user:restaurant-2"), "Restaurant 2", false, false, ["potato", "onion", "sirene"], productIds, now, ct);
+    }
+
+    private static async Task EnsureFridgeAsync(
+        FridgeForkDbContext db, Guid userId, Guid fridgeId, string? name, bool isMain, bool isActive, string[] productKeys,
+        Dictionary<string, Guid> productIds, DateTime now, CancellationToken ct)
+    {
+        var fridge = await db.Fridges.FirstOrDefaultAsync(f => f.Id == fridgeId, ct);
+        if (fridge is null)
+        {
+            // Another main fridge may exist already (lazily created by a sign-in): leave the seeded main to that one.
+            if (isMain && await db.Fridges.AnyAsync(f => f.UserId == userId && f.IsMain, ct))
+            {
+                fridgeId = await db.Fridges.Where(f => f.UserId == userId && f.IsMain).Select(f => f.Id).FirstAsync(ct);
+                fridge = await db.Fridges.FirstAsync(f => f.Id == fridgeId, ct);
+            }
+            else
+            {
+                fridge = new Fridge { Id = fridgeId, UserId = userId, Name = name, IsMain = isMain, IsActive = isActive, CreatedAt = now, UpdatedAt = now };
+                db.Fridges.Add(fridge);
+                await db.SaveChangesAsync(ct);
+            }
+        }
+
+        fridgeId = fridge.Id;
+        var have = await db.UserFridgeItems.Where(i => i.FridgeId == fridgeId).Select(i => i.ProductId).ToListAsync(ct);
+        foreach (var key in productKeys)
+        {
+            var productId = productIds[key];
+            if (!have.Contains(productId))
+            {
+                db.UserFridgeItems.Add(new UserFridgeItem
+                {
+                    FridgeId = fridgeId, ProductId = productId, Quantity = Quantity.Unspecified,
+                    Source = FridgeItemSource.Manual, AddedAt = now, UpdatedAt = now,
+                });
+            }
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
+
     private static async Task<int> EnsureUserAsync(
-        UserManager<ApplicationUser> users, IUserAuthenticatorKeyStore<ApplicationUser> store, string email, string password, string displayName, IReadOnlyList<string> roleNames, string? totpKey, CancellationToken ct)
+        UserManager<ApplicationUser> users, IUserAuthenticatorKeyStore<ApplicationUser> store, string email, string password, string displayName, IReadOnlyList<string> roleNames, string? totpKey, CancellationToken ct, Guid? organizationId = null)
     {
         var changed = false;
         var user = await users.FindByEmailAsync(email);
@@ -147,19 +244,21 @@ internal static class E2eSeeder
                 DisplayName = displayName,
                 PreferredLanguage = Language.En,
                 CreatedAt = DateTime.UtcNow,
+                OrganizationId = organizationId,
             };
             IdentitySupport.Throw(await users.CreateAsync(user, password), "create user " + email);
             changed = true;
         }
         else
         {
-            if (!user.EmailConfirmed || user.DisplayName != displayName || user.LockoutEnd is not null || user.AccessFailedCount != 0
+            if (!user.EmailConfirmed || user.DisplayName != displayName || user.OrganizationId != organizationId || user.LockoutEnd is not null || user.AccessFailedCount != 0
                 || user.FailedLoginWindowStartedAt is not null || user.DeletedAt is not null || user.DeletedBy is not null)
             {
                 user.DeletedAt = null;
                 user.DeletedBy = null;
                 user.EmailConfirmed = true;
                 user.DisplayName = displayName;
+                user.OrganizationId = organizationId;
                 user.LockoutEnd = null;
                 user.AccessFailedCount = 0;
                 user.FailedLoginWindowStartedAt = null;
@@ -210,7 +309,7 @@ internal static class E2eSeeder
 
     private static async Task<int> SeedConsentsAsync(FridgeForkDbContext db, SeedOptions options, CancellationToken ct)
     {
-        var userIds = new[] { options.AdminEmail, options.SuperAdminEmail, options.UserEmail, options.User2Email, options.ProEmail, options.PremiumEmail }
+        var userIds = options.AllEmails
             .Select(SeedIds.User).ToList();
         var have = await db.UserConsents
             .Where(c => userIds.Contains(c.UserId) && c.DocumentVersion == LegalDocuments.CurrentVersion)

@@ -75,6 +75,12 @@ public static class ForbiddenCodes
     /// the SuperAdmin account is managed by the importer.
     /// </summary>
     public const string AccountNotDeletable = "account-not-deletable";
+
+    /// <summary>
+    /// The account belongs to a company, whose company admin manages its plan: <c>PUT /me/plan</c> and
+    /// <c>POST /me/plan-request</c> are refused.
+    /// </summary>
+    public const string PlanManagedByCompany = "plan-managed-by-company";
 }
 
 /// <summary>

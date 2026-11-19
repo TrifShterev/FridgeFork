@@ -43,14 +43,20 @@ export interface ShoppingListViewProps {
    * navigation key when the URL says #shopping-list). Leave undefined to do nothing.
    */
   focusToken?: string;
+  /** Shows the list as plain information: no toolbar, no ticking, no removing (someone else's list). The actions are then not needed. */
+  readOnly?: boolean;
   /** The user ticked (true) or un-ticked (false) a product. */
-  onToggle: (productId: string, checked: boolean) => void;
-  onRemove: (productId: string) => void;
-  onMoveToFridge: () => void;
-  onClearChecked: () => void;
-  onCopy: () => void;
+  onToggle?: (productId: string, checked: boolean) => void;
+  onRemove?: (productId: string) => void;
+  onMoveToFridge?: () => void;
+  onClearChecked?: () => void;
+  onCopy?: () => void;
   /** Called after the user confirmed in the delete dialog. */
-  onDeleteList: () => void;
+  onDeleteList?: () => void;
+}
+
+function noop(): void {
+  // Read-only views pass no actions.
 }
 
 type FocusTarget = { kind: 'item'; productId: string } | { kind: 'title' };
@@ -112,12 +118,13 @@ export function ShoppingListView({
   pickerOpen = false,
   focusToken,
   collapse,
-  onToggle,
-  onRemove,
-  onMoveToFridge,
-  onClearChecked,
-  onCopy,
-  onDeleteList,
+  readOnly = false,
+  onToggle = noop,
+  onRemove = noop,
+  onMoveToFridge = noop,
+  onClearChecked = noop,
+  onCopy = noop,
+  onDeleteList = noop,
 }: ShoppingListViewProps) {
   const { t } = useTranslation();
   const lang = useLanguage();
@@ -233,7 +240,8 @@ export function ShoppingListView({
       {empty ? (
         <div className={styles.empty} data-cy="shopping-list-empty">
           <h3 className={styles.emptyTitle}>{t('shoppingList.emptyTitle')}</h3>
-          <p className={styles.emptyBody}>{t('shoppingList.emptyBody')}</p>
+          {readOnly ? null : <p className={styles.emptyBody}>{t('shoppingList.emptyBody')}</p>}
+          {readOnly ? null : (
           <ButtonLink
             to={fridgeEmpty ? paths.fridge(lang) : paths.recipes(lang)}
             variant="primary"
@@ -242,6 +250,7 @@ export function ShoppingListView({
           >
             {fridgeEmpty ? t('shoppingList.emptyCtaFridge') : t('shoppingList.emptyCta')}
           </ButtonLink>
+          )}
         </div>
       ) : null}
 
@@ -249,6 +258,7 @@ export function ShoppingListView({
 
       {empty ? null : (
         <>
+          {readOnly ? null : (
           <div
             className={cx(styles.toolbar, pickerOpen && styles.toolbarLocked)}
             inert={pickerOpen}
@@ -291,6 +301,7 @@ export function ShoppingListView({
               {t('shoppingList.deleteList')}
             </Button>
           </div>
+          )}
 
           <div className={styles.groups} data-cy="shopping-list-groups">
             {groups.map(({ category, items }) => (
@@ -307,7 +318,7 @@ export function ShoppingListView({
                 </h3>
                 <ul className={styles.items}>
                   {items.map((item) => (
-                    <ShoppingListItemRow key={item.productId} item={item} onToggle={toggle} onRemove={remove} />
+                    <ShoppingListItemRow key={item.productId} item={item} onToggle={toggle} onRemove={remove} readOnly={readOnly} />
                   ))}
                 </ul>
               </section>
@@ -321,6 +332,7 @@ export function ShoppingListView({
         {announcement}
       </VisuallyHidden>
 
+      {readOnly ? null : (
       <Modal
         open={deleteOpen}
         onClose={() => {
@@ -350,6 +362,7 @@ export function ShoppingListView({
           </Button>
         </div>
       </Modal>
+      )}
     </section>
   );
 }

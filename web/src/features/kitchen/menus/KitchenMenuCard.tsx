@@ -15,13 +15,15 @@ export interface KitchenMenuCardProps {
   menu: KitchenMenuDto;
   /** Buttons for the card foot (rename, edit, remove ...). */
   actions?: ReactNode;
+  /** Hides "Add to shopping list" (a card that shows someone else's menu). */
+  hideAddToList?: boolean;
 }
 
 /**
  * A saved (generated) or custom menu: its dishes in order, each with its course. A dish that is no longer listed
  * is shown as unavailable. Generated menus keep the `dashboard-menu-*` selectors, custom ones use `kitchen-menu-*`.
  */
-export function KitchenMenuCard({ menu, actions }: KitchenMenuCardProps) {
+export function KitchenMenuCard({ menu, actions, hideAddToList = false }: KitchenMenuCardProps) {
   const { t } = useTranslation();
   const lang = useLanguage();
   const titleId = useId();
@@ -73,7 +75,7 @@ export function KitchenMenuCard({ menu, actions }: KitchenMenuCardProps) {
             {t('dashboard.menuIncomplete')}
           </p>
         )}
-        <KitchenAddToList recipeIds={courseIds} title={title} data-cy="kitchen-menu-add-to-list" />
+        {hideAddToList ? null : <KitchenAddToList recipeIds={courseIds} title={title} data-cy="kitchen-menu-add-to-list" />}
         {actions}
       </footer>
     </article>

@@ -69,7 +69,7 @@
           "Me"
         ],
         "summary": "Delete my account",
-        "description": "JSON body `{ \"password\": \"...\" }` (accounts without a password send `{}`). Accounts with a password (`hasPassword`) must send it: missing → 400 `validation`; wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Google/Facebook-only accounts send `{}` but must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required`. Admin and SuperAdmin accounts: 403 `code` = `account-not-deletable`. The account is deleted (it can no longer sign in; a SuperAdmin may restore or erase it), every session ends at once (this one too), the refresh cookie is cleared and `users.self-delete` is audited. The user's public recipes stay on the site without a byline; recipes waiting for approval leave the queue. Allowed while legal documents wait for acceptance. 204: clear the session in the app (no `POST /auth/logout` needed).",
+        "description": "JSON body `{ \"password\": \"...\" }` (accounts without a password send `{}`). Accounts with a password (`hasPassword`) must send it: missing → 400 `validation`; wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Google/Facebook-only accounts send `{}` but must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required`. Admin, SuperAdmin and company admin accounts: 403 `code` = `account-not-deletable`. The account is deleted (it can no longer sign in; a SuperAdmin may restore or erase it), every session ends at once (this one too), the refresh cookie is cleared and `users.self-delete` is audited. The user's public recipes stay on the site without a byline; recipes waiting for approval leave the queue. Allowed while legal documents wait for acceptance. 204: clear the session in the app (no `POST /auth/logout` needed).",
         "operationId": "DeleteMyAccount",
         "requestBody": {
           "content": {
@@ -2555,7 +2555,7 @@
           "Admin"
         ],
         "summary": "List accounts (Admin)",
-        "description": "Admin and above. Ordered by e-mail. `status` = `active` (default: not soft-deleted), `deleted` or `all`; `deletedAt` is set on soft-deleted accounts. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `premium`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a pending plan request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose `proExpiresAt` has passed gets User features until renewed.",
+        "description": "Admin and above. Ordered by e-mail. `status` = `active` (default: not soft-deleted), `deleted` or `all`; `deletedAt` is set on soft-deleted accounts. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `premium`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a pending plan request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). `organizationId` keeps the members of one organization (company); each item has `organizationId`, `organizationName` and `isCompanyAdmin` (company admins are managed by the SuperAdmin only). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose `proExpiresAt` has passed gets User features until renewed.",
         "operationId": "ListUsers",
         "parameters": [
           {
@@ -2600,6 +2600,14 @@
             "in": "query",
             "schema": {
               "$ref": "#/components/schemas/UserStatusFilter"
+            }
+          },
+          {
+            "name": "organizationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -2880,7 +2888,7 @@
           "Admin"
         ],
         "summary": "Change an account's role (Admin)",
-        "description": "`role`: `user`, `pro` or `premium`; `admin` only for the SuperAdmin (403 `code` = `role-not-assignable`). `proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry; any other role clears it; an expired Premium falls back to User, like an expired Pro). Granting `pro` or `premium` to an account with a pending plan request clears the request and, without `proExpiresAt`, uses the requested period (+1 month / +1 year). 403 `code` = `cannot-manage-self` for your own account, `user-not-manageable` for an account at or above your reach (an Admin manages accounts below Admin; the SuperAdmin also Admins, never a SuperAdmin); 404 unknown id; 409 `code` = `user-deleted` for a soft-deleted account (restore it first). Every session of the account ends at once (it signs in again with the new role). Audited (`auth.role-changed`, levels before and after). Returns the account.",
+        "description": "`role`: `user`, `pro` or `premium`; `admin` only for the SuperAdmin (403 `code` = `role-not-assignable`). `proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry; any other role clears it; an expired Premium falls back to User, like an expired Pro). Granting `pro` or `premium` to an account with a pending plan request clears the request and, without `proExpiresAt`, uses the requested period (+1 month / +1 year). 403 `code` = `cannot-manage-self` for your own account, `user-not-manageable` for an account at or above your reach (an Admin manages accounts below Admin; the SuperAdmin also Admins, never a SuperAdmin); 404 unknown id; 409 `code` = `user-deleted` for a soft-deleted account (restore it first). A company member (`organizationId` set) never gets `admin` (409 `code` = `company-member-not-promotable`) nor a `proExpiresAt` (400); a company admin is managed by the SuperAdmin only (403 `user-not-manageable` for an Admin). Every session of the account ends at once (it signs in again with the new role). Audited (`auth.role-changed`, levels before and after). Returns the account.",
         "operationId": "ChangeUserRole",
         "parameters": [
           {
@@ -10376,6 +10384,2730 @@
           }
         ]
       }
+    },
+    "/api/v1/admin/organizations": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "List organizations (SuperAdmin)",
+        "description": "Ordered by name. `q` (max 100 chars) matches the name or the registry id (also without spaces, `-` and `.`). `status` = `active` (default), `deactivated` or `all`. Paged: `page`, `pageSize` 1–100 (default 25). Each item has its member and company-admin counts (soft-deleted accounts not counted).",
+        "operationId": "ListOrganizations",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/OrganizationStatusFilter"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Create an organization (SuperAdmin)",
+        "description": "`name` 1–120 chars (names may repeat), `registryId` 1–32 chars (EIK, VAT number or Y-tunnus as written; unique after upper-casing and removing spaces, `-` and `.`: 409 `code` = `registry-id-taken`), `countryCode` two letters or null. Plain text only. Audited (`organizations.create`). 201 with `Location`.",
+        "operationId": "CreateOrganization",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/organizations/{id}": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "One organization (SuperAdmin)",
+        "description": "With its company admins (soft-deleted ones flagged with `deletedAt`) and member counts. 404 unknown id.",
+        "operationId": "GetOrganization",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Change an organization (SuperAdmin)",
+        "description": "Replaces `name`, `registryId` and `countryCode` (the same rules as create; 409 `registry-id-taken` when another organization has the registry id). 404 unknown id. Audited (`organizations.update`) when something changed.",
+        "operationId": "UpdateOrganization",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Delete an empty organization (SuperAdmin)",
+        "description": "Only an organization without any member, soft-deleted ones included (409 `code` = `organization-not-empty`; erase or move them first — accounts are never detached). 404 unknown id. Audited (`organizations.delete`). 204.",
+        "operationId": "DeleteOrganization",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/organizations/{id}/deactivate": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Deactivate an organization (SuperAdmin)",
+        "description": "Closes its company admin tools at once (`/company/*` answers 403 `code` = `company-inactive`). Members, their plans and shared recipes stay. Idempotent. 404 unknown id. Audited (`organizations.deactivate`).",
+        "operationId": "DeactivateOrganization",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/organizations/{id}/reactivate": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Reactivate an organization (SuperAdmin)",
+        "description": "Opens the company admin tools again. Idempotent. 404 unknown id. Audited (`organizations.reactivate`).",
+        "operationId": "ReactivateOrganization",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/organizations/{id}/company-admins": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Create a company admin (SuperAdmin)",
+        "description": "A new account in the organization: the Premium plan without expiry, the `CompanyAdmin` role and a confirmed e-mail. It signs in like any user (no forced 2FA, no admin idle timeout) and gets the Company area (`capabilities.canManageCompanyUsers`). `password` 10–128 characters (400 on `password` when the policy rejects it), never echoed, logged or audited. 404 unknown organization; 409 `email-taken`. Audited (`company-admins.create`). 201 with `Location` and the account.",
+        "operationId": "CreateCompanyAdmin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCompanyAdminRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/organizations/{id}/company-admins/{userId}": {
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Revoke a company admin (SuperAdmin)",
+        "description": "Takes the `CompanyAdmin` role away: the account stays a member of the organization with its plan, every session ends at once and `/company/*` answers 403 from the next request. 404 unless the account is a company admin of this organization. Audited (`company-admins.revoke`). 204.",
+        "operationId": "RevokeCompanyAdmin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/company": {
+      "get": {
+        "tags": [
+          "Company"
+        ],
+        "summary": "My company",
+        "description": "The caller's organization: name, registry id, country and member counts.",
+        "operationId": "GetMyCompany",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/company/users": {
+      "get": {
+        "tags": [
+          "Company"
+        ],
+        "summary": "The company's accounts",
+        "description": "Members of the caller's company (the caller and other company admins included: `isSelf`, `isCompanyAdmin`; no write is allowed on those). Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name; `status` = `active` (default), `deleted` or `all`. Paged: `page`, `pageSize` 1–100 (default 25).",
+        "operationId": "ListCompanyUsers",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/UserStatusFilter"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyUserListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Company"
+        ],
+        "summary": "Create an account in the company",
+        "description": "A new account in the caller's company with a confirmed e-mail and `plan` = `user`, `pro` or `premium` (no expiry while in the company; the member cannot change it). `password` 10–128 characters (400 on `password` when the policy rejects it), never echoed, logged or audited. Existing accounts cannot be attached. 409 `email-taken`. Audited (`company.users.create`). 201 with `Location`.",
+        "operationId": "CreateCompanyUser",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCompanyUserRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/company/users/{userId}": {
+      "get": {
+        "tags": [
+          "Company"
+        ],
+        "summary": "One account of the company",
+        "description": "404 for an account outside the caller's company (or an unknown id).",
+        "operationId": "GetCompanyUser",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Company"
+        ],
+        "summary": "Soft-delete a member",
+        "description": "The account keeps its data but can no longer sign in, and every session ends at once; restore and erase stay with the SuperAdmin. 403 `cannot-manage-self` / `user-not-manageable`; 409 `user-deleted` when already deleted; 404 outside the company. Audited (`company.users.soft-delete`). 204.",
+        "operationId": "SoftDeleteCompanyUser",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/company/users/{userId}/plan": {
+      "put": {
+        "tags": [
+          "Company"
+        ],
+        "summary": "Change a member's plan",
+        "description": "`plan` = `user`, `pro` or `premium`, without expiry. Every session of the member ends at once; extra fridges, menus and saves over the new plan are hidden right away (and restored on an upgrade). 403 `code` = `cannot-manage-self` (your own account) or `user-not-manageable` (another company admin); 409 `user-deleted`; 404 outside the company. Audited (`company.users.plan-changed`).",
+        "operationId": "ChangeCompanyUserPlan",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeCompanyUserPlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/company/users/{userId}/fridges": {
+      "get": {
+        "tags": [
+          "Company"
+        ],
+        "summary": "A member's fridges",
+        "description": "The member's visible fridges (main first), which one is active and the extra-fridge cap of the member's plan. The member's plan is synced first, so fridges over it are hidden. 404 outside the company.",
+        "operationId": "ListCompanyUserFridges",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FridgesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/company/users/{userId}/fridges/{fridgeId}": {
+      "get": {
+        "tags": [
+          "Company"
+        ],
+        "summary": "One of a member's fridges with its items",
+        "description": "Names in the request language. A hidden fridge, another user's fridge or an unknown id: 404.",
+        "operationId": "GetCompanyUserFridge",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fridgeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyFridgeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/company/users/{userId}/fridges/{fridgeId}/items": {
+      "post": {
+        "tags": [
+          "Company"
+        ],
+        "summary": "Add products to a member's fridge",
+        "description": "The body of `POST /me/fridge/items` (`guestMerge` must be false): active catalogue products only (400 on `items[i].productId`); a given quantity or expiry replaces the stored one. Any visible fridge of the member; the active fridge never changes. Over the cap: 409 `fridge-full`, nothing added. 403 `cannot-manage-self` / `user-not-manageable`; 409 `user-deleted`; 404 for a fridge or member outside reach. Audited (`company.fridge.items-add`).",
+        "operationId": "AddCompanyFridgeItems",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fridgeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddFridgeItemsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddFridgeItemsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/company/users/{userId}/fridges/{fridgeId}/items/{productId}": {
+      "patch": {
+        "tags": [
+          "Company"
+        ],
+        "summary": "Change an item of a member's fridge",
+        "description": "The body of `PATCH /me/fridge/items/{productId}`. 404 when the fridge is not a visible fridge of the member or the product is not in it. Same write guards as the add. Audited (`company.fridge.item-update`). 204.",
+        "operationId": "UpdateCompanyFridgeItem",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fridgeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFridgeItemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Company"
+        ],
+        "summary": "Remove an item from a member's fridge",
+        "description": "Idempotent (204 also when the product was not in it). 404 when the fridge is not a visible fridge of the member. Same write guards as the add. Audited (`company.fridge.item-remove`) when an item was removed.",
+        "operationId": "RemoveCompanyFridgeItem",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fridgeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/company/users/{userId}/menus": {
+      "get": {
+        "tags": [
+          "Company"
+        ],
+        "summary": "A member's menus (read-only)",
+        "description": "Saved and custom menus, newest first, with the counts and caps of the member's plan. 404 outside the company.",
+        "operationId": "ListCompanyUserMenus",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KitchenMenuListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/company/users/{userId}/meal-plan": {
+      "get": {
+        "tags": [
+          "Company"
+        ],
+        "summary": "A member's meal plan (read-only)",
+        "description": "`from`–`to` (at most 100 days), entries resolved like `GET /me/meal-plan`, with the member's horizon. 403 `code` = `feature-requires-pro` when the member's plan has no planner. 404 outside the company.",
+        "operationId": "GetCompanyUserMealPlan",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealPlanResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/company/users/{userId}/shopping-list": {
+      "get": {
+        "tags": [
+          "Company"
+        ],
+        "summary": "A member's shopping list (read-only)",
+        "description": "The same view as `GET /me/shopping-list`. 404 outside the company.",
+        "operationId": "GetCompanyUserShoppingList",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Company"
+        ],
+        "summary": "Build a member's shopping list",
+        "description": "The same body and rules as the preview. Puts the missing products (quantity-aware, against the chosen fridge) on the member's own list in one atomic add and sets the recipes' servings there; over the cap: 409 `shopping-list-full` and nothing is added. `skippedCount`: picked or planned items no longer available. 403 `cannot-manage-self` / `user-not-manageable`; 409 `user-deleted`. Audited (`company.shopping-list.build`).",
+        "operationId": "BuildCompanyShoppingList",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompanyShoppingListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyShoppingListBuildResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/company/users/{userId}/shopping-list/preview": {
+      "post": {
+        "tags": [
+          "Company"
+        ],
+        "summary": "Preview a shopping list for a member",
+        "description": "Nothing is written. `fridgeId` (any visible fridge of the member) and at least one of `customMenuIds`, `savedMenuIds` (at most 50 each; every id must be one of the member's visible menus, else 404) and `mealPlan` {`from`, `to`} (at most 100 days; needs the planner in the member's plan, else 403 `feature-requires-pro`). Per product: `coverage` by the chosen fridge, `need`, `fridge`, `toBuy`, `alreadyOnList`; plus `projectedTotal` and `limit` (a build above it answers 409 `shopping-list-full`). Same write guards as the build (403 / 409 `user-deleted`).",
+        "operationId": "PreviewCompanyShoppingList",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompanyShoppingListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyShoppingListPreviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/company/submissions": {
+      "get": {
+        "tags": [
+          "Company"
+        ],
+        "summary": "The company's private recipes waiting for a decision",
+        "description": "Recipes of the company's members (the caller's own included) that ask to be private: new or edited recipes (`kind` = `newRecipe`) and approved public recipes whose author asks to make them private (`visibilityChange`). Oldest first. Public requests stay with the Admins. Paged: `page`, `pageSize` 1–100.",
+        "operationId": "ListCompanySubmissions",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/company/submissions/{recipeId}": {
+      "get": {
+        "tags": [
+          "Company"
+        ],
+        "summary": "One recipe of a member",
+        "description": "Every language, with the recipe `etag` (also the `ETag` header): send it as `If-Match` to approve, reject or decline. 404 for a recipe outside the company (or of a deleted member).",
+        "operationId": "GetCompanySubmission",
+        "parameters": [
+          {
+            "name": "recipeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRecipeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/company/submissions/{recipeId}/approve": {
+      "post": {
+        "tags": [
+          "Company"
+        ],
+        "summary": "Approve a member's private recipe",
+        "description": "Requires `If-Match` (missing: 428; stale: 412). Only when the recipe asks to be private (403 `code` = `company-public-approval-forbidden` otherwise; a missing request counts as public); the caller's own private recipes may be approved too. The recipe becomes private and is shared with the whole company. 409 `recipe-not-pending` / `translation-missing` as for the Admins. Audited (`user-recipes.approve`, `scope` = `company`). Returns the recipe and its new `ETag`.",
+        "operationId": "ApproveCompanySubmission",
+        "parameters": [
+          {
+            "name": "recipeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRecipeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/company/submissions/{recipeId}/reject": {
+      "post": {
+        "tags": [
+          "Company"
+        ],
+        "summary": "Reject a member's private recipe",
+        "description": "Requires `If-Match`. `note` (1–1,000 chars) is shown to the author. Only when the recipe asks to be private (403 `company-public-approval-forbidden`). 409 `recipe-not-pending`. Audited (`user-recipes.reject`, `scope` = `company`). Returns the recipe and its new `ETag`.",
+        "operationId": "RejectCompanySubmission",
+        "parameters": [
+          {
+            "name": "recipeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectUserRecipeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRecipeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/company/submissions/{recipeId}/decline-visibility": {
+      "post": {
+        "tags": [
+          "Company"
+        ],
+        "summary": "Decline a member's request to make a recipe private",
+        "description": "Requires `If-Match`. The recipe stays public; `note` is shown to the author. A private → public request stays with the Admins (403 `company-public-approval-forbidden`); 409 `no-visibility-request` when none is open. Audited (`user-recipes.decline-visibility`, `scope` = `company`). Returns the recipe and its new `ETag`.",
+        "operationId": "DeclineCompanyVisibilityChange",
+        "parameters": [
+          {
+            "name": "recipeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclineVisibilityChangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRecipeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/company-recipes": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Recipes shared in my company",
+        "description": "Colleagues' approved private recipes (never the caller's own, never pending or rejected ones, never a deleted colleague's), newest first, as cards in the request language with the author. They are not in search, suggestions or ratings; open one with `GET /recipes/{slug}` (`isCompanyShared` = true). An account without a company gets an empty page. Paged: `page`, `pageSize` 1–100 (default 24).",
+        "operationId": "ListCompanyRecipes",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyRecipeListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -11700,7 +14432,10 @@
           "lockedOut",
           "requestedPlan",
           "planRequestedAt",
-          "deletedAt"
+          "deletedAt",
+          "organizationId",
+          "organizationName",
+          "isCompanyAdmin"
         ],
         "type": "object",
         "properties": {
@@ -11764,6 +14499,25 @@
             ],
             "description": "When the account was soft-deleted (UTC; it cannot sign in), or null for an active account.",
             "format": "date-time"
+          },
+          "organizationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The organization (company) the account belongs to, or null.",
+            "format": "uuid"
+          },
+          "organizationName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "That organization's name (plain text), or null."
+          },
+          "isCompanyAdmin": {
+            "type": "boolean",
+            "description": "True for a company admin (the `CompanyAdmin` role, outside the ladder): only the SuperAdmin manages these accounts\r\n(403 `user-not-manageable` for an Admin)."
           }
         },
         "description": "An account in user management."
@@ -12101,7 +14855,10 @@
           "plannerDaysAhead",
           "canSaveFridges",
           "extraFridgeLimit",
-          "canRateRecipes"
+          "canRateRecipes",
+          "canManageCompanyUsers",
+          "canModerateCompanyRecipes",
+          "canManageOrganizations"
         ],
         "type": "object",
         "properties": {
@@ -12264,6 +15021,18 @@
           "canRateRecipes": {
             "type": "boolean",
             "description": "Rate public recipes 1..5 on the Fork-o-meter (`PUT /me/recipe-ratings/{id}`), except one's own. User and above; guests see the average and get the sign-in gate when they click a fork."
+          },
+          "canManageCompanyUsers": {
+            "type": "boolean",
+            "description": "The Company area (`/company/*`): create the company's accounts, change their plans, soft-delete them, view and edit\r\ntheir fridges, view their menus and meal plans and build their shopping lists. Only a company admin (the\r\n`CompanyAdmin` role, outside the ladder) of an <b>active</b> organization; never derived from the level."
+          },
+          "canModerateCompanyRecipes": {
+            "type": "boolean",
+            "description": "Company → Submissions: approve or reject the company members' <b>private</b> recipes (the company admin's own\r\nincluded). The same rule as CanManageCompanyUsers."
+          },
+          "canManageOrganizations": {
+            "type": "boolean",
+            "description": "Admin → Organizations: create, edit, deactivate and delete companies and their company admins. SuperAdmin only."
           }
         },
         "description": "What the signed-in user may do. Computed on the server from the role level (`Capabilities.For`), so the\r\nweb app never re-derives the rules; the server checks them again on every request. Every limit is per account;\r\n<b>null</b> means unlimited."
@@ -12359,6 +15128,19 @@
           }
         },
         "description": "Enrolment start input (`POST /api/v1/auth/2fa/enrol/start`)."
+      },
+      "ChangeCompanyUserPlanRequest": {
+        "required": [
+          "plan"
+        ],
+        "type": "object",
+        "properties": {
+          "plan": {
+            "description": "`user`, `pro` or `premium` (no expiry).",
+            "$ref": "#/components/schemas/CompanyPlan"
+          }
+        },
+        "description": "The body of `PUT /api/v1/company/users/{userId}/plan`."
       },
       "ChangeMyPlanRequest": {
         "required": [
@@ -12566,6 +15348,582 @@
           }
         },
         "description": "A thread: a top-level comment and its replies in one flat list, oldest first."
+      },
+      "CompanyAdminDto": {
+        "required": [
+          "userId",
+          "email",
+          "displayName",
+          "deletedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "The account id (manage it under `/admin/organizations/{id}/company-admins/{userId}`).",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "description": "The e-mail."
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The display name, or null."
+          },
+          "deletedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the account was soft-deleted (UTC), or null.",
+            "format": "date-time"
+          }
+        },
+        "description": "A company admin of an organization."
+      },
+      "CompanyDto": {
+        "required": [
+          "organizationId",
+          "name",
+          "registryId",
+          "countryCode",
+          "memberCount",
+          "companyAdminCount"
+        ],
+        "type": "object",
+        "properties": {
+          "organizationId": {
+            "type": "string",
+            "description": "The organization id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The company name (plain text)."
+          },
+          "registryId": {
+            "type": "string",
+            "description": "The official registry id as typed."
+          },
+          "countryCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The ISO 3166-1 alpha-2 country code, or null."
+          },
+          "memberCount": {
+            "type": "integer",
+            "description": "Members that are not soft-deleted (company admins included).",
+            "format": "int32"
+          },
+          "companyAdminCount": {
+            "type": "integer",
+            "description": "Company admins that are not soft-deleted.",
+            "format": "int32"
+          }
+        },
+        "description": "The company admin's organization (`GET /api/v1/company`)."
+      },
+      "CompanyFridgeDto": {
+        "required": [
+          "fridge",
+          "items",
+          "maxItems"
+        ],
+        "type": "object",
+        "properties": {
+          "fridge": {
+            "description": "The fridge (name, main, active, item count). Company admins never change which fridge is active.",
+            "$ref": "#/components/schemas/FridgeSummaryDto"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserFridgeItemDto"
+            },
+            "description": "The items, oldest first, names in the request language."
+          },
+          "maxItems": {
+            "type": "integer",
+            "description": "The most items a fridge may hold; adding more answers 409 `fridge-full`.",
+            "format": "int32"
+          }
+        },
+        "description": "A member's fridge with its items."
+      },
+      "CompanyMealPlanRange": {
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "The first day.",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "description": "The last day (at most 100 days after From).",
+            "format": "date"
+          }
+        },
+        "description": "A meal-plan range of a shopping-list build."
+      },
+      "CompanyMembershipDto": {
+        "required": [
+          "organizationId",
+          "name",
+          "isCompanyAdmin",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "organizationId": {
+            "type": "string",
+            "description": "The organization id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The company name (plain text)."
+          },
+          "isCompanyAdmin": {
+            "type": "boolean",
+            "description": "True when this account is the company's admin (the Company area; see `capabilities.canManageCompanyUsers`)."
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "False when the SuperAdmin deactivated the organization: the company tools are closed; membership and shared recipes stay."
+          }
+        },
+        "description": "The organization (company) a signed-in account belongs to."
+      },
+      "CompanyPlan": {
+        "enum": [
+          "user",
+          "pro",
+          "premium"
+        ],
+        "type": "string",
+        "description": "A plan a company admin gives a member. On the wire: `user`, `pro`, `premium`. Company plans have no expiry."
+      },
+      "CompanyRecipeDto": {
+        "required": [
+          "recipe",
+          "authorId",
+          "authorName",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "recipe": {
+            "description": "The recipe card in the request language (open it with `GET /recipes/{slug}`: `isCompanyShared` is true there).",
+            "$ref": "#/components/schemas/RecipeCardDto"
+          },
+          "authorId": {
+            "type": "string",
+            "description": "The colleague who wrote it.",
+            "format": "uuid"
+          },
+          "authorName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The colleague's display name, or null (plain text)."
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When the recipe last changed (UTC); the list is ordered by it, newest first.",
+            "format": "date-time"
+          }
+        },
+        "description": "A colleague's approved private recipe."
+      },
+      "CompanyRecipeListResponse": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanyRecipeDto"
+            },
+            "description": "The page."
+          },
+          "page": {
+            "type": "integer",
+            "description": "Page number.",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "Page size.",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "Recipes shared with the caller (0 without a company).",
+            "format": "int32"
+          }
+        },
+        "description": "A page of company-shared recipes."
+      },
+      "CompanyShoppingListBuildResponse": {
+        "required": [
+          "recipeCount",
+          "skippedCount",
+          "added",
+          "updated",
+          "alreadyOnList",
+          "totalCount",
+          "limit",
+          "inFridgeCount",
+          "partlyInFridgeCount"
+        ],
+        "type": "object",
+        "properties": {
+          "recipeCount": {
+            "type": "integer",
+            "description": "Distinct recipes whose ingredients were added.",
+            "format": "int32"
+          },
+          "skippedCount": {
+            "type": "integer",
+            "description": "Picked menus and planned entries left out because they are not available any more.",
+            "format": "int32"
+          },
+          "added": {
+            "type": "integer",
+            "description": "Products that were not on the list and now are.",
+            "format": "int32"
+          },
+          "updated": {
+            "type": "integer",
+            "description": "Products already on the list that gained a recipe.",
+            "format": "int32"
+          },
+          "alreadyOnList": {
+            "type": "integer",
+            "description": "Products already on the list that did not change.",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "Items on the list now.",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "The most items a list may hold.",
+            "format": "int32"
+          },
+          "inFridgeCount": {
+            "type": "integer",
+            "description": "Products left out because the chosen fridge covers them fully.",
+            "format": "int32"
+          },
+          "partlyInFridgeCount": {
+            "type": "integer",
+            "description": "Products added with the chosen fridge's amount subtracted.",
+            "format": "int32"
+          }
+        },
+        "description": "What a build did to a member's shopping list."
+      },
+      "CompanyShoppingListPreviewItemDto": {
+        "required": [
+          "productId",
+          "name",
+          "category",
+          "isPantryStaple",
+          "coverage",
+          "need",
+          "fridge",
+          "toBuy",
+          "alreadyOnList"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "The product.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name in the request language."
+          },
+          "category": {
+            "description": "Its product group.",
+            "$ref": "#/components/schemas/ProductCategory"
+          },
+          "isPantryStaple": {
+            "type": "boolean",
+            "description": "A pantry staple (salt, oil, ...)."
+          },
+          "coverage": {
+            "description": "How much of the need the chosen fridge covers (`missing`, `partial`, `covered`, `notCompared`).",
+            "$ref": "#/components/schemas/FridgeCoverage"
+          },
+          "need": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuantityDto"
+            },
+            "description": "What the picked recipes need, at their servings, summed per unit (empty: \"to taste\" only)."
+          },
+          "fridge": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What the chosen fridge holds of it, or null.",
+                "$ref": "#/components/schemas/QuantityDto"
+              }
+            ]
+          },
+          "toBuy": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuantityDto"
+            },
+            "description": "What is left to buy (empty when covered or already on the list)."
+          },
+          "alreadyOnList": {
+            "type": "boolean",
+            "description": "True when the product is on the member's list already (the build only adds the new recipes' lines)."
+          }
+        },
+        "description": "One product of a shopping-list preview."
+      },
+      "CompanyShoppingListPreviewResponse": {
+        "required": [
+          "items",
+          "recipeCount",
+          "skippedCount",
+          "toBuyCount",
+          "inFridgeCount",
+          "partlyInFridgeCount",
+          "currentTotal",
+          "projectedTotal",
+          "limit"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanyShoppingListPreviewItemDto"
+            },
+            "description": "Every product of the picked recipes, by category then name."
+          },
+          "recipeCount": {
+            "type": "integer",
+            "description": "Distinct recipes picked (menus expanded).",
+            "format": "int32"
+          },
+          "skippedCount": {
+            "type": "integer",
+            "description": "Picked menus and planned entries that are not available any more (left out).",
+            "format": "int32"
+          },
+          "toBuyCount": {
+            "type": "integer",
+            "description": "Products the build would put on the list or extend.",
+            "format": "int32"
+          },
+          "inFridgeCount": {
+            "type": "integer",
+            "description": "Products the chosen fridge covers fully (left out).",
+            "format": "int32"
+          },
+          "partlyInFridgeCount": {
+            "type": "integer",
+            "description": "Products the chosen fridge covers partly (added with the fridge amount subtracted).",
+            "format": "int32"
+          },
+          "currentTotal": {
+            "type": "integer",
+            "description": "Items on the member's list now.",
+            "format": "int32"
+          },
+          "projectedTotal": {
+            "type": "integer",
+            "description": "Items on the list after the build. Above Limit the build answers 409 `shopping-list-full`.",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "The most items a list may hold.",
+            "format": "int32"
+          }
+        },
+        "description": "What a build would do to a member's shopping list (nothing is written)."
+      },
+      "CompanyShoppingListRequest": {
+        "required": [
+          "fridgeId",
+          "customMenuIds",
+          "savedMenuIds",
+          "mealPlan"
+        ],
+        "type": "object",
+        "properties": {
+          "fridgeId": {
+            "type": "string",
+            "description": "One of the member's visible fridges (any, not only the active one): what it holds is not bought.",
+            "format": "uuid"
+          },
+          "customMenuIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The member's custom menus (My Kitchen → Menus), at most 50, no duplicates."
+          },
+          "savedMenuIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The member's saved (generated) menus, by `menuId`, at most 50, no duplicates."
+          },
+          "mealPlan": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "A range of the member's meal plan (needs the planner in the member's plan), or null.",
+                "$ref": "#/components/schemas/CompanyMealPlanRange"
+              }
+            ]
+          }
+        },
+        "description": "What to build a member's shopping list from (`POST /api/v1/company/users/{userId}/shopping-list` and\r\n`.../shopping-list/preview`). At least one source is required."
+      },
+      "CompanyUserDto": {
+        "required": [
+          "id",
+          "email",
+          "displayName",
+          "roleLevel",
+          "isCompanyAdmin",
+          "isSelf",
+          "twoFactorEnabled",
+          "lockedOut",
+          "createdAt",
+          "deletedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The account id.",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "description": "The e-mail (also the sign-in name)."
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The display name, or null."
+          },
+          "roleLevel": {
+            "description": "The plan: `user`, `pro` or `premium`.",
+            "$ref": "#/components/schemas/RoleLevel"
+          },
+          "isCompanyAdmin": {
+            "type": "boolean",
+            "description": "True for a company admin (only the SuperAdmin manages those: no write is allowed on them here)."
+          },
+          "isSelf": {
+            "type": "boolean",
+            "description": "True for the caller's own account (no write is allowed on it here)."
+          },
+          "twoFactorEnabled": {
+            "type": "boolean",
+            "description": "2FA is on."
+          },
+          "lockedOut": {
+            "type": "boolean",
+            "description": "Locked out right now (too many failed sign-ins, or soft-deleted)."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When the account was created (UTC).",
+            "format": "date-time"
+          },
+          "deletedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the account was soft-deleted (UTC), or null.",
+            "format": "date-time"
+          }
+        },
+        "description": "A member of the company, as the company admin sees it."
+      },
+      "CompanyUserListResponse": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanyUserDto"
+            },
+            "description": "The page, ordered by e-mail."
+          },
+          "page": {
+            "type": "integer",
+            "description": "Page number.",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "Page size.",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "Members matching the query.",
+            "format": "int32"
+          }
+        },
+        "description": "A page of members."
       },
       "ConfirmClassificationRequest": {
         "required": [
@@ -12926,6 +16284,63 @@
         ],
         "type": "string"
       },
+      "CreateCompanyAdminRequest": {
+        "required": [
+          "email",
+          "displayName",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "E-mail, also the sign-in name (max 256). Counts as confirmed."
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Display name (max 80, plain text), or null."
+          },
+          "password": {
+            "type": "string",
+            "description": "The first password: 10–128 characters, checked against the password policy. Never echoed, logged or audited; hand it\r\nover on a secure channel."
+          }
+        },
+        "description": "A new company admin account (`POST /api/v1/admin/organizations/{id}/company-admins`)."
+      },
+      "CreateCompanyUserRequest": {
+        "required": [
+          "email",
+          "displayName",
+          "plan",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "E-mail, also the sign-in name (max 256). Counts as confirmed."
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Display name (max 80, plain text), or null."
+          },
+          "plan": {
+            "description": "`user`, `pro` or `premium` (no expiry while the account is in the company).",
+            "$ref": "#/components/schemas/CompanyPlan"
+          },
+          "password": {
+            "type": "string",
+            "description": "The first password: 10–128 characters, checked against the password policy. Never echoed, logged or audited; hand it\r\nover on a secure channel."
+          }
+        },
+        "description": "A new member account (`POST /api/v1/company/users`)."
+      },
       "CreateFridgeRequest": {
         "required": [
           "name"
@@ -12998,7 +16413,8 @@
           "externalLogins",
           "legalVersion",
           "acceptedLegalVersion",
-          "pendingLegal"
+          "pendingLegal",
+          "company"
         ],
         "type": "object",
         "properties": {
@@ -13099,6 +16515,17 @@
               {
                 "description": "Changed legal documents the user has not accepted yet, or null when up to date. While it is set, every write under\r\n`/me` and `/admin` answers 403 `code` = `legal-acceptance-required`: show the documents and send\r\n`POST /me/legal-acceptance` with this `version` and `documents`.",
                 "$ref": "#/components/schemas/PendingLegalDto"
+              }
+            ]
+          },
+          "company": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The organization (company) the account belongs to, or null for an ordinary account. A member's plan is managed by the\r\ncompany (`PUT /me/plan` and `POST /me/plan-request` answer 403 `plan-managed-by-company`).",
+                "$ref": "#/components/schemas/CompanyMembershipDto"
               }
             ]
           }
@@ -13944,6 +17371,17 @@
             "type": "string",
             "description": "When the account was created (UTC).",
             "format": "date-time"
+          },
+          "organizationName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The name of the organization (company) the account belongs to, or null for an ordinary account. Filled by the store\r\nfrom `ApplicationUser.OrganizationId`; defaults to null."
+          },
+          "isCompanyAdmin": {
+            "type": "boolean",
+            "description": "True when the account holds the `CompanyAdmin` role of its organization. Defaults to false."
           }
         },
         "description": "The account and profile. No credential of any kind."
@@ -16469,6 +19907,222 @@
         },
         "description": "A recipe in \"my recipes\"."
       },
+      "OrganizationDetailDto": {
+        "required": [
+          "id",
+          "name",
+          "registryId",
+          "normalizedRegistryId",
+          "countryCode",
+          "createdAt",
+          "updatedAt",
+          "deactivatedAt",
+          "isActive",
+          "memberCount",
+          "deletedMemberCount",
+          "companyAdmins"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The organization id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The company name."
+          },
+          "registryId": {
+            "type": "string",
+            "description": "The registry id as typed."
+          },
+          "normalizedRegistryId": {
+            "type": "string",
+            "description": "The registry id upper-cased without spaces, `-` and `.` (unique)."
+          },
+          "countryCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The ISO 3166-1 alpha-2 country code, or null."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was created (UTC).",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When it last changed (UTC).",
+            "format": "date-time"
+          },
+          "deactivatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it was deactivated (UTC), or null while active.",
+            "format": "date-time"
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "False when deactivated."
+          },
+          "memberCount": {
+            "type": "integer",
+            "description": "Members that are not soft-deleted (company admins included).",
+            "format": "int32"
+          },
+          "deletedMemberCount": {
+            "type": "integer",
+            "description": "Soft-deleted members (they still keep the organization from being deleted).",
+            "format": "int32"
+          },
+          "companyAdmins": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanyAdminDto"
+            },
+            "description": "Its company admins, soft-deleted ones included, by e-mail."
+          }
+        },
+        "description": "One organization in full (`GET /api/v1/admin/organizations/{id}`)."
+      },
+      "OrganizationDto": {
+        "required": [
+          "id",
+          "name",
+          "registryId",
+          "countryCode",
+          "createdAt",
+          "deactivatedAt",
+          "isActive",
+          "memberCount",
+          "companyAdminCount"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The organization id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The company name (plain text; names may repeat)."
+          },
+          "registryId": {
+            "type": "string",
+            "description": "The official registry id (EIK, VAT number or Y-tunnus) as typed."
+          },
+          "countryCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The ISO 3166-1 alpha-2 country code, or null."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was created (UTC).",
+            "format": "date-time"
+          },
+          "deactivatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it was deactivated (UTC), or null while active.",
+            "format": "date-time"
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "False when deactivated: its company admin tools are closed."
+          },
+          "memberCount": {
+            "type": "integer",
+            "description": "Members that are not soft-deleted (company admins included).",
+            "format": "int32"
+          },
+          "companyAdminCount": {
+            "type": "integer",
+            "description": "Members that are not soft-deleted and are company admins.",
+            "format": "int32"
+          }
+        },
+        "description": "An organization (company) in the list."
+      },
+      "OrganizationListResponse": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrganizationDto"
+            },
+            "description": "The page, ordered by name."
+          },
+          "page": {
+            "type": "integer",
+            "description": "Page number.",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "Page size.",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "Organizations matching the query.",
+            "format": "int32"
+          }
+        },
+        "description": "A page of organizations."
+      },
+      "OrganizationStatusFilter": {
+        "enum": [
+          "active",
+          "deactivated",
+          "all"
+        ],
+        "type": "string",
+        "description": "The active-state filter of the organization list. On the wire: `active`, `deactivated`, `all`."
+      },
+      "OrganizationWriteRequest": {
+        "required": [
+          "name",
+          "registryId",
+          "countryCode"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The company name: 1–120 characters of one-line plain text (trimmed). Names may repeat."
+          },
+          "registryId": {
+            "type": "string",
+            "description": "The official registry id (EIK, VAT number or Y-tunnus): 1–32 characters of one-line plain text, stored as typed.\r\nUnique after normalization (upper case; spaces, `-` and `.` removed): 409 `registry-id-taken`."
+          },
+          "countryCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "An ISO 3166-1 alpha-2 country code (two letters, stored upper-case), or null."
+          }
+        },
+        "description": "A new organization, or its new values (`POST` / `PUT /api/v1/admin/organizations`)."
+      },
       "Origin": {
         "enum": [
           "catalogue",
@@ -17290,6 +20944,11 @@
                 "$ref": "#/components/schemas/RecipeRatingDto"
               }
             ]
+          },
+          "isCompanyShared": {
+            "type": "boolean",
+            "description": "True when the recipe is a colleague's approved `private` recipe, shown because the caller and its author belong to\r\nthe same company. It is not in search or suggestions, has no rating and no comments; show a \"Company recipe\" tag.",
+            "default": false
           }
         },
         "description": "A recipe page."
@@ -19722,6 +23381,9 @@
     },
     {
       "name": "Comments"
+    },
+    {
+      "name": "Company"
     }
   ]
 }

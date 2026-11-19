@@ -4,6 +4,7 @@ using FridgeFork.Domain.Comments;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Fridge;
 using FridgeFork.Domain.Moderation;
+using FridgeFork.Domain.Organizations;
 using FridgeFork.Domain.Recipes;
 using FridgeFork.Domain.Search;
 using FridgeFork.Domain.Users;
@@ -91,6 +92,7 @@ public class FridgeForkDbContext(DbContextOptions<FridgeForkDbContext> options)
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
+    public DbSet<Organization> Organizations => Set<Organization>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     protected override void OnModelCreating(ModelBuilder builder)

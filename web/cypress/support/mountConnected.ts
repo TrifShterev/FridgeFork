@@ -58,6 +58,10 @@ export const USER: CurrentUserDto = {
     canSaveFridges: false,
     extraFridgeLimit: 0,
     canRateRecipes: true,
+    // The company tools: only a company admin of an active organization (and a SuperAdmin for organizations) has them.
+    canManageCompanyUsers: false,
+    canModerateCompanyRecipes: false,
+    canManageOrganizations: false,
   },
   commentEmails: true,
   emailConfirmed: true,
@@ -66,10 +70,12 @@ export const USER: CurrentUserDto = {
   planRequestedAt: null,
   hasPassword: true,
   externalLogins: [],
-  legalVersion: '2026-11-13.2',
-  acceptedLegalVersion: '2026-11-13.2',
+  legalVersion: '2026-11-19',
+  acceptedLegalVersion: '2026-11-19',
   // Up to date: no changed legal document waits for an acceptance (the re-accept dialog stays closed).
   pendingLegal: null,
+  // Not a company member (the company fixtures set it).
+  company: null,
 };
 
 export interface ConnectedOptions {

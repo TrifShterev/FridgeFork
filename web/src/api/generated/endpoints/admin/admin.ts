@@ -81,6 +81,10 @@ import type {
 } from '../../model/confirmClassificationRequest';
 
 import type {
+  CreateCompanyAdminRequest
+} from '../../model/createCompanyAdminRequest';
+
+import type {
   CreateUserRequest
 } from '../../model/createUserRequest';
 
@@ -129,12 +133,28 @@ import type {
 } from '../../model/listAuditLogParams';
 
 import type {
+  ListOrganizationsParams
+} from '../../model/listOrganizationsParams';
+
+import type {
   ListUserSubmissionsParams
 } from '../../model/listUserSubmissionsParams';
 
 import type {
   ListUsersParams
 } from '../../model/listUsersParams';
+
+import type {
+  OrganizationDetailDto
+} from '../../model/organizationDetailDto';
+
+import type {
+  OrganizationListResponse
+} from '../../model/organizationListResponse';
+
+import type {
+  OrganizationWriteRequest
+} from '../../model/organizationWriteRequest';
 
 import type {
   ProblemDetails
@@ -1433,7 +1453,7 @@ export const useReloadCatalogue = <TError = ErrorType<ProblemDetails>,
 }
 
 /**
- * Admin and above. Ordered by e-mail. `status` = `active` (default: not soft-deleted), `deleted` or `all`; `deletedAt` is set on soft-deleted accounts. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `premium`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a pending plan request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose `proExpiresAt` has passed gets User features until renewed.
+ * Admin and above. Ordered by e-mail. `status` = `active` (default: not soft-deleted), `deleted` or `all`; `deletedAt` is set on soft-deleted accounts. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `premium`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a pending plan request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). `organizationId` keeps the members of one organization (company); each item has `organizationId`, `organizationName` and `isCompanyAdmin` (company admins are managed by the SuperAdmin only). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose `proExpiresAt` has passed gets User features until renewed.
  * @summary List accounts (Admin)
  */
 export const listUsers = async (params?: ListUsersParams, options?: Parameters<typeof apiFetch>[1]): Promise<AdminUserListResponse> => {
@@ -1797,7 +1817,7 @@ export const useSoftDeleteUser = <TError = ErrorType<HttpValidationProblemDetail
 }
 
 /**
- * `role`: `user`, `pro` or `premium`; `admin` only for the SuperAdmin (403 `code` = `role-not-assignable`). `proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry; any other role clears it; an expired Premium falls back to User, like an expired Pro). Granting `pro` or `premium` to an account with a pending plan request clears the request and, without `proExpiresAt`, uses the requested period (+1 month / +1 year). 403 `code` = `cannot-manage-self` for your own account, `user-not-manageable` for an account at or above your reach (an Admin manages accounts below Admin; the SuperAdmin also Admins, never a SuperAdmin); 404 unknown id; 409 `code` = `user-deleted` for a soft-deleted account (restore it first). Every session of the account ends at once (it signs in again with the new role). Audited (`auth.role-changed`, levels before and after). Returns the account.
+ * `role`: `user`, `pro` or `premium`; `admin` only for the SuperAdmin (403 `code` = `role-not-assignable`). `proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry; any other role clears it; an expired Premium falls back to User, like an expired Pro). Granting `pro` or `premium` to an account with a pending plan request clears the request and, without `proExpiresAt`, uses the requested period (+1 month / +1 year). 403 `code` = `cannot-manage-self` for your own account, `user-not-manageable` for an account at or above your reach (an Admin manages accounts below Admin; the SuperAdmin also Admins, never a SuperAdmin); 404 unknown id; 409 `code` = `user-deleted` for a soft-deleted account (restore it first). A company member (`organizationId` set) never gets `admin` (409 `code` = `company-member-not-promotable`) nor a `proExpiresAt` (400); a company admin is managed by the SuperAdmin only (403 `user-not-manageable` for an Admin). Every session of the account ends at once (it signs in again with the new role). Audited (`auth.role-changed`, levels before and after). Returns the account.
  * @summary Change an account's role (Admin)
  */
 export const changeUserRole = async (id: string,
@@ -3278,3 +3298,776 @@ export function useListAuditLog<TData = Awaited<ReturnType<typeof listAuditLog>>
 
 
 
+export const getListOrganizationsUrl = (params?: ListOrganizationsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/organizations?${stringifiedParams}` : `/api/v1/admin/organizations`
+}
+
+/**
+ * Ordered by name. `q` (max 100 chars) matches the name or the registry id (also without spaces, `-` and `.`). `status` = `active` (default), `deactivated` or `all`. Paged: `page`, `pageSize` 1–100 (default 25). Each item has its member and company-admin counts (soft-deleted accounts not counted).
+ * @summary List organizations (SuperAdmin)
+ */
+export const listOrganizations = async (params?: ListOrganizationsParams, options?: Parameters<typeof apiFetch>[1]): Promise<OrganizationListResponse> => {
+
+  return apiFetch<OrganizationListResponse>(getListOrganizationsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListOrganizationsQueryKey = (params?: ListOrganizationsParams,) => {
+    return [
+    `/api/v1/admin/organizations`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListOrganizationsQueryOptions = <TData = Awaited<ReturnType<typeof listOrganizations>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: ListOrganizationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrganizations>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListOrganizationsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listOrganizations>>> = ({ signal }) => listOrganizations(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listOrganizations>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListOrganizationsQueryResult = NonNullable<Awaited<ReturnType<typeof listOrganizations>>>
+export type ListOrganizationsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useListOrganizations<TData = Awaited<ReturnType<typeof listOrganizations>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  ListOrganizationsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrganizations>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOrganizations>>,
+          TError,
+          Awaited<ReturnType<typeof listOrganizations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListOrganizations<TData = Awaited<ReturnType<typeof listOrganizations>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListOrganizationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrganizations>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOrganizations>>,
+          TError,
+          Awaited<ReturnType<typeof listOrganizations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListOrganizations<TData = Awaited<ReturnType<typeof listOrganizations>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListOrganizationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrganizations>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List organizations (SuperAdmin)
+ */
+
+export function useListOrganizations<TData = Awaited<ReturnType<typeof listOrganizations>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListOrganizationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrganizations>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListOrganizationsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getCreateOrganizationUrl = () => {
+
+
+
+
+  return `/api/v1/admin/organizations`
+}
+
+/**
+ * `name` 1–120 chars (names may repeat), `registryId` 1–32 chars (EIK, VAT number or Y-tunnus as written; unique after upper-casing and removing spaces, `-` and `.`: 409 `code` = `registry-id-taken`), `countryCode` two letters or null. Plain text only. Audited (`organizations.create`). 201 with `Location`.
+ * @summary Create an organization (SuperAdmin)
+ */
+export const createOrganization = async (organizationWriteRequest: OrganizationWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<OrganizationDetailDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<OrganizationDetailDto>(getCreateOrganizationUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(organizationWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getCreateOrganizationMutationKey = () => ['createOrganization'] as const;
+
+export const getCreateOrganizationMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOrganization>>, TError,CreateOrganizationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createOrganization>>, TError,CreateOrganizationMutationVariables, TContext> => {
+
+const mutationKey = getCreateOrganizationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createOrganization>>, CreateOrganizationMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createOrganization(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateOrganizationMutationResult = NonNullable<Awaited<ReturnType<typeof createOrganization>>>
+    export type CreateOrganizationMutationBody = BodyType<OrganizationWriteRequest>
+    export type CreateOrganizationMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type CreateOrganizationMutationVariables = {data: BodyType<OrganizationWriteRequest>}
+
+    /**
+ * @summary Create an organization (SuperAdmin)
+ */
+export const useCreateOrganization = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOrganization>>, TError,CreateOrganizationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createOrganization>>,
+        TError,
+        CreateOrganizationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateOrganizationMutationOptions(options), queryClient);
+    }
+    export const getGetOrganizationUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/organizations/${id}`
+}
+
+/**
+ * With its company admins (soft-deleted ones flagged with `deletedAt`) and member counts. 404 unknown id.
+ * @summary One organization (SuperAdmin)
+ */
+export const getOrganization = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<OrganizationDetailDto> => {
+
+  return apiFetch<OrganizationDetailDto>(getGetOrganizationUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOrganizationQueryKey = (id: string,) => {
+    return [
+    `/api/v1/admin/organizations/${id}`
+    ] as const;
+    }
+
+
+export const getGetOrganizationQueryOptions = <TData = Awaited<ReturnType<typeof getOrganization>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganization>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOrganizationQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrganization>>> = ({ signal }) => getOrganization(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrganization>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOrganizationQueryResult = NonNullable<Awaited<ReturnType<typeof getOrganization>>>
+export type GetOrganizationQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useGetOrganization<TData = Awaited<ReturnType<typeof getOrganization>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganization>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganization>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganization>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganization<TData = Awaited<ReturnType<typeof getOrganization>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganization>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganization>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganization>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganization<TData = Awaited<ReturnType<typeof getOrganization>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganization>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary One organization (SuperAdmin)
+ */
+
+export function useGetOrganization<TData = Awaited<ReturnType<typeof getOrganization>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganization>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetOrganizationQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getUpdateOrganizationUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/organizations/${id}`
+}
+
+/**
+ * Replaces `name`, `registryId` and `countryCode` (the same rules as create; 409 `registry-id-taken` when another organization has the registry id). 404 unknown id. Audited (`organizations.update`) when something changed.
+ * @summary Change an organization (SuperAdmin)
+ */
+export const updateOrganization = async (id: string,
+    organizationWriteRequest: OrganizationWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<OrganizationDetailDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<OrganizationDetailDto>(getUpdateOrganizationUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(organizationWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateOrganizationMutationKey = () => ['updateOrganization'] as const;
+
+export const getUpdateOrganizationMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOrganization>>, TError,UpdateOrganizationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateOrganization>>, TError,UpdateOrganizationMutationVariables, TContext> => {
+
+const mutationKey = getUpdateOrganizationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateOrganization>>, UpdateOrganizationMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateOrganization(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateOrganizationMutationResult = NonNullable<Awaited<ReturnType<typeof updateOrganization>>>
+    export type UpdateOrganizationMutationBody = BodyType<OrganizationWriteRequest>
+    export type UpdateOrganizationMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type UpdateOrganizationMutationVariables = {id: string;data: BodyType<OrganizationWriteRequest>}
+
+    /**
+ * @summary Change an organization (SuperAdmin)
+ */
+export const useUpdateOrganization = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOrganization>>, TError,UpdateOrganizationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateOrganization>>,
+        TError,
+        UpdateOrganizationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateOrganizationMutationOptions(options), queryClient);
+    }
+    export const getDeleteOrganizationUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/organizations/${id}`
+}
+
+/**
+ * Only an organization without any member, soft-deleted ones included (409 `code` = `organization-not-empty`; erase or move them first — accounts are never detached). 404 unknown id. Audited (`organizations.delete`). 204.
+ * @summary Delete an empty organization (SuperAdmin)
+ */
+export const deleteOrganization = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getDeleteOrganizationUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteOrganizationMutationKey = () => ['deleteOrganization'] as const;
+
+export const getDeleteOrganizationMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteOrganization>>, TError,DeleteOrganizationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteOrganization>>, TError,DeleteOrganizationMutationVariables, TContext> => {
+
+const mutationKey = getDeleteOrganizationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteOrganization>>, DeleteOrganizationMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteOrganization(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteOrganizationMutationResult = NonNullable<Awaited<ReturnType<typeof deleteOrganization>>>
+
+    export type DeleteOrganizationMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type DeleteOrganizationMutationVariables = {id: string}
+
+    /**
+ * @summary Delete an empty organization (SuperAdmin)
+ */
+export const useDeleteOrganization = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteOrganization>>, TError,DeleteOrganizationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteOrganization>>,
+        TError,
+        DeleteOrganizationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteOrganizationMutationOptions(options), queryClient);
+    }
+    export const getDeactivateOrganizationUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/organizations/${id}/deactivate`
+}
+
+/**
+ * Closes its company admin tools at once (`/company/*` answers 403 `code` = `company-inactive`). Members, their plans and shared recipes stay. Idempotent. 404 unknown id. Audited (`organizations.deactivate`).
+ * @summary Deactivate an organization (SuperAdmin)
+ */
+export const deactivateOrganization = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<OrganizationDetailDto> => {
+
+  return apiFetch<OrganizationDetailDto>(getDeactivateOrganizationUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeactivateOrganizationMutationKey = () => ['deactivateOrganization'] as const;
+
+export const getDeactivateOrganizationMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deactivateOrganization>>, TError,DeactivateOrganizationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deactivateOrganization>>, TError,DeactivateOrganizationMutationVariables, TContext> => {
+
+const mutationKey = getDeactivateOrganizationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deactivateOrganization>>, DeactivateOrganizationMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deactivateOrganization(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeactivateOrganizationMutationResult = NonNullable<Awaited<ReturnType<typeof deactivateOrganization>>>
+
+    export type DeactivateOrganizationMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type DeactivateOrganizationMutationVariables = {id: string}
+
+    /**
+ * @summary Deactivate an organization (SuperAdmin)
+ */
+export const useDeactivateOrganization = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deactivateOrganization>>, TError,DeactivateOrganizationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deactivateOrganization>>,
+        TError,
+        DeactivateOrganizationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeactivateOrganizationMutationOptions(options), queryClient);
+    }
+    export const getReactivateOrganizationUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/organizations/${id}/reactivate`
+}
+
+/**
+ * Opens the company admin tools again. Idempotent. 404 unknown id. Audited (`organizations.reactivate`).
+ * @summary Reactivate an organization (SuperAdmin)
+ */
+export const reactivateOrganization = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<OrganizationDetailDto> => {
+
+  return apiFetch<OrganizationDetailDto>(getReactivateOrganizationUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getReactivateOrganizationMutationKey = () => ['reactivateOrganization'] as const;
+
+export const getReactivateOrganizationMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reactivateOrganization>>, TError,ReactivateOrganizationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reactivateOrganization>>, TError,ReactivateOrganizationMutationVariables, TContext> => {
+
+const mutationKey = getReactivateOrganizationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reactivateOrganization>>, ReactivateOrganizationMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  reactivateOrganization(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReactivateOrganizationMutationResult = NonNullable<Awaited<ReturnType<typeof reactivateOrganization>>>
+
+    export type ReactivateOrganizationMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type ReactivateOrganizationMutationVariables = {id: string}
+
+    /**
+ * @summary Reactivate an organization (SuperAdmin)
+ */
+export const useReactivateOrganization = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reactivateOrganization>>, TError,ReactivateOrganizationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reactivateOrganization>>,
+        TError,
+        ReactivateOrganizationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReactivateOrganizationMutationOptions(options), queryClient);
+    }
+    export const getCreateCompanyAdminUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/organizations/${id}/company-admins`
+}
+
+/**
+ * A new account in the organization: the Premium plan without expiry, the `CompanyAdmin` role and a confirmed e-mail. It signs in like any user (no forced 2FA, no admin idle timeout) and gets the Company area (`capabilities.canManageCompanyUsers`). `password` 10–128 characters (400 on `password` when the policy rejects it), never echoed, logged or audited. 404 unknown organization; 409 `email-taken`. Audited (`company-admins.create`). 201 with `Location` and the account.
+ * @summary Create a company admin (SuperAdmin)
+ */
+export const createCompanyAdmin = async (id: string,
+    createCompanyAdminRequest: CreateCompanyAdminRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminUserDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<AdminUserDto>(getCreateCompanyAdminUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(createCompanyAdminRequest)
+  }
+);}
+
+
+
+
+
+export const getCreateCompanyAdminMutationKey = () => ['createCompanyAdmin'] as const;
+
+export const getCreateCompanyAdminMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCompanyAdmin>>, TError,CreateCompanyAdminMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCompanyAdmin>>, TError,CreateCompanyAdminMutationVariables, TContext> => {
+
+const mutationKey = getCreateCompanyAdminMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCompanyAdmin>>, CreateCompanyAdminMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  createCompanyAdmin(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateCompanyAdminMutationResult = NonNullable<Awaited<ReturnType<typeof createCompanyAdmin>>>
+    export type CreateCompanyAdminMutationBody = BodyType<CreateCompanyAdminRequest>
+    export type CreateCompanyAdminMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type CreateCompanyAdminMutationVariables = {id: string;data: BodyType<CreateCompanyAdminRequest>}
+
+    /**
+ * @summary Create a company admin (SuperAdmin)
+ */
+export const useCreateCompanyAdmin = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCompanyAdmin>>, TError,CreateCompanyAdminMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createCompanyAdmin>>,
+        TError,
+        CreateCompanyAdminMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateCompanyAdminMutationOptions(options), queryClient);
+    }
+    export const getRevokeCompanyAdminUrl = (id: string,
+    userId: string,) => {
+
+
+
+
+  return `/api/v1/admin/organizations/${id}/company-admins/${userId}`
+}
+
+/**
+ * Takes the `CompanyAdmin` role away: the account stays a member of the organization with its plan, every session ends at once and `/company/*` answers 403 from the next request. 404 unless the account is a company admin of this organization. Audited (`company-admins.revoke`). 204.
+ * @summary Revoke a company admin (SuperAdmin)
+ */
+export const revokeCompanyAdmin = async (id: string,
+    userId: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getRevokeCompanyAdminUrl(id,userId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRevokeCompanyAdminMutationKey = () => ['revokeCompanyAdmin'] as const;
+
+export const getRevokeCompanyAdminMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeCompanyAdmin>>, TError,RevokeCompanyAdminMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof revokeCompanyAdmin>>, TError,RevokeCompanyAdminMutationVariables, TContext> => {
+
+const mutationKey = getRevokeCompanyAdminMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revokeCompanyAdmin>>, RevokeCompanyAdminMutationVariables> = (props) => {
+          const {id,userId} = props ?? {};
+
+          return  revokeCompanyAdmin(id,userId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevokeCompanyAdminMutationResult = NonNullable<Awaited<ReturnType<typeof revokeCompanyAdmin>>>
+
+    export type RevokeCompanyAdminMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RevokeCompanyAdminMutationVariables = {id: string;userId: string}
+
+    /**
+ * @summary Revoke a company admin (SuperAdmin)
+ */
+export const useRevokeCompanyAdmin = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeCompanyAdmin>>, TError,RevokeCompanyAdminMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof revokeCompanyAdmin>>,
+        TError,
+        RevokeCompanyAdminMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRevokeCompanyAdminMutationOptions(options), queryClient);
+    }

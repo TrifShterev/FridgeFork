@@ -59,6 +59,16 @@ public enum RecipePrintRule
 /// <param name="CanSaveFridges">Save the fridge as an extra, named fridge and switch between fridges (<c>/me/fridges</c>). Pro and above (<paramref name="ExtraFridgeLimit"/> null or above 0); a free account sees the upsell, a guest the plans gate.</param>
 /// <param name="ExtraFridgeLimit">The cap on visible extra fridges besides the main fridge: 0 guests and Free, 1 Pro, 3 Premium, null (no cap) Admin and above.</param>
 /// <param name="CanRateRecipes">Rate public recipes 1..5 on the Fork-o-meter (<c>PUT /me/recipe-ratings/{id}</c>), except one's own. User and above; guests see the average and get the sign-in gate when they click a fork.</param>
+/// <param name="CanManageCompanyUsers">
+/// The Company area (<c>/company/*</c>): create the company's accounts, change their plans, soft-delete them, view and edit
+/// their fridges, view their menus and meal plans and build their shopping lists. Only a company admin (the
+/// <c>CompanyAdmin</c> role, outside the ladder) of an <b>active</b> organization; never derived from the level.
+/// </param>
+/// <param name="CanModerateCompanyRecipes">
+/// Company → Submissions: approve or reject the company members' <b>private</b> recipes (the company admin's own
+/// included). The same rule as <paramref name="CanManageCompanyUsers"/>.
+/// </param>
+/// <param name="CanManageOrganizations">Admin → Organizations: create, edit, deactivate and delete companies and their company admins. SuperAdmin only.</param>
 public sealed record CapabilitiesDto(
     bool CanSpinMenus,
     bool CanSpinRecipes,
@@ -90,7 +100,10 @@ public sealed record CapabilitiesDto(
     int? PlannerDaysAhead,
     bool CanSaveFridges,
     int? ExtraFridgeLimit,
-    bool CanRateRecipes);
+    bool CanRateRecipes,
+    bool CanManageCompanyUsers,
+    bool CanModerateCompanyRecipes,
+    bool CanManageOrganizations);
 
 /// <summary>
 /// The capability matrix, the single source of truth (docs/implementation-plan.md, "Roles &amp; Pro"). Each level
@@ -149,15 +162,26 @@ public static class Capabilities
             PlannerDaysAhead: tier.PlannerDaysAhead,
             CanSaveFridges: signedIn && PlanTierLimits.Includes(tier.ExtraFridges),
             ExtraFridgeLimit: tier.ExtraFridges,
-            CanRateRecipes: signedIn);
+            CanRateRecipes: signedIn,
+            CanManageCompanyUsers: false,
+            CanModerateCompanyRecipes: false,
+            CanManageOrganizations: level >= RoleLevel.SuperAdmin);
     }
 
-    /// <summary>The capabilities of an account: its effective level, the configured limits and its e-mail confirmation.</summary>
+    /// <summary>
+    /// The capabilities of an account: its effective level, the configured limits, its e-mail confirmation and, for a company
+    /// admin of an active organization, the company tools.
+    /// </summary>
     public static CapabilitiesDto For(Abstractions.Auth.UserAccount account, PlanLimitsOptions limits, SnapFridgeOptions? snapFridge = null)
     {
         ArgumentNullException.ThrowIfNull(account);
         ArgumentNullException.ThrowIfNull(limits);
-        return For(account.Level, limits, account.EmailConfirmed, snapFridge);
+        var companyAdmin = account.IsCompanyAdmin && account.OrganizationActive;
+        return For(account.Level, limits, account.EmailConfirmed, snapFridge) with
+        {
+            CanManageCompanyUsers = companyAdmin,
+            CanModerateCompanyRecipes = companyAdmin,
+        };
     }
 
     /// <summary>Which recipes <paramref name="level"/> may print: none below Pro, saved ones for Pro, any from Premium up.</summary>

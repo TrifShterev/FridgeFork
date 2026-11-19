@@ -33,6 +33,7 @@ import { useKitchenSearchState } from '../kitchen/useKitchenSearchState';
 import { MenusTab } from '../kitchen/menus/MenusTab';
 import { KitchenAddToList } from '../kitchen/KitchenAddToList';
 import { RecipeKitchenActions } from '../kitchen/RecipeKitchenActions';
+import { CompanyRecipesSection } from '../company/CompanyRecipesSection';
 import { ShoppingList } from '../shoppingList/ShoppingList';
 import { ShoppingListFloat } from '../shoppingList/ShoppingListFloat';
 import { UpsellPrompt } from '../pro/UpsellPrompt';
@@ -213,6 +214,8 @@ export function DashboardPage() {
           </div>
         </section>
       ) : null}
+
+      {user?.company ? <CompanyRecipesSection company={user.company.name} /> : null}
 
       {nothingSaved ? (
         <section className={styles.empty} aria-live="polite" data-cy="dashboard-empty">

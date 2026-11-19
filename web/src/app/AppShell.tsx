@@ -18,7 +18,7 @@ import { trackRoute } from './previousRoute';
 import { RouteAnnouncer } from './RouteAnnouncer';
 
 /** Auth pages stay reachable while the site is closed, so staff can log in. */
-const OPEN_WHILE_CLOSED = /\/(login|signup|password|forgot-password|reset-password|admin|diets|terms|privacy|about|contact|confirm-email|auth)(\/|$)/;
+const OPEN_WHILE_CLOSED = /\/(login|signup|password|forgot-password|reset-password|admin|company|diets|terms|privacy|about|contact|confirm-email|auth)(\/|$)/;
 
 /**
  * Scroll positions are saved per history entry (location.key). A page that was loaded directly has the key
@@ -64,6 +64,7 @@ export function AppShell() {
                 ? {
                     displayName: user?.displayName ?? user?.email ?? '',
                     isAdmin: isAdminUser(user),
+                    canManageCompany: capabilities.canManageCompanyUsers,
                     showPlans: !isTopPlan,
                     canSubmitRecipes,
                     ...(user ? { avatar: { kind: user.avatar.kind, presetId: user.avatar.presetId, url: user.avatar.url } } : {}),
@@ -83,7 +84,13 @@ export function AppShell() {
           <BottomTabBar
             user={
               signedIn
-                ? { isAdmin: isAdminUser(user), showPlans: !isTopPlan, canSubmitRecipes, canSnapFridge: capabilities.canSnapFridge }
+                ? {
+                    isAdmin: isAdminUser(user),
+                    canManageCompany: capabilities.canManageCompanyUsers,
+                    showPlans: !isTopPlan,
+                    canSubmitRecipes,
+                    canSnapFridge: capabilities.canSnapFridge,
+                  }
                 : null
             }
             onLogout={() => {

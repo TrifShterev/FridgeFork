@@ -24,6 +24,20 @@ public static class Roles
     public const string SuperAdmin = "SuperAdmin";
 
     /// <summary>
+    /// The company administrator of an organization. Orthogonal to the ladder: it is <b>not</b> part of
+    /// <see cref="LevelOf"/>, <see cref="StoredRolesFor"/> or <see cref="RoleLevel"/>. A company admin also holds the
+    /// Premium ladder roles, so every "at least Admin" check keeps excluding them.
+    /// </summary>
+    public const string CompanyAdmin = "CompanyAdmin";
+
+    /// <summary>True when <paramref name="roles"/> contains <see cref="CompanyAdmin"/> (case-insensitive).</summary>
+    public static bool IsCompanyAdmin(IEnumerable<string> roles)
+    {
+        ArgumentNullException.ThrowIfNull(roles);
+        return roles.Any(r => string.Equals(r, CompanyAdmin, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
     /// The highest level held by a set of Identity role names (compared case-insensitively).
     /// An empty set, or only unknown names, gives <see cref="RoleLevel.None"/>.
     /// </summary>

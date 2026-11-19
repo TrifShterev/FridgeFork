@@ -430,6 +430,25 @@ From here on, the review runs alongside Phases 3 and 4.
 - **Deleted users** are listed in Admin → Users with a "deleted" label and a status filter. Permanent erase is allowed only on a soft-deleted account.
 - **Prices:** Pro €4.99/month; Premium €99/month, or €89/month on the yearly plan.
 
+**Companies and CompanyAdmin (added 2026-11-19).** An `Organization` has a name, which may repeat, and a legal registry ID (EIK, VAT or Y-tunnus), which is unique after normalization. A user belongs to at most one organization through `ApplicationUser.OrganizationId`.
+
+`CompanyAdmin` is an Identity role **outside the ladder**. It is never in `RoleLevel`, `LevelOfRole` or `StoredRolesFor`, so it never satisfies a `>= Admin` check. A CompanyAdmin (CA) stores the Premium roles plus `CompanyAdmin`, has no plan expiry, and has normal user security: no forced 2FA and no admin idle timeout.
+
+| Who | Can do |
+|---|---|
+| SuperAdmin (`/admin/organizations`) | Create, edit, deactivate and delete (only when empty) an organization; create and revoke its CAs. Only SuperAdmin manages CA accounts. |
+| CompanyAdmin (`/company/*`, policy `companyadmin`) | Every action is scoped to its own organization; the org is re-read from the database on each request. Create members and set their plan (User, Pro or Premium, no expiry). Soft-delete members. View and edit members' fridge items. View members' menus and meal plans (read-only). Build a member's shopping list from chosen menus against one chosen fridge. Approve, reject or decline **private** recipe requests of members, its own included. |
+| Admin and SuperAdmin | Keep their global powers over company members and their private submissions. |
+| Company member | Can't change their own plan (403 `plan-managed-by-company`). Sees colleagues' approved private recipes (`/me/company-recipes`, recipe page). |
+
+Capabilities: `canManageCompanyUsers`, `canModerateCompanyRecipes`, `canManageOrganizations`. `GET /me` has `company`.
+
+Migration: `20261119104807_CompanyAdmin_Organizations`.
+
+Every CompanyAdmin write is audited (`company.*`, plus `user-recipes.*` with `scope: company`).
+
+Legal documents: version `2026-11-19`, with Terms and Privacy updated. The operator is Shterev TD (Business ID 2757634-1, Finland), the terms are under Finnish law, and both documents have a company-accounts section.
+
 - **SuperAdmin** is created only with the importer, never through the API: `create-admin --role SuperAdmin [--rename-from <oldEmail>]`, with the password read from stdin. SuperAdmin creates Admin, Pro and User accounts and changes roles. A role change revokes the target's refresh tokens and writes an `AuditLog` row.
 - **Pro (€4.99/month, or €53.89/year = 10% off)** is chosen at sign-up and stored as `RequestedPlan`; until payments exist, SuperAdmin grants it by hand. `ApplicationUser.ProExpiresAt`: null means no expiry. The `Pro` role claim is put in the token only while it has not expired.
 - **Iteration ("rounds").** `SuggestionsRequest.RecipeRound` and `MenuRound` (0–20). Round *k* excludes every recipe shown in earlier rounds; it is deterministic and in memory. The response says `HasMoreRecipes` / `HasMoreMenus`. "Spin the fork!" sends round+1, and "Rewind" sends round−1, which comes from the query cache.

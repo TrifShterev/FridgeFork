@@ -246,9 +246,17 @@ public sealed class GetFridgeHandler(
             await planSync.SyncAsync(cancellationToken);
         }
 
-        var data = index.Current;
         var records = await store.ListAsync(userId, cancellationToken);
+        return new FridgeResponse(FridgeItemViews.ToDtos(records, index.Current, language), options.Limit);
+    }
+}
 
+/// <summary>Maps fridge item records to the contract, names from the in-memory catalogue index (shared with the company views).</summary>
+internal static class FridgeItemViews
+{
+    /// <summary>The items oldest first (<c>addedAt</c>, then <c>productId</c>), names in <paramref name="language"/>.</summary>
+    public static List<UserFridgeItemDto> ToDtos(IReadOnlyList<FridgeItemRecord> records, CatalogueData data, Language language)
+    {
         var items = new List<UserFridgeItemDto>(records.Count);
         foreach (var record in records.OrderBy(r => r.AddedAt).ThenBy(r => r.ProductId))
         {
@@ -270,7 +278,7 @@ public sealed class GetFridgeHandler(
                 Utc.From(record.AddedAt)));
         }
 
-        return new FridgeResponse(items, options.Limit);
+        return items;
     }
 }
 

@@ -65,5 +65,13 @@ export const paths = {
   adminComments: (lang: Language) => `/${lang}/admin/comments`,
   adminScanStats: (lang: Language) => `/${lang}/admin/scans`,
   adminGoLive: (lang: Language) => `/${lang}/admin/go-live`,
+  /** CompanyAdmin area. */
+  company: (lang: Language) => `/${lang}/company`,
+  companyUsers: (lang: Language) => `/${lang}/company/users`,
+  companyUser: (lang: Language, id: string) => `/${lang}/company/users/${encodeURIComponent(id)}`,
+  companySubmissions: (lang: Language) => `/${lang}/company/submissions`,
+  companySubmission: (lang: Language, id: string) => `/${lang}/company/submissions/${encodeURIComponent(id)}`,
+  adminOrganizations: (lang: Language) => `/${lang}/admin/organizations`,
+  adminOrganization: (lang: Language, id: string) => `/${lang}/admin/organizations/${encodeURIComponent(id)}`,
   adminAudit: (lang: Language) => `/${lang}/admin/audit`,
 } as const;

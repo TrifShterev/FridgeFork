@@ -1,0 +1,38 @@
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-1);
+}
+
+.input {
+  width: 9rem;
+  min-height: var(--ff-control-sm);
+  padding: 0 var(--ff-space-2);
+  border: var(--ff-border-width) solid var(--ff-color-control-border);
+  border-radius: var(--ff-radius-md);
+  background: var(--ff-color-surface);
+  color: var(--ff-color-text);
+  font: inherit;
+  font-size: var(--ff-text-sm);
+}
+
+.error {
+  color: var(--ff-color-danger);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.link:hover {
+  color: var(--ff-color-text);
+}

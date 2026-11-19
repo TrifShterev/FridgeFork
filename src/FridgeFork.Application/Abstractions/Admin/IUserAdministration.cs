@@ -91,13 +91,15 @@ public interface IUserAdministration
 /// <param name="PageSize">Page size.</param>
 /// <param name="PlanRequest">Only accounts with a pending plan request (any, or one Pro / Premium period), or null for all.</param>
 /// <param name="Status">Active accounts (the default), soft-deleted ones, or all.</param>
+/// <param name="OrganizationId">Only members of this organization (<c>ApplicationUser.OrganizationId</c>), or null for all.</param>
 public sealed record ManagedUserQuery(
     string? Text,
     RoleLevel? Level,
     int Page,
     int PageSize,
     PlanRequestFilter? PlanRequest = null,
-    UserStatusFilter Status = UserStatusFilter.Active);
+    UserStatusFilter Status = UserStatusFilter.Active,
+    Guid? OrganizationId = null);
 
 /// <summary>The deleted-state filter of the user list. On the wire: <c>active</c>, <c>deleted</c>, <c>all</c>.</summary>
 public enum UserStatusFilter
@@ -171,6 +173,8 @@ public sealed record ManagedUserPage(IReadOnlyList<ManagedUser> Items, int Total
 /// <param name="RequestedPlan">A pending plan request, or None.</param>
 /// <param name="PlanRequestedAt">When it was requested (UTC), or null.</param>
 /// <param name="DeletedAt">When the account was soft-deleted (UTC), or null when it is active.</param>
+/// <param name="OrganizationId">The organization (company) the account belongs to, or null.</param>
+/// <param name="OrganizationName">That organization's name, or null.</param>
 public sealed record ManagedUser(
     Guid Id,
     string Email,
@@ -182,8 +186,16 @@ public sealed record ManagedUser(
     DateTimeOffset? LockoutEnd,
     Domain.Users.RequestedPlan RequestedPlan = Domain.Users.RequestedPlan.None,
     DateTime? PlanRequestedAt = null,
-    DateTime? DeletedAt = null)
+    DateTime? DeletedAt = null,
+    Guid? OrganizationId = null,
+    string? OrganizationName = null)
 {
+    /// <summary>True when the account holds the <c>CompanyAdmin</c> role (outside the ladder: <see cref="Level"/> ignores it).</summary>
+    public bool IsCompanyAdmin => Roles.IsCompanyAdmin(StoredRoles);
+
+    /// <summary>True when the account belongs to an organization.</summary>
+    public bool IsOrganizationMember => OrganizationId is not null;
+
     /// <summary>The stored level (the highest stored role).</summary>
     public RoleLevel Level => Roles.LevelOf(StoredRoles);
 
@@ -197,7 +209,16 @@ public sealed record ManagedUser(
 /// <param name="Level">User, Pro, Premium or Admin (the caller never passes SuperAdmin).</param>
 /// <param name="Password">The first password. Never log or echo it.</param>
 /// <param name="ProExpiresAt">When the plan ends (UTC) for a Pro or Premium account, else null.</param>
-public sealed record NewManagedUser(string Email, string? DisplayName, RoleLevel Level, string Password, DateTime? ProExpiresAt)
+/// <param name="OrganizationId">The organization the account belongs to from the start (company accounts), or null.</param>
+/// <param name="CompanyAdmin">Also give the <c>CompanyAdmin</c> role (needs <paramref name="OrganizationId"/>).</param>
+public sealed record NewManagedUser(
+    string Email,
+    string? DisplayName,
+    RoleLevel Level,
+    string Password,
+    DateTime? ProExpiresAt,
+    Guid? OrganizationId = null,
+    bool CompanyAdmin = false)
 {
     /// <summary>Keeps the password out of logs and debugger views.</summary>
     public override string ToString() => $"NewManagedUser {{ Email = {Email}, Level = {Level} }}";

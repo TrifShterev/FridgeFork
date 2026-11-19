@@ -24,6 +24,8 @@ export interface HeaderUser {
   avatar?: HeaderAvatar;
   /** Shows the Admin link. */
   isAdmin?: boolean;
+  /** Shows the Company link (a CompanyAdmin of an organization). */
+  canManageCompany?: boolean;
   /** Shows the plans link (false for Premium and staff; shown when unset). */
   showPlans?: boolean;
   /** Shows the My recipes link (every signed-in user can submit recipes). */
@@ -99,6 +101,11 @@ export function Header({ user, onLogout }: HeaderProps) {
               {t('nav.pro')}
             </NavLink>
           )}
+          {user?.canManageCompany ? (
+            <NavLink to={paths.company(lang)} className={styles.navLink} data-cy="header-nav-company">
+              {t('nav.company')}
+            </NavLink>
+          ) : null}
           {user?.isAdmin ? (
             <NavLink to={paths.admin(lang)} className={styles.navLink} data-cy="header-nav-admin">
               {t('nav.admin')}

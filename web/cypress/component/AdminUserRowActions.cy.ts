@@ -162,3 +162,75 @@ describe('The status filter', () => {
     dc('location-probe').should('not.contain.text', 'status=');
   });
 });
+
+describe('Company accounts in the user list', () => {
+  const MEMBER_ROW = adminRow({ id: 'u-member-row', email: 'staff@example.com', roleLevel: 'pro', organizationId: 'org-1', organizationName: 'E2E Company' });
+  const COMPANY_ADMIN_ROW = adminRow({
+    id: 'u-ca-row',
+    email: 'boss@example.com',
+    roleLevel: 'premium',
+    organizationId: 'org-1',
+    organizationName: 'E2E Company',
+    isCompanyAdmin: true,
+  });
+
+  it('a member shows the company name, a company admin also the "Company admin" tag, an ordinary account neither', () => {
+    mountAs(SUPER_ADMIN_USER, [MEMBER_ROW, COMPANY_ADMIN_ROW, TARGETS.user]);
+
+    row('staff@example.com').within(() => {
+      dc('admin-users-row-company').should('have.text', 'E2E Company');
+      dc('admin-users-row-company-admin').should('not.exist');
+    });
+    row('boss@example.com').within(() => {
+      dc('admin-users-row-company').should('have.text', 'E2E Company');
+      dc('admin-users-row-company-admin').should('have.text', t('en', 'admin.users.companyAdminTag'));
+    });
+    row('plain@example.com').within(() => {
+      dc('admin-users-row-company').should('not.exist');
+      dc('admin-users-row-company-admin').should('not.exist');
+    });
+  });
+
+  it('an Admin sees no actions on a company admin, with the reason', () => {
+    mountAs(ADMIN_USER, [COMPANY_ADMIN_ROW]);
+
+    row('boss@example.com').within(() => {
+      dc('admin-users-row-delete').should('not.exist');
+      dc('admin-users-row-reason').should('have.text', t('en', 'admin.users.disabledCompanyAdmin'));
+    });
+  });
+
+  it('an Admin can still delete an ordinary company member', () => {
+    mountAs(ADMIN_USER, [MEMBER_ROW]);
+
+    row('staff@example.com').find('[data-cy="admin-users-row-delete"]').should('be.visible');
+  });
+
+  it('a SuperAdmin can delete a company admin', () => {
+    mountAs(SUPER_ADMIN_USER, [COMPANY_ADMIN_ROW]);
+
+    row('boss@example.com').find('[data-cy="admin-users-row-delete"]').should('be.visible');
+  });
+
+  it('?organizationId= asks the API for that company only, names it and offers to show everyone', () => {
+    stubList([MEMBER_ROW]);
+    mountConnected('en', createElement(Fragment, null, createElement(UsersPage), createElement(LocationProbe)), {
+      user: SUPER_ADMIN_USER,
+      route: { path: '/:lang/admin/users', entry: '/en/admin/users?organizationId=org-1' },
+    });
+
+    cy.wait('@list').its('request.query').should('deep.include', { organizationId: 'org-1' });
+    dc('admin-users-org-filter-name').should('have.text', t('en', 'admin.users.orgFilter', { company: 'E2E Company' }));
+
+    dc('admin-users-org-filter-clear').click();
+
+    dc('admin-users-org-filter').should('not.exist');
+    dc('location-probe').should('not.contain.text', 'organizationId');
+  });
+
+  it('without the filter there is no organization banner', () => {
+    mountAs(SUPER_ADMIN_USER, [TARGETS.user]);
+
+    dc('admin-users-org-filter').should('not.exist');
+  });
+});

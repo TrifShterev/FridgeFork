@@ -104,7 +104,7 @@ public sealed class SignUpValidatorTests
         Failures(Valid() with { Consents = null! }).ShouldBe(["Consents"]);
 
     [Fact]
-    public void TheCurrentVersion_IsTheDocumentedOne() => LegalDocuments.CurrentVersion.ShouldBe("2026-11-13.2");
+    public void TheCurrentVersion_IsTheDocumentedOne() => LegalDocuments.CurrentVersion.ShouldBe("2026-11-19");
 
     // ---- phone
 

@@ -1,5 +1,6 @@
 using FridgeFork.Application.Abstractions.Admin;
 using FridgeFork.Application.Abstractions.Auditing;
+using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Admin;
 using FridgeFork.Application.Admin.Users;
@@ -129,6 +130,93 @@ public sealed class UserManagementRulesTests
         var ex = Should.Throw<ActionForbiddenException>(() => UserManagementRules.EnsureCanAssign(RoleLevel.Admin, RoleLevel.Admin));
 
         ex.Code.ShouldBe("role-not-assignable");
+    }
+
+    // ---------------------------------------------------------------- company admins and members (CompanyAdmin round)
+
+    private static ManagedUser CompanyAdminTarget() => Target(RoleLevel.Premium) with
+    {
+        StoredRoles = [.. Roles.StoredRolesFor(RoleLevel.Premium), Roles.CompanyAdmin],
+        OrganizationId = Guid.Parse("c0c0c0c0-0000-4000-8000-000000000001"),
+    };
+
+    [Fact]
+    public void AnAdmin_OnACompanyAdmin_IsForbiddenWith_UserNotManageable()
+    {
+        var ex = Should.Throw<ActionForbiddenException>(() =>
+            UserManagementRules.EnsureCanManage(Actor, RoleLevel.Admin, CompanyAdminTarget()));
+
+        ex.Code.ShouldBe("user-not-manageable");
+    }
+
+    [Fact]
+    public void ASuperAdmin_OnACompanyAdmin_IsAllowed()
+    {
+        Should.NotThrow(() => UserManagementRules.EnsureCanManage(Actor, RoleLevel.SuperAdmin, CompanyAdminTarget()));
+    }
+
+    [Fact]
+    public void AnAdmin_OnAnOrdinaryCompanyMember_IsAllowed()
+    {
+        var member = Target(RoleLevel.Pro) with { OrganizationId = Guid.NewGuid() };
+
+        Should.NotThrow(() => UserManagementRules.EnsureCanManage(Actor, RoleLevel.Admin, member));
+    }
+
+    private static ChangeUserRoleHandler RoleHandler(ManagedUser target, RoleLevel actorLevel) => new(
+        new Companies.FakeUserDirectory(target),
+        new Users.FakeRefreshForPlan(),
+        new Users.FakeSessionForPlan(),
+        new Users.FakeAuditForPlan(),
+        new TestAdmin(actorLevel, multiFactor: true),
+        TimeProvider.System);
+
+    [Theory]
+    [InlineData(RoleLevel.SuperAdmin)]
+    public async Task PromotingACompanyMemberToAdmin_Is409_CompanyMemberNotPromotable(RoleLevel actorLevel)
+    {
+        var member = Target(RoleLevel.Pro) with { OrganizationId = Guid.NewGuid() };
+
+        var ex = await Should.ThrowAsync<StateConflictException>(() =>
+            RoleHandler(member, actorLevel).HandleAsync(
+                new ChangeUserRoleCommand(member.Id, new ChangeUserRoleRequest(ManagedRole.Admin, null)),
+                TestContext.Current.CancellationToken));
+
+        ex.Code.ShouldBe("company-member-not-promotable");
+        UserProblemCodes.CompanyMemberNotPromotable.ShouldBe("company-member-not-promotable");
+    }
+
+    [Fact]
+    public async Task GivingACompanyMemberAnExpiry_Is400()
+    {
+        var member = Target(RoleLevel.Pro) with { OrganizationId = Guid.NewGuid() };
+
+        var ex = await Should.ThrowAsync<FluentValidation.ValidationException>(() =>
+            RoleHandler(member, RoleLevel.Admin).HandleAsync(
+                new ChangeUserRoleCommand(member.Id, new ChangeUserRoleRequest(ManagedRole.Premium, DateTimeOffset.UtcNow.AddMonths(1))),
+                TestContext.Current.CancellationToken));
+
+        ex.Errors.ShouldContain(e => e.PropertyName == "proExpiresAt");
+    }
+
+    [Fact]
+    public async Task AnAdminChangingACompanyAdminsRole_Is403_BeforeAnythingIsWritten()
+    {
+        var admin = CompanyAdminTarget();
+        var users = new Companies.FakeUserDirectory(admin);
+        var handler = new ChangeUserRoleHandler(
+            users,
+            new Users.FakeRefreshForPlan(),
+            new Users.FakeSessionForPlan(),
+            new Users.FakeAuditForPlan(),
+            new TestAdmin(RoleLevel.Admin, multiFactor: true),
+            TimeProvider.System);
+
+        var ex = await Should.ThrowAsync<ActionForbiddenException>(() =>
+            handler.HandleAsync(new ChangeUserRoleCommand(admin.Id, new ChangeUserRoleRequest(ManagedRole.Pro, null)), TestContext.Current.CancellationToken));
+
+        ex.Code.ShouldBe("user-not-manageable");
+        users.LastRole.ShouldBeNull();
     }
 
     [Fact]

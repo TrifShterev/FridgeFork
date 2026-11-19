@@ -10,7 +10,7 @@ namespace FridgeFork.Api.Middleware;
 
 /// <summary>
 /// The legal re-acceptance gate. While a signed-in account has changed legal documents to accept (<c>pendingLegal</c> on
-/// <c>GET /me</c>), every write (any method but GET, HEAD, OPTIONS) under <c>/api/v1/me</c> and <c>/api/v1/admin</c> is
+/// <c>GET /me</c>), every write (any method but GET, HEAD, OPTIONS) under <c>/api/v1/me</c>, <c>/api/v1/admin</c> and <c>/api/v1/company</c> is
 /// answered 403 <c>forbidden</c> with <c>code</c> = <c>legal-acceptance-required</c>, except endpoints marked
 /// <see cref="AllowPendingLegalAcceptance"/> (<c>POST /me/legal-acceptance</c> itself).
 /// <para>
@@ -28,6 +28,7 @@ internal sealed class LegalAcceptanceMiddleware(RequestDelegate next, IMemoryCac
 
     private static readonly PathString Me = ApiV1Endpoints.Prefix + "/me";
     private static readonly PathString Admin = ApiV1Endpoints.Prefix + "/admin";
+    private static readonly PathString Company = ApiV1Endpoints.Prefix + "/company";
 
     public async Task InvokeAsync(HttpContext context)
     {
@@ -77,7 +78,7 @@ internal sealed class LegalAcceptanceMiddleware(RequestDelegate next, IMemoryCac
             return false;
         }
 
-        if (!request.Path.StartsWithSegments(Me) && !request.Path.StartsWithSegments(Admin))
+        if (!request.Path.StartsWithSegments(Me) && !request.Path.StartsWithSegments(Admin) && !request.Path.StartsWithSegments(Company))
         {
             return false;
         }

@@ -2,7 +2,7 @@ import { createBrowserRouter, type RouteObject } from 'react-router';
 import { AppShell } from './AppShell';
 import { NotFoundPage } from './NotFoundPage';
 import { RouteErrorPage } from './RouteErrorPage';
-import { adminIndexLoader, languageLoader, rootRedirectLoader } from './routeLoaders';
+import { adminIndexLoader, companyIndexLoader, languageLoader, rootRedirectLoader } from './routeLoaders';
 import { ShellSkeleton } from './ShellSkeleton';
 
 // Every page is a lazy route: its code loads in parallel with the language loader.
@@ -132,6 +132,44 @@ const routes: RouteObject[] = [
               {
                 path: 'go-live',
                 lazy: async () => ({ Component: (await import('../features/admin/GoLivePage')).GoLivePage }),
+              },
+              {
+                path: 'organizations',
+                lazy: async () => ({
+                  Component: (await import('../features/admin/organizations/OrganizationsPage')).OrganizationsPage,
+                }),
+              },
+              {
+                path: 'organizations/:id',
+                lazy: async () => ({
+                  Component: (await import('../features/admin/organizations/OrganizationDetailPage')).OrganizationDetailPage,
+                }),
+              },
+            ],
+          },
+          {
+            // The company area is its own lazy group: CompanyLayout is the route guard (login, 403, inactive company). A normal session: no admin idle timeout.
+            path: 'company',
+            lazy: async () => ({ Component: (await import('../features/company/CompanyLayout')).CompanyLayout }),
+            children: [
+              { index: true, loader: companyIndexLoader },
+              {
+                path: 'users',
+                lazy: async () => ({ Component: (await import('../features/company/CompanyUsersPage')).CompanyUsersPage }),
+              },
+              {
+                path: 'users/:id',
+                lazy: async () => ({ Component: (await import('../features/company/CompanyUserDetailPage')).CompanyUserDetailPage }),
+              },
+              {
+                path: 'submissions',
+                lazy: async () => ({ Component: (await import('../features/company/CompanySubmissionsPage')).CompanySubmissionsPage }),
+              },
+              {
+                path: 'submissions/:id',
+                lazy: async () => ({
+                  Component: (await import('../features/company/CompanySubmissionReviewPage')).CompanySubmissionReviewPage,
+                }),
               },
             ],
           },

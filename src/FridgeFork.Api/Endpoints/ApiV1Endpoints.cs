@@ -41,6 +41,11 @@ internal static class ApiV1Endpoints
         // Admin → Audit log (/admin/audit): the read-only audit viewer.
         v1.MapAdminAudit();
 
+        // CompanyAdmin: Admin → Organizations (SuperAdmin) and the Company area (/company/*, company admins), plus
+        // /me/company-recipes for every member.
+        v1.MapAdminOrganizations();
+        v1.MapCompany();
+
         // The contact form: e-mails the team (never behind the launch switch).
         v1.MapContact();
 

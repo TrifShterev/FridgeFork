@@ -37,6 +37,7 @@ public sealed class ChangeMyPlanRequestValidator : AbstractValidator<ChangeMyPla
 /// Use case: a Pro or Premium account cancels its plan (<c>free</c>) or moves from Premium down to Pro (<c>pro</c>), at
 /// once. No payment is refunded here (there is none yet).
 /// <list type="bullet">
+/// <item>A company member's plan is managed by its company admin: 403 <c>plan-managed-by-company</c>.</item>
 /// <item>Only an account whose <b>effective</b> plan is Pro or Premium may do this: anyone else (free, an expired plan,
 /// Admin and above) gets 403 <c>plan-not-applicable</c>.</item>
 /// <item>The target must be below the current plan: <c>pro</c> from Pro is 400 on <c>plan</c> (there is no self-service
@@ -61,6 +62,12 @@ public sealed class ChangeMyPlanHandler(
     {
         ArgumentNullException.ThrowIfNull(request);
         var userId = caller.RequireSignedIn();
+        var account = await users.FindAsync(userId, cancellationToken) ?? throw new AccessDeniedException(isAuthenticated: false);
+        if (account.IsOrganizationMember)
+        {
+            throw new ActionForbiddenException(ForbiddenCodes.PlanManagedByCompany, "The company admin manages this account's plan.");
+        }
+
         var current = caller.Level();
         if (current is not (RoleLevel.Pro or RoleLevel.Premium))
         {
@@ -73,7 +80,6 @@ public sealed class ChangeMyPlanHandler(
             throw new ValidationException([new ValidationFailure("plan", "'plan' must be below the current plan.")]);
         }
 
-        var account = await users.FindAsync(userId, cancellationToken) ?? throw new AccessDeniedException(isAuthenticated: false);
         var proExpiresAt = target == RoleLevel.Pro ? account.ProExpiresAt : null;
         _ = await users.SetRoleAsync(userId, target, proExpiresAt, clearPlanRequest: false, cancellationToken)
             ?? throw new AccessDeniedException(isAuthenticated: false);

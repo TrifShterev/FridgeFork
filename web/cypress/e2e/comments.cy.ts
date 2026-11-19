@@ -237,6 +237,7 @@ describe('Recipe comments (one story)', { testIsolation: false, retries: 0 }, ()
     commentOf(TEXT.second).find('[data-cy="recipe-comment-edit"]').click();
     cy.dataCy('recipe-comment-edit-input').type('{moveToEnd} NOT SAVED', { delay: 0 });
     cy.dataCy('recipe-comment-edit-cancel').click();
+    cy.dataCy('unsaved-confirm').click();
 
     cy.dataCy('recipe-comment-edit-form').should('not.exist');
     commentOf(TEXT.second).should('not.contain.text', 'NOT SAVED');
@@ -532,7 +533,7 @@ describe('Recipe comments (one story)', { testIsolation: false, retries: 0 }, ()
   });
 
   it('log out ends the admin session', () => {
-    cy.dataCy('admin-logout').click();
+    cy.dataCy('header-logout').click();
     cy.dataCy('admin').should('not.exist');
   });
 

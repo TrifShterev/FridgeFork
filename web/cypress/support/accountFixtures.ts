@@ -69,7 +69,51 @@ export const SUPER_ADMIN_USER: CurrentUserDto = {
   displayName: 'Sam Super',
   roles: ['User', 'Pro', 'Admin', 'SuperAdmin'],
   roleLevel: 'superAdmin',
-  capabilities: { ...ADMIN_USER.capabilities, canManageAdmins: true },
+  capabilities: { ...ADMIN_USER.capabilities, canManageAdmins: true, canManageOrganizations: true },
+};
+
+/** The company of the company fixtures. */
+export const COMPANY = { organizationId: 'org-1', name: 'E2E Company' };
+
+/** A company admin: Premium limits, the company tools, no admin rights, no second factor. */
+export const COMPANY_ADMIN_USER: CurrentUserDto = {
+  ...USER,
+  id: 'u-company-admin',
+  email: 'boss@example.com',
+  displayName: 'Cora Company',
+  roles: ['User', 'Pro', 'Premium', 'CompanyAdmin'],
+  roleLevel: 'premium',
+  capabilities: {
+    ...USER.capabilities,
+    recipeSpinLimit: null,
+    menuSpinLimit: null,
+    savedRecipeLimit: 99,
+    savedMenuLimit: 99,
+    recipePrint: 'any',
+    canWebSearch: true,
+    canBuildMenus: true,
+    customMenuLimit: 99,
+    canUseCookbooks: true,
+    cookbookLimit: 99,
+    canUsePlanner: true,
+    plannerDaysAhead: 366,
+    canSaveFridges: true,
+    extraFridgeLimit: 3,
+    canManageCompanyUsers: true,
+    canModerateCompanyRecipes: true,
+  },
+  company: { ...COMPANY, isCompanyAdmin: true, isActive: true },
+};
+
+/** A company member on a chosen plan: its plan is managed by the company admin. */
+export const COMPANY_MEMBER_USER: CurrentUserDto = {
+  ...USER,
+  id: 'u-company-member',
+  email: 'staff@example.com',
+  displayName: 'Sam Staff',
+  roles: ['User', 'Pro'],
+  roleLevel: 'pro',
+  company: { ...COMPANY, isCompanyAdmin: false, isActive: true },
 };
 
 /** A Pro member until a date. */
@@ -191,6 +235,9 @@ export function adminRow(patch: Partial<AdminUserDto> = {}): AdminUserDto {
     requestedPlan: 'none',
     planRequestedAt: null,
     deletedAt: null,
+    organizationId: null,
+    organizationName: null,
+    isCompanyAdmin: false,
     ...patch,
   };
 }

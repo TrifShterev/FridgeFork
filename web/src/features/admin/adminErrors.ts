@@ -16,6 +16,8 @@ export function describeAdminError(t: TFunction, error: unknown): string {
       return t('admin.users.errors.userDeleted');
     case 'user-not-deleted':
       return t('admin.users.errors.userNotDeleted');
+    case 'company-member-not-promotable':
+      return t('admin.users.errors.companyMemberNotPromotable');
     case 'user-has-admin-history':
       return t('admin.users.errors.userHasAdminHistory');
   }
