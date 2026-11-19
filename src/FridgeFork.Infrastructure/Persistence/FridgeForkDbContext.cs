@@ -49,9 +49,7 @@ public class FridgeForkDbContext(DbContextOptions<FridgeForkDbContext> options)
 
     public DbSet<FridgeScanDetection> FridgeScanDetections => Set<FridgeScanDetection>();
 
-    public DbSet<ProductList> ProductLists => Set<ProductList>();
-
-    public DbSet<ProductListItem> ProductListItems => Set<ProductListItem>();
+    public DbSet<Fridge> Fridges => Set<Fridge>();
 
     public DbSet<SavedRecipe> SavedRecipes => Set<SavedRecipe>();
 

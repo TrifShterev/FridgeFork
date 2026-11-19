@@ -148,3 +148,15 @@
     display: none;
   }
 }
+
+.deleteLoseTitle {
+  font-weight: var(--ff-weight-bold);
+}
+
+.deleteLose {
+  display: grid;
+  gap: var(--ff-space-1);
+  margin: 0 0 var(--ff-space-3);
+  padding-inline-start: var(--ff-space-5);
+  color: var(--ff-color-text-soft);
+}

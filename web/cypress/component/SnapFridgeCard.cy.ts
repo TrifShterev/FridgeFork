@@ -31,8 +31,8 @@ describe('SnapFridgeCard: locked for a guest', () => {
     cy.get('[data-cy="snap-locked"]').should('be.visible');
     cy.get('[data-cy="snap-locked-title"]').should('have.text', t('en', 'snap.locked.title'));
     cy.get('[data-cy="snap-locked"]').should('contain.text', t('en', 'snap.locked.body', PRO_VARS));
-    cy.get('[data-cy="snap-locked-pro"]').should('have.attr', 'href', '/en/pro').and('contain.text', t('en', 'snap.locked.getPro', PRO_VARS));
-    cy.get('[data-cy="snap-locked-premium"]').should('have.attr', 'href', '/en/pro').and('contain.text', t('en', 'snap.locked.goPremium'));
+    cy.get('[data-cy="snap-locked-pro"]').should('have.attr', 'href', '/en/pro?plan=pro').and('contain.text', t('en', 'upsell.getPro'));
+    cy.get('[data-cy="snap-locked-premium"]').should('have.attr', 'href', '/en/pro?plan=premium').and('contain.text', t('en', 'upsell.goPremium'));
     cy.get('[data-cy="snap-locked-login"]').should('have.attr', 'href', '/en/login');
     cy.get('[data-cy="snap-card"]').should('not.exist');
     cy.get('@quota.all').should('have.length', 0);
@@ -51,8 +51,8 @@ describe('SnapFridgeCard: locked for a guest', () => {
       mountConnected(lang, createElement(SnapFridgeCard));
 
       cy.get('[data-cy="snap-locked-title"]').should('have.text', t(lang, 'snap.locked.title'));
-      cy.get('[data-cy="snap-locked-pro"]').should('contain.text', t(lang, 'snap.locked.getPro', PRO_VARS));
-      cy.get('[data-cy="snap-locked-premium"]').should('contain.text', t(lang, 'snap.locked.goPremium'));
+      cy.get('[data-cy="snap-locked-pro"]').should('contain.text', t(lang, 'upsell.getPro'));
+      cy.get('[data-cy="snap-locked-premium"]').should('contain.text', t(lang, 'upsell.goPremium'));
     });
   });
 });

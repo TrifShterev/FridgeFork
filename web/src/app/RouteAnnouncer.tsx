@@ -1,0 +1,102 @@
+import { useLayoutEffect, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router';
+import { useLanguage } from '../i18n/useLanguage';
+import { VisuallyHidden } from '../ui/VisuallyHidden/VisuallyHidden';
+
+/** Route (without the language prefix) → title key. First match wins; pages that set their own title override it afterwards. */
+const ROUTE_TITLES = [
+  [/^\/?$/, 'routeTitle.home'],
+  [/^\/fridge\/scans\/?$/, 'routeTitle.scans'],
+  [/^\/fridge\/?$/, 'routeTitle.fridge'],
+  [/^\/recipes\/[^/]+\/?$/, 'routeTitle.recipe'],
+  [/^\/recipes\/?$/, 'routeTitle.recipes'],
+  [/^\/diets\/?$/, 'routeTitle.diets'],
+  [/^\/dashboard\/cookbooks\//, 'routeTitle.cookbook'],
+  [/^\/dashboard\/?$/, 'routeTitle.dashboard'],
+  [/^\/shopping-list\/print\/?$/, 'routeTitle.shoppingListPrint'],
+  [/^\/my-recipes\/new\/?$/, 'routeTitle.myRecipeNew'],
+  [/^\/my-recipes\/[^/]+\/edit\/?$/, 'routeTitle.myRecipeEdit'],
+  [/^\/my-recipes\/?$/, 'routeTitle.myRecipes'],
+  [/^\/search\/?$/, 'routeTitle.search'],
+  [/^\/pro\/?$/, 'routeTitle.pro'],
+  [/^\/login\/?$/, 'routeTitle.login'],
+  [/^\/signup\/?$/, 'routeTitle.signup'],
+  [/^\/account\/?$/, 'routeTitle.account'],
+  [/^\/confirm-email\/?$/, 'routeTitle.confirmEmail'],
+  [/^\/auth\/external\/done\/?$/, 'routeTitle.signingIn'],
+  [/^\/terms\/?$/, 'routeTitle.terms'],
+  [/^\/privacy\/?$/, 'routeTitle.privacy'],
+  [/^\/about\/?$/, 'routeTitle.about'],
+  [/^\/contact\/?$/, 'routeTitle.contact'],
+  [/^\/forgot-password\/?$/, 'routeTitle.forgotPassword'],
+  [/^\/reset-password\/?$/, 'routeTitle.resetPassword'],
+  [/^\/admin\/review\/submissions\//, 'routeTitle.adminSubmission'],
+  [/^\/admin\/review\/[^/]+\/?$/, 'routeTitle.adminRecipeReview'],
+  [/^\/admin\/review\/?$/, 'routeTitle.adminReview'],
+  [/^\/admin\/recipes\/new\/?$/, 'routeTitle.adminRecipeNew'],
+  [/^\/admin\/recipes\/[^/]+\/?$/, 'routeTitle.adminRecipeEdit'],
+  [/^\/admin\/recipes\/?$/, 'routeTitle.adminRecipes'],
+  [/^\/admin\/users\/?$/, 'routeTitle.adminUsers'],
+  [/^\/admin\/comments\/?$/, 'routeTitle.adminComments'],
+  [/^\/admin\/scans\/?$/, 'routeTitle.adminScans'],
+  [/^\/admin\/audit\/?$/, 'routeTitle.adminAudit'],
+  [/^\/admin\/go-live\/?$/, 'routeTitle.adminGoLive'],
+  [/^\/admin\/?$/, 'routeTitle.admin'],
+] as const;
+
+const LANG_PREFIX = /^\/(bg|en|fi)(?=\/|$)/;
+
+function titleKey(pathname: string): (typeof ROUTE_TITLES)[number][1] | 'routeTitle.notFound' {
+  const path = pathname.replace(LANG_PREFIX, '') || '/';
+  for (const [pattern, key] of ROUTE_TITLES) if (pattern.test(path)) return key;
+  return 'routeTitle.notFound';
+}
+
+/**
+ * Per-route page title, and the screen-reader side of client-side navigation (WCAG 2.4.2, 2.4.3, 4.1.3):
+ * the title is set on every route, and after a navigation (not the first load) focus moves to the page's
+ * <h1> (else <main>) and the new title is announced politely.
+ */
+export function RouteAnnouncer() {
+  const { t } = useTranslation();
+  const lang = useLanguage();
+  const { pathname, hash } = useLocation();
+  const [announcement, setAnnouncement] = useState('');
+  const previousRef = useRef<string | null>(null);
+  const key = titleKey(pathname);
+  const title = t(key);
+  const appName = t('common.appName');
+
+  // Layout effect: runs before the page's own passive effects, so pages that set a richer title (recipe, legal, about) win.
+  useLayoutEffect(() => {
+    document.title = `${title} · ${appName}`;
+  }, [title, appName, pathname]);
+
+  const pathNoLang = pathname.replace(LANG_PREFIX, '') || '/';
+  useEffect(() => {
+    const previous = previousRef.current;
+    previousRef.current = pathNoLang;
+    // First load, a language switch (same page) and in-page links (#hash) keep focus where it is.
+    if (previous === null || previous === pathNoLang || hash !== '') return;
+    const frame = window.requestAnimationFrame(() => {
+      const main = document.getElementById('main');
+      const heading = main?.querySelector<HTMLElement>('h1');
+      const target = heading ?? main;
+      if (target) {
+        if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+        target.focus({ preventScroll: true });
+      }
+      setAnnouncement(document.title);
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+    };
+  }, [pathNoLang, hash, lang]);
+
+  return (
+    <VisuallyHidden role="status" aria-live="polite" data-cy="route-announcer">
+      {announcement}
+    </VisuallyHidden>
+  );
+}

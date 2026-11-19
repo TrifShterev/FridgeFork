@@ -11,7 +11,7 @@ import {
 import type { CurrentUserDto } from '../../api/generated/model/currentUserDto';
 import type { EnrolmentResponse } from '../../api/generated/model/enrolmentResponse';
 import { Button } from '../../ui/Button/Button';
-import { Input } from '../../ui/Input/Input';
+import { PasswordInput } from '../auth/PasswordInput';
 import { useToast } from '../../ui/Toast/toastContext';
 import authStyles from '../auth/Auth.module.css';
 import { QrCode } from '../auth/QrCode';
@@ -316,10 +316,9 @@ function PasswordForm({ pending, onSubmit, onCancel }: PasswordFormProps) {
   };
   return (
     <form className={authStyles.form} onSubmit={submit} noValidate data-cy="account-2fa-password-form">
-      <Input
+      <PasswordInput
         label={t('account.security.twoFactor.passwordLabel')}
         hint={t('account.security.twoFactor.passwordHint')}
-        type="password"
         value={password}
         onChange={(event) => {
           setPassword(event.target.value);
@@ -375,9 +374,8 @@ function DisableForm({ hasPassword, pending, error, onSubmit, onCancel }: Disabl
         />
       ) : (
         <form className={authStyles.form} onSubmit={submitPassword} noValidate data-cy="account-2fa-disable-password-form">
-          <Input
+          <PasswordInput
             label={t('account.security.twoFactor.passwordLabel')}
-            type="password"
             value={password}
             onChange={(event) => {
               setPassword(event.target.value);

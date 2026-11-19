@@ -113,7 +113,7 @@ public abstract class FridgeTestBase(SqlServerFixture database) : DatabaseTest(d
 
     /// <summary>The number of fridge rows of a user, read over the administrator connection.</summary>
     protected async Task<int> RowCountAsync(Guid userId) =>
-        await WithDbAsync(db => Task.FromResult(db.UserFridgeItems.Count(i => i.UserId == userId)));
+        await WithDbAsync(db => Task.FromResult(db.UserFridgeItems.Count(i => db.Fridges.Any(f => f.Id == i.FridgeId && f.UserId == userId))));
 
     protected async Task<T> WithDbAsync<T>(Func<FridgeForkDbContext, Task<T>> action)
     {

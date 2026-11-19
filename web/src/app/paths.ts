@@ -28,10 +28,11 @@ export const paths = {
   search: (lang: Language) => `/${lang}/search`,
   /**
    * The plans page. A guest stopped by a gate arrives with `gate` (why) and `next` (the localized path to come back to
-   * after logging in or signing up); the page validates `next` with safeNext.
+   * after logging in or signing up); the page validates `next` with safeNext. `plan` highlights that plan on the page.
    */
-  pro: (lang: Language, params?: { gate?: GateReason; next?: string }) => {
+  pro: (lang: Language, params?: { gate?: GateReason; next?: string; plan?: 'pro' | 'premium' }) => {
     const query = new URLSearchParams();
+    if (params?.plan) query.set('plan', params.plan);
     if (params?.gate) query.set('gate', params.gate);
     if (params?.next) query.set('next', params.next);
     const text = query.toString();
@@ -64,4 +65,5 @@ export const paths = {
   adminComments: (lang: Language) => `/${lang}/admin/comments`,
   adminScanStats: (lang: Language) => `/${lang}/admin/scans`,
   adminGoLive: (lang: Language) => `/${lang}/admin/go-live`,
+  adminAudit: (lang: Language) => `/${lang}/admin/audit`,
 } as const;

@@ -1,0 +1,37 @@
+.prompt {
+  padding: var(--ff-space-4) var(--ff-space-5);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface-notice);
+}
+
+.link {
+  color: var(--ff-color-link);
+  font-weight: var(--ff-weight-bold);
+  text-decoration: underline;
+}
+
+.cta {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ff-space-1);
+}
+
+.ctaBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--ff-space-1);
+  text-align: center;
+}
+
+.price {
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+}
+
+@media print {
+  .prompt {
+    display: none;
+  }
+}

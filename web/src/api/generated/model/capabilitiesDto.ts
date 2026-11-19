@@ -97,4 +97,11 @@ export interface CapabilitiesDto {
      * @nullable
      */
   plannerDaysAhead: number | null;
+  /** Save the fridge as an extra, named fridge and switch between fridges (`/me/fridges`). Pro and above (ExtraFridgeLimit null or above 0); a free account sees the upsell, a guest the plans gate. */
+  canSaveFridges: boolean;
+  /**
+     * The cap on visible extra fridges besides the main fridge: 0 guests and Free, 1 Pro, 3 Premium, null (no cap) Admin and above.
+     * @nullable
+     */
+  extraFridgeLimit: number | null;
 }

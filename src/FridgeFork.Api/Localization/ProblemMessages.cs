@@ -72,6 +72,8 @@ internal sealed class ProblemMessages
     public const string TitleSavedLimitReached = "Title.SavedLimitReached";
     public const string TitlePlannerHorizonExceeded = "Title.PlannerHorizonExceeded";
     public const string TitleMealPlanDayFull = "Title.MealPlanDayFull";
+    public const string TitleFridgeNameTaken = "Title.FridgeNameTaken";
+    public const string TitleMainFridge = "Title.MainFridge";
     public const string TitleUserHasAdminHistory = "Title.UserHasAdminHistory";
     public const string TitleLegalAcceptanceRequired = "Title.LegalAcceptanceRequired";
     public const string DetailLegalAcceptanceRequired = "Detail.LegalAcceptanceRequired";

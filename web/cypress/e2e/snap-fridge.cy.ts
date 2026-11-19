@@ -26,7 +26,6 @@ import { productIdOf } from '../support/userRecipesApi';
 import { pngPhoto } from '../support/testImages';
 
 /** The Pro photo allowance per rolling 24 hours (the locked card quotes it: GET /plans, limits.pro.snapPhotos). */
-const PRO_PHOTOS = 3;
 const FRIDGE_PATH = '/api/v1/me/fridge';
 const CONFIRM_GLOB = '**/api/v1/me/fridge/scans/*/confirm';
 
@@ -97,8 +96,8 @@ describe('SnapMyFridge access: the locked card and the history page', () => {
       cy.visit(`/${lang}/fridge`);
       cy.dataCy('snap-locked').should('be.visible');
       cy.dataCy('snap-locked-title').should('contain.text', t(lang, 'snap.locked.title'));
-      cy.dataCy('snap-locked-pro').should('contain.text', t(lang, 'snap.locked.getPro', { count: PRO_PHOTOS }));
-      cy.dataCy('snap-locked-premium').should('contain.text', t(lang, 'snap.locked.goPremium'));
+      cy.dataCy('snap-locked-pro').should('contain.text', t(lang, 'upsell.getPro'));
+      cy.dataCy('snap-locked-premium').should('contain.text', t(lang, 'upsell.goPremium'));
       cy.dataCy('snap-locked-login').should('contain.text', t(lang, 'nav.login'));
       cy.dataCy('snap-file-input').should('not.exist');
       cy.dataCy('snap-gallery-input').should('not.exist');
@@ -228,8 +227,8 @@ describe('SnapMyFridge scanning: Pro and Premium accounts', () => {
 
     cy.dataCy('snap-error').should('have.attr', 'data-kind', 'quota');
     cy.dataCy('snap-error-message').should('contain.text', '3');
-    cy.dataCy('snap-upgrade').first().should('have.attr', 'href', `/en/pro`);
-    cy.dataCy('snap-quota-upgrade').should('have.attr', 'href', '/en/pro');
+    cy.dataCy('snap-upgrade').first().should('have.attr', 'href', `/en/pro?plan=premium`);
+    cy.dataCy('snap-quota-upgrade').should('have.attr', 'href', '/en/pro?plan=premium');
     cy.dataCy('snap-quota-timer').should('be.visible');
     cy.dataCy('snap-review').should('not.exist');
   });

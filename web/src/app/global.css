@@ -9,6 +9,15 @@ html {
 
   /* Hash links and scrollIntoView land below the sticky header (height published by Header as --ff-header-height). */
   scroll-padding-top: calc(var(--ff-header-height) + var(--ff-space-4));
+
+  /* Focused fields scroll clear of the floating shopping-list tab (desktop) and the bottom tab bar (phone), WCAG 2.4.11. */
+  scroll-padding-bottom: calc(var(--ff-control-lg) + var(--ff-space-10));
+}
+
+@media (width <= 768px) {
+  html {
+    scroll-padding-bottom: calc(var(--ff-tabbar-height) + var(--ff-control-lg) + var(--ff-space-10));
+  }
 }
 
 [id] {

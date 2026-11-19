@@ -23,6 +23,9 @@ export function FridgePage() {
           <p className={styles.lead}>{t('fridge.subtitle')}</p>
         </header>
         <AddProductForm />
+      </div>
+      {/* On a phone the fridge comes first and this card after it, so the list is not pushed below a promotion. */}
+      <div className={styles.snap}>
         <SnapFridgeCard />
       </div>
       <div className={styles.side} data-cy="fridge-side">

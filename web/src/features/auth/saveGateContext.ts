@@ -29,16 +29,19 @@ export type PendingSave =
       /** The menu card's cuisine, sent as the saved menu's theme. */
       theme: string | null;
     }
-  | { kind: 'fridgeList' }
+  | { kind: 'fridge' }
   | ({ kind: 'shoppingList' } & ShoppingListTarget);
 
-export type UnsaveTarget = { kind: 'recipe'; recipeId: string } | { kind: 'menu'; menuId: string };
+/** `restore` (menus) lets the Undo action in the toast save the menu again; the API needs its three recipes. */
+export type UnsaveTarget =
+  | { kind: 'recipe'; recipeId: string }
+  | { kind: 'menu'; menuId: string; restore?: { starterId: string; mainId: string; dessertId: string; theme: string | null } };
 
 /** Why a guest is stopped: they tapped Save, "Spin the fork!", Search or Print. */
 export type LoginReason = GateReason;
 
 /** A Pro-only feature a signed-in user ran into: the upsell modal explains it and links to the Pro page. */
-export type UpsellFeature = 'spinRecipes' | 'saveMenu' | 'print';
+export type UpsellFeature = 'spinRecipes' | 'saveMenu' | 'print' | 'extraFridges';
 
 export interface SaveGateApi {
   /**

@@ -3,6 +3,7 @@ import type { ProductCategory } from '../catalogue';
 import { CategoryDot } from '../CategoryDot/CategoryDot';
 import { cx } from '../cx';
 import { CloseIcon } from '../Icon/icons';
+import { IconButton } from '../IconButton/IconButton';
 import styles from './Chip.module.css';
 
 interface ChipBase {
@@ -46,15 +47,15 @@ export function Chip(props: ChipProps) {
         <span className={cx(styles.chip, styles.product, className)} data-cy={dataCy}>
           {dot}
           {label}
-          <button
-            type="button"
+          <IconButton
+            icon={<CloseIcon size={12} />}
+            size="sm"
+            round
             className={styles.remove}
             onClick={props.onRemove}
             aria-label={props.removeLabel ?? t('common.remove', { name: label })}
             data-cy={dataCy ? `${dataCy}-remove` : undefined}
-          >
-            <CloseIcon size={12} />
-          </button>
+          />
         </span>
       );
     case 'quickAdd':

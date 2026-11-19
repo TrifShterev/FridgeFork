@@ -27,6 +27,8 @@ import { useCapabilities, useCurrentUser } from '../auth/session';
 import styles from './Admin.module.css';
 import userStyles from './AdminUsers.module.css';
 import recipeStyles from './AdminRecipes.module.css';
+import { AdminPager, ResultCount, SortSelect } from './AdminListControls';
+import { sortedBy, useListTop } from './adminListHelpers';
 import { UserActionDialog, type UserAction } from './UserActionDialog';
 import { ChangeRoleForm, CreateUserForm } from './UserForms';
 
@@ -50,6 +52,26 @@ const roleTone: Record<(typeof ROLES)[number], TagTone> = {
   admin: 'notice',
   superAdmin: 'notice',
 };
+
+const USER_SORTS = ['default', 'emailAsc', 'emailDesc', 'newest', 'oldest', 'role'] as const;
+type UserSort = (typeof USER_SORTS)[number];
+
+function userComparator(sort: UserSort, collator: Intl.Collator): ((a: AdminUserDto, b: AdminUserDto) => number) | null {
+  switch (sort) {
+    case 'emailAsc':
+      return (a, b) => collator.compare(a.email, b.email);
+    case 'emailDesc':
+      return (a, b) => collator.compare(b.email, a.email);
+    case 'newest':
+      return (a, b) => b.createdAt.localeCompare(a.createdAt);
+    case 'oldest':
+      return (a, b) => a.createdAt.localeCompare(b.createdAt);
+    case 'role':
+      return (a, b) => ROLES.indexOf(b.roleLevel as (typeof ROLES)[number]) - ROLES.indexOf(a.roleLevel as (typeof ROLES)[number]);
+    case 'default':
+      return null;
+  }
+}
 
 function oneOf<T extends string>(values: readonly T[], value: string | null): T | undefined {
   return values.find((candidate) => candidate === value);
@@ -82,6 +104,8 @@ export function UsersPage() {
 function UserList() {
   const { t } = useTranslation();
   const me = useCurrentUser();
+  const lang = useLanguage();
+  const listTop = useListTop();
   const [searchParams, setSearchParams] = useSearchParams();
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<AdminUserDto | null>(null);
@@ -93,6 +117,7 @@ function UserList() {
   const status = oneOf(STATUSES, searchParams.get('status')) ?? UserStatusFilter.active;
   const requestedPlan = oneOf(PLAN_REQUESTS, searchParams.get('requestedPlan'));
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
+  const sort = oneOf(USER_SORTS, searchParams.get('sort')) ?? 'default';
 
   // The search box keeps its own text so typing does not hit the API per key.
   const [searchText, setSearchText] = useState(search);
@@ -160,7 +185,7 @@ function UserList() {
     body = (
       <>
         <ul className={styles.rows} data-cy="admin-users-list" aria-busy={list.isPlaceholderData}>
-          {list.data.items.map((item) => (
+          {sortedBy(list.data.items, userComparator(sort, new Intl.Collator(lang))).map((item) => (
             <UserRow
               key={item.id}
               item={item}
@@ -175,31 +200,15 @@ function UserList() {
             />
           ))}
         </ul>
-        <nav className={styles.pager} aria-label={t('admin.queue.pagination')} data-cy="admin-users-pager">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => {
-              update({ page: String(page - 1) });
-            }}
-            data-cy="admin-users-prev"
-          >
-            {t('admin.queue.prev')}
-          </Button>
-          <span data-cy="admin-users-page">{t('admin.queue.pageOf', { page, total: totalPages })}</span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => {
-              update({ page: String(page + 1) });
-            }}
-            data-cy="admin-users-next"
-          >
-            {t('admin.queue.next')}
-          </Button>
-        </nav>
+        <AdminPager
+          page={page}
+          totalPages={totalPages}
+          onPage={(next) => {
+            update({ page: String(next) });
+          }}
+          onPaged={listTop.focusTop}
+          data-cy="admin-users"
+        />
       </>
     );
   }
@@ -275,13 +284,22 @@ function UserList() {
           }}
           data-cy="admin-users-filter-plan-request"
         />
+        <SortSelect<UserSort>
+          value={sort}
+          options={USER_SORTS.map((value) => ({ value, label: t(`admin.sort.${value}`) }))}
+          onChange={(next) => {
+            // Sorting is local to the page: keep the page number.
+            update({ sort: next === 'default' ? null : next, page: String(page) });
+          }}
+          data-cy="admin-users-sort"
+        />
       </div>
 
-      {list.data ? (
-        <p className={styles.counts} data-cy="admin-users-count">
-          {t('admin.users.count', { count: list.data.totalCount })}
-        </p>
-      ) : null}
+      <ResultCount
+        innerRef={listTop.ref}
+        text={list.data ? t('admin.users.count', { count: list.data.totalCount }) : ''}
+        data-cy="admin-users-count"
+      />
 
       {body}
 
@@ -292,6 +310,7 @@ function UserList() {
         }}
         title={t('admin.users.createTitle')}
         description={t('admin.users.createLead')}
+        confirmCloseWhenDirty
         data-cy="admin-users-create-dialog"
       >
         <CreateUserForm
@@ -308,6 +327,7 @@ function UserList() {
         }}
         title={t('admin.users.changeRole')}
         {...(editing ? { description: t('admin.users.changeRoleLead', { email: editing.email }) } : {})}
+        confirmCloseWhenDirty
         data-cy="admin-users-role-dialog"
       >
         {editing ? (

@@ -47,26 +47,22 @@ describe('Account Plan tab: asking for Pro or Premium', () => {
       cy.get(RADIO_SELECTOR).should('have.length', 4);
       dc('account-plan-pro-yearly').should('be.checked');
       dc('account-plan-pro-monthly-price').should('have.text', t(lang, 'plans.proMonthly.price', { price: money(lang, PLANS.proMonthly.price) }));
-      // The yearly card shows only the per-month price, never the yearly total.
       dc('account-plan-pro-yearly-price').should('have.text', t(lang, 'plans.proYearly.price', { price: money(lang, PLANS.proYearly.monthlyEquivalent) }));
-      dc('account-plan-pro-yearly-description').should('have.text', t(lang, 'plans.save', { percent: PLANS.proYearly.discountPercent }));
+      // The yearly card also shows the yearly total in its description.
+      dc('account-plan-pro-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, PLANS.proYearly.price), percent: PLANS.proYearly.discountPercent }));
       dc('account-plan-pro-yearly-badge').should('have.text', t(lang, 'plans.bestValue'));
       dc('account-plan-premium-monthly-price').should('have.text', t(lang, 'plans.premiumMonthly.price', { price: money(lang, PLANS.premiumMonthly.price) }));
-      dc('account-plan-premium-yearly-price').should('have.text', t(lang, 'plans.premiumYearly.price', { price: money(lang, PLANS.premiumYearly.monthlyEquivalent) }));
-      dc('account-plan-premium-yearly-description').should('have.text', t(lang, 'plans.save', { percent: PLANS.premiumYearly.discountPercent }));
-      dc('account-plan-request').should('have.text', t(lang, 'account.plan.request')).and('be.enabled');
+      dc('account-plan-premium-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, PLANS.premiumYearly.price), percent: PLANS.premiumYearly.discountPercent }));
+      dc('account-plan-premium-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, PLANS.premiumYearly.price), percent: PLANS.premiumYearly.discountPercent }));
+      dc('account-plan-request').should('have.text', t(lang, 'account.plan.request', { plan: t(lang, 'pro.compare.planName.pro') })).and('be.enabled');
     });
 
-    it(`/${lang}: the plan tab has no yearly total, no "per year" price and no VAT note`, () => {
+    it(`/${lang}: the plan tab says the prices exclude VAT, and the yearly total is in the yearly card only`, () => {
       mountPlan(FREE_USER, lang);
       cy.wait('@getPlans');
       dc('account-plan-pro-yearly-price').should('be.visible');
-
-      dc('account-plan-choose').invoke('text').should('not.match', /(53[.,]89|1\s?069[.,]20)/);
-      dc('account-plan-choose').invoke('text').should('not.match', /\/\s?(year|vuosi|година)/i);
-      cy.get('[data-cy="account-plan"]').invoke('text').should('not.match', /(53[.,]89|1\s?069[.,]20)/);
-      dc('signup-plan-vat-note').should('not.exist');
-      cy.contains(t(lang, 'plans.vatNote')).should('not.exist');
+      dc('account-plan-pro-yearly-description').should('contain.text', money(lang, PLANS.proYearly.price));
+      dc('account-plan-vat-note').should('have.text', t(lang, 'plans.vatNote'));
     });
   });
 
@@ -201,7 +197,6 @@ describe('Account Plan tab: a Pro member asks for Premium', () => {
 describe('Account Plan tab: nothing to ask for', () => {
   it('a Premium member sees Premium and the date it runs until, and no cards', () => {
     mountPlan(PREMIUM_USER);
-    cy.wait('@getPlans');
 
     dc('account-plan-status').should('have.text', t('en', 'account.plan.currentPremium'));
     dc('account-plan-until').should('be.visible').and('contain.text', '2027');

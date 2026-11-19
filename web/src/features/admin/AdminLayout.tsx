@@ -114,6 +114,9 @@ export function AdminLayout() {
           <NavLink to={paths.adminGoLive(lang)} className={styles.subNavLink} data-cy="admin-nav-go-live">
             {t('admin.nav.goLive')}
           </NavLink>
+          <NavLink to={paths.adminAudit(lang)} className={styles.subNavLink} data-cy="admin-nav-audit">
+            {t('admin.nav.audit')}
+          </NavLink>
           {me.data.capabilities.canModerateComments ? (
             <NavLink to={paths.adminComments(lang)} className={styles.subNavLink} data-cy="admin-nav-comments">
               {t('admin.nav.comments')}

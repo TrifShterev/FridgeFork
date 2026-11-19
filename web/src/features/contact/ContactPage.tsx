@@ -6,6 +6,7 @@ import { CONTACT_SIGNATURE } from '../../lib/brand';
 import { VisuallyHidden } from '../../ui/VisuallyHidden/VisuallyHidden';
 import { ConnectedContactForm } from './ConnectedContactForm';
 import { CONTACT_EMAIL, PARTNERS_EMAIL, SOCIAL_LINKS } from './contactDetails';
+import { buttonClasses } from '../../ui/Button/buttonClasses';
 import styles from './Contact.module.css';
 
 const PARTNER_IDS = ['stores', 'restaurants', 'producers', 'delivery', 'tech'] as const;
@@ -144,7 +145,7 @@ export function ContactPage() {
                 href={social.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={styles.socialLink}
+                className={buttonClasses({ variant: 'secondary', size: 'md' }, styles.socialLink)}
                 data-cy={`contact-social-${social.id}`}
               >
                 {social.label}

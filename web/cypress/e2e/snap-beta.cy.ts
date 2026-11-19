@@ -58,7 +58,7 @@ describe('SnapMyFridge closed beta (SnapFridge:MinLevel = Admin)', () => {
     cy.wait('@plans').its('response.body.snapFridgeAvailable').should('eq', false);
 
     cy.dataCy('pro-premium-soon').should('be.visible');
-    cy.dataCy('pro-benefit-snap').should('contain.text', t('en', 'pro.benefit.snap'));
+    cy.dataCy('pro-pro-row-snap').should('be.visible');
   });
 
   it('an Admin sees the real flow on the fridge page: the privacy notice, then the drop zone', () => {

@@ -99,7 +99,11 @@ describe(`Mobile layout at ${MOBILE[0]} px`, () => {
       cy.dataCy('tabbar').should('be.visible');
       cy.dataCy('header-nav').should('not.be.visible');
       cy.dataCy('tabbar-home').should('have.attr', 'aria-current', 'page');
-      cy.dataCy('tabbar-saved').should('have.attr', 'href', `/${lang}/login`);
+      cy.dataCy('tabbar-more').click();
+      cy.dataCy('more-login').should('have.attr', 'href', `/${lang}/login`);
+      cy.dataCy('more-dashboard').should('not.exist');
+      cy.dataCy('more-sheet-close').click();
+      cy.dataCy('more-sheet').should('not.have.attr', 'open');
       cy.document().then((doc) => {
         expect(doc.documentElement.scrollWidth, 'landing page width').to.be.at.most(MOBILE[0]);
       });

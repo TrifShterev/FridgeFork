@@ -76,6 +76,9 @@ public static class AuditActions
     /// <summary>A user accepted changed legal documents (details: the version and the documents; no personal data).</summary>
     public const string LegalAccepted = "account.legal-accepted";
 
+    /// <summary>A user downloaded all their data (<c>GET /me/export</c>; details: the language and the file's schema version).</summary>
+    public const string DataExported = "account.data-exported";
+
     /// <summary>A person signed up (details: plan, provider; never the e-mail or phone).</summary>
     public const string UserRegistered = "user.registered";
 

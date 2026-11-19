@@ -1,7 +1,8 @@
 import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { ButtonLink } from '../Button/ButtonLink';
+import { Button } from '../Button/Button';
+import { buttonClasses } from '../Button/buttonClasses';
 import type { Course, Difficulty } from '../catalogue';
 import { Chip } from '../Chip/Chip';
 import { cx } from '../cx';
@@ -140,35 +141,34 @@ export function RecipeCard({
           </PlaceholderPhoto>
         )}
         {onToggleSave ? (
-          <button
-            type="button"
+          // One stable name; the pressed state is aria-pressed (and the filled icon), so the label never flips.
+          <Button
+            variant={saved ? 'primary' : 'secondary'}
+            size="md"
             className={styles.save}
             aria-pressed={saved}
-            aria-label={saved ? t('recipeCard.savedRecipe', { title }) : t('recipeCard.saveRecipe', { title })}
+            aria-label={t('recipeCard.saveRecipe', { title })}
+            iconStart={<BookmarkIcon filled={saved} />}
             onClick={onToggleSave}
             data-cy={sel('save')}
           >
-            <BookmarkIcon filled={saved} />
-            {saved ? t('recipeCard.saved') : t('recipeCard.save')}
-          </button>
+            {t('recipeCard.save')}
+          </Button>
         ) : null}
       </div>
 
       <div className={styles.body}>
+        {/* The title is the card's one link (stretched over the card). The meta line follows it in the DOM. */}
+        <h3 id={titleId} className={styles.title} data-cy={sel('title')}>
+          <Link to={href} className={styles.titleLink} data-cy={sel('view')}>
+            {title}
+          </Link>
+        </h3>
         {meta ? (
           <p className={styles.meta} data-cy={sel('meta')}>
             {meta}
           </p>
         ) : null}
-        <h3 id={titleId} className={styles.title} data-cy={sel('title')}>
-          {compact ? (
-            <Link to={href} className={styles.titleLink} data-cy={sel('view')}>
-              {title}
-            </Link>
-          ) : (
-            title
-          )}
-        </h3>
 
         {!compact && (isWebRecipe || isMachineTranslated) ? (
           <div className={styles.tags}>
@@ -211,7 +211,9 @@ export function RecipeCard({
         ) : null}
 
         {!compact && (isWebRecipe || sourceKind === 'catalogue') ? (
-          <SourceLink href={sourceUrl} kind={sourceKind} data-cy={sel('source')} />
+          <div className={styles.source}>
+            <SourceLink href={sourceUrl} kind={sourceKind} data-cy={sel('source')} />
+          </div>
         ) : null}
 
         {!compact ? (
@@ -221,9 +223,10 @@ export function RecipeCard({
                 {footerAction}
               </div>
             ) : null}
-            <ButtonLink to={href} variant="dark" size="lg" block aria-describedby={titleId} data-cy={sel('view')}>
+            {/* Looks like the "View recipe" button; the title link above is the real (single) link. */}
+            <span className={buttonClasses({ variant: 'dark', size: 'lg', block: true })} aria-hidden="true" data-cy={sel('view-label')}>
               {t('recipeCard.viewRecipe')}
-            </ButtonLink>
+            </span>
           </div>
         ) : null}
       </div>

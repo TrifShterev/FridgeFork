@@ -40,17 +40,7 @@
 }
 
 .dismiss {
-  display: inline-flex;
   flex: none;
-  align-items: center;
-  justify-content: center;
-  width: var(--ff-control-md);
-  height: var(--ff-control-md);
-  border: 0;
-  border-radius: var(--ff-radius-sm);
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
 }
 
 @media (width <= 768px) {
@@ -68,6 +58,11 @@
 
 .action {
   flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
   color: var(--ff-color-gold);
   font-weight: var(--ff-weight-bold);
   text-decoration: underline;
@@ -75,4 +70,16 @@
 
 .action:hover {
   color: var(--ff-color-gold-hover);
+}
+
+/* The toast backgrounds are dark: a gold ring keeps the focus indicator above 3:1 on all three tones. */
+.toast :focus-visible {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-gold);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .toast {
+    border: 1px solid CanvasText;
+  }
 }

@@ -96,6 +96,8 @@ export const PRO_USER: CurrentUserDto = {
     cookbookLimit: 2,
     canUsePlanner: true,
     plannerDaysAhead: 14,
+    canSaveFridges: true,
+    extraFridgeLimit: 1,
   },
 };
 
@@ -117,13 +119,15 @@ export const PREMIUM_USER: CurrentUserDto = {
     customMenuLimit: 99,
     cookbookLimit: 99,
     plannerDaysAhead: 366,
+    canSaveFridges: true,
+    extraFridgeLimit: 3,
   },
 };
 
 /** The limits of each plan, as `GET /plans` reports them (null = unlimited). */
 export const PLAN_LIMITS = {
-  free: { recipeSpins: 1, menuSpins: 1, savedRecipes: 1, savedMenus: 1, snapPhotos: 0, customMenus: 0, cookbooks: 0, plannerDaysAhead: 0 },
-  pro: { recipeSpins: 5, menuSpins: 5, savedRecipes: 3, savedMenus: 3, snapPhotos: 3, customMenus: 3, cookbooks: 2, plannerDaysAhead: 14 },
+  free: { recipeSpins: 1, menuSpins: 1, savedRecipes: 1, savedMenus: 1, snapPhotos: 0, customMenus: 0, cookbooks: 0, plannerDaysAhead: 0, extraFridges: 0 },
+  pro: { recipeSpins: 5, menuSpins: 5, savedRecipes: 3, savedMenus: 3, snapPhotos: 3, customMenus: 3, cookbooks: 2, plannerDaysAhead: 14, extraFridges: 1 },
   premium: {
     recipeSpins: null,
     menuSpins: null,
@@ -133,6 +137,7 @@ export const PLAN_LIMITS = {
     customMenus: 99,
     cookbooks: 99,
     plannerDaysAhead: 366,
+    extraFridges: 3,
   },
 };
 

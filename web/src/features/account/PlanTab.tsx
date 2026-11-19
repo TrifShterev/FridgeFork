@@ -17,17 +17,19 @@ import { RoleLevel } from '../../api/generated/model/roleLevel';
 import { RequestedPlan } from '../../api/generated/model/requestedPlan';
 import { isApiError } from '../../api/problem';
 import { useLanguage } from '../../i18n/useLanguage';
-import { usePlanPrices } from '../../lib/usePlanPrices';
 import { Button } from '../../ui/Button/Button';
 import { formatDate } from '../../ui/format';
 import { Modal } from '../../ui/Modal/Modal';
-import { RadioCard, RadioCardGroup } from '../../ui/RadioCard/RadioCard';
+import { RadioCardGroup } from '../../ui/RadioCard/RadioCard';
 import { useToast } from '../../ui/Toast/toastContext';
 import authStyles from '../auth/Auth.module.css';
+import { PlanChoiceCards } from '../pro/PlanChoiceCards';
 import styles from './Account.module.css';
 
 export interface PlanTabProps {
   user: CurrentUserDto;
+  /** `?plan=` of the address: the plan the user came here to ask for (from the plans page or an upgrade prompt). */
+  initialPlan?: 'pro' | 'premium';
 }
 
 type PaidChoice =
@@ -48,12 +50,11 @@ function isPaidChoice(value: string): value is PaidChoice {
 }
 
 /** Plan tab: what the account has now, the pending Pro request (change or cancel) and how to ask for Pro. */
-export function PlanTab({ user }: PlanTabProps) {
+export function PlanTab({ user, initialPlan }: PlanTabProps) {
   const { t } = useTranslation();
   const lang = useLanguage();
   const toast = useToast();
   const queryClient = useQueryClient();
-  const prices = usePlanPrices();
   const update = useUpdateMyPlanRequest();
   const downgrade = useDowngradeMyPlan();
   const [downgradeTo, setDowngradeTo] = useState<DowngradePlan | null>(null);
@@ -62,7 +63,9 @@ export function PlanTab({ user }: PlanTabProps) {
   const isStaff = user.roleLevel === RoleLevel.admin || user.roleLevel === RoleLevel.superAdmin;
   const isPremium = user.roleLevel === RoleLevel.premium;
   const isPro = user.roleLevel === RoleLevel.pro || isPremium;
-  const [choice, setChoice] = useState<PaidChoice>(isPro ? PlanChoice.premiumYearly : PlanChoice.proYearly);
+  // Pro accounts can only move up, so a `pro` deep link means nothing to them.
+  const wantsPremium = isPro || initialPlan === 'premium';
+  const [choice, setChoice] = useState<PaidChoice>(wantsPremium ? PlanChoice.premiumYearly : PlanChoice.proYearly);
   const requested = user.requestedPlan;
   const pending = requested !== RequestedPlan.none;
 
@@ -206,40 +209,11 @@ export function PlanTab({ user }: PlanTabProps) {
             }}
             data-cy="account-plan-options"
           >
-            {isPro ? null : (
-              <>
-            <RadioCard
-              value={PlanChoice.proMonthly}
-              title={t('plans.proMonthly.title')}
-              price={prices ? t('plans.proMonthly.price', { price: prices.monthly }) : undefined}
-              description={t('plans.proMonthly.tagline')}
-              data-cy="account-plan-pro-monthly"
-            />
-            <RadioCard
-              value={PlanChoice.proYearly}
-              title={t('plans.proYearly.title')}
-              price={prices ? t('plans.proYearly.price', { price: prices.yearlyPerMonth }) : undefined}
-              badge={prices ? t('plans.bestValue') : undefined}
-              description={prices ? t('plans.save', { percent: prices.savePercent }) : undefined}
-              data-cy="account-plan-pro-yearly"
-            />
-              </>
-            )}
-            <RadioCard
-              value={PlanChoice.premiumMonthly}
-              title={t('plans.premiumMonthly.title')}
-              price={prices?.premium ? t('plans.premiumMonthly.price', { price: prices.premium.monthly }) : undefined}
-              description={t('plans.premiumMonthly.tagline')}
-              data-cy="account-plan-premium-monthly"
-            />
-            <RadioCard
-              value={PlanChoice.premiumYearly}
-              title={t('plans.premiumYearly.title')}
-              price={prices?.premium ? t('plans.premiumYearly.price', { price: prices.premium.yearlyPerMonth }) : undefined}
-              description={prices?.premium ? t('plans.save', { percent: prices.premium.savePercent }) : undefined}
-              data-cy="account-plan-premium-yearly"
-            />
+            <PlanChoiceCards cyPrefix="account-plan" includePro={!isPro} />
           </RadioCardGroup>
+          <p className={styles.muted} data-cy="account-plan-vat-note">
+            {t('plans.vatNote')}
+          </p>
           <div className={styles.actions}>
             <Button
               variant="primary"
@@ -251,7 +225,7 @@ export function PlanTab({ user }: PlanTabProps) {
               }}
               data-cy="account-plan-request"
             >
-              {t('account.plan.request')}
+              {t('account.plan.request', { plan: t(choice === PlanChoice.premiumMonthly || choice === PlanChoice.premiumYearly ? 'pro.compare.planName.premium' : 'pro.compare.planName.pro') })}
             </Button>
           </div>
         </section>

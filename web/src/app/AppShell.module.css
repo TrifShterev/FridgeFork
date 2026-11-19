@@ -10,7 +10,9 @@
   min-width: 0;
 }
 
-.main:focus {
+.main:focus,
+.main :global(h1[tabindex="-1"]:focus) {
+  /* Programmatic focus after a route change: the heading is a target, not a control. */
   outline: none;
 }
 
@@ -42,6 +44,15 @@
   background: linear-gradient(90deg, var(--ff-color-accent), var(--ff-color-gold));
   transform-origin: left;
   animation: load 1.2s var(--ff-ease) infinite;
+}
+
+/* The loop never stops by itself, so reduced motion gets a static bar instead. */
+@media (prefers-reduced-motion: reduce) {
+  .navProgress {
+    opacity: 0.6;
+    transform: none;
+    animation: none;
+  }
 }
 
 @keyframes load {

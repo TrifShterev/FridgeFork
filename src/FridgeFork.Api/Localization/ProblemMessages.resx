@@ -210,6 +210,12 @@
   <data name="Title.MealPlanDayFull" xml:space="preserve">
     <value>This day's meal plan is full. Remove something before adding more.</value>
   </data>
+  <data name="Title.FridgeNameTaken" xml:space="preserve">
+    <value>You already have a fridge with this name. Choose another name.</value>
+  </data>
+  <data name="Title.MainFridge" xml:space="preserve">
+    <value>Your main fridge can't be renamed or deleted.</value>
+  </data>
   <data name="Title.UserHasAdminHistory" xml:space="preserve">
     <value>This account has review history and cannot be erased.</value>
   </data>

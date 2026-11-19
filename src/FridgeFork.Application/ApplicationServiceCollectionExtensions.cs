@@ -1,6 +1,7 @@
 using FluentValidation;
 using FridgeFork.Application.Abstractions.Spins;
 using FridgeFork.Application.Admin;
+using FridgeFork.Application.Admin.Audit;
 using FridgeFork.Application.Admin.Catalogue;
 using FridgeFork.Application.Admin.Comments;
 using FridgeFork.Application.Admin.GoLive;
@@ -122,6 +123,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<DisableTwoFactorHandler>();
         services.TryAddScoped<RegenerateRecoveryCodesHandler>();
         services.TryAddScoped<DeleteMyAccountHandler>();
+        services.TryAddScoped<ExportMyDataHandler>();
 
         // SMS 2FA (hidden; User / Pro only). TwoFactorSmsOptions: the API registers the configured value first
         // (TwoFactor:Sms:Enabled); this is the fallback (off). ISmsSender comes from AddSms().
@@ -198,6 +200,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<SoftDeleteUserHandler>();
         services.TryAddScoped<RestoreUserHandler>();
         services.TryAddScoped<EraseUserHandler>();
+        services.TryAddScoped<ListAuditLogHandler>();
 
         // Shopping list. ShoppingListOptions: the API registers the configured value first (ShoppingList:MaxItems);
         // this is the fallback. IShoppingListStore and IRecipeIngredientReader come from AddPersistence().
@@ -219,6 +222,13 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<UpdateFridgeItemHandler>();
         services.TryAddScoped<RemoveFridgeItemHandler>();
         services.TryAddScoped<ClearFridgeHandler>();
+
+        // Extra fridges (/me/fridges). IFridgeStore comes from AddPersistence().
+        services.TryAddScoped<ListFridgesHandler>();
+        services.TryAddScoped<CreateFridgeHandler>();
+        services.TryAddScoped<RenameFridgeHandler>();
+        services.TryAddScoped<DeleteFridgeHandler>();
+        services.TryAddScoped<SetActiveFridgeHandler>();
 
         // SnapMyFridge (/me/fridge/scans, /admin/fridge-scans/stats). SnapFridgeOptions: the API registers the configured value
         // first (SnapFridge:*); this is the fallback. IFridgeScanStore comes from AddPersistence(), IFridgeVisionService from
@@ -312,6 +322,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<MealPlanEntryIdCommand>, MealPlanEntryIdCommandValidator>();
         services.TryAddSingleton<IValidator<CatalogueSearchRequest>, CatalogueSearchRequestValidator>();
         services.TryAddSingleton<IValidator<AdminUserListRequest>, AdminUserListRequestValidator>();
+        services.TryAddSingleton<IValidator<AdminAuditListRequest>, AdminAuditListRequestValidator>();
         services.TryAddSingleton<IValidator<AdminUserQuery>, AdminUserQueryValidator>();
         services.TryAddSingleton<IValidator<CreateUserRequest>, CreateUserRequestValidator>();
         services.TryAddSingleton<IValidator<ChangeUserRoleCommand>, ChangeUserRoleCommandValidator>();
@@ -327,6 +338,10 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<AddFridgeItemsRequest>, AddFridgeItemsRequestValidator>();
         services.TryAddSingleton<IValidator<UpdateFridgeItemCommand>, UpdateFridgeItemCommandValidator>();
         services.TryAddSingleton<IValidator<FridgeItemCommand>, FridgeItemCommandValidator>();
+        services.TryAddSingleton<IValidator<CreateFridgeRequest>, CreateFridgeRequestValidator>();
+        services.TryAddSingleton<IValidator<RenameFridgeCommand>, RenameFridgeCommandValidator>();
+        services.TryAddSingleton<IValidator<FridgeIdCommand>, FridgeIdCommandValidator>();
+        services.TryAddSingleton<IValidator<SetActiveFridgeRequest>, SetActiveFridgeRequestValidator>();
         services.TryAddSingleton<IValidator<ScanFridgePhotoCommand>, ScanFridgePhotoCommandValidator>();
         services.TryAddSingleton<IValidator<ListScansQuery>, ListScansQueryValidator>();
         services.TryAddSingleton<IValidator<ScanIdQuery>, ScanIdQueryValidator>();

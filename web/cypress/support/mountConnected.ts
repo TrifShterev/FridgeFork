@@ -55,6 +55,8 @@ export const USER: CurrentUserDto = {
     cookbookLimit: 0,
     canUsePlanner: false,
     plannerDaysAhead: 0,
+    canSaveFridges: false,
+    extraFridgeLimit: 0,
   },
   commentEmails: true,
   emailConfirmed: true,

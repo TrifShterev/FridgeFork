@@ -54,12 +54,21 @@
 }
 
 /* Variants */
+.danger {
+  background: var(--ff-color-danger);
+  color: var(--ff-color-text-on-accent);
+}
+
+.danger:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--ff-color-accent-strong);
+}
+
 .primary {
   background: var(--ff-color-accent);
   color: var(--ff-color-text-on-accent);
 }
 
-.primary:hover:not(:disabled) {
+.primary:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--ff-color-accent-hover);
 }
 
@@ -68,7 +77,7 @@
   color: var(--ff-color-text-on-dark);
 }
 
-.dark:hover:not(:disabled) {
+.dark:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--ff-color-dark-hover);
 }
 
@@ -78,7 +87,7 @@
   color: var(--ff-color-text);
 }
 
-.outline:hover:not(:disabled) {
+.outline:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--ff-color-surface-raised);
 }
 
@@ -90,7 +99,7 @@
   font-weight: var(--ff-weight-semibold);
 }
 
-.secondary:hover:not(:disabled) {
+.secondary:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--ff-color-surface-raised);
 }
 
@@ -100,7 +109,7 @@
   font-weight: var(--ff-weight-black);
 }
 
-.gold:hover:not(:disabled) {
+.gold:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--ff-color-gold-hover);
 }
 
@@ -110,7 +119,7 @@
   font-weight: var(--ff-weight-semibold);
 }
 
-.ghost:hover:not(:disabled) {
+.ghost:hover:not(:disabled, [aria-disabled="true"]) {
   color: var(--ff-color-text);
 }
 
@@ -122,11 +131,11 @@
   color: var(--ff-color-link);
 }
 
-.link:hover:not(:disabled) {
+.link:hover:not(:disabled, [aria-disabled="true"]) {
   text-decoration: underline;
 }
 
-.button:disabled:not(.link, .ghost) {
+.button:is(:disabled, [aria-disabled="true"]):not(.link, .ghost) {
   border-color: transparent;
   background: var(--ff-color-surface-track);
   color: var(--ff-color-text-muted);

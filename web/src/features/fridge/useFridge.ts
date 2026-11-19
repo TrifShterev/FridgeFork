@@ -22,6 +22,7 @@ import {
   clearFridge,
   getFridge,
   mergeBought,
+  restoreProducts,
   MAX_FRIDGE_ITEMS,
   removeProduct,
   useGuestFridge,
@@ -42,6 +43,11 @@ export interface FridgeApi {
   add: (product: ProductDto, quantity?: QuantityDto) => Promise<'ok' | 'full'>;
   remove: (productId: string) => Promise<void>;
   clear: () => Promise<void>;
+  /**
+   * Puts items back after "Clear all" (Undo). Guests: the localStorage store. Signed in: the add mutation keeps the
+   * amounts, then the best-before dates are re-applied with one PATCH per dated item.
+   */
+  restore: (previous: readonly FridgeItem[]) => Promise<void>;
   /** Sets (`yyyy-MM-dd`) or clears (`null`) the best-before date. Account fridge only. */
   setExpiry: (productId: string, expiresOn: string | null) => Promise<void>;
   /** Moves bought shopping-list products in; amounts are summed here because the server replaces. */
@@ -228,6 +234,37 @@ export function useFridge(): FridgeApi {
     await optimistic(queryClient, (current) => ({ ...current, items: [] }), () => clearAll());
   }, [clearAll, queryClient, signedIn]);
 
+  const restore = useCallback(
+    async (previous: readonly FridgeItem[]): Promise<void> => {
+      if (previous.length === 0) return;
+      if (!signedIn) {
+        restoreProducts(previous);
+        return;
+      }
+      const body: AddFridgeItemDto[] = previous.map((item) => ({
+        productId: item.productId,
+        ...(item.quantity ? { quantity: item.quantity } : {}),
+      }));
+      await optimistic(
+        queryClient,
+        (current) => {
+          const have = new Set(current.items.map((dto) => dto.productId));
+          return { ...current, items: [...previous.filter((item) => !have.has(item.productId)).map((item) => toDto(item)), ...current.items] };
+        },
+        async () => {
+          await addItems({ data: { items: body } });
+          // Best-before dates are not part of the add request: they go back through the PATCH.
+          await Promise.all(
+            previous.flatMap((item) =>
+              item.expiresOn ? [updateItem({ productId: item.productId, data: { expiresOn: item.expiresOn } })] : [],
+            ),
+          );
+        },
+      );
+    },
+    [addItems, queryClient, signedIn, updateItem],
+  );
+
   const setExpiry = useCallback(
     async (productId: string, expiresOn: string | null): Promise<void> => {
       if (!signedIn) return;
@@ -268,7 +305,7 @@ export function useFridge(): FridgeApi {
   const loading = signedIn && query.isPending;
 
   return useMemo(
-    () => ({ items, maxItems, loading, isAccount: signedIn, add, remove, clear, setExpiry, addBought }),
-    [add, addBought, clear, items, loading, maxItems, remove, setExpiry, signedIn],
+    () => ({ items, maxItems, loading, isAccount: signedIn, add, remove, clear, restore, setExpiry, addBought }),
+    [add, addBought, clear, restore, items, loading, maxItems, remove, setExpiry, signedIn],
   );
 }

@@ -7,7 +7,9 @@
     "copyright": "© FridgeFork",
     "productCount_one": "{{count}} tuote",
     "productCount_other": "{{count}} tuotetta",
-    "cancel": "Peruuta"
+    "cancel": "Peruuta",
+    "undo": "Kumoa",
+    "requiredNote": "Tähdellä (*) merkityt kentät ovat pakollisia."
   },
   "cookingTime": {
     "label": "Valmistusaika",
@@ -97,7 +99,7 @@
     "home": "FridgeFork – etusivu",
     "skipToContent": "Siirry sisältöön",
     "fridge": "Jääkaappini",
-    "recipes": "Reseptit",
+    "recipes": "Ehdotukset",
     "diets": "Ruokavaliot",
     "dashboard": "Oma keittiö",
     "login": "Kirjaudu",
@@ -111,16 +113,19 @@
     "myRecipes": "Omat reseptit",
     "about": "Tietoa meistä",
     "contact": "Yhteystiedot",
-    "partners": "Kumppanit"
+    "partners": "Kumppanit",
+    "snapHistory": "SnapMyFridge-historia",
+    "searchLocked": "(kirjaudu käyttääksesi)"
   },
   "tabs": {
     "home": "Etusivu",
     "fridge": "Jääkaappi",
-    "recipes": "Reseptit",
+    "recipes": "Ehdotukset",
     "diets": "Ruokavaliot",
     "saved": "Keittiö",
     "login": "Kirjaudu",
-    "search": "Haku"
+    "search": "Haku",
+    "more": "Lisää"
   },
   "language": {
     "en": "English",
@@ -142,14 +147,14 @@
     "step1Title": "Lisää tuotteesi",
     "step1Body": "Kirjoita, mitä sinulla on, tai valitse pikaehdotuksista.",
     "step2Title": "Saat reseptit ja menut",
-    "step2Body": "Kolmella tuotteella saat 3 reseptiä. Kuudella saat myös 3 menua: alku-, pää- ja jälkiruoan.",
+    "step2Body": "{{recipesAt}} tuotteella saat 3 reseptiä. {{menusAt}} tuotteella saat myös 3 menua: alku-, pää- ja jälkiruoan.",
     "step3Title": "Tallenna suosikkisi",
-    "step3Body": "Kirjaudu, niin reseptit, menut ja tuotelistat säilyvät keittiössäsi.",
+    "step3Body": "Kirjaudu, niin reseptit, menut ja lisäjääkaapit säilyvät keittiössäsi.",
     "guestTitle": "Vieraana",
     "guestItem1": "Lisää tuotteita jääkaappiin",
     "guestItem2": "Saat 3 reseptiä ja 3 kolmen ruokalajin menua",
     "guestItem3": "Avaa mikä tahansa resepti ja kokkaa",
-    "guestCant": "Pyöräytys, tallennus ja tulostus vaativat ilmaisen tilin",
+    "guestCant": "Pyöräytys, tallennus ja ostoslista vaativat ilmaisen tilin",
     "memberTitle": "Ilmaisella tilillä",
     "memberItem1": "Kaikki, mitä vieras voi tehdä",
     "memberItem2": "Pyöritä haarukkaa uusille resepteille ja menuille joka päivä",
@@ -158,7 +163,7 @@
     "createAccount": "Luo ilmainen tili",
     "tiers": {
       "title": "Valitse sinulle sopiva keittiö",
-      "lead": "Aloita ilmaiseksi. Siirry ylöspäin, kun haluat lisää pyöräytyksiä, tallennuksia ja tulostuksen.",
+      "lead": "Ilmainen tili on ensimmäinen askel. Siirry ylöspäin, kun haluat lisää pyöräytyksiä, tallennuksia ja reseptien tulostuksen.",
       "free": {
         "title": "Ilmainen",
         "item1": "Pyöräytykset 24 tunnissa: {{spins}} resepteille ja {{spins}} menuille",
@@ -178,7 +183,8 @@
         "item3": "Minkä tahansa reseptin tulostus ja rajattomat SnapMyFridge-kuvat"
       },
       "cta": "Vertaa paketteja"
-    }
+    },
+    "accountHeading": "Vieras vai ilmainen tili"
   },
   "category": {
     "dairyAndEggs": "Maito ja munat",
@@ -233,7 +239,7 @@
     "increase": "Lisää"
   },
   "autocomplete": {
-    "noResults": "Ei ehdotuksia. Paina Lisää, niin tuote lisätään sellaisenaan.",
+    "noResults": "Ei ehdotuksia. Kokeile toista nimeä.",
     "searching": "Haetaan…",
     "results_one": "{{count}} ehdotus",
     "results_other": "{{count}} ehdotusta"
@@ -251,8 +257,7 @@
     "body": "Istuntosi päättyi. Kirjaudu uudelleen, niin viimeistelemme tallennuksen puolestasi.",
     "createAccount": "Luo ilmainen tili",
     "login": "Kirjaudu",
-    "notNow": "Ei nyt",
-    "notYet": "Tuotelistojen tallentaminen ei ole vielä käytettävissä."
+    "notNow": "Ei nyt"
   },
   "errors": {
     "retry": "Yritä uudelleen",
@@ -292,14 +297,13 @@
     "empty": "Jääkaappi on tyhjä. Lisää ensimmäinen tuote.",
     "gateRecipes": "Reseptit",
     "gateMenus": "Menut",
-    "enoughRecipes": "Riittää 3 reseptiin",
+    "enoughRecipes": "Riittää {{count}} reseptiin",
     "needMoreRecipes_one": "Lisää vielä {{count}} tuote resepteihin",
     "needMoreRecipes_other": "Lisää vielä {{count}} tuotetta resepteihin",
-    "enoughMenus": "Riittää 3 menuun",
+    "enoughMenus": "Riittää {{count}} menuun",
     "needMoreMenus_one": "Lisää vielä {{count}} tuote menuihin",
     "needMoreMenus_other": "Lisää vielä {{count}} tuotetta menuihin",
     "find": "Etsi reseptejä ja menuja",
-    "saveList": "Tallenna lista",
     "clear": "Tyhjennä kaikki",
     "merged_one": "{{count}} tuote tältä selaimelta lisättiin jääkaappiisi.",
     "merged_other": "{{count}} tuotetta tältä selaimelta lisättiin jääkaappiisi.",
@@ -311,7 +315,58 @@
       "clear": "Poista päivämäärä",
       "expires": "Käytettävä {{date}} mennessä",
       "expired": "Vanhentui {{date}}",
-      "error": "Viimeistä käyttöpäivää ei voitu tallentaa. Yritä uudelleen."
+      "error": "Viimeistä käyttöpäivää ei voitu tallentaa. Yritä uudelleen.",
+      "invalid": "Anna täydellinen päivämäärä väliltä 1.1.2000 – kymmenen vuotta eteenpäin."
+    },
+    "cleared": "Jääkaappi tyhjennetty ({{count}} tuotetta).",
+    "clearConfirm": {
+      "title": "Tyhjennetäänkö koko jääkaappi?",
+      "body": "Kaikki {{count}} tuotetta poistetaan. Voit kumota toiminnon heti sen jälkeen.",
+      "confirm": "Tyhjennä kaikki"
+    },
+    "pickSuggestion_one": "Valitse tuote alla olevasta luettelosta.",
+    "pickSuggestion_other": "Ei täsmällistä osumaa. Valitse yksi {{count}} ehdotuksesta alta.",
+    "selected": "Valittu: {{name}}. Kirjoita määrä halutessasi ja paina Lisää.",
+    "addedSummary_one": "{{name}} lisätty. {{count}} tuote jääkaapissasi.",
+    "addedSummary_other": "{{name}} lisätty. {{count}} tuotetta jääkaapissasi.",
+    "findNeedsProducts": "Lisää vähintään {{min}} tuotetta löytääksesi reseptejä.",
+    "findNeedsMore_one": "Lisää vielä {{count}} tuote löytääksesi reseptejä.",
+    "findNeedsMore_other": "Lisää vielä {{count}} tuotetta löytääksesi reseptejä.",
+    "mainName": "Oma jääkaappi",
+    "saveFridge": "Tallenna jääkaappi",
+    "savedToast": "Jääkaappi \"{{name}}\" tallennettu.",
+    "renamed": "Jääkaapin uusi nimi on \"{{name}}\".",
+    "switchToIt": "Vaihda siihen",
+    "switchedTo": "Käytössä nyt \"{{name}}\".",
+    "deleted": "Jääkaappi \"{{name}}\" poistettu.",
+    "hiddenNote_one": "{{count}} lisäjääkaappi on piilotettu nykyisessä paketissasi.",
+    "hiddenNote_other": "{{count}} lisäjääkaappia on piilotettu nykyisessä paketissasi.",
+    "hiddenNoteLink": "Katso paketit, niin saat ne takaisin",
+    "switcher": {
+      "go": "Vaihda",
+      "label": "Jääkaappi",
+      "option": "{{name}} ({{count}})",
+      "rename": "Nimeä uudelleen: {{name}}",
+      "delete": "Poista: {{name}}"
+    },
+    "nameDialog": {
+      "createTitle": "Tallenna tämä jääkaappi",
+      "renameTitle": "Nimeä jääkaappi uudelleen",
+      "createBody_one": "Tämä kopioi nykyisen jääkaapin {{count}} tuotteen uuteen jääkaappiin. Pidä molemmat ja vaihda niiden välillä.",
+      "createBody_other": "Tämä kopioi nykyisen jääkaapin {{count}} tuotetta uuteen jääkaappiin. Pidä molemmat ja vaihda niiden välillä.",
+      "nameLabel": "Jääkaapin nimi",
+      "nameHint": "Enintään {{max}} merkkiä",
+      "required": "Anna jääkaapille nimi.",
+      "nameTaken": "Sinulla on jo jääkaappi tällä nimellä.",
+      "invalid": "Tätä nimeä ei voi käyttää. Käytä enintään 40 tavallista merkkiä.",
+      "submitCreate": "Tallenna jääkaappi",
+      "submitRename": "Nimeä uudelleen"
+    },
+    "deleteConfirm": {
+      "title": "Poistetaanko \"{{name}}\"?",
+      "body_one": "Sen {{count}} tuote poistuu mukana. Tätä ei voi peruuttaa. Pääjääkaapistasi tulee aktiivinen.",
+      "body_other": "Sen {{count}} tuotetta poistuu mukana. Tätä ei voi peruuttaa. Pääjääkaapistasi tulee aktiivinen.",
+      "confirm": "Poista jääkaappi"
     }
   },
   "results": {
@@ -319,13 +374,13 @@
     "title": "Tätä voit kokata",
     "basedOn_one": "Jääkaappisi {{count}} tuotteen perusteella",
     "basedOn_other": "Jääkaappisi {{count}} tuotteen perusteella",
-    "guestBanner": "Selaat vieraana. Kirjaudu sisään pyörittääksesi haarukkaa, tallentaaksesi ja tulostaaksesi.",
+    "guestBanner": "Selaat vieraana. Kirjaudu sisään pyörittääksesi haarukkaa, tallentaaksesi reseptejä ja käyttääksesi ostoslistaa.",
     "emptyTitle": "Jääkaappisi on tyhjä",
     "emptyBody": "Lisää muutama tuote, niin etsimme niille reseptejä ja menuja.",
     "emptyCta": "Avaa jääkaappi",
     "hintTitle_one": "Lisää vielä {{count}} tuote saadaksesi reseptejä",
     "hintTitle_other": "Lisää vielä {{count}} tuotetta saadaksesi reseptejä",
-    "hintBody": "Kolmella tai useammalla tuotteella ehdotamme 3 reseptiä. Kuudella tai useammalla saat myös 3 kolmen ruokalajin menua.",
+    "hintBody": "{{recipesAt}} tai useammalla tuotteella ehdotamme 3 reseptiä. {{menusAt}} tai useammalla saat myös 3 kolmen ruokalajin menua.",
     "recipesCount_one": "{{count}} resepti",
     "recipesCount_other": "{{count}} reseptiä",
     "recipesSub": "yksittäisiä ruokia",
@@ -346,7 +401,18 @@
     "rewindHint": "Takaisin edelliseen ruokaan",
     "spinExhausted": "Ideat loppuivat ja haarukka on tyhjä. Vaihda jääkaapin sisältöä, niin saat lisää.",
     "spinFailed": "Haarukka jäi jumiin. Yritä uudelleen tai palaa takaisin.",
-    "savedMenu": "Tallennettu: {{title}}"
+    "savedMenu": "Tallennettu: {{title}}",
+    "spinNew": {
+      "recipes_one": "{{count}} uusi resepti",
+      "recipes_other": "{{count}} uutta reseptiä",
+      "menus_one": "{{count}} uusi menu",
+      "menus_other": "{{count}} uutta menua"
+    },
+    "spinNone": {
+      "recipes": "Ei uusia reseptejä tällä kertaa.",
+      "menus": "Ei uusia menuja tällä kertaa."
+    },
+    "accountFailed": "Tiliäsi ei voitu ladata, joten pyöräytys ei toteutunut."
   },
   "recipe": {
     "photoCredit": "Kuva: {{name}}",
@@ -368,7 +434,17 @@
     "listOnList": "Listallasi",
     "author": "Tekijä: {{name}}",
     "privateTag": "Yksityinen",
-    "pendingTag": "Odottaa hyväksyntää"
+    "pendingTag": "Odottaa hyväksyntää",
+    "backTo": {
+      "results": "Takaisin ehdotuksiin",
+      "home": "Takaisin etusivulle",
+      "fridge": "Takaisin jääkaappiin",
+      "kitchen": "Takaisin Omaan keittiöön",
+      "search": "Takaisin hakuun",
+      "diets": "Takaisin ruokavalioihin",
+      "myRecipes": "Takaisin omiin resepteihin",
+      "previous": "Takaisin"
+    }
   },
   "unit": {
     "unspecified": "tarvittaessa",
@@ -429,7 +505,7 @@
     "back": "Takaisin",
     "login": {
       "title": "Kirjaudu sisään",
-      "lead": "Kirjaudu sisään tallentaaksesi reseptejä, ruokalistoja ja tuotelistoja.",
+      "lead": "Kirjaudu sisään tallentaaksesi reseptejä, ruokalistoja ja lisäjääkaappeja.",
       "checking": "Tarkistetaan istuntoasi…",
       "email": "Sähköposti",
       "password": "Salasana",
@@ -508,7 +584,10 @@
       "invalidTitle": "Tämä linkki ei toimi",
       "invalid": "Linkki on virheellinen tai vanhentunut. Pyydä uusi.",
       "requestNew": "Pyydä uusi linkki",
-      "error": "Salasanan vaihtaminen ei onnistunut. Yritä uudelleen."
+      "error": "Salasanan vaihtaminen ei onnistunut. Yritä uudelleen.",
+      "ruleMet": "täyttyy",
+      "ruleNotMet": "ei täyty",
+      "rulesSummary": "{{met}} / {{total}} salasanasäännöstä täyttyy"
     },
     "passwordErrors": {
       "length": "Salasanan pituuden on oltava 10–128 merkkiä.",
@@ -667,7 +746,8 @@
       "recipes": "Kaikki reseptit",
       "users": "Käyttäjät",
       "comments": "Kommentit",
-      "scans": "Kuvaskannaukset"
+      "scans": "Kuvaskannaukset",
+      "audit": "Tapahtumaloki"
     },
     "forbidden": {
       "eyebrow": "Virhe 403",
@@ -758,7 +838,9 @@
       "undone": "Kumottu: {{count}} käännöstä on taas luonnoksia.",
       "alreadyUndone": "Tämä hyväksyntä on jo kumottu.",
       "catalogueNotUpdated": "Hyväksytty, mutta live-katalogi ei päivittynyt. Lataa se uudelleen.",
-      "reloadCatalogue": "Lataa katalogi uudelleen"
+      "reloadCatalogue": "Lataa katalogi uudelleen",
+      "confirmSelectionTitle": "Hyväksytäänkö valitut reseptit?",
+      "confirmSelectionBody": "Valitut {{recipes}} reseptiä sisältävät {{count}} luonnosta ({{langs}}). Voit peruuttaa heti perään."
     },
     "recipe": {
       "back": "Takaisin tarkistusjonoon",
@@ -1082,7 +1164,9 @@
       "declineTitle": "Hylätäänkö muutos?",
       "declineBody": "Resepti säilyttää nykyisen näkyvyytensä. Tekijä näkee huomautuksesi.",
       "declineConfirm": "Hylkää muutos",
-      "declined": "Muutos hylätty. Tekijä näkee huomautuksen."
+      "declined": "Muutos hylätty. Tekijä näkee huomautuksen.",
+      "count_one": "{{count}} käyttäjän resepti odottaa",
+      "count_other": "{{count}} käyttäjän reseptiä odottaa"
     },
     "comments": {
       "title": "Kommentit",
@@ -1164,6 +1248,52 @@
         "count": "Kertaa",
         "empty": "Jokaiselle nimelle löytyi tuote."
       }
+    },
+    "sort": {
+      "label": "Lajittele tämä sivu",
+      "note": "Lajittelee vain tämän sivun rivit: palvelin ei lajittele tätä listaa.",
+      "default": "Oletusjärjestys",
+      "titleAsc": "Otsikko A-Ö",
+      "titleDesc": "Otsikko Ö-A",
+      "course": "Ruokalaji",
+      "cuisine": "Keittiö",
+      "updated": "Äskettäin päivitetyt",
+      "emailAsc": "Sähköposti A-Ö",
+      "emailDesc": "Sähköposti Ö-A",
+      "newest": "Uusin ensin",
+      "oldest": "Vanhin ensin",
+      "role": "Rooli (korkein ensin)",
+      "author": "Kirjoittaja A-Ö",
+      "recipe": "Resepti A-Ö"
+    },
+    "pager": {
+      "outOfRange": "Anna sivu väliltä 1–{{total}}.",
+      "jump": "Siirry sivulle",
+      "go": "Siirry"
+    },
+    "audit": {
+      "title": "Tapahtumaloki",
+      "lead": "Kuka teki mitä, uusin ensin. Tiedot näytetään täsmälleen tallennetussa muodossa.",
+      "filterActor": "Tekijän sähköposti",
+      "filterAction": "Toiminto",
+      "filterActionHint": "Koodi (users.soft-delete) tai ryhmä (users)",
+      "filterTargetType": "Kohteen tyyppi",
+      "filterTargetId": "Kohteen tunnus",
+      "filterFrom": "Alkupäivä",
+      "filterTo": "Loppupäivä (mukaan lukien)",
+      "rangeInvalid": "Loppupäivä on ennen alkupäivää.",
+      "count_one": "{{count}} merkintä",
+      "count_other": "{{count}} merkintää",
+      "empty": "Mikään merkintä ei vastaa näitä suodattimia.",
+      "tableLabel": "Tapahtumalokin merkinnät",
+      "when": "Milloin",
+      "actor": "Tekijä",
+      "action": "Toiminto",
+      "target": "Kohde",
+      "ip": "IP-osoite",
+      "details": "Tiedot",
+      "anonymous": "Ei kirjautunut",
+      "showDetails": "(näytä tiedot)"
     }
   },
   "placeholder": {
@@ -1181,7 +1311,16 @@
     "spinRecipesTitle": "Lisää pyöräytyksiä paketilla",
     "spinRecipesBody": "Ilmaisessa tilissä on {{free}} pyöräytystä resepteille ja {{free}} menuille 24 tunnin aikana. Pro saa {{pro}} kumpaakin, ja Premiumissa ei ole rajaa.",
     "printTitle": "Reseptien tulostus kuuluu pakettiin",
-    "printBody": "Pro tulostaa tallentamasi reseptit. Premium tulostaa minkä tahansa reseptin. Ostoslista tulostuu jokaisessa paketissa."
+    "printBody": "Pro tulostaa tallentamasi reseptit. Premium tulostaa minkä tahansa reseptin. Ostoslista tulostuu jokaisessa paketissa.",
+    "extraFridgesTitle": "Lisää jääkaappeja paketin mukana",
+    "extraFridgesBody": "Ilmainen paketti sisältää yhden jääkaapin. Lisäjääkaapit, joiden välillä voit vaihtaa: Ilmainen {{free}}, Pro {{pro}} ja Premium {{premium}}.",
+    "getPro": "Hanki Pro",
+    "goPremium": "Siirry Premiumiin",
+    "fromPrice": "{{plan}} alkaen {{price}}/kk, ilman ALV:tä",
+    "planName": {
+      "pro": "Pro",
+      "premium": "Premium"
+    }
   },
   "saved": {
     "recipeSaved": "Resepti tallennettu.",
@@ -1192,7 +1331,8 @@
     "limitAction": "Katso palvelupaketit",
     "notListed": "Tämä resepti ei ole enää saatavilla.",
     "limitReachedRecipe": "Tallennettujen reseptien paikat ({{limit}}) ovat täynnä. Poista yksi tai päivitä suunnitelma, niin voit tallentaa lisää.",
-    "limitReachedMenu": "Tallennettujen menujen paikat ({{limit}}) ovat täynnä. Poista yksi tai päivitä suunnitelma, niin voit tallentaa lisää."
+    "limitReachedMenu": "Tallennettujen menujen paikat ({{limit}}) ovat täynnä. Poista yksi tai päivitä suunnitelma, niin voit tallentaa lisää.",
+    "limitReachedFridge": "Lisäjääkaappien paikat ({{limit}}) ovat täynnä. Poista yksi tai päivitä paketti, niin saat lisää."
   },
   "dashboard": {
     "title": "Tervetuloa keittiöösi, {{name}}",
@@ -1303,15 +1443,20 @@
     "toastSavedAndAdded": "{{saved}} {{added}}",
     "viewList": "Näytä lista",
     "teaserTitle": "Ostoslista",
-    "teaserBody": "Kirjaudu sisään, niin voit koota reseptiesi puuttuvat tuotteet yhteen listaan ja tulostaa sen.",
+    "teaserBody": "Kirjaudu sisään tai luo ilmainen tili, niin voit koota reseptiesi puuttuvat tuotteet yhteen listaan ja tulostaa sen.",
     "teaserCta": "Kirjaudu",
     "error": "Ostoslistaasi ei voitu päivittää.",
     "announceChecked": "{{name}} merkitty ostetuksi.",
     "announceUnchecked": "{{name}} merkitty ostamattomaksi.",
     "floatShow": "Näytä ostoslista",
     "floatHide": "Piilota ostoslista",
+    "collapseHide": "Piilota lista",
+    "collapseShow": "Näytä lista",
+    "collapsedSummary": "Ostoslista · {{count}} ostettavaa",
     "floatLeft_one": "{{count}} tuote ostettavana",
-    "floatLeft_other": "{{count}} tuotetta ostettavana"
+    "floatLeft_other": "{{count}} tuotetta ostettavana",
+    "removedToast": "{{name}} poistettu listalta.",
+    "teaserSignup": "Luo ilmainen tili"
   },
   "search": {
     "title": "Reseptihaku",
@@ -1326,7 +1471,10 @@
     "emptyTitle": "Ei hakua vastaavia reseptejä",
     "emptyBody": "Kokeile vähemmän sanoja tai poista jokin rajaus.",
     "upsellTitle": "Kirjaudu sisään hakeaksesi valikoimasta",
-    "upsellBody": "Hae koko valikoimasta nimen, raaka-aineen, keittiön, ajan ja ruokavalion mukaan ilmaisella tilillä."
+    "upsellBody": "Hae koko valikoimasta nimen, raaka-aineen, keittiön, ajan ja ruokavalion mukaan ilmaisella tilillä.",
+    "guestTitle": "Kirjaudu sisään hakeaksesi valikoimasta",
+    "guestBody": "Koko reseptivalikoimasta hakeminen on ilmaista tilillä. Kirjaudu sisään tai luo tili, tai katso mitä kukin tilaus tuo lisää.",
+    "guestPlans": "Katso tilaukset"
   },
   "pager": {
     "label": "Sivut",
@@ -1337,18 +1485,7 @@
   "pro": {
     "eyebrow": "FridgeFork Pro",
     "title": "Enemmän haarukoita, enemmän illallisia",
-    "lead": "Ilmainen tili antaa jo paljon. Pro ja Premium lisäävät pyöräytyksiä, tallennettuja reseptejä ja menuja sekä tulostuksen.",
-    "price": "Cappuccinon hinnalla",
-    "benefitsTitle": "Mitä Pro tuo",
-    "benefit": {
-      "print": "Tulosta tallentamasi reseptit",
-      "web": "Reseptihaku verkosta (tulossa pian)",
-      "snap": "SnapMyFridge: {{count}} kuvaa 24 tunnissa (tulossa pian)",
-      "snapLive": "SnapMyFridge: {{count}} kuvaa 24 tunnissa",
-      "spins": "Pyöräytykset 24 tunnissa: {{spins}} resepteille ja {{spins}} menuille",
-      "saves": "Tallennetut reseptit: {{recipes}}, tallennetut menut: {{menus}}"
-    },
-    "freeNote": "Ilmaisella tilillä voi jo pyörittää haarukkaa, tallentaa muutaman suosikin ja käyttää ostoslistaa.",
+    "lead": "Vertaa Ilmaista, Pro- ja Premium-pakettia rinnakkain. Luvut tulevat suoraan paketeista.",
     "youArePro": "Käytössäsi on Pro",
     "staff": "Roolisi sisältää jo kaikki Pro-ominaisuudet.",
     "until": "Pro on voimassa {{date}} asti.",
@@ -1356,27 +1493,51 @@
     "trySearch": "Hae reseptejä",
     "soonTitle": "Maksut tulevat pian",
     "comingSoon": "Maksaminen tulee pian käyttöön. Toistaiseksi pyydä Pro-pakettia tililläsi, niin otamme sen käyttöön.",
-    "requestCta": "Pyydä Pro-pakettia tililläsi",
     "priceMonthly": "{{price}} kuukaudessa",
-    "priceYearly": "{{price}} kuukaudessa, laskutetaan vuosittain (säästä {{percent}} %)",
-    "premiumTitle": "FridgeFork Premium",
-    "premiumLead": "Kaikki Prosta, ilman rajaa pyöräytyksille ja kuville, tilaa isolle kokoelmalle ja minkä tahansa reseptin tulostus.",
-    "premiumBenefit": {
-      "everythingPro": "Kaikki Pro-ominaisuudet",
-      "snapUnlimited": "SnapMyFridge: rajaton määrä kuvia",
-      "spinsUnlimited": "Rajattomat resepti- ja menupyöräytykset",
-      "saves": "Tallennetut reseptit: {{recipes}}, tallennetut menut: {{menus}}",
-      "printAny": "Tulosta mikä tahansa resepti"
-    },
     "snapSoon": "SnapMyFridge (jääkaapin kuvasta tuotteiksi) tulossa pian.",
     "youArePremium": "Käytössäsi on Premium",
-    "freeTitle": "Mitä ilmainen sisältää",
-    "freeBenefit": {
-      "fridge": "Jääkaappisi, reseptiehdotukset ja kolmen ruokalajin menut ilman tiliä",
-      "spins": "Pyöräytykset 24 tunnissa: {{spins}} resepteille ja {{spins}} menuille",
-      "saves": "Tallennetut reseptit: {{recipes}}, tallennetut menut: {{menus}}",
-      "list": "Ostoslista: tallenna ja tulosta se",
-      "search": "Hae koko valikoimasta nimen, raaka-aineen, keittiön, ajan ja ruokavalion mukaan"
+    "priceYearlyTotal": "{{price}}/kk vuosilaskutuksella: {{total}} vuodessa (säästä {{percent}} %)",
+    "requestPlan": "Pyydä {{plan}}",
+    "compare": {
+      "yourPlan": "Sinun pakettisi",
+      "suggested": "Ehdotettu",
+      "exclVat": "ilman ALV:tä",
+      "freePrice": "Ilmainen",
+      "freeNote": "Ei maksua",
+      "unlimited": "Rajaton",
+      "notIncluded": "Ei sisälly",
+      "soon": "Tulossa pian",
+      "perDay_one": "{{count}} 24 tunnissa",
+      "perDay_other": "{{count}} 24 tunnissa",
+      "days_one": "{{count}} päivä eteenpäin",
+      "days_other": "{{count}} päivää eteenpäin",
+      "planName": {
+        "free": "Ilmainen",
+        "pro": "Pro",
+        "premium": "Premium"
+      },
+      "tagline": {
+        "free": "Kaikki mitä tarvitset ruoanlaittoon jääkaapistasi.",
+        "pro": "Enemmän pyöräytyksiä, tallennuksia ja tulostus.",
+        "premium": "Kaikki Prosta, suurimmilla rajoilla."
+      },
+      "rows": {
+        "spins": "Resepti- ja menupyöräytykset (kumpikin)",
+        "savedRecipes": "Tallennetut reseptit",
+        "savedMenus": "Tallennetut menut",
+        "extraFridges": "Lisäjääkaapit",
+        "customMenus": "Itse tehdyt menut",
+        "cookbooks": "Keittokirjat",
+        "planner": "Ateriasuunnittelija",
+        "snap": "SnapMyFridge-kuvat",
+        "print": "Tulostus",
+        "web": "Reseptihaku verkosta"
+      },
+      "print": {
+        "free": "Vain ostoslista",
+        "pro": "Tallennetut reseptisi",
+        "premium": "Mikä tahansa resepti"
+      }
     }
   },
   "productPicker": {
@@ -1586,7 +1747,8 @@
       "title": "Premium vuosittain",
       "price": "{{price}}/kk",
       "description": "Samat Premium-ominaisuudet, laskutetaan kerran vuodessa."
-    }
+    },
+    "yearlyTotal": "{{total}} vuosilaskutuksella, säästä {{percent}} %"
   },
   "legal": {
     "nav": "Oikeudelliset tiedot",
@@ -1734,7 +1896,8 @@
     "tabs": {
       "profile": "Profiili",
       "security": "Tietoturva",
-      "plan": "Paketti"
+      "plan": "Paketti",
+      "privacy": "Yksityisyys ja tiedot"
     },
     "loadError": "Tiliäsi ei voitu ladata.",
     "profile": {
@@ -1822,9 +1985,9 @@
       "requestedOn": "Pyydetty {{date}}.",
       "cancel": "Peruuta pyyntöni",
       "cancelled": "Pro-pyyntösi on peruttu.",
-      "choose": "Pyydä Pro-pakettia",
-      "chooseLead": "Valitse Pro-paketti. Otamme sen käyttöön käsin, koska maksaminen ei ole vielä käytössä.",
-      "request": "Pyydä tätä pakettia",
+      "choose": "Pyydä pakettia",
+      "chooseLead": "Valitse paketti. Otamme sen käyttöön käsin, koska maksaminen ei ole vielä käytössä.",
+      "request": "Pyydä {{plan}}",
       "savedToast": "Pro-pyyntösi on tallennettu.",
       "error": "Pakettiasi ei voitu päivittää. Yritä uudelleen.",
       "notApplicable": "Roolisi ei tarvitse pakettia.",
@@ -1844,10 +2007,10 @@
     },
     "delete": {
       "title": "Poista tili",
-      "lead": "Tilisi suljetaan ja sinut kirjataan ulos kaikkialta. Julkiset reseptisi jäävät sivustolle ilman nimeäsi.",
+      "lead": "Poisto on pysyvä. Tilisi suljetaan ja sinut kirjataan ulos kaikkialta. Julkiset reseptisi jäävät sivustolle ilman nimeäsi.",
       "button": "Poista tilini",
       "dialogTitle": "Poistetaanko tilisi?",
-      "dialogBody": "Sinut kirjataan ulos kaikilta laitteilta. Hyväksyntää odottavat reseptit poistetaan.",
+      "dialogBody": "Tämä on pysyvää eikä sitä voi perua. Sinut kirjataan ulos kaikilta laitteilta.",
       "passwordLabel": "Salasanasi",
       "passwordHint": "Vahvista antamalla salasanasi.",
       "confirm": "Poista tili",
@@ -1859,7 +2022,31 @@
         "reauth": "Kirjaudu uudelleen sisään ja yritä sitten uudestaan.",
         "notDeletable": "Ylläpitotilejä ei voi poistaa täältä.",
         "generic": "Tiliä ei voitu poistaa. Yritä uudelleen."
-      }
+      },
+      "loseTitle": "Menetät:",
+      "lose": {
+        "recipes": "tallennetut reseptisi",
+        "menus": "tallennetut ja omat ateriasi",
+        "cookbooks": "keittokirjasi",
+        "planner": "ateriasuunnitelmasi",
+        "shoppingList": "ostoslistasi",
+        "fridges": "kaikki jääkaappisi",
+        "ownRecipes": "omat hyväksyntää odottavat reseptisi",
+        "plan": "maksetun tilauskautesi jäljellä oleva osa"
+      },
+      "confirmWord": "POISTA",
+      "wordLabel": "Kirjoita ”{{word}}” vahvistaaksesi",
+      "wordHint": "Tililläsi ei ole salasanaa, joten vahvista tällä sanalla."
+    },
+    "privacy": {
+      "exportTitle": "Lataa omat tietoni",
+      "exportLead": "Saat kopion sinusta tallennetuista tiedoista: profiili, tallennetut reseptit, ateriat, jääkaapit ja muuta.",
+      "exportButton": "Lataa tietoni",
+      "exportBusy": "Valmistellaan tietojasi…",
+      "exportDone": "Tietosi ladattiin JSON-tiedostona.",
+      "exportError": "Tietojasi ei voitu valmistella. Yritä uudelleen.",
+      "exportRateLimited": "Olet jo ladannut tietosi useita kertoja. Yritä uudelleen {{time}} kuluttua.",
+      "exportRateLimitedNoTime": "Olet jo ladannut tietosi useita kertoja. Yritä myöhemmin uudelleen."
     }
   },
   "site": {
@@ -2062,10 +2249,7 @@
     "locked": {
       "title": "Muuta jääkaapin kuva tuotelistaksi",
       "body": "Ota kuva jääkaapista, tarkista löydetyt ja lisää ne kerralla. Pro sisältää {{count}} kuvaa 24 tunnin aikana. Premiumissa ei ole rajaa.",
-      "bodyNoCount": "Ota kuva jääkaapista, tarkista löydetyt ja lisää ne kerralla. Premiumissa ei ole rajaa.",
-      "getPro": "Hanki Pro: {{count}} kuvaa 24 tunnissa",
-      "getProNoCount": "Hanki Pro",
-      "goPremium": "Siirry Premiumiin: rajattomasti"
+      "bodyNoCount": "Ota kuva jääkaapista, tarkista löydetyt ja lisää ne kerralla. Premiumissa ei ole rajaa."
     },
     "beta": {
       "title": "SnapMyFridge on suljetussa betassa",
@@ -2155,7 +2339,21 @@
       "selected": "Valittu: {{count}}",
       "cancel": "Peruuta",
       "confirm": "Lisää jääkaappiin ({{count}})",
-      "fixIssues": "Korjaa merkityt tuotteet jatkaaksesi."
+      "fixIssues": "Korjaa merkityt tuotteet jatkaaksesi.",
+      "issueExpiry": "Päivämäärä on keskeneräinen tai virheellinen. Täydennä se tai tyhjennä.",
+      "target": "Lisätään kohteeseen {{name}}",
+      "why": "Miksi tarkistaa: varmuus {{confidence}}. {{evidence}}",
+      "confidence": {
+        "high": "korkea",
+        "medium": "keskitaso",
+        "low": "matala"
+      },
+      "evidence": {
+        "itemVisible": "Tuote näkyi kokonaan.",
+        "labelReadable": "Etiketti oli luettavissa.",
+        "partlyHidden": "Tuote oli osittain piilossa.",
+        "packagingOnly": "Vain pakkaus näkyi."
+      }
     },
     "done": {
       "toast": "{{added}} lisätty, {{updated}} päivitetty",
@@ -2180,8 +2378,7 @@
       "fridgeFull": "Jääkaappisi ylittäisi rajansa. Poista valinta joistakin tuotteista ja yritä uudelleen.",
       "notFound": "Skannausta ei löytynyt. Se on voitu poistaa.",
       "rateLimit": "Liian monta kuvaa lyhyessä ajassa. Odota hetki ja yritä uudelleen.",
-      "retry": "Yritä uudelleen",
-      "goPremium": "Siirry Premiumiin rajattomia kuvia varten"
+      "retry": "Yritä uudelleen"
     },
     "history": {
       "link": "Kuvahistoria",
@@ -2216,7 +2413,12 @@
       "deleteConfirm": "Poista skannaus",
       "deleted": "Skannaus poistettu historiastasi.",
       "noDetections": "Tästä kuvasta ei löytynyt mitään."
-    }
+    },
+    "photoAlt": "Jääkaapistasi ottamasi kuva",
+    "scanningSlow": "Tämä kestää tavallista kauemmin. Voit odottaa tai peruuttaa.",
+    "elapsed": "{{seconds}} s",
+    "cancelScan": "Peruuta",
+    "scanCancelled": "Skannaus peruttu. Mitään ei lisätty."
   },
   "proGate": {
     "title": "Tervetuloa! Kirjaudu sisään jatkaaksesi",
@@ -2224,7 +2426,7 @@
       "search": "Koko valikoimasta hakeminen on ilmaista tilillä. Kirjaudu sisään tai luo tili, niin olet hetken päästä takaisin hakusi ääressä.",
       "spin": "Haarukan pyörittäminen uusille resepteille ja menuille vaatii ilmaisen tilin. Kirjaudu sisään, niin palaat heti tuloksiisi.",
       "save": "Reseptien, menujen ja ostoslistan tallentaminen vaatii ilmaisen tilin. Kirjaudu sisään, niin viimeistelemme tallennuksen puolestasi.",
-      "print": "Tulostus vaatii tilin. Kirjaudu sisään, niin palaat takaisin sinne, missä olit."
+      "print": "Tulostus vaatii tilin. Ostoslista tulostuu millä tahansa tilillä, reseptien tulostus kuuluu Pro- tai Premium-tilaukseen. Kirjaudu sisään, niin palaat takaisin sinne, missä olit."
     },
     "free": "Tili on ilmainen. Alla näet, mitä kukin paketti lisää.",
     "signup": "Luo ilmainen tili"
@@ -2392,7 +2594,8 @@
       "pickerCount_other": "{{count}} valittu",
       "pickerSubmit": "Lisää valitut",
       "addedMany_one": "{{count}} kohde lisätty.",
-      "addedMany_other": "{{count}} kohdetta lisätty."
+      "addedMany_other": "{{count}} kohdetta lisätty.",
+      "unsaved": "Nimessä tai kuvauksessa on tallentamattomia muutoksia."
     },
     "recipe": {
       "addToCookbook": "Kirjaan",
@@ -2454,5 +2657,54 @@
       "moveSubmit": "Tallenna",
       "moved": "“{{title}}” päivitetty."
     }
+  },
+  "routeTitle": {
+    "home": "Reseptejä jääkaapin sisällöstä",
+    "fridge": "Jääkaappini",
+    "scans": "Jääkaapin kuvaskannaukset",
+    "recipes": "Ehdotuksia sinulle",
+    "recipe": "Resepti",
+    "diets": "Ruokavaliot",
+    "dashboard": "Oma keittiö",
+    "cookbook": "Keittokirja",
+    "shoppingListPrint": "Tulostettava ostoslista",
+    "myRecipes": "Omat reseptini",
+    "myRecipeNew": "Uusi resepti",
+    "myRecipeEdit": "Muokkaa reseptiä",
+    "search": "Haku",
+    "pro": "Tilaukset",
+    "login": "Kirjaudu sisään",
+    "signup": "Rekisteröidy",
+    "account": "Tili",
+    "confirmEmail": "Vahvista sähköpostisi",
+    "signingIn": "Kirjaudutaan sisään",
+    "terms": "Käyttöehdot",
+    "privacy": "Tietosuojaseloste",
+    "about": "Tietoa meistä",
+    "contact": "Yhteystiedot",
+    "forgotPassword": "Unohtunut salasana",
+    "resetPassword": "Aseta uusi salasana",
+    "admin": "Ylläpito",
+    "adminReview": "Ylläpito: tarkistusjono",
+    "adminRecipeReview": "Ylläpito: reseptin tarkistus",
+    "adminSubmission": "Ylläpito: käyttäjän reseptin tarkistus",
+    "adminRecipes": "Ylläpito: kaikki reseptit",
+    "adminRecipeNew": "Ylläpito: uusi resepti",
+    "adminRecipeEdit": "Ylläpito: reseptin muokkaus",
+    "adminUsers": "Ylläpito: käyttäjät",
+    "adminComments": "Ylläpito: kommentit",
+    "adminScans": "Ylläpito: kuvaskannaukset",
+    "adminGoLive": "Ylläpito: julkaisun edistyminen",
+    "notFound": "Sivua ei löytynyt",
+    "adminAudit": "Ylläpito: tapahtumaloki"
+  },
+  "unsaved": {
+    "title": "Hylätäänkö muutokset?",
+    "body": "Sinulla on tallentamattomia muutoksia. Jos jatkat, ne menetetään.",
+    "stay": "Jatka muokkausta",
+    "leave": "Hylkää muutokset"
+  },
+  "more": {
+    "title": "Lisää"
   }
 }

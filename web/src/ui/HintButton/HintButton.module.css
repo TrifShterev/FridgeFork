@@ -66,6 +66,24 @@
 .pinned {
   visibility: visible;
   opacity: 1;
+
+  /* Hoverable (WCAG 1.4.13): the pointer can move onto the tooltip without it closing. */
+  pointer-events: auto;
+}
+
+/* Bridges the gap between the button and the tooltip so the pointer does not leave the hover area. */
+.tooltip::after {
+  position: absolute;
+  inset: 100% 0 calc(-1 * var(--ff-space-2));
+  content: "";
+}
+
+.wrap.dismissed .tooltip,
+.wrap.dismissed:hover .tooltip,
+.wrap.dismissed:has(:focus-visible) .tooltip {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 @media print {

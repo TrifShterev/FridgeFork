@@ -4,6 +4,7 @@ using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Abstractions.Fridge;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Saved;
 using FridgeFork.Application.Suggestions;
 using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Application.Users;
@@ -18,6 +19,12 @@ public static class FridgeProblemCodes
 {
     /// <summary>The add would take the fridge over its cap (<see cref="FridgeOptions.MaxItems"/>); nothing was added (409).</summary>
     public const string FridgeFull = "fridge-full";
+
+    /// <summary>Another visible extra fridge of the caller already has this name (case-insensitive); nothing was written (409).</summary>
+    public const string FridgeNameTaken = "fridge-name-taken";
+
+    /// <summary>The main fridge can't be renamed or deleted (409).</summary>
+    public const string MainFridge = "main-fridge";
 }
 
 /// <summary>
@@ -217,14 +224,28 @@ public sealed class FridgeItemCommandValidator : AbstractValidator<FridgeItemCom
 // ---------------------------------------------------------------- Handlers
 
 /// <summary>
-/// Use case: the caller's fridge. Any signed-in user. Only the fridge rows are read from the database; product names
-/// and categories come live from the in-memory catalogue index in the request language.
+/// Use case: the caller's <b>active</b> fridge. Any signed-in account, also one without a role (it may still read and
+/// empty its fridge, only adding needs User level). For User level and above, plan sync runs first, so after a downgrade
+/// the extra fridges are hidden and the main fridge is the active one before it is read; a role-less account skips the
+/// sync and reads its active fridge as it is. Only the fridge rows are read from the database; product names and
+/// categories come live from the in-memory catalogue index in the request language. A guest gets 401 before any store
+/// is touched.
 /// </summary>
-public sealed class GetFridgeHandler(IUserFridgeStore store, CatalogueIndex index, ICurrentUser caller, FridgeOptions options)
+public sealed class GetFridgeHandler(
+    IUserFridgeStore store,
+    CatalogueIndex index,
+    ICurrentUser caller,
+    FridgeOptions options,
+    SavedItemsPlanSync planSync)
 {
     public async Task<FridgeResponse> HandleAsync(Language language, CancellationToken cancellationToken)
     {
         var userId = caller.RequireSignedIn();
+        if (caller.IsAtLeast(RoleLevel.User))
+        {
+            await planSync.SyncAsync(cancellationToken);
+        }
+
         var data = index.Current;
         var records = await store.ListAsync(userId, cancellationToken);
 

@@ -85,24 +85,9 @@
   top: var(--ff-space-3);
   right: var(--ff-space-3);
   z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ff-space-1-5);
-  min-height: var(--ff-control-md);
   padding: 0 var(--ff-space-3);
-  border: var(--ff-border-width) solid var(--ff-color-border-strong);
   border-radius: var(--ff-radius-pill);
-  background: var(--ff-color-surface);
-  color: var(--ff-color-text);
   font-size: var(--ff-text-sm);
-  font-weight: var(--ff-weight-bold);
-  cursor: pointer;
-}
-
-.save[aria-pressed="true"] {
-  border-color: transparent;
-  background: var(--ff-color-accent);
-  color: var(--ff-color-text-on-accent);
 }
 
 /* ---------- Body ---------- */
@@ -123,10 +108,14 @@
   color: var(--ff-color-text-muted);
   font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-semibold);
+
+  /* Visually the meta line leads the card; in the DOM it follows the title. */
+  order: -1;
 }
 
+/* In the compact card the meta line stays below the title, as in the DOM. */
 .compact .meta {
-  order: 2;
+  order: 0;
 }
 
 .title {
@@ -145,7 +134,7 @@
   text-decoration: none;
 }
 
-/* Stretched link: the whole compact card is clickable, but only the title is announced. */
+/* Stretched link: the whole card is clickable, but only the title is announced. Other actions sit above it. */
 .titleLink::after {
   position: absolute;
   inset: 0;
@@ -158,7 +147,7 @@
   outline: none;
 }
 
-.compact:focus-within {
+.card:has(.titleLink:focus-visible) {
   outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
   outline-offset: 2px;
 }
@@ -203,7 +192,10 @@
 }
 
 /* Slot for a feature-supplied action, above "View recipe". */
-.footerAction {
+.footerAction,
+.source {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   min-width: 0;

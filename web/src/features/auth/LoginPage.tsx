@@ -11,6 +11,7 @@ import { EMAIL_PATTERN } from '../../lib/email';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { Input } from '../../ui/Input/Input';
+import { PasswordInput } from './PasswordInput';
 import { LockIcon } from '../../ui/Icon/icons';
 import styles from './Auth.module.css';
 import { describeAuthError, describeExternalError } from './authErrors';
@@ -25,6 +26,7 @@ import { isAdminUser, useCompleteSignIn } from './session';
 import { NO_WIDGET_TOKEN, TurnstileWidget } from './TurnstileWidget';
 import { CodeStep, EnrolStep } from './TwoFactorSteps';
 import { useCountdown } from '../../lib/useCountdown';
+import { useFocusFirstError } from '../../lib/useFocusFirstError';
 
 type Step =
   | { name: 'credentials' }
@@ -60,6 +62,7 @@ export function LoginPage() {
   const [finished, setFinished] = useState(false);
   const [lockedUntil, setLockedUntil] = useState<number | null>(null);
   const lockedSeconds = useCountdown(lockedUntil);
+  const { ref: errorRef, request: requestErrorFocus } = useFocusFirstError();
 
   const destination = safeNext(searchParams.get('next'), lang);
   const providerHrefs = useProviderHrefs(destination ?? undefined);
@@ -120,9 +123,13 @@ export function LoginPage() {
     if (!EMAIL_PATTERN.test(email.trim())) errors.email = t('auth.login.emailInvalid');
     if (password === '') errors.password = t('auth.login.passwordRequired');
     setFieldErrors(errors);
-    if (errors.email || errors.password) return;
+    if (errors.email || errors.password) {
+      requestErrorFocus();
+      return;
+    }
     if (turnstileToken === null) {
       setError(t('auth.errors.turnstilePending'));
+      requestErrorFocus();
       return;
     }
     setError(null);
@@ -148,6 +155,7 @@ export function LoginPage() {
             setLockedUntil(deadlineIn(view.retryAfterSeconds));
           } else {
             setError(view.message);
+            requestErrorFocus();
           }
           if (view.resetTurnstile) setTurnstileReset((value) => value + 1);
         },
@@ -183,7 +191,7 @@ export function LoginPage() {
         ) : null}
 
         {step.name === 'credentials' ? (
-          <form className={styles.form} onSubmit={submit} noValidate data-cy="auth-login-form">
+          <form ref={errorRef} className={styles.form} onSubmit={submit} noValidate data-cy="auth-login-form">
             <p className={styles.lead}>{t('auth.login.lead')}</p>
             <SocialButtons hrefs={providerHrefs} prefix="auth-login" />
             <Input
@@ -198,16 +206,15 @@ export function LoginPage() {
               error={fieldErrors.email}
               data-cy="auth-login-email"
             />
-            <Input
+            <PasswordInput
               label={t('auth.login.password')}
-              type="password"
               value={password}
               onChange={(event) => {
                 setPassword(event.target.value);
               }}
               autoComplete="current-password"
               required
-              labelAside={
+              aside={
                 <Link
                   to={paths.forgotPassword(lang)}
                   state={{ email: email.trim() }}

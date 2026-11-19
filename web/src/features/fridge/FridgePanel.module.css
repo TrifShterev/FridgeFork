@@ -60,6 +60,7 @@
 }
 
 .item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--ff-space-3);
@@ -139,5 +140,87 @@
   .footer {
     padding-right: var(--ff-space-5);
     padding-left: var(--ff-space-5);
+  }
+}
+
+.confirmActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-3);
+  margin-top: var(--ff-space-2);
+}
+
+/* The row of the product that was just added: a tint that fades out (a still tint when motion is reduced). */
+.flash {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--ff-radius-xs);
+  background: var(--ff-color-success-bg);
+  pointer-events: none;
+  animation: addedFlash 1.8s var(--ff-ease) both;
+}
+
+@keyframes addedFlash {
+  0%,
+  45% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flash {
+    animation: none;
+  }
+}
+
+.find {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+}
+
+.findReason {
+  color: var(--ff-color-text-soft);
+  font-size: var(--ff-text-md);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/*
+ * A phone: once there is a product the button stays on screen, clear of the bottom tab bar (and the safe area).
+ * Above 768 px there is no tab bar, so it sits at the bottom edge. The page leaves room for it (FridgePage.module.css).
+ */
+@media (width <= 900px) {
+  .findSticky {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: var(--ff-z-tabbar);
+    padding: var(--ff-space-3) var(--ff-gutter) calc(var(--ff-space-3) + env(safe-area-inset-bottom, 0px));
+    border-top: var(--ff-border-width) solid var(--ff-color-border);
+    background: var(--ff-color-surface-raised);
+    box-shadow: var(--ff-shadow-card);
+  }
+}
+
+@media (width <= 768px) {
+  .findSticky {
+    inset-block-end: calc(var(--ff-tabbar-height) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: var(--ff-space-3);
+  }
+}
+
+/* A short window (or a big zoom): the bar would cover the page, so the button scrolls with it. */
+@media (height <= 500px) {
+  .findSticky {
+    position: static;
+    padding: 0;
+    border-top: 0;
+    background: none;
+    box-shadow: none;
   }
 }

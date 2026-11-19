@@ -2,10 +2,12 @@
 // data and pure functions (types come from the generated contract), so the Mobile app can reuse this file.
 import type { ConfirmScanItem } from '../../api/generated/model/confirmScanItem';
 import type { DetectionConfidence } from '../../api/generated/model/detectionConfidence';
+import type { DetectionEvidence } from '../../api/generated/model/detectionEvidence';
 import type { DetectionMatchKind } from '../../api/generated/model/detectionMatchKind';
 import type { FridgeScanDto } from '../../api/generated/model/fridgeScanDto';
 import type { ProductDto } from '../../api/generated/model/productDto';
 import type { QuantityDto } from '../../api/generated/model/quantityDto';
+import { isValidExpiry } from '../../lib/dates'; // pure date maths, no DOM
 
 /** Where a row is listed. `added` rows are products the AI missed and the user added by hand. */
 export type ReviewGroup = 'ready' | 'check' | 'unmatched' | 'added';
@@ -25,6 +27,8 @@ export interface ReviewRow {
   /** The AI's generic name (plain text); '' for hand-added rows. */
   label: string;
   confidence: DetectionConfidence | null;
+  /** What the AI saw ('partly hidden', 'packaging only'...); null for hand-added rows. Shown as text so the user knows why a row needs a check. */
+  evidence: DetectionEvidence | null;
   matchKind: DetectionMatchKind | null;
   /** The catalogue product the server proposed; null when none. */
   proposed: ProductDto | null;
@@ -53,7 +57,7 @@ export interface ReviewState {
 }
 
 /** Why a ticked row cannot be saved yet. */
-export type RowIssue = 'noProduct' | 'duplicate' | 'quantity';
+export type RowIssue = 'noProduct' | 'duplicate' | 'quantity' | 'expiry';
 
 /** Parses the amount text: `undefined` = empty, `null` = not understood. Injected so this file stays dependency-free. */
 export type QuantityParser = (text: string) => QuantityDto | undefined | null;
@@ -75,6 +79,7 @@ export function initialReview(scan: FridgeScanDto): ReviewState {
       group,
       label: d.label,
       confidence: d.confidence,
+      evidence: d.evidence,
       matchKind: d.match?.kind ?? null,
       proposed,
       alternatives: d.alternatives,
@@ -153,6 +158,7 @@ export function addMissedProduct(state: ReviewState, product: ProductDto): Revie
     group: 'added',
     label: '',
     confidence: null,
+    evidence: null,
     matchKind: null,
     proposed: null,
     alternatives: [],
@@ -193,6 +199,7 @@ export function rowIssues(state: ReviewState, parse: QuantityParser): ReadonlyMa
     }
     if (seen.has(row.chosen.id)) issues.set(row.key, 'duplicate');
     else if (parse(row.quantityText) === null) issues.set(row.key, 'quantity');
+    else if (row.expiresOn !== '' && !isValidExpiry(row.expiresOn)) issues.set(row.key, 'expiry');
     seen.add(row.chosen.id);
   }
   return issues;

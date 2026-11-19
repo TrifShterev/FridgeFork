@@ -1,0 +1,53 @@
+/* The audit table is wide: it scrolls sideways on a phone instead of squeezing its columns. */
+.scroll {
+  margin-top: var(--ff-space-3);
+  overflow-x: auto;
+  border: var(--ff-border-width) solid var(--ff-color-border);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-surface);
+}
+
+.scroll:focus-visible {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--ff-text-sm);
+}
+
+.table th,
+.table td {
+  padding: var(--ff-space-2) var(--ff-space-3);
+  border-bottom: var(--ff-border-width) solid var(--ff-color-divider);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table thead th {
+  background: var(--ff-color-surface-subtle);
+  color: var(--ff-color-text-soft);
+  font-weight: var(--ff-weight-bold);
+  white-space: nowrap;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.details summary {
+  cursor: pointer;
+}
+
+.pre {
+  max-width: 40ch;
+  margin: var(--ff-space-2) 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

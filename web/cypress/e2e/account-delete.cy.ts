@@ -1,4 +1,4 @@
-// Self-service account deletion (DELETE /api/v1/me, the "Delete account" section of the Security tab).
+// Self-service account deletion (DELETE /api/v1/me, the "Delete account" section of the Privacy tab).
 //
 // The account is one this spec creates through the API, so no seeded account is deleted and the other specs keep theirs.
 // It is confirmed through the pickup folder first (the same set-up the sign-up specs use), then signed in through the form.
@@ -24,15 +24,17 @@ describe('Account deletion', { testIsolation: false, retries: 0 }, () => {
     });
   });
 
-  it('the account opens the Security tab and sees the Delete account section with a password field', () => {
+  it('the account opens the Privacy tab and sees the Delete account section with a password field', () => {
     signInThroughForm('en', { email: account.email, password: account.password });
-    cy.visit('/en/account?tab=security');
+    cy.visit('/en/account?tab=privacy');
 
     cy.dataCy('account-delete-section').should('be.visible');
     cy.dataCy('account-delete').should('have.text', t('en', 'account.delete.button'));
     cy.dataCy('account-delete').click();
     cy.dataCy('account-delete-dialog').should('be.visible');
     cy.dataCy('account-delete-dialog').should('contain.text', t('en', 'account.delete.dialogTitle'));
+    cy.dataCy('account-delete-loses').should('be.visible');
+    cy.dataCy('account-delete-cancel').should('have.focus');
     cy.dataCy('account-delete-password').should('be.visible');
   });
 
@@ -42,7 +44,8 @@ describe('Account deletion', { testIsolation: false, retries: 0 }, () => {
     cy.dataCy('account-delete-confirm').click();
 
     cy.wait('@deleteMe').its('response.statusCode').should('eq', 400);
-    cy.dataCy('account-delete-error').should('be.visible').and('have.text', t('en', 'account.delete.errors.wrongPassword'));
+    cy.dataCy('account-delete-password').should('have.attr', 'aria-invalid', 'true');
+    cy.dataCy('account-delete-dialog').should('contain.text', t('en', 'account.delete.errors.wrongPassword'));
     cy.dataCy('account-delete-dialog').should('be.visible');
 
     cy.request({ url: '/api/v1/me', headers: { Authorization: `Bearer ${account.accessToken}` } }).its('status').should('eq', 200);
@@ -83,11 +86,11 @@ describe('Account deletion', { testIsolation: false, retries: 0 }, () => {
     cy.dataCy('header-avatar').should('not.exist');
   });
 
-  it('an Admin does not see the Delete account section on the Security tab', () => {
+  it('an Admin does not see the Delete account section on the Privacy tab', () => {
     signInAsAdminThroughForm('en');
-    cy.visit('/en/account?tab=security');
+    cy.visit('/en/account?tab=privacy');
 
-    cy.dataCy('account-2fa-status').should('be.visible');
+    cy.dataCy('account-privacy-tab').should('be.visible');
     cy.dataCy('account-delete-section').should('not.exist');
     cy.dataCy('account-delete').should('not.exist');
   });

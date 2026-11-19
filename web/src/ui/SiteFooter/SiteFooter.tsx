@@ -4,11 +4,10 @@ import { paths } from '../../app/paths';
 import { SOCIAL_LINKS } from '../../features/contact/contactDetails';
 import { LegalLinks } from '../../features/legal/LegalLinks';
 import { useLanguage } from '../../i18n/useLanguage';
-import { LanguageSwitcher } from '../LanguageSwitcher/LanguageSwitcher';
 import { VisuallyHidden } from '../VisuallyHidden/VisuallyHidden';
 import styles from './SiteFooter.module.css';
 
-/** Footer for every page: brand, About / Contact / Partners, legal links, social links, language and copyright. */
+/** Footer for every page: brand, About / Contact / Partners, legal links, social links and copyright. */
 export function SiteFooter() {
   const { t } = useTranslation();
   const lang = useLanguage();
@@ -19,6 +18,9 @@ export function SiteFooter() {
         <div className={styles.top}>
           <span className={styles.brand}>{t('common.appName')}</span>
           <nav aria-label={t('site.footer.nav')} className={styles.links} data-cy="footer-nav">
+            <Link to={paths.diets(lang)} className={styles.link} data-cy="footer-nav-diets">
+              {t('nav.diets')}
+            </Link>
             <Link to={paths.about(lang)} className={styles.link} data-cy="footer-nav-about">
               {t('nav.about')}
             </Link>
@@ -56,7 +58,6 @@ export function SiteFooter() {
           </section>
 
           <div className={styles.bottom}>
-            <LanguageSwitcher variant="long" onSurface data-cy="footer-lang" />
             <span>{t('common.copyright')}</span>
           </div>
         </div>

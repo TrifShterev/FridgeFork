@@ -20,6 +20,20 @@ export function useCurrentUser(): CurrentUserDto | null {
   return signedIn ? (query.data ?? null) : null;
 }
 
+/** The /me request as a whole, for the places that must tell "still loading" from "failed" (and retry). */
+export function useCurrentUserState(): { user: CurrentUserDto | null; failed: boolean; fetching: boolean; retry: () => void } {
+  const signedIn = useIsSignedIn();
+  const query = useGetCurrentUser({ query: { enabled: signedIn, staleTime: 5 * 60_000 } });
+  return {
+    user: signedIn ? (query.data ?? null) : null,
+    failed: signedIn && query.isError && query.data === undefined,
+    fetching: query.isFetching,
+    retry: () => {
+      void query.refetch();
+    },
+  };
+}
+
 /** Stores a fresh session: the token in memory, the idle limit, and the user for the header. */
 export function useCompleteSignIn(): (session: SessionResponse) => void {
   const queryClient = useQueryClient();
@@ -63,6 +77,8 @@ export const GUEST_CAPABILITIES: CapabilitiesDto = {
   cookbookLimit: 0,
   canUsePlanner: false,
   plannerDaysAhead: 0,
+  canSaveFridges: false,
+  extraFridgeLimit: 0,
 };
 
 /** The signed-in user's capabilities from GET /me (guest defaults while signed out or loading). Never compare role strings for features. */

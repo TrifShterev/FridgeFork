@@ -5,6 +5,7 @@ import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
 import { formatCountdown } from '../../lib/countdown';
 import { useCountdown } from '../../lib/useCountdown';
+import { useNextPlan } from '../../features/pro/useNextPlan';
 import { VisuallyHidden } from '../VisuallyHidden/VisuallyHidden';
 import styles from './QuotaWait.module.css';
 
@@ -24,6 +25,7 @@ export interface QuotaWaitProps {
 export function QuotaWait({ feature, resetsAt, showUpgrade, onElapsed, 'data-cy': dataCy }: QuotaWaitProps) {
   const { t } = useTranslation();
   const lang = useLanguage();
+  const nextPlan = useNextPlan();
   const deadline = Date.parse(resetsAt);
   const seconds = useCountdown(Number.isNaN(deadline) ? null : deadline);
   const elapsed = useRef<string | null>(null);
@@ -42,7 +44,7 @@ export function QuotaWait({ feature, resetsAt, showUpgrade, onElapsed, 'data-cy'
     <p className={styles.line} data-cy={dataCy}>
       {showUpgrade ? (
         <>
-          <Link to={paths.pro(lang)} className={styles.link} data-cy={`${dataCy}-upgrade`}>
+          <Link to={nextPlan === null ? paths.pro(lang) : paths.pro(lang, { plan: nextPlan })} className={styles.link} data-cy={`${dataCy}-upgrade`}>
             {t(`quota.upgrade.${feature}`)}
           </Link>{' '}
           {t('quota.orWait')}

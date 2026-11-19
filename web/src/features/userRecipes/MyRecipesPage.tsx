@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   getGetDashboardQueryKey,
@@ -45,6 +45,7 @@ function MyRecipes() {
   const query = useListMyRecipes({ query: { staleTime: 0 } });
   const [message, setMessage] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<MyRecipeSummaryDto | null>(null);
+  const deleteCancelRef = useRef<HTMLButtonElement>(null);
 
   const [toRequest, setToRequest] = useState<MyRecipeSummaryDto | null>(null);
 
@@ -246,13 +247,15 @@ function MyRecipes() {
         }}
         title={t('userRecipes.delete.title')}
         description={t('userRecipes.delete.body', { title: toDelete?.title ?? '' })}
+        initialFocusRef={deleteCancelRef}
         data-cy="my-recipes-delete-dialog"
       >
         <div className={styles.dialogActions}>
-          <Button variant="dark" size="lg" loading={remove.isPending} onClick={confirmDelete} data-cy="my-recipes-delete-confirm">
+          <Button variant="danger" size="lg" loading={remove.isPending} onClick={confirmDelete} data-cy="my-recipes-delete-confirm">
             {t('userRecipes.delete.confirm')}
           </Button>
           <Button
+            ref={deleteCancelRef}
             variant="ghost"
             size="lg"
             onClick={() => {

@@ -18,9 +18,14 @@ public sealed class UserFridgeStore(DbContextOptions<FridgeForkDbContext> option
     public async Task<IReadOnlyList<FridgeItemRecord>> ListAsync(Guid userId, CancellationToken cancellationToken)
     {
         await using var db = new FridgeForkDbContext(options);
+        if (await FridgeRows.ActiveFridgeIdAsync(db, userId, cancellationToken) is not { } fridgeId)
+        {
+            return [];
+        }
+
         var rows = await db.UserFridgeItems
             .AsNoTracking()
-            .Where(i => i.UserId == userId)
+            .Where(i => i.FridgeId == fridgeId)
             .OrderBy(i => i.AddedAt)
             .ThenBy(i => i.ProductId)
             .ToListAsync(cancellationToken);
@@ -47,7 +52,10 @@ public sealed class UserFridgeStore(DbContextOptions<FridgeForkDbContext> option
 
         if (additions.Count == 0)
         {
-            var total = await db.UserFridgeItems.AsNoTracking().CountAsync(i => i.UserId == userId, cancellationToken);
+            var activeId = await FridgeRows.ActiveFridgeIdAsync(db, userId, cancellationToken);
+            var total = activeId is { } id
+                ? await db.UserFridgeItems.AsNoTracking().CountAsync(i => i.FridgeId == id, cancellationToken)
+                : 0;
             return new AddFridgeOutcome(false, 0, 0, 0, total);
         }
 
@@ -73,7 +81,12 @@ public sealed class UserFridgeStore(DbContextOptions<FridgeForkDbContext> option
         var now = time.GetUtcNow().UtcDateTime;
         await using var db = new FridgeForkDbContext(options);
 
-        var item = await db.UserFridgeItems.FirstOrDefaultAsync(i => i.UserId == userId && i.ProductId == productId, cancellationToken);
+        if (await FridgeRows.ActiveFridgeIdAsync(db, userId, cancellationToken) is not { } fridgeId)
+        {
+            return false;
+        }
+
+        var item = await db.UserFridgeItems.FirstOrDefaultAsync(i => i.FridgeId == fridgeId && i.ProductId == productId, cancellationToken);
         if (item is null)
         {
             return false;
@@ -104,15 +117,25 @@ public sealed class UserFridgeStore(DbContextOptions<FridgeForkDbContext> option
     public async Task<bool> RemoveAsync(Guid userId, Guid productId, CancellationToken cancellationToken)
     {
         await using var db = new FridgeForkDbContext(options);
+        if (await FridgeRows.ActiveFridgeIdAsync(db, userId, cancellationToken) is not { } fridgeId)
+        {
+            return false;
+        }
+
         return await db.UserFridgeItems
-            .Where(i => i.UserId == userId && i.ProductId == productId)
+            .Where(i => i.FridgeId == fridgeId && i.ProductId == productId)
             .ExecuteDeleteAsync(cancellationToken) > 0;
     }
 
     public async Task<int> ClearAsync(Guid userId, CancellationToken cancellationToken)
     {
         await using var db = new FridgeForkDbContext(options);
-        return await db.UserFridgeItems.Where(i => i.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+        if (await FridgeRows.ActiveFridgeIdAsync(db, userId, cancellationToken) is not { } fridgeId)
+        {
+            return 0;
+        }
+
+        return await db.UserFridgeItems.Where(i => i.FridgeId == fridgeId).ExecuteDeleteAsync(cancellationToken);
     }
 
     // One attempt of AddAsync: a clean change tracker and its own transaction on each call.
@@ -128,7 +151,8 @@ public sealed class UserFridgeStore(DbContextOptions<FridgeForkDbContext> option
         db.ChangeTracker.Clear();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await LockUserAsync(db, userId, cancellationToken);
-        var outcome = await ApplyAdditionsAsync(db, userId, additions, limit, mode, now, cancellationToken);
+        var fridgeId = await FridgeRows.EnsureActiveAsync(db, userId, now, cancellationToken);
+        var outcome = await ApplyAdditionsAsync(db, fridgeId, additions, limit, mode, now, cancellationToken);
         if (!outcome.LimitReached)
         {
             await transaction.CommitAsync(cancellationToken);
@@ -153,7 +177,7 @@ public sealed class UserFridgeStore(DbContextOptions<FridgeForkDbContext> option
     /// </summary>
     internal static async Task<AddFridgeOutcome> ApplyAdditionsAsync(
         FridgeForkDbContext db,
-        Guid userId,
+        Guid fridgeId,
         IReadOnlyList<FridgeAddition> additions,
         int limit,
         FridgeMergeMode mode,
@@ -162,7 +186,7 @@ public sealed class UserFridgeStore(DbContextOptions<FridgeForkDbContext> option
     {
         // First statement: lock and read the user's product ids.
         var existingIds = await db.Database
-            .SqlQuery<Guid>($"SELECT ProductId AS [Value] FROM UserFridgeItems WITH (UPDLOCK, HOLDLOCK) WHERE UserId = {userId}")
+            .SqlQuery<Guid>($"SELECT ProductId AS [Value] FROM UserFridgeItems WITH (UPDLOCK, HOLDLOCK) WHERE FridgeId = {fridgeId}")
             .ToListAsync(cancellationToken);
         var existing = existingIds.ToHashSet();
 
@@ -179,7 +203,7 @@ public sealed class UserFridgeStore(DbContextOptions<FridgeForkDbContext> option
             if (touched.Length > 0)
             {
                 tracked = await db.UserFridgeItems
-                    .Where(i => i.UserId == userId && touched.Contains(i.ProductId))
+                    .Where(i => i.FridgeId == fridgeId && touched.Contains(i.ProductId))
                     .ToDictionaryAsync(i => i.ProductId, cancellationToken);
             }
         }
@@ -191,7 +215,7 @@ public sealed class UserFridgeStore(DbContextOptions<FridgeForkDbContext> option
             {
                 db.UserFridgeItems.Add(new UserFridgeItem
                 {
-                    UserId = userId,
+                    FridgeId = fridgeId,
                     ProductId = addition.ProductId,
                     Quantity = addition.Quantity ?? Quantity.Unspecified,
                     ExpiresOn = addition.ExpiresOn,

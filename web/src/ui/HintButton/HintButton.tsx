@@ -23,6 +23,28 @@ export function HintButton({ hint, hintDataCy, wrapperClassName, children, ...bu
   const hintId = useId();
   const wrapRef = useRef<HTMLSpanElement>(null);
   const [pinned, setPinned] = useState(false);
+  const [engaged, setEngaged] = useState(false); // hovered or focused: the tooltip is showing
+  const [dismissed, setDismissed] = useState(false); // Escape hides it until the pointer or focus leaves
+  const pointerInRef = useRef(false);
+  const focusInRef = useRef(false);
+
+  const sync = () => {
+    const next = pointerInRef.current || focusInRef.current;
+    setEngaged(next);
+    if (!next) setDismissed(false);
+  };
+
+  // WCAG 1.4.13: Escape dismisses the tooltip in every mode (hover, focus, tapped).
+  useEffect(() => {
+    if (!engaged || dismissed) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setDismissed(true);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [engaged, dismissed]);
 
   useEffect(() => {
     if (!pinned) return;
@@ -42,7 +64,26 @@ export function HintButton({ hint, hintDataCy, wrapperClassName, children, ...bu
   }, [pinned]);
 
   return (
-    <span ref={wrapRef} className={cx(styles.wrap, wrapperClassName)}>
+    <span
+      ref={wrapRef}
+      className={cx(styles.wrap, wrapperClassName, dismissed && styles.dismissed)}
+      onMouseEnter={() => {
+        pointerInRef.current = true;
+        sync();
+      }}
+      onMouseLeave={() => {
+        pointerInRef.current = false;
+        sync();
+      }}
+      onFocus={() => {
+        focusInRef.current = true;
+        sync();
+      }}
+      onBlur={() => {
+        focusInRef.current = false;
+        sync();
+      }}
+    >
       <Button {...buttonProps} aria-describedby={hintId}>
         {children}
       </Button>
@@ -59,7 +100,7 @@ export function HintButton({ hint, hintDataCy, wrapperClassName, children, ...bu
       >
         <span aria-hidden="true">!</span>
       </button>
-      <span id={hintId} role="tooltip" className={cx(styles.tooltip, pinned && styles.pinned)} data-cy={hintDataCy}>
+      <span id={hintId} role="tooltip" className={cx(styles.tooltip, pinned && !dismissed && styles.pinned)} data-cy={hintDataCy}>
         {hint}
       </span>
     </span>

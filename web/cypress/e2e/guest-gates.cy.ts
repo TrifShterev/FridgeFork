@@ -9,8 +9,8 @@ const ONE_BY_ONE: readonly ProductKey[] = ['egg', 'potato', 'sirene', 'onion', '
 /** Expected hints of the two progress bars for a fridge with `count` products (web/src/features/fridge/gates.ts: 3 and 6). */
 function gateHints(lang: Lang, count: number) {
   return {
-    recipes: count >= 3 ? t(lang, 'fridge.enoughRecipes') : t(lang, 'fridge.needMoreRecipes', { count: 3 - count }),
-    menus: count >= 6 ? t(lang, 'fridge.enoughMenus') : t(lang, 'fridge.needMoreMenus', { count: 6 - count }),
+    recipes: count >= 3 ? t(lang, 'fridge.enoughRecipes', { count: 3 }) : t(lang, 'fridge.needMoreRecipes', { count: 3 - count }),
+    menus: count >= 6 ? t(lang, 'fridge.enoughMenus', { count: 3 }) : t(lang, 'fridge.needMoreMenus', { count: 6 - count }),
   };
 }
 
@@ -22,7 +22,7 @@ describe('Guest gates on the fridge page', () => {
       // Empty fridge: both gates closed, nothing to search with.
       cy.dataCy('fridge-gate-recipes-hint').should('have.text', gateHints(lang, 0).recipes);
       cy.dataCy('fridge-gate-menus-hint').should('have.text', gateHints(lang, 0).menus);
-      cy.dataCy('fridge-find').should('be.disabled');
+      cy.dataCy('fridge-find').should('have.attr', 'aria-disabled', 'true');
       cy.dataCy('fridge-save-list').should('be.disabled');
 
       ONE_BY_ONE.forEach((key, index) => {
@@ -31,7 +31,8 @@ describe('Guest gates on the fridge page', () => {
         cy.dataCy('fridge-count').should('have.text', t(lang, 'common.productCount', { count }));
         cy.dataCy('fridge-gate-recipes-hint').should('have.text', gateHints(lang, count).recipes);
         cy.dataCy('fridge-gate-menus-hint').should('have.text', gateHints(lang, count).menus);
-        cy.dataCy('fridge-find').should('not.be.disabled');
+        if (count < 3) cy.dataCy('fridge-find').should('have.attr', 'aria-disabled', 'true');
+        else cy.dataCy('fridge-find').should('not.have.attr', 'aria-disabled', 'true').and('have.attr', 'href');
       });
 
       // The bars are full at 3 (recipes) and 6 (menus).

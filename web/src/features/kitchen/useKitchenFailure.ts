@@ -1,11 +1,11 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isApiError } from '../../api/problem';
-import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
 import { formatIsoDate } from '../../lib/dates';
 import { useToast } from '../../ui/Toast/toastContext';
 import { LIMIT_MESSAGE_KEY } from '../auth/limitMessages';
+import { proPath, useNextPlan } from '../pro/useNextPlan';
 
 /**
  * Returns a handler that turns a failed My Kitchen request into a toast: plan limit, plan does not include the feature,
@@ -15,6 +15,7 @@ export function useKitchenFailure(): (error: unknown) => void {
   const { t } = useTranslation();
   const lang = useLanguage();
   const toast = useToast();
+  const nextPlan = useNextPlan();
 
   return useCallback(
     (error: unknown) => {
@@ -23,7 +24,7 @@ export function useKitchenFailure(): (error: unknown) => void {
           message,
           tone: 'error',
           durationMs: withPlans ? 9000 : 6000,
-          ...(withPlans ? { action: { label: t('saved.limitAction'), to: paths.pro(lang) } } : {}),
+          ...(withPlans ? { action: { label: t('saved.limitAction'), to: proPath(lang, nextPlan) } } : {}),
           'data-cy': 'kitchen-error-toast',
         });
       };
@@ -59,6 +60,6 @@ export function useKitchenFailure(): (error: unknown) => void {
         show(t('errors.generic'));
       }
     },
-    [lang, t, toast],
+    [lang, nextPlan, t, toast],
   );
 }

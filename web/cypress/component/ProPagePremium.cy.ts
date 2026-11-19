@@ -31,20 +31,23 @@ describe('Pro page: the Premium section', () => {
       dc('pro-premium-prices').should('be.visible');
       dc('pro-premium-price-monthly').should('have.text', t(lang, 'pro.priceMonthly', { price: money(lang, PLANS.premiumMonthly.price) }));
       dc('pro-premium-price-yearly').should(
-        'have.text',
-        t(lang, 'pro.priceYearly', { price: money(lang, PLANS.premiumYearly.monthlyEquivalent), percent: PLANS.premiumYearly.discountPercent }),
+        'contain.text',
+        t(lang, 'pro.priceYearlyTotal', { price: money(lang, PLANS.premiumYearly.monthlyEquivalent), total: money(lang, PLANS.premiumYearly.price), percent: PLANS.premiumYearly.discountPercent }),
       );
     });
 
-    it(`/${lang}: lists the Premium benefits and the SnapMyFridge note, and the Pro benefits still include the scanner`, () => {
+    it(`/${lang}: shows the plan rows (limits, Not included, Unlimited), and the SnapMyFridge row and note while the scanner is in beta`, () => {
       // SnapMyFridge held back by the beta (snapFridgeAvailable false): the "coming soon" note and copy show.
       mountPro(lang, undefined, { ...PLANS, snapFridgeAvailable: false });
       cy.wait('@getPlans');
 
-      dc('pro-premium-benefit-everythingPro').should('have.text', t(lang, 'pro.premiumBenefit.everythingPro'));
-      dc('pro-premium-benefit-snapUnlimited').should('have.text', t(lang, 'pro.premiumBenefit.snapUnlimited'));
+      dc('pro-premium-row-spins').should('contain.text', t(lang, 'pro.compare.unlimited'));
+      dc('pro-premium-row-snap').should('contain.text', t(lang, 'pro.compare.soon'));
+      dc('pro-premium-row-extraFridges').should('contain.text', '3');
+      dc('pro-pro-row-extraFridges').should('contain.text', '1');
+      dc('pro-free-row-extraFridges').should('contain.text', t(lang, 'pro.compare.notIncluded'));
       dc('pro-premium-soon').should('have.text', t(lang, 'pro.snapSoon'));
-      dc('pro-benefit-snap').should('contain.text', t(lang, 'pro.benefit.snap', { count: 3 }));
+      dc('pro-pro-row-snap').should('contain.text', t(lang, 'pro.compare.soon'));
     });
   });
 
@@ -56,7 +59,7 @@ describe('Pro page: the Premium section', () => {
     dc('pro-price-monthly').should('have.text', t('en', 'pro.priceMonthly', { price: money('en', PLANS.proMonthly.price) }));
     dc('pro-premium').should('be.visible');
     dc('pro-premium-prices').should('not.exist');
-    dc('pro-premium-benefit-everythingPro').should('be.visible');
+    dc('pro-premium-row-spins').should('be.visible');
   });
 
   it('a guest sees the Premium section and the "coming soon" status, not a plan they hold', () => {

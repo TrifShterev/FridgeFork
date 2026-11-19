@@ -29,7 +29,7 @@ export interface ProblemDetails {
   /** spin-quota-exceeded: which section ran out. */
   section?: 'recipe' | 'menu';
   /** saved-limit-reached: what the cap counts. */
-  kind?: 'recipe' | 'menu' | 'customMenu' | 'cookbook';
+  kind?: 'recipe' | 'menu' | 'customMenu' | 'cookbook' | 'fridge';
   /** planner-horizon-exceeded: how many days ahead the plan allows. */
   plannerDaysAhead?: number;
   /** planner-horizon-exceeded: the last date (yyyy-MM-dd) the plan allows. */
@@ -188,7 +188,7 @@ export function toProblemDetails(body: unknown, status: number): ProblemDetails 
   const resetsAt = asString(record.resetsAt);
   if (resetsAt !== undefined) problem.resetsAt = resetsAt;
   if (record.section === 'recipe' || record.section === 'menu') problem.section = record.section;
-  if (record.kind === 'recipe' || record.kind === 'menu' || record.kind === 'customMenu' || record.kind === 'cookbook') {
+  if (record.kind === 'recipe' || record.kind === 'menu' || record.kind === 'customMenu' || record.kind === 'cookbook' || record.kind === 'fridge') {
     problem.kind = record.kind;
   }
   if (typeof record.plannerDaysAhead === 'number') problem.plannerDaysAhead = record.plannerDaysAhead;

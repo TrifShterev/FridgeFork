@@ -103,3 +103,16 @@ export function SpinFailed({ section, onRewind }: { section: SpinSection; onRewi
     </p>
   );
 }
+
+/** Shown when the account (GET /me) could not be loaded for a spin: the click is kept, a retry runs it. */
+export function SpinAccountFailed({ section, onRetry }: { section: SpinSection; onRetry: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <p className={styles.spinFailed} role="alert" data-cy={`results-spin-account-failed-${section}`}>
+      {t('results.accountFailed')}{' '}
+      <Button variant="link" size="sm" onClick={onRetry} data-cy={`results-spin-account-retry-${section}`}>
+        {t('errors.retry')}
+      </Button>
+    </p>
+  );
+}

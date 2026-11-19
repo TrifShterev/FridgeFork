@@ -8,8 +8,11 @@ import { ManagedRole } from '../../api/generated/model/managedRole';
 import { RequestedPlan } from '../../api/generated/model/requestedPlan';
 import { isApiError } from '../../api/problem';
 import { EMAIL_PATTERN } from '../../lib/email';
+import { ModalCancel } from '../../ui/Modal/ModalCancel';
+import { useModalDirty } from '../../ui/Modal/modalContext';
 import { Button } from '../../ui/Button/Button';
 import { Input } from '../../ui/Input/Input';
+import { PasswordInput } from '../auth/PasswordInput';
 import { Select } from '../../ui/Select/Select';
 import { useToast } from '../../ui/Toast/toastContext';
 import { useCapabilities } from '../auth/session';
@@ -97,6 +100,7 @@ export function CreateUserForm({ onDone }: CreateUserFormProps) {
   const [password, setPassword] = useState('');
   const [expires, setExpires] = useState('');
   const [errors, setErrors] = useState<CreateErrors>({});
+  useModalDirty(email !== '' || displayName !== '' || password !== '' || expires !== '' || role !== ManagedRole.user);
 
   const submit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
@@ -185,9 +189,8 @@ export function CreateUserForm({ onDone }: CreateUserFormProps) {
           data-cy="admin-users-create-expires"
         />
       ) : null}
-      <Input
+      <PasswordInput
         label={t('admin.users.password')}
-        type="password"
         value={password}
         onChange={(event) => {
           setPassword(event.target.value);
@@ -203,9 +206,7 @@ export function CreateUserForm({ onDone }: CreateUserFormProps) {
         </p>
       ) : null}
       <div className={styles.formActions}>
-        <Button variant="ghost" size="md" onClick={onDone} data-cy="admin-users-create-cancel">
-          {t('common.cancel')}
-        </Button>
+        <ModalCancel size="md" onClose={onDone} data-cy="admin-users-create-cancel" />
         <Button type="submit" variant="primary" size="md" loading={create.isPending} data-cy="admin-users-create-submit">
           {t('admin.users.createSubmit')}
         </Button>
@@ -229,6 +230,7 @@ export function ChangeRoleForm({ user, onDone }: ChangeRoleFormProps) {
   const [role, setRole] = useState<ManagedRole>(toManagedRole(user.roleLevel));
   const [expires, setExpires] = useState(datePart(user.proExpiresAt));
   const [error, setError] = useState<{ expires?: string; form?: string }>({});
+  useModalDirty(role !== toManagedRole(user.roleLevel) || expires !== datePart(user.proExpiresAt));
 
   const submit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
@@ -294,9 +296,7 @@ export function ChangeRoleForm({ user, onDone }: ChangeRoleFormProps) {
         </p>
       ) : null}
       <div className={styles.formActions}>
-        <Button variant="ghost" size="md" onClick={onDone} data-cy="admin-users-role-cancel">
-          {t('common.cancel')}
-        </Button>
+        <ModalCancel size="md" onClose={onDone} data-cy="admin-users-role-cancel" />
         <Button type="submit" variant="primary" size="md" loading={change.isPending} data-cy="admin-users-role-submit">
           {t('admin.users.roleSubmit')}
         </Button>

@@ -1,7 +1,8 @@
 import { keepPreviousData } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { backLabelKey, previousRoute } from '../../app/previousRoute';
 import { getGetRecipeQueryKey, useGetRecipe } from '../../api/generated/endpoints/recipes/recipes';
 import type { ImageCreditDto } from '../../api/generated/model/imageCreditDto';
 import { Origin } from '../../api/generated/model/origin';
@@ -118,6 +119,8 @@ function RecipeCover({ course, seed, photoUrl, onPhotoError, credit }: RecipeCov
 export function RecipePage() {
   const { t } = useTranslation();
   const lang = useLanguage();
+  const navigate = useNavigate();
+  const cameFrom = previousRoute();
   const { slug = '' } = useParams();
   const [searchParams] = useSearchParams();
   const printRequested = searchParams.get('print') === '1';
@@ -150,9 +153,10 @@ export function RecipePage() {
   useEffect(() => {
     if (!recipe) return;
     const previous = document.title;
-    document.title = `${recipe.title} · ${t('common.appName')}`;
+    const own = `${recipe.title} · ${t('common.appName')}`;
+    document.title = own;
     return () => {
-      document.title = previous;
+      if (document.title === own) document.title = previous;
     };
   }, [recipe, t]);
 
@@ -195,9 +199,19 @@ export function RecipePage() {
 
   return (
     <article className={styles.page} aria-labelledby="recipe-title" data-cy="recipe-page">
-      <Link to={paths.recipes(lang)} className={styles.back} data-cy="recipe-back">
+      {/* Back goes where the user came from (history), and falls back to the suggestions. The label names that place. */}
+      <Link
+        to={cameFrom ? `${cameFrom.pathname}${cameFrom.search}` : paths.recipes(lang)}
+        className={styles.back}
+        onClick={(event) => {
+          if (!cameFrom || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+          event.preventDefault();
+          void navigate(-1);
+        }}
+        data-cy="recipe-back"
+      >
         <ChevronLeftIcon />
-        {t('recipe.back')}
+        {t(`recipe.backTo.${backLabelKey(cameFrom)}`)}
       </Link>
 
       <header className={styles.hero}>

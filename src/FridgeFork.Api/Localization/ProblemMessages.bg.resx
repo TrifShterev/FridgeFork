@@ -210,6 +210,12 @@
   <data name="Title.MealPlanDayFull" xml:space="preserve">
     <value>Менюто за този ден е пълно. Премахнете нещо, преди да добавите още.</value>
   </data>
+  <data name="Title.FridgeNameTaken" xml:space="preserve">
+    <value>Вече имате хладилник с това име. Изберете друго име.</value>
+  </data>
+  <data name="Title.MainFridge" xml:space="preserve">
+    <value>Основният хладилник не може да бъде преименуван или изтрит.</value>
+  </data>
   <data name="Title.UserHasAdminHistory" xml:space="preserve">
     <value>Този акаунт има история на прегледи и не може да бъде изтрит окончателно.</value>
   </data>

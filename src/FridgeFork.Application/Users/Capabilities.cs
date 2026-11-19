@@ -56,6 +56,8 @@ public enum RecipePrintRule
 /// <param name="CookbookLimit">The cap on visible cookbooks: 0 Free, 2 Pro, 99 Premium, null (no cap) Admin and above.</param>
 /// <param name="CanUsePlanner">My Kitchen → Planner (<c>/me/meal-plan</c>). Pro and above (<paramref name="PlannerDaysAhead"/> null or above 0).</param>
 /// <param name="PlannerDaysAhead">How many days after today can be planned: 0 Free, 14 Pro, 366 Premium, null (no horizon) Admin and above. Past days are never limited.</param>
+/// <param name="CanSaveFridges">Save the fridge as an extra, named fridge and switch between fridges (<c>/me/fridges</c>). Pro and above (<paramref name="ExtraFridgeLimit"/> null or above 0); a free account sees the upsell, a guest the plans gate.</param>
+/// <param name="ExtraFridgeLimit">The cap on visible extra fridges besides the main fridge: 0 guests and Free, 1 Pro, 3 Premium, null (no cap) Admin and above.</param>
 public sealed record CapabilitiesDto(
     bool CanSpinMenus,
     bool CanSpinRecipes,
@@ -84,7 +86,9 @@ public sealed record CapabilitiesDto(
     bool CanUseCookbooks,
     int? CookbookLimit,
     bool CanUsePlanner,
-    int? PlannerDaysAhead);
+    int? PlannerDaysAhead,
+    bool CanSaveFridges,
+    int? ExtraFridgeLimit);
 
 /// <summary>
 /// The capability matrix, the single source of truth (docs/implementation-plan.md, "Roles &amp; Pro"). Each level
@@ -140,7 +144,9 @@ public static class Capabilities
             CanUseCookbooks: signedIn && PlanTierLimits.Includes(tier.Cookbooks),
             CookbookLimit: tier.Cookbooks,
             CanUsePlanner: signedIn && PlanTierLimits.Includes(tier.PlannerDaysAhead),
-            PlannerDaysAhead: tier.PlannerDaysAhead);
+            PlannerDaysAhead: tier.PlannerDaysAhead,
+            CanSaveFridges: signedIn && PlanTierLimits.Includes(tier.ExtraFridges),
+            ExtraFridgeLimit: tier.ExtraFridges);
     }
 
     /// <summary>The capabilities of an account: its effective level, the configured limits and its e-mail confirmation.</summary>

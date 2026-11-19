@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../Button/Button';
+import { buttonClasses } from '../Button/buttonClasses';
 import { cx } from '../cx';
 import { IMAGE_ACCEPT, IMAGE_MAX_BYTES, validateImageFile, type ImagePickerError } from './imageFile';
 import styles from './ImagePicker.module.css';
@@ -98,7 +99,8 @@ export function ImagePicker({
               onChange={choose}
               data-cy={dataCy}
             />
-            <span className={styles.button}>{label}</span>
+            {/* A file input needs a <label>, so the trigger wears the shared button look instead of being a <button>. */}
+            <span className={buttonClasses({ variant: 'secondary', size: 'md' }, styles.button)}>{label}</span>
           </label>
           {file ? (
             <Button

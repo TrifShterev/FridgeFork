@@ -42,7 +42,7 @@ describe('QuotaLine: every state', () => {
     cy.clock(Date.parse('2026-11-13T12:00:00Z'), ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout']);
     mountQuota('en', { ...QUOTA_USED, resetsAt: '2026-11-13T17:12:00Z' });
 
-    cy.get('[data-cy="snap-quota-upgrade"]').should('have.text', t('en', 'quota.upgrade.photos')).and('have.attr', 'href', '/en/pro');
+    cy.get('[data-cy="snap-quota-upgrade"]').should('have.text', t('en', 'quota.upgrade.photos')).and('have.attr', 'href', '/en/pro?plan=pro');
     cy.get('[data-cy="snap-quota-timer"]').should('have.text', t('en', 'time.hoursMinutes', { h: 5, m: 12 }));
     cy.get('[data-cy="snap-quota-count"]').should('not.exist');
     cy.get('[data-cy="snap-quota"]').should('not.have.attr', 'data-state', 'left');

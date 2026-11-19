@@ -1,9 +1,10 @@
-import { useState, type SyntheticEvent } from 'react';
+import { useRef, useState, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   useDeleteMyMenu,
   useRemoveSavedMenu,
   useRenameSavedMenu,
+  useSaveMenu,
   useUpdateMyMenu,
 } from '../../../api/generated/endpoints/me/me';
 import type { KitchenMenuDto } from '../../../api/generated/model/kitchenMenuDto';
@@ -100,14 +101,22 @@ function DeleteMenuModal({ menu, title, onClose }: { menu: KitchenMenuDto; title
   const invalidate = useInvalidateKitchen();
   const failed = useKitchenFailure();
   const remove = useDeleteMyMenu();
+  const cancelRef = useRef<HTMLButtonElement>(null);
   return (
-    <Modal open onClose={onClose} title={t('kitchen.menus.deleteTitle')} description={t('kitchen.menus.deleteBody', { title })} data-cy="kitchen-menu-delete-confirm">
+    <Modal
+      open
+      onClose={onClose}
+      title={t('kitchen.menus.deleteTitle')}
+      description={t('kitchen.menus.deleteBody', { title })}
+      initialFocusRef={cancelRef}
+      data-cy="kitchen-menu-delete-confirm"
+    >
       <div className={styles.formActions}>
-        <Button variant="ghost" size="lg" onClick={onClose} data-cy="kitchen-menu-delete-cancel">
+        <Button ref={cancelRef} variant="ghost" size="lg" onClick={onClose} data-cy="kitchen-menu-delete-cancel">
           {t('common.cancel')}
         </Button>
         <Button
-          variant="primary"
+          variant="danger"
           size="lg"
           loading={remove.isPending}
           onClick={() => {
@@ -148,6 +157,7 @@ export function MenuActions({ menu }: MenuActionsProps) {
   const menuTitle = useMenuTitle();
   const { canBuildMenus, canUseCookbooks, canUsePlanner } = useCapabilities();
   const removeSaved = useRemoveSavedMenu();
+  const saveAgain = useSaveMenu();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const close = () => {
     setDialog(null);
@@ -194,7 +204,32 @@ export function MenuActions({ menu }: MenuActionsProps) {
               { menuId: menu.id },
               {
                 onSuccess: () => {
-                  toast.show({ message: t('saved.menuRemoved'), tone: 'success', 'data-cy': 'dashboard-removed-toast' });
+                  const [starter, main, dessert] = ['starter', 'main', 'dessert'].map(
+                    (course) => menu.items.find((item) => item.course === course)?.recipeId,
+                  );
+                  toast.show({
+                    message: t('saved.menuRemoved'),
+                    tone: 'success',
+                    'data-cy': 'dashboard-removed-toast',
+                    ...(starter && main && dessert
+                      ? {
+                          action: {
+                            label: t('common.undo'),
+                            onClick: () => {
+                              saveAgain.mutate(
+                                { menuId: menu.id, data: { starterId: starter, mainId: main, dessertId: dessert, theme: menu.theme } },
+                                {
+                                  onSuccess: () => {
+                                    invalidate('saved', 'menus');
+                                  },
+                                  onError: failed,
+                                },
+                              );
+                            },
+                          },
+                        }
+                      : {}),
+                  });
                   invalidate('saved', 'menus');
                 },
                 onError: failed,

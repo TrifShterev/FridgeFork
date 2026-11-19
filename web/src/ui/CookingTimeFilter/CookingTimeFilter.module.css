@@ -37,7 +37,7 @@
   align-items: center;
   min-height: var(--ff-control-sm);
   padding: 0 var(--ff-space-3-5);
-  border: var(--ff-border-width) solid var(--ff-color-border-strong);
+  border: var(--ff-border-width) solid var(--ff-color-control-border);
   border-radius: var(--ff-radius-pill);
   background: var(--ff-color-surface-raised);
   color: var(--ff-color-text);
@@ -57,8 +57,8 @@
 }
 
 .input:checked + .pill {
-  border-color: var(--ff-color-accent);
-  background: var(--ff-color-accent);
+  border-color: var(--ff-color-selected-border);
+  background: var(--ff-color-selected-border);
   color: var(--ff-color-text-on-accent);
   font-weight: var(--ff-weight-bold);
 }
@@ -72,5 +72,14 @@
   /* Touch targets: pills grow to the 44px control height. */
   .pill {
     min-height: var(--ff-control-md);
+  }
+}
+
+@media (forced-colors: active) {
+  .input:checked + .pill {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
   }
 }

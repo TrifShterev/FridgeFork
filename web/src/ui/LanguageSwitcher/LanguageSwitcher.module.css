@@ -127,3 +127,12 @@
   background: var(--ff-color-dark);
   color: var(--ff-color-text-on-dark);
 }
+
+@media (forced-colors: active) {
+  .option[aria-current="true"],
+  .item[aria-current="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

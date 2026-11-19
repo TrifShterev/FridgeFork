@@ -38,6 +38,9 @@ internal static class ApiV1Endpoints
         // SnapMyFridge admin statistics (/admin/fridge-scans/stats); the scan endpoints live under /me/fridge/scans.
         v1.MapAdminFridgeScans();
 
+        // Admin → Audit log (/admin/audit): the read-only audit viewer.
+        v1.MapAdminAudit();
+
         // The contact form: e-mails the team (never behind the launch switch).
         v1.MapContact();
 

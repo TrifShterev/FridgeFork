@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDeleteMyComment, useEditMyComment } from '../../api/generated/endpoints/comments/comments';
 import type { CommentDto } from '../../api/generated/model/commentDto';
@@ -102,6 +102,7 @@ function DeleteDialog({ recipeId, comment, onClose }: DeleteDialogProps) {
   const mutation = useDeleteMyComment();
   const refresh = useRefreshRecipeComments(recipeId);
   const fail = useCommentFailure(recipeId);
+  const cancelRef = useRef<HTMLButtonElement>(null);
 
   return (
     <Modal
@@ -109,14 +110,15 @@ function DeleteDialog({ recipeId, comment, onClose }: DeleteDialogProps) {
       onClose={onClose}
       title={t('comments.deleteTitle')}
       description={t('comments.deleteBody')}
+      initialFocusRef={cancelRef}
       data-cy="recipe-comment-delete-dialog"
     >
       <div className={styles.dialogActions}>
-        <Button variant="outline" onClick={onClose} disabled={mutation.isPending} data-cy="recipe-comment-delete-cancel">
+        <Button ref={cancelRef} variant="outline" onClick={onClose} disabled={mutation.isPending} data-cy="recipe-comment-delete-cancel">
           {t('common.cancel')}
         </Button>
         <Button
-          variant="dark"
+          variant="danger"
           loading={mutation.isPending}
           onClick={() => {
             if (comment === null) return;

@@ -125,3 +125,9 @@
   flex-wrap: wrap;
   gap: var(--ff-space-3);
 }
+
+.fieldError {
+  color: var(--ff-color-danger);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-semibold);
+}

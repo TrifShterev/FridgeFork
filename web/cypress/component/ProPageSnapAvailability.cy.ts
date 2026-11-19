@@ -20,7 +20,7 @@ describe('Pro page: SnapMyFridge availability from /plans', () => {
       mountConnected(lang, createElement(ProPage));
       cy.wait('@getPlans');
 
-      dc('pro-benefit-snap').should('have.text', t(lang, 'pro.benefit.snapLive', { count: 3 }));
+      dc('pro-pro-row-snap').should('contain.text', t(lang, 'pro.compare.perDay', { count: 3 }));
       dc('pro-premium-soon').should('not.exist');
     });
 
@@ -29,14 +29,14 @@ describe('Pro page: SnapMyFridge availability from /plans', () => {
       mountConnected(lang, createElement(ProPage));
       cy.wait('@getPlans');
 
-      dc('pro-benefit-snap').should('have.text', t(lang, 'pro.benefit.snap', { count: 3 }));
+      dc('pro-pro-row-snap').should('contain.text', t(lang, 'pro.compare.soon'));
       dc('pro-premium-soon').should('have.text', t(lang, 'pro.snapSoon'));
     });
   });
 
   it('the two copies differ: the open line is not the coming-soon line', () => {
     for (const lang of LANGS) {
-      expect(t(lang, 'pro.benefit.snapLive', { count: 3 }), lang).to.not.equal(t(lang, 'pro.benefit.snap', { count: 3 }));
+      expect(t(lang, 'pro.compare.perDay', { count: 3 }), lang).to.not.equal(t(lang, 'pro.compare.soon'));
     }
   });
 });

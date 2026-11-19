@@ -79,7 +79,7 @@ describe('Save gate for a signed-in user: the Pro upsell dialog', () => {
       t('en', 'upsell.saveMenuBody', { free: COMPARE.savedMenus.free, pro: COMPARE.savedMenus.pro, premium: COMPARE.savedMenus.premium }),
     );
     cy.get('[data-cy="save-gate"]').should('not.exist');
-    cy.get('[data-cy="pro-upsell-link"]').should('have.attr', 'href', '/en/pro');
+    cy.get('[data-cy="pro-upsell-link"]').should('have.attr', 'href', '/en/pro?plan=pro');
     cy.get('[data-cy="pro-upsell-dismiss"]').click();
     cy.get('[data-cy="pro-upsell"]').should('not.exist');
   });

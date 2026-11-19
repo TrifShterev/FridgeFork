@@ -23,3 +23,15 @@
   color: var(--ff-color-danger);
   font-weight: var(--ff-weight-semibold);
 }
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-1);
+}
+
+.hint {
+  color: var(--ff-color-danger);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-semibold);
+}

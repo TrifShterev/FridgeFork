@@ -22,7 +22,7 @@
   min-width: 0;
   height: var(--ff-control-lg);
   padding: 0 var(--ff-space-4);
-  border: var(--ff-border-width-strong) solid var(--ff-color-border-strong);
+  border: var(--ff-border-width-strong) solid var(--ff-color-control-border);
   border-radius: var(--ff-radius-md);
   background: var(--ff-color-surface);
   color: var(--ff-color-text);
@@ -31,7 +31,7 @@
 
 .input::placeholder {
   color: var(--ff-color-text-muted);
-  opacity: 0.8;
+  opacity: 1;
 }
 
 .input:hover {
@@ -56,4 +56,18 @@
   color: var(--ff-color-danger);
   font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-semibold);
+}
+
+/* The shared disabled look. */
+.input:disabled {
+  border-color: var(--ff-color-disabled-border);
+  background: var(--ff-color-disabled-bg);
+  color: var(--ff-color-disabled-text);
+  cursor: not-allowed;
+}
+
+/* The one required-field convention: a * after the label (the control itself carries `required`). */
+.required {
+  color: var(--ff-color-danger);
+  font-weight: var(--ff-weight-bold);
 }

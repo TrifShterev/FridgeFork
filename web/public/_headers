@@ -5,7 +5,7 @@
 # An empty value removes the placeholder, so the policy falls back to 'self' only.
 # challenges.cloudflare.com is the one deliberate third-party exception: Cloudflare Turnstile (login).
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; font-src 'self'; img-src 'self' data: %IMG_ORIGIN% %API_ORIGIN%; connect-src 'self' %API_ORIGIN%; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; font-src 'self'; img-src 'self' data: blob: %IMG_ORIGIN% %API_ORIGIN%; connect-src 'self' %API_ORIGIN%; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin

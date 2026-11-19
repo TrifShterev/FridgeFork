@@ -121,11 +121,18 @@
 
 .choices {
   display: flex;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
   flex-wrap: wrap;
   gap: var(--ff-space-2);
 }
 
 .choice {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
   min-height: var(--ff-control-sm);
   padding: 0 var(--ff-space-3);
   border: var(--ff-border-width-strong) solid var(--ff-color-border-strong);
@@ -143,7 +150,7 @@
   color: var(--ff-color-text-on-dark);
 }
 
-.choice:focus-visible {
+.choice:has(:focus-visible) {
   outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
   outline-offset: 2px;
 }
@@ -261,3 +268,36 @@
     max-width: none;
   }
 }
+
+.reviewPhoto {
+  display: block;
+  width: 100%;
+  max-width: 12rem;
+  max-height: 9rem;
+  border-radius: var(--ff-radius-lg);
+  object-fit: cover;
+}
+
+.target {
+  color: var(--ff-color-text-soft);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.why {
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+}
+
+.choicesLegend {
+  padding: 0;
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+}
+
+.choiceInput {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+

@@ -7,7 +7,14 @@
   grid-auto-flow: column;
   padding: var(--ff-space-1);
   border-radius: var(--ff-radius-md);
-  background: var(--ff-color-surface-track);
+
+  /* Scroll cue: a soft shadow on the edge that still has tabs behind it (the plain fill covers it at the ends). */
+  background:
+    linear-gradient(to right, var(--ff-color-surface-track) 30%, transparent) left center / 24px 100% no-repeat local,
+    linear-gradient(to left, var(--ff-color-surface-track) 30%, transparent) right center / 24px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, var(--ff-color-scroll-edge), transparent) left center / 12px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, var(--ff-color-scroll-edge), transparent) right center / 12px 100% no-repeat scroll,
+    var(--ff-color-surface-track);
 }
 
 .tab {
@@ -27,7 +34,11 @@
 .tab[aria-selected="true"] {
   background: var(--ff-color-surface);
   color: var(--ff-color-text);
-  box-shadow: var(--ff-shadow-tab);
+
+  /* Selected: a 3px accent underline (5.1:1 on the white tab) next to the lift shadow. */
+  box-shadow:
+    var(--ff-shadow-tab),
+    inset 0 calc(-1 * var(--ff-focus-ring-width)) 0 var(--ff-color-accent);
 }
 
 .panel:focus-visible {
@@ -38,5 +49,13 @@
   .tab {
     padding: var(--ff-space-1) var(--ff-space-2);
     font-size: var(--ff-text-sm);
+  }
+}
+
+@media (forced-colors: active) {
+  .tab[aria-selected="true"] {
+    border: 2px solid Highlight;
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }

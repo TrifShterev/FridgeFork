@@ -39,7 +39,7 @@ describe('SpinControls quota', () => {
 
       dc('results-spin-recipes').should('be.disabled');
       dc('results-recipes-quota').should('be.visible').and('contain.text', t(lang, 'quota.upgrade.spins'));
-      dc('results-recipes-quota-upgrade').should('have.attr', 'href', `/${lang}/pro`);
+      dc('results-recipes-quota-upgrade').should('have.attr', 'href', `/${lang}/pro?plan=pro`);
       dc('results-recipes-quota-timer').should('have.text', t(lang, 'time.hoursMinutes', { h: 5, m: 12 }));
       dc('results-recipes-quota-left').should('not.exist');
     });

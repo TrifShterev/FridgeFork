@@ -32,7 +32,7 @@
   --ff-color-surface-subtle: #fdf5ec;
   --ff-color-surface-neutral: #faf9f5;
   --ff-color-surface-hero: #fde6d1;
-  --ff-color-surface-header: rgb(255 251 245 / 94%);
+  --ff-color-surface-header: rgb(250 234 219 / 96%); /* soft peach: 7.0:1 under --ff-color-text-soft */
   --ff-color-surface-highlight: #fde3d0;
   --ff-color-surface-track: #f3e1cf;
   --ff-color-surface-notice: #fdebc8;
@@ -40,6 +40,9 @@
   /* Borders */
   --ff-color-border: #f0dcc8;
   --ff-color-border-strong: #e3c7ae;
+
+  /* Form-control outlines (WCAG 1.4.11): 4.14:1 on #fff, 3.79:1 on the page background #fbf4ea. */
+  --ff-color-control-border: #947763;
   --ff-color-divider: #f6e8da;
 
   /* Status */
@@ -62,6 +65,18 @@
   --ff-color-skeleton: #f3e1cf;
   --ff-color-skeleton-shine: #fbf4ea;
   --ff-color-focus: #c63d1f;
+  --ff-color-scroll-edge: rgb(58 31 20 / 22%);
+  --ff-color-hover-inverse: rgb(255 255 255 / 18%);
+  --ff-opacity-disabled: 0.55;
+
+  /* One disabled look for every control: a flat track fill, muted text, no hover. */
+  --ff-color-disabled-bg: var(--ff-color-surface-track);
+  --ff-color-disabled-text: var(--ff-color-text-muted);
+  --ff-color-disabled-border: var(--ff-color-border);
+
+  /* One selected indicator: the accent border or fill, with the soft highlight where a surface is selected. */
+  --ff-color-selected-border: var(--ff-color-accent);
+  --ff-color-selected-bg: var(--ff-color-surface-highlight);
   --ff-glow-gold: radial-gradient(closest-side, rgb(242 169 59 / 35%), rgb(242 169 59 / 0%));
   --ff-glow-gold-strong: radial-gradient(closest-side, rgb(242 169 59 / 45%), rgb(242 169 59 / 0%));
 
@@ -112,24 +127,27 @@
   --ff-course-other-text: #6a4636;
 
   /* ---------- Type scale (px from the boards) ---------- */
-  --ff-text-2xs: 12px;
-  --ff-text-xs: 13px;
-  --ff-text-sm: 14px;
-  --ff-text-md: 15px;
-  --ff-text-base: 16px;
-  --ff-text-lg: 17px;
-  --ff-text-xl: 18px;
-  --ff-text-2xl: 22px;
-  --ff-text-3xl: 26px;
-  --ff-text-4xl: 28px;
-  --ff-text-5xl: 32px;
-  --ff-text-display-sm: clamp(32px, 4.4vw, 54px);
-  --ff-text-display-md: clamp(34px, 5vw, 60px);
-  --ff-text-display-lg: clamp(42px, 6.2vw, 82px);
-  --ff-text-lead: clamp(17px, 1.6vw, 20px);
-  --ff-text-logo: 25px;
-  --ff-text-logo-sm: 21px;
-  --ff-text-step-number: 56px;
+
+  /* Steps: 12, 14, 16, 18, 22, 26, 28, 32 px (rem, so browser text-size settings apply). The old half-steps
+   * (13, 15, 17) are aliases of their neighbours. */
+  --ff-text-2xs: 0.75rem;
+  --ff-text-sm: 0.875rem;
+  --ff-text-xs: var(--ff-text-sm);
+  --ff-text-base: 1rem;
+  --ff-text-md: var(--ff-text-base);
+  --ff-text-xl: 1.125rem;
+  --ff-text-lg: var(--ff-text-xl);
+  --ff-text-2xl: 1.375rem;
+  --ff-text-3xl: 1.625rem;
+  --ff-text-4xl: 1.75rem;
+  --ff-text-5xl: 2rem;
+  --ff-text-display-sm: clamp(2rem, 4.4vw, 3.375rem);
+  --ff-text-display-md: clamp(2.125rem, 5vw, 3.75rem);
+  --ff-text-display-lg: clamp(2.625rem, 6.2vw, 5.125rem);
+  --ff-text-lead: clamp(1.125rem, 1.6vw, 1.25rem);
+  --ff-text-logo: 1.5625rem;
+  --ff-text-logo-sm: 1.3125rem;
+  --ff-text-step-number: 3.5rem;
   --ff-leading-tight: 1.05;
   --ff-leading-snug: 1.12;
   --ff-leading-body: 1.5;
@@ -163,6 +181,9 @@
   --ff-section-y: clamp(48px, 6vw, 88px);
   --ff-content-max: 1200px;
 
+  /* Reading width for running text (legal pages, about). */
+  --ff-measure: 70ch;
+
   /* ---------- Sizes ---------- */
   --ff-control-sm: 36px;
   --ff-control-md: 44px;
@@ -186,13 +207,15 @@
   --ff-footer-reserve: 200px;
 
   /* ---------- Radii ---------- */
+
+  /* Steps: 8, 12, 16, 24 px. The old in-between names alias their neighbour. */
   --ff-radius-xs: 8px;
   --ff-radius-sm: 12px;
-  --ff-radius-md: 14px;
   --ff-radius-lg: 16px;
-  --ff-radius-xl: 22px;
+  --ff-radius-md: var(--ff-radius-lg);
   --ff-radius-2xl: 24px;
-  --ff-radius-3xl: 28px;
+  --ff-radius-xl: var(--ff-radius-2xl);
+  --ff-radius-3xl: var(--ff-radius-2xl);
   --ff-radius-pill: 999px;
 
   /* ---------- Shadows ---------- */

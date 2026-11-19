@@ -13,6 +13,7 @@ import {
   useSetShoppingListItemChecked,
   useSetShoppingListRecipeServings,
 } from '../../api/generated/endpoints/me/me';
+import type { ShoppingListItemDto } from '../../api/generated/model/shoppingListItemDto';
 import type { ShoppingListResponse } from '../../api/generated/model/shoppingListResponse';
 import { isApiError } from '../../api/problem';
 import { useLanguage } from '../../i18n/useLanguage';
@@ -190,10 +191,16 @@ export function useListedServings(slug: string): number | undefined {
 
 export interface ShoppingListActions {
   setChecked: (productId: string, isChecked: boolean) => void;
-  remove: (productId: string) => void;
+  /** Removes one product; `onDone` runs once the server has done it. */
+  remove: (productId: string, onDone?: () => void) => void;
   /** Removes the products (bought ones moved to the fridge, or cleared); `onDone` gets how many were on the list. */
   removeMany: (productIds: readonly string[], onDone?: (removedCount: number) => void) => void;
   deleteList: (onDone?: () => void) => void;
+  /**
+   * Undo for a removal: puts the products back as manual entries (the API has no way to re-attach them to a recipe,
+   * so amounts that came from recipes are not restored) and re-ticks the ones that were bought.
+   */
+  restore: (items: readonly ShoppingListItemDto[]) => void;
 }
 
 /** The list's writes. Each updates the screen first and reports a failure with a toast after rolling back. */
@@ -213,6 +220,8 @@ export function useShoppingListActions(): ShoppingListActions {
     mutation: useOptimisticWrite((list) => emptied(list)),
   });
 
+  const add = useAddToShoppingList();
+  const { mutate: mutateAdd } = add;
   const { mutate: mutateCheck } = check;
   const { mutate: mutateRemove } = remove;
   const { mutate: mutateRemoveMany } = removeMany;
@@ -223,8 +232,25 @@ export function useShoppingListActions(): ShoppingListActions {
       setChecked: (productId, isChecked) => {
         mutateCheck({ productId, data: { isChecked } });
       },
-      remove: (productId) => {
-        mutateRemove({ productId });
+      remove: (productId, onDone) => {
+        mutateRemove(
+          { productId },
+          onDone
+            ? {
+                onSuccess: () => {
+                  onDone();
+                },
+              }
+            : undefined,
+        );
+      },
+      restore: (items) => {
+        if (items.length === 0) return;
+        mutateAdd({ data: { recipeIds: [], productIds: items.map((item) => item.productId) } });
+        // Writes share one queue, so the ticks run after the add.
+        for (const item of items) {
+          if (item.isChecked) mutateCheck({ productId: item.productId, data: { isChecked: true } });
+        }
       },
       removeMany: (productIds, onDone) => {
         mutateRemoveMany(
@@ -251,6 +277,6 @@ export function useShoppingListActions(): ShoppingListActions {
         );
       },
     }),
-    [mutateCheck, mutateDelete, mutateRemove, mutateRemoveMany],
+    [mutateAdd, mutateCheck, mutateDelete, mutateRemove, mutateRemoveMany],
   );
 }

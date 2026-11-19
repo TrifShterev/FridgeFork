@@ -221,7 +221,7 @@ public abstract class ScanTestBase(SqlServerFixture database) : DatabaseTest(dat
         WithDbAsync(db => db.FridgeScans.AsNoTracking().SingleAsync(s => s.Id == scanId, Token));
 
     protected Task<int> FridgeRowsAsync(Guid userId) =>
-        WithDbAsync(db => db.UserFridgeItems.CountAsync(i => i.UserId == userId, Token));
+        WithDbAsync(db => db.UserFridgeItems.CountAsync(i => db.Fridges.Any(f => f.Id == i.FridgeId && f.UserId == userId), Token));
 
     protected Task<int> ScanRowsAsync(Guid userId) =>
         WithDbAsync(db => db.FridgeScans.CountAsync(s => s.UserId == userId, Token));

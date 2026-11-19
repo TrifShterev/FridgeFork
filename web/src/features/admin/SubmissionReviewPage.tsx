@@ -24,6 +24,7 @@ import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { formatDate, formatDuration } from '../../ui/format';
 import { ChevronLeftIcon } from '../../ui/Icon/icons';
 import { Modal } from '../../ui/Modal/Modal';
+import { ModalCancel } from '../../ui/Modal/ModalCancel';
 import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { Tag } from '../../ui/Tag/Tag';
 import { Textarea } from '../../ui/Textarea/Textarea';
@@ -414,6 +415,8 @@ function SubmissionReview({ recipe }: { recipe: AdminRecipeResponse }) {
         onClose={closeDecline}
         title={t('admin.submissions.declineTitle')}
         description={t('admin.submissions.declineBody')}
+        dirty={declineNote.trim() !== ''}
+        confirmCloseWhenDirty
         data-cy="admin-submission-decline-dialog"
       >
         <Textarea
@@ -433,9 +436,7 @@ function SubmissionReview({ recipe }: { recipe: AdminRecipeResponse }) {
           <Button variant="dark" size="lg" loading={decline.isPending} onClick={runDecline} data-cy="admin-submission-decline-confirm">
             {t('admin.submissions.declineConfirm')}
           </Button>
-          <Button variant="ghost" size="lg" onClick={closeDecline} data-cy="admin-submission-decline-cancel">
-            {t('common.cancel')}
-          </Button>
+          <ModalCancel onClose={closeDecline} data-cy="admin-submission-decline-cancel" />
         </div>
       </Modal>
 
@@ -444,6 +445,8 @@ function SubmissionReview({ recipe }: { recipe: AdminRecipeResponse }) {
         onClose={closeReject}
         title={t('admin.submissions.rejectTitle')}
         description={t('admin.submissions.rejectBody')}
+        dirty={note.trim() !== ''}
+        confirmCloseWhenDirty
         data-cy="admin-submission-reject-dialog"
       >
         <Textarea
@@ -463,9 +466,7 @@ function SubmissionReview({ recipe }: { recipe: AdminRecipeResponse }) {
           <Button variant="dark" size="lg" loading={reject.isPending} onClick={runReject} data-cy="admin-submission-reject-confirm">
             {t('admin.submissions.rejectConfirm')}
           </Button>
-          <Button variant="ghost" size="lg" onClick={closeReject} data-cy="admin-submission-reject-cancel">
-            {t('common.cancel')}
-          </Button>
+          <ModalCancel onClose={closeReject} data-cy="admin-submission-reject-cancel" />
         </div>
       </Modal>
     </div>

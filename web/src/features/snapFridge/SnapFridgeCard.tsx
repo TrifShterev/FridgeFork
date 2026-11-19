@@ -12,6 +12,7 @@ import { useCapabilities, useCurrentUser } from '../auth/session';
 import styles from './SnapCapture.module.css';
 import { SnapBeta } from './SnapBeta';
 import { SnapLoadBoundary } from './SnapLoadBoundary';
+import { UpsellCta } from '../pro/UpsellPrompt';
 
 // The photo flow (capture, review, image resizing) loads only for people whose plan includes it.
 const SnapFlow = lazy(() => import('./SnapFlow').then((module) => ({ default: module.SnapFlow })));
@@ -52,12 +53,8 @@ export function SnapFridgeCard() {
         body={photos === undefined ? t('snap.locked.bodyNoCount') : t('snap.locked.body', { count: photos })}
         actions={
           <>
-            <ButtonLink to={paths.pro(lang)} variant="primary" size="lg" data-cy="snap-locked-pro">
-              {photos === undefined ? t('snap.locked.getProNoCount') : t('snap.locked.getPro', { count: photos })}
-            </ButtonLink>
-            <ButtonLink to={paths.pro(lang)} variant="dark" size="lg" data-cy="snap-locked-premium">
-              {t('snap.locked.goPremium')}
-            </ButtonLink>
+            <UpsellCta plan="pro" showPrice data-cy="snap-locked-pro" />
+            <UpsellCta plan="premium" variant="dark" showPrice data-cy="snap-locked-premium" />
             {signedIn ? null : (
               <ButtonLink to={paths.login(lang)} variant="outline" size="lg" data-cy="snap-locked-login">
                 {t('nav.login')}

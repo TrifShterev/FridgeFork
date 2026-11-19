@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState, type SubmitEventHandler } from 'react';
+import { useRef, useState, type RefObject, type SubmitEventHandler } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   getListUsersQueryKey,
@@ -28,6 +28,7 @@ export function UserActionDialog({ target, onClose }: UserActionDialogProps) {
   const { t } = useTranslation();
   const action = target?.action ?? 'delete';
   const email = target?.user.email ?? '';
+  const cancelRef = useRef<HTMLButtonElement>(null);
 
   return (
     <Modal
@@ -35,10 +36,11 @@ export function UserActionDialog({ target, onClose }: UserActionDialogProps) {
       onClose={onClose}
       title={t(`admin.users.${action}.title`, { email })}
       description={t(`admin.users.${action}.body`)}
+      initialFocusRef={cancelRef}
       data-cy={`admin-users-${action}-dialog`}
     >
       {/* The form is keyed by account and action, so its typed text and error never leak into the next dialog. */}
-      {target ? <ActionForm key={`${target.action}:${target.user.id}`} action={target.action} user={target.user} onClose={onClose} /> : null}
+      {target ? <ActionForm key={`${target.action}:${target.user.id}`} action={target.action} user={target.user} cancelRef={cancelRef} onClose={onClose} /> : null}
     </Modal>
   );
 }
@@ -46,10 +48,11 @@ export function UserActionDialog({ target, onClose }: UserActionDialogProps) {
 interface ActionFormProps {
   action: UserAction;
   user: AdminUserDto;
+  cancelRef: RefObject<HTMLButtonElement | null>;
   onClose: () => void;
 }
 
-function ActionForm({ action, user, onClose }: ActionFormProps) {
+function ActionForm({ action, user, cancelRef, onClose }: ActionFormProps) {
   const { t } = useTranslation();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -106,12 +109,12 @@ function ActionForm({ action, user, onClose }: ActionFormProps) {
         </p>
       ) : null}
       <div className={styles.formActions}>
-        <Button variant="ghost" size="md" onClick={onClose} data-cy={`admin-users-${action}-cancel`}>
+        <Button ref={cancelRef} variant="ghost" size="md" onClick={onClose} data-cy={`admin-users-${action}-cancel`}>
           {t('common.cancel')}
         </Button>
         <Button
           type="submit"
-          variant="dark"
+          variant={action === 'restore' ? 'dark' : 'danger'}
           size="md"
           loading={mutation.isPending}
           disabled={!confirmed}

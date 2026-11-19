@@ -50,4 +50,9 @@ export interface PlanLimitsDto {
      * @nullable
      */
   plannerDaysAhead: number | null;
+  /**
+     * Extra (named) fridges the account may keep besides the main fridge (0 = a single fridge).
+     * @nullable
+     */
+  extraFridges: number | null;
 }

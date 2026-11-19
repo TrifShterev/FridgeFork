@@ -156,7 +156,7 @@ describe('SnapBeta: nothing in the beta note links to a purchase', () => {
     mountConnected('en', createElement(SnapFridgeCard), { user: BETA_USER });
 
     cy.get('[data-cy="snap-beta"]').find('[href]').should('not.exist');
-    cy.get('[data-cy="snap-beta"]').should('not.contain.text', t('en', 'snap.locked.getPro'));
-    cy.get('[data-cy="snap-beta"]').should('not.contain.text', t('en', 'snap.locked.goPremium'));
+    cy.get('[data-cy="snap-beta"]').should('not.contain.text', t('en', 'upsell.getPro'));
+    cy.get('[data-cy="snap-beta"]').should('not.contain.text', t('en', 'upsell.goPremium'));
   });
 });

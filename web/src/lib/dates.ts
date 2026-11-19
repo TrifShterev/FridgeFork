@@ -39,3 +39,24 @@ export function formatIsoDate(locale: string, iso: string): string {
 export function isBeforeToday(iso: string): boolean {
   return iso < todayIso();
 }
+
+/** The API accepts best-before dates from this day on. */
+export const EXPIRY_MIN = '2000-01-01';
+export const EXPIRY_MAX_YEARS_AHEAD = 10;
+
+/** Latest accepted best-before date (today plus ten years). */
+export function expiryMaxIso(): string {
+  return inYearsIso(EXPIRY_MAX_YEARS_AHEAD);
+}
+
+/** True for a real calendar date (`yyyy-MM-dd`, four-digit year, existing day) between `min` and `max` inclusive. */
+export function isIsoDateWithin(value: string, min: string, max: string): boolean {
+  const date = parseIsoDate(value);
+  if (!date || toIsoDate(date) !== value) return false;
+  return value >= min && value <= max;
+}
+
+/** True when the value is a date the API accepts as a best-before date. */
+export function isValidExpiry(value: string): boolean {
+  return isIsoDateWithin(value, EXPIRY_MIN, expiryMaxIso());
+}

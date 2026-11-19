@@ -100,7 +100,8 @@ describe('SnapReview: alternatives and Check this', () => {
     mountReview();
 
     row('Tomato').within(() => {
-      cy.contains('[data-cy="snap-row-alternative"]', 'Basil').click().should('have.attr', 'aria-pressed', 'true');
+      cy.contains('[data-cy="snap-row-alternative"]', 'Basil').click();
+      cy.contains('[data-cy="snap-row-alternative"]', 'Basil').find('[data-cy="snap-row-alternative-input"]').should('be.checked');
       cy.get('[data-cy="snap-row-tick"]').should('be.checked');
     });
     cy.get('[data-cy="snap-selected-count"]').should('have.text', t('en', 'snap.review.selected', { count: 3 }));
@@ -180,7 +181,7 @@ describe('SnapReview: duplicates and the add-missed product', () => {
       cy.get('[data-cy="snap-row-product-picker-option"]').contains('Milk').click();
       cy.get('[data-cy="snap-row-issue"]').should('have.text', t('en', 'snap.review.duplicate', { name: 'Milk' }));
     });
-    cy.get('[data-cy="snap-confirm"]').should('be.disabled');
+    cy.get('[data-cy="snap-confirm"]').should('have.attr', 'aria-disabled', 'true');
     cy.get('[data-cy="snap-confirm-blocked"]').should('have.text', t('en', 'snap.review.fixIssues'));
   });
 
@@ -286,7 +287,7 @@ describe('SnapReview: what Confirm sends', () => {
     row('Eggs').find('[data-cy="snap-row-tick"]').uncheck({ force: true });
 
     cy.get('[data-cy="snap-selected-count"]').should('have.text', t('en', 'snap.review.selected', { count: 0 }));
-    cy.get('[data-cy="snap-confirm"]').should('be.disabled');
+    cy.get('[data-cy="snap-confirm"]').should('have.attr', 'aria-disabled', 'true');
   });
 });
 

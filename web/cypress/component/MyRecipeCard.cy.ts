@@ -194,7 +194,7 @@ describe('MyRecipeCard: kitchen, print and visibility actions', () => {
   it('while Add to My Kitchen runs the button is busy and cannot be pressed again', () => {
     mountCard(PRIVATE, 'en', { addingToKitchen: true });
 
-    dc('my-recipes-add-kitchen').should('be.disabled').and('have.attr', 'aria-busy', 'true');
+    dc('my-recipes-add-kitchen').should('have.attr', 'aria-disabled', 'true').and('have.attr', 'aria-busy', 'true');
   });
 
   it('Make private reports the recipe once and does not navigate', () => {
@@ -234,7 +234,7 @@ describe('MyRecipeCard: translation missing and the actions', () => {
   it('while the retry runs the button is busy and cannot be pressed again', () => {
     mountCard(TRANSLATION_MISSING, 'en', { retrying: true });
 
-    dc('my-recipes-retry').should('be.disabled').and('have.attr', 'aria-busy', 'true');
+    dc('my-recipes-retry').should('have.attr', 'aria-disabled', 'true').and('have.attr', 'aria-busy', 'true');
   });
 
   it('Delete reports the recipe and names it for screen readers; it does not navigate', () => {

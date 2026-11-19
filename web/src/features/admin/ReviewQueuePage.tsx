@@ -15,7 +15,6 @@ import { useLanguage } from '../../i18n/useLanguage';
 import { parseCookingTime, timeBounds } from '../../lib/cookingTime';
 import { cuisineName } from '../../lib/cuisine';
 import { useDebouncedValue } from '../../lib/useDebouncedValue';
-import { Button } from '../../ui/Button/Button';
 import { CookingTimeFilter } from '../../ui/CookingTimeFilter/CookingTimeFilter';
 import { Input } from '../../ui/Input/Input';
 import { Select } from '../../ui/Select/Select';
@@ -23,6 +22,8 @@ import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { Tabs } from '../../ui/Tabs/Tabs';
 import { Tag, type TagTone } from '../../ui/Tag/Tag';
 import styles from './Admin.module.css';
+import { AdminPager, ResultCount, SortSelect } from './AdminListControls';
+import { sortedBy, useListTop } from './adminListHelpers';
 import { BulkApprovePanel } from './BulkApprovePanel';
 import { SubmissionsTab } from './SubmissionsTab';
 
@@ -34,6 +35,26 @@ type ReviewLangFilter = Language | 'all';
 
 const COURSES = Object.values(Course);
 const CLASSIFICATIONS = Object.values(ClassificationStatus);
+
+const QUEUE_SORTS = ['default', 'titleAsc', 'titleDesc', 'course', 'cuisine', 'updated'] as const;
+type QueueSort = (typeof QUEUE_SORTS)[number];
+
+function queueComparator(sort: QueueSort, collator: Intl.Collator): ((a: ReviewQueueItemDto, b: ReviewQueueItemDto) => number) | null {
+  switch (sort) {
+    case 'titleAsc':
+      return (a, b) => collator.compare(a.sourceTitle, b.sourceTitle);
+    case 'titleDesc':
+      return (a, b) => collator.compare(b.sourceTitle, a.sourceTitle);
+    case 'course':
+      return (a, b) => collator.compare(a.course ?? '', b.course ?? '');
+    case 'cuisine':
+      return (a, b) => collator.compare(a.cuisine ?? '', b.cuisine ?? '');
+    case 'updated':
+      return (a, b) => b.updatedAt.localeCompare(a.updatedAt);
+    case 'default':
+      return null;
+  }
+}
 
 function parseStatus(value: string | null): StatusTab {
   if (value === 'reviewed') return 'reviewed';
@@ -63,6 +84,7 @@ export function ReviewQueuePage() {
   const { t, i18n } = useTranslation();
   const lang = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
+  const listTop = useListTop();
 
   const status = parseStatus(searchParams.get('status'));
   const reviewLang = parseReviewLang(searchParams.get('lang'));
@@ -73,6 +95,7 @@ export function ReviewQueuePage() {
   const time = parseCookingTime(searchParams.get('time'));
   const bounds = timeBounds(time);
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
+  const sort = QUEUE_SORTS.find((candidate) => candidate === searchParams.get('sort')) ?? 'default';
 
   // Text fields keep their own state so typing does not hit the API per key.
   const [cuisineText, setCuisineText] = useState(cuisine);
@@ -132,7 +155,10 @@ export function ReviewQueuePage() {
       };
   const queue = useGetReviewQueue(params, { query: { placeholderData: keepPreviousData, staleTime: 15_000 } });
 
-  const filterKey = searchParams.toString();
+  // The selection is for these rows: a new filter or page drops it, a change of the (local) sort order does not.
+  const keyParams = new URLSearchParams(searchParams);
+  keyParams.delete('sort');
+  const filterKey = keyParams.toString();
   const [selection, setSelection] = useState<{ key: string; ids: ReadonlySet<string> }>({
     key: filterKey,
     ids: new Set(),
@@ -179,6 +205,19 @@ export function ReviewQueuePage() {
     { value: 'all', label: t('admin.queue.bothLanguages') },
   ];
 
+  // Select all and the bulk actions sit together above the list. The panel stays mounted when the list empties (all approved), so its Undo banner survives.
+  const toolbar = inSubmissions ? null : (
+    <div className={styles.bulkBar} data-cy="admin-queue-toolbar">
+      {items.length > 0 ? (
+        <label className={styles.selectAll}>
+          <input type="checkbox" checked={allOnPage} onChange={toggleAll} data-cy="admin-queue-select-all" />
+          <span>{t('admin.queue.selectAll')}</span>
+        </label>
+      ) : null}
+      <BulkApprovePanel selected={selectedItems} reviewLang={reviewLang} filter={filter} />
+    </div>
+  );
+
   let list: ReactNode = null;
   if (inSubmissions) {
     list = null;
@@ -208,12 +247,8 @@ export function ReviewQueuePage() {
   } else {
     list = (
       <>
-        <label className={styles.selectAll}>
-          <input type="checkbox" checked={allOnPage} onChange={toggleAll} data-cy="admin-queue-select-all" />
-          <span>{t('admin.queue.selectAll')}</span>
-        </label>
         <ul className={styles.rows} data-cy="admin-queue-list" aria-busy={queue.isPlaceholderData}>
-          {items.map((item) => (
+          {sortedBy(items, queueComparator(sort, new Intl.Collator(lang))).map((item) => (
             <QueueRow
               key={item.recipeId}
               item={item}
@@ -224,31 +259,15 @@ export function ReviewQueuePage() {
             />
           ))}
         </ul>
-        <nav className={styles.pager} aria-label={t('admin.queue.pagination')} data-cy="admin-queue-pager">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => {
-              update({ page: String(page - 1) }, false);
-            }}
-            data-cy="admin-queue-prev"
-          >
-            {t('admin.queue.prev')}
-          </Button>
-          <span data-cy="admin-queue-page">{t('admin.queue.pageOf', { page, total: totalPages })}</span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => {
-              update({ page: String(page + 1) }, false);
-            }}
-            data-cy="admin-queue-next"
-          >
-            {t('admin.queue.next')}
-          </Button>
-        </nav>
+        <AdminPager
+          page={page}
+          totalPages={totalPages}
+          onPage={(next) => {
+            update({ page: String(next) }, false);
+          }}
+          onPaged={listTop.focusTop}
+          data-cy="admin-queue"
+        />
       </>
     );
   }
@@ -323,8 +342,27 @@ export function ReviewQueuePage() {
             autoComplete="off"
             data-cy="admin-queue-filter-cuisine"
           />
+          <SortSelect<QueueSort>
+            value={sort}
+            options={QUEUE_SORTS.map((value) => ({ value, label: t(`admin.sort.${value}`) }))}
+            onChange={(next) => {
+              // Sorting is local to the page: keep the page number.
+              update({ sort: next === 'default' ? null : next }, false);
+            }}
+            data-cy="admin-queue-sort"
+          />
         </div>
       )}
+
+      <ResultCount
+        innerRef={listTop.ref}
+        text={
+          counts && !inSubmissions
+            ? t('admin.queue.counts', { draft: counts.draft, reviewed: counts.reviewed, total: queue.data?.totalCount ?? 0 })
+            : ''
+        }
+        data-cy="admin-queue-counts"
+      />
 
       <Tabs<StatusTab>
         label={t('admin.queue.statusTabs')}
@@ -333,12 +371,23 @@ export function ReviewQueuePage() {
           update({ status: next });
         }}
         items={[
-          { id: 'draft', label: tabLabel('draft'), loading: countsLoading, content: status === 'draft' ? list : null },
+          { id: 'draft', label: tabLabel('draft'), loading: countsLoading, content: status === 'draft' ? (
+              <>
+                {toolbar}
+                {list}
+              </>
+            ) : null },
           {
             id: 'reviewed',
             label: tabLabel('reviewed'),
             loading: countsLoading,
-            content: status === 'reviewed' ? list : null,
+            content:
+              status === 'reviewed' ? (
+                <>
+                  {toolbar}
+                  {list}
+                </>
+              ) : null,
           },
           {
             id: 'submissions',
@@ -358,17 +407,8 @@ export function ReviewQueuePage() {
         tabDataCy="admin-queue-tab"
       />
 
-      {counts && !inSubmissions ? (
-        <p className={styles.counts} data-cy="admin-queue-counts">
-          {t('admin.queue.counts', {
-            draft: counts.draft,
-            reviewed: counts.reviewed,
-            total: queue.data?.totalCount ?? 0,
-          })}
-        </p>
-      ) : null}
 
-      {inSubmissions ? null : <BulkApprovePanel selected={selectedItems} reviewLang={reviewLang} filter={filter} />}
+
     </div>
   );
 }

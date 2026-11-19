@@ -87,6 +87,11 @@ describe('Shopping list for guests', () => {
           expect(names, 'guest fridge products on the list').to.not.include.any.members(FRIDGE_NAMES);
           expect(names, `list = the clicked recipe (${clickedSlug}) minus the fridge`).to.have.members(lacking);
         });
+        // Regression: the toggle works right after arriving on /dashboard#shopping-list, hash still in the URL.
+        cy.location('hash').should('eq', '#shopping-list');
+        cy.dataCy('dashboard-list-collapse').should('have.attr', 'aria-expanded', 'true').click();
+        cy.dataCy('dashboard-list-collapse').should('have.attr', 'aria-expanded', 'false');
+        cy.dataCy('dashboard-list-body').should('have.attr', 'hidden');
       });
     });
   });
@@ -187,16 +192,17 @@ describe('Shopping list for guests', () => {
   });
 
   LANGS.forEach((lang) => {
-    it(`/${lang}/fridge: a guest sees only the locked teaser, no list, and its button opens the plans page`, () => {
+    it(`/${lang}/fridge: a guest sees only the locked teaser, no list, and its buttons open the login and sign-up pages`, () => {
       cy.visit(`/${lang}/fridge`);
       cy.dataCy('fridge-shopping-list-teaser').should('be.visible').and('contain.text', t(lang, 'shoppingList.teaserTitle')).and('contain.text', t(lang, 'shoppingList.teaserBody'));
       cy.dataCy('fridge-shopping-list-teaser-login').should('have.text', t(lang, 'shoppingList.teaserCta'));
       cy.dataCy('fridge-shopping-list').should('not.exist');
       cy.dataCy('shopping-list').should('not.exist');
       cy.get('@readList.all').should('have.length', 0);
+      cy.dataCy('fridge-shopping-list-teaser-signup').should('have.attr', 'href', `/${lang}/signup`);
       cy.dataCy('fridge-shopping-list-teaser-login').click();
-      cy.location('pathname').should('eq', `/${lang}/pro`);
-      cy.dataCy('pro-gate').should('be.visible');
+      cy.location('pathname').should('eq', `/${lang}/login`);
+      cy.dataCy('auth-login-form').should('be.visible');
     });
   });
 

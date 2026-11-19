@@ -7,7 +7,9 @@ import { Avatar, type AvatarKind } from '../Avatar/Avatar';
 import { Button } from '../Button/Button';
 import { ButtonLink } from '../Button/ButtonLink';
 import { LanguageSwitcher } from '../LanguageSwitcher/LanguageSwitcher';
+import { LockIcon } from '../Icon/icons';
 import { Logo } from '../Logo/Logo';
+import { VisuallyHidden } from '../VisuallyHidden/VisuallyHidden';
 import styles from './Header.module.css';
 
 export interface HeaderAvatar {
@@ -73,11 +75,14 @@ export function Header({ user, onLogout }: HeaderProps) {
           <NavLink to={paths.recipes(lang)} className={styles.navLink} data-cy="header-nav-recipes">
             {t('nav.recipes')}
           </NavLink>
-          <NavLink to={paths.diets(lang)} className={styles.navLink} data-cy="header-nav-diets">
-            {t('nav.diets')}
-          </NavLink>
           <NavLink to={paths.search(lang)} className={styles.navLink} data-cy="header-nav-search">
             {t('nav.search')}
+            {user ? null : (
+              <>
+                <LockIcon size={14} className={styles.lock} />
+                <VisuallyHidden>{t('nav.searchLocked')}</VisuallyHidden>
+              </>
+            )}
           </NavLink>
           {user ? (
             <NavLink to={paths.dashboard(lang)} className={styles.navLink} data-cy="header-nav-dashboard">
@@ -99,9 +104,6 @@ export function Header({ user, onLogout }: HeaderProps) {
               {t('nav.admin')}
             </NavLink>
           ) : null}
-          <NavLink to={paths.about(lang)} className={styles.navLink} data-cy="header-nav-about">
-            {t('nav.about')}
-          </NavLink>
         </nav>
         <div className={styles.end}>
           <LanguageSwitcher data-cy="header-lang" />

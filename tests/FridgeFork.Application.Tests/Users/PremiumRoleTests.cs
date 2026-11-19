@@ -100,6 +100,7 @@ public sealed class PremiumRoleTests
             CustomMenuLimit = pro.CustomMenuLimit,
             CookbookLimit = pro.CookbookLimit,
             PlannerDaysAhead = pro.PlannerDaysAhead,
+            ExtraFridgeLimit = pro.ExtraFridgeLimit,
         }).ShouldBe(pro);
     }
 

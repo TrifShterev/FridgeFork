@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type SubmitEventHandler } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
@@ -21,9 +21,12 @@ import { paths } from '../../app/paths';
 import { QueryErrorView } from '../../app/QueryErrorView';
 import { useLanguage } from '../../i18n/useLanguage';
 import { cuisineName } from '../../lib/cuisine';
+import { useIsDirty } from '../../ui/UnsavedChanges/useIsDirty';
+import { useUnsavedChangesGuard } from '../../ui/UnsavedChanges/useUnsavedChangesGuard';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { ChevronLeftIcon, PlusIcon, TrashIcon } from '../../ui/Icon/icons';
+import { ErrorSummary } from '../../ui/ErrorSummary/ErrorSummary';
 import { Input } from '../../ui/Input/Input';
 import { Modal } from '../../ui/Modal/Modal';
 import { Select } from '../../ui/Select/Select';
@@ -31,6 +34,8 @@ import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { Tag } from '../../ui/Tag/Tag';
 import { Textarea } from '../../ui/Textarea/Textarea';
 import { ProductPicker } from '../products/ProductPicker';
+import { focusField, type SummaryItem } from '../userRecipes/formFields';
+import { adminServerSummary, arf, fieldsOfProblem } from './adminFormFields';
 import styles from './Admin.module.css';
 import recipeStyles from './AdminRecipes.module.css';
 import { describeAdminError } from './adminErrors';
@@ -142,8 +147,22 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const [form, setForm] = useState<RecipeFormState>(() => (recipe ? recipeToForm(recipe, lang) : emptyRecipeForm()));
-  const [problems, setProblems] = useState<FormError[]>([]);
+  const { dirty, markClean } = useIsDirty(form);
+  const guard = useUnsavedChangesGuard(dirty);
+  // After the first failed Save the form is checked again on every change, so the errors follow what the user fixes.
+  const [attempted, setAttempted] = useState(false);
+  const [serverItems, setServerItems] = useState<SummaryItem[]>([]);
+  const summaryRef = useRef<HTMLDivElement>(null);
+  const [summaryFocus, setSummaryFocus] = useState(0);
+  const built = attempted ? formToRequest(form) : null;
+  const problems: FormError[] = built !== null && 'errors' in built ? built.errors : [];
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const deleteCancelRef = useRef<HTMLButtonElement>(null);
+
+  // A failed submit moves focus to the error summary (its items link to the fields).
+  useEffect(() => {
+    if (summaryFocus > 0) summaryRef.current?.focus();
+  }, [summaryFocus]);
 
   const etagHeader = { request: { headers: { 'If-Match': recipe?.etag ?? '' } } };
   const create = useCreateAdminRecipe();
@@ -176,6 +195,12 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
       void queryClient.invalidateQueries({ queryKey: getGetAdminRecipeQueryKey(recipe.id) });
     }
     setNotice({ tone: 'error', text: describeAdminError(t, failure) });
+    // The server's field errors go to the summary and under their fields.
+    const items = isApiError(failure)
+      ? adminServerSummary(failure.problem.errors, FORM_LANGUAGES.filter((code) => form.translations[code].present))
+      : [];
+    setServerItems(items);
+    if (items.length > 0) setSummaryFocus((n) => n + 1);
   };
 
   const onSaved = (saved: AdminRecipeResponse, text: string) => {
@@ -184,19 +209,23 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
     setNotice({ tone: 'success', text });
   };
 
-  const submit = () => {
+  const submit: SubmitEventHandler<HTMLFormElement> = (event) => {
+    event.preventDefault();
+    if (isDeleted || busy) return;
     setNotice(null);
-    const built = formToRequest(form);
-    if ('errors' in built) {
-      setProblems(built.errors);
+    setServerItems([]);
+    setAttempted(true);
+    const result = formToRequest(form);
+    if ('errors' in result) {
+      setSummaryFocus((n) => n + 1);
       return;
     }
-    setProblems([]);
     if (recipe) {
       update.mutate(
-        { id: recipe.id, data: built.request },
+        { id: recipe.id, data: result.request },
         {
           onSuccess: (saved) => {
+            markClean();
             onSaved(saved, t('admin.form.saved'));
           },
           onError: onFailure,
@@ -204,11 +233,12 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
       );
     } else {
       create.mutate(
-        { data: built.request },
+        { data: result.request },
         {
           onSuccess: (created) => {
             queryClient.setQueryData(getGetAdminRecipeQueryKey(created.id), created);
             refreshLists();
+            guard.allowNavigation();
             void navigate(paths.adminRecipeEdit(lang, created.id), { replace: true, state: { created: true } });
           },
           onError: onFailure,
@@ -286,6 +316,24 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
       max: MAX_ITEMS,
     });
 
+  const summaryItems: SummaryItem[] = [
+    ...problems.map((problem) => ({
+      key: `${problem.key}-${problem.lang ?? ''}-${problem.line ?? 0}`,
+      fieldId: fieldsOfProblem(problem)[0] ?? null,
+      text: describeProblem(problem),
+    })),
+    ...serverItems,
+  ];
+  const fieldErrors: Record<string, string> = {};
+  for (const problem of problems) {
+    for (const id of fieldsOfProblem(problem)) fieldErrors[id] ??= describeProblem(problem);
+  }
+  for (const item of serverItems) {
+    if (item.fieldId !== null) fieldErrors[item.fieldId] ??= item.text;
+  }
+  /** The id, plus the error text when the field has one (an Input without an error must not get an empty `error`). */
+  const fieldProps = (id: string) => (fieldErrors[id] === undefined ? { id } : { id, error: fieldErrors[id] });
+
   const banner: ReactNode = notice ? (
     <p
       className={
@@ -300,6 +348,7 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
 
   return (
     <div className={styles.page} data-cy="admin-form">
+      {guard.dialog}
       {recipe && fromSubmission ? (
         <Link to={paths.adminSubmission(lang, recipe.id)} className={styles.back} data-cy="admin-form-back-submission">
           <ChevronLeftIcon />
@@ -368,6 +417,15 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
         </p>
       ) : null}
 
+      <form onSubmit={submit} noValidate data-cy="admin-form-form">
+      <ErrorSummary
+        ref={summaryRef}
+        title={t('admin.form.problemsTitle')}
+        items={summaryItems}
+        onSelect={focusField}
+        data-cy="admin-form-problems"
+      />
+      <p className={styles.hint}>{t('common.requiredNote')}</p>
       <fieldset className={recipeStyles.formBody} disabled={isDeleted || busy}>
         <section className={recipeStyles.section} aria-label={t('admin.form.details')} data-cy="admin-form-details">
           <h2 className={recipeStyles.sectionTitle}>{t('admin.form.details')}</h2>
@@ -379,6 +437,8 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
               onChange={(event) => {
                 patch({ baseServings: event.target.value });
               }}
+              required
+              {...fieldProps(arf.servings)}
               data-cy="admin-form-servings"
             />
             <Input
@@ -388,6 +448,8 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
               onChange={(event) => {
                 patch({ minutes: event.target.value });
               }}
+              required
+              {...fieldProps(arf.minutes)}
               data-cy="admin-form-minutes"
             />
             <Input
@@ -397,6 +459,7 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
               onChange={(event) => {
                 patch({ prepMinutes: event.target.value });
               }}
+              {...fieldProps(arf.prepMinutes)}
               data-cy="admin-form-prep-minutes"
             />
             <Input
@@ -406,6 +469,7 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
               onChange={(event) => {
                 patch({ cookMinutes: event.target.value });
               }}
+              {...fieldProps(arf.cookMinutes)}
               data-cy="admin-form-cook-minutes"
             />
             <Select
@@ -473,6 +537,7 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
               patch({ sourceUrl: event.target.value });
             }}
             autoComplete="off"
+            {...fieldProps(arf.sourceUrl)}
             data-cy="admin-form-source-url"
           />
         </section>
@@ -521,6 +586,8 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
                       patchTranslation(code, { title: event.target.value });
                     }}
                     maxLength={LIMITS.title}
+                    required
+                    {...fieldProps(arf.title(code))}
                     data-cy={`admin-form-${code}-title`}
                   />
                   <Textarea
@@ -530,6 +597,7 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
                       patchTranslation(code, { description: event.target.value });
                     }}
                     maxLength={LIMITS.description}
+                    {...fieldProps(arf.description(code))}
                     data-cy={`admin-form-${code}-description`}
                   />
                   {code !== form.sourceLang ? (
@@ -558,6 +626,11 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
 
         <section className={recipeStyles.section} aria-label={t('admin.recipe.ingredients')} data-cy="admin-form-ingredients">
           <h2 className={recipeStyles.sectionTitle}>{t('admin.recipe.ingredients')}</h2>
+          {fieldErrors[arf.ingredients] ? (
+            <p id={arf.ingredients} tabIndex={-1} className={recipeStyles.fieldError} data-cy="admin-form-ingredients-error">
+              {fieldErrors[arf.ingredients]}
+            </p>
+          ) : null}
           <ol className={recipeStyles.items}>
             {form.ingredients.map((line, index) => (
               <IngredientRow
@@ -566,6 +639,7 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
                 index={index}
                 total={form.ingredients.length}
                 languages={present}
+                errors={fieldErrors}
                 onChange={(changes) => {
                   patchIngredient(index, changes);
                 }}
@@ -599,6 +673,11 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
 
         <section className={recipeStyles.section} aria-label={t('admin.recipe.steps')} data-cy="admin-form-steps">
           <h2 className={recipeStyles.sectionTitle}>{t('admin.recipe.steps')}</h2>
+          {fieldErrors[arf.steps] ? (
+            <p id={arf.steps} tabIndex={-1} className={recipeStyles.fieldError} data-cy="admin-form-steps-error">
+              {fieldErrors[arf.steps]}
+            </p>
+          ) : null}
           <ol className={recipeStyles.items}>
             {form.steps.map((step, index) => (
               <StepRow
@@ -607,6 +686,7 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
                 index={index}
                 total={form.steps.length}
                 languages={present}
+                errors={fieldErrors}
                 onText={(code, text) => {
                   patchStep(index, code, text);
                 }}
@@ -639,26 +719,13 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
         </section>
       </fieldset>
 
-      {problems.length > 0 ? (
-        <div className={styles.bannerError} role="alert" data-cy="admin-form-problems">
-          <p>{t('admin.form.problemsTitle')}</p>
-          <ul className={recipeStyles.problemList}>
-            {problems.map((problem) => (
-              <li key={`${problem.key}-${problem.lang ?? ''}-${problem.line ?? 0}`} data-cy="admin-form-problem">
-                {describeProblem(problem)}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
       <div className={recipeStyles.actions}>
         <Button
           variant="primary"
           size="lg"
+          type="submit"
           disabled={isDeleted || busy}
           loading={create.isPending || update.isPending}
-          onClick={submit}
           data-cy="admin-form-save"
         >
           {recipe ? t('admin.form.save') : t('admin.form.create')}
@@ -691,6 +758,7 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
           {t('admin.bulk.cancel')}
         </ButtonLink>
       </div>
+      </form>
 
       <Modal
         open={confirmDelete}
@@ -699,13 +767,15 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
         }}
         title={t('admin.form.deleteTitle')}
         description={t('admin.form.deleteBody')}
+        initialFocusRef={deleteCancelRef}
         data-cy="admin-form-delete-dialog"
       >
         <div className={styles.dialogActions}>
-          <Button variant="dark" size="lg" loading={remove.isPending} onClick={runDelete} data-cy="admin-form-delete-confirm">
+          <Button variant="danger" size="lg" loading={remove.isPending} onClick={runDelete} data-cy="admin-form-delete-confirm">
             {t('admin.form.deleteConfirm')}
           </Button>
           <Button
+            ref={deleteCancelRef}
             variant="ghost"
             size="lg"
             onClick={() => {
@@ -738,7 +808,7 @@ function ReorderControls({ prefix, index, total, label, onMove, onRemove }: Reor
       <Button
         variant="outline"
         size="sm"
-        disabled={index === 0}
+        aria-disabled={index === 0}
         aria-label={t('admin.form.moveUp', { label })}
         onClick={() => {
           onMove(-1);
@@ -750,7 +820,7 @@ function ReorderControls({ prefix, index, total, label, onMove, onRemove }: Reor
       <Button
         variant="outline"
         size="sm"
-        disabled={index === total - 1}
+        aria-disabled={index === total - 1}
         aria-label={t('admin.form.moveDown', { label })}
         onClick={() => {
           onMove(1);
@@ -763,7 +833,7 @@ function ReorderControls({ prefix, index, total, label, onMove, onRemove }: Reor
         variant="ghost"
         size="sm"
         iconStart={<TrashIcon />}
-        disabled={total <= 1}
+        aria-disabled={total <= 1}
         aria-label={t('admin.form.remove', { label })}
         onClick={onRemove}
         data-cy={`${prefix}-${position}-remove`}
@@ -779,15 +849,18 @@ interface IngredientRowProps {
   index: number;
   total: number;
   languages: readonly FormLanguage[];
+  /** Error texts by field id. */
+  errors: Readonly<Record<string, string>>;
   onChange: (changes: Partial<IngredientForm>) => void;
   onMove: (delta: number) => void;
   onRemove: () => void;
 }
 
-function IngredientRow({ line, index, total, languages, onChange, onMove, onRemove }: IngredientRowProps) {
+function IngredientRow({ line, index, total, languages, errors, onChange, onMove, onRemove }: IngredientRowProps) {
   const { t } = useTranslation();
   const position = index + 1;
   const amountless = AMOUNTLESS_UNITS.has(line.unit);
+  const fieldProps = (id: string) => (errors[id] === undefined ? { id } : { id, error: errors[id] });
   return (
     <li className={recipeStyles.item} data-cy="admin-form-ingredient">
       <div className={recipeStyles.itemHead}>
@@ -805,6 +878,7 @@ function IngredientRow({ line, index, total, languages, onChange, onMove, onRemo
         dataCyPrefix={`admin-form-ingredient-${position}`}
         position={position}
         productName={line.productName}
+        {...fieldProps(arf.product(position))}
         onPick={(product) => {
           onChange({ productId: product.id, productName: product.name });
         }}
@@ -829,6 +903,8 @@ function IngredientRow({ line, index, total, languages, onChange, onMove, onRemo
               onChange={(event) => {
                 onChange({ amount: event.target.value });
               }}
+              required
+              {...fieldProps(arf.amount(position))}
               data-cy={`admin-form-ingredient-${position}-amount`}
             />
             <Input
@@ -838,6 +914,7 @@ function IngredientRow({ line, index, total, languages, onChange, onMove, onRemo
               onChange={(event) => {
                 onChange({ amountMax: event.target.value });
               }}
+              {...fieldProps(arf.amountMax(position))}
               data-cy={`admin-form-ingredient-${position}-amount-max`}
             />
           </>
@@ -864,6 +941,7 @@ function IngredientRow({ line, index, total, languages, onChange, onMove, onRemo
               onChange({ notes: { ...line.notes, [code]: event.target.value } });
             }}
             maxLength={LIMITS.note}
+            {...fieldProps(arf.note(position, code))}
             data-cy={`admin-form-ingredient-${position}-note-${code}`}
           />
         ))}
@@ -877,12 +955,13 @@ interface StepRowProps {
   index: number;
   total: number;
   languages: readonly FormLanguage[];
+  errors: Readonly<Record<string, string>>;
   onText: (lang: FormLanguage, text: string) => void;
   onMove: (delta: number) => void;
   onRemove: () => void;
 }
 
-function StepRow({ step, index, total, languages, onText, onMove, onRemove }: StepRowProps) {
+function StepRow({ step, index, total, languages, errors, onText, onMove, onRemove }: StepRowProps) {
   const { t } = useTranslation();
   const position = index + 1;
   return (
@@ -909,6 +988,8 @@ function StepRow({ step, index, total, languages, onText, onMove, onRemove }: St
             }}
             maxLength={LIMITS.step}
             rows={4}
+            required
+            {...(errors[arf.step(position, code)] === undefined ? { id: arf.step(position, code) } : { id: arf.step(position, code), error: errors[arf.step(position, code)] })}
             data-cy={`admin-form-step-${position}-${code}`}
           />
         ))}

@@ -309,6 +309,8 @@ internal sealed partial class ApiExceptionHandler(
             ScanProblemCodes.ScanNotConfirmable => ProblemMessages.TitleScanNotConfirmable,
             UserProblemCodes.UserHasAdminHistory => ProblemMessages.TitleUserHasAdminHistory,
             KitchenProblemCodes.MealPlanDayFull => ProblemMessages.TitleMealPlanDayFull,
+            FridgeProblemCodes.FridgeNameTaken => ProblemMessages.TitleFridgeNameTaken,
+            FridgeProblemCodes.MainFridge => ProblemMessages.TitleMainFridge,
             _ => ProblemMessages.TitleConflict,
         };
         return (StatusCodes.Status409Conflict, ProblemTypes.Conflict, title, null);

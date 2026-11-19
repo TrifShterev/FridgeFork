@@ -12,7 +12,7 @@ export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElemen
 }
 
 /** Labelled multi-line text field. Content is plain text only. */
-export function Textarea({ label, hint, error, id, className, ref, rows = 3, 'data-cy': dataCy, ...rest }: TextareaProps) {
+export function Textarea({ label, hint, error, id, className, ref, rows = 3, required, 'data-cy': dataCy, ...rest }: TextareaProps) {
   const autoId = useId();
   const fieldId = id ?? autoId;
   const hintId = hint ? `${fieldId}-hint` : undefined;
@@ -23,11 +23,17 @@ export function Textarea({ label, hint, error, id, className, ref, rows = 3, 'da
     <div className={cx(styles.field, className)}>
       <label htmlFor={fieldId} className={styles.label}>
         {label}
+        {required ? (
+          <span className={styles.required} aria-hidden="true">
+            {' *'}
+          </span>
+        ) : null}
       </label>
       <textarea
         {...rest}
         ref={ref}
         id={fieldId}
+        required={required}
         rows={rows}
         className={styles.textarea}
         aria-invalid={error ? true : undefined}

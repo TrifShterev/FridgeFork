@@ -1,18 +1,15 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { QueryErrorView } from '../../../app/QueryErrorView';
-import { paths } from '../../../app/paths';
-import { useLanguage } from '../../../i18n/useLanguage';
 import { tierParams, usePlanLimits } from '../../../lib/planLimits';
 import { Button } from '../../../ui/Button/Button';
-import { ButtonLink } from '../../../ui/Button/ButtonLink';
 import { PlusIcon } from '../../../ui/Icon/icons';
 import { LockedFeature } from '../../../ui/LockedFeature/LockedFeature';
 import { RecipeCardSkeleton, SkeletonGroup } from '../../../ui/Skeleton/Skeleton';
 import { useCapabilities } from '../../auth/session';
 import dashboardStyles from '../../dashboard/Dashboard.module.css';
 import { useMyMenus } from '../kitchenData';
+import { UpsellCta, UpsellPrompt } from '../../pro/UpsellPrompt';
 import styles from '../Kitchen.module.css';
 import { KitchenMenuCard } from './KitchenMenuCard';
 import { MenuActions } from './MenuActions';
@@ -24,7 +21,6 @@ import { MenuEditorModal } from './MenuEditorModal';
  */
 export function MenusTab() {
   const { t } = useTranslation();
-  const lang = useLanguage();
   const { canBuildMenus } = useCapabilities();
   const limits = usePlanLimits();
   const query = useMyMenus(true);
@@ -98,39 +94,27 @@ export function MenusTab() {
           title={t('kitchen.menus.lockedTitle')}
           body={t('kitchen.menus.lockedBody', tierParams(limits.pro))}
           actions={
-            <ButtonLink to={paths.pro(lang)} variant="primary" size="lg" data-cy="kitchen-menus-locked-pro">
-              {t('upsell.cta')}
-            </ButtonLink>
+            <UpsellCta showPrice data-cy="kitchen-menus-locked-pro" />
           }
           data-cy="kitchen-menus-locked"
         />
       )}
 
       {canBuildMenus && customAtLimit ? (
-        <p className={styles.banner} data-cy="kitchen-menus-limit">
-          {t('kitchen.menus.limitFull', { limit: customLimit })}{' '}
-          <Link to={paths.pro(lang)} className={styles.bannerLink} data-cy="kitchen-menus-limit-pro">
-            {t('dashboard.limitCta')}
-          </Link>
-        </p>
+        <UpsellPrompt message={t('kitchen.menus.limitFull', { limit: customLimit })} data-cy="kitchen-menus-limit" ctaDataCy="kitchen-menus-limit-pro" />
       ) : null}
 
       {savedAtLimit ? (
-        <p className={styles.banner} data-cy="dashboard-menus-limit">
-          {t('dashboard.limitFullMenus', { limit: savedLimit })}{' '}
-          <Link to={paths.pro(lang)} className={styles.bannerLink} data-cy="dashboard-menus-limit-pro">
-            {t('dashboard.limitCta')}
-          </Link>
-        </p>
+        <UpsellPrompt message={t('dashboard.limitFullMenus', { limit: savedLimit })} data-cy="dashboard-menus-limit" ctaDataCy="dashboard-menus-limit-pro" />
       ) : null}
 
       {data.hiddenCustomMenuCount > 0 ? (
-        <p className={styles.banner} role="status" data-cy="kitchen-menus-hidden-banner">
-          {t('kitchen.menus.hiddenBanner', { count: data.hiddenCustomMenuCount })}{' '}
-          <Link to={paths.pro(lang)} className={styles.bannerLink} data-cy="kitchen-menus-hidden-banner-upgrade">
-            {t('dashboard.limitCta')}
-          </Link>
-        </p>
+        <UpsellPrompt
+          message={t('kitchen.menus.hiddenBanner', { count: data.hiddenCustomMenuCount })}
+          role="status"
+          data-cy="kitchen-menus-hidden-banner"
+          ctaDataCy="kitchen-menus-hidden-banner-upgrade"
+        />
       ) : null}
 
       {data.menus.length === 0 ? (

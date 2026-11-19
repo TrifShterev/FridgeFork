@@ -186,13 +186,12 @@ describe('Shared footer', () => {
     });
   });
 
-  it('the footer language switch lists the three languages in full, without a dropdown toggle', () => {
+  it('the footer has no language switch; the header switcher is the only one', () => {
     visitPage('en', 'about');
 
-    LANGS.forEach((lang) => {
-      cy.dataCy(`footer-lang-${lang}`).should('be.visible').and('have.text', t('en', `language.${lang}`));
-    });
-    cy.dataCy('footer-lang-toggle').should('not.exist');
+    cy.dataCy('footer-lang').should('not.exist');
+    LANGS.forEach((lang) => cy.dataCy(`footer-lang-${lang}`).should('not.exist'));
+    cy.dataCy('header-lang').should('be.visible');
   });
 });
 
@@ -231,19 +230,14 @@ describe('Navigation to the About and Contact pages', () => {
     expectPartnersInView();
   });
 
-  it('the header About link opens the About page and marks itself as the current page', () => {
+  it('the footer About link opens the About page', () => {
     cy.visit('/en');
 
-    cy.dataCy('header-nav')
-      .find('a')
-      .last()
-      .should('have.attr', 'data-cy', 'header-nav-about');
-    cy.dataCy('header-nav-about').should('have.attr', 'href', '/en/about');
-    cy.dataCy('header-nav-about').click();
+    cy.dataCy('footer-nav-about').should('have.attr', 'href', '/en/about');
+    cy.dataCy('footer-nav-about').click();
 
     cy.location('pathname').should('eq', '/en/about');
     cy.dataCy('about-page').should('be.visible');
-    cy.dataCy('header-nav-about').should('have.attr', 'aria-current', 'page');
   });
 });
 

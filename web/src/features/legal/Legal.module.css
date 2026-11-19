@@ -95,6 +95,7 @@
 }
 
 .text {
+  max-width: var(--ff-measure);
   margin: 0;
   line-height: var(--ff-leading-body);
   overflow-wrap: anywhere;
@@ -102,6 +103,7 @@
 
 .list {
   display: grid;
+  max-width: var(--ff-measure);
   gap: var(--ff-space-2);
   margin: 0;
   padding-inline-start: var(--ff-space-6);

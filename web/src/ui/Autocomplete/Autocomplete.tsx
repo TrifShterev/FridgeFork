@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useState, type KeyboardEvent, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ProductCategory } from '../catalogue';
 import { CategoryDot } from '../CategoryDot/CategoryDot';
@@ -29,6 +29,13 @@ export interface AutocompleteProps {
   /** Text when there are no options. Defaults to the "No suggestions" string. */
   emptyText?: string;
   className?: string;
+  /** Error text under the field: sets aria-invalid, is linked with aria-describedby and is announced. */
+  error?: string;
+  /** Selector of the error text (default `${data-cy}-input-error`). */
+  errorDataCy?: string;
+  inputRef?: Ref<HTMLInputElement>;
+  /** Id of the input, so an error summary can link to it. */
+  id?: string;
   /** Called whenever the suggestion list opens or closes. */
   onExpandedChange?: (expanded: boolean) => void;
   /**
@@ -50,6 +57,10 @@ export function Autocomplete({
   placeholder,
   emptyText,
   className,
+  error,
+  errorDataCy,
+  inputRef,
+  id,
   onExpandedChange,
   'data-cy': dataCy,
 }: AutocompleteProps) {
@@ -66,6 +77,17 @@ export function Autocomplete({
   useEffect(() => {
     onExpandedChange?.(expanded);
   }, [expanded, onExpandedChange]);
+  const emptyMessage = emptyText ?? t('autocomplete.noResults');
+  // One polite message at a time: what is happening to the list, else the error under the field.
+  const announcement = !expanded
+    ? (error ?? '')
+    : options.length > 0
+      ? loading
+        ? ''
+        : t('autocomplete.results', { count: options.length })
+      : loading
+        ? t('autocomplete.searching')
+        : emptyMessage;
   const optionId = (id: string) => `${baseId}-option-${id}`;
   const sel = (suffix: string) => (dataCy ? `${dataCy}-${suffix}` : undefined);
 
@@ -99,8 +121,11 @@ export function Autocomplete({
           choose(active);
         } else if (onSubmitText && hasText) {
           event.preventDefault();
+          // The list stays open: when the text is not a clear match the parent asks the user to pick a suggestion.
           onSubmitText(value.trim());
-          setOpen(false);
+        } else if (expanded) {
+          // An open list swallows Enter, so it never submits the form around the field.
+          event.preventDefault();
         }
         break;
       }
@@ -117,7 +142,11 @@ export function Autocomplete({
   return (
     <div className={cx(styles.root, className)} data-cy={dataCy}>
       <Input
+        ref={inputRef}
+        {...(id ? { id } : {})}
         label={label}
+        {...(error ? { error } : {})}
+        {...(errorDataCy ? { errorDataCy } : {})}
         value={value}
         placeholder={placeholder}
         autoComplete="off"
@@ -165,12 +194,12 @@ export function Autocomplete({
         ))}
         {options.length === 0 ? (
           <li role="presentation" className={styles.status} data-cy={sel('status')}>
-            {loading ? t('autocomplete.searching') : (emptyText ?? t('autocomplete.noResults'))}
+            {loading ? t('autocomplete.searching') : emptyMessage}
           </li>
         ) : null}
       </ul>
-      <VisuallyHidden aria-live="polite" role="status">
-        {expanded && !loading && options.length > 0 ? t('autocomplete.results', { count: options.length }) : ''}
+      <VisuallyHidden aria-live="polite" role="status" data-cy={sel('live')}>
+        {announcement}
       </VisuallyHidden>
     </div>
   );

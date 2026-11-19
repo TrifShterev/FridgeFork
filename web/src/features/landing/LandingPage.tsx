@@ -13,6 +13,7 @@ import { cx } from '../../ui/cx';
 import { ArrowRightIcon, CheckCircleIcon, LockIcon } from '../../ui/Icon/icons';
 import { RecipeCard } from '../../ui/RecipeCard/RecipeCard';
 import { RecipeCardSkeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
+import { MENUS_AT, RECIPES_AT } from '../fridge/gates';
 import { useCookingTime } from '../search/cookingTimeStore';
 import styles from './LandingPage.module.css';
 
@@ -132,7 +133,7 @@ export function LandingPage() {
                 {step.n}
               </span>
               <h3 className={styles.h3}>{t(step.titleKey)}</h3>
-              <p className={styles.muted}>{t(step.bodyKey)}</p>
+              <p className={styles.muted}>{t(step.bodyKey, { recipesAt: RECIPES_AT, menusAt: MENUS_AT })}</p>
             </li>
           ))}
         </ol>
@@ -157,6 +158,42 @@ export function LandingPage() {
         <div>
           <ButtonLink to={paths.diets(lang)} variant="outline" size="lg" iconEnd={<ArrowRightIcon />} data-cy="landing-diets-link">
             {t('landing.dietsLink')}
+          </ButtonLink>
+        </div>
+      </section>
+
+      <section className={styles.plans} aria-labelledby="landing-account-title" data-cy="landing-account">
+        <h2 id="landing-account-title" className={styles.srOnly}>
+          {t('landing.accountHeading')}
+        </h2>
+        <div className={styles.plan} data-cy="landing-guest">
+          <h3 className={styles.planTitle}>{t('landing.guestTitle')}</h3>
+          <ul className={styles.checks}>
+            {GUEST_ITEMS.map((key) => (
+              <li key={key} className={styles.check}>
+                <CheckCircleIcon className={styles.checkIcon} />
+                {t(key)}
+              </li>
+            ))}
+          </ul>
+          <p className={styles.note}>
+            <LockIcon />
+            {t('landing.guestCant')}
+          </p>
+        </div>
+        <div className={cx(styles.plan, styles.planMember)} data-cy="landing-member">
+          <div className={styles.planGlow} aria-hidden="true" />
+          <h3 className={styles.planTitle}>{t('landing.memberTitle')}</h3>
+          <ul className={styles.checks}>
+            {MEMBER_ITEMS.map((key) => (
+              <li key={key} className={styles.check}>
+                <CheckCircleIcon className={styles.checkIcon} />
+                {t(key)}
+              </li>
+            ))}
+          </ul>
+          <ButtonLink to={paths.signup(lang)} variant="gold" size="xl" block className={styles.planCta} data-cy="landing-signup">
+            {t('landing.createAccount')}
           </ButtonLink>
         </div>
       </section>
@@ -193,38 +230,6 @@ export function LandingPage() {
         </section>
       ) : null}
 
-      <section className={styles.plans} aria-label={t('nav.account')}>
-        <div className={styles.plan} data-cy="landing-guest">
-          <h2 className={styles.planTitle}>{t('landing.guestTitle')}</h2>
-          <ul className={styles.checks}>
-            {GUEST_ITEMS.map((key) => (
-              <li key={key} className={styles.check}>
-                <CheckCircleIcon className={styles.checkIcon} />
-                {t(key)}
-              </li>
-            ))}
-          </ul>
-          <p className={styles.note}>
-            <LockIcon />
-            {t('landing.guestCant')}
-          </p>
-        </div>
-        <div className={cx(styles.plan, styles.planMember)} data-cy="landing-member">
-          <div className={styles.planGlow} aria-hidden="true" />
-          <h2 className={styles.planTitle}>{t('landing.memberTitle')}</h2>
-          <ul className={styles.checks}>
-            {MEMBER_ITEMS.map((key) => (
-              <li key={key} className={styles.check}>
-                <CheckCircleIcon className={styles.checkIcon} />
-                {t(key)}
-              </li>
-            ))}
-          </ul>
-          <ButtonLink to={paths.signup(lang)} variant="gold" size="xl" block className={styles.planCta} data-cy="landing-signup">
-            {t('landing.createAccount')}
-          </ButtonLink>
-        </div>
-      </section>
     </div>
   );
 }

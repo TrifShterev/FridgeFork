@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ConfirmScanResponse } from '../../api/generated/model/confirmScanResponse';
 import type { FridgeScanDto } from '../../api/generated/model/fridgeScanDto';
@@ -7,6 +7,10 @@ import { useLanguage } from '../../i18n/useLanguage';
 import { inYearsIso } from '../../lib/dates';
 import { parseQuantity } from '../../lib/quantity';
 import { Button } from '../../ui/Button/Button';
+import { UnsavedChangesDialog } from '../../ui/UnsavedChanges/UnsavedChangesDialog';
+import { useIsDirty } from '../../ui/UnsavedChanges/useIsDirty';
+import { useUnsavedChangesGuard } from '../../ui/UnsavedChanges/useUnsavedChangesGuard';
+import { useFridges } from '../fridge/useFridges';
 import {
   addMissedProduct,
   applyCount,
@@ -34,6 +38,8 @@ const MAX_YEARS_AHEAD = 10;
 
 export interface SnapReviewProps {
   scan: FridgeScanDto;
+  /** Object URL of the photo that was scanned, shown as a thumbnail; none when it is not at hand. */
+  photoUrl?: string | null;
   /** The scan was confirmed (`result`), or was already confirmed elsewhere (`null`). */
   onFinished: (result: ConfirmScanResponse | null) => void;
   /** The user leaves without adding anything. Nothing was saved. */
@@ -41,12 +47,20 @@ export interface SnapReviewProps {
 }
 
 /** The review screen: Ready (ticked), Check these (unticked) and Not in catalogue; only ticked rows are sent. */
-export function SnapReview({ scan, onFinished, onCancel }: SnapReviewProps) {
+export function SnapReview({ scan, photoUrl = null, onFinished, onCancel }: SnapReviewProps) {
   const { t, i18n } = useTranslation();
   const lang = useLanguage();
   const confirmer = useScanConfirmer();
   const [state, setState] = useState(() => initialReview(scan));
   const [failure, setFailure] = useState<SnapFailure | null>(null);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const countId = useId();
+  const issueId = useId();
+  const fridges = useFridges();
+  // Edits (ticks, chosen products, amounts, dates, added rows) are lost on Cancel, so ask first.
+  const { dirty } = useIsDirty(state);
+  const guard = useUnsavedChangesGuard(dirty);
+  const targetFridge = fridges.data && fridges.data.fridges.length > 1 ? fridges.data.fridges.find((f) => f.id === fridges.data?.activeFridgeId) : undefined;
   const maxDate = useMemo(() => inYearsIso(MAX_YEARS_AHEAD), []);
 
   const issues = useMemo(() => rowIssues(state, parseQuantity), [state]);
@@ -94,6 +108,12 @@ export function SnapReview({ scan, onFinished, onCancel }: SnapReviewProps) {
           {t('snap.review.title')}
         </h3>
         <p className={styles.muted}>{t('snap.review.lead')}</p>
+        {targetFridge ? (
+          <p className={styles.target} data-cy="snap-review-target">
+            {t('snap.review.target', { name: targetFridge.name ?? t('fridge.mainName') })}
+          </p>
+        ) : null}
+        {photoUrl ? <img src={photoUrl} alt={t('snap.photoAlt')} className={styles.reviewPhoto} data-cy="snap-review-photo" /> : null}
       </header>
 
       {REVIEW_GROUPS.map((group) => {
@@ -153,17 +173,28 @@ export function SnapReview({ scan, onFinished, onCancel }: SnapReviewProps) {
       ) : null}
 
       <div className={styles.bar} data-cy="snap-review-bar">
-        <p className={styles.barCount} aria-live="polite" data-cy="snap-selected-count">
+        <p id={countId} className={styles.barCount} aria-live="polite" data-cy="snap-selected-count">
           {t('snap.review.selected', { count: ticked })}
         </p>
         <div className={styles.barActions}>
-          <Button variant="outline" size="lg" onClick={onCancel} disabled={confirmer.isPending} data-cy="snap-cancel">
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={() => {
+              if (dirty) setConfirmingCancel(true);
+              else onCancel();
+            }}
+            disabled={confirmer.isPending}
+            data-cy="snap-cancel"
+          >
             {t('snap.review.cancel')}
           </Button>
           <Button
             variant="primary"
             size="lg"
-            disabled={!ready}
+            // aria-disabled (not disabled) keeps the button focusable, so its reason is reachable by keyboard.
+            aria-disabled={!ready}
+            aria-describedby={issues.size > 0 ? `${countId} ${issueId}` : countId}
             loading={confirmer.isPending}
             onClick={() => {
               void submit();
@@ -174,11 +205,22 @@ export function SnapReview({ scan, onFinished, onCancel }: SnapReviewProps) {
           </Button>
         </div>
         {issues.size > 0 ? (
-          <p className={styles.barIssue} data-cy="snap-confirm-blocked">
+          <p id={issueId} className={styles.barIssue} data-cy="snap-confirm-blocked">
             {t('snap.review.fixIssues')}
           </p>
         ) : null}
       </div>
+      {guard.dialog}
+      <UnsavedChangesDialog
+        open={confirmingCancel}
+        onStay={() => {
+          setConfirmingCancel(false);
+        }}
+        onLeave={() => {
+          setConfirmingCancel(false);
+          onCancel();
+        }}
+      />
     </div>
   );
 }

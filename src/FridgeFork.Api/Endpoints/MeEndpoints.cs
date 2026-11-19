@@ -10,7 +10,7 @@ namespace FridgeFork.Api.Endpoints;
 
 /// <summary>
 /// The signed-in user's saved recipes, saved menus, dashboard, shopping list and fridge (<c>/me/*</c>; the shopping list
-/// is in <see cref="ShoppingListEndpoints"/>, the fridge in <see cref="FridgeEndpoints"/>). Guests get 401. The owner is always
+/// is in <see cref="ShoppingListEndpoints"/>, the fridge in <see cref="FridgeEndpoints"/> and <see cref="FridgesEndpoints"/>). Guests get 401. The owner is always
 /// the caller from the access token; ids in the URL only name the recipe or menu. Every response is <c>no-store</c>.
 /// Not behind the launch switch (like <c>GET /me</c>).
 /// </summary>
@@ -198,6 +198,7 @@ internal static class MeEndpoints
 
         me.MapShoppingList();
         me.MapFridge();
+        me.MapFridges();
         me.MapKitchen();
 
         return v1;

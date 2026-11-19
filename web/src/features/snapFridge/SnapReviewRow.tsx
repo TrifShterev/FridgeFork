@@ -54,6 +54,14 @@ export const SnapReviewRow = memo(function SnapReviewRow({
   const seenAs = row.label !== '' && row.label.toLocaleLowerCase(lang) !== name.toLocaleLowerCase(lang);
   const currentQuantity = inFridge ? formatQuantity(t, lang, row.currentQuantity) : '';
   const needsProduct = chosen === null && row.group !== 'added';
+  // Why the row is not a plain "ready" one: how sure the AI was and what it could see (text, not colour alone).
+  const why =
+    row.group !== 'ready' && row.group !== 'added' && row.confidence !== null && row.evidence !== null
+      ? t('snap.review.why', {
+          confidence: t(`snap.review.confidence.${row.confidence}`),
+          evidence: t(`snap.review.evidence.${row.evidence}`),
+        })
+      : null;
 
   const tags = (
     <span className={styles.tags}>
@@ -122,23 +130,33 @@ export const SnapReviewRow = memo(function SnapReviewRow({
         <div className={styles.rowBody}>
           {needsProduct ? <p className={styles.muted}>{t('snap.review.pickProduct')}</p> : null}
 
+          {why ? (
+            <p className={styles.why} data-cy="snap-row-why">
+              {why}
+            </p>
+          ) : null}
+
           {choices.length > 1 ? (
-            <div role="group" aria-label={t('snap.review.alternatives')} className={styles.choices} data-cy="snap-row-alternatives">
+            // One choice of several: a radio group (arrow keys move, the selected one is announced), not toggle buttons.
+            <fieldset className={styles.choices} data-cy="snap-row-alternatives">
+              <legend className={styles.choicesLegend}>{t('snap.review.alternatives')}</legend>
               {choices.map((product) => (
-                <button
-                  key={product.id}
-                  type="button"
-                  className={cx(styles.choice, chosen?.id === product.id && styles.choiceOn)}
-                  aria-pressed={chosen?.id === product.id}
-                  onClick={() => {
-                    onChoose(row.key, product);
-                  }}
-                  data-cy="snap-row-alternative"
-                >
+                <label key={product.id} className={cx(styles.choice, chosen?.id === product.id && styles.choiceOn)} data-cy="snap-row-alternative">
+                  <input
+                    type="radio"
+                    className={styles.choiceInput}
+                    name={`snap-alternative-${row.key}`}
+                    value={product.id}
+                    checked={chosen?.id === product.id}
+                    onChange={() => {
+                      onChoose(row.key, product);
+                    }}
+                    data-cy="snap-row-alternative-input"
+                  />
                   {product.name}
-                </button>
+                </label>
               ))}
-            </div>
+            </fieldset>
           ) : null}
 
           {row.group === 'unmatched' || searching ? (
@@ -211,6 +229,7 @@ export const SnapReviewRow = memo(function SnapReviewRow({
                 className={styles.expiry}
                 label={t('snap.review.expiry')}
                 value={row.expiresOn}
+                {...(issue === 'expiry' ? { error: t('snap.review.issueExpiry') } : {})}
                 min={MIN_DATE}
                 max={maxDate}
                 onValueChange={(value) => {

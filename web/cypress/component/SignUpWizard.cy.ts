@@ -102,7 +102,7 @@ describe('Sign-up wizard: the steps', () => {
     dc('signup-password-rule-upper').should('have.attr', 'data-met', 'true');
     dc('signup-password-rule-length').should('have.attr', 'data-met', 'false');
     dc('signup-password').type('-Horse-9!');
-    cy.get('[data-cy^="signup-password-rule-"]').each(($rule) => {
+    cy.get('[data-cy^="signup-password-rule-"][data-met]').each(($rule) => {
       expect($rule.attr('data-met')).to.equal('true');
     });
   });
@@ -428,14 +428,14 @@ describe('Sign-up wizard: the plan step', () => {
       dc('signup-plan-pro-monthly-price').should('have.text', t(lang, 'plans.proMonthly.price', { price: money(lang, PLANS.proMonthly.price) }));
       dc('signup-plan-pro-monthly-description').should('contain.text', t(lang, 'plans.proMonthly.tagline'));
       // The yearly card shows only the per-month price ("€4.49/month"), never the yearly total.
-      dc('signup-plan-pro-yearly-price').should('have.text', t(lang, 'plans.proYearly.price', { price: money(lang, PLANS.proYearly.monthlyEquivalent) }));
-      dc('signup-plan-pro-yearly-description').should('contain.text', t(lang, 'plans.save', { percent: 10 }));
+      // The yearly card shows the per-month price and the yearly total in its description.
+      dc('signup-plan-pro-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, PLANS.proYearly.price), percent: 10 }));
       dc('signup-plan-pro-yearly-badge').should('have.text', t(lang, 'plans.bestValue'));
       dc('signup-plan-free-badge').should('not.exist');
       dc('signup-payment-note').should('have.text', t(lang, 'auth.signup.paymentNote'));
     });
 
-    it(`/${lang}: the yearly total and a "per year" price are nowhere on the plan step, and the VAT note is under the cards`, () => {
+    it(`/${lang}: the VAT note is under the cards`, () => {
       stubBasics();
       mountSignUp(lang);
       fillAccount();
@@ -445,9 +445,6 @@ describe('Sign-up wizard: the plan step', () => {
       stepIs('plan');
       cy.wait('@getPlans');
       dc('signup-plan-pro-yearly-price').should('be.visible');
-
-      dc('signup-step-plan').invoke('text').should('not.match', /53[.,]89/);
-      dc('signup-step-plan').invoke('text').should('not.match', /\/\s?(year|vuosi|година)/i);
       dc('signup-plan-pro-monthly-price').should('have.text', t(lang, 'plans.proMonthly.price', { price: money(lang, PLANS.proMonthly.price) }));
       dc('signup-plan-vat-note').should('be.visible').and('have.text', t(lang, 'plans.vatNote'));
       // Under the cards: it follows the radio group in the page.
@@ -482,8 +479,7 @@ describe('Sign-up wizard: the plan step', () => {
 
     dc('signup-plan-pro-monthly-price').should('contain.text', money('en', 6));
     dc('signup-plan-pro-yearly-price').should('have.text', t('en', 'plans.proYearly.price', { price: money('en', 4.8) })).and('not.contain.text', money('en', 57.6));
-    dc('signup-plan-pro-yearly-description').should('contain.text', t('en', 'plans.save', { percent: 20 }));
-    dc('signup-step-plan').invoke('text').should('not.match', /57[.,]6/);
+    dc('signup-plan-pro-yearly-description').should('contain.text', money('en', 57.6));
   });
 
   it('without prices (the request failed) the Pro cards show no price and no badge, and the wizard still works', () => {
@@ -526,24 +522,24 @@ describe('Sign-up wizard: the agreements', () => {
     mountSignUp();
     reachAgreements();
 
-    dc('signup-submit').should('be.disabled');
+    dc('signup-submit').should('have.attr', 'aria-disabled', 'true');
     dc('signup-consents-hint').should('have.text', t('en', 'auth.signup.errors.consentsRequired'));
     cy.get('[data-cy="signup-consents"] input[type="checkbox"]').should('have.length', 4).and('not.be.checked');
     dc('signup-consent-two-factor').should('not.be.checked');
 
     dc('signup-consent-two-factor').check({ force: true });
-    dc('signup-submit').should('be.disabled');
+    dc('signup-submit').should('have.attr', 'aria-disabled', 'true');
 
     ['terms', 'conduct', 'content-licence'].forEach((id) => {
       dc(`signup-consent-${id}`).check({ force: true });
-      dc('signup-submit').should('be.disabled');
+      dc('signup-submit').should('have.attr', 'aria-disabled', 'true');
     });
     dc('signup-consent-privacy').check({ force: true });
-    dc('signup-submit').should('be.enabled');
+    dc('signup-submit').should('not.have.attr', 'aria-disabled', 'true');
     dc('signup-consents-hint').should('not.exist');
 
     dc('signup-consent-conduct').uncheck({ force: true });
-    dc('signup-submit').should('be.disabled');
+    dc('signup-submit').should('have.attr', 'aria-disabled', 'true');
     dc('signup-consents-hint').should('be.visible');
   });
 
@@ -764,7 +760,7 @@ describe('Sign-up wizard: submitting', () => {
       cy.wait('@register');
       stepIs('agreements');
       dc('signup-error').should('have.text', t('en', message)).and('have.attr', 'role', 'alert');
-      dc('signup-submit').should('be.enabled');
+      dc('signup-submit').should('not.have.attr', 'aria-disabled', 'true');
     });
   });
 

@@ -20,9 +20,10 @@ import { useLanguage } from '../../i18n/useLanguage';
 import { compareParams, usePlanLimitsOrUndefined, type PlanLimits } from '../../lib/planLimits';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
-import { BookmarkIcon, SpinIcon } from '../../ui/Icon/icons';
+import { BookmarkIcon, FridgeIcon, LockIcon, PrintIcon, SpinIcon } from '../../ui/Icon/icons';
 import { Modal } from '../../ui/Modal/Modal';
 import { useToast } from '../../ui/Toast/toastContext';
+import { FridgeNameDialog } from '../fridge/FridgeNameDialog';
 import { whenFridgeIdle } from '../fridge/useFridge';
 import { addSummary } from '../shoppingList/shoppingListText';
 import { useAddToShoppingList, useShoppingListFailure } from '../shoppingList/useShoppingList';
@@ -39,10 +40,12 @@ import {
   type UnsaveTarget,
   type UpsellFeature,
 } from './saveGateContext';
+import { UpsellCta } from '../pro/UpsellPrompt';
+import { proPath, useNextPlan } from '../pro/useNextPlan';
 import { useCapabilities } from './session';
 
 /** `login` is only for a signed-in user whose session ended (a guest goes to the plans page instead). */
-type Dialog = { type: 'login' } | { type: 'upsell'; feature: UpsellFeature };
+type Dialog = { type: 'login' } | { type: 'upsell'; feature: UpsellFeature } | { type: 'saveFridge' };
 
 /**
  * Screen 4: the "Log in to save" modal (Create free account, Log in, Not now), plus the real saves for
@@ -58,6 +61,7 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const limits = usePlanLimitsOrUndefined();
+  const nextPlan = useNextPlan();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const { mutateAsync: saveRecipe } = useSaveRecipe();
   const { mutateAsync: removeRecipe } = useRemoveSavedRecipe();
@@ -85,13 +89,17 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
                 : t(LIMIT_MESSAGE_KEY[kind], { limit }),
             tone: 'info',
             durationMs: 9000,
-            action: { label: t('saved.limitAction'), to: paths.pro(lang) },
+            action: { label: t('saved.limitAction'), to: proPath(lang, nextPlan) },
             'data-cy': 'saved-limit-toast',
           });
           return;
         }
         if (error.status === 403 && pending?.kind === 'menu') {
           setDialog({ type: 'upsell', feature: 'saveMenu' });
+          return;
+        }
+        if (error.status === 403 && pending?.kind === 'fridge') {
+          setDialog({ type: 'upsell', feature: 'extraFridges' });
           return;
         }
         if (error.status === 404) {
@@ -117,7 +125,7 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
         'data-cy': 'saved-error',
       });
     },
-    [lang, t, toast],
+    [lang, nextPlan, t, toast],
   );
 
   const refreshDashboard = useCallback(() => {
@@ -222,13 +230,9 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
           case 'shoppingList':
             await addToList(pending);
             return;
-          case 'fridgeList':
-            // The product-list endpoints are not part of this release.
-            toast.show({
-              message: t('gate.notYet'),
-              tone: 'info',
-              'data-cy': 'gate-not-yet',
-            });
+          case 'fridge':
+            // Free accounts get the upsell; paid ones name the new fridge (the dialog makes the request).
+            setDialog(can.canSaveFridges ? { type: 'saveFridge' } : { type: 'upsell', feature: 'extraFridges' });
             return;
         }
         refreshDashboard();
@@ -294,13 +298,34 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
             message: t('saved.recipeRemoved'),
             tone: 'success',
             'data-cy': 'saved-recipe-toast',
+            action: {
+              label: t('common.undo'),
+              onClick: () => {
+                saveRecipe({ recipeId: target.recipeId }).then(refreshDashboard, (error: unknown) => {
+                  failed(error, null);
+                });
+              },
+            },
           });
         } else {
           await removeMenu({ menuId: target.menuId });
+          const { restore } = target;
           toast.show({
             message: t('saved.menuRemoved'),
             tone: 'success',
             'data-cy': 'saved-menu-toast',
+            ...(restore
+              ? {
+                  action: {
+                    label: t('common.undo'),
+                    onClick: () => {
+                      saveMenu({ menuId: target.menuId, data: restore }).then(refreshDashboard, (error: unknown) => {
+                        failed(error, null);
+                      });
+                    },
+                  },
+                }
+              : {}),
           });
         }
         refreshDashboard();
@@ -308,7 +333,7 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
         failed(error, null);
       }
     },
-    [failed, refreshDashboard, removeMenu, removeRecipe, t, toast],
+    [failed, refreshDashboard, removeMenu, removeRecipe, saveMenu, saveRecipe, t, toast],
   );
 
   const requestAddToList = useCallback(
@@ -363,31 +388,31 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
     <SaveGateContext value={api}>
       {children}
       {/* Mounted only while open: a guest never gets this dialog (they go to the plans page), so no `save-gate` exists for them. */}
-      {dialog === null ? null : (
+      <FridgeNameDialog mode="create" open={dialog?.type === 'saveFridge'} onClose={close} />
+      {dialog === null || dialog.type === 'saveFridge' ? null : (
         <Modal
           open
           onClose={close}
           title={dialogTitle(t, dialog)}
           {...dialogDescription(t, dialog, limits)}
-          icon={dialog.type === 'login' ? <BookmarkIcon size={24} /> : <SpinIcon size={24} />}
+          icon={dialogIcon(dialog)}
           data-cy={dialog.type === 'upsell' ? 'pro-upsell' : 'save-gate'}
         >
           {dialog.type === 'upsell' ? (
             <div className={styles.actions}>
-              <ButtonLink to={paths.pro(lang)} variant="primary" size="lg" block onClick={close} data-cy="pro-upsell-link">
-                {t('upsell.cta')}
-              </ButtonLink>
+              <UpsellCta size="lg" block showPrice onClick={close} data-cy="pro-upsell-link" />
               <Button variant="ghost" size="md" block onClick={close} data-cy="pro-upsell-dismiss">
                 {t('gate.notNow')}
               </Button>
             </div>
           ) : (
             <div className={styles.actions}>
-              <ButtonLink to={paths.signup(lang)} variant="primary" size="lg" block onClick={close} data-cy="save-gate-signup">
-                {t('gate.createAccount')}
-              </ButtonLink>
-              <ButtonLink to={paths.login(lang)} variant="outline" size="lg" block onClick={close} data-cy="save-gate-login">
+              {/* The session ended: the account exists, so Log in is the main action. */}
+              <ButtonLink to={paths.login(lang)} variant="primary" size="lg" block onClick={close} data-cy="save-gate-login">
                 {t('gate.login')}
+              </ButtonLink>
+              <ButtonLink to={paths.signup(lang)} variant="outline" size="lg" block onClick={close} data-cy="save-gate-signup">
+                {t('gate.createAccount')}
               </ButtonLink>
               <Button variant="ghost" size="md" block onClick={close} data-cy="save-gate-dismiss">
                 {t('gate.notNow')}
@@ -400,11 +425,21 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** The icon says what the dialog is about: printing, saving a menu, spinning, or the session. */
+function dialogIcon(dialog: Dialog): ReactNode {
+  if (dialog.type === 'login' || dialog.type === 'saveFridge') return <LockIcon size={24} />;
+  if (dialog.feature === 'extraFridges') return <FridgeIcon size={24} />;
+  if (dialog.feature === 'print') return <PrintIcon size={24} />;
+  if (dialog.feature === 'saveMenu') return <BookmarkIcon size={24} />;
+  return <SpinIcon size={24} />;
+}
+
 type Translate = TFunction;
 
 function dialogTitle(t: Translate, dialog: Dialog | null): string {
-  if (dialog === null) return '';
+  if (dialog === null || dialog.type === 'saveFridge') return '';
   if (dialog.type === 'upsell') {
+    if (dialog.feature === 'extraFridges') return t('upsell.extraFridgesTitle');
     if (dialog.feature === 'saveMenu') return t('upsell.saveMenuTitle');
     return dialog.feature === 'print' ? t('upsell.printTitle') : t('upsell.spinRecipesTitle');
   }
@@ -412,11 +447,13 @@ function dialogTitle(t: Translate, dialog: Dialog | null): string {
 }
 
 function dialogDescription(t: Translate, dialog: Dialog | null, limits: PlanLimits | undefined): { description?: string } {
-  if (dialog === null) return {};
+  if (dialog === null || dialog.type === 'saveFridge') return {};
   if (dialog.type === 'upsell') {
     if (dialog.feature === 'print') return { description: t('upsell.printBody') };
     // The other texts print plan numbers: without the server's figures they are left out rather than shown as 0.
     if (limits === undefined) return {};
+    if (dialog.feature === 'extraFridges')
+      return { description: t('upsell.extraFridgesBody', compareParams(limits, 'extraFridges')) };
     if (dialog.feature === 'saveMenu')
       return {
         description: t('upsell.saveMenuBody', compareParams(limits, 'savedMenus')),

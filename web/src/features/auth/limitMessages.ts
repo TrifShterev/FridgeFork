@@ -4,4 +4,5 @@ export const LIMIT_MESSAGE_KEY = {
   menu: 'saved.limitReachedMenu',
   customMenu: 'kitchen.errors.limitCustomMenu',
   cookbook: 'kitchen.errors.limitCookbook',
+  fridge: 'saved.limitReachedFridge',
 } as const;

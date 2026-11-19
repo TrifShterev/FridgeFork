@@ -55,14 +55,35 @@ internal sealed class UserFridgeItemConfiguration : IEntityTypeConfiguration<Use
     public void Configure(EntityTypeBuilder<UserFridgeItem> builder)
     {
         builder.ToTable("UserFridgeItems");
-        builder.HasKey(f => new { f.UserId, f.ProductId });
+        builder.HasKey(f => new { f.FridgeId, f.ProductId });
         builder.ComplexProperty(f => f.Quantity, QuantityMapping.Configure);
         builder.Property(f => f.ExpiresOn).HasColumnType("date");
         builder.Property(f => f.Source).HasConversion<string>().HasMaxLength(16).IsRequired();
         builder.Property(f => f.AddedAt).HasColumnType("datetime2");
 
-        builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(f => f.UserId).OnDelete(DeleteBehavior.Cascade);
+        // One cascade path only: User -> Fridge -> Item.
+        builder.HasOne<Fridge>().WithMany(f => f.Items).HasForeignKey(f => f.FridgeId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Product>().WithMany().HasForeignKey(f => f.ProductId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class FridgeConfiguration : IEntityTypeConfiguration<Fridge>
+{
+    public void Configure(EntityTypeBuilder<Fridge> builder)
+    {
+        builder.ToTable("Fridges");
+        builder.HasKey(f => f.Id);
+        builder.Property(f => f.Name).HasMaxLength(Fridge.NameMaxLength);
+        builder.Property(f => f.CreatedAt).HasColumnType("datetime2");
+        builder.Property(f => f.UpdatedAt).HasColumnType("datetime2");
+        builder.Property(f => f.HiddenAt).HasColumnType("datetime2");
+        builder.Property(f => f.HiddenFromPlan).HasMaxLength(16).IsUnicode(false);
+
+        builder.HasIndex(f => new { f.UserId, f.HiddenAt });
+        builder.HasIndex(f => f.UserId, "IX_Fridges_UserId_Main").IsUnique().HasFilter("[IsMain] = 1");
+        builder.HasIndex(f => f.UserId, "IX_Fridges_UserId_Active").IsUnique().HasFilter("[IsActive] = 1");
+
+        builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(f => f.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 
@@ -140,36 +161,6 @@ internal sealed class UserRecipeSubmissionConfiguration : IEntityTypeConfigurati
         // SET NULL: a recipe deleted for good leaves the row, so the attempt still counts toward the limit.
         // The two parents are unrelated tables (Recipes does not cascade from Users), so there is no cascade cycle.
         builder.HasOne<Recipe>().WithMany().HasForeignKey(s => s.RecipeId).OnDelete(DeleteBehavior.SetNull);
-    }
-}
-
-internal sealed class ProductListConfiguration:IEntityTypeConfiguration<ProductList>
-{
-    public void Configure(EntityTypeBuilder<ProductList> builder)
-    {
-        builder.ToTable("ProductLists");
-        builder.HasKey(l => l.Id);
-        builder.Property(l => l.Name).HasMaxLength(80);
-
-        builder.HasIndex(l => l.UserId);
-        builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(l => l.UserId).OnDelete(DeleteBehavior.Cascade);
-
-        builder.HasMany(l => l.Items)
-            .WithOne()
-            .HasForeignKey(i => i.ProductListId)
-            .OnDelete(DeleteBehavior.Cascade);
-    }
-}
-
-internal sealed class ProductListItemConfiguration : IEntityTypeConfiguration<ProductListItem>
-{
-    public void Configure(EntityTypeBuilder<ProductListItem> builder)
-    {
-        builder.ToTable("ProductListItems");
-        builder.HasKey(i => new { i.ProductListId, i.ProductId });
-        builder.ComplexProperty(i => i.Quantity, QuantityMapping.Configure);
-
-        builder.HasOne<Product>().WithMany().HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 

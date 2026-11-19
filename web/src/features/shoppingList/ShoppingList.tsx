@@ -12,7 +12,7 @@ import { toFridgeItem } from './shoppingListModel';
 import { formatShoppingListText } from './shoppingListText';
 import styles from './ShoppingList.module.css';
 import { ShoppingListAddProduct } from './ShoppingListAddProduct';
-import { ShoppingListView } from './ShoppingListView';
+import { ShoppingListView, type ShoppingListCollapse } from './ShoppingListView';
 import { useShoppingList, useShoppingListActions } from './useShoppingList';
 
 export interface ShoppingListProps {
@@ -22,6 +22,8 @@ export interface ShoppingListProps {
   fill?: boolean;
   /** See ShoppingListView: scroll to the list and focus its heading when this is set or changes. */
   focusToken?: string;
+  /** See ShoppingListView: adds the show/hide toggle (My Kitchen section only). */
+  collapse?: ShoppingListCollapse;
 }
 
 function ShoppingListSkeleton({ label, variant }: { label: string; variant: 'section' | 'card' }) {
@@ -45,7 +47,7 @@ function ShoppingListSkeleton({ label, variant }: { label: string; variant: 'sec
  * actions: ticks and removes are optimistic, copy goes to the clipboard, "move to fridge" fills the browser
  * fridge and then drops those products from the list. Render it for signed-in users only.
  */
-export function ShoppingList({ variant, fill = false, focusToken }: ShoppingListProps) {
+export function ShoppingList({ variant, fill = false, focusToken, collapse }: ShoppingListProps) {
   const { t } = useTranslation();
   const lang = useLanguage();
   const toast = useToast();
@@ -120,11 +122,44 @@ export function ShoppingList({ variant, fill = false, focusToken }: ShoppingList
   };
 
   const clearChecked = () => {
-    const ids = list.items.filter((item) => item.isChecked).map((item) => item.productId);
+    const cleared = list.items.filter((item) => item.isChecked);
+    const ids = cleared.map((item) => item.productId);
     if (ids.length === 0) return;
     actions.removeMany(ids, (removedCount) => {
-      toast.show({ message: t('shoppingList.cleared', { count: removedCount }), tone: 'success', 'data-cy': 'shopping-list-cleared-toast' });
+      toast.show({
+        message: t('shoppingList.cleared', { count: removedCount }),
+        tone: 'success',
+        'data-cy': 'shopping-list-cleared-toast',
+        action: {
+          label: t('common.undo'),
+          onClick: () => {
+            actions.restore(cleared);
+          },
+        },
+      });
     });
+  };
+
+  const removeOne = (productId: string) => {
+    const item = list.items.find((candidate) => candidate.productId === productId);
+    actions.remove(
+      productId,
+      item
+        ? () => {
+            toast.show({
+              message: t('shoppingList.removedToast', { name: item.name }),
+              tone: 'success',
+              'data-cy': 'shopping-list-removed-toast',
+              action: {
+                label: t('common.undo'),
+                onClick: () => {
+                  actions.restore([item]);
+                },
+              },
+            });
+          }
+        : undefined,
+    );
   };
 
   const deleteList = () => {
@@ -143,8 +178,9 @@ export function ShoppingList({ variant, fill = false, focusToken }: ShoppingList
       addProduct={<ShoppingListAddProduct onExpandedChange={setPickerOpen} />}
       pickerOpen={pickerOpen}
       {...(focusToken === undefined ? {} : { focusToken })}
+      {...(collapse === undefined ? {} : { collapse })}
       onToggle={actions.setChecked}
-      onRemove={actions.remove}
+      onRemove={removeOne}
       onMoveToFridge={() => {
         void moveToFridge();
       }}

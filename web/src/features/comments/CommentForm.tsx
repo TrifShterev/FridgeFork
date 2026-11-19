@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type SubmitEventHandler } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../ui/Button/Button';
 import { Textarea } from '../../ui/Textarea/Textarea';
+import { UnsavedChangesDialog } from '../../ui/UnsavedChanges/UnsavedChangesDialog';
+import { useUnsavedChangesGuard } from '../../ui/UnsavedChanges/useUnsavedChangesGuard';
 import styles from './Comments.module.css';
 
 export const COMMENT_MAX_LENGTH = 2000;
@@ -41,6 +43,10 @@ export function CommentForm({
   const [body, setBody] = useState(initialBody);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const trimmed = body.trim();
+  // Unsent text asks before it is lost: on Cancel, and when the page is left.
+  const dirty = body.trim() !== initialBody.trim();
+  const guard = useUnsavedChangesGuard(dirty);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
 
   useEffect(() => {
     if (focusOnOpen) fieldRef.current?.focus();
@@ -69,7 +75,11 @@ export function CommentForm({
       />
       <div className={styles.formActions}>
         {onCancel ? (
-          <Button variant="outline" size="sm" onClick={onCancel} disabled={pending} data-cy={`${cy}-cancel`}>
+          <Button variant="outline" size="sm" onClick={() => {
+              if (dirty) setConfirmingCancel(true);
+              else onCancel();
+            }}
+            disabled={pending} data-cy={`${cy}-cancel`}>
             {t('common.cancel')}
           </Button>
         ) : null}
@@ -77,6 +87,17 @@ export function CommentForm({
           {submitLabel}
         </Button>
       </div>
+      {guard.dialog}
+      <UnsavedChangesDialog
+        open={confirmingCancel}
+        onStay={() => {
+          setConfirmingCancel(false);
+        }}
+        onLeave={() => {
+          setConfirmingCancel(false);
+          onCancel?.();
+        }}
+      />
     </form>
   );
 }

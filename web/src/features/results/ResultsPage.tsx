@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { mediaUrl } from '../../api/http';
@@ -21,7 +21,7 @@ import { ChevronLeftIcon, LockIcon } from '../../ui/Icon/icons';
 import { RecipeCard } from '../../ui/RecipeCard/RecipeCard';
 import { RecipeCardSkeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { useSaveGate } from '../auth/saveGateContext';
-import { useCapabilities, useCurrentUser } from '../auth/session';
+import { useCapabilities, useCurrentUserState } from '../auth/session';
 import { useSavedIds } from '../auth/useSavedIds';
 import { useFridge } from '../fridge/useFridge';
 import { MENUS_AT, RECIPES_AT } from '../fridge/gates';
@@ -30,7 +30,8 @@ import { useDiets } from '../search/dietStore';
 import { AddToListButton } from '../shoppingList/AddToListButton';
 import { MenuCard } from './MenuCard';
 import styles from './ResultsPage.module.css';
-import { SpinControls, SpinFailed, type SpinSection } from './SpinControls';
+import { VisuallyHidden } from '../../ui/VisuallyHidden/VisuallyHidden';
+import { SpinAccountFailed, SpinControls, SpinFailed, type SpinSection } from './SpinControls';
 import { suggestionsScope, useSuggestions } from './useSuggestions';
 
 /** The server accepts rounds 0 to 20. */
@@ -47,7 +48,8 @@ export function ResultsPage() {
   const lang = useLanguage();
   const signedIn = useIsSignedIn();
   const { requestSave, requestUnsave, requestLogin, requestUpsell } = useSaveGate();
-  const user = useCurrentUser();
+  const account = useCurrentUserState();
+  const user = account.user;
   const capabilities = useCapabilities();
   const saved = useSavedIds();
   const { items } = useFridge();
@@ -129,15 +131,23 @@ export function ResultsPage() {
       return { ...current, menus: back, maxMenus: Math.min(current.maxMenus, back) };
     });
   }
-  // A spin clicked while the account is still loading waits here and goes ahead once /me has answered.
-  const waitingSpin = useRef<SpinSection | null>(null);
+  // A spin clicked while the account is still loading waits here (the button shows it is busy) and goes ahead once
+  // /me has answered. When /me fails the click is not lost: an error with a retry takes its place.
+  const [waiting, setWaiting] = useState<SpinSection | null>(null);
+  const [accountFailed, setAccountFailed] = useState<SpinSection | null>(null);
+  if (waiting !== null && account.failed && !account.fetching) {
+    setAccountFailed(waiting);
+    setWaiting(null);
+  }
   const spin = (section: SpinSection) => {
     if (!signedIn) {
       requestLogin('spin');
       return;
     }
     if (user === null) {
-      waitingSpin.current = section;
+      setAccountFailed(null);
+      setWaiting(section);
+      if (account.failed && !account.fetching) account.retry();
       return;
     }
     const allowed = section === 'menus' ? capabilities.canSpinMenus : capabilities.canSpinRecipes;
@@ -152,14 +162,38 @@ export function ResultsPage() {
     if (sectionQuota?.limit !== null && sectionQuota?.remaining === 0 && next > reached) return;
     setRound(section, (section === 'menus' ? menuRound : recipeRound) + 1);
   };
-  useEffect(() => {
-    const section = waitingSpin.current;
-    if (section === null || !accountReady) return;
-    waitingSpin.current = null;
-    // Runs the latest render's spin on purpose: the account has just arrived.
+  const runWaiting = (section: SpinSection) => {
+    setWaiting(null);
     spin(section);
+  };
+  useEffect(() => {
+    if (waiting === null || !accountReady) return;
+    // Runs the latest render's spin on purpose: the account has just arrived and the click that waited can go ahead.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot hand-off from the waiting click
+    runWaiting(waiting);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [accountReady]);
+  }, [accountReady, waiting]);
+  const retryAccount = (section: SpinSection) => {
+    setAccountFailed(null);
+    setWaiting(section);
+    account.retry();
+  };
+
+  // After a spin the new cards replace the old ones; screen-reader users hear how many came. Each message is a
+  // new node, so two spins that give the same count are both announced. Derived while rendering, once per answer.
+  const [spoken, setSpoken] = useState({ recipes: 0, menus: 0, n: 0, text: '' });
+  const spinnedRecipes = recipeRound > 0 && recipesUpdated > 0 && spoken.recipes !== recipesUpdated;
+  const spinnedMenus = menuRound > 0 && menusUpdated > 0 && spoken.menus !== menusUpdated;
+  if (spinnedRecipes || spinnedMenus) {
+    const section: SpinSection = spinnedRecipes ? 'recipes' : 'menus';
+    const count = section === 'recipes' ? (recipeQuery.data?.recipes.length ?? 0) : (menuQuery.data?.menus.length ?? 0);
+    setSpoken({
+      recipes: spinnedRecipes ? recipesUpdated : spoken.recipes,
+      menus: spinnedMenus && !spinnedRecipes ? menusUpdated : spoken.menus,
+      n: spoken.n + 1,
+      text: count === 0 ? t(`results.spinNone.${section}`) : t(`results.spinNew.${section}`, { count }),
+    });
+  }
   const rewind = (section: SpinSection) => {
     setRound(section, Math.max(0, (section === 'menus' ? menuRound : recipeRound) - 1));
   };
@@ -178,25 +212,33 @@ export function ResultsPage() {
   ];
   const showAddAll = data !== undefined && data.gate !== SuggestionGate.hint && allRecipeIds.length > 0;
 
+  const showIntro = items.length > 0 && data?.gate !== SuggestionGate.hint;
+
   if (suggestions.isError) {
     return <QueryErrorView error={suggestions.error} onRetry={() => void suggestions.refetch()} />;
   }
 
   return (
     <div className={styles.page} data-cy="results-page">
+      <VisuallyHidden role="status" aria-live="polite" data-cy="results-spin-announcement">
+        <span key={spoken.n}>{spoken.text}</span>
+      </VisuallyHidden>
       <Link to={paths.fridge(lang)} className={styles.back} data-cy="results-edit-fridge">
         <ChevronLeftIcon />
         {t('results.editFridge')}
       </Link>
 
-      <header className={styles.intro}>
-        <h1 className={styles.title} data-cy="results-title">
-          {t('results.title')}
-        </h1>
-        <p className={styles.lead} data-cy="results-subtitle">
-          {t('results.basedOn', { count: items.length })}
-        </p>
-      </header>
+      {/* No heading and no "based on 0 products" when there is nothing to show yet: the notice below carries the h1. */}
+      {showIntro ? (
+        <header className={styles.intro}>
+          <h1 className={styles.title} data-cy="results-title">
+            {t('results.title')}
+          </h1>
+          <p className={styles.lead} data-cy="results-subtitle">
+            {t('results.basedOn', { count: items.length })}
+          </p>
+        </header>
+      ) : null}
 
       <CookingTimeFilter
         value={cookingTime}
@@ -219,7 +261,7 @@ export function ResultsPage() {
 
       {items.length === 0 ? (
         <section className={styles.notice} aria-live="polite" data-cy="results-empty">
-          <h2 className={styles.noticeTitle}>{t('results.emptyTitle')}</h2>
+          <h1 className={styles.noticeTitle}>{t('results.emptyTitle')}</h1>
           <p className={styles.noticeBody}>{t('results.emptyBody')}</p>
           <ButtonLink to={paths.fridge(lang)} variant="primary" size="lg" data-cy="results-empty-cta">
             {t('results.emptyCta')}
@@ -233,8 +275,8 @@ export function ResultsPage() {
         </SkeletonGroup>
       ) : data.gate === SuggestionGate.hint ? (
         <section className={styles.notice} aria-live="polite" data-cy="results-hint">
-          <h2 className={styles.noticeTitle}>{t('results.hintTitle', { count: Math.max(RECIPES_AT - data.productCount, 1) })}</h2>
-          <p className={styles.noticeBody}>{t('results.hintBody')}</p>
+          <h1 className={styles.noticeTitle}>{t('results.hintTitle', { count: Math.max(RECIPES_AT - data.productCount, 1) })}</h1>
+          <p className={styles.noticeBody}>{t('results.hintBody', { recipesAt: RECIPES_AT, menusAt: MENUS_AT })}</p>
           <ButtonLink to={paths.fridge(lang)} variant="primary" size="lg" data-cy="results-hint-cta">
             {t('results.emptyCta')}
           </ButtonLink>
@@ -336,7 +378,7 @@ export function ResultsPage() {
               round={recipeRound}
               allowed={capabilities.canSpinRecipes}
               hasMore={(recipesData?.hasMoreRecipes ?? false) && recipeRound < MAX_ROUND}
-              busy={recipesBusy}
+              busy={recipesBusy || waiting === 'recipes'}
               onSpin={() => {
                 spin('recipes');
               }}
@@ -347,6 +389,14 @@ export function ResultsPage() {
               nextReached={recipeRound + 1 <= recipeReached}
               onQuotaElapsed={refreshQuota}
             />
+            {accountFailed === 'recipes' ? (
+              <SpinAccountFailed
+                section="recipes"
+                onRetry={() => {
+                  retryAccount('recipes');
+                }}
+              />
+            ) : null}
             {recipeQuery.isError && !recipeOver ? (
               <SpinFailed
                 section="recipes"
@@ -417,7 +467,7 @@ export function ResultsPage() {
                 round={menuRound}
                 allowed={capabilities.canSpinMenus}
                 hasMore={(menusData?.hasMoreMenus ?? false) && menuRound < MAX_ROUND}
-                busy={menusBusy}
+                busy={menusBusy || waiting === 'menus'}
                 onSpin={() => {
                   spin('menus');
                 }}
@@ -428,6 +478,14 @@ export function ResultsPage() {
                 nextReached={menuRound + 1 <= menuReached}
                 onQuotaElapsed={refreshQuota}
               />
+              {accountFailed === 'menus' ? (
+                <SpinAccountFailed
+                  section="menus"
+                  onRetry={() => {
+                    retryAccount('menus');
+                  }}
+                />
+              ) : null}
               {menuQuery.isError && !menuOver ? (
                 <SpinFailed
                   section="menus"
@@ -445,7 +503,16 @@ export function ResultsPage() {
                       saved={saved.menus.has(menu.menuId)}
                       onSave={() => {
                         if (saved.menus.has(menu.menuId)) {
-                          requestUnsave({ kind: 'menu', menuId: menu.menuId });
+                          requestUnsave({
+                            kind: 'menu',
+                            menuId: menu.menuId,
+                            restore: {
+                              starterId: menu.starter.recipeId,
+                              mainId: menu.main.recipeId,
+                              dessertId: menu.dessert.recipeId,
+                              theme: menu.cuisine,
+                            },
+                          });
                           return;
                         }
                         requestSave({

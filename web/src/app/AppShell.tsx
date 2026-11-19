@@ -14,6 +14,8 @@ import { ToastProvider } from '../ui/Toast/ToastProvider';
 import styles from './AppShell.module.css';
 import { ColdStartNotice } from './ColdStartNotice';
 import { ComingSoonPage } from './ComingSoonPage';
+import { trackRoute } from './previousRoute';
+import { RouteAnnouncer } from './RouteAnnouncer';
 
 /** Auth pages stay reachable while the site is closed, so staff can log in. */
 const OPEN_WHILE_CLOSED = /\/(login|signup|password|forgot-password|reset-password|admin|diets|terms|privacy|about|contact|confirm-email|auth)(\/|$)/;
@@ -32,13 +34,16 @@ export function AppShell() {
   const { t } = useTranslation();
   const signedIn = useIsSignedIn();
   const navigating = useNavigation().state === 'loading';
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
+  trackRoute(location);
   // Not behind the launch switch. Until it answers (or if it fails) the page renders as normal:
   // an API error on the page itself is still handled there (a `prelaunch` Problem Details).
   const status = useGetSiteStatus({ query: { staleTime: 30_000 } });
   const bootstrapping = useIsBootstrapping();
   const user = useCurrentUser();
-  const { canSubmitRecipes } = useCapabilities();
+  const capabilities = useCapabilities();
+  const { canSubmitRecipes } = capabilities;
   // Premium and staff already have everything the plans page sells.
   const isTopPlan = user?.roleLevel === RoleLevel.premium || isAdminUser(user) || user?.roleLevel === RoleLevel.superAdmin;
   const signOut = useSignOut();
@@ -70,11 +75,21 @@ export function AppShell() {
             }}
           />
           {signedIn && user && !user.emailConfirmed ? <EmailConfirmBanner email={user.email} /> : null}
+          <RouteAnnouncer />
           <main id="main" tabIndex={-1} className={styles.main} data-cy="main">
             {closed ? <ComingSoonPage /> : <Outlet />}
           </main>
           <SiteFooter />
-          <BottomTabBar signedIn={signedIn} />
+          <BottomTabBar
+            user={
+              signedIn
+                ? { isAdmin: isAdminUser(user), showPlans: !isTopPlan, canSubmitRecipes, canSnapFridge: capabilities.canSnapFridge }
+                : null
+            }
+            onLogout={() => {
+              void signOut();
+            }}
+          />
           <ColdStartNotice />
         </div>
         <ScrollRestoration getKey={scrollKey} />

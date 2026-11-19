@@ -17,10 +17,10 @@ describe('Search is always in the navigation', () => {
     it(`/${lang}: a guest sees Search in the header and in the bottom tab bar`, () => {
       mountApp(
         lang,
-        createElement(Fragment, null, createElement(Header, { user: null, onLogout: () => undefined }), createElement(BottomTabBar, { signedIn: false })),
+        createElement(Fragment, null, createElement(Header, { user: null, onLogout: () => undefined }), createElement(BottomTabBar, { user: null })),
       );
 
-      dc('header-nav-search').should('be.visible').and('have.text', t(lang, 'nav.search')).and('have.attr', 'href', `/${lang}/search`);
+      dc('header-nav-search').should('be.visible').and('contain.text', t(lang, 'nav.search')).and('have.attr', 'href', `/${lang}/search`);
       dc('tabbar-search').should('exist').and('have.attr', 'href', `/${lang}/search`);
     });
   });
@@ -28,7 +28,7 @@ describe('Search is always in the navigation', () => {
   it('a signed-in user sees the same Search tab', () => {
     mountApp(
       'en',
-      createElement(Fragment, null, createElement(Header, { user: { ...SIGNED_IN, showPlans: true }, onLogout: () => undefined }), createElement(BottomTabBar, { signedIn: true })),
+      createElement(Fragment, null, createElement(Header, { user: { ...SIGNED_IN, showPlans: true }, onLogout: () => undefined }), createElement(BottomTabBar, { user: { isAdmin: false, showPlans: true, canSubmitRecipes: true, canSnapFridge: true } })),
     );
     dc('header-nav-search').should('be.visible');
     dc('tabbar-search').should('exist').and('have.attr', 'href', '/en/search');
@@ -50,5 +50,73 @@ describe('The plans link follows showPlans', () => {
     mountApp('en', createElement(Header, { user: { ...SIGNED_IN, showPlans: false }, onLogout: () => undefined }));
     dc('header-nav-pro').should('not.exist');
     dc('header-nav-search').should('be.visible');
+  });
+});
+
+describe('The More sheet', () => {
+  const MEMBER = { isAdmin: false, showPlans: true, canSubmitRecipes: true, canSnapFridge: true };
+
+  // The bar is display:none above 768 px.
+  beforeEach(() => {
+    cy.viewport(390, 844);
+  });
+
+  function mountBar(user: Parameters<typeof BottomTabBar>[0]['user'], path = '/en') {
+    mountApp('en', createElement(BottomTabBar, { user, onLogout: () => undefined }), { path });
+  }
+
+  it('a guest sees sign up, log in and plans, then diets and about, and no kitchen link', () => {
+    mountBar(null);
+    dc('tabbar-more').click();
+    dc('more-sheet').should('be.visible');
+    dc('more-list')
+      .find('a')
+      .then(($links) => {
+        expect([...$links].map((link) => link.getAttribute('data-cy'))).to.deep.eq(['more-signup', 'more-login', 'more-pro', 'more-diets', 'more-about']);
+      });
+    dc('more-login').should('have.attr', 'href', '/en/login');
+    dc('more-dashboard').should('not.exist');
+    dc('more-logout').should('not.exist');
+  });
+
+  it('a signed-in user sees My Kitchen first, then the account', () => {
+    mountBar(MEMBER);
+    dc('tabbar-more').click();
+    dc('more-list').find('a').first().should('have.attr', 'data-cy', 'more-dashboard').and('have.attr', 'href', '/en/dashboard');
+    dc('more-list').find('a').eq(1).should('have.attr', 'data-cy', 'more-account');
+    dc('more-my-recipes').should('exist');
+    dc('more-snap-history').should('exist');
+    dc('more-admin').should('not.exist');
+    dc('more-logout').should('be.visible');
+  });
+
+  it('an admin also gets the admin link', () => {
+    mountBar({ ...MEMBER, isAdmin: true });
+    dc('tabbar-more').click();
+    dc('more-admin').should('have.attr', 'href', '/en/admin');
+  });
+
+  it('a user without Pro plans, recipes or scans does not see those links', () => {
+    mountBar({ isAdmin: false, showPlans: false, canSubmitRecipes: false, canSnapFridge: false });
+    dc('tabbar-more').click();
+    dc('more-pro').should('not.exist');
+    dc('more-my-recipes').should('not.exist');
+    dc('more-snap-history').should('not.exist');
+  });
+
+  it('the More tab is the current page on a dashboard route (and on a sub-route), and only there', () => {
+    mountBar(MEMBER, '/en/dashboard');
+    dc('tabbar-more').should('have.attr', 'aria-current', 'page');
+    mountBar(MEMBER, '/en/dashboard/cookbooks/c-1');
+    dc('tabbar-more').should('have.attr', 'aria-current', 'page');
+    mountBar(MEMBER, '/en/fridge');
+    dc('tabbar-more').should('not.have.attr', 'aria-current');
+  });
+
+  it('choosing a link closes the sheet', () => {
+    mountBar(MEMBER);
+    dc('tabbar-more').click();
+    dc('more-account').click();
+    dc('more-sheet').should('not.be.visible');
   });
 });

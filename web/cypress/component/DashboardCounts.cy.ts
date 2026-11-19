@@ -74,7 +74,7 @@ describe('Dashboard: saves kept after a downgrade', () => {
       mountDashboard(lang, USER, dashboard({ hiddenCount: { recipes: 2, menus: 1, total: 3 } }));
 
       dc('dashboard-hidden-banner').should('be.visible').and('contain.text', t(lang, 'dashboard.hiddenBanner', { count: 3 }));
-      dc('dashboard-hidden-banner-upgrade').should('have.attr', 'href', `/${lang}/pro`);
+      dc('dashboard-hidden-banner-upgrade').should('have.attr', 'href', `/${lang}/pro?plan=pro`);
     });
   });
 });

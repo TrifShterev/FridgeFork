@@ -105,12 +105,15 @@ public enum SavedItemKind
 
     /// <summary>A cookbook (<c>/me/cookbooks</c>).</summary>
     Cookbook = 3,
+
+    /// <summary>An extra (named) fridge besides the main fridge (<c>/me/fridges</c>).</summary>
+    Fridge = 4,
 }
 
 /// <summary>
-/// The account is at its cap of visible saved recipes, saved menus, custom menus or cookbooks. Maps to <b>409</b>
-/// <c>saved-limit-reached</c> with the extensions <c>code</c>, <c>kind</c> (<c>recipe</c> | <c>menu</c> |
-/// <c>customMenu</c> | <c>cookbook</c>) and <c>limit</c>.
+/// The account is at its cap of visible saved recipes, saved menus, custom menus, cookbooks or extra fridges. Maps to
+/// <b>409</b> <c>saved-limit-reached</c> with the extensions <c>code</c>, <c>kind</c> (<c>recipe</c> | <c>menu</c> |
+/// <c>customMenu</c> | <c>cookbook</c> | <c>fridge</c>) and <c>limit</c>.
 /// </summary>
 public sealed class SavedLimitReachedException : Exception
 {
@@ -143,12 +146,13 @@ public sealed class SavedLimitReachedException : Exception
     /// <summary>The wire name of <see cref="Kind"/>.</summary>
     public string KindName => WireName(Kind);
 
-    /// <summary>The wire name of a kind: <c>recipe</c>, <c>menu</c>, <c>customMenu</c> or <c>cookbook</c>.</summary>
+    /// <summary>The wire name of a kind: <c>recipe</c>, <c>menu</c>, <c>customMenu</c>, <c>cookbook</c> or <c>fridge</c>.</summary>
     public static string WireName(SavedItemKind kind) => kind switch
     {
         SavedItemKind.Menu => "menu",
         SavedItemKind.CustomMenu => "customMenu",
         SavedItemKind.Cookbook => "cookbook",
+        SavedItemKind.Fridge => "fridge",
         _ => "recipe",
     };
 }

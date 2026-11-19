@@ -8,6 +8,8 @@ import { Button } from '../../../ui/Button/Button';
 import { ArrowDownIcon, ArrowUpIcon, TrashIcon } from '../../../ui/Icon/icons';
 import { Input } from '../../../ui/Input/Input';
 import { Modal } from '../../../ui/Modal/Modal';
+import { ModalCancel } from '../../../ui/Modal/ModalCancel';
+import { useIsDirty } from '../../../ui/UnsavedChanges/useIsDirty';
 import { Select } from '../../../ui/Select/Select';
 import { useToast } from '../../../ui/Toast/toastContext';
 import { ItemPicker } from '../ItemPicker';
@@ -54,6 +56,7 @@ export function MenuEditorModal({ menu, onClose }: MenuEditorModalProps) {
   const [name, setName] = useState(menu?.name ?? '');
   const [rows, setRows] = useState<Row[]>(() => startingRows(menu));
   const [submitted, setSubmitted] = useState(false);
+  const { dirty } = useIsDirty({ name, rows: rows.map(({ recipeId, course }) => ({ recipeId, course })) });
   const saving = create.isPending || update.isPending;
 
   const nameError = submitted && name.trim() === '' ? t('kitchen.menuEditor.nameRequired') : undefined;
@@ -124,6 +127,8 @@ export function MenuEditorModal({ menu, onClose }: MenuEditorModalProps) {
       title={menu ? t('kitchen.menuEditor.editTitle') : t('kitchen.menuEditor.createTitle')}
       description={t('kitchen.menuEditor.lead', { max: MAX_MENU_ITEMS })}
       className={styles.dialog}
+      dirty={dirty}
+      confirmCloseWhenDirty
       data-cy="kitchen-menu-editor"
     >
       <form className={styles.form} onSubmit={onSubmit} noValidate>
@@ -234,9 +239,7 @@ export function MenuEditorModal({ menu, onClose }: MenuEditorModalProps) {
         </section>
 
         <div className={styles.formActions}>
-          <Button variant="ghost" size="lg" onClick={onClose} data-cy="kitchen-menu-editor-cancel">
-            {t('common.cancel')}
-          </Button>
+          <ModalCancel onClose={onClose} data-cy="kitchen-menu-editor-cancel" />
           <Button type="submit" variant="primary" size="lg" loading={saving} data-cy="kitchen-menu-editor-save">
             {t('kitchen.menuEditor.save')}
           </Button>

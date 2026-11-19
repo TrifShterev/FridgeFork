@@ -6,7 +6,9 @@
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(320px, 380px) minmax(320px, 400px);
-  grid-template-areas: "main side list";
+  grid-template-areas:
+    "main side list"
+    "snap side list";
   gap: var(--ff-space-8);
   align-items: start;
   max-width: calc(var(--ff-content-max) + 280px);
@@ -44,6 +46,11 @@
   text-wrap: pretty;
 }
 
+.snap {
+  grid-area: snap;
+  min-width: 0;
+}
+
 /* The fridge panel column: it scrolls away with the page. */
 .side {
   display: flex;
@@ -79,6 +86,7 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
       "main main"
+      "snap snap"
       "side list";
     gap: var(--ff-space-6) var(--ff-space-6);
   }
@@ -94,9 +102,13 @@
     grid-template-areas:
       "main"
       "side"
+      "snap"
       "list";
     gap: var(--ff-space-5);
     padding-top: var(--ff-space-6);
+
+    /* Room for the sticky "Find recipes" bar. */
+    padding-bottom: calc(var(--ff-control-xl) + var(--ff-space-16));
   }
 
   .main {

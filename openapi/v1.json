@@ -5430,8 +5430,8 @@
         "tags": [
           "Me"
         ],
-        "summary": "My fridge",
-        "description": "Every item, oldest first, with the product name and category in the request language, whether it is a pantry staple, its `quantity` (null when none was given), `expiresOn` (`yyyy-MM-dd` or null), `source` (`manual`, `scan`, `shoppingList`, `guestMerge`) and `addedAt`. `maxItems` is the cap (default 100). Any signed-in account.",
+        "summary": "My active fridge",
+        "description": "The items of the active fridge (see `GET /me/fridges`; after a downgrade the main fridge is active again), oldest first, with the product name and category in the request language, whether it is a pantry staple, its `quantity` (null when none was given), `expiresOn` (`yyyy-MM-dd` or null), `source` (`manual`, `scan`, `shoppingList`, `guestMerge`) and `addedAt`. `maxItems` is the cap (default 100). Any signed-in account.",
         "operationId": "GetMyFridge",
         "responses": {
           "401": {
@@ -5475,8 +5475,8 @@
         "tags": [
           "Me"
         ],
-        "summary": "Empty my fridge",
-        "description": "Removes every item. Idempotent (204 also when the fridge is empty). Any signed-in account.",
+        "summary": "Empty my active fridge",
+        "description": "Removes every item of the active fridge (the fridge itself stays). Idempotent (204 also when the fridge is empty). Any signed-in account.",
         "operationId": "ClearMyFridge",
         "responses": {
           "401": {
@@ -5505,8 +5505,8 @@
         "tags": [
           "Me"
         ],
-        "summary": "Add products to my fridge",
-        "description": "User level and above. `items`: 1–100, no duplicate `productId`; each must be an active catalogue product (400 on `items[i].productId` otherwise). Optional `quantity` (validated like every quantity) and `expiresOn` (2000-01-01 to 10 years ahead). A product not in the fridge yet is added (`added`). For a product already there, a given `quantity` or `expiresOn` replaces the stored one and a missing one keeps it (`updated` when something changed, `unchanged` otherwise). With `guestMerge` = true (the browser's guest fridge after sign-in) products already there are left untouched and new ones are marked `guestMerge`. Nothing is ever removed or lowered by an add. When the new products would take the fridge over its cap (`maxItems`, default 100) the answer is 409 with `code` = `fridge-full` and nothing is added.",
+        "summary": "Add products to my active fridge",
+        "description": "Adds to the active fridge. User level and above. `items`: 1–100, no duplicate `productId`; each must be an active catalogue product (400 on `items[i].productId` otherwise). Optional `quantity` (validated like every quantity) and `expiresOn` (2000-01-01 to 10 years ahead). A product not in the fridge yet is added (`added`). For a product already there, a given `quantity` or `expiresOn` replaces the stored one and a missing one keeps it (`updated` when something changed, `unchanged` otherwise). With `guestMerge` = true (the browser's guest fridge after sign-in) products already there are left untouched and new ones are marked `guestMerge`. Nothing is ever removed or lowered by an add. When the new products would take the fridge over its cap (`maxItems`, default 100) the answer is 409 with `code` = `fridge-full` and nothing is added.",
         "operationId": "AddMyFridgeItems",
         "requestBody": {
           "content": {
@@ -5593,7 +5593,7 @@
           "Me"
         ],
         "summary": "Set or clear an item's quantity or expiry",
-        "description": "Quantity and expiry change independently: `quantity` sets it, `clearQuantity` = true removes it; `expiresOn` sets it (2000-01-01 to 10 years ahead), `clearExpiresOn` = true removes it. Fields left out stay as they are; at least one change is required and a value cannot be combined with its clear flag (400). 204 on success, also when nothing changed; 404 when the product is not in the caller's fridge. Any signed-in account.",
+        "description": "Quantity and expiry change independently: `quantity` sets it, `clearQuantity` = true removes it; `expiresOn` sets it (2000-01-01 to 10 years ahead), `clearExpiresOn` = true removes it. Fields left out stay as they are; at least one change is required and a value cannot be combined with its clear flag (400). 204 on success, also when nothing changed; 404 when the product is not in the caller's active fridge. Any signed-in account.",
         "operationId": "UpdateMyFridgeItem",
         "parameters": [
           {
@@ -5661,8 +5661,8 @@
         "tags": [
           "Me"
         ],
-        "summary": "Remove an item from my fridge",
-        "description": "Idempotent (204 even when the product was not in the fridge). Any signed-in account.",
+        "summary": "Remove an item from my active fridge",
+        "description": "Removes it from the active fridge. Idempotent (204 even when the product was not in the fridge). Any signed-in account.",
         "operationId": "RemoveMyFridgeItem",
         "parameters": [
           {
@@ -6203,6 +6203,342 @@
         ]
       }
     },
+    "/api/v1/me/fridges": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "My fridges",
+        "description": "Any signed-in account. The visible fridges: the main fridge first (`isMain`, `name` null: show it as \"My fridge\"; created on first use), then the extra fridges oldest first, each with `itemCount`. Exactly one has `isActive` (its id is also `activeFridgeId`): every `/me/fridge` call, SnapMyFridge, the shopping list's missing mode and the guest merge use it. `extraFridgeCount` / `extraFridgeLimit` (0 Free, 1 Pro, 3 Premium, null = no cap for Admin and above; the main fridge never counts). `hiddenCount`: extra fridges hidden by a downgrade (the main fridge is active again), kept and restored on an upgrade.",
+        "operationId": "GetMyFridges",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FridgesResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Save my fridge as an extra fridge",
+        "description": "Saves a copy of the **active** fridge (every item with its quantity, expiry and source) as a new extra fridge. The active fridge does not change: switch with `PUT /me/fridges/active`. Needs `capabilities.canSaveFridges` (Pro and above; 403 `feature-requires-pro` otherwise). `name`: 1–40 characters of one-line plain text (trimmed). At `capabilities.extraFridgeLimit` visible extra fridges: 409 `saved-limit-reached` with `kind` = `fridge` and `limit`. A name another visible extra fridge has (case- and accent-insensitive): 409 `fridge-name-taken`. 201 with the new fridge.",
+        "operationId": "CreateMyFridge",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFridgeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FridgeSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/fridges/{fridgeId}": {
+      "patch": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Rename an extra fridge",
+        "description": "Any signed-in account. `name`: 1–40 characters of one-line plain text (trimmed). 404 for a fridge that is not one of the caller's visible fridges; 409 `main-fridge` for the main fridge; 409 `fridge-name-taken` when another visible extra fridge has the name (renaming to its own name is fine). 200 with the fridge.",
+        "operationId": "RenameMyFridge",
+        "parameters": [
+          {
+            "name": "fridgeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameFridgeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FridgeSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Delete an extra fridge",
+        "description": "Any signed-in account. Deletes the fridge and every item in it; when it was the active fridge, the main fridge becomes active. 404 for a fridge that is not one of the caller's visible fridges; 409 `main-fridge` for the main fridge. 204 on success.",
+        "operationId": "DeleteMyFridge",
+        "parameters": [
+          {
+            "name": "fridgeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/fridges/active": {
+      "put": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Switch the active fridge",
+        "description": "Any signed-in account. `fridgeId`: one of the caller's visible fridges, the main one included (404 otherwise). Idempotent. From now on every `/me/fridge` call, SnapMyFridge, the shopping list's missing mode and the guest merge use that fridge: reload them. 200 with the fridges, as `GET /me/fridges`.",
+        "operationId": "SetMyActiveFridge",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetActiveFridgeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FridgesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/auth/register": {
       "post": {
         "tags": [
@@ -6666,6 +7002,63 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/export": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Download my data",
+        "description": "GDPR access and portability: everything the signed-in account owns, as one JSON file (`Content-Disposition: attachment; filename=\"fridgefork-data-YYYY-MM-DD.json\"`, the UTC date; `no-store`). `data` holds the profile, every fridge with its items (hidden ones included, `hidden` = true), saved recipes and menus, custom menus, cookbooks, the meal plan, the shopping list, the account's own recipes with every translation, comments, SnapMyFridge scans (no photos) and legal acceptances. Product and recipe names are in the request language (`?lang` / `Accept-Language`; Bulgarian where there is no translation). Never contains a password hash, authenticator key, recovery code or token. Audited as `account.data-exported`. Any signed-in account, also while legal documents wait for acceptance. At most 5 an hour per account (429 with `Retry-After`). 404 when the account no longer exists.",
+        "operationId": "ExportMyData",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDataExportDocument"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9682,6 +10075,133 @@
           }
         ]
       }
+    },
+    "/api/v1/admin/audit": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "The audit log (Admin)",
+        "description": "Admin and above. Newest first (`at`, then `id`). Every filter is optional and they combine: `actorId` (exact), `actorEmail` (the actor's current e-mail contains it, case-insensitive; max 256), `action` (a code such as `auth.login`, or a family such as `auth` for every `auth.*` code; lower-case letters, digits, `.` and `-`, max 64), `targetType` and `targetId` (exact, max 64), `from` (inclusive) and `to` (exclusive), ISO 8601 date-times; `from` must be before `to`. Paged: `page` (default 1), `pageSize` 1–100 (default 25); `totalCount` counts every matching row. `details` is the stored JSON text: show it as plain text. Read-only, not audited itself.",
+        "operationId": "ListAuditLog",
+        "parameters": [
+          {
+            "name": "actorId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "actorEmail",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "targetType",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "targetId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAuditListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -9918,6 +10438,122 @@
           }
         },
         "description": "What an add did (`POST /api/v1/me/shopping-list/items`)."
+      },
+      "AdminAuditEntryDto": {
+        "required": [
+          "id",
+          "at",
+          "actorId",
+          "actorEmail",
+          "actorDisplayName",
+          "action",
+          "targetType",
+          "targetId",
+          "ip",
+          "details"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The row id (newer rows have higher ids).",
+            "format": "int64"
+          },
+          "at": {
+            "type": "string",
+            "description": "When it happened (UTC).",
+            "format": "date-time"
+          },
+          "actorId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The acting user, or null for anonymous events (e.g. a failed sign-in for an unknown e-mail).",
+            "format": "uuid"
+          },
+          "actorEmail": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The actor's current e-mail, or null (anonymous, or the account was erased)."
+          },
+          "actorDisplayName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The actor's current display name, or null."
+          },
+          "action": {
+            "type": "string",
+            "description": "The action code, e.g. `auth.login`, `users.soft-delete`, `translations.approve`."
+          },
+          "targetType": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What the action was on (e.g. `User`, `Recipe`), or null."
+          },
+          "targetId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The target's id as text, or null."
+          },
+          "ip": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The caller's IP address, or null."
+          },
+          "details": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The structured details as stored (JSON text, at most 4,000 characters), or null."
+          }
+        },
+        "description": "One audit row. Every text is plain text: render it as such, never as HTML."
+      },
+      "AdminAuditListResponse": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminAuditEntryDto"
+            },
+            "description": "The page, newest first."
+          },
+          "page": {
+            "type": "integer",
+            "description": "Page number.",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "Page size.",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "Rows matching the filters.",
+            "format": "int32"
+          }
+        },
+        "description": "A page of audit rows."
       },
       "AdminCommentDto": {
         "required": [
@@ -11288,7 +11924,9 @@
           "canUseCookbooks",
           "cookbookLimit",
           "canUsePlanner",
-          "plannerDaysAhead"
+          "plannerDaysAhead",
+          "canSaveFridges",
+          "extraFridgeLimit"
         ],
         "type": "object",
         "properties": {
@@ -11434,6 +12072,18 @@
               "integer"
             ],
             "description": "How many days after today can be planned: 0 Free, 14 Pro, 366 Premium, null (no horizon) Admin and above. Past days are never limited.",
+            "format": "int32"
+          },
+          "canSaveFridges": {
+            "type": "boolean",
+            "description": "Save the fridge as an extra, named fridge and switch between fridges (`/me/fridges`). Pro and above (ExtraFridgeLimit null or above 0); a free account sees the upsell, a guest the plans gate."
+          },
+          "extraFridgeLimit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The cap on visible extra fridges besides the main fridge: 0 guests and Free, 1 Pro, 3 Premium, null (no cap) Admin and above.",
             "format": "int32"
           }
         },
@@ -12097,6 +12747,19 @@
         ],
         "type": "string"
       },
+      "CreateFridgeRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The new fridge's name: 1–40 characters of one-line plain text (trimmed), unique among the caller's visible extra fridges (case-insensitive)."
+          }
+        },
+        "description": "The body of `POST /api/v1/me/fridges`: save a copy of the active fridge under a new name."
+      },
       "CreateUserRequest": {
         "required": [
           "email",
@@ -12522,6 +13185,1159 @@
           }
         },
         "description": "What the enrolment screen shows."
+      },
+      "ExportComment": {
+        "required": [
+          "id",
+          "recipe",
+          "threadId",
+          "replyToId",
+          "body",
+          "createdAt",
+          "editedAt",
+          "editedByAdmin",
+          "hiddenAt",
+          "deletedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The comment id.",
+            "format": "uuid"
+          },
+          "recipe": {
+            "description": "The recipe it is on.",
+            "$ref": "#/components/schemas/ExportRecipeRef"
+          },
+          "threadId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The top-level comment of its thread, or null when it is one.",
+            "format": "uuid"
+          },
+          "replyToId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The comment it replies to, or null.",
+            "format": "uuid"
+          },
+          "body": {
+            "type": "string",
+            "description": "Its text (plain text, as stored)."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was posted (UTC).",
+            "format": "date-time"
+          },
+          "editedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it was last edited (UTC), or null.",
+            "format": "date-time"
+          },
+          "editedByAdmin": {
+            "type": "boolean",
+            "description": "True when a moderator edited it."
+          },
+          "hiddenAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When a moderator hid it (UTC), or null.",
+            "format": "date-time"
+          },
+          "deletedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it was deleted (UTC), or null.",
+            "format": "date-time"
+          }
+        },
+        "description": "A comment or reply the user wrote."
+      },
+      "ExportCookbook": {
+        "required": [
+          "id",
+          "name",
+          "description",
+          "createdAt",
+          "updatedAt",
+          "hidden",
+          "entries"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The cookbook id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its description, or null."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was created (UTC).",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When it last changed (UTC).",
+            "format": "date-time"
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "True when hidden by a plan downgrade."
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportKitchenItem"
+            },
+            "description": "Its entries, by position."
+          }
+        },
+        "description": "A cookbook."
+      },
+      "ExportCustomMenu": {
+        "required": [
+          "id",
+          "name",
+          "createdAt",
+          "updatedAt",
+          "hidden",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The menu id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was created (UTC).",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When it last changed (UTC).",
+            "format": "date-time"
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "True when hidden by a plan downgrade."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportCustomMenuItem"
+            },
+            "description": "Its dishes, by position."
+          }
+        },
+        "description": "A custom (user-built, named) menu."
+      },
+      "ExportCustomMenuItem": {
+        "required": [
+          "position",
+          "course",
+          "recipe"
+        ],
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "integer",
+            "description": "Its position.",
+            "format": "int32"
+          },
+          "course": {
+            "description": "The course it fills.",
+            "$ref": "#/components/schemas/Course"
+          },
+          "recipe": {
+            "description": "The recipe.",
+            "$ref": "#/components/schemas/ExportRecipeRef"
+          }
+        },
+        "description": "A dish in a custom menu."
+      },
+      "ExportFridge": {
+        "required": [
+          "id",
+          "name",
+          "isMain",
+          "isActive",
+          "hidden",
+          "createdAt",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The fridge id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The name of an extra fridge; null for the main fridge."
+          },
+          "isMain": {
+            "type": "boolean",
+            "description": "True for the main fridge."
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "True for the active fridge (as resolved: exactly one per export)."
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "True when hidden by a plan downgrade."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was created (UTC).",
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportFridgeItem"
+            },
+            "description": "Its items, by `AddedAt`, then product id."
+          }
+        },
+        "description": "One fridge with its items."
+      },
+      "ExportFridgeItem": {
+        "required": [
+          "productId",
+          "productName",
+          "quantity",
+          "expiresOn",
+          "source",
+          "addedAt",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "The product.",
+            "format": "uuid"
+          },
+          "productName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its readable name (see the naming rule), or null."
+          },
+          "quantity": {
+            "description": "The quantity.",
+            "$ref": "#/components/schemas/ExportQuantity"
+          },
+          "expiresOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The best-before date, or null.",
+            "format": "date"
+          },
+          "source": {
+            "description": "How it reached the fridge.",
+            "$ref": "#/components/schemas/FridgeItemSource"
+          },
+          "addedAt": {
+            "type": "string",
+            "description": "When it was added (UTC).",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When it last changed (UTC).",
+            "format": "date-time"
+          }
+        },
+        "description": "One fridge item."
+      },
+      "ExportKitchenItem": {
+        "required": [
+          "position",
+          "kind",
+          "itemId",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "integer",
+            "description": "Its position in the cookbook or meal-plan slot.",
+            "format": "int32"
+          },
+          "kind": {
+            "description": "What it points to.",
+            "$ref": "#/components/schemas/KitchenItemKind"
+          },
+          "itemId": {
+            "type": "string",
+            "description": "The recipe, saved-menu or custom-menu id.",
+            "format": "uuid"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The recipe's readable title, or the saved or custom menu's name (a saved menu without a name: its theme); null when gone or unnamed."
+          }
+        },
+        "description": "An item a cookbook or the meal plan points to: a recipe, a saved menu or a custom menu."
+      },
+      "ExportLegalAcceptance": {
+        "required": [
+          "document",
+          "version",
+          "acceptedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "document": {
+            "description": "The document.",
+            "$ref": "#/components/schemas/ConsentKind"
+          },
+          "version": {
+            "type": "string",
+            "description": "The accepted version."
+          },
+          "acceptedAt": {
+            "type": "string",
+            "description": "When it was accepted (UTC).",
+            "format": "date-time"
+          }
+        },
+        "description": "One accepted legal document."
+      },
+      "ExportLocalizedText": {
+        "required": [
+          "lang",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "lang": {
+            "description": "The language.",
+            "$ref": "#/components/schemas/Language"
+          },
+          "text": {
+            "type": "string",
+            "description": "The text."
+          }
+        },
+        "description": "A text in one language."
+      },
+      "ExportMealPlanEntry": {
+        "required": [
+          "date",
+          "slot",
+          "item",
+          "servings",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "The day.",
+            "format": "date"
+          },
+          "slot": {
+            "description": "The meal.",
+            "$ref": "#/components/schemas/MealSlot"
+          },
+          "item": {
+            "$ref": "#/components/schemas/ExportKitchenItem"
+          },
+          "servings": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The planned servings, or null for the recipe's default.",
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was planned (UTC).",
+            "format": "date-time"
+          }
+        },
+        "description": "A meal-plan entry."
+      },
+      "ExportProfile": {
+        "required": [
+          "userId",
+          "email",
+          "emailConfirmed",
+          "displayName",
+          "phone",
+          "addressLine",
+          "city",
+          "postCode",
+          "countryCode",
+          "preferredLanguage",
+          "level",
+          "planExpiresAt",
+          "requestedPlan",
+          "planRequestedAt",
+          "commentEmails",
+          "twoFactorEnabled",
+          "twoFactorMethod",
+          "avatarKind",
+          "avatarPresetId",
+          "hasUploadedAvatar",
+          "externalLoginProviders",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "The account id.",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "description": "E-mail."
+          },
+          "emailConfirmed": {
+            "type": "boolean",
+            "description": "Whether the e-mail is confirmed."
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Display name, or null."
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Phone, or null."
+          },
+          "addressLine": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Street address, or null."
+          },
+          "city": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "City, or null."
+          },
+          "postCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Postcode, or null."
+          },
+          "countryCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "ISO 3166-1 alpha-2, or null."
+          },
+          "preferredLanguage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The preferred language, or null.",
+                "$ref": "#/components/schemas/Language"
+              }
+            ]
+          },
+          "level": {
+            "description": "The stored role level (the plan).",
+            "$ref": "#/components/schemas/RoleLevel"
+          },
+          "planExpiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When a Pro or Premium plan ends (UTC), or null.",
+            "format": "date-time"
+          },
+          "requestedPlan": {
+            "description": "A pending plan request.",
+            "$ref": "#/components/schemas/RequestedPlan"
+          },
+          "planRequestedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it was requested (UTC), or null.",
+            "format": "date-time"
+          },
+          "commentEmails": {
+            "type": "boolean",
+            "description": "Whether the user gets e-mails about replies to their comments."
+          },
+          "twoFactorEnabled": {
+            "type": "boolean",
+            "description": "Whether 2FA is on."
+          },
+          "twoFactorMethod": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The 2FA method, or null.",
+                "$ref": "#/components/schemas/TwoFactorMethod"
+              }
+            ]
+          },
+          "avatarKind": {
+            "description": "The avatar kind.",
+            "$ref": "#/components/schemas/AvatarKind"
+          },
+          "avatarPresetId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The preset avatar id, or null."
+          },
+          "hasUploadedAvatar": {
+            "type": "boolean",
+            "description": "True when an uploaded avatar photo is stored (the storage key is not exported)."
+          },
+          "externalLoginProviders": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "External sign-in providers linked to the account (provider names only, e.g. `Google`), sorted."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When the account was created (UTC).",
+            "format": "date-time"
+          }
+        },
+        "description": "The account and profile. No credential of any kind."
+      },
+      "ExportQuantity": {
+        "required": [
+          "amount",
+          "amountMax",
+          "unit"
+        ],
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The amount, or null (to taste, unspecified).",
+            "format": "double"
+          },
+          "amountMax": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The upper bound of a range, or null.",
+            "format": "double"
+          },
+          "unit": {
+            "description": "The unit.",
+            "$ref": "#/components/schemas/Unit"
+          }
+        },
+        "description": "A quantity, flattened (see Quantity)."
+      },
+      "ExportRecipeIngredient": {
+        "required": [
+          "position",
+          "productId",
+          "productName",
+          "quantity",
+          "isOptional",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "integer",
+            "description": "Its position.",
+            "format": "int32"
+          },
+          "productId": {
+            "type": "string",
+            "description": "The product.",
+            "format": "uuid"
+          },
+          "productName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its readable name, or null."
+          },
+          "quantity": {
+            "description": "The quantity.",
+            "$ref": "#/components/schemas/ExportQuantity"
+          },
+          "isOptional": {
+            "type": "boolean",
+            "description": "Optional ingredient."
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportLocalizedText"
+            },
+            "description": "Its note in every stored language, by language."
+          }
+        },
+        "description": "An ingredient of the user's recipe."
+      },
+      "ExportRecipeRef": {
+        "required": [
+          "recipeId",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "recipeId": {
+            "type": "string",
+            "description": "The recipe.",
+            "format": "uuid"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its readable title, or null."
+          }
+        },
+        "description": "A reference to a recipe."
+      },
+      "ExportRecipeStep": {
+        "required": [
+          "order",
+          "texts"
+        ],
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "integer",
+            "description": "Its order.",
+            "format": "int32"
+          },
+          "texts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportLocalizedText"
+            },
+            "description": "Its text in every stored language, by language."
+          }
+        },
+        "description": "A step of the user's recipe."
+      },
+      "ExportRecipeText": {
+        "required": [
+          "lang",
+          "title",
+          "description",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "lang": {
+            "description": "The language.",
+            "$ref": "#/components/schemas/Language"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Description, or null."
+          },
+          "status": {
+            "description": "The translation's status (`Source` for the author's own text).",
+            "$ref": "#/components/schemas/TranslationStatus"
+          }
+        },
+        "description": "A recipe's title and description in one language."
+      },
+      "ExportSavedMenu": {
+        "required": [
+          "menuId",
+          "name",
+          "theme",
+          "starter",
+          "main",
+          "dessert",
+          "savedAt",
+          "hidden"
+        ],
+        "type": "object",
+        "properties": {
+          "menuId": {
+            "type": "string",
+            "description": "The menu id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The user's name for it, or null."
+          },
+          "theme": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The theme, or null."
+          },
+          "starter": {
+            "description": "The starter.",
+            "$ref": "#/components/schemas/ExportRecipeRef"
+          },
+          "main": {
+            "description": "The main course.",
+            "$ref": "#/components/schemas/ExportRecipeRef"
+          },
+          "dessert": {
+            "description": "The dessert.",
+            "$ref": "#/components/schemas/ExportRecipeRef"
+          },
+          "savedAt": {
+            "type": "string",
+            "description": "When it was saved (UTC).",
+            "format": "date-time"
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "True when hidden by a plan downgrade."
+          }
+        },
+        "description": "A saved menu (starter, main, dessert)."
+      },
+      "ExportSavedRecipe": {
+        "required": [
+          "recipeId",
+          "title",
+          "savedAt",
+          "hidden"
+        ],
+        "type": "object",
+        "properties": {
+          "recipeId": {
+            "type": "string",
+            "description": "The recipe.",
+            "format": "uuid"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its readable title, or null."
+          },
+          "savedAt": {
+            "type": "string",
+            "description": "When it was saved (UTC).",
+            "format": "date-time"
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "True when hidden by a plan downgrade."
+          }
+        },
+        "description": "A saved recipe."
+      },
+      "ExportScan": {
+        "required": [
+          "id",
+          "createdAt",
+          "status",
+          "imageQuality",
+          "confirmedAt",
+          "detectionCount",
+          "addedToFridgeCount"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The scan id.",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was taken (UTC).",
+            "format": "date-time"
+          },
+          "status": {
+            "description": "Its status.",
+            "$ref": "#/components/schemas/FridgeScanStatus"
+          },
+          "imageQuality": {
+            "description": "The photo problem reported, if any.",
+            "$ref": "#/components/schemas/ScanImageQuality"
+          },
+          "confirmedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the user confirmed it (UTC), or null.",
+            "format": "date-time"
+          },
+          "detectionCount": {
+            "type": "integer",
+            "description": "How many products were detected.",
+            "format": "int32"
+          },
+          "addedToFridgeCount": {
+            "type": "integer",
+            "description": "How many detections the user added to the fridge (outcome Accepted or Edited).",
+            "format": "int32"
+          }
+        },
+        "description": "A SnapMyFridge scan (metadata only: no photo is stored, and the model and cost fields are not the user's data)."
+      },
+      "ExportShoppingList": {
+        "required": [
+          "items",
+          "recipes"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportShoppingListItem"
+            },
+            "description": "Its products, by `AddedAt`, then product id."
+          },
+          "recipes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportShoppingListRecipe"
+            },
+            "description": "The recipes the list was built from, with their servings, by recipe id."
+          }
+        },
+        "description": "The shopping list."
+      },
+      "ExportShoppingListItem": {
+        "required": [
+          "productId",
+          "productName",
+          "isManual",
+          "isChecked",
+          "fridgeQuantity",
+          "addedAt",
+          "updatedAt",
+          "sources"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "The product.",
+            "format": "uuid"
+          },
+          "productName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its readable name, or null."
+          },
+          "isManual": {
+            "type": "boolean",
+            "description": "Added by hand (not only from recipes)."
+          },
+          "isChecked": {
+            "type": "boolean",
+            "description": "Ticked off."
+          },
+          "fridgeQuantity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What the fridge held when it was added, or null.",
+                "$ref": "#/components/schemas/ExportQuantity"
+              }
+            ]
+          },
+          "addedAt": {
+            "type": "string",
+            "description": "When it was added (UTC).",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When it last changed (UTC).",
+            "format": "date-time"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportShoppingListSource"
+            },
+            "description": "The recipes that need it, by recipe id, then position."
+          }
+        },
+        "description": "A product on the shopping list."
+      },
+      "ExportShoppingListRecipe": {
+        "required": [
+          "recipe",
+          "servings",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "recipe": {
+            "description": "The recipe.",
+            "$ref": "#/components/schemas/ExportRecipeRef"
+          },
+          "servings": {
+            "type": "integer",
+            "description": "The servings it was added for.",
+            "format": "int32"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When it last changed (UTC).",
+            "format": "date-time"
+          }
+        },
+        "description": "A recipe the shopping list was built from."
+      },
+      "ExportShoppingListSource": {
+        "required": [
+          "recipe",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "recipe": {
+            "description": "The recipe.",
+            "$ref": "#/components/schemas/ExportRecipeRef"
+          },
+          "quantity": {
+            "description": "The quantity it needs.",
+            "$ref": "#/components/schemas/ExportQuantity"
+          }
+        },
+        "description": "A recipe's need for a shopping-list product."
+      },
+      "ExportUserRecipe": {
+        "required": [
+          "id",
+          "slug",
+          "visibility",
+          "requestedVisibility",
+          "moderationNote",
+          "minutes",
+          "prepMinutes",
+          "cookMinutes",
+          "difficulty",
+          "baseServings",
+          "course",
+          "cuisine",
+          "hasPhoto",
+          "createdAt",
+          "updatedAt",
+          "translations",
+          "ingredients",
+          "steps"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The recipe id.",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Its slug."
+          },
+          "visibility": {
+            "description": "Its moderation state and visibility.",
+            "$ref": "#/components/schemas/Visibility"
+          },
+          "requestedVisibility": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "A pending private/public switch, or null.",
+                "$ref": "#/components/schemas/Visibility"
+              }
+            ]
+          },
+          "moderationNote": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The moderator's note to the author, or null."
+          },
+          "minutes": {
+            "type": "integer",
+            "description": "Total minutes.",
+            "format": "int32"
+          },
+          "prepMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Preparation minutes, or null.",
+            "format": "int32"
+          },
+          "cookMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Cooking minutes, or null.",
+            "format": "int32"
+          },
+          "difficulty": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Difficulty, or null.",
+                "$ref": "#/components/schemas/Difficulty"
+              }
+            ]
+          },
+          "baseServings": {
+            "type": "integer",
+            "description": "Servings the amounts are for.",
+            "format": "int32"
+          },
+          "course": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Course, or null.",
+                "$ref": "#/components/schemas/Course"
+              }
+            ]
+          },
+          "cuisine": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Cuisine, or null."
+          },
+          "hasPhoto": {
+            "type": "boolean",
+            "description": "True when a photo is stored (the storage key is not exported)."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was written (UTC).",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When it last changed (UTC).",
+            "format": "date-time"
+          },
+          "translations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportRecipeText"
+            },
+            "description": "Title and description in every stored language, by language."
+          },
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportRecipeIngredient"
+            },
+            "description": "Ingredients, by position."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportRecipeStep"
+            },
+            "description": "Steps, by order."
+          }
+        },
+        "description": "One of the user's own recipes, in full."
       },
       "ExternalProvider": {
         "enum": [
@@ -13055,6 +14871,93 @@
         },
         "description": "One scan in the history list."
       },
+      "FridgesResponse": {
+        "required": [
+          "fridges",
+          "activeFridgeId",
+          "extraFridgeCount",
+          "extraFridgeLimit",
+          "hiddenCount"
+        ],
+        "type": "object",
+        "properties": {
+          "fridges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FridgeSummaryDto"
+            },
+            "description": "The visible fridges: the main fridge first, then the extra fridges oldest first. Never empty."
+          },
+          "activeFridgeId": {
+            "type": "string",
+            "description": "The id of the active fridge (the one with `isActive`).",
+            "format": "uuid"
+          },
+          "extraFridgeCount": {
+            "type": "integer",
+            "description": "Visible extra fridges (the main fridge not counted).",
+            "format": "int32"
+          },
+          "extraFridgeLimit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The plan's cap on visible extra fridges: 0 Free, 1 Pro, 3 Premium, null (no cap) Admin and above.",
+            "format": "int32"
+          },
+          "hiddenCount": {
+            "type": "integer",
+            "description": "Extra fridges hidden by a plan downgrade: kept, not listed, restored on an upgrade.",
+            "format": "int32"
+          }
+        },
+        "description": "The caller's fridges (`GET /api/v1/me/fridges`)."
+      },
+      "FridgeSummaryDto": {
+        "required": [
+          "id",
+          "name",
+          "isMain",
+          "isActive",
+          "itemCount",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The fridge id (to rename, delete or activate it with).",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The name of an extra fridge; null for the main fridge (show it as \"My fridge\")."
+          },
+          "isMain": {
+            "type": "boolean",
+            "description": "True for the main fridge: it can't be renamed or deleted and never counts toward the limit."
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "True for the active fridge (exactly one per list): every `/me/fridge` call, SnapMyFridge, the shopping list's missing mode and the guest merge use it."
+          },
+          "itemCount": {
+            "type": "integer",
+            "description": "The number of items in the fridge.",
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was created (UTC).",
+            "format": "date-time"
+          }
+        },
+        "description": "One of the caller's visible fridges."
+      },
       "GoLiveLanguageDto": {
         "required": [
           "lang",
@@ -13271,6 +15174,15 @@
           }
         },
         "description": "An ingredient line's new note."
+      },
+      "KitchenItemKind": {
+        "enum": [
+          "recipe",
+          "savedMenu",
+          "kitchenMenu"
+        ],
+        "type": "string",
+        "description": "What a cookbook entry or meal-plan entry points at."
       },
       "KitchenMenuDto": {
         "required": [
@@ -14387,7 +16299,8 @@
           "snapPhotos",
           "customMenus",
           "cookbooks",
-          "plannerDaysAhead"
+          "plannerDaysAhead",
+          "extraFridges"
         ],
         "type": "object",
         "properties": {
@@ -14453,6 +16366,14 @@
               "integer"
             ],
             "description": "How many days after today the meal planner accepts (0 = no planner).",
+            "format": "int32"
+          },
+          "extraFridges": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Extra (named) fridges the account may keep besides the main fridge (0 = a single fridge).",
             "format": "int32"
           }
         },
@@ -14578,7 +16499,7 @@
             "description": "True when Pro (and so Premium) includes SnapMyFridge today: the feature is on and open from Pro. False while it is off\r\nor in a limited beta (`SnapFridge:MinLevel` above Pro): then do not list it as a plan benefit."
           },
           "limits": {
-            "description": "The limits of each plan (spins and SnapMyFridge photos per rolling 24 hours, saved items), so every benefit text reads its numbers from here.",
+            "description": "The limits of each plan (spins and SnapMyFridge photos per rolling 24 hours, saved items, extra fridges), so every benefit text reads its numbers from here.",
             "$ref": "#/components/schemas/PlansLimitsDto"
           }
         },
@@ -15365,6 +17286,19 @@
         },
         "description": "What a bulk remove did."
       },
+      "RenameFridgeRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The new name: 1–40 characters of one-line plain text (trimmed), unique among the caller's other visible extra fridges (case-insensitive)."
+          }
+        },
+        "description": "The body of `PATCH /api/v1/me/fridges/{fridgeId}`."
+      },
       "RenameSavedMenuRequest": {
         "required": [
           "name"
@@ -16026,6 +17960,20 @@
           }
         },
         "description": "A signed-in session. The access token goes in the `Authorization: Bearer` header and is kept in memory only;\r\nthe refresh token travels in the HttpOnly `ff_refresh` cookie (path `/api/v1/auth/refresh`), never in JSON."
+      },
+      "SetActiveFridgeRequest": {
+        "required": [
+          "fridgeId"
+        ],
+        "type": "object",
+        "properties": {
+          "fridgeId": {
+            "type": "string",
+            "description": "One of the caller's visible fridges (the main one included).",
+            "format": "uuid"
+          }
+        },
+        "description": "The body of `PUT /api/v1/me/fridges/active`."
       },
       "SetAvatarPresetRequest": {
         "required": [
@@ -16859,6 +18807,13 @@
         },
         "description": "The TOTP step of a sign-in (`POST /api/v1/auth/login/2fa`) and the enrolment confirmation\r\n(`POST /api/v1/auth/2fa/enrol/confirm`)."
       },
+      "TwoFactorMethod": {
+        "enum": [
+          "authenticator",
+          "sms"
+        ],
+        "type": "string"
+      },
       "Unit": {
         "enum": [
           "unspecified",
@@ -17045,6 +19000,134 @@
           }
         },
         "description": "A profile change (`PUT /api/v1/me/profile`): every field is replaced; name and phone are required."
+      },
+      "UserDataExport": {
+        "required": [
+          "profile",
+          "fridges",
+          "savedRecipes",
+          "savedMenus",
+          "customMenus",
+          "cookbooks",
+          "mealPlan",
+          "shoppingList",
+          "recipes",
+          "comments",
+          "scans",
+          "legalAcceptances"
+        ],
+        "type": "object",
+        "properties": {
+          "profile": {
+            "description": "The account and profile.",
+            "$ref": "#/components/schemas/ExportProfile"
+          },
+          "fridges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportFridge"
+            },
+            "description": "Every fridge (main first, then extra fridges by `CreatedAt`, then id), hidden ones included, each with its items."
+          },
+          "savedRecipes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportSavedRecipe"
+            },
+            "description": "Saved recipes, newest `SavedAt` first, then recipe id."
+          },
+          "savedMenus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportSavedMenu"
+            },
+            "description": "Saved menus, newest `SavedAt` first, then menu id."
+          },
+          "customMenus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportCustomMenu"
+            },
+            "description": "Custom (user-built, named) menus, by `CreatedAt`, then id."
+          },
+          "cookbooks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportCookbook"
+            },
+            "description": "Cookbooks, by `CreatedAt`, then id."
+          },
+          "mealPlan": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportMealPlanEntry"
+            },
+            "description": "Meal-plan entries, past and future, by date, slot, position."
+          },
+          "shoppingList": {
+            "description": "The shopping list.",
+            "$ref": "#/components/schemas/ExportShoppingList"
+          },
+          "recipes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportUserRecipe"
+            },
+            "description": "The user's own recipes (`AuthorId` = the user, not soft-deleted), by `CreatedAt`, then id."
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportComment"
+            },
+            "description": "The user's comments and replies, by `CreatedAt`, then id."
+          },
+          "scans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportScan"
+            },
+            "description": "SnapMyFridge scan history (metadata only; no photo is ever stored), newest first."
+          },
+          "legalAcceptances": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportLegalAcceptance"
+            },
+            "description": "Every legal-document acceptance row (append-only history), by `AcceptedAt`, then document."
+          }
+        },
+        "description": "Everything a user owns (see IUserDataExportStore)."
+      },
+      "UserDataExportDocument": {
+        "required": [
+          "schemaVersion",
+          "exportedAt",
+          "language",
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "integer",
+            "description": "The version of this file's layout (1 today); it changes only when a field is removed or renamed.",
+            "format": "int32"
+          },
+          "exportedAt": {
+            "type": "string",
+            "description": "When the file was made (UTC).",
+            "format": "date-time"
+          },
+          "language": {
+            "description": "The language product and recipe names are in (the request language; Bulgarian where there is no translation).",
+            "$ref": "#/components/schemas/Language"
+          },
+          "data": {
+            "description": "The account's data: profile, every fridge (hidden ones included) with its items, saved recipes and menus, custom menus, cookbooks, meal plan, shopping list, own recipes, comments, SnapMyFridge scans and legal acceptances.",
+            "$ref": "#/components/schemas/UserDataExport"
+          }
+        },
+        "description": "The \"Download my data\" file (`GET /api/v1/me/export`; GDPR Art. 15 access and Art. 20 portability): everything\r\nthe account owns, as JSON. No credentials (password hash, authenticator key, recovery codes, tokens) are ever in it."
       },
       "UserFridgeItemDto": {
         "required": [

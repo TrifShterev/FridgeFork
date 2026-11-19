@@ -8,7 +8,7 @@ import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { CategoryDot } from '../../ui/CategoryDot/CategoryDot';
 import { cx } from '../../ui/cx';
-import { CopyIcon, PrintIcon, TrashIcon } from '../../ui/Icon/icons';
+import { ChevronDownIcon, CopyIcon, PrintIcon, TrashIcon } from '../../ui/Icon/icons';
 import { Modal } from '../../ui/Modal/Modal';
 import { ProgressBar } from '../../ui/ProgressBar/ProgressBar';
 import { VisuallyHidden } from '../../ui/VisuallyHidden/VisuallyHidden';
@@ -16,7 +16,15 @@ import { groupItems } from './shoppingListModel';
 import styles from './ShoppingList.module.css';
 import { ShoppingListItemRow } from './ShoppingListItemRow';
 
+/** Show / hide the list body (the heading, the count and the toggle stay). */
+export interface ShoppingListCollapse {
+  collapsed: boolean;
+  onToggle: () => void;
+}
+
 export interface ShoppingListViewProps {
+  /** Adds a "Hide list / Show list" disclosure button to the heading. */
+  collapse?: ShoppingListCollapse;
   list: ShoppingListResponse;
   /** section = wide block on the dashboard (groups side by side); card = narrow card beside the fridge (scrolls inside). */
   variant: 'section' | 'card';
@@ -103,6 +111,7 @@ export function ShoppingListView({
   addProduct,
   pickerOpen = false,
   focusToken,
+  collapse,
   onToggle,
   onRemove,
   onMoveToFridge,
@@ -119,6 +128,7 @@ export function ShoppingListView({
   const refocus = useRefocus(rootRef, titleRef);
   const [announcement, setAnnouncement] = useState('');
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const deleteCancelRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (focusToken === undefined) return;
@@ -130,6 +140,9 @@ export function ShoppingListView({
   const empty = list.totalCount === 0;
   const full = list.totalCount >= list.limit;
   const bought = list.checkedCount;
+  const collapsed = collapse?.collapsed ?? false;
+  const bodyId = `${baseId}-body`;
+  const toBuy = list.totalCount - bought;
 
   const toggle = (item: ShoppingListItemDto, checked: boolean) => {
     setAnnouncement(t(checked ? 'shoppingList.announceChecked' : 'shoppingList.announceUnchecked', { name: item.name }));
@@ -178,9 +191,27 @@ export function ShoppingListView({
           <span className={styles.count} data-cy="shopping-list-count">
             {t('common.productCount', { count: list.totalCount })}
           </span>
+          {collapse ? (
+            <button
+              type="button"
+              className={styles.collapseToggle}
+              aria-expanded={!collapsed}
+              aria-controls={bodyId}
+              onClick={collapse.onToggle}
+              data-cy="dashboard-list-collapse"
+            >
+              <ChevronDownIcon size={16} className={cx(styles.chevron, !collapsed && styles.chevronOpen)} />
+              {collapsed ? t('shoppingList.collapseShow') : t('shoppingList.collapseHide')}
+            </button>
+          ) : null}
         </div>
-        {variant === 'section' ? <p className={styles.lead}>{t('shoppingList.lead')}</p> : null}
-        {empty ? null : (
+        {collapsed ? (
+          <p className={styles.collapsedSummary} data-cy="dashboard-list-collapsed-summary">
+            {t('shoppingList.collapsedSummary', { count: toBuy })}
+          </p>
+        ) : null}
+        {variant === 'section' && !collapsed ? <p className={styles.lead}>{t('shoppingList.lead')}</p> : null}
+        {empty || collapsed ? null : (
           <ProgressBar
             label={t('shoppingList.progress', { checked: bought, total: list.totalCount })}
             valueText=""
@@ -192,6 +223,7 @@ export function ShoppingListView({
         )}
       </header>
 
+      <div id={bodyId} className={styles.body} hidden={collapsed} data-cy={collapse ? 'dashboard-list-body' : 'shopping-list-body'}>
       {full ? (
         <p className={styles.full} role="status" data-cy="shopping-list-full">
           {t('shoppingList.full', { limit: list.limit })}
@@ -283,6 +315,7 @@ export function ShoppingListView({
           </div>
         </>
       )}
+      </div>
 
       <VisuallyHidden role="status" aria-live="polite" data-cy="shopping-list-announcement">
         {announcement}
@@ -296,13 +329,15 @@ export function ShoppingListView({
         title={t('shoppingList.deleteTitle')}
         description={t('shoppingList.deleteBody', { count: list.totalCount })}
         icon={<TrashIcon size={24} />}
+        initialFocusRef={deleteCancelRef}
         data-cy="shopping-list-delete-modal"
       >
         <div className={styles.modalActions}>
-          <Button variant="primary" size="lg" block onClick={confirmDelete} data-cy="shopping-list-delete-confirm">
+          <Button variant="danger" size="lg" block onClick={confirmDelete} data-cy="shopping-list-delete-confirm">
             {t('shoppingList.deleteConfirm')}
           </Button>
           <Button
+            ref={deleteCancelRef}
             variant="ghost"
             size="md"
             block

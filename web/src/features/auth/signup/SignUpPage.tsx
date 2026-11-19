@@ -9,7 +9,6 @@ import type { ConsentsDto } from '../../../api/generated/model/consentsDto';
 import type { SessionResponse } from '../../../api/generated/model/sessionResponse';
 import { paths } from '../../../app/paths';
 import { useLanguage } from '../../../i18n/useLanguage';
-import { usePlanPrices } from '../../../lib/usePlanPrices';
 import { useToast } from '../../../ui/Toast/toastContext';
 import styles from '../Auth.module.css';
 import { useProviderHrefs } from '../externalProviders';
@@ -63,7 +62,6 @@ export function SignUpPage() {
   const signedIn = useIsSignedIn();
   const completeSignIn = useCompleteSignIn();
   const [searchParams] = useSearchParams();
-  const prices = usePlanPrices();
   const register = useRegister();
   const registerExternal = useRegisterExternal();
   const readTicket = useReadExternalSignUpTicket();
@@ -188,7 +186,6 @@ export function SignUpPage() {
       {...(external?.displayName ? { initial: { displayName: external.displayName } } : {})}
       providerHrefs={providerHrefs}
       loginHref={paths.login(lang)}
-      prices={prices}
       serverErrors={serverErrors}
       formError={formError}
       submitting={register.isPending || registerExternal.isPending || uploadAvatar.isPending}
