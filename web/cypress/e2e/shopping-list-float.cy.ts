@@ -55,7 +55,8 @@ describe('The floating shopping list tab (signed in as the e2e Premium user (six
   it('the badge counts the products still to buy and follows a tick', () => {
     openDashboard();
     scrollPastList();
-    cy.dataCy('dashboard-list-toggle-count').should('have.text', '5').and('have.attr', 'aria-label', t('en', 'shoppingList.floatLeft', { count: 5 }));
+    cy.dataCy('dashboard-list-toggle-count').should('have.text', '5');
+    cy.dataCy('dashboard-list-toggle').should('contain.text', t('en', 'shoppingList.floatLeft', { count: 5 }));
 
     cy.dataCy('dashboard-list-toggle').click();
     cy.dataCy('dashboard-list-popover').within(() => {
@@ -168,7 +169,8 @@ describe('The floating shopping list tab (signed in as the e2e Premium user (six
       scrollPastList();
 
       cy.dataCy('dashboard-list-toggle').should('contain.text', t(lang, 'shoppingList.floatShow'));
-      cy.dataCy('dashboard-list-toggle-count').should('have.attr', 'aria-label', t(lang, 'shoppingList.floatLeft', { count: 5 }));
+      // The badge is aria-hidden; its meaning is the toggle button's name (a visually hidden "N left to buy").
+      cy.dataCy('dashboard-list-toggle').should('contain.text', t(lang, 'shoppingList.floatLeft', { count: 5 }));
       cy.dataCy('dashboard-list-toggle').click();
       cy.dataCy('dashboard-list-toggle').should('contain.text', t(lang, 'shoppingList.floatHide'));
     });

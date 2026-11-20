@@ -16,7 +16,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace FridgeFork.Api.Endpoints;
 
 /// <summary>
-/// Admin: the review queue, recipe management (list/search, read, create, full update, soft delete, restore), translation
+/// Admin: the review queue, recipe management (list/search, read, create, full update, soft delete, restore, photo upload
+/// and removal), translation
 /// edits (with <c>If-Match</c>), course and cuisine confirmation, bulk approve / unapprove with a confirmed count, undo
 /// of a batch, the catalogue reload and the go-live status. The <c>admin</c> policy (Admin role signed in with TOTP) guards the group and every handler
 /// checks the role again. Admin actions are audited. Responses are <c>no-store</c>. Not behind the launch switch.
@@ -419,7 +420,146 @@ internal static class AdminEndpoints
             .WithDescription(
                 "Requires `If-Match` with the recipe `etag` (from `GET /admin/recipes/{id}`). 409 `recipe-not-deleted`. " +
                 "Audited. Returns the recipe and its new `ETag`.");
+
+        // The form is read by hand, after authorization: binding IFormFile would make routing answer 415 to a
+        // non-multipart body before the admin policy had run (guests must get 401, non-admins 403).
+        reviewers.MapPut("/recipes/{id:guid}/photo", async Task<Results<Ok<AdminRecipeResponse>, ValidationProblem, ProblemHttpResult>> (
+                Guid id,
+                [FromHeader(Name = "If-Match")] string? ifMatch,
+                UploadAdminRecipePhotoHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                if (!context.Request.HasFormContentType)
+                {
+                    return Problems.Create(
+                        context,
+                        StatusCodes.Status415UnsupportedMediaType,
+                        ProblemTypes.UnsupportedMediaType,
+                        ProblemMessages.TitleUnsupportedMediaType);
+                }
+
+                IFormCollection form;
+                try
+                {
+                    form = await context.Request.ReadFormAsync(cancellationToken);
+                }
+                catch (InvalidDataException)
+                {
+                    // Over the multipart limits (what form binding answered with 413).
+                    return Problems.Create(
+                        context,
+                        StatusCodes.Status413PayloadTooLarge,
+                        ProblemTypes.PayloadTooLarge,
+                        ProblemMessages.TitlePayloadTooLarge,
+                        extensions: new Dictionary<string, object?>(StringComparer.Ordinal) { ["code"] = "image-too-large" });
+                }
+
+                var file = form.Files.GetFile(RecipePhotoFileField);
+                await using var content = file?.OpenReadStream() ?? Stream.Null;
+                var command = new UploadAdminRecipePhotoCommand(
+                    id,
+                    ifMatch,
+                    content,
+                    file?.Length ?? 0,
+                    FormText(form, RecipePhotoCreditField),
+                    FormText(form, RecipePhotoCreditUrlField));
+                if (await ValidationFilter<UploadAdminRecipePhotoCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                var recipe = await handler.HandleAsync(command, cancellationToken);
+                context.Response.Headers.ETag = recipe.Etag;
+                return TypedResults.Ok(recipe);
+            })
+            .DisableAntiforgery()
+            .WithMetadata(new RequestSizeLimitAttribute(MaxRecipePhotoRequestBytes))
+            // Keep the upload in memory (at most 6 MB): it is never spooled to a temp file.
+            .WithFormOptions(
+                multipartBodyLengthLimit: MaxRecipePhotoRequestBytes,
+                memoryBufferThreshold: (int)MaxRecipePhotoRequestBytes)
+            .RequireRateLimiting(RateLimits.Upload)
+            .AddOpenApiOperationTransformer(OpenApiTransformers.MultipartFileBody(
+                RecipePhotoFileField,
+                new MultipartTextField(
+                    RecipePhotoCreditField,
+                    UploadAdminRecipePhotoCommandValidator.MaxCreditLength,
+                    "Optional credit name shown with the photo (one line; blank = none)."),
+                new MultipartTextField(
+                    RecipePhotoCreditUrlField,
+                    UploadAdminRecipePhotoCommandValidator.MaxCreditUrlLength,
+                    "Optional credit link: an absolute https URL. Only together with `credit`.")))
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status412PreconditionFailed)
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
+            .ProducesProblem(StatusCodes.Status415UnsupportedMediaType)
+            .ProducesProblem(StatusCodes.Status428PreconditionRequired)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .WithName("UploadAdminRecipePhoto")
+            .WithSummary("Upload or replace a recipe's photo")
+            .WithDescription(
+                "Admin and SuperAdmin (signed in with TOTP); any recipe origin. `multipart/form-data` with the photo in " +
+                "the field `file`: JPEG, PNG or WebP (checked by its signature, not its name or type), at most 5 MB and 50 " +
+                "megapixels. Optional text fields: `credit` (the credit name, at most 50 characters, one line; blank = " +
+                "none) and `creditUrl` (an absolute https link, at most 400 characters; only with `credit`, otherwise 400). " +
+                "Requires `If-Match` with the recipe `etag` (missing: 428; stale: 412 — reload). The photo is re-encoded " +
+                "(EXIF and GPS removed, longest edge 1,200 px, WebP) under a new random URL and replaces any current photo " +
+                "(stock or uploaded); the previous file is deleted. An uploaded photo (`imageSource` = `uploaded`) is never " +
+                "replaced by the stock-photo search. The recipe's other fields, translations and `adminEditedAt` are not " +
+                "changed. Errors: 400 `validation` (no or empty file, bad credit), 404, 409 `recipe-deleted`, 412, 413 " +
+                "`code` = `image-too-large`, 415 `code` = `unsupported-image` or `invalid-image` (415 without a `code` for a body that is " +
+                "not `multipart/form-data`), 428, 429 (20 uploads an hour). Audited (`recipes.photo.set`). Returns the " +
+                "recipe (`imageUrl`, `imageSource`, `imageCredit`, `imageCreditUrl`) and its new `ETag`.");
+
+        reviewers.MapDelete("/recipes/{id:guid}/photo", async Task<Results<Ok<AdminRecipeResponse>, ValidationProblem>> (
+                Guid id,
+                [FromHeader(Name = "If-Match")] string? ifMatch,
+                RemoveAdminRecipePhotoHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var command = new AdminRecipeStateCommand(id, ifMatch);
+                if (await ValidationFilter<AdminRecipeStateCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                var recipe = await handler.HandleAsync(command, cancellationToken);
+                context.Response.Headers.ETag = recipe.Etag;
+                return TypedResults.Ok(recipe);
+            })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status412PreconditionFailed)
+            .ProducesProblem(StatusCodes.Status428PreconditionRequired)
+            .WithName("RemoveAdminRecipePhoto")
+            .WithSummary("Remove a recipe's photo")
+            .WithDescription(
+                "Admin and SuperAdmin (signed in with TOTP); any photo source (stock, imported or uploaded). Requires " +
+                "`If-Match` with the recipe `etag` (missing: 428; stale: 412). Clears the photo and its credit and resets " +
+                "the photo search, so the stock-photo search may give the recipe a stock photo again later; the file is " +
+                "deleted. 409 `recipe-has-no-photo` when there is none, 409 `recipe-deleted` for a soft-deleted recipe. " +
+                "Audited (`recipes.photo.remove`). Returns the recipe (`imageSource` = `none`) and its new `ETag`.");
     }
+
+    /// <summary>The photo upload request limit: the 5 MB file plus multipart overhead. The file itself is checked against 5 MB.</summary>
+    public const long MaxRecipePhotoRequestBytes = 6 * 1024 * 1024;
+
+    /// <summary>The multipart field that carries the recipe photo.</summary>
+    public const string RecipePhotoFileField = "file";
+
+    /// <summary>The optional multipart field with the photo credit name.</summary>
+    public const string RecipePhotoCreditField = "credit";
+
+    /// <summary>The optional multipart field with the photo credit link.</summary>
+    public const string RecipePhotoCreditUrlField = "creditUrl";
+
+    /// <summary>A form text field's value: the first value when the field was sent, else null.</summary>
+    private static string? FormText(IFormCollection form, string name) =>
+        form.TryGetValue(name, out var values) && values.Count > 0 ? values[0] : null;
 
     /// <summary>
     /// User management, Admin and above (the <c>admin</c> policy: Admin signed in with TOTP; every handler checks again,

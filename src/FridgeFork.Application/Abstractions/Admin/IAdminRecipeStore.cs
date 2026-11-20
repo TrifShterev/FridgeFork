@@ -114,6 +114,19 @@ public sealed record AdminRecipeRecord(
     /// <summary><see cref="Recipe.ImageKey"/>.</summary>
     public string? ImageKey { get; init; }
 
+    /// <summary><see cref="Recipe.ImageAttribution"/>: the photo credit name (stock source or admin-given), or null.</summary>
+    public string? ImageAttribution { get; init; }
+
+    /// <summary><see cref="Recipe.ImageSourceUrl"/>: the photo credit link (https), or null.</summary>
+    public string? ImageSourceUrl { get; init; }
+
+    /// <summary>
+    /// <see cref="Recipe.ImageSearchStatus"/>: where the photo came from. <c>Uploaded</c> (requested value 4) = an admin
+    /// upload; <c>Matched</c> = a stock or imported (Kaggle) photo; any other value with an <see cref="ImageKey"/> is a
+    /// legacy photo. Without an <see cref="ImageKey"/> it is the stock-photo search state.
+    /// </summary>
+    public RecipeImageSearchStatus ImageSearchStatus { get; init; } = RecipeImageSearchStatus.NotSearched;
+
     /// <summary><see cref="Recipe.ModerationNote"/>.</summary>
     public string? ModerationNote { get; init; }
 

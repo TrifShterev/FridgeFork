@@ -35,9 +35,16 @@ public interface IImageProcessor
     Task<ImageProcessingResult> ProcessAvatarAsync(Stream upload, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Re-encodes a recipe photo (a downloaded stock photo, not a user upload): orientation applied, scaled down so the
-    /// longest edge is at most <see cref="ImageLimits.RecipePhotoMaxEdge"/> px (never up), WebP, all metadata stripped.
-    /// The input may be up to <see cref="ImageLimits.MaxRecipePhotoBytes"/> (else <see cref="ImageRejection.TooLarge"/>).
+    /// Re-encodes a recipe photo: orientation applied, scaled down so the longest edge is at most
+    /// <see cref="ImageLimits.RecipePhotoMaxEdge"/> px (never up), WebP, all metadata stripped. Signature check (JPEG, PNG,
+    /// WebP; else <see cref="ImageRejection.UnsupportedType"/>) and decode/pixel checks (<see cref="ImageRejection.Invalid"/>)
+    /// as for avatars. The input may be up to <see cref="ImageLimits.MaxRecipePhotoBytes"/> (else
+    /// <see cref="ImageRejection.TooLarge"/>).
+    /// <para>
+    /// Used for downloaded stock photos (backfill worker, importer) <b>and</b> for admin uploads
+    /// (<c>PUT /admin/recipes/{id}/photo</c>). For an upload the handler enforces <see cref="ImageLimits.MaxUploadBytes"/>
+    /// (5 MB) <b>before</b> calling this, since the 25 MB limit here is meant for stock masters, not uploads.
+    /// </para>
     /// </summary>
     Task<ImageProcessingResult> ProcessRecipePhotoAsync(Stream download, CancellationToken cancellationToken);
 }

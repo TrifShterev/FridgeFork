@@ -157,6 +157,8 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<UpdateAdminRecipeHandler>();
         services.TryAddScoped<DeleteAdminRecipeHandler>();
         services.TryAddScoped<RestoreAdminRecipeHandler>();
+        services.TryAddScoped<UploadAdminRecipePhotoHandler>();
+        services.TryAddScoped<RemoveAdminRecipePhotoHandler>();
         services.TryAddScoped<PreviewApprovalHandler>();
         services.TryAddScoped<ApproveTranslationsHandler>();
         services.TryAddScoped<UnapproveTranslationsHandler>();
@@ -370,6 +372,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<AdminRecipeWriteRequest>, AdminRecipeWriteRequestValidator>();
         services.TryAddSingleton<IValidator<UpdateAdminRecipeCommand>, UpdateAdminRecipeCommandValidator>();
         services.TryAddSingleton<IValidator<AdminRecipeStateCommand>, AdminRecipeStateCommandValidator>();
+        services.TryAddSingleton<IValidator<UploadAdminRecipePhotoCommand>, UploadAdminRecipePhotoCommandValidator>();
         services.TryAddSingleton<IValidator<ApprovalPreviewRequest>, ApprovalPreviewRequestValidator>();
         services.TryAddSingleton<IValidator<ApprovalRequest>, ApproveRequestValidator>();
         services.TryAddSingleton<IValidator<UnapproveCommand>, UnapproveRequestValidator>();

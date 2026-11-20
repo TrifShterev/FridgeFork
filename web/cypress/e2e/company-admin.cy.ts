@@ -102,10 +102,14 @@ describe('CompanyAdmin: from the organization to the member shopping list', { te
     cy.dataCy('company-name').should('be.visible');
     cy.dataCy('company-nav').should('be.visible');
     cy.dataCy('company-name').then(($name) => {
-      const rect = $name[0].getBoundingClientRect();
+      const nameEl = $name[0];
+      if (!nameEl) throw new Error('company-name element not found');
+      const rect = nameEl.getBoundingClientRect();
       expect(rect.width, 'company-name width').to.be.greaterThan(200);
       cy.dataCy('company-nav').then(($nav) => {
-        expect($nav[0].getBoundingClientRect().top, 'nav top below name bottom').to.be.at.least(rect.bottom - 1);
+        const navEl = $nav[0];
+        if (!navEl) throw new Error('company-nav element not found');
+        expect(navEl.getBoundingClientRect().top, 'nav top below name bottom').to.be.at.least(rect.bottom - 1);
       });
     });
   });

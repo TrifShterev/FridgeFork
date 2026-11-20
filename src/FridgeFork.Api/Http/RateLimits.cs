@@ -42,7 +42,10 @@ internal static class RateLimits
     /// </summary>
     public const string EmailConfirmation = "email-confirmation";
 
-    /// <summary>Image uploads (avatar). Default 20 an hour per signed-in user (<c>RateLimits:Upload:PermitLimit</c>).</summary>
+    /// <summary>
+    /// Image uploads (avatar, admin recipe photos; one shared budget). Default 20 an hour per signed-in user
+    /// (<c>RateLimits:Upload:PermitLimit</c>).
+    /// </summary>
     public const string Upload = "upload";
 
     /// <summary>

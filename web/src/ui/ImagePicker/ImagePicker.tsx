@@ -19,6 +19,10 @@ export interface ImagePickerProps {
   currentUrl?: string;
   /** Help text under the picker. */
   hint?: string;
+  /** Alt text of the preview. Defaults to the avatar text. */
+  previewAlt?: string;
+  /** Label of the Remove button. Defaults to the avatar text. */
+  removeLabel?: string;
   maxBytes?: number;
   disabled?: boolean;
   className?: string;
@@ -37,6 +41,8 @@ export function ImagePicker({
   onReject,
   currentUrl,
   hint,
+  previewAlt,
+  removeLabel,
   maxBytes = IMAGE_MAX_BYTES,
   disabled = false,
   className,
@@ -82,7 +88,7 @@ export function ImagePicker({
     <div className={cx(styles.root, className)}>
       <div className={styles.row}>
         {shownUrl ? (
-          <img src={shownUrl} alt={t('avatar.previewAlt')} className={styles.preview} data-cy={sel('preview')} />
+          <img src={shownUrl} alt={previewAlt ?? t('avatar.previewAlt')} className={styles.preview} data-cy={sel('preview')} />
         ) : (
           <span className={styles.placeholder} aria-hidden="true" />
         )}
@@ -113,7 +119,7 @@ export function ImagePicker({
               }}
               data-cy={sel('remove')}
             >
-              {t('avatar.remove')}
+              {removeLabel ?? t('avatar.remove')}
             </Button>
           ) : null}
         </div>

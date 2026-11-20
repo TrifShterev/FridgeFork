@@ -2060,6 +2060,292 @@
         ]
       }
     },
+    "/api/v1/admin/recipes/{id}/photo": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Upload or replace a recipe's photo",
+        "description": "Admin and SuperAdmin (signed in with TOTP); any recipe origin. `multipart/form-data` with the photo in the field `file`: JPEG, PNG or WebP (checked by its signature, not its name or type), at most 5 MB and 50 megapixels. Optional text fields: `credit` (the credit name, at most 50 characters, one line; blank = none) and `creditUrl` (an absolute https link, at most 400 characters; only with `credit`, otherwise 400). Requires `If-Match` with the recipe `etag` (missing: 428; stale: 412 — reload). The photo is re-encoded (EXIF and GPS removed, longest edge 1,200 px, WebP) under a new random URL and replaces any current photo (stock or uploaded); the previous file is deleted. An uploaded photo (`imageSource` = `uploaded`) is never replaced by the stock-photo search. The recipe's other fields, translations and `adminEditedAt` are not changed. Errors: 400 `validation` (no or empty file, bad credit), 404, 409 `recipe-deleted`, 412, 413 `code` = `image-too-large`, 415 `code` = `unsupported-image` or `invalid-image` (415 without a `code` for a body that is not `multipart/form-data`), 428, 429 (20 uploads an hour). Audited (`recipes.photo.set`). Returns the recipe (`imageUrl`, `imageSource`, `imageCredit`, `imageCreditUrl`) and its new `ETag`.",
+        "operationId": "UploadAdminRecipePhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "file"
+                ],
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  },
+                  "credit": {
+                    "maxLength": 50,
+                    "type": "string",
+                    "description": "Optional credit name shown with the photo (one line; blank = none)."
+                  },
+                  "creditUrl": {
+                    "maxLength": 400,
+                    "type": "string",
+                    "description": "Optional credit link: an absolute https URL. Only together with `credit`."
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRecipeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Remove a recipe's photo",
+        "description": "Admin and SuperAdmin (signed in with TOTP); any photo source (stock, imported or uploaded). Requires `If-Match` with the recipe `etag` (missing: 428; stale: 412). Clears the photo and its credit and resets the photo search, so the stock-photo search may give the recipe a stock photo again later; the file is deleted. 409 `recipe-has-no-photo` when there is none, 409 `recipe-deleted` for a soft-deleted recipe. Audited (`recipes.photo.remove`). Returns the recipe (`imageSource` = `none`) and its new `ETag`.",
+        "operationId": "RemoveAdminRecipePhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRecipeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/admin/recipes/{id}/translations/{lang}": {
       "put": {
         "tags": [
@@ -13751,6 +14037,15 @@
         },
         "description": "A product name in one language."
       },
+      "AdminRecipeImageSource": {
+        "enum": [
+          "none",
+          "stock",
+          "uploaded"
+        ],
+        "type": "string",
+        "description": "Where a recipe's photo came from (`imageSource` on the admin recipe)."
+      },
       "AdminRecipeListResponse": {
         "required": [
           "items",
@@ -13806,6 +14101,10 @@
           "cookMinutes",
           "baseServings",
           "hasImage",
+          "imageUrl",
+          "imageCredit",
+          "imageCreditUrl",
+          "imageSource",
           "moderationNote",
           "createdAt",
           "updatedAt",
@@ -13941,6 +14240,31 @@
           "hasImage": {
             "type": "boolean",
             "description": "True when the recipe has a photo."
+          },
+          "imageUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The photo's URL path (`/api/v1/media/recipes/{32 hex}.webp`), or null when there is no photo. Set, replace or\r\nremove it with `PUT` / `DELETE /admin/recipes/{id}/photo`."
+          },
+          "imageCredit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The photo credit name as stored (a stock source such as `FoodiesFeed`, or the name an admin gave with an upload),\r\nor null. Raw, for editing; at most 50 characters."
+          },
+          "imageCreditUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The credit link (absolute https), or null."
+          },
+          "imageSource": {
+            "description": "Where the photo came from: `uploaded` (an admin upload; the stock-photo worker never replaces it), `stock`\r\n(a stock or imported photo), or `none` (no photo).",
+            "$ref": "#/components/schemas/AdminRecipeImageSource"
           },
           "moderationNote": {
             "type": [

@@ -180,6 +180,10 @@ import type {
   SubmissionListResponse
 } from '../../model/submissionListResponse';
 
+import type {
+  UploadAdminRecipePhotoBody
+} from '../../model/uploadAdminRecipePhotoBody';
+
 import { apiFetch } from '../../../http';
 import type { ErrorType , BodyType } from '../../../http';
 
@@ -933,6 +937,163 @@ export const useRestoreAdminRecipe = <TError = ErrorType<HttpValidationProblemDe
         TContext
       > => {
       return useMutation(getRestoreAdminRecipeMutationOptions(options), queryClient);
+    }
+    export const getUploadAdminRecipePhotoUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/recipes/${id}/photo`
+}
+
+/**
+ * Admin and SuperAdmin (signed in with TOTP); any recipe origin. `multipart/form-data` with the photo in the field `file`: JPEG, PNG or WebP (checked by its signature, not its name or type), at most 5 MB and 50 megapixels. Optional text fields: `credit` (the credit name, at most 50 characters, one line; blank = none) and `creditUrl` (an absolute https link, at most 400 characters; only with `credit`, otherwise 400). Requires `If-Match` with the recipe `etag` (missing: 428; stale: 412 — reload). The photo is re-encoded (EXIF and GPS removed, longest edge 1,200 px, WebP) under a new random URL and replaces any current photo (stock or uploaded); the previous file is deleted. An uploaded photo (`imageSource` = `uploaded`) is never replaced by the stock-photo search. The recipe's other fields, translations and `adminEditedAt` are not changed. Errors: 400 `validation` (no or empty file, bad credit), 404, 409 `recipe-deleted`, 412, 413 `code` = `image-too-large`, 415 `code` = `unsupported-image` or `invalid-image` (415 without a `code` for a body that is not `multipart/form-data`), 428, 429 (20 uploads an hour). Audited (`recipes.photo.set`). Returns the recipe (`imageUrl`, `imageSource`, `imageCredit`, `imageCreditUrl`) and its new `ETag`.
+ * @summary Upload or replace a recipe's photo
+ */
+export const uploadAdminRecipePhoto = async (id: string,
+    uploadAdminRecipePhotoBody: UploadAdminRecipePhotoBody, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
+    const formData = new FormData();
+formData.append(`file`, uploadAdminRecipePhotoBody.file);
+if(uploadAdminRecipePhotoBody.credit !== undefined) {
+ formData.append(`credit`, uploadAdminRecipePhotoBody.credit);
+ }
+if(uploadAdminRecipePhotoBody.creditUrl !== undefined) {
+ formData.append(`creditUrl`, uploadAdminRecipePhotoBody.creditUrl);
+ }
+
+  return apiFetch<AdminRecipeResponse>(getUploadAdminRecipePhotoUrl(id),
+  {
+    ...options,
+    method: 'PUT'
+    ,
+    body: formData
+  }
+);}
+
+
+
+
+
+export const getUploadAdminRecipePhotoMutationKey = () => ['uploadAdminRecipePhoto'] as const;
+
+export const getUploadAdminRecipePhotoMutationOptions = <TError = ErrorType<ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadAdminRecipePhoto>>, TError,UploadAdminRecipePhotoMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadAdminRecipePhoto>>, TError,UploadAdminRecipePhotoMutationVariables, TContext> => {
+
+const mutationKey = getUploadAdminRecipePhotoMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadAdminRecipePhoto>>, UploadAdminRecipePhotoMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  uploadAdminRecipePhoto(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadAdminRecipePhotoMutationResult = NonNullable<Awaited<ReturnType<typeof uploadAdminRecipePhoto>>>
+    export type UploadAdminRecipePhotoMutationBody = BodyType<UploadAdminRecipePhotoBody>
+    export type UploadAdminRecipePhotoMutationError = ErrorType<ProblemDetails>
+    export type UploadAdminRecipePhotoMutationVariables = {id: string;data: BodyType<UploadAdminRecipePhotoBody>}
+
+    /**
+ * @summary Upload or replace a recipe's photo
+ */
+export const useUploadAdminRecipePhoto = <TError = ErrorType<ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadAdminRecipePhoto>>, TError,UploadAdminRecipePhotoMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof uploadAdminRecipePhoto>>,
+        TError,
+        UploadAdminRecipePhotoMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUploadAdminRecipePhotoMutationOptions(options), queryClient);
+    }
+    export const getRemoveAdminRecipePhotoUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/recipes/${id}/photo`
+}
+
+/**
+ * Admin and SuperAdmin (signed in with TOTP); any photo source (stock, imported or uploaded). Requires `If-Match` with the recipe `etag` (missing: 428; stale: 412). Clears the photo and its credit and resets the photo search, so the stock-photo search may give the recipe a stock photo again later; the file is deleted. 409 `recipe-has-no-photo` when there is none, 409 `recipe-deleted` for a soft-deleted recipe. Audited (`recipes.photo.remove`). Returns the recipe (`imageSource` = `none`) and its new `ETag`.
+ * @summary Remove a recipe's photo
+ */
+export const removeAdminRecipePhoto = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
+
+  return apiFetch<AdminRecipeResponse>(getRemoveAdminRecipePhotoUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveAdminRecipePhotoMutationKey = () => ['removeAdminRecipePhoto'] as const;
+
+export const getRemoveAdminRecipePhotoMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeAdminRecipePhoto>>, TError,RemoveAdminRecipePhotoMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeAdminRecipePhoto>>, TError,RemoveAdminRecipePhotoMutationVariables, TContext> => {
+
+const mutationKey = getRemoveAdminRecipePhotoMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeAdminRecipePhoto>>, RemoveAdminRecipePhotoMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  removeAdminRecipePhoto(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveAdminRecipePhotoMutationResult = NonNullable<Awaited<ReturnType<typeof removeAdminRecipePhoto>>>
+
+    export type RemoveAdminRecipePhotoMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RemoveAdminRecipePhotoMutationVariables = {id: string}
+
+    /**
+ * @summary Remove a recipe's photo
+ */
+export const useRemoveAdminRecipePhoto = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeAdminRecipePhoto>>, TError,RemoveAdminRecipePhotoMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeAdminRecipePhoto>>,
+        TError,
+        RemoveAdminRecipePhotoMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemoveAdminRecipePhotoMutationOptions(options), queryClient);
     }
     export const getSaveRecipeTranslationUrl = (id: string,
     lang: Language,) => {

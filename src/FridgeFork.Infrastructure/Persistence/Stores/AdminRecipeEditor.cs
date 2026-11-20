@@ -162,6 +162,59 @@ public sealed class AdminRecipeEditor(
     public Task RestoreAsync(AdminRecipeStateChange command, CancellationToken cancellationToken) =>
         ChangeStateAsync(command, AuditActions.RecipeRestore, deleting: false, cancellationToken);
 
+    public Task<string?> SetPhotoAsync(AdminRecipePhotoSet command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var now = time.GetUtcNow().UtcDateTime;
+
+        return UnitOfWork.RunAsync<string?>(
+            options,
+            async (tx, ct) =>
+            {
+                var recipe = await LoadForChangeAsync(tx, command.RecipeId, command.ExpectedVersion, deletedCode: "recipe-deleted", ct: ct);
+                var previous = recipe.ImageKey;
+                recipe.ImageKey = command.ImageKey;
+                recipe.ImageAttribution = command.Attribution;
+                recipe.ImageSourceUrl = command.SourceUrl;
+                recipe.ImageSearchStatus = RecipeImageSearchStatus.Uploaded;
+                recipe.ImageSearchedAt = now;
+                recipe.UpdatedAt = now;
+
+                tx.AuditLogs.Add(TranslationApprovalStore.Audit(
+                    command.Actor, AuditActions.RecipePhotoSet, "Recipe", recipe.Id.ToString(), now, command.AuditDetailsJson));
+                await tx.SaveChangesAsync(ct);
+                return previous;
+            },
+            cancellationToken);
+    }
+
+    public Task<string> ClearPhotoAsync(AdminRecipeStateChange command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var now = time.GetUtcNow().UtcDateTime;
+
+        return UnitOfWork.RunAsync(
+            options,
+            async (tx, ct) =>
+            {
+                var recipe = await LoadForChangeAsync(tx, command.RecipeId, command.ExpectedVersion, deletedCode: "recipe-deleted", ct: ct);
+                var removed = recipe.ImageKey
+                    ?? throw new StateConflictException("recipe-has-no-photo", "The recipe has no photo.");
+                recipe.ImageKey = null;
+                recipe.ImageAttribution = null;
+                recipe.ImageSourceUrl = null;
+                recipe.ImageSearchStatus = RecipeImageSearchStatus.NotSearched;
+                recipe.ImageSearchedAt = null;
+                recipe.UpdatedAt = now;
+
+                tx.AuditLogs.Add(TranslationApprovalStore.Audit(
+                    command.Actor, AuditActions.RecipePhotoRemove, "Recipe", recipe.Id.ToString(), now, command.AuditDetailsJson));
+                await tx.SaveChangesAsync(ct);
+                return removed;
+            },
+            cancellationToken);
+    }
+
     private Task ChangeStateAsync(AdminRecipeStateChange command, string action, bool deleting, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);

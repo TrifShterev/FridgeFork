@@ -20,11 +20,19 @@ public interface IRecipeImageQueue
 
     /// <summary>
     /// Stores the photo on the recipe: <c>ImageKey</c> = <paramref name="imageKey"/>, <c>ImageAttribution</c>,
-    /// <c>ImageSourceUrl</c>, <c>ImageSearchStatus</c> = Matched, <c>ImageSearchedAt</c> = <paramref name="at"/>. Returns the
-    /// previous <c>ImageKey</c> (or null) so the caller can delete that file after this update. A recipe that no longer
-    /// exists is not an error (returns null).
+    /// <c>ImageSourceUrl</c>, <c>ImageSearchStatus</c> = Matched, <c>ImageSearchedAt</c> = <paramref name="at"/>. Returns a
+    /// <see cref="RecipeImageSwap"/>:
+    /// <list type="bullet">
+    /// <item>Applied: <see cref="RecipeImageSwap.Previous"/> is the replaced <c>ImageKey</c> (or null), so the caller can
+    /// delete that file after this update.</item>
+    /// <item>Not applied (nothing written, <see cref="RecipeImageSwap.Previous"/> null): the recipe no longer exists or is
+    /// soft-deleted, or its <c>ImageSearchStatus</c> is <c>Uploaded</c> (<c>RecipeImageSearchStatus.Uploaded = 4</c>: a photo
+    /// an admin uploaded, which the worker never overwrites). The guard is part of the compare-and-swap's <c>WHERE</c>, so an
+    /// admin upload that lands while the worker holds the recipe still wins; a swap lost to it is not retried. The caller
+    /// then deletes its own new file.</item>
+    /// </list>
     /// </summary>
-    Task<string?> SetImageAsync(
+    Task<RecipeImageSwap> SetImageAsync(
         Guid recipeId,
         string imageKey,
         string attribution,
@@ -37,6 +45,18 @@ public interface IRecipeImageQueue
     /// <c>ImageSearchedAt</c> = <paramref name="at"/>; <c>ImageKey</c> stays null. A missing recipe is not an error.
     /// </summary>
     Task MarkAsync(Guid recipeId, RecipeImageSearchStatus status, DateTimeOffset at, CancellationToken cancellationToken);
+}
+
+/// <summary>The result of <see cref="IRecipeImageQueue.SetImageAsync"/>.</summary>
+/// <param name="Applied">True when the photo was set on the recipe; false when the recipe is gone or has an admin-uploaded photo.</param>
+/// <param name="Previous">The <c>ImageKey</c> the swap replaced (null when there was none, or when not applied).</param>
+public sealed record RecipeImageSwap(bool Applied, string? Previous)
+{
+    /// <summary>The swap was not applied; nothing was written.</summary>
+    public static RecipeImageSwap NotApplied { get; } = new(false, null);
+
+    /// <summary>The swap was applied and replaced <paramref name="previous"/> (or nothing).</summary>
+    public static RecipeImageSwap AppliedOver(string? previous) => new(true, previous);
 }
 
 /// <summary>A recipe that needs a photo.</summary>

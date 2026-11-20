@@ -45,7 +45,13 @@ describe('Print rules for a Free account', () => {
       cy.dataCy('recipe-print').click();
       cy.dataCy('pro-upsell').should('be.visible');
       cy.get('@print.all').should('have.length', 0);
-      cy.dataCy('pro-upsell-link').should('have.attr', 'href', '/en/pro');
+      cy.dataCy('pro-upsell-link')
+        .invoke('attr', 'href')
+        .then((href) => {
+          const target = new URL(String(href), 'http://localhost');
+          expect(target.pathname).to.eq('/en/pro');
+          expect(target.searchParams.get('plan')).to.eq('pro');
+        });
     });
   });
 });

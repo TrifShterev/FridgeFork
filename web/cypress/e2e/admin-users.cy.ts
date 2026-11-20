@@ -53,14 +53,18 @@ describe('Admin user management (SuperAdmin)', { testIsolation: false, retries: 
     cy.dataCy('admin-user').should('be.visible');
     cy.dataCy('admin-nav').should('be.visible');
     cy.dataCy('admin-user').then(($user) => {
-      const rect = $user[0].getBoundingClientRect();
-      const lineHeight = parseFloat(getComputedStyle($user[0]).lineHeight) || parseFloat(getComputedStyle($user[0]).fontSize) * 1.4;
+      const userEl = $user[0];
+      if (!userEl) throw new Error('admin-user element not found');
+      const rect = userEl.getBoundingClientRect();
+      const lineHeight = parseFloat(getComputedStyle(userEl).lineHeight) || parseFloat(getComputedStyle(userEl).fontSize) * 1.4;
       // Not squeezed into a narrow column (the bug wrapped the e-mail one or two letters per line).
       expect(rect.width, 'admin-user width').to.be.greaterThan(200);
       // "ADMIN / Signed in as <email>" may take two lines at most (label and e-mail), never a letter per line.
       expect(rect.height, 'admin-user height').to.be.at.most(lineHeight * 2.6);
       cy.dataCy('admin-nav').then(($nav) => {
-        const navRect = $nav[0].getBoundingClientRect();
+        const navEl = $nav[0];
+        if (!navEl) throw new Error('admin-nav element not found');
+        const navRect = navEl.getBoundingClientRect();
         expect(navRect.top, 'nav top below user bottom').to.be.at.least(rect.bottom - 1);
       });
     });

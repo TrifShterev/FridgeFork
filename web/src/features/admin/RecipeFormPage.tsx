@@ -33,6 +33,7 @@ import { Select } from '../../ui/Select/Select';
 import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { Tag } from '../../ui/Tag/Tag';
 import { Textarea } from '../../ui/Textarea/Textarea';
+import { RecipePhotoSection } from './RecipePhotoSection';
 import { ProductPicker } from '../products/ProductPicker';
 import { focusField, type SummaryItem } from '../userRecipes/formFields';
 import { adminServerSummary, arf, fieldsOfProblem } from './adminFormFields';
@@ -97,6 +98,16 @@ function EditRecipe({ id }: { id: string }) {
   const { t } = useTranslation();
   const location = useLocation();
   const recipeQuery = useGetAdminRecipe(id, { query: { staleTime: 0 } });
+  // The form restarts from the server only when the etag changes through a text save, delete, restore or refetch.
+  // A photo save also changes the etag, but must not wipe unsaved text edits, so its new etag keeps the form's key.
+  const [photoEtags, setPhotoEtags] = useState<readonly string[]>([]);
+  const [formKey, setFormKey] = useState<string | null>(null);
+  const [seenEtag, setSeenEtag] = useState<string | null>(null);
+  const currentEtag = recipeQuery.data?.etag ?? null;
+  if (currentEtag !== seenEtag) {
+    setSeenEtag(currentEtag);
+    if (currentEtag !== null && (formKey === null || !photoEtags.includes(currentEtag))) setFormKey(currentEtag);
+  }
   // The notice lives here, above the form, because the form remounts whenever the etag changes (after a save,
   // delete or restore). Only the arrival from the create form is read from the router; every later action sets
   // the notice itself, so stale navigation state can never overwrite the message of the latest action.
@@ -126,10 +137,13 @@ function EditRecipe({ id }: { id: string }) {
   return (
     <RecipeForm
       // A new etag means the server content changed: start the form again from it.
-      key={recipeQuery.data.etag}
+      key={formKey ?? recipeQuery.data.etag}
       recipe={recipeQuery.data}
       notice={notice}
       onNotice={setNotice}
+      onPhotoSaved={(saved) => {
+        setPhotoEtags((list) => [...list, saved.etag]);
+      }}
     />
   );
 }
@@ -138,9 +152,11 @@ interface RecipeFormProps {
   recipe: AdminRecipeResponse | null;
   notice: Notice | null;
   onNotice: (notice: Notice | null) => void;
+  /** Edit page only: a photo upload or removal produced this recipe version. */
+  onPhotoSaved?: (saved: AdminRecipeResponse) => void;
 }
 
-function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
+function RecipeForm({ recipe, notice, onNotice: setNotice, onPhotoSaved }: RecipeFormProps) {
   const { t, i18n } = useTranslation();
   const lang = useLanguage();
   const navigate = useNavigate();
@@ -759,6 +775,14 @@ function RecipeForm({ recipe, notice, onNotice: setNotice }: RecipeFormProps) {
         </ButtonLink>
       </div>
       </form>
+
+      {recipe ? (
+        <RecipePhotoSection recipe={recipe} onSaved={onPhotoSaved} />
+      ) : (
+        <p className={styles.hint} data-cy="admin-photo-save-first">
+          {t('admin.photo.saveFirst')}
+        </p>
+      )}
 
       <Modal
         open={confirmDelete}

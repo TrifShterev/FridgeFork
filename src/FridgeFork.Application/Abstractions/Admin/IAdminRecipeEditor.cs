@@ -7,7 +7,8 @@ namespace FridgeFork.Application.Abstractions.Admin;
 
 /// <summary>
 /// Admin recipe management: create, update, soft-delete and restore any recipe (<c>POST /admin/recipes</c>,
-/// <c>PUT /admin/recipes/{id}</c>, <c>DELETE /admin/recipes/{id}</c>, <c>POST /admin/recipes/{id}/restore</c>).
+/// <c>PUT /admin/recipes/{id}</c>, <c>DELETE /admin/recipes/{id}</c>, <c>POST /admin/recipes/{id}/restore</c>), and set
+/// or remove its photo (<c>PUT</c> / <c>DELETE /admin/recipes/{id}/photo</c>).
 /// Implemented by domain-data, registered <b>scoped</b> by <c>AddPersistence()</c>.
 /// <para>
 /// <b>Every command runs in one transaction including its audit row</b>: either everything is applied or nothing
@@ -82,6 +83,43 @@ public interface IAdminRecipeEditor
     /// Audit: <see cref="AuditActions.RecipeRestore"/>.
     /// </summary>
     Task RestoreAsync(AdminRecipeStateChange command, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Sets an admin-uploaded photo on a recipe (any origin), on the tracked entity with the same
+    /// <see cref="RecipeVersion"/> check as <see cref="UpdateAsync"/>:
+    /// <list type="bullet">
+    /// <item><see cref="EntityNotFoundException"/> for an unknown id; <see cref="StateConflictException"/>
+    /// <c>recipe-deleted</c> when soft-deleted; <see cref="ConcurrencyConflictException"/> on a version mismatch.
+    /// Nothing changes in those cases.</item>
+    /// <item>Writes <c>ImageKey</c> = <see cref="AdminRecipePhotoSet.ImageKey"/>, <c>ImageAttribution</c> =
+    /// <see cref="AdminRecipePhotoSet.Attribution"/> (null when none), <c>ImageSourceUrl</c> =
+    /// <see cref="AdminRecipePhotoSet.SourceUrl"/> (null when none), <c>ImageSearchStatus</c> = <c>Uploaded</c>
+    /// (<c>RecipeImageSearchStatus.Uploaded = 4</c>, requested enum value: an admin photo the stock-photo worker never
+    /// replaces), <c>ImageSearchedAt</c> = now and <c>UpdatedAt</c> = now. <b>Not</b> <c>AdminEditedAt</c>: that field
+    /// protects text from the importer, and a photo is not text.</item>
+    /// <item>Load, deleted check and version check exactly as <see cref="DeleteAsync"/> does (tracked recipe with its
+    /// translations, expected values set as the concurrency tokens' original values). The recipe row's RowVersion
+    /// changes, so the recipe's ETag changes too.</item>
+    /// <item>Audit, in the same transaction: <see cref="AuditActions.RecipePhotoSet"/>, TargetType "Recipe",
+    /// DetailsJson = <see cref="AdminRecipePhotoSet.AuditDetailsJson"/>.</item>
+    /// </list>
+    /// Returns the previous <c>ImageKey</c> (null when the recipe had no photo), read inside the transaction, so the
+    /// handler deletes that file only after the commit.
+    /// </summary>
+    Task<string?> SetPhotoAsync(AdminRecipePhotoSet command, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Removes a recipe's photo (whatever its source: stock, imported or uploaded), with the same checks as
+    /// <see cref="SetPhotoAsync"/> plus <see cref="StateConflictException"/> <c>recipe-has-no-photo</c> when the stored
+    /// <c>ImageKey</c> is already null (nothing written, no audit row; the API maps it to 409). Otherwise writes
+    /// <c>ImageKey</c> = <c>ImageAttribution</c> = <c>ImageSourceUrl</c> = null, <c>ImageSearchStatus</c> =
+    /// <c>NotSearched</c>, <c>ImageSearchedAt</c> = null (so the stock-photo worker may fill the recipe again) and
+    /// <c>UpdatedAt</c> = now (not <c>AdminEditedAt</c>). The <c>recipe-deleted</c> check runs before the no-photo check.
+    /// Audit, in the same transaction: <see cref="AuditActions.RecipePhotoRemove"/>, DetailsJson =
+    /// <see cref="AdminRecipeStateChange.AuditDetailsJson"/>. Returns the removed <c>ImageKey</c> (never null), so the
+    /// handler deletes that file after the commit.
+    /// </summary>
+    Task<string> ClearPhotoAsync(AdminRecipeStateChange command, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -182,7 +220,24 @@ public sealed record AdminRecipeCreate(string BaseSlug, AdminRecipeContent Conte
 /// <param name="AuditDetailsJson">Audit details (≤ 4,000 chars): changed fields and per-language status before/after.</param>
 public sealed record AdminRecipeUpdate(Guid RecipeId, RecipeVersion ExpectedVersion, AdminRecipeContent Content, ActorContext Actor, string AuditDetailsJson);
 
-/// <summary>A soft delete or a restore.</summary>
+/// <summary>An admin-uploaded photo to set on a recipe (<see cref="IAdminRecipeEditor.SetPhotoAsync"/>).</summary>
+/// <param name="RecipeId">Recipe id (from the URL; existence is checked by the store).</param>
+/// <param name="ExpectedVersion">The decoded <c>If-Match</c>.</param>
+/// <param name="ImageKey">The new, already stored file's key (<c>MediaKeys.NewRecipeKey</c>, passes <c>MediaKeys.IsValid</c>).</param>
+/// <param name="Attribution">The credit name (trimmed, sanitised, at most 50 chars), or null.</param>
+/// <param name="SourceUrl">The credit link (absolute https, at most 400 chars), or null; never set without <paramref name="Attribution"/>.</param>
+/// <param name="Actor">The admin.</param>
+/// <param name="AuditDetailsJson">Audit details (≤ 4,000 chars).</param>
+public sealed record AdminRecipePhotoSet(
+    Guid RecipeId,
+    RecipeVersion ExpectedVersion,
+    string ImageKey,
+    string? Attribution,
+    string? SourceUrl,
+    ActorContext Actor,
+    string AuditDetailsJson);
+
+/// <summary>A soft delete, a restore or a photo removal (<see cref="IAdminRecipeEditor.ClearPhotoAsync"/>).</summary>
 /// <param name="RecipeId">Recipe id.</param>
 /// <param name="ExpectedVersion">The decoded <c>If-Match</c>.</param>
 /// <param name="Actor">The admin.</param>

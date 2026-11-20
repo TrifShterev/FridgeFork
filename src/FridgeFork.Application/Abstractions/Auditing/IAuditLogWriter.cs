@@ -112,6 +112,12 @@ public static class AuditActions
     public const string RecipeUpdate = "recipes.update";
     public const string RecipeDelete = "recipes.delete";
     public const string RecipeRestore = "recipes.restore";
+
+    /// <summary>An admin uploaded or replaced a recipe's photo (details: slug, new and previous key, whether a credit was given).</summary>
+    public const string RecipePhotoSet = "recipes.photo.set";
+
+    /// <summary>An admin removed a recipe's photo (details: slug and the removed key); the stock-photo worker may refill it.</summary>
+    public const string RecipePhotoRemove = "recipes.photo.remove";
     public const string CatalogueReload = "catalogue.reload";
 
     /// <summary>

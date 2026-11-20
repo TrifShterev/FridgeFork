@@ -160,7 +160,8 @@ public sealed class RecipeImageQueueTests(SqlServerFixture database) : IAsyncLif
         await using (var db = database.CreateDbContext())
         {
             var previous = await Queue(db).SetImageAsync(id, NewKey, "FoodiesFeed", "https://www.foodiesfeed.com/free-food-photo/x", at, Token);
-            previous.ShouldBeNull();
+            previous.Applied.ShouldBeTrue();
+            previous.Previous.ShouldBeNull();
         }
 
         var recipe = await ReadAsync(id);
@@ -179,7 +180,8 @@ public sealed class RecipeImageQueueTests(SqlServerFixture database) : IAsyncLif
         await using var db = database.CreateDbContext();
         var previous = await Queue(db).SetImageAsync(id, NewKey, "FoodiesFeed", "https://www.foodiesfeed.com/free-food-photo/y", Now, Token);
 
-        previous.ShouldBe(OldKey);
+        previous.Applied.ShouldBeTrue();
+        previous.Previous.ShouldBe(OldKey);
         (await ReadAsync(id)).ImageKey.ShouldBe(NewKey);
     }
 
@@ -190,7 +192,7 @@ public sealed class RecipeImageQueueTests(SqlServerFixture database) : IAsyncLif
 
         var previous = await Queue(db).SetImageAsync(Guid.NewGuid(), NewKey, "FoodiesFeed", "https://www.foodiesfeed.com/free-food-photo/z", Now, Token);
 
-        previous.ShouldBeNull();
+        previous.ShouldBe(RecipeImageSwap.NotApplied);
     }
 
     [Fact]
@@ -200,13 +202,128 @@ public sealed class RecipeImageQueueTests(SqlServerFixture database) : IAsyncLif
 
         await using (var db = database.CreateDbContext())
         {
-            (await Queue(db).SetImageAsync(id, NewKey, "FoodiesFeed", "https://www.foodiesfeed.com/free-food-photo/w", Now, Token)).ShouldBeNull();
+            (await Queue(db).SetImageAsync(id, NewKey, "FoodiesFeed", "https://www.foodiesfeed.com/free-food-photo/w", Now, Token)).Applied.ShouldBeFalse();
         }
 
         (await ReadAsync(id)).ImageKey.ShouldBeNull();
     }
 
+    [Fact]
+    public async Task SetImage_ForAnUploadedPhoto_IsNotApplied_AndLeavesEveryPhotoColumnAlone()
+    {
+        var at = Now.AddDays(-1);
+        var id = await SeedAsync("set-uploaded", r =>
+        {
+            r.ImageKey = OldKey;
+            r.ImageAttribution = "Ana";
+            r.ImageSourceUrl = "https://example.test/ana";
+            r.ImageSearchStatus = RecipeImageSearchStatus.Uploaded;
+            r.ImageSearchedAt = at;
+        });
+
+        await using (var db = database.CreateDbContext())
+        {
+            var swap = await Queue(db).SetImageAsync(id, NewKey, "FoodiesFeed", "https://www.foodiesfeed.com/free-food-photo/u", Now, Token);
+
+            swap.ShouldBe(RecipeImageSwap.NotApplied);
+        }
+
+        var recipe = await ReadAsync(id);
+        recipe.ImageKey.ShouldBe(OldKey);
+        recipe.ImageAttribution.ShouldBe("Ana");
+        recipe.ImageSourceUrl.ShouldBe("https://example.test/ana");
+        recipe.ImageSearchStatus.ShouldBe(RecipeImageSearchStatus.Uploaded);
+        recipe.ImageSearchedAt.ShouldBe(at);
+    }
+
+    [Fact]
+    public async Task SetImage_OverAStockPhoto_IsAppliedAndReturnsThePreviousKey()
+    {
+        var id = await SeedAsync("set-over-stock", r =>
+        {
+            r.ImageKey = OldKey;
+            r.ImageSearchStatus = RecipeImageSearchStatus.Matched;
+        });
+        await using var db = database.CreateDbContext();
+
+        var swap = await Queue(db).SetImageAsync(id, NewKey, "FoodiesFeed", "https://www.foodiesfeed.com/free-food-photo/s", Now, Token);
+
+        swap.ShouldBe(RecipeImageSwap.AppliedOver(OldKey));
+    }
+
+    // ---------------------------------------------------------------- an admin upload and the work list
+
+    [Fact]
+    public async Task GetPending_NeverListsAnUploadedRecipe_EvenWithoutAKey()
+    {
+        var withKey = await SeedAsync("uploaded-with-key", r =>
+        {
+            r.ImageKey = OldKey;
+            r.ImageSearchStatus = RecipeImageSearchStatus.Uploaded;
+        });
+        var withoutKey = await SeedAsync("uploaded-no-key", r => r.ImageSearchStatus = RecipeImageSearchStatus.Uploaded);
+
+        var ids = (await PendingAsync()).Select(p => p.RecipeId).ToList();
+
+        ids.ShouldNotContain(withKey);
+        ids.ShouldNotContain(withoutKey);
+    }
+
+    [Fact]
+    public async Task GetPending_ListsTheRecipeAgain_AfterThePhotoWasCleared()
+    {
+        var id = await SeedAsync("cleared-photo", r =>
+        {
+            r.ImageKey = OldKey;
+            r.ImageSearchStatus = RecipeImageSearchStatus.Uploaded;
+            r.ImageSearchedAt = Now;
+        });
+        (await PendingAsync()).Select(p => p.RecipeId).ShouldNotContain(id);
+
+        await using (var db = database.CreateDbContext())
+        {
+            await db.Recipes.Where(r => r.Id == id).ExecuteUpdateAsync(s => s
+                .SetProperty(r => r.ImageKey, (string?)null)
+                .SetProperty(r => r.ImageAttribution, (string?)null)
+                .SetProperty(r => r.ImageSourceUrl, (string?)null)
+                .SetProperty(r => r.ImageSearchStatus, RecipeImageSearchStatus.NotSearched)
+                .SetProperty(r => r.ImageSearchedAt, (DateTimeOffset?)null), Token);
+        }
+
+        (await PendingAsync()).Select(p => p.RecipeId).ShouldContain(id);
+    }
+
     // ---------------------------------------------------------------- MarkAsync
+
+    [Fact]
+    public async Task Mark_SkipsAnUploadedRecipe()
+    {
+        var at = Now.AddDays(-3);
+        var withKey = await SeedAsync("mark-uploaded", r =>
+        {
+            r.ImageKey = OldKey;
+            r.ImageSearchStatus = RecipeImageSearchStatus.Uploaded;
+            r.ImageSearchedAt = at;
+        });
+        var withoutKey = await SeedAsync("mark-uploaded-no-key", r =>
+        {
+            r.ImageSearchStatus = RecipeImageSearchStatus.Uploaded;
+            r.ImageSearchedAt = at;
+        });
+
+        await using (var db = database.CreateDbContext())
+        {
+            await Queue(db).MarkAsync(withKey, RecipeImageSearchStatus.NoMatch, Now, Token);
+            await Queue(db).MarkAsync(withoutKey, RecipeImageSearchStatus.Failed, Now, Token);
+        }
+
+        foreach (var id in new[] { withKey, withoutKey })
+        {
+            var recipe = await ReadAsync(id);
+            recipe.ImageSearchStatus.ShouldBe(RecipeImageSearchStatus.Uploaded);
+            recipe.ImageSearchedAt.ShouldBe(at);
+        }
+    }
 
     [Fact]
     public async Task Mark_NoMatch_StampsTheRecipe_AndLeavesTheKeyEmpty()

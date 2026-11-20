@@ -16,7 +16,9 @@ function mountLanding(lang: (typeof LANGS)[number]) {
 
 function box(name: string) {
   return dc(name).then(($el) => {
-    const rect = $el[0].getBoundingClientRect();
+    const el = $el[0];
+    if (!el) throw new Error(`Element ${name} not found`);
+    const rect = el.getBoundingClientRect();
     return { top: Math.round(rect.top), height: Math.round(rect.height), left: Math.round(rect.left), width: Math.round(rect.width) };
   });
 }

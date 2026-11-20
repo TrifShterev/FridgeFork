@@ -1430,6 +1430,43 @@
       "stateTitle": "Status",
       "created": "Company created.",
       "updated": "Company saved."
+    },
+    "photo": {
+      "saveFirst": "Save the recipe first, then you can add a photo.",
+      "title": "Photo",
+      "current": "Current photo",
+      "currentAlt": "Current photo of this recipe",
+      "none": "This recipe has no photo yet.",
+      "sourceStock": "Stock photo",
+      "sourceUploaded": "Uploaded by admin",
+      "creditShown": "Credit: {{credit}}",
+      "chooseLabel": "Choose a photo",
+      "chooseHint": "JPEG, PNG or WebP, up to 5 MB.",
+      "previewAlt": "Preview of the new photo",
+      "clearFile": "Clear chosen file",
+      "creditLabel": "Credit name (optional)",
+      "creditHint": "Up to 50 characters, e.g. the photographer.",
+      "creditUrlLabel": "Credit link (optional)",
+      "creditUrlHint": "A full https:// link, up to 400 characters. Needs a credit name.",
+      "upload": "Upload photo",
+      "replace": "Replace photo",
+      "remove": "Remove photo",
+      "removeTitle": "Remove this photo?",
+      "removeBody": "The photo and its credit will be deleted.",
+      "removeConfirm": "Yes, remove photo",
+      "removeHint": "After removing, FridgeFork may find a stock photo for this recipe automatically later.",
+      "uploaded": "Photo saved.",
+      "removed": "Photo removed.",
+      "errors": {
+        "creditLong": "The credit name can be at most 50 characters.",
+        "creditUrlInvalid": "Enter a full https:// link.",
+        "creditUrlLong": "The link can be at most 400 characters.",
+        "creditUrlNeedsCredit": "Add a credit name to use a link.",
+        "tooLarge": "This photo is too large. The limit is 5 MB.",
+        "unsupported": "Use a valid JPEG, PNG or WebP image.",
+        "noPhoto": "This recipe has no photo to remove.",
+        "rateLimit": "Too many photo uploads. Please try again later."
+      }
     }
   },
   "placeholder": {

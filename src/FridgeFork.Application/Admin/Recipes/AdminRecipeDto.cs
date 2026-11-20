@@ -1,5 +1,6 @@
 using FridgeFork.Application.Abstractions.Admin;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Users;
 using FridgeFork.Domain.Catalogue;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Recipes;
@@ -38,6 +39,19 @@ namespace FridgeFork.Application.Admin.Recipes;
 /// <param name="CookMinutes">Cooking time, or null.</param>
 /// <param name="BaseServings">Servings the amounts are for.</param>
 /// <param name="HasImage">True when the recipe has a photo.</param>
+/// <param name="ImageUrl">
+/// The photo's URL path (<c>/api/v1/media/recipes/{32 hex}.webp</c>), or null when there is no photo. Set, replace or
+/// remove it with <c>PUT</c> / <c>DELETE /admin/recipes/{id}/photo</c>.
+/// </param>
+/// <param name="ImageCredit">
+/// The photo credit name as stored (a stock source such as <c>FoodiesFeed</c>, or the name an admin gave with an upload),
+/// or null. Raw, for editing; at most 50 characters.
+/// </param>
+/// <param name="ImageCreditUrl">The credit link (absolute https), or null.</param>
+/// <param name="ImageSource">
+/// Where the photo came from: <c>uploaded</c> (an admin upload; the stock-photo worker never replaces it), <c>stock</c>
+/// (a stock or imported photo), or <c>none</c> (no photo).
+/// </param>
 /// <param name="ModerationNote">The note to the author of a rejected user recipe, or null.</param>
 /// <param name="CreatedAt">Created.</param>
 /// <param name="UpdatedAt">Last change.</param>
@@ -70,6 +84,10 @@ public sealed record AdminRecipeResponse(
     int? CookMinutes,
     int BaseServings,
     bool HasImage,
+    string? ImageUrl,
+    string? ImageCredit,
+    string? ImageCreditUrl,
+    AdminRecipeImageSource ImageSource,
     string? ModerationNote,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
@@ -85,6 +103,24 @@ public sealed record AdminRecipeResponse(
     {
         ArgumentNullException.ThrowIfNull(record);
         return record.Translations.FirstOrDefault(t => t.Status == TranslationStatus.Source)?.Lang ?? Language.Bg;
+    }
+
+    /// <summary>
+    /// <see cref="AdminRecipeImageSource.Uploaded"/> when the recipe has a photo and its status is
+    /// <see cref="RecipeImageSearchStatus.Uploaded"/>; <see cref="AdminRecipeImageSource.Stock"/> for any other photo;
+    /// <see cref="AdminRecipeImageSource.None"/> without a photo.
+    /// </summary>
+    public static AdminRecipeImageSource ImageSourceOf(AdminRecipeRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        if (string.IsNullOrEmpty(record.ImageKey))
+        {
+            return AdminRecipeImageSource.None;
+        }
+
+        return record.ImageSearchStatus == RecipeImageSearchStatus.Uploaded
+            ? AdminRecipeImageSource.Uploaded
+            : AdminRecipeImageSource.Stock;
     }
 
     public static AdminRecipeResponse From(AdminRecipeRecord record)
@@ -110,6 +146,10 @@ public sealed record AdminRecipeResponse(
             record.CookMinutes,
             record.BaseServings,
             !string.IsNullOrEmpty(record.ImageKey),
+            MediaKeys.PublicPathOrNull(record.ImageKey),
+            record.ImageAttribution,
+            record.ImageSourceUrl,
+            ImageSourceOf(record),
             record.ModerationNote,
             Utc.From(record.CreatedAt),
             Utc.From(record.UpdatedAt),
@@ -132,6 +172,19 @@ public sealed record AdminRecipeResponse(
                 s.Order,
                 [.. s.Texts.OrderBy(t => t.Key).Select(t => new LocalizedTextDto(t.Key, t.Value))]))]);
     }
+}
+
+/// <summary>Where a recipe's photo came from (<c>imageSource</c> on the admin recipe).</summary>
+public enum AdminRecipeImageSource
+{
+    /// <summary>The recipe has no photo.</summary>
+    None = 0,
+
+    /// <summary>A stock photo (FoodiesFeed, Wikimedia, ...) or an imported one; the stock-photo worker may replace it.</summary>
+    Stock = 1,
+
+    /// <summary>A photo an admin uploaded; the stock-photo worker never replaces it.</summary>
+    Uploaded = 2,
 }
 
 /// <summary>One language of the recipe.</summary>

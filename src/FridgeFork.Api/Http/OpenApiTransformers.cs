@@ -75,34 +75,72 @@ internal static class OpenApiTransformers
         {
             ArgumentNullException.ThrowIfNull(operation);
             ArgumentNullException.ThrowIfNull(context);
-            const string schemaName = nameof(IFormFile);
-            if (context.Document is { } document && document.Components?.Schemas?.ContainsKey(schemaName) != true)
+            operation.RequestBody = MultipartBody(new OpenApiSchema
             {
-                var fileSchema = await context.GetOrCreateSchemaAsync(typeof(IFormFile), null, cancellationToken);
-                document.Components ??= new OpenApiComponents();
-                document.Components.Schemas ??= new Dictionary<string, IOpenApiSchema>(StringComparer.Ordinal);
-                document.Components.Schemas.TryAdd(schemaName, fileSchema);
+                Type = JsonSchemaType.Object,
+                Properties = new Dictionary<string, IOpenApiSchema>(StringComparer.Ordinal)
+                {
+                    [fieldName] = await FileSchemaReferenceAsync(context, cancellationToken),
+                },
+            });
+        };
+
+    /// <summary>
+    /// Like <see cref="MultipartFileBody(string)"/>, plus optional text fields: <c>{ file: $ref IFormFile (required),
+    /// field: string (maxLength) ... }</c>. The generated client then builds a <c>FormData</c> with the file and every
+    /// text field that was given.
+    /// </summary>
+    public static Func<OpenApiOperation, OpenApiOperationTransformerContext, CancellationToken, Task> MultipartFileBody(
+        string fileField,
+        params MultipartTextField[] textFields) =>
+        async (operation, context, cancellationToken) =>
+        {
+            ArgumentNullException.ThrowIfNull(operation);
+            ArgumentNullException.ThrowIfNull(context);
+            var properties = new Dictionary<string, IOpenApiSchema>(StringComparer.Ordinal)
+            {
+                [fileField] = await FileSchemaReferenceAsync(context, cancellationToken),
+            };
+            foreach (var field in textFields)
+            {
+                properties[field.Name] = new OpenApiSchema
+                {
+                    Type = JsonSchemaType.String,
+                    MaxLength = field.MaxLength,
+                    Description = field.Description,
+                };
             }
 
-            operation.RequestBody = new OpenApiRequestBody
+            operation.RequestBody = MultipartBody(new OpenApiSchema
             {
-                Required = true,
-                Content = new Dictionary<string, OpenApiMediaType>(StringComparer.Ordinal)
-                {
-                    ["multipart/form-data"] = new OpenApiMediaType
-                    {
-                        Schema = new OpenApiSchema
-                        {
-                            Type = JsonSchemaType.Object,
-                            Properties = new Dictionary<string, IOpenApiSchema>(StringComparer.Ordinal)
-                            {
-                                [fieldName] = new OpenApiSchemaReference(schemaName, context.Document),
-                            },
-                        },
-                    },
-                },
-            };
+                Type = JsonSchemaType.Object,
+                Required = new HashSet<string>(StringComparer.Ordinal) { fileField },
+                Properties = properties,
+            });
         };
+
+    private static async Task<IOpenApiSchema> FileSchemaReferenceAsync(OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
+    {
+        const string schemaName = nameof(IFormFile);
+        if (context.Document is { } document && document.Components?.Schemas?.ContainsKey(schemaName) != true)
+        {
+            var fileSchema = await context.GetOrCreateSchemaAsync(typeof(IFormFile), null, cancellationToken);
+            document.Components ??= new OpenApiComponents();
+            document.Components.Schemas ??= new Dictionary<string, IOpenApiSchema>(StringComparer.Ordinal);
+            document.Components.Schemas.TryAdd(schemaName, fileSchema);
+        }
+
+        return new OpenApiSchemaReference(schemaName, context.Document);
+    }
+
+    private static OpenApiRequestBody MultipartBody(OpenApiSchema schema) => new()
+    {
+        Required = true,
+        Content = new Dictionary<string, OpenApiMediaType>(StringComparer.Ordinal)
+        {
+            ["multipart/form-data"] = new OpenApiMediaType { Schema = schema },
+        },
+    };
 
     private static async Task EnsureEnumSchemaAsync(Type enumType, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
     {
@@ -216,3 +254,9 @@ internal static class OpenApiTransformers
         return Task.CompletedTask;
     }
 }
+
+/// <summary>An optional text field of a multipart body (<see cref="OpenApiTransformers.MultipartFileBody(string, MultipartTextField[])"/>).</summary>
+/// <param name="Name">The form field name.</param>
+/// <param name="MaxLength">Its documented maximum length.</param>
+/// <param name="Description">Its description in the contract.</param>
+internal sealed record MultipartTextField(string Name, int MaxLength, string Description);

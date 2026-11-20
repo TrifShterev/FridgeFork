@@ -1430,6 +1430,43 @@
       "stateTitle": "Tila",
       "created": "Yritys luotu.",
       "updated": "Yritys tallennettu."
+    },
+    "photo": {
+      "saveFirst": "Tallenna resepti ensin, sitten voit lisätä kuvan.",
+      "title": "Kuva",
+      "current": "Nykyinen kuva",
+      "currentAlt": "Tämän reseptin nykyinen kuva",
+      "none": "Tällä reseptillä ei ole vielä kuvaa.",
+      "sourceStock": "Kuvapankkikuva",
+      "sourceUploaded": "Ylläpitäjän lataama",
+      "creditShown": "Kuvaaja: {{credit}}",
+      "chooseLabel": "Valitse kuva",
+      "chooseHint": "JPEG, PNG tai WebP, enintään 5 Mt.",
+      "previewAlt": "Uuden kuvan esikatselu",
+      "clearFile": "Tyhjennä valittu tiedosto",
+      "creditLabel": "Kuvaajan nimi (valinnainen)",
+      "creditHint": "Enintään 50 merkkiä, esimerkiksi valokuvaaja.",
+      "creditUrlLabel": "Kuvaajan linkki (valinnainen)",
+      "creditUrlHint": "Täydellinen https://-linkki, enintään 400 merkkiä. Vaatii kuvaajan nimen.",
+      "upload": "Lataa kuva",
+      "replace": "Vaihda kuva",
+      "remove": "Poista kuva",
+      "removeTitle": "Poistetaanko tämä kuva?",
+      "removeBody": "Kuva ja sen kuvaajatiedot poistetaan.",
+      "removeConfirm": "Kyllä, poista kuva",
+      "removeHint": "Poiston jälkeen FridgeFork voi myöhemmin löytää reseptille automaattisesti kuvapankkikuvan.",
+      "uploaded": "Kuva tallennettu.",
+      "removed": "Kuva poistettu.",
+      "errors": {
+        "creditLong": "Kuvaajan nimi voi olla enintään 50 merkkiä.",
+        "creditUrlInvalid": "Anna täydellinen https://-linkki.",
+        "creditUrlLong": "Linkki voi olla enintään 400 merkkiä.",
+        "creditUrlNeedsCredit": "Lisää kuvaajan nimi, jos haluat käyttää linkkiä.",
+        "tooLarge": "Kuva on liian suuri. Raja on 5 Mt.",
+        "unsupported": "Käytä kelvollista JPEG-, PNG- tai WebP-kuvaa.",
+        "noPhoto": "Tällä reseptillä ei ole poistettavaa kuvaa.",
+        "rateLimit": "Liian monta kuvalatausta. Yritä myöhemmin uudelleen."
+      }
     }
   },
   "placeholder": {

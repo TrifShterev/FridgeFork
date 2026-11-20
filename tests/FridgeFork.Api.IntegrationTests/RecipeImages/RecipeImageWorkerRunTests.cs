@@ -37,7 +37,7 @@ public sealed class RecipeImageWorkerRunTests
             return Task.FromResult(rows);
         }
 
-        public Task<string?> SetImageAsync(Guid recipeId, string imageKey, string attribution, string sourceUrl, DateTimeOffset at, CancellationToken cancellationToken) =>
+        public Task<RecipeImageSwap> SetImageAsync(Guid recipeId, string imageKey, string attribution, string sourceUrl, DateTimeOffset at, CancellationToken cancellationToken) =>
             throw new NotSupportedException("No photo is picked in these scenarios.");
 
         public Task MarkAsync(Guid recipeId, RecipeImageSearchStatus status, DateTimeOffset at, CancellationToken cancellationToken)
