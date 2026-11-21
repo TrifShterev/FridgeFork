@@ -1,41 +1,48 @@
 {
-  "version": 1,
+  "version": 2,
   "skills": {
     "cypress-author": {
       "source": "cypress-io/ai-toolkit",
       "sourceType": "github",
       "skillPath": "skills/cypress-author/SKILL.md",
-      "computedHash": "20d08e46ec73f40bfdd99486e307f55f51cf273661c713c49ae63eb7bc1b9483"
+      "computedHash": "39385327183b4844648bbede1b71da899aecb614d553c2e0df3fb7015c21751a"
     },
     "dotnet-backend-patterns": {
       "source": "wshobson/agents",
       "sourceType": "github",
       "skillPath": "plugins/dotnet-contribution/skills/dotnet-backend-patterns/SKILL.md",
-      "computedHash": "624af9f8faea713dadaa51fc2f2040a4b365b4e083b9b9f82d7e9df1f627ea79"
+      "computedHash": "afad41d2d4878462a6d49dfc9ef7844e413f58d797ecbe9fd998b84d4e68d342"
     },
     "dotnet-webapi": {
       "source": "dotnet/skills",
       "sourceType": "github",
       "skillPath": "plugins/dotnet-aspnetcore/skills/dotnet-webapi/SKILL.md",
-      "computedHash": "9f9ca386ddefb34ebeaf269c6a7dac0bd0a8e9ea901ad5c489cd4d5e7c61fb22"
+      "computedHash": "2aedc615b14b3027800a556a4bf0c28f28f21b09ffc7a546c3865f08a26b79b0"
     },
     "dotnet-xunit": {
       "source": "wshaddix/dotnet-skills",
       "sourceType": "github",
       "skillPath": "skills/dotnet-xunit/SKILL.md",
-      "computedHash": "74f1b4944b325fd638a8d5b535ab64bcc9332fadc2aeedefb234f5343728ab63"
+      "computedHash": "83ec7a3a058c9c332d7b72fc8918c501277067b4f101d2ce49e04c94ed5a7adb"
+    },
+    "frontend-design-ui-ux": {
+      "source": "ulpi-io/skills",
+      "commit": "b3e5e33424cfcccdbc0468fb66f06bb56f4e2a1f",
+      "sourceType": "github",
+      "skillPath": "frontend-design-ui-ux/SKILL.md",
+      "computedHash": "3339aff4401378b46b78154ea71eeb43426dfdac1e9e10cfd6714bd3916ad3bf"
     },
     "mssql-server": {
       "source": "damusix/skills",
       "sourceType": "github",
       "skillPath": "mssql-server/SKILL.md",
-      "computedHash": "3205ad979a6cffafb4fb5ec0cac0e17915570c5f04d96900bd5a1c0847e25f5e"
+      "computedHash": "a97bfc1c02ad201eb1f3cee45c62bbaddd5c865f82e8fd376ab2fe26cb2e6198"
     },
     "vercel-react-best-practices": {
       "source": "vercel-labs/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/react-best-practices/SKILL.md",
-      "computedHash": "6b526d013e28073246a36f99b529bc43745d30832ecfa8217b359c34f260ca6b"
+      "computedHash": ""
     }
   }
 }
