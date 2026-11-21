@@ -30,10 +30,13 @@ export interface ProductPickerProps {
    * `${prefix}-change-product`, search field: `${prefix}-picker`.
    */
   dataCyPrefix: string;
+  /** Id of the search field and an error text for it (an error summary links to the id). */
+  id?: string;
+  error?: string;
 }
 
 /** Picks one catalogue product through GET /products. A chosen product shows its name with a Change button. */
-export function ProductPicker({ position, productName, onPick, dataCyPrefix }: ProductPickerProps) {
+export function ProductPicker({ position, productName, onPick, dataCyPrefix, id, error }: ProductPickerProps) {
   const { t } = useTranslation();
   const lang = useLanguage();
   const [changing, setChanging] = useState(false);
@@ -67,6 +70,8 @@ export function ProductPicker({ position, productName, onPick, dataCyPrefix }: P
     <Autocomplete
       label={t('productPicker.search', { position })}
       value={text}
+      {...(id ? { id } : {})}
+      {...(error ? { error } : {})}
       onValueChange={setText}
       options={options}
       loading={loading}

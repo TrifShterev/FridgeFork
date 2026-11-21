@@ -226,11 +226,78 @@ public sealed class AddMealPlanToShoppingListHandler(
         var entries = await store.ListAsync(userId, range.From, range.To, cancellationToken);
         var view = await MealPlanViews.LoadAsync(views, userId, entries, Language.Bg, cancellationToken);
         var data = index.Current;
-        var recipesByEntry = entries.Select(entry => view.RecipesOf(entry.Kind, entry.TargetId)).ToList();
+        var planned = await PlannedRecipes.CollectAsync(
+            ownRecipes, view, data, userId, [.. entries.Select(e => new PlannedTarget(e.Kind, e.TargetId, e.Servings))], cancellationToken);
 
-        // The owner path: the caller's own approved recipes the index does not hold (a Private one never is) count as
+        // The quantity-aware "missing" rule of the shopping list (FridgeShortfall): every line (required, optional,
+        // pantry staples), needed at the planned servings (which the add sets on the list), minus the caller's fridge.
+        var plan = await RecipeShoppingLines.PlanMissingAsync(
+            ingredients, fridge, shoppingList, userId, data, planned.Own, planned.ServingsByRecipe.Keys, planned.ServingsByRecipe, cancellationToken);
+        var (additions, inFridgeCount, partlyInFridgeCount, recipesUsed, servingsUsed) = PlannedRecipes.Additions(plan, planned.ServingsByRecipe);
+
+        // Also with no additions (nothing missing): the store then writes nothing and reports the list's size.
+        var outcome = await shoppingList.AddAsync(userId, additions, shoppingListOptions.Limit, servingsUsed, cancellationToken);
+        if (outcome.LimitReached)
+        {
+            throw new StateConflictException(ShoppingListProblemCodes.ShoppingListFull, "The shopping list is full.");
+        }
+
+        return new MealPlanShoppingListResponse(
+            recipesUsed.Count,
+            planned.Skipped,
+            outcome.Added,
+            outcome.Updated,
+            outcome.Unchanged,
+            outcome.TotalCount,
+            shoppingListOptions.Limit,
+            inFridgeCount,
+            partlyInFridgeCount);
+    }
+}
+
+/// <summary>A planned or picked kitchen target (a recipe, a saved menu or a custom menu) and its servings, or null for the recipes' own.</summary>
+/// <param name="Kind">The target kind.</param>
+/// <param name="TargetId">The recipe or menu id.</param>
+/// <param name="Servings">The servings to cook each recipe at, or null for its base servings.</param>
+internal sealed record PlannedTarget(KitchenItemKind Kind, Guid TargetId, int? Servings);
+
+/// <summary>The recipes a set of kitchen targets stands for.</summary>
+/// <param name="ServingsByRecipe">Every available recipe and the servings it is needed at (summed, capped at 50).</param>
+/// <param name="Own">The user's own approved (or company-shared) recipes outside the index, by id.</param>
+/// <param name="Skipped">Targets left out because they are no longer available.</param>
+internal sealed record PlannedRecipeSet(
+    Dictionary<Guid, int> ServingsByRecipe,
+    Dictionary<Guid, OwnRecipeIngredients> Own,
+    int Skipped);
+
+/// <summary>
+/// The menu and servings aggregation of the meal plan's "add to shopping list", shared with the company admin's
+/// shopping-list builder (<c>Companies</c>): targets → recipes (menus expanded) with summed servings, and a missing plan →
+/// the additions, counts and servings the add uses.
+/// </summary>
+internal static class PlannedRecipes
+{
+    /// <summary>
+    /// Expands <paramref name="targets"/> (resolved through <paramref name="view"/>, loaded for <paramref name="userId"/>)
+    /// into recipes. A target that is not available (a recipe no longer listed, a menu removed or hidden) is skipped and
+    /// counted. Recipes the index does not hold count as listed when they are the user's own approved recipes (or shared
+    /// with them in their company), read with <see cref="IOwnRecipeCardReader.GetIngredientsAsync"/> in one query.
+    /// Servings per recipe: the target's, or the recipe's base servings; a recipe met more than once adds up (capped at
+    /// <see cref="ServingsScaler.MaxServings"/>).
+    /// </summary>
+    public static async Task<PlannedRecipeSet> CollectAsync(
+        IOwnRecipeCardReader ownRecipes,
+        KitchenViews view,
+        CatalogueData data,
+        Guid userId,
+        IReadOnlyList<PlannedTarget> targets,
+        CancellationToken cancellationToken)
+    {
+        var recipesByTarget = targets.Select(target => view.RecipesOf(target.Kind, target.TargetId)).ToList();
+
+        // The owner path: the user's own approved recipes the index does not hold (a Private one never is) count as
         // listed. One query, only when such ids exist; another user's private recipe is skipped like an unlisted one.
-        var unindexed = recipesByEntry
+        var unindexed = recipesByTarget
             .Where(ids => ids is not null)
             .SelectMany(ids => ids!)
             .Where(id => !data.RecipesById.ContainsKey(id))
@@ -242,10 +309,10 @@ public sealed class AddMealPlanToShoppingListHandler(
 
         var servingsByRecipe = new Dictionary<Guid, int>();
         var skipped = 0;
-        for (var i = 0; i < entries.Count; i++)
+        for (var i = 0; i < targets.Count; i++)
         {
-            var entry = entries[i];
-            var listed = recipesByEntry[i]?.Where(id => data.RecipesById.ContainsKey(id) || own.ContainsKey(id)).ToList();
+            var target = targets[i];
+            var listed = recipesByTarget[i]?.Where(id => data.RecipesById.ContainsKey(id) || own.ContainsKey(id)).ToList();
             if (listed is null || listed.Count == 0)
             {
                 skipped++;
@@ -254,7 +321,7 @@ public sealed class AddMealPlanToShoppingListHandler(
 
             foreach (var recipeId in listed)
             {
-                var servings = entry.Servings
+                var servings = target.Servings
                     ?? (data.RecipesById.TryGetValue(recipeId, out var recipe) ? recipe.BaseServings : own[recipeId].BaseServings);
                 servingsByRecipe[recipeId] = Math.Min(
                     ServingsScaler.MaxServings,
@@ -262,31 +329,20 @@ public sealed class AddMealPlanToShoppingListHandler(
             }
         }
 
-        // The quantity-aware "missing" rule of the shopping list (FridgeShortfall): every line (required, optional,
-        // pantry staples), needed at the planned servings (which the add sets on the list), minus the caller's fridge.
-        var plan = await RecipeShoppingLines.PlanMissingAsync(
-            ingredients, fridge, shoppingList, userId, data, own, servingsByRecipe.Keys, servingsByRecipe, cancellationToken);
-        var (additions, inFridgeCount, partlyInFridgeCount) = FridgeShortfall.Additions(plan);
+        return new PlannedRecipeSet(servingsByRecipe, own, skipped);
+    }
 
+    /// <summary>
+    /// The additions of a missing plan (<see cref="FridgeShortfall.Additions"/>), the recipes they come from and the
+    /// servings the add sets on the list (only for those recipes).
+    /// </summary>
+    public static (List<ShoppingListAddition> Additions, int InFridgeCount, int PartlyInFridgeCount, HashSet<Guid> RecipesUsed, Dictionary<Guid, int> ServingsUsed) Additions(
+        IReadOnlyList<MissingProduct> plan,
+        IReadOnlyDictionary<Guid, int> servingsByRecipe)
+    {
+        var (additions, inFridgeCount, partlyInFridgeCount) = FridgeShortfall.Additions(plan);
         var recipesUsed = additions.SelectMany(a => a.Lines).Select(l => l.RecipeId).ToHashSet();
         var servingsUsed = servingsByRecipe.Where(kv => recipesUsed.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
-
-        // Also with no additions (nothing missing): the store then writes nothing and reports the list's size.
-        var outcome = await shoppingList.AddAsync(userId, additions, shoppingListOptions.Limit, servingsUsed, cancellationToken);
-        if (outcome.LimitReached)
-        {
-            throw new StateConflictException(ShoppingListProblemCodes.ShoppingListFull, "The shopping list is full.");
-        }
-
-        return new MealPlanShoppingListResponse(
-            recipesUsed.Count,
-            skipped,
-            outcome.Added,
-            outcome.Updated,
-            outcome.Unchanged,
-            outcome.TotalCount,
-            shoppingListOptions.Limit,
-            inFridgeCount,
-            partlyInFridgeCount);
+        return (additions, inFridgeCount, partlyInFridgeCount, recipesUsed, servingsUsed);
     }
 }

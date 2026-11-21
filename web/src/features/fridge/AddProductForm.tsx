@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ProductDto } from '../../api/generated/model/productDto';
 import { useLanguage } from '../../i18n/useLanguage';
@@ -10,6 +10,7 @@ import { Button } from '../../ui/Button/Button';
 import { Input } from '../../ui/Input/Input';
 import { useToast } from '../../ui/Toast/toastContext';
 import { VisuallyHidden } from '../../ui/VisuallyHidden/VisuallyHidden';
+import { markAdded } from './addedSignal';
 import styles from './AddProductForm.module.css';
 import { fetchProducts, useProductSearch } from './productQueries';
 import { QuickAdd } from './QuickAdd';
@@ -38,7 +39,16 @@ export function AddProductForm() {
   const [amount, setAmount] = useState('');
   const [amountError, setAmountError] = useState<string | undefined>();
   const [textError, setTextError] = useState<string | undefined>();
-  const [announcement, setAnnouncement] = useState('');
+  // The product picked from the list: it fills the field, and the user can still set an amount before adding it.
+  const [selected, setSelected] = useState<ProductDto | null>(null);
+  const [lastAdded, setLastAdded] = useState('');
+  // Each message is a new node in the live region, so the same text (the same product twice) is announced again.
+  const [announcement, setAnnouncement] = useState({ text: '', n: 0 });
+  const announce = (text: string) => {
+    setAnnouncement((current) => ({ text, n: current.n + 1 }));
+  };
+  const productInputRef = useRef<HTMLInputElement>(null);
+  const amountInputRef = useRef<HTMLInputElement>(null);
 
   const search = text.trim();
   const debounced = useDebouncedValue(search, SEARCH_DELAY_MS);
@@ -67,7 +77,10 @@ export function AddProductForm() {
     setAmount('');
     setAmountError(undefined);
     setTextError(undefined);
-    setAnnouncement(t('fridge.added', { name: product.name }));
+    setSelected(null);
+    setLastAdded(product.name);
+    markAdded(product.id);
+    announce(t('fridge.added', { name: product.name }));
     return true;
   };
 
@@ -84,24 +97,36 @@ export function AddProductForm() {
       }
     }
     const lower = typed.toLocaleLowerCase(lang);
-    const match = candidates.find((p) => p.name.toLocaleLowerCase(lang) === lower) ?? candidates[0];
+    // Only an exact name is added. A near match is never added silently: the user picks it from the list.
+    const match = candidates.find((p) => p.name.toLocaleLowerCase(lang) === lower);
     if (!match) {
-      setTextError(t('fridge.notFound', { name: typed }));
+      const message =
+        candidates.length === 0
+          ? t('fridge.notFound', { name: typed })
+          : t('fridge.pickSuggestion', { count: candidates.length });
+      setTextError(message);
+      announce(message);
       return;
     }
     await addWithAmount(match);
   };
 
+  const submit = async (raw: string) => {
+    const typed = raw.trim();
+    if (selected !== null && selected.name.toLocaleLowerCase(lang) === typed.toLocaleLowerCase(lang)) {
+      if (await addWithAmount(selected)) productInputRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    await submitText(raw);
+  };
+
   return (
-    <section className={styles.card} aria-labelledby="fridge-add-heading" data-cy="fridge-add">
-      <h2 id="fridge-add-heading">
-        <VisuallyHidden>{t('fridge.addHeading')}</VisuallyHidden>
-      </h2>
+    <div className={styles.card} data-cy="fridge-add">
       <form
         className={styles.row}
         onSubmit={(event) => {
           event.preventDefault();
-          void submitText(text);
+          void submit(text);
         }}
         noValidate
       >
@@ -112,20 +137,33 @@ export function AddProductForm() {
           value={text}
           onValueChange={(value) => {
             setText(value);
+            setSelected(null);
             setTextError(undefined);
           }}
+          inputRef={productInputRef}
+          {...(textError ? { error: textError } : {})}
+          errorDataCy="fridge-product-error"
           options={options}
           loading={loading}
           onSelect={(option) => {
+            // Picking fills the field and moves to Amount: the user can set it, then press Add (or Enter).
             const product = products.find((p) => p.id === option.id);
-            if (product) void addWithAmount(product);
+            if (!product) return;
+            setSelected(product);
+            setText(product.name);
+            setTextError(undefined);
+            announce(t('fridge.selected', { name: product.name }));
+            window.requestAnimationFrame(() => {
+              amountInputRef.current?.focus({ preventScroll: true });
+            });
           }}
           onSubmitText={(typed) => {
-            void submitText(typed);
+            void submit(typed);
           }}
           data-cy="fridge-product"
         />
         <Input
+          ref={amountInputRef}
           className={styles.amount}
           label={t('fridge.amountLabel')}
           placeholder={t('fridge.amountPlaceholder')}
@@ -143,11 +181,6 @@ export function AddProductForm() {
           {t('fridge.add')}
         </Button>
       </form>
-      {textError ? (
-        <p className={styles.error} role="alert" data-cy="fridge-product-error">
-          {textError}
-        </p>
-      ) : null}
 
       <div className={styles.quick}>
         <p className={styles.quickLabel} id="fridge-quick-label">
@@ -158,14 +191,22 @@ export function AddProductForm() {
             lang={lang}
             fridgeIds={new Set(items.map((item) => item.productId))}
             onPick={(product) => {
-              void addWithAmount(product);
+              // The chip that was pressed leaves the list: focus moves to the product field, ready for the next one.
+              void addWithAmount(product).then((added) => {
+                if (added) productInputRef.current?.focus({ preventScroll: true });
+              });
             }}
           />
         </ul>
       </div>
+      {lastAdded !== '' && items.length > 0 ? (
+        <p className={styles.summary} aria-hidden="true" data-cy="fridge-added-summary">
+          {t('fridge.addedSummary', { name: lastAdded, count: items.length })}
+        </p>
+      ) : null}
       <VisuallyHidden role="status" aria-live="polite" data-cy="fridge-announcement">
-        {announcement}
+        <span key={announcement.n}>{announcement.text}</span>
       </VisuallyHidden>
-    </section>
+    </div>
   );
 }

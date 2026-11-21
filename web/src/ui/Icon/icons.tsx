@@ -1,5 +1,6 @@
 // Decorative inline icons (paths from the design boards). They use currentColor and are aria-hidden;
 // the control that holds an icon provides the accessible name.
+import { useId } from 'react';
 import styles from './icons.module.css';
 
 interface IconProps {
@@ -43,6 +44,14 @@ export function ChevronLeftIcon({ size = 16, className }: IconProps) {
   );
 }
 
+export function ChevronDownIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 16 16" className={className}>
+      <path d="M3 6l5 5 5-5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function ArrowRightIcon({ size = 18, className }: IconProps) {
   return (
     <svg {...common} width={size} height={size} viewBox="0 0 18 18" className={className}>
@@ -61,6 +70,39 @@ export function BookmarkIcon({ size = 16, className, filled = false }: IconProps
         fill={filled ? 'currentColor' : 'none'}
         strokeLinejoin="round"
       />
+    </svg>
+  );
+}
+
+const FORK_PATH =
+  'M5.5 3.5a1 1 0 0 1 2 0V8H11V3.5a1 1 0 0 1 2 0V8h3.5V3.5a1 1 0 0 1 2 0V10c0 3-2 4.8-4.5 5.2V21a1.5 1.5 0 0 1-3 0v-5.8C7.5 14.8 5.5 13 5.5 10z';
+
+/**
+ * The Fork-o-meter fork: an outline with a currentColor fill covering `fill` (0 to 1) of its width, so a rating of
+ * 4.3 can show a fork filled to 30%. Hand-drawn; used in the rating row and the small card badge.
+ */
+export function ForkRatingIcon({ size = 20, className, fill = 0 }: IconProps & { fill?: number }) {
+  const clipId = useId();
+  const share = Math.min(1, Math.max(0, fill));
+  const partial = share > 0 && share < 1;
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 24 24" className={className}>
+      {partial ? (
+        <clipPath id={clipId}>
+          <rect x="0" y="0" width={24 * share} height="24" />
+        </clipPath>
+      ) : null}
+      <path d={FORK_PATH} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      {share > 0 ? (
+        <path
+          d={FORK_PATH}
+          fill="currentColor"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+          {...(partial ? { clipPath: `url(#${clipId})` } : {})}
+        />
+      ) : null}
     </svg>
   );
 }
@@ -319,6 +361,31 @@ export function ArrowDownIcon({ size = 16, className }: IconProps) {
   return (
     <svg {...common} width={size} height={size} viewBox="0 0 16 16" className={className}>
       <path d="M8 3v10M4 9l4 4 4-4" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function MoreIcon({ size = 22, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 24 24" className={className}>
+      <circle cx="5" cy="12" r="2" fill="currentColor" />
+      <circle cx="12" cy="12" r="2" fill="currentColor" />
+      <circle cx="19" cy="12" r="2" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function PencilIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...common} width={size} height={size} viewBox="0 0 16 16" className={className}>
+      <path
+        d="M10.5 3l2.5 2.5L5.5 13H3v-2.5L10.5 3z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

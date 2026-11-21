@@ -15,7 +15,7 @@ describe('Legal pages', () => {
 
         cy.dataCy(`legal-${doc}`).should('be.visible');
         cy.dataCy('legal-draft-banner').should('be.visible').and('have.text', t(lang, 'legal.draftBanner'));
-        cy.dataCy('legal-version').should('have.text', t(lang, 'legal.version', { version: '2026-11-13.2' }));
+        cy.dataCy('legal-version').should('have.text', t(lang, 'legal.version', { version: '2026-11-19' }));
         cy.dataCy(`legal-${doc}-title`).should('have.text', t(lang, `legal.${doc}.title`));
         cy.title().should('contain', t(lang, `legal.${doc}.title`));
         cy.get('html').should('have.attr', 'lang', lang);
@@ -77,6 +77,41 @@ describe('Legal pages', () => {
     cy.visit('/fi/privacy');
     cy.dataCy('legal-privacy').should('be.visible');
     cy.checkPageA11y();
+  });
+});
+
+/** A "[to be added]" style placeholder left in a text. */
+const PLACEHOLDER_RE = /\[[^\]]+\]/;
+
+describe('Legal pages: the operator and company accounts (2026-11-19)', () => {
+  LANGS.forEach((lang) => {
+    it('/' + lang + '/terms: names the operator and Finnish law, has the Company accounts section, and no placeholder is left', () => {
+      cy.visit('/' + lang + '/terms');
+
+      cy.dataCy('legal-toc-company').should('be.visible');
+      cy.dataCy('legal-terms-section-company').should('be.visible');
+      cy.dataCy('legal-terms').invoke('text').should('contain', 'Shterev TD').and('contain', '2757634-1');
+      cy.dataCy('legal-terms').invoke('text').should('not.match', PLACEHOLDER_RE);
+      cy.dataCy('legal-terms-section-law').invoke('text').should('match', /Finland|Suomen|Финландия|Suomi/i);
+    });
+
+    it('/' + lang + '/privacy: names the controller, has the Company accounts section, and no placeholder is left', () => {
+      cy.visit('/' + lang + '/privacy');
+
+      cy.dataCy('legal-toc-company').should('be.visible');
+      cy.dataCy('legal-privacy-section-company').should('be.visible');
+      cy.dataCy('legal-privacy-section-controller').invoke('text').should('contain', 'Shterev TD').and('contain', '2757634-1');
+      cy.dataCy('legal-privacy').invoke('text').should('not.match', PLACEHOLDER_RE);
+    });
+  });
+
+  it('the contents link of the Company accounts section jumps to it', () => {
+    cy.visit('/en/terms');
+
+    cy.dataCy('legal-toc-company').click();
+
+    cy.location('hash').should('eq', '#company');
+    cy.dataCy('legal-terms-section-company').should('be.visible');
   });
 });
 

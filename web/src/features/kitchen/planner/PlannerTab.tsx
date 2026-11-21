@@ -2,7 +2,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
-import { getGetDashboardQueryKey, useAddMyMealPlanToShoppingList, useDeleteMyMealPlanEntry } from '../../../api/generated/endpoints/me/me';
+import {
+  getGetDashboardQueryKey,
+  useAddMyMealPlanEntry,
+  useAddMyMealPlanToShoppingList,
+  useDeleteMyMealPlanEntry,
+} from '../../../api/generated/endpoints/me/me';
 import { getGetShoppingListQueryKey } from '../../../api/generated/endpoints/me/me';
 import type { MealPlanEntryDto } from '../../../api/generated/model/mealPlanEntryDto';
 import type { MealSlot } from '../../../api/generated/model/mealSlot';
@@ -12,7 +17,6 @@ import { useLanguage } from '../../../i18n/useLanguage';
 import { todayIso } from '../../../lib/dates';
 import { tierParams, usePlanLimits } from '../../../lib/planLimits';
 import { Button } from '../../../ui/Button/Button';
-import { ButtonLink } from '../../../ui/Button/ButtonLink';
 import { cx } from '../../../ui/cx';
 import { CalendarIcon, ChevronLeftIcon, ArrowRightIcon, ListIcon } from '../../../ui/Icon/icons';
 import { LockedFeature } from '../../../ui/LockedFeature/LockedFeature';
@@ -38,6 +42,7 @@ import {
   visibleRange,
   type PlannerView,
 } from './plannerDates';
+import { UpsellCta } from '../../pro/UpsellPrompt';
 import styles from './Planner.module.css';
 
 type Dialog = { type: 'add'; date: string; slot: MealSlot } | { type: 'move'; entry: MealPlanEntryDto };
@@ -62,6 +67,7 @@ export function PlannerTab() {
   const range = visibleRange(view, anchor);
   const plan = useMealPlan(range.from, range.to, canUsePlanner);
   const removeEntry = useDeleteMyMealPlanEntry();
+  const addEntryAgain = useAddMyMealPlanEntry();
   const toList = useAddMyMealPlanToShoppingList();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const todayDate = todayIso();
@@ -87,9 +93,7 @@ export function PlannerTab() {
           title={t('kitchen.planner.lockedTitle')}
           body={t('kitchen.planner.lockedBody', tierParams(limits.pro))}
           actions={
-            <ButtonLink to={paths.pro(lang)} variant="primary" size="lg" data-cy="kitchen-planner-locked-pro">
-              {t('upsell.cta')}
-            </ButtonLink>
+            <UpsellCta showPrice data-cy="kitchen-planner-locked-pro" />
           }
           data-cy="kitchen-planner-locked-card"
         />
@@ -123,7 +127,37 @@ export function PlannerTab() {
       {
         onSuccess: () => {
           invalidate('plan');
-          toast.show({ message: t('kitchen.planner.removed'), tone: 'success', 'data-cy': 'kitchen-planner-removed-toast' });
+          toast.show({
+            message: t('kitchen.planner.removed'),
+            tone: 'success',
+            'data-cy': 'kitchen-planner-removed-toast',
+            ...(entry.target.isAvailable
+              ? {
+                  action: {
+                    label: t('common.undo'),
+                    onClick: () => {
+                      addEntryAgain.mutate(
+                        {
+                          data: {
+                            date: entry.date,
+                            slot: entry.slot,
+                            target: { kind: entry.target.kind, id: entry.target.id },
+                            servings: entry.servings,
+                            position: entry.position,
+                          },
+                        },
+                        {
+                          onSuccess: () => {
+                            invalidate('plan');
+                          },
+                          onError: failed,
+                        },
+                      );
+                    },
+                  },
+                }
+              : {}),
+          });
         },
         onError: failed,
       },

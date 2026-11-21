@@ -25,9 +25,10 @@ export function LegalDocument({ doc, title, lead, sections }: LegalDocumentProps
 
   useEffect(() => {
     const previous = document.title;
-    document.title = `${title} · ${t('common.appName')}`;
+    const own = `${title} · ${t('common.appName')}`;
+    document.title = own;
     return () => {
-      document.title = previous;
+      if (document.title === own) document.title = previous;
     };
   }, [title, t]);
 

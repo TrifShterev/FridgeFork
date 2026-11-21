@@ -102,7 +102,8 @@ public sealed class PremiumMigrationTests(SqlServerFixture database) : DatabaseT
             // The S1 migration itself.
             await using (var db = new FridgeForkDbContext(options))
             {
-                await db.Database.MigrateAsync(Token);
+                // Only up to S1: later migrations (ExtraFridges drops an item whose user row does not exist) are not this test's subject.
+                await ((IInfrastructure<IServiceProvider>)db.Database).GetService<IMigrator>().MigrateAsync(S1Migration, Token);
             }
 
             var row = await ReadRowAsync(scratch);

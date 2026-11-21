@@ -288,7 +288,9 @@ internal sealed partial class RecipeImageBackfillWorker(
                     handled++;
                     if (source is not null && outcome != BackfillOutcome.NoMatch)
                     {
-                        // Matched or Failed: the file was (probably) fetched from the source's servers either way.
+                        // Matched, Failed or Skipped: the file was (probably) fetched from the source's servers either way.
+                        // Skipped (an admin uploaded a photo meanwhile) counts as handled but not matched: the recipe has
+                        // its photo, is no longer pending, and the upload handler already refreshed the index.
                         _budget?.RecordDownload(source);
                     }
 

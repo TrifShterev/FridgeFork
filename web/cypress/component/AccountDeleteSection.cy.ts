@@ -60,7 +60,8 @@ describe('Delete account section', () => {
     dc('account-delete-confirm').click();
 
     cy.wait('@deleteMe').its('request.body').should('deep.equal', { password: 'Wrong-passw0rd!' });
-    dc('account-delete-error').should('have.text', t('en', 'account.delete.errors.wrongPassword'));
+    dc('account-delete-password').should('have.attr', 'aria-invalid', 'true');
+    dc('account-delete-dialog').should('contain.text', t('en', 'account.delete.errors.wrongPassword'));
     dc('account-delete-dialog').should('be.visible');
   });
 
@@ -79,9 +80,20 @@ describe('Delete account section', () => {
     cy.intercept({ method: 'DELETE', pathname: '/api/v1/me' }, problemResponse(400, 'wrong-password', { code: 'wrong-password' })).as('deleteMe');
     openDialog();
     dc('account-delete-password').should('not.exist');
+    dc('account-delete-confirm').should('be.disabled');
+    dc('account-delete-loses').should('be.visible');
+    dc('account-delete-word').type(t('en', 'account.delete.confirmWord'));
     dc('account-delete-confirm').click();
 
     cy.wait('@deleteMe').its('request.body').should('deep.equal', { password: null });
+  });
+
+  it('the dialog opens with Cancel focused (a danger dialog), and lists what is lost', () => {
+    mountSection('en', WITH_PASSWORD);
+    openDialog();
+
+    dc('account-delete-cancel').should('have.focus');
+    dc('account-delete-loses').should('be.visible');
   });
 
   it('an Admin does not see the section at all', () => {

@@ -71,9 +71,13 @@ describe('ui/LockedFeature', () => {
 });
 
 describe('the search page: guests go to the plans gate, signed-in users keep the upsell hooks', () => {
-  it('a guest is sent to the plans page with the search gate, and no upsell is shown', () => {
+  it('a guest stays on the page and sees the guest block with plans, log-in and sign-up links, and no upsell', () => {
     mountConnected('en', createElement(Fragment, null, createElement(SearchPage), createElement(LocationProbe)));
-    cy.get('[data-cy="location-probe"]').should('contain.text', '/en/pro?gate=search');
+    cy.get('[data-cy="search-guest"]').should('be.visible');
+    cy.get('[data-cy="search-guest-pro"]').should('have.attr', 'href').and('contain', 'gate=search');
+    cy.get('[data-cy="search-guest-login"]').should('be.visible');
+    cy.get('[data-cy="search-guest-signup"]').should('be.visible');
+    cy.get('[data-cy="location-probe"]').should('not.contain.text', '/pro');
     cy.get('[data-cy="search-upsell"]').should('not.exist');
   });
 
@@ -93,14 +97,14 @@ describe('the search page: guests go to the plans gate, signed-in users keep the
     cy.wait('@search');
     cy.get('[data-cy="search-upsell"]').should('be.visible');
     cy.get('[data-cy="search-upsell-title"]').should('have.text', t('en', 'search.upsellTitle'));
-    cy.get('[data-cy="search-upsell-pro"]').should('have.attr', 'href', '/en/pro');
+    cy.get('[data-cy="search-upsell-pro"]').should('have.attr', 'href', '/en/pro?plan=pro');
   });
 
   LANGS.forEach((lang: Lang) => {
     it(`/${lang}: the upsell copy comes from the language bundle`, () => {
       mountConnected(lang, createElement(SearchPage), { user: { ...USER, capabilities: { ...USER.capabilities, canSearchCatalogue: false } } });
       cy.get('[data-cy="search-upsell-title"]').should('have.text', t(lang, 'search.upsellTitle'));
-      cy.get('[data-cy="search-upsell-pro"]').should('contain.text', t(lang, 'upsell.cta'));
+      cy.get('[data-cy="search-upsell-pro"]').should('contain.text', t(lang, 'upsell.getPro'));
     });
   });
 });

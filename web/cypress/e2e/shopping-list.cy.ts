@@ -380,7 +380,8 @@ describe('Shopping list (signed in as the e2e user)', () => {
 
     cy.dataCy('shopping-list-clear-checked').click();
 
-    cy.dataCy('shopping-list-cleared-toast').should('have.text', t('en', 'shoppingList.cleared', { count: 2 }));
+    // The toast holds the message and an Undo button, so the message is checked as contained text.
+    cy.dataCy('shopping-list-cleared-toast').should('contain.text', t('en', 'shoppingList.cleared', { count: 2 }));
     cy.dataCy('shopping-list-item').should('have.length', 3);
     cy.dataCy('shopping-list-item-name').then(($names) => {
       expect([...$names].map((name) => name.textContent).sort()).to.deep.equal(['Milk', 'Olives', 'Salmon']);

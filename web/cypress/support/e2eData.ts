@@ -91,3 +91,34 @@ export const E2E_USER_TWO = {
   password: 'E2e-User2-Passw0rd!',
   displayName: 'E2E User Two',
 } as const;
+
+/** The two organizations of the e2e seed (the registry id is the official company ID the SuperAdmin typed). */
+export const E2E_COMPANY = { name: 'E2E Company', registryId: 'E2E-0001' } as const;
+export const E2E_OTHER_COMPANY = { name: 'E2E Other Co', registryId: 'E2E-0002' } as const;
+
+/**
+ * The company admin of "E2E Company": Premium limits plus the CompanyAdmin role, no 2FA (signs in with the password only).
+ * The seed accepts the current legal documents for it, like for every seeded account.
+ */
+export const E2E_COMPANY_ADMIN = {
+  email: 'companyadmin@e2e.fridgefork.test',
+  password: 'E2e-CompanyAdmin-Passw0rd!',
+} as const;
+
+/**
+ * A Pro member of "E2E Company". Its active main fridge holds egg, tomato and cucumber; the extra fridge "Restaurant 2"
+ * (not active) holds potato, onion and sirene.
+ */
+export const E2E_COMPANY_USER = {
+  email: 'companyuser@e2e.fridgefork.test',
+  password: 'E2e-CompanyUser-Passw0rd!',
+  extraFridgeName: 'Restaurant 2',
+  mainFridge: ['egg', 'tomato', 'cucumber'],
+  extraFridge: ['potato', 'onion', 'sirene'],
+} as const satisfies { email: string; password: string; extraFridgeName: string; mainFridge: readonly ProductKey[]; extraFridge: readonly ProductKey[] };
+
+/** A free account of "E2E Other Co": the outsider who must never see "E2E Company" data. */
+export const E2E_OTHER_CO_USER = {
+  email: 'otherco@e2e.fridgefork.test',
+  password: 'E2e-OtherCo-Passw0rd!',
+} as const;

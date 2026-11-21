@@ -154,7 +154,8 @@ describe('Servings stepper', () => {
       cy.dataCy('recipe-servings-value').should('have.text', t('en', 'recipeCard.servings', { count: 1 }));
       cy.wait('@servings1');
       amountOf(PRODUCTS.egg.en).should('have.text', '1');
-      cy.dataCy('recipe-servings-decrement').should('be.disabled');
+      // The stepper marks its limit with aria-disabled (the button stays focusable), not the disabled attribute.
+      cy.dataCy('recipe-servings-decrement').should('have.attr', 'aria-disabled', 'true');
     });
   });
 
@@ -168,7 +169,7 @@ describe('Servings stepper', () => {
     }
 
     cy.dataCy('recipe-servings-value').should('have.text', t('en', 'recipeCard.servings', { count: 50 }));
-    cy.dataCy('recipe-servings-increment').should('be.disabled');
+    cy.dataCy('recipe-servings-increment').should('have.attr', 'aria-disabled', 'true');
   });
 });
 

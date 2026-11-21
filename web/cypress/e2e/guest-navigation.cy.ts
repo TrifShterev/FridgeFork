@@ -63,10 +63,11 @@ describe('Language prefixes and switcher', () => {
     cy.dataCy('fridge-count').should('have.text', t('fi', 'common.productCount', { count: 3 }));
   });
 
-  it('the footer switcher on the landing page uses full language names', () => {
+  it('the landing page has no footer switcher; the header switcher changes the language', () => {
     cy.visit('/en');
 
-    cy.dataCy('footer-lang-fi').should('have.text', t('en', 'language.fi')).click();
+    cy.dataCy('footer-lang').should('not.exist');
+    cy.switchLanguage('fi');
 
     cy.location('pathname').should('eq', '/fi');
   });

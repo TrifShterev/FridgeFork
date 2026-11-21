@@ -54,6 +54,9 @@ public enum RecipeImageSearchStatus
 
     /// <summary>The search or the download failed; retried later.</summary>
     Failed = 3,
+
+    /// <summary>Set by an admin upload; the stock-photo worker never replaces it.</summary>
+    Uploaded = 4,
 }
 
 /// <summary>Where a recipe's course and cuisine came from.</summary>

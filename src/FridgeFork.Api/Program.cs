@@ -5,6 +5,7 @@ using FridgeFork.Api.Catalogue;
 using FridgeFork.Api.Endpoints;
 using FridgeFork.Api.Http;
 using FridgeFork.Api.Middleware;
+using FridgeFork.Api.Ratings;
 using FridgeFork.Api.RecipeImages;
 using FridgeFork.Api.Scans;
 using FridgeFork.Application;
@@ -255,6 +256,11 @@ try
     // ---------------------------------------------------------------- Catalogue index
     // Loaded by a hosted service after start-up (never during it): build-time OpenAPI generation makes no DB call.
     builder.Services.AddHostedService<CatalogueIndexWarmup>();
+
+    // ---------------------------------------------------------------- Recipe ratings
+    // The Fork-o-meter totals (RecipeRatingCache, registered by AddApplication()) are loaded by a hosted service after
+    // start-up, next to the catalogue index, and reloaded every 10 minutes (other replicas, deleted accounts).
+    builder.Services.AddHostedService<RecipeRatingCacheWorker>();
 
     // ---------------------------------------------------------------- SnapMyFridge retention
     // Daily: deletes scan history older than SnapFridge:HistoryRetentionDays (default 90). First run 10 minutes after start.

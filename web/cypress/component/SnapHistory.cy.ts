@@ -228,7 +228,7 @@ describe('SnapHistory: the locked page', () => {
 
     cy.get('[data-cy="snap-history-locked"]').should('be.visible');
     cy.get('[data-cy="snap-history-locked-login"]').should('have.attr', 'href', '/en/login');
-    cy.get('[data-cy="snap-history-locked-pro"]').should('have.attr', 'href', '/en/pro');
+    cy.get('[data-cy="snap-history-locked-pro"]').should('have.attr', 'href', '/en/pro?plan=pro');
     cy.get('@history.all').should('have.length', 0);
   });
 

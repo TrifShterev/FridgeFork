@@ -235,22 +235,9 @@
   list-style: none;
 }
 
+/* The shared button classes give the look; this only rounds it into a pill. */
 .socialLink {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--ff-control-md);
-  padding: 0 var(--ff-space-5);
-  border: var(--ff-border-width-strong) solid var(--ff-color-border-strong);
   border-radius: var(--ff-radius-pill);
-  background: var(--ff-color-surface);
-  color: var(--ff-color-text);
-  font-weight: var(--ff-weight-bold);
-  text-decoration: none;
-}
-
-.socialLink:hover {
-  border-color: var(--ff-color-accent);
-  color: var(--ff-color-accent-hover);
 }
 
 .signature {

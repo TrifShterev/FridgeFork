@@ -1,7 +1,8 @@
 import { keepPreviousData } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { backLabelKey, previousRoute } from '../../app/previousRoute';
 import { getGetRecipeQueryKey, useGetRecipe } from '../../api/generated/endpoints/recipes/recipes';
 import type { ImageCreditDto } from '../../api/generated/model/imageCreditDto';
 import { Origin } from '../../api/generated/model/origin';
@@ -23,13 +24,14 @@ import { Stepper } from '../../ui/Stepper/Stepper';
 import { Tag } from '../../ui/Tag/Tag';
 import { RecipeComments } from '../comments/RecipeComments';
 import { useSaveGate } from '../auth/saveGateContext';
-import { useCapabilities } from '../auth/session';
+import { useCapabilities, useCurrentUser } from '../auth/session';
 import { useSavedIds } from '../auth/useSavedIds';
 import { useFridge } from '../fridge/useFridge';
 import { RecipeShoppingList } from '../shoppingList/RecipeShoppingList';
 import { useListedServings, useSetRecipeListServings } from '../shoppingList/useShoppingList';
 import { IngredientRow } from './IngredientRow';
 import styles from './RecipePage.module.css';
+import { RecipeRating } from './RecipeRating';
 import { RecipeSkeleton } from './RecipeSkeleton';
 
 const MIN_SERVINGS = 1;
@@ -118,6 +120,8 @@ function RecipeCover({ course, seed, photoUrl, onPhotoError, credit }: RecipeCov
 export function RecipePage() {
   const { t } = useTranslation();
   const lang = useLanguage();
+  const navigate = useNavigate();
+  const cameFrom = previousRoute();
   const { slug = '' } = useParams();
   const [searchParams] = useSearchParams();
   const printRequested = searchParams.get('print') === '1';
@@ -125,6 +129,7 @@ export function RecipePage() {
   const { requestSave, requestUnsave, requestLogin, requestUpsell } = useSaveGate();
   const signedIn = useIsSignedIn();
   const { recipePrint } = useCapabilities();
+  const companyName = useCurrentUser()?.company?.name;
   const savedIds = useSavedIds();
   const { items } = useFridge();
   // null = the recipe's own servings. The stepper updates at once; the request waits for a pause.
@@ -150,9 +155,10 @@ export function RecipePage() {
   useEffect(() => {
     if (!recipe) return;
     const previous = document.title;
-    document.title = `${recipe.title} · ${t('common.appName')}`;
+    const own = `${recipe.title} · ${t('common.appName')}`;
+    document.title = own;
     return () => {
-      document.title = previous;
+      if (document.title === own) document.title = previous;
     };
   }, [recipe, t]);
 
@@ -195,9 +201,19 @@ export function RecipePage() {
 
   return (
     <article className={styles.page} aria-labelledby="recipe-title" data-cy="recipe-page">
-      <Link to={paths.recipes(lang)} className={styles.back} data-cy="recipe-back">
+      {/* Back goes where the user came from (history), and falls back to the suggestions. The label names that place. */}
+      <Link
+        to={cameFrom ? `${cameFrom.pathname}${cameFrom.search}` : paths.recipes(lang)}
+        className={styles.back}
+        onClick={(event) => {
+          if (!cameFrom || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+          event.preventDefault();
+          void navigate(-1);
+        }}
+        data-cy="recipe-back"
+      >
         <ChevronLeftIcon />
-        {t('recipe.back')}
+        {t(`recipe.backTo.${backLabelKey(cameFrom)}`)}
       </Link>
 
       <header className={styles.hero}>
@@ -220,6 +236,11 @@ export function RecipePage() {
             {recipe.visibility === Visibility.pending ? (
               <Tag tone="notice" size="large" data-cy="recipe-tag-pending">
                 {t('recipe.pendingTag')}
+              </Tag>
+            ) : null}
+            {recipe.isCompanyShared === true ? (
+              <Tag tone="pantry" size="large" data-cy="recipe-tag-company-shared">
+                {companyName ? t('recipe.companySharedTag', { company: companyName }) : t('recipe.companySharedTagPlain')}
               </Tag>
             ) : null}
             {isWeb ? (
@@ -263,6 +284,10 @@ export function RecipePage() {
               <dd>{shownServings}</dd>
             </div>
           </dl>
+
+          {recipe.rating ? (
+            <RecipeRating recipeId={recipe.id} slug={recipe.slug} rating={recipe.rating} isMine={recipe.isMine} />
+          ) : null}
 
           <div className={styles.actions}>
             {canSave ? (

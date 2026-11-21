@@ -7,7 +7,7 @@
 //   npm --prefix web exec cypress -- run --component --spec cypress/component/SignUpWizardVisual.cy.ts --expose "pluginVisualRegressionUpdateImages=true"
 import { createElement } from 'react';
 import { SignUpWizard } from '../../src/features/auth/signup/SignUpWizard';
-import type { PlanPrices } from '../../src/features/auth/signup/signupModel';
+import { PLANS, stubPlans } from '../support/accountFixtures';
 import { dc } from '../support/dc';
 import { freezeAnimations } from '../support/freezeAnimations';
 import type { Lang } from '../support/i18n';
@@ -19,15 +19,13 @@ const MATCH = {
   diffConfig: { includeAA: false },
 } as const;
 
-const PRICES: PlanPrices = { monthly: '€4.99', yearly: '€53.89', yearlyPerMonth: '€4.49', savePercent: 10 };
-const PRICES_FI: PlanPrices = { monthly: '4,99 €', yearly: '53,89 €', yearlyPerMonth: '4,49 €', savePercent: 10 };
 
-function mountWizard(lang: Lang = 'en', options: { social?: boolean; prices?: PlanPrices } = {}) {
+function mountWizard(lang: Lang = 'en', options: { social?: boolean } = {}) {
+  stubPlans(PLANS);
   return mountConnected(
     lang,
     createElement(SignUpWizard, {
       loginHref: `/${lang}/login`,
-      prices: options.prices ?? PRICES,
       ...(options.social ? { providerHrefs: { google: '/api/v1/auth/external/google/start', facebook: '/api/v1/auth/external/facebook/start' } } : {}),
       turnstile: createElement('p', { 'data-cy': 'turnstile-stand-in' }, '[Turnstile]'),
       onSubmit: () => undefined,
@@ -100,7 +98,7 @@ describe('Sign-up wizard visual baselines', () => {
   });
 
   it('step 3 in Finnish, the longest strings', () => {
-    mountWizard('fi', { prices: PRICES_FI });
+    mountWizard('fi');
     toPlan();
 
     snapshot();
@@ -119,7 +117,7 @@ describe('Sign-up wizard visual baselines', () => {
     ['terms', 'conduct', 'content-licence', 'privacy'].forEach((id) => {
       dc(`signup-consent-${id}`).check({ force: true });
     });
-    dc('signup-submit').should('be.enabled');
+    dc('signup-submit').should('not.have.attr', 'aria-disabled', 'true');
 
     snapshot();
   });

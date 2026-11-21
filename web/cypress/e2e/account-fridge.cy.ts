@@ -70,6 +70,9 @@ describe('Account fridge: the server fridge of a signed-in user', () => {
         serverFridge(token).its('items').should('have.length', 2);
 
         cy.dataCy('fridge-clear').click();
+        cy.dataCy('fridge-clear-dialog').should('be.visible');
+        cy.dataCy('fridge-clear-cancel').should('have.focus');
+        cy.dataCy('fridge-clear-confirm').click();
         cy.dataCy('fridge-empty').should('be.visible');
         cy.reload();
         cy.dataCy('fridge-empty').should('be.visible');

@@ -47,6 +47,9 @@ public static class UserProblemCodes
 
     /// <summary>The account has review history (approval batches) and cannot be erased (409).</summary>
     public const string UserHasAdminHistory = "user-has-admin-history";
+
+    /// <summary>A company member cannot be given an Admin role (409): company accounts stay at User, Pro or Premium.</summary>
+    public const string CompanyMemberNotPromotable = "company-member-not-promotable";
 }
 
 /// <summary>User list input (<c>GET /api/v1/admin/users</c>).</summary>
@@ -59,13 +62,15 @@ public static class UserProblemCodes
 /// <c>premiumYearly</c>; null for all.
 /// </param>
 /// <param name="Status"><c>active</c> (default: not soft-deleted), <c>deleted</c> or <c>all</c>.</param>
+/// <param name="OrganizationId">Only members of this organization (company), or null for all.</param>
 public sealed record AdminUserListRequest(
     string? Q,
     RoleLevel? Role,
     int? Page,
     int? PageSize,
     PlanRequestFilter? RequestedPlan = null,
-    UserStatusFilter? Status = null)
+    UserStatusFilter? Status = null,
+    Guid? OrganizationId = null)
 {
     public const int DefaultPageSize = 25;
     public const int MaxPageSize = 100;
@@ -83,6 +88,7 @@ public sealed class AdminUserListRequestValidator : AbstractValidator<AdminUserL
         RuleFor(r => r.PageSize).InclusiveBetween(1, AdminUserListRequest.MaxPageSize).When(r => r.PageSize is not null);
         RuleFor(r => r.RequestedPlan).IsInEnum().When(r => r.RequestedPlan is not null);
         RuleFor(r => r.Status).IsInEnum().When(r => r.Status is not null);
+        RuleFor(r => r.OrganizationId).NotEqual(Guid.Empty).When(r => r.OrganizationId is not null);
     }
 }
 
@@ -104,6 +110,12 @@ public sealed class AdminUserListRequestValidator : AbstractValidator<AdminUserL
 /// </param>
 /// <param name="PlanRequestedAt">When the plan request was made (UTC), or null.</param>
 /// <param name="DeletedAt">When the account was soft-deleted (UTC; it cannot sign in), or null for an active account.</param>
+/// <param name="OrganizationId">The organization (company) the account belongs to, or null.</param>
+/// <param name="OrganizationName">That organization's name (plain text), or null.</param>
+/// <param name="IsCompanyAdmin">
+/// True for a company admin (the <c>CompanyAdmin</c> role, outside the ladder): only the SuperAdmin manages these accounts
+/// (403 <c>user-not-manageable</c> for an Admin).
+/// </param>
 public sealed record AdminUserDto(
     Guid Id,
     string Email,
@@ -115,7 +127,10 @@ public sealed record AdminUserDto(
     bool LockedOut,
     Domain.Users.RequestedPlan RequestedPlan,
     DateTimeOffset? PlanRequestedAt,
-    DateTimeOffset? DeletedAt)
+    DateTimeOffset? DeletedAt,
+    Guid? OrganizationId,
+    string? OrganizationName,
+    bool IsCompanyAdmin)
 {
     public static AdminUserDto From(ManagedUser user, DateTimeOffset now)
     {
@@ -131,7 +146,10 @@ public sealed record AdminUserDto(
             user.LockoutEnd > now,
             user.RequestedPlan,
             Utc.From(user.PlanRequestedAt),
-            Utc.From(user.DeletedAt));
+            Utc.From(user.DeletedAt),
+            user.OrganizationId,
+            user.OrganizationName,
+            user.IsCompanyAdmin);
     }
 }
 
@@ -281,7 +299,8 @@ public static class UserManagementRules
 
     /// <summary>
     /// Throws 403 when the actor may not act on <paramref name="target"/>: <c>cannot-manage-self</c> for their own
-    /// account, <c>user-not-manageable</c> for an account at or above their reach.
+    /// account, <c>user-not-manageable</c> for an account at or above their reach, and for a company admin unless the
+    /// actor is the SuperAdmin.
     /// </summary>
     public static void EnsureCanManage(ActorContext actor, RoleLevel actorLevel, ManagedUser target)
     {
@@ -295,6 +314,12 @@ public static class UserManagementRules
         if (!CanManage(actorLevel, target.Level))
         {
             throw new ActionForbiddenException(UserProblemCodes.UserNotManageable, "This account is above what the caller may manage.");
+        }
+
+        // Company admins are managed by the SuperAdmin only (organization screens).
+        if (target.IsCompanyAdmin && actorLevel < RoleLevel.SuperAdmin)
+        {
+            throw new ActionForbiddenException(UserProblemCodes.UserNotManageable, "Only the SuperAdmin manages company admins.");
         }
     }
 
@@ -322,7 +347,7 @@ public sealed class ListUsersHandler(IUserAdministration users, ICurrentUser cal
         var pageSize = request.PageSize ?? AdminUserListRequest.DefaultPageSize;
         var text = string.IsNullOrWhiteSpace(request.Q) ? null : request.Q.Trim();
         var result = await users.ListAsync(
-            new ManagedUserQuery(text, request.Role, page, pageSize, request.RequestedPlan, request.Status ?? UserStatusFilter.Active),
+            new ManagedUserQuery(text, request.Role, page, pageSize, request.RequestedPlan, request.Status ?? UserStatusFilter.Active, request.OrganizationId),
             cancellationToken);
         var now = timeProvider.GetUtcNow();
         return new AdminUserListResponse([.. result.Items.Select(u => AdminUserDto.From(u, now))], page, pageSize, result.TotalCount);
@@ -399,6 +424,9 @@ public sealed class CreateUserHandler(IUserAdministration users, IAuditLogWriter
 /// an Admin changes only accounts below Admin and the SuperAdmin also Admin accounts, never a SuperAdmin (403
 /// <c>user-not-manageable</c>); only the SuperAdmin gives <c>admin</c> (403 <c>role-not-assignable</c>).</item>
 /// <item>Unknown account: 404. A soft-deleted account: 409 <c>user-deleted</c> (restore it first).</item>
+/// <item>A company member (an account with an organization) never gets <c>admin</c> (409
+/// <c>company-member-not-promotable</c>) nor a <c>proExpiresAt</c> (400): its plan has no expiry. A company admin is
+/// managed by the SuperAdmin only (403 <c>user-not-manageable</c> for an Admin).</item>
 /// <item>The stored roles become <see cref="Roles.StoredRolesFor"/> of the new level; <c>proExpiresAt</c> is kept only
 /// for the paid levels (Pro, Premium: <see cref="PlanLevels.HasPlanExpiry"/>).</item>
 /// <item>Every session of the account ends (refresh tokens revoked, access tokens rejected at once), so the next
@@ -437,13 +465,24 @@ public sealed class ChangeUserRoleHandler(
             throw new StateConflictException(UserProblemCodes.UserDeleted, "The account is soft-deleted.");
         }
 
+        // A company member stays at User, Pro or Premium, without an expiry, while it is in the company.
+        if (target.IsOrganizationMember && level >= RoleLevel.Admin)
+        {
+            throw new StateConflictException(UserProblemCodes.CompanyMemberNotPromotable, "A company member cannot be given an Admin role.");
+        }
+
+        if (target.IsOrganizationMember && command.Body.ProExpiresAt is not null)
+        {
+            throw new ValidationException([new ValidationFailure("proExpiresAt", "A company member's plan has no expiry.")]);
+        }
+
         var proExpiresAt = ManagedRoles.CheckProExpiry(command.Body.ProExpiresAt, now);
 
         // Granting a paid level (Pro or Premium) answers a pending request: it is cleared, and without an explicit expiry
-        // the requested period (+1 month or +1 year from now) is used.
+        // the requested period (+1 month or +1 year from now) is used (never for a company member: no expiry).
         var grantsPlan = PlanLevels.HasPlanExpiry(level);
         var grantsRequest = grantsPlan && target.RequestedPlan != Domain.Users.RequestedPlan.None;
-        if (grantsRequest && proExpiresAt is null)
+        if (grantsRequest && proExpiresAt is null && !target.IsOrganizationMember)
         {
             proExpiresAt = target.RequestedPlan.DefaultProExpiry(now)?.UtcDateTime;
         }

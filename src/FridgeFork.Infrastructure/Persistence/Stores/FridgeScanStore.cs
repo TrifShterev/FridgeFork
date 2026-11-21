@@ -441,8 +441,9 @@ public sealed class FridgeScanStore(DbContextOptions<FridgeForkDbContext> option
             return ConfirmScanOutcome.Of(ConfirmScanStatus.NotConfirmable);
         }
 
+        var fridgeId = await FridgeRows.EnsureActiveAsync(db, userId, now, cancellationToken);
         var fridge = await UserFridgeStore.ApplyAdditionsAsync(
-            db, userId, confirmation.Additions, fridgeLimit, FridgeMergeMode.Replace, now, cancellationToken);
+            db, fridgeId, confirmation.Additions, fridgeLimit, FridgeMergeMode.Replace, now, cancellationToken);
         if (fridge.LimitReached)
         {
             // Nothing was written; leaving without commit rolls the transaction back.

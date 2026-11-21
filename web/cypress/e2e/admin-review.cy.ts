@@ -128,6 +128,8 @@ describe('Admin review flow (one admin login, ordered)', { testIsolation: false,
     cy.dataCy('admin-queue-row-select').eq(0).check();
     cy.dataCy('admin-queue-row-select').eq(1).check();
     cy.dataCy('admin-bulk-approve-selected').should('contain.text', '(2)').click();
+    cy.dataCy('admin-bulk-confirm').should('be.visible');
+    cy.dataCy('admin-bulk-confirm-submit').click();
 
     cy.dataCy('admin-bulk-result').should('be.visible');
     cy.dataCy('admin-bulk-result-text').should('contain.text', t('en', 'admin.bulk.result', { count: 2, recipes: 2 }));
@@ -215,7 +217,7 @@ describe('Admin review flow (one admin login, ordered)', { testIsolation: false,
   });
 
   it('log out ends the admin session', () => {
-    cy.dataCy('admin-logout').click();
+    cy.dataCy('header-logout').click();
 
     cy.location('pathname').should('not.contain', '/admin');
     cy.dataCy('admin').should('not.exist');

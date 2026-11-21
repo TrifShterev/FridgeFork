@@ -44,7 +44,8 @@ describe('SnapMyFridge visual: the locked card', () => {
     it(`the locked card on a desktop, ${lang}`, () => {
       cy.viewport(DESKTOP.width, DESKTOP.height);
       mountConnected(lang, createElement(SnapFridgeCard));
-      cy.get('[data-cy="snap-locked"]').should('be.visible');
+      cy.wait('@getPlans');
+      cy.get('[data-cy="snap-locked-login"]').should('be.visible');
       freezeAnimations();
 
       cy.get('[data-cy="snap-locked"]').matchImage(MATCH);
@@ -54,7 +55,8 @@ describe('SnapMyFridge visual: the locked card', () => {
   it('the locked card at 390 px, en', () => {
     cy.viewport(PHONE.width, PHONE.height);
     mountConnected('en', createElement(SnapFridgeCard));
-    cy.get('[data-cy="snap-locked"]').should('be.visible');
+    cy.wait('@getPlans');
+    cy.get('[data-cy="snap-locked-login"]').should('be.visible');
     freezeAnimations();
 
     cy.get('[data-cy="snap-locked"]').matchImage(MATCH);
@@ -120,7 +122,7 @@ describe('SnapMyFridge visual: the review screen', () => {
       'div',
       { 'data-cy': 'sticky-scene', style: { width: `${String(PHONE.width)}px`, height: `${String(PHONE.height)}px`, overflowY: 'auto', position: 'relative' } },
       createElement(SnapReview, { scan: reviewScan(), onFinished: cy.stub(), onCancel: cy.stub() }),
-      createElement(BottomTabBar, { signedIn: true }),
+      createElement(BottomTabBar, { user: { isAdmin: false, showPlans: true, canSubmitRecipes: true, canSnapFridge: true } }),
     );
     mountConnected('en', scene, { user: SNAP_USER });
     cy.get('[data-cy="snap-review-bar"]').should('be.visible');

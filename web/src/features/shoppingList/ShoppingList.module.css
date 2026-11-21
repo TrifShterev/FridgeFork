@@ -40,9 +40,65 @@
   pointer-events: none;
 }
 
-.root > :not(dialog) {
+.root > :not(dialog),
+.body > * {
   position: relative;
   z-index: 1;
+}
+
+/* The body only groups the part that can be hidden; its children stay flex items of the sheet. */
+.body {
+  display: contents;
+}
+
+.body[hidden] {
+  display: none;
+}
+
+.collapseToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ff-space-1-5);
+  min-height: var(--ff-control-md);
+  padding: 0 var(--ff-space-3);
+  border: var(--ff-border-width) solid var(--ff-parchment-border);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-parchment-light);
+  color: var(--ff-ink-base);
+  font: inherit;
+  font-weight: var(--ff-weight-semibold);
+  cursor: pointer;
+}
+
+.collapseToggle:hover {
+  background: var(--ff-parchment-deep);
+}
+
+.chevron {
+  transition: transform var(--ff-duration-fast) ease;
+  transform: rotate(-90deg);
+}
+
+.chevronOpen {
+  transform: rotate(0deg);
+}
+
+.collapsedSummary {
+  color: var(--ff-ink-soft);
+  font-family: var(--ff-font-display);
+  font-style: italic;
+}
+
+@media print {
+  .collapseToggle {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
 }
 
 .head {
@@ -122,7 +178,8 @@
  * Every direct child of the sheet is its own stacking context (z-index: 1 above), so the open product dropdown
  * inside .add was painted under the later toolbar. .add must sit above its later siblings.
  */
-.root > .add {
+.root > .add,
+.body > .add {
   z-index: 2;
   min-width: 0;
 }

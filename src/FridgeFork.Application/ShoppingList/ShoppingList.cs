@@ -399,6 +399,25 @@ public sealed class GetShoppingListHandler(
     public async Task<ShoppingListResponse> HandleAsync(Language language, CancellationToken cancellationToken)
     {
         var userId = caller.RequireSignedIn();
+        return await ShoppingListView.BuildAsync(store, index, ownRecipes, options, userId, language, cancellationToken);
+    }
+}
+
+/// <summary>
+/// Builds a user's shopping list view (see <see cref="GetShoppingListHandler"/>); shared with the company admin's
+/// read-only view of a member's list. The caller has already checked who may read the list of <c>userId</c>.
+/// </summary>
+internal static class ShoppingListView
+{
+    public static async Task<ShoppingListResponse> BuildAsync(
+        IShoppingListStore store,
+        CatalogueIndex index,
+        IOwnRecipeCardReader ownRecipes,
+        ShoppingListOptions options,
+        Guid userId,
+        Language language,
+        CancellationToken cancellationToken)
+    {
         var data = index.Current;
         var records = await store.ListAsync(userId, cancellationToken);
         IReadOnlyList<(Guid RecipeId, int Servings, int BaseServings)> servingRows = records.Count == 0
@@ -637,7 +656,42 @@ internal static class RecipeShoppingLines
             return [];
         }
 
-        var inFridge = FridgeShortfall.FridgeByProduct(await fridge.ListAsync(userId, cancellationToken));
+        var items = await fridge.ListAsync(userId, cancellationToken);
+        return await PlanMissingAsync(reader, items, list, userId, data, own, recipeIds, servingsByRecipe, cancellationToken);
+    }
+
+    /// <summary>
+    /// The same "add missing" decision against <b>explicit</b> fridge items instead of the user's active fridge: the
+    /// company admin's shopping-list builder picks one of the member's fridges (<c>IFridgeItemStore.ListAsync</c>), which
+    /// need not be the active one.
+    /// </summary>
+    /// <param name="reader">The ingredient-line reader.</param>
+    /// <param name="fridgeItems">The items of the fridge to compare with.</param>
+    /// <param name="list">The shopping list to merge with, or null to ignore it.</param>
+    /// <param name="userId">The list's owner.</param>
+    /// <param name="data">The catalogue snapshot.</param>
+    /// <param name="own">The owner's qualifying recipes outside the index, by id.</param>
+    /// <param name="recipeIds">The recipes (each in the index or in <paramref name="own"/>).</param>
+    /// <param name="servingsByRecipe">The servings per recipe, or null (see the other overload).</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    public static async Task<List<MissingProduct>> PlanMissingAsync(
+        IRecipeIngredientReader reader,
+        IReadOnlyList<FridgeItemRecord> fridgeItems,
+        IShoppingListStore? list,
+        Guid userId,
+        CatalogueData data,
+        IReadOnlyDictionary<Guid, OwnRecipeIngredients> own,
+        IReadOnlyCollection<Guid> recipeIds,
+        IReadOnlyDictionary<Guid, int>? servingsByRecipe,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(fridgeItems);
+        if (recipeIds.Count == 0)
+        {
+            return [];
+        }
+
+        var inFridge = FridgeShortfall.FridgeByProduct(fridgeItems);
         var products = ProductsOf(data, own, recipeIds);
         var lines = await ReadAsync(reader, data, own, recipeIds, products, cancellationToken);
 

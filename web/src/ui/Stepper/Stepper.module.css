@@ -21,12 +21,13 @@
   cursor: pointer;
 }
 
-.step:disabled {
-  color: var(--ff-color-border-strong);
+.step[aria-disabled="true"] {
+  color: var(--ff-color-disabled-text);
   cursor: not-allowed;
+  opacity: var(--ff-opacity-disabled);
 }
 
-.step:hover:not(:disabled) {
+.step:hover:not([aria-disabled="true"]) {
   background: var(--ff-color-surface-page);
 }
 

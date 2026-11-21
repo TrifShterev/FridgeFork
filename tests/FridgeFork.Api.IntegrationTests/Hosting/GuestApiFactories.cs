@@ -1,5 +1,8 @@
 using FridgeFork.Application.Abstractions.Catalogue;
+using FridgeFork.Application.Abstractions.Companies;
+using FridgeFork.Application.Abstractions.Ratings;
 using FridgeFork.Application.Abstractions.Recipes;
+using Microsoft.Extensions.Hosting;
 using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Domain.Catalogue;
 using FridgeFork.Domain.Common;
@@ -42,8 +45,42 @@ public abstract class GuestApiFactory(string environment, string? launchPublic) 
             services.AddScoped<ICatalogueReader, GuestCatalogue.Reader>();
             services.RemoveAll<IRecipeDetailReader>();
             services.AddScoped<IRecipeDetailReader, GuestCatalogue.DetailReader>();
+
+            // Other DB-backed ports the guest endpoints may resolve: empty in-memory fakes.
+            services.RemoveAll<IRecipeRatingStore>();
+            services.AddScoped<IRecipeRatingStore, NoRatingStore>();
+            services.RemoveAll<ICompanyDirectory>();
+            services.AddScoped<ICompanyDirectory, NoCompanyDirectory>();
+
+            // This host has no database: drop every hosted service except the catalogue warm-up (which reads the fake
+            // reader). A future DB-backed worker then cannot break these hosts.
+            foreach (var descriptor in services
+                         .Where(d => d.ServiceType == typeof(IHostedService)
+                             && d.ImplementationType?.Name != "CatalogueIndexWarmup")
+                         .ToList())
+            {
+                services.Remove(descriptor);
+            }
         });
     }
+}
+
+internal sealed class NoRatingStore : IRecipeRatingStore
+{
+    public Task UpsertAsync(Guid userId, Guid recipeId, byte stars, DateTime nowUtc, CancellationToken cancellationToken) => Task.CompletedTask;
+    public Task<bool> DeleteAsync(Guid userId, Guid recipeId, CancellationToken cancellationToken) => Task.FromResult(false);
+    public Task<byte?> GetMineAsync(Guid userId, Guid recipeId, CancellationToken cancellationToken) => Task.FromResult<byte?>(null);
+    public Task<RatingTotals> GetTotalsAsync(Guid recipeId, CancellationToken cancellationToken) => Task.FromResult(RatingTotals.None);
+    public Task<IReadOnlyDictionary<Guid, RatingTotals>> GetAllTotalsAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, RatingTotals>>(new Dictionary<Guid, RatingTotals>());
+}
+
+internal sealed class NoCompanyDirectory : ICompanyDirectory
+{
+    public Task<CompanyAdminContext?> GetCompanyAdminContextAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult<CompanyAdminContext?>(null);
+    public Task<CompanyMembership?> OrganizationOfAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult<CompanyMembership?>(null);
+    public Task<bool> ShareOrganizationAsync(Guid viewerId, Guid authorId, CancellationToken cancellationToken) => Task.FromResult(false);
+    public Task<bool> IsMemberAsync(Guid organizationId, Guid userId, CancellationToken cancellationToken) => Task.FromResult(false);
 }
 
 /// <summary>Testing environment, no <c>Launch:Public</c> set: the Testing default is "launched".</summary>

@@ -55,8 +55,8 @@
 }
 
 .input:checked + .face {
-  border-color: var(--ff-color-accent);
-  background: var(--ff-color-surface-highlight);
+  border-color: var(--ff-color-selected-border);
+  background: var(--ff-color-selected-bg);
 }
 
 .input:focus-visible + .face {
@@ -65,5 +65,5 @@
 }
 
 .input:disabled + .face {
-  opacity: 0.5;
+  opacity: var(--ff-opacity-disabled);
 }

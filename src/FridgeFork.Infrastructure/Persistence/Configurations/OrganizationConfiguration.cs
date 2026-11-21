@@ -1,0 +1,34 @@
+using FridgeFork.Domain.Organizations;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace FridgeFork.Infrastructure.Persistence.Configurations;
+
+internal sealed class OrganizationConfiguration : IEntityTypeConfiguration<Organization>
+{
+    public void Configure(EntityTypeBuilder<Organization> builder)
+    {
+        builder.ToTable("Organizations");
+        builder.HasKey(o => o.Id);
+
+        builder.Property(o => o.Name).HasMaxLength(120).IsRequired();
+        builder.Property(o => o.RegistryId).HasMaxLength(32).IsRequired();
+        builder.Property(o => o.NormalizedRegistryId)
+            .HasMaxLength(32)
+            .IsUnicode(false)
+            .UseCollation(FridgeForkDbContext.BinaryCollation)
+            .IsRequired();
+        builder.Property(o => o.CountryCode).HasMaxLength(2).IsFixedLength().IsUnicode(false);
+
+        builder.HasIndex(o => o.NormalizedRegistryId).IsUnique();
+    }
+}
+
+internal sealed class ApplicationUserOrganizationConfiguration : IEntityTypeConfiguration<ApplicationUser>
+{
+    public void Configure(EntityTypeBuilder<ApplicationUser> builder)
+    {
+        builder.HasOne<Organization>().WithMany().HasForeignKey(u => u.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(u => new { u.OrganizationId, u.DeletedAt });
+    }
+}

@@ -1,9 +1,9 @@
 import type { Language } from '../i18n/languages';
 
 /** Why a guest was sent to the plans page (the search, the spin, a save or the shopping list, or print). */
-export type GateReason = 'search' | 'spin' | 'save' | 'print';
+export type GateReason = 'search' | 'spin' | 'save' | 'print' | 'rate';
 
-export const GATE_REASONS: readonly GateReason[] = ['search', 'spin', 'save', 'print'];
+export const GATE_REASONS: readonly GateReason[] = ['search', 'spin', 'save', 'print', 'rate'];
 
 /** Route builders. Every app route lives under its language prefix: /bg, /en or /fi. */
 export const paths = {
@@ -28,10 +28,11 @@ export const paths = {
   search: (lang: Language) => `/${lang}/search`,
   /**
    * The plans page. A guest stopped by a gate arrives with `gate` (why) and `next` (the localized path to come back to
-   * after logging in or signing up); the page validates `next` with safeNext.
+   * after logging in or signing up); the page validates `next` with safeNext. `plan` highlights that plan on the page.
    */
-  pro: (lang: Language, params?: { gate?: GateReason; next?: string }) => {
+  pro: (lang: Language, params?: { gate?: GateReason; next?: string; plan?: 'pro' | 'premium' }) => {
     const query = new URLSearchParams();
+    if (params?.plan) query.set('plan', params.plan);
     if (params?.gate) query.set('gate', params.gate);
     if (params?.next) query.set('next', params.next);
     const text = query.toString();
@@ -64,4 +65,13 @@ export const paths = {
   adminComments: (lang: Language) => `/${lang}/admin/comments`,
   adminScanStats: (lang: Language) => `/${lang}/admin/scans`,
   adminGoLive: (lang: Language) => `/${lang}/admin/go-live`,
+  /** CompanyAdmin area. */
+  company: (lang: Language) => `/${lang}/company`,
+  companyUsers: (lang: Language) => `/${lang}/company/users`,
+  companyUser: (lang: Language, id: string) => `/${lang}/company/users/${encodeURIComponent(id)}`,
+  companySubmissions: (lang: Language) => `/${lang}/company/submissions`,
+  companySubmission: (lang: Language, id: string) => `/${lang}/company/submissions/${encodeURIComponent(id)}`,
+  adminOrganizations: (lang: Language) => `/${lang}/admin/organizations`,
+  adminOrganization: (lang: Language, id: string) => `/${lang}/admin/organizations/${encodeURIComponent(id)}`,
+  adminAudit: (lang: Language) => `/${lang}/admin/audit`,
 } as const;

@@ -55,7 +55,7 @@ public sealed class RecipeImageQueue(FridgeForkDbContext db) : IRecipeImageQueue
     /// returned previous key is exactly the one this call replaced even when two writers race. A lost swap re-reads and
     /// retries; a missing or deleted recipe returns null without writing.
     /// </remarks>
-    public async Task<string?> SetImageAsync(
+    public async Task<RecipeImageSwap> SetImageAsync(
         Guid recipeId,
         string imageKey,
         string attribution,
@@ -71,17 +71,19 @@ public sealed class RecipeImageQueue(FridgeForkDbContext db) : IRecipeImageQueue
         {
             var current = await db.Recipes
                 .AsNoTracking()
-                .Where(r => r.Id == recipeId && r.DeletedAt == null)
+                .Where(r => r.Id == recipeId && r.DeletedAt == null && r.ImageSearchStatus != RecipeImageSearchStatus.Uploaded)
                 .Select(r => new { r.ImageKey })
                 .FirstOrDefaultAsync(cancellationToken);
             if (current is null)
             {
-                return null;
+                // Missing, soft-deleted, or an admin upload (also when it won a lost swap): never replaced.
+                return RecipeImageSwap.NotApplied;
             }
 
             var previous = current.ImageKey;
             var changed = await db.Recipes
-                .Where(r => r.Id == recipeId && r.DeletedAt == null && r.ImageKey == previous)
+                .Where(r => r.Id == recipeId && r.DeletedAt == null && r.ImageKey == previous
+                    && r.ImageSearchStatus != RecipeImageSearchStatus.Uploaded)
                 .ExecuteUpdateAsync(
                     s => s
                         .SetProperty(r => r.ImageKey, imageKey)
@@ -92,7 +94,7 @@ public sealed class RecipeImageQueue(FridgeForkDbContext db) : IRecipeImageQueue
                     cancellationToken);
             if (changed > 0)
             {
-                return previous;
+                return RecipeImageSwap.AppliedOver(previous);
             }
         }
 
@@ -108,7 +110,8 @@ public sealed class RecipeImageQueue(FridgeForkDbContext db) : IRecipeImageQueue
 
         // Only a recipe that still has no photo is marked; a photo set meanwhile must keep its Matched status.
         await db.Recipes
-            .Where(r => r.Id == recipeId && r.DeletedAt == null && r.ImageKey == null)
+            .Where(r => r.Id == recipeId && r.DeletedAt == null && r.ImageKey == null
+                && r.ImageSearchStatus != RecipeImageSearchStatus.Uploaded)
             .ExecuteUpdateAsync(
                 s => s
                     .SetProperty(r => r.ImageSearchStatus, status)

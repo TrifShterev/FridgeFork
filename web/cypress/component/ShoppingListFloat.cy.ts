@@ -57,7 +57,8 @@ describe('ShoppingListFloat: when the toggle shows', () => {
     mountPage();
     scrollPastList();
 
-    dc('dashboard-list-toggle-count').should('have.text', '3').and('have.attr', 'aria-label', t('en', 'shoppingList.floatLeft', { count: 3 }));
+    dc('dashboard-list-toggle-count').should('have.text', '3').and('have.attr', 'aria-hidden', 'true');
+    dc('dashboard-list-toggle').should('contain.text', t('en', 'shoppingList.floatLeft', { count: 3 }));
   });
 
   it('with everything bought there is no badge', () => {
@@ -200,8 +201,9 @@ describe('ShoppingListFloat: languages, size and accessibility', () => {
       mountPage(lang);
       scrollPastList();
 
+      dc('dashboard-list-toggle-count').should('have.attr', 'aria-hidden', 'true');
+      dc('dashboard-list-toggle').should('contain.text', t(lang, 'shoppingList.floatLeft', { count: 3 }));
       dc('dashboard-list-toggle').should('contain.text', t(lang, 'shoppingList.floatShow'));
-      dc('dashboard-list-toggle-count').should('have.attr', 'aria-label', t(lang, 'shoppingList.floatLeft', { count: 3 }));
       dc('dashboard-list-toggle').click();
       dc('dashboard-list-toggle').should('contain.text', t(lang, 'shoppingList.floatHide'));
     });

@@ -6,6 +6,7 @@ const SECTION_IDS = [
   'data',
   'purposes',
   'processors',
+  'company',
   'transfers',
   'retention',
   'rights',

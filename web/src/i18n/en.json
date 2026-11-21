@@ -4,10 +4,12 @@
     "loading": "Loading…",
     "close": "Close",
     "remove": "Remove {{name}}",
-    "copyright": "© FridgeFork",
+    "copyright": "© Shterev TD · FridgeFork",
     "productCount_one": "{{count}} product",
     "productCount_other": "{{count}} products",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "undo": "Undo",
+    "requiredNote": "Fields marked * are required."
   },
   "cookingTime": {
     "label": "Cooking time",
@@ -97,9 +99,9 @@
     "home": "FridgeFork home",
     "skipToContent": "Skip to content",
     "fridge": "My fridge",
-    "recipes": "Recipes",
+    "recipes": "Suggestions",
     "diets": "Diets",
-    "dashboard": "My kitchen",
+    "dashboard": "My Kitchen",
     "login": "Log in",
     "signup": "Sign up",
     "account": "Account",
@@ -111,16 +113,20 @@
     "myRecipes": "My recipes",
     "about": "About",
     "contact": "Contact",
-    "partners": "Partners"
+    "partners": "Partners",
+    "snapHistory": "SnapMyFridge history",
+    "searchLocked": "(log in to use)",
+    "company": "Company"
   },
   "tabs": {
     "home": "Home",
     "fridge": "Fridge",
-    "recipes": "Recipes",
+    "recipes": "Suggestions",
     "diets": "Diets",
     "saved": "Kitchen",
     "login": "Log in",
-    "search": "Search"
+    "search": "Search",
+    "more": "More"
   },
   "language": {
     "en": "English",
@@ -142,14 +148,14 @@
     "step1Title": "Add your products",
     "step1Body": "Type what you have or pick from quick suggestions.",
     "step2Title": "Get recipes and menus",
-    "step2Body": "With 3+ products you get 3 recipes. With 6+ you also get 3 menus: starter, main and dessert.",
+    "step2Body": "With {{recipesAt}}+ products you get 3 recipes. With {{menusAt}}+ you also get 3 menus: starter, main and dessert.",
     "step3Title": "Save what you love",
-    "step3Body": "Log in to keep recipes, menus and product lists in your kitchen.",
+    "step3Body": "Log in to keep recipes, menus and extra fridges in your kitchen.",
     "guestTitle": "As a guest",
     "guestItem1": "Add products to your fridge",
     "guestItem2": "Get 3 recipes and 3 three-course menus",
     "guestItem3": "Open any recipe and start cooking",
-    "guestCant": "Spinning, saving and printing need a free account",
+    "guestCant": "Spinning, saving and the shopping list need a free account",
     "memberTitle": "With a free account",
     "memberItem1": "Everything a guest can do",
     "memberItem2": "Spin the fork for fresh recipes and menus every day",
@@ -158,7 +164,7 @@
     "createAccount": "Create free account",
     "tiers": {
       "title": "Pick the kitchen that fits you",
-      "lead": "Start free. Move up when you want more spins, more saves and printing.",
+      "lead": "A free account is the first step. Move up when you want more spins, more saves and recipe printing.",
       "free": {
         "title": "Free",
         "item1": "Spins every 24 hours: {{spins}} for recipes and {{spins}} for menus",
@@ -178,7 +184,8 @@
         "item3": "Print any recipe and unlimited SnapMyFridge photos"
       },
       "cta": "Compare plans"
-    }
+    },
+    "accountHeading": "Guest or free account"
   },
   "category": {
     "dairyAndEggs": "Dairy & eggs",
@@ -215,7 +222,8 @@
     "nothingMissing": "Nothing missing",
     "optional": "Optional: {{items}}",
     "servings_one": "{{count}} serving",
-    "servings_other": "{{count}} servings"
+    "servings_other": "{{count}} servings",
+    "rating": "{{average}} out of 5 forks, {{count}} votes"
   },
   "tags": {
     "web": "Found on the web",
@@ -233,7 +241,7 @@
     "increase": "Increase"
   },
   "autocomplete": {
-    "noResults": "No suggestions. Press Add to add it as typed.",
+    "noResults": "No suggestions. Try a different name.",
     "searching": "Searching…",
     "results_one": "{{count}} suggestion available",
     "results_other": "{{count}} suggestions available"
@@ -251,8 +259,7 @@
     "body": "Your session ended. Log in again and we will finish the save for you.",
     "createAccount": "Create free account",
     "login": "Log in",
-    "notNow": "Not now",
-    "notYet": "Saving product lists isn't available yet."
+    "notNow": "Not now"
   },
   "errors": {
     "retry": "Try again",
@@ -292,14 +299,13 @@
     "empty": "Your fridge is empty. Add your first product.",
     "gateRecipes": "Recipes",
     "gateMenus": "Menus",
-    "enoughRecipes": "Enough for 3 recipes",
+    "enoughRecipes": "Enough for {{count}} recipes",
     "needMoreRecipes_one": "Add {{count}} more product for recipes",
     "needMoreRecipes_other": "Add {{count}} more products for recipes",
-    "enoughMenus": "Enough for 3 menus",
+    "enoughMenus": "Enough for {{count}} menus",
     "needMoreMenus_one": "Add {{count}} more product for menus",
     "needMoreMenus_other": "Add {{count}} more products for menus",
     "find": "Find recipes & menus",
-    "saveList": "Save list",
     "clear": "Clear all",
     "merged_one": "{{count}} product from this browser was added to your fridge.",
     "merged_other": "{{count}} products from this browser were added to your fridge.",
@@ -311,7 +317,63 @@
       "clear": "Remove date",
       "expires": "Expires {{date}}",
       "expired": "Expired {{date}}",
-      "error": "We couldn't save the expiry date. Please try again."
+      "error": "We couldn't save the expiry date. Please try again.",
+      "invalid": "Enter a complete date between 1 Jan 2000 and ten years from now."
+    },
+    "cleared": "Fridge cleared ({{count}} products).",
+    "clearConfirm": {
+      "title": "Clear your whole fridge?",
+      "body": "All {{count}} products will be removed. You can undo it right after.",
+      "confirm": "Clear all"
+    },
+    "pickSuggestion_one": "Pick the product from the list below.",
+    "pickSuggestion_other": "No exact match. Pick one of the {{count}} suggestions below.",
+    "selected": "{{name}} selected. Enter an amount if you like, then press Add.",
+    "addedSummary_one": "{{name}} added. {{count}} product in your fridge.",
+    "addedSummary_other": "{{name}} added. {{count}} products in your fridge.",
+    "findNeedsProducts": "Add at least {{min}} products to find recipes.",
+    "findNeedsMore_one": "Add {{count}} more product to find recipes.",
+    "findNeedsMore_other": "Add {{count}} more products to find recipes.",
+    "mainName": "My fridge",
+    "saveFridge": "Save fridge",
+    "savedToast": "Fridge \"{{name}}\" saved.",
+    "renamed": "Fridge \"{{name}}\" renamed.",
+    "switchToIt": "Switch to it",
+    "switchedTo": "Now using \"{{name}}\".",
+    "deleted": "Fridge \"{{name}}\" deleted.",
+    "hiddenNote_one": "{{count}} extra fridge is hidden on your current plan.",
+    "hiddenNote_other": "{{count}} extra fridges are hidden on your current plan.",
+    "hiddenNoteLink": "See plans to bring them back",
+    "switcher": {
+      "go": "Switch",
+      "label": "Fridge",
+      "option": "{{name}} ({{count}})",
+      "rename": "Rename {{name}}",
+      "delete": "Delete {{name}}"
+    },
+    "nameDialog": {
+      "createTitle": "Save this fridge",
+      "renameTitle": "Rename fridge",
+      "createBody_one": "This copies the {{count}} product in your current fridge into a new fridge. Keep both and switch between them.",
+      "createBody_other": "This copies the {{count}} products in your current fridge into a new fridge. Keep both and switch between them.",
+      "nameLabel": "Fridge name",
+      "nameHint": "Up to {{max}} characters",
+      "required": "Give the fridge a name.",
+      "nameTaken": "You already have a fridge with this name.",
+      "invalid": "This name can't be used. Use up to 40 plain characters.",
+      "submitCreate": "Save fridge",
+      "submitRename": "Rename"
+    },
+    "deleteConfirm": {
+      "title": "Delete \"{{name}}\"?",
+      "body_one": "Its {{count}} product is removed with it. This can't be undone. Your main fridge becomes the active one.",
+      "body_other": "Its {{count}} products are removed with it. This can't be undone. Your main fridge becomes the active one.",
+      "confirm": "Delete fridge"
+    },
+    "quantity": {
+      "label": "Amount of {{name}}",
+      "add": "Add amount",
+      "edit": "{{amount}}"
     }
   },
   "results": {
@@ -319,13 +381,13 @@
     "title": "Here's what you can cook",
     "basedOn_one": "Based on the {{count}} product in your fridge",
     "basedOn_other": "Based on the {{count}} products in your fridge",
-    "guestBanner": "You're browsing as a guest. Log in to spin, save and print.",
+    "guestBanner": "You're browsing as a guest. Log in to spin the fork, save recipes and use the shopping list.",
     "emptyTitle": "Your fridge is empty",
     "emptyBody": "Add a few products and we'll find recipes and menus for them.",
     "emptyCta": "Open my fridge",
     "hintTitle_one": "Add {{count}} more product to get recipes",
     "hintTitle_other": "Add {{count}} more products to get recipes",
-    "hintBody": "With 3 or more products we suggest 3 recipes. With 6 or more you also get 3 three-course menus.",
+    "hintBody": "With {{recipesAt}} or more products we suggest 3 recipes. With {{menusAt}} or more you also get 3 three-course menus.",
     "recipesCount_one": "{{count}} recipe",
     "recipesCount_other": "{{count}} recipes",
     "recipesSub": "single dishes",
@@ -346,7 +408,18 @@
     "rewindHint": "Back to the last dish",
     "spinExhausted": "Nothing new left to cook. The fork has run out of ideas. Change what's in your fridge for more.",
     "spinFailed": "The fork got stuck. Try again or rewind.",
-    "savedMenu": "Saved: {{title}}"
+    "savedMenu": "Saved: {{title}}",
+    "spinNew": {
+      "recipes_one": "{{count}} new recipe",
+      "recipes_other": "{{count}} new recipes",
+      "menus_one": "{{count}} new menu",
+      "menus_other": "{{count}} new menus"
+    },
+    "spinNone": {
+      "recipes": "No new recipes this time.",
+      "menus": "No new menus this time."
+    },
+    "accountFailed": "We couldn't load your account, so the spin did not run."
   },
   "recipe": {
     "photoCredit": "Photo: {{name}}",
@@ -368,7 +441,52 @@
     "listOnList": "On your list",
     "author": "By {{name}}",
     "privateTag": "Private",
-    "pendingTag": "Waiting for approval"
+    "pendingTag": "Waiting for approval",
+    "backTo": {
+      "results": "Back to suggestions",
+      "home": "Back to home",
+      "fridge": "Back to my fridge",
+      "kitchen": "Back to My Kitchen",
+      "search": "Back to search",
+      "diets": "Back to diets",
+      "myRecipes": "Back to my recipes",
+      "previous": "Back"
+    },
+    "rating": {
+      "title": "Fork-o-meter",
+      "prompt": "Raise a fork to rate it",
+      "yours": "Your verdict: {{label}}",
+      "voteLabel": "Rate this recipe with forks",
+      "forkLabel": "{{count}} of 5 forks: {{label}}",
+      "averageLabel": "{{value}} out of 5 forks",
+      "level": {
+        "1": "Feed it to the cat",
+        "2": "Edible... technically",
+        "3": "Solid weeknight dinner",
+        "4": "Licked the plate",
+        "5": "Chef's kiss!"
+      },
+      "caption": {
+        "1": "The cat is still thinking it over",
+        "2": "Brave eaters only",
+        "3": "Dinner is saved",
+        "4": "Seconds, please",
+        "5": "Absolute fork-tastic"
+      },
+      "count_one": "from {{count}} hungry fork",
+      "count_other": "from {{count}} hungry forks",
+      "none": "No forks raised yet. Be the first!",
+      "toast": "Your vote is in the pot!",
+      "removedToast": "Vote taken back. The fork is back in the drawer.",
+      "remove": "Take back my vote",
+      "own": "No voting for your own cooking. The forks are watching.",
+      "errors": {
+        "own": "You cannot rate your own recipe. Let the others do the praising.",
+        "limit": "Easy there, fork juggler. Try again in a minute."
+      }
+    },
+    "companySharedTag": "Shared within {{company}}",
+    "companySharedTagPlain": "Shared within your company"
   },
   "unit": {
     "unspecified": "as needed",
@@ -429,7 +547,7 @@
     "back": "Back",
     "login": {
       "title": "Log in",
-      "lead": "Log in to save recipes, menus and product lists.",
+      "lead": "Log in to save recipes, menus and extra fridges.",
       "checking": "Checking your session…",
       "email": "Email",
       "password": "Password",
@@ -508,7 +626,10 @@
       "invalidTitle": "This link doesn't work",
       "invalid": "This link is invalid or has expired. Request a new one.",
       "requestNew": "Request a new link",
-      "error": "We couldn't change your password. Please try again."
+      "error": "We couldn't change your password. Please try again.",
+      "ruleMet": "met",
+      "ruleNotMet": "not met",
+      "rulesSummary": "{{met}} of {{total}} password rules met"
     },
     "passwordErrors": {
       "length": "The password must be 10 to 128 characters long.",
@@ -667,7 +788,9 @@
       "recipes": "All recipes",
       "users": "Users",
       "comments": "Comments",
-      "scans": "Photo scans"
+      "scans": "Photo scans",
+      "audit": "Audit log",
+      "organizations": "Companies"
     },
     "forbidden": {
       "eyebrow": "Error 403",
@@ -758,7 +881,9 @@
       "undone": "Undone: {{count}} translations are drafts again.",
       "alreadyUndone": "This approval was already undone.",
       "catalogueNotUpdated": "Approved, but the live catalogue did not update. Reload it.",
-      "reloadCatalogue": "Reload catalogue"
+      "reloadCatalogue": "Reload catalogue",
+      "confirmSelectionTitle": "Approve the selected recipes?",
+      "confirmSelectionBody": "{{recipes}} selected recipes hold {{count}} draft translations ({{langs}}). You can undo this right after."
     },
     "recipe": {
       "back": "Back to the review queue",
@@ -986,7 +1111,8 @@
         "cannotManageSelf": "You can't do that to your own account.",
         "userNotManageable": "You can't manage this account. Admins manage accounts below Admin, and nobody manages a SuperAdmin here.",
         "roleNotAssignable": "Only a SuperAdmin can give the Admin role.",
-        "userDeleted": "This account is deleted. A SuperAdmin must restore it first."
+        "userDeleted": "This account is deleted. A SuperAdmin must restore it first.",
+        "companyMemberNotPromotable": "A company member can't become an Admin. Their plan is set by the company."
       },
       "planRequestLabel": "Pro request",
       "planRequestAll": "Any",
@@ -1037,7 +1163,12 @@
         "actionFor": "Erase {{email}} permanently"
       },
       "disabledAdmin": "Only a SuperAdmin can change an Admin account.",
-      "disabledDeleted": "Restore the account before changing its role."
+      "disabledDeleted": "Restore the account before changing its role.",
+      "companyBadge": "Company",
+      "orgFilter": "Showing the people of {{company}}.",
+      "orgFilterClear": "Show everyone",
+      "companyAdminTag": "Company admin",
+      "disabledCompanyAdmin": "Only a SuperAdmin manages company admins."
     },
     "submissions": {
       "empty": "No user recipes are waiting for approval.",
@@ -1082,7 +1213,9 @@
       "declineTitle": "Decline this change?",
       "declineBody": "The recipe keeps its current visibility. The author sees your note.",
       "declineConfirm": "Decline change",
-      "declined": "Change declined. The author can see your note."
+      "declined": "Change declined. The author can see your note.",
+      "count_one": "{{count}} user recipe waiting",
+      "count_other": "{{count}} user recipes waiting"
     },
     "comments": {
       "title": "Comments",
@@ -1164,6 +1297,176 @@
         "count": "Times seen",
         "empty": "Every label found a product."
       }
+    },
+    "sort": {
+      "label": "Sort this page by",
+      "note": "Sorts the rows on this page only: the server does not sort this list.",
+      "default": "Default order",
+      "titleAsc": "Title A to Z",
+      "titleDesc": "Title Z to A",
+      "course": "Course",
+      "cuisine": "Cuisine",
+      "updated": "Recently updated",
+      "emailAsc": "Email A to Z",
+      "emailDesc": "Email Z to A",
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "role": "Role (highest first)",
+      "author": "Author A to Z",
+      "recipe": "Recipe A to Z"
+    },
+    "pager": {
+      "outOfRange": "Enter a page from 1 to {{total}}.",
+      "jump": "Go to page",
+      "go": "Go"
+    },
+    "audit": {
+      "title": "Audit log",
+      "lead": "Who did what, newest first. Details are shown exactly as stored.",
+      "filterActor": "Actor email",
+      "filterAction": "Action",
+      "filterActionHint": "A code (users.soft-delete) or a family (users)",
+      "filterTargetType": "Target type",
+      "filterTargetId": "Target id",
+      "filterFrom": "From date",
+      "filterTo": "To date (included)",
+      "rangeInvalid": "The end date is before the start date.",
+      "count_one": "{{count}} entry",
+      "count_other": "{{count}} entries",
+      "empty": "No entries match these filters.",
+      "tableLabel": "Audit log entries",
+      "when": "When",
+      "actor": "Actor",
+      "action": "Action",
+      "target": "Target",
+      "ip": "IP address",
+      "details": "Details",
+      "anonymous": "Not signed in",
+      "showDetails": "(show details)"
+    },
+    "organizations": {
+      "title": "Companies",
+      "lead": "Companies with their own administrators.",
+      "search": "Search by name or registry ID",
+      "status": {
+        "label": "Status",
+        "active": "Active",
+        "deactivated": "Deactivated",
+        "all": "All"
+      },
+      "empty": "No companies found.",
+      "columns": {
+        "name": "Name",
+        "registryId": "Registry ID",
+        "country": "Country",
+        "status": "Status",
+        "users": "Users"
+      },
+      "create": "New company",
+      "createTitle": "Create a company",
+      "editTitle": "Edit company",
+      "submit": "Save",
+      "name": "Name",
+      "registryId": "Registry ID",
+      "registryHelp": "Official business ID: EIK / VAT / Y-tunnus",
+      "country": "Country",
+      "deactivate": {
+        "action": "Deactivate",
+        "title": "Deactivate this company?",
+        "body": "Its users keep their accounts, but the company tools are switched off.",
+        "confirm": "Deactivate",
+        "done": "Company deactivated."
+      },
+      "reactivate": {
+        "action": "Reactivate",
+        "title": "Reactivate this company?",
+        "body": "The company tools are switched on again.",
+        "confirm": "Reactivate",
+        "done": "Company reactivated."
+      },
+      "delete": {
+        "action": "Delete",
+        "title": "Delete this company?",
+        "body": "This cannot be undone. Only an empty company can be deleted.",
+        "confirm": "Delete",
+        "done": "Company deleted."
+      },
+      "admins": {
+        "title": "Company admins",
+        "empty": "No company admins yet.",
+        "create": "Add a company admin",
+        "email": "Email",
+        "displayName": "Display name",
+        "password": "Password",
+        "submit": "Create company admin",
+        "revoke": "Revoke",
+        "revokeTitle": "Revoke company admin rights?",
+        "revokeBody": "{{name}} will no longer manage this company.",
+        "lead": "The account gets Premium limits and the company tools. You choose the first password and share it yourself.",
+        "created": "Company admin created for {{email}}.",
+        "revoked": "Company admin rights revoked.",
+        "revokeFor": "Revoke company admin rights of {{email}}"
+      },
+      "errors": {
+        "registry-id-taken": "This registry ID is already used by another company.",
+        "organization-not-empty": "The company still has users. Remove them first.",
+        "generic": "Something went wrong. Try again.",
+        "nameRequired": "Enter the name of the company.",
+        "registryRequired": "Enter the registry ID.",
+        "registryInvalid": "That registry ID is not valid.",
+        "nameInvalid": "That name is not valid."
+      },
+      "noCountry": "No country",
+      "forbiddenBody": "This area is for SuperAdmins.",
+      "count_one": "{{count}} company",
+      "count_other": "{{count}} companies",
+      "createdOn": "Created {{date}}",
+      "members_one": "{{count}} member",
+      "members_other": "{{count}} members",
+      "adminCount_one": "{{count}} company admin",
+      "adminCount_other": "{{count}} company admins",
+      "back": "Back to companies",
+      "viewMembers": "See the members",
+      "stateTitle": "Status",
+      "created": "Company created.",
+      "updated": "Company saved."
+    },
+    "photo": {
+      "saveFirst": "Save the recipe first, then you can add a photo.",
+      "title": "Photo",
+      "current": "Current photo",
+      "currentAlt": "Current photo of this recipe",
+      "none": "This recipe has no photo yet.",
+      "sourceStock": "Stock photo",
+      "sourceUploaded": "Uploaded by admin",
+      "creditShown": "Credit: {{credit}}",
+      "chooseLabel": "Choose a photo",
+      "chooseHint": "JPEG, PNG or WebP, up to 5 MB.",
+      "previewAlt": "Preview of the new photo",
+      "clearFile": "Clear chosen file",
+      "creditLabel": "Credit name (optional)",
+      "creditHint": "Up to 50 characters, e.g. the photographer.",
+      "creditUrlLabel": "Credit link (optional)",
+      "creditUrlHint": "A full https:// link, up to 400 characters. Needs a credit name.",
+      "upload": "Upload photo",
+      "replace": "Replace photo",
+      "remove": "Remove photo",
+      "removeTitle": "Remove this photo?",
+      "removeBody": "The photo and its credit will be deleted.",
+      "removeConfirm": "Yes, remove photo",
+      "removeHint": "After removing, FridgeFork may find a stock photo for this recipe automatically later.",
+      "uploaded": "Photo saved.",
+      "removed": "Photo removed.",
+      "errors": {
+        "creditLong": "The credit name can be at most 50 characters.",
+        "creditUrlInvalid": "Enter a full https:// link.",
+        "creditUrlLong": "The link can be at most 400 characters.",
+        "creditUrlNeedsCredit": "Add a credit name to use a link.",
+        "tooLarge": "This photo is too large. The limit is 5 MB.",
+        "unsupported": "Use a valid JPEG, PNG or WebP image.",
+        "noPhoto": "This recipe has no photo to remove.",
+        "rateLimit": "Too many photo uploads. Please try again later."
+      }
     }
   },
   "placeholder": {
@@ -1181,7 +1484,16 @@
     "spinRecipesTitle": "More spins come with a plan",
     "spinRecipesBody": "Free accounts get {{free}} spins for recipes and {{free}} for menus every 24 hours. Pro gets {{pro}} of each, and Premium has no limit.",
     "printTitle": "Printing recipes comes with a plan",
-    "printBody": "Pro prints the recipes you have saved. Premium prints any recipe. The shopping list prints on every plan."
+    "printBody": "Pro prints the recipes you have saved. Premium prints any recipe. The shopping list prints on every plan.",
+    "extraFridgesTitle": "More fridges come with a plan",
+    "extraFridgesBody": "Free keeps one fridge. Extra fridges you can switch between: Free {{free}}, Pro {{pro}} and Premium {{premium}}.",
+    "getPro": "Get Pro",
+    "goPremium": "Go Premium",
+    "fromPrice": "{{plan}} from {{price}}/month, excl. VAT",
+    "planName": {
+      "pro": "Pro",
+      "premium": "Premium"
+    }
   },
   "saved": {
     "recipeSaved": "Recipe saved.",
@@ -1192,7 +1504,8 @@
     "limitAction": "See plans",
     "notListed": "That recipe is no longer available.",
     "limitReachedRecipe": "Your {{limit}} saved recipe spots are full. Remove one, or upgrade to keep more.",
-    "limitReachedMenu": "Your {{limit}} saved menu spots are full. Remove one, or upgrade to keep more."
+    "limitReachedMenu": "Your {{limit}} saved menu spots are full. Remove one, or upgrade to keep more.",
+    "limitReachedFridge": "Your {{limit}} extra fridge spots are full. Delete one, or upgrade to keep more."
   },
   "dashboard": {
     "title": "Welcome to your kitchen, {{name}}",
@@ -1303,15 +1616,20 @@
     "toastSavedAndAdded": "{{saved}} {{added}}",
     "viewList": "View list",
     "teaserTitle": "Shopping list",
-    "teaserBody": "Log in to collect the missing products of your recipes in one list, and print it.",
+    "teaserBody": "Log in or create a free account to collect the missing products of your recipes in one list, and print it.",
     "teaserCta": "Log in",
     "error": "Couldn't update your shopping list.",
     "announceChecked": "{{name}} marked as bought.",
     "announceUnchecked": "{{name}} marked as not bought.",
     "floatShow": "Show shopping list",
     "floatHide": "Hide shopping list",
+    "collapseHide": "Hide list",
+    "collapseShow": "Show list",
+    "collapsedSummary": "Shopping list · {{count}} to buy",
     "floatLeft_one": "{{count}} product left to buy",
-    "floatLeft_other": "{{count}} products left to buy"
+    "floatLeft_other": "{{count}} products left to buy",
+    "removedToast": "{{name}} removed from the list.",
+    "teaserSignup": "Create free account"
   },
   "search": {
     "title": "Search recipes",
@@ -1326,7 +1644,10 @@
     "emptyTitle": "No recipes match",
     "emptyBody": "Try fewer words or clear a filter.",
     "upsellTitle": "Log in to search the catalogue",
-    "upsellBody": "Search the whole catalogue by name, ingredient, cuisine, time and diet with a free account."
+    "upsellBody": "Search the whole catalogue by name, ingredient, cuisine, time and diet with a free account.",
+    "guestTitle": "Log in to search the catalogue",
+    "guestBody": "Searching the whole recipe catalogue is free with an account. Log in or create one, or see what each plan adds.",
+    "guestPlans": "See plans"
   },
   "pager": {
     "label": "Pages",
@@ -1337,18 +1658,7 @@
   "pro": {
     "eyebrow": "FridgeFork Pro",
     "title": "More forks, more dinners",
-    "lead": "Free already gives you a lot. Pro and Premium add more spins, more saved recipes and menus, and printing.",
-    "price": "At the price of a cappuccino",
-    "benefitsTitle": "What Pro adds",
-    "benefit": {
-      "print": "Print the recipes you have saved",
-      "web": "Recipe search on the web (coming soon)",
-      "snap": "SnapMyFridge: {{count}} photos every 24 hours (coming soon)",
-      "snapLive": "SnapMyFridge: {{count}} photos every 24 hours",
-      "spins": "Spins every 24 hours: {{spins}} for recipes and {{spins}} for menus",
-      "saves": "Saved recipes: {{recipes}}, saved menus: {{menus}}"
-    },
-    "freeNote": "Free accounts can already spin the fork, keep a few favourites and use the shopping list.",
+    "lead": "Compare Free, Pro and Premium side by side. The numbers below come straight from the plans.",
     "youArePro": "You're on Pro",
     "staff": "Your role already includes every Pro feature.",
     "until": "Pro is active until {{date}}.",
@@ -1356,27 +1666,51 @@
     "trySearch": "Search recipes",
     "soonTitle": "Payments are coming soon",
     "comingSoon": "Payments are coming soon. For now, ask for Pro in your account and we'll activate it.",
-    "requestCta": "Request Pro in your account",
     "priceMonthly": "{{price}} per month",
-    "priceYearly": "{{price}} per month, billed yearly (save {{percent}}%)",
-    "premiumTitle": "FridgeFork Premium",
-    "premiumLead": "Everything in Pro, with no limit on spins or photos, room for a big collection and printing of any recipe.",
-    "premiumBenefit": {
-      "everythingPro": "Everything in Pro",
-      "snapUnlimited": "SnapMyFridge: unlimited photos",
-      "spinsUnlimited": "Unlimited recipe and menu spins",
-      "saves": "Saved recipes: {{recipes}}, saved menus: {{menus}}",
-      "printAny": "Print any recipe"
-    },
     "snapSoon": "SnapMyFridge (turn a photo of your fridge into products) is coming soon.",
     "youArePremium": "You're on Premium",
-    "freeTitle": "What Free includes",
-    "freeBenefit": {
-      "fridge": "Your fridge, recipe matches and three-course menus, no account needed",
-      "spins": "Spins every 24 hours: {{spins}} for recipes and {{spins}} for menus",
-      "saves": "Saved recipes: {{recipes}}, saved menus: {{menus}}",
-      "list": "Shopping list: save it and print it",
-      "search": "Search the whole catalogue by name, ingredient, cuisine, time and diet"
+    "priceYearlyTotal": "{{price}}/month billed yearly: {{total}} per year (save {{percent}}%)",
+    "requestPlan": "Request {{plan}}",
+    "compare": {
+      "yourPlan": "Your plan",
+      "suggested": "Suggested",
+      "exclVat": "excl. VAT",
+      "freePrice": "Free",
+      "freeNote": "No payment needed",
+      "unlimited": "Unlimited",
+      "notIncluded": "Not included",
+      "soon": "Coming soon",
+      "perDay_one": "{{count}} every 24 hours",
+      "perDay_other": "{{count}} every 24 hours",
+      "days_one": "{{count}} day ahead",
+      "days_other": "{{count}} days ahead",
+      "planName": {
+        "free": "Free",
+        "pro": "Pro",
+        "premium": "Premium"
+      },
+      "tagline": {
+        "free": "Everything you need to cook from your fridge.",
+        "pro": "More spins, more saves and printing.",
+        "premium": "Everything in Pro, with the biggest limits."
+      },
+      "rows": {
+        "spins": "Recipe and menu spins (each)",
+        "savedRecipes": "Saved recipes",
+        "savedMenus": "Saved menus",
+        "extraFridges": "Extra fridges",
+        "customMenus": "Menus you build",
+        "cookbooks": "Cookbooks",
+        "planner": "Meal planner",
+        "snap": "SnapMyFridge photos",
+        "print": "Printing",
+        "web": "Recipe search on the web"
+      },
+      "print": {
+        "free": "Shopping list only",
+        "pro": "Your saved recipes",
+        "premium": "Any recipe"
+      }
     }
   },
   "productPicker": {
@@ -1586,7 +1920,8 @@
       "title": "Premium yearly",
       "price": "{{price}}/month",
       "description": "The same Premium features, billed once a year."
-    }
+    },
+    "yearlyTotal": "{{total}} billed yearly, save {{percent}}%"
   },
   "legal": {
     "nav": "Legal",
@@ -1600,7 +1935,7 @@
       "sections": {
         "about": {
           "title": "Who we are and what these terms cover",
-          "body": "FridgeFork (\"we\", \"us\") provides a recipe search and menu planning service. These Terms of Use apply to everyone who visits the site or has an account.\n\nIf you do not agree with them, please do not create an account or use the service."
+          "body": "FridgeFork (\"we\", \"us\") provides a recipe search and menu planning service. FridgeFork is owned and operated by Shterev TD (Business ID 2757634-1), a company registered in Finland. These Terms of Use apply to everyone who visits the site or has an account.\n\nIf you do not agree with them, please do not create an account or use the service."
         },
         "account": {
           "title": "Your account",
@@ -1608,7 +1943,7 @@
         },
         "use": {
           "title": "Using the service",
-          "body": "You may use FridgeFork for personal, non-commercial cooking and meal planning. You agree not to:\n- try to break, overload or bypass the security or rate limits of the service;\n- scrape or copy the catalogue in bulk, or resell it;\n- use automated tools to create accounts or to submit content;\n- use the service for anything unlawful."
+          "body": "You may use FridgeFork for personal, non-commercial cooking and meal planning. Business use is allowed only through company accounts that FridgeFork sets up for a business (see \"Company accounts\"). You agree not to:\n- try to break, overload or bypass the security or rate limits of the service;\n- scrape or copy the catalogue in bulk, or resell it;\n- use automated tools to create accounts or to submit content;\n- use the service for anything unlawful."
         },
         "conduct": {
           "title": "Community conduct",
@@ -1626,6 +1961,10 @@
           "title": "Plans and payments",
           "body": "FridgeFork has a Free plan, a Pro plan and a Premium plan (Pro and Premium are monthly or yearly). Each plan has its own limits on recipe and menu spins, saved recipes and menus, printing and SnapMyFridge photos. The limits are shown on the Plans page. Limits that reset use a rolling 24-hour window.\n\nOnline payments are not available yet. If you ask for a paid plan, your request is saved and we activate it by hand. We will tell you before anything is charged.\n\nPrices and limits are shown on the Plans page and may change in the future. A change never affects a period you have already paid for. If you move to a lower plan, saved recipes and menus above its limit are hidden, not deleted, and they return if you go back to a plan that covers them."
         },
+        "company": {
+          "title": "Company accounts",
+          "body": "FridgeFork can set up a company account for a business. The company's administrator (CompanyAdmin) can:\n- create accounts for the company and choose their plans;\n- see and change the products in those accounts' fridges, see their menus and meal plans, and add products to their shopping lists;\n- approve the private recipes of those accounts.\n\nApproved private recipes are shared with everyone in the same company. They are not public.\n\nBecause the company manages the plan, members cannot change it themselves."
+        },
         "liability": {
           "title": "Availability and liability",
           "body": "We work hard to keep FridgeFork running, but the service is provided \"as is\" and may be unavailable from time to time. As far as the law allows, we are not liable for indirect losses, or for harm from relying on a recipe, an ingredient substitution or nutrition information.\n\nNothing in these terms limits liability that cannot be limited by law, including your rights as a consumer."
@@ -1640,7 +1979,7 @@
         },
         "law": {
           "title": "Governing law and contact",
-          "body": "These terms are governed by the law of [country to be confirmed by legal review]. Courts there have jurisdiction, without taking away the mandatory consumer rights you have in your own country.\n\nQuestions: info@fridgefork.com."
+          "body": "These terms are governed by the law of Finland. Finnish courts have jurisdiction, without taking away the mandatory consumer rights you have in your own country.\n\nQuestions: info@fridgefork.com."
         }
       }
     },
@@ -1650,7 +1989,7 @@
       "sections": {
         "controller": {
           "title": "Who is responsible (the controller)",
-          "body": "The controller is FridgeFork, [legal name, address and registration number to be added].\n\nContact for privacy questions: info@fridgefork.com."
+          "body": "The controller is Shterev TD (Business ID 2757634-1), a company registered in Finland, which owns and operates FridgeFork.\n\nContact for privacy questions: info@fridgefork.com."
         },
         "data": {
           "title": "Data we collect",
@@ -1663,6 +2002,10 @@
         "processors": {
           "title": "Who receives your data (processors)",
           "body": "We use carefully chosen providers who process data on our instructions:\n- Hosting and database providers that run the service.\n- OpenRouter and the AI model providers it routes requests to. Recipe and comment text, and the photos you send with SnapMyFridge, may be sent for translation, classification, web recipe search and food recognition. We never send your email, phone number or password. For photos we only use providers that do not keep them or train on them.\n- Cloudflare, for Turnstile human verification (it receives technical data such as your IP address) and content delivery.\n- Google and Facebook (Meta), only if you choose to sign in with them.\n- An email provider that delivers our service emails.\n\nWe do not sell your personal data."
+        },
+        "company": {
+          "title": "Company accounts",
+          "body": "If your account belongs to a company, the company's administrator (CompanyAdmin) can see your name, email, plan, fridges, menus and meal plan. They can change your fridges and shopping list and approve your private recipes. These actions are logged.\n\nYour approved private recipes are visible to your colleagues in the same company."
         },
         "transfers": {
           "title": "Transfers outside the EEA",
@@ -1734,7 +2077,8 @@
     "tabs": {
       "profile": "Profile",
       "security": "Security",
-      "plan": "Plan"
+      "plan": "Plan",
+      "privacy": "Privacy & data"
     },
     "loadError": "We couldn't load your account.",
     "profile": {
@@ -1822,9 +2166,9 @@
       "requestedOn": "Requested on {{date}}.",
       "cancel": "Cancel my request",
       "cancelled": "Your Pro request is cancelled.",
-      "choose": "Ask for Pro",
-      "chooseLead": "Pick a Pro plan. We will activate it by hand, because payments are not available yet.",
-      "request": "Request this plan",
+      "choose": "Request a plan",
+      "chooseLead": "Pick a plan. We will activate it by hand, because payments are not available yet.",
+      "request": "Request {{plan}}",
       "savedToast": "Your Pro request is saved.",
       "error": "We couldn't update your plan. Please try again.",
       "notApplicable": "Your role doesn't need a plan.",
@@ -1840,14 +2184,15 @@
         "doneFree": "You're on the Free plan now.",
         "donePro": "You're on Pro now.",
         "error": "We couldn't change your plan. Please try again."
-      }
+      },
+      "managedByCompany": "Your plan is managed by {{company}}."
     },
     "delete": {
       "title": "Delete account",
-      "lead": "Your account is closed and you are logged out everywhere. Your public recipes stay on the site without your name.",
+      "lead": "Deleting is permanent. Your account is closed and you are logged out everywhere. Your public recipes stay on the site without your name.",
       "button": "Delete my account",
       "dialogTitle": "Delete your account?",
-      "dialogBody": "This logs you out on every device. Recipes waiting for approval are removed.",
+      "dialogBody": "This is permanent and cannot be undone. You are logged out on every device.",
       "passwordLabel": "Your password",
       "passwordHint": "Enter your password to confirm.",
       "confirm": "Delete account",
@@ -1859,7 +2204,31 @@
         "reauth": "Log in again, then retry.",
         "notDeletable": "Staff accounts cannot be deleted here.",
         "generic": "The account could not be deleted. Try again."
-      }
+      },
+      "loseTitle": "You will lose:",
+      "lose": {
+        "recipes": "your saved recipes",
+        "menus": "your saved and custom menus",
+        "cookbooks": "your cookbooks",
+        "planner": "your meal planner",
+        "shoppingList": "your shopping list",
+        "fridges": "all your fridges",
+        "ownRecipes": "your own recipes waiting for approval",
+        "plan": "the rest of your paid plan period"
+      },
+      "confirmWord": "DELETE",
+      "wordLabel": "Type \"{{word}}\" to confirm",
+      "wordHint": "Your account has no password, so confirm with this word."
+    },
+    "privacy": {
+      "exportTitle": "Download my data",
+      "exportLead": "Get a copy of the data we hold about you: profile, saved recipes, menus, fridges and more.",
+      "exportButton": "Download my data",
+      "exportBusy": "Preparing your data…",
+      "exportDone": "Your data was downloaded as a JSON file.",
+      "exportError": "We couldn't prepare your data. Please try again.",
+      "exportRateLimited": "You have downloaded your data several times already. Try again in {{time}}.",
+      "exportRateLimitedNoTime": "You have downloaded your data several times already. Try again later."
     }
   },
   "site": {
@@ -2062,10 +2431,7 @@
     "locked": {
       "title": "Turn a photo of your fridge into a product list",
       "body": "Snap your fridge, check what we found and add it in one go. Pro includes {{count}} photos every 24 hours. Premium has no limit.",
-      "bodyNoCount": "Snap your fridge, check what we found and add it in one go. Premium has no limit.",
-      "getPro": "Get Pro: {{count}} photos every 24 hours",
-      "getProNoCount": "Get Pro",
-      "goPremium": "Go Premium: unlimited"
+      "bodyNoCount": "Snap your fridge, check what we found and add it in one go. Premium has no limit."
     },
     "beta": {
       "title": "SnapMyFridge is in a closed beta",
@@ -2155,7 +2521,21 @@
       "selected": "Selected: {{count}}",
       "cancel": "Cancel",
       "confirm": "Add to my fridge ({{count}})",
-      "fixIssues": "Fix the highlighted items to continue."
+      "fixIssues": "Fix the highlighted items to continue.",
+      "issueExpiry": "This date is incomplete or not valid. Finish it or clear it.",
+      "target": "Adding to {{name}}",
+      "why": "Why check this: confidence {{confidence}}. {{evidence}}",
+      "confidence": {
+        "high": "high",
+        "medium": "medium",
+        "low": "low"
+      },
+      "evidence": {
+        "itemVisible": "The item was fully visible.",
+        "labelReadable": "The label was readable.",
+        "partlyHidden": "The item was partly hidden.",
+        "packagingOnly": "Only the packaging was visible."
+      }
     },
     "done": {
       "toast": "{{added}} added, {{updated}} updated",
@@ -2180,8 +2560,7 @@
       "fridgeFull": "Your fridge would go over its limit. Untick some items and try again.",
       "notFound": "We couldn't find that scan. It may have been deleted.",
       "rateLimit": "Too many photos in a short time. Wait a moment and try again.",
-      "retry": "Try again",
-      "goPremium": "Go Premium for unlimited photos"
+      "retry": "Try again"
     },
     "history": {
       "link": "Photo history",
@@ -2216,7 +2595,12 @@
       "deleteConfirm": "Delete scan",
       "deleted": "Scan deleted from your history.",
       "noDetections": "Nothing was found in this photo."
-    }
+    },
+    "photoAlt": "The photo you took of your fridge",
+    "scanningSlow": "This is taking longer than usual. You can keep waiting or cancel.",
+    "elapsed": "{{seconds}} s",
+    "cancelScan": "Cancel",
+    "scanCancelled": "Scan cancelled. Nothing was added."
   },
   "proGate": {
     "title": "Welcome! Log in to continue",
@@ -2224,7 +2608,8 @@
       "search": "Searching the whole catalogue is free with an account. Log in or create one and you'll be back at your search in a moment.",
       "spin": "Spinning the fork for fresh recipes and menus needs a free account. Log in and we'll take you right back to your results.",
       "save": "Saving recipes, menus and your shopping list needs a free account. Log in and we'll finish the save for you.",
-      "print": "Printing needs an account. Log in and we'll take you back to where you were."
+      "print": "Printing needs an account. The shopping list prints with any account; printing recipes comes with Pro or Premium. Log in and we will take you back to where you were.",
+      "rate": "Raising a fork takes a free account. Log in and your vote will be waiting."
     },
     "free": "An account is free. Below you can see what each plan adds.",
     "signup": "Create free account"
@@ -2392,7 +2777,8 @@
       "pickerCount_other": "{{count}} chosen",
       "pickerSubmit": "Add chosen",
       "addedMany_one": "{{count}} entry added.",
-      "addedMany_other": "{{count}} entries added."
+      "addedMany_other": "{{count}} entries added.",
+      "unsaved": "You have unsaved changes to the name or description."
     },
     "recipe": {
       "addToCookbook": "Add to cookbook",
@@ -2453,6 +2839,276 @@
       "moveLead": "Change the day, meal or servings of “{{title}}”.",
       "moveSubmit": "Save",
       "moved": "“{{title}}” updated."
+    },
+    "company": {
+      "title": "Company recipes",
+      "empty": "Your company has no shared recipes yet.",
+      "lead": "Private recipes your colleagues at {{company}} shared with the whole company.",
+      "by": "By {{name}}"
+    }
+  },
+  "routeTitle": {
+    "home": "Recipes from what's in your fridge",
+    "fridge": "My fridge",
+    "scans": "Fridge photo scans",
+    "recipes": "Suggestions for you",
+    "recipe": "Recipe",
+    "diets": "Diets",
+    "dashboard": "My Kitchen",
+    "cookbook": "Cookbook",
+    "shoppingListPrint": "Shopping list to print",
+    "myRecipes": "My recipes",
+    "myRecipeNew": "New recipe",
+    "myRecipeEdit": "Edit recipe",
+    "search": "Search",
+    "pro": "Plans",
+    "login": "Log in",
+    "signup": "Sign up",
+    "account": "Account",
+    "confirmEmail": "Confirm your email",
+    "signingIn": "Signing you in",
+    "terms": "Terms of use",
+    "privacy": "Privacy policy",
+    "about": "About",
+    "contact": "Contact",
+    "forgotPassword": "Forgot your password",
+    "resetPassword": "Set a new password",
+    "admin": "Admin",
+    "adminReview": "Admin: review queue",
+    "adminRecipeReview": "Admin: review recipe",
+    "adminSubmission": "Admin: review user recipe",
+    "adminRecipes": "Admin: all recipes",
+    "adminRecipeNew": "Admin: new recipe",
+    "adminRecipeEdit": "Admin: edit recipe",
+    "adminUsers": "Admin: users",
+    "adminComments": "Admin: comments",
+    "adminScans": "Admin: photo scans",
+    "adminGoLive": "Admin: go-live progress",
+    "notFound": "Page not found",
+    "adminAudit": "Admin: audit log",
+    "company": "My company",
+    "companyUsers": "Company users",
+    "companyUser": "Company user",
+    "companySubmissions": "Recipes to approve",
+    "companySubmission": "Recipe to approve",
+    "adminOrganizations": "Admin: companies",
+    "adminOrganization": "Admin: company"
+  },
+  "unsaved": {
+    "title": "Discard your changes?",
+    "body": "You have unsaved changes. If you leave now, they will be lost.",
+    "stay": "Keep editing",
+    "leave": "Discard changes"
+  },
+  "more": {
+    "title": "More"
+  },
+  "company": {
+    "nav": {
+      "label": "Company sections",
+      "overview": "Overview",
+      "users": "Users",
+      "submissions": "Recipes to approve"
+    },
+    "title": "My company",
+    "lead": "Manage the people and recipes of {{company}}.",
+    "overview": {
+      "title": "Overview",
+      "users": "Users",
+      "pending": "Recipes waiting for approval"
+    },
+    "users": {
+      "title": "Users",
+      "empty": "No users yet.",
+      "count_one": "{{count}} user",
+      "count_other": "{{count}} users",
+      "columns": {
+        "name": "Name",
+        "email": "Email",
+        "plan": "Plan",
+        "created": "Created"
+      },
+      "noName": "(no name)",
+      "deleted": "Deleted",
+      "lead": "The people of your company. Open a person to see and edit their fridges, see their menus and build their shopping list.",
+      "search": "Search by e-mail or name",
+      "statusLabel": "Status",
+      "status": {
+        "active": "Active",
+        "deleted": "Deleted",
+        "all": "All"
+      },
+      "createdOn": "Created {{date}}",
+      "deletedOn": "Deleted {{date}}",
+      "lockedOut": "Locked out",
+      "adminTag": "Company admin",
+      "selfTag": "You",
+      "disabledSelf": "This is your own account.",
+      "disabledAdmin": "Company admins are managed by FridgeFork.",
+      "disabledDeleted": "This account is deleted."
+    },
+    "plan": {
+      "user": "User",
+      "pro": "Pro",
+      "premium": "Premium"
+    },
+    "create": {
+      "title": "Create a user",
+      "email": "Email",
+      "displayName": "Display name",
+      "password": "Temporary password",
+      "passwordHint": "At least 10 characters.",
+      "plan": "Plan",
+      "submit": "Create user",
+      "created": "User created.",
+      "open": "Create user",
+      "lead": "You choose the first password and share it yourself. It is never shown again. The plan has no end date while the person is in the company.",
+      "errors": {
+        "emailInvalid": "Enter a valid e-mail address.",
+        "passwordRequired": "Enter a password.",
+        "passwordWeak": "That password is too weak. Use at least 10 characters with letters and numbers.",
+        "displayNameInvalid": "That display name is not valid."
+      }
+    },
+    "changePlan": {
+      "title": "Change plan",
+      "label": "New plan",
+      "submit": "Change plan",
+      "done": "Plan changed.",
+      "lead": "{{name}} will have to sign in again to get the new plan.",
+      "action": "Change plan",
+      "actionFor": "Change plan for {{name}}"
+    },
+    "delete": {
+      "action": "Delete user",
+      "title": "Delete this user?",
+      "body": "{{name}} will lose access to the account. You can ask FridgeFork to restore it.",
+      "confirm": "Delete",
+      "cancel": "Cancel",
+      "done": "User deleted.",
+      "actionFor": "Delete {{name}}"
+    },
+    "detail": {
+      "back": "Back to users",
+      "tabs": {
+        "fridges": "Fridges",
+        "menus": "Menus",
+        "mealPlan": "Meal plan",
+        "shoppingList": "Shopping list"
+      },
+      "tabsLabel": "User sections"
+    },
+    "fridge": {
+      "title": "Fridge",
+      "choose": "Choose a fridge",
+      "main": "Main fridge",
+      "edit": "Edit products",
+      "saved": "Fridge updated.",
+      "none": "This person has no fridges.",
+      "count": "{{count}} of {{max}} products",
+      "unnamed": "Unnamed fridge"
+    },
+    "menus": {
+      "title": "Menus",
+      "empty": "No saved menus.",
+      "custom": "Custom menus",
+      "saved": "Saved menus"
+    },
+    "mealPlan": {
+      "title": "Meal plan",
+      "empty": "Nothing planned for this period.",
+      "noPlanner": "This person's plan has no meal planner."
+    },
+    "shopping": {
+      "title": "Shopping list",
+      "lead": "Build a shopping list from the missing products of selected menus.",
+      "chooseMenus": "Choose menus",
+      "chooseSaved": "Choose saved menus",
+      "range": "Meal-plan range",
+      "from": "From",
+      "to": "To",
+      "fridge": "Compare with fridge",
+      "preview": "Preview",
+      "build": "Add to shopping list",
+      "willAdd_one": "{{count}} item will be added",
+      "willAdd_other": "{{count}} items will be added",
+      "full": "The shopping list is full. Some items will not be added.",
+      "skipped": "{{count}} skipped",
+      "done": "Shopping list updated: {{added}} added, {{updated}} updated, {{skipped}} skipped.",
+      "empty": "The shopping list is empty.",
+      "useRange": "Include the meal plan",
+      "tooMany": "Choose at most {{max}} menus of each kind.",
+      "pickSource": "Choose at least one menu or a meal-plan range.",
+      "summary": "Preview summary",
+      "recipeCount_one": "{{count}} recipe",
+      "recipeCount_other": "{{count}} recipes",
+      "toBuyCount_one": "{{count}} product to buy",
+      "toBuyCount_other": "{{count}} products to buy",
+      "inFridgeCount_one": "{{count}} in the fridge",
+      "inFridgeCount_other": "{{count}} in the fridge",
+      "partlyCount_one": "{{count}} partly in the fridge",
+      "partlyCount_other": "{{count}} partly in the fridge",
+      "nothing": "Nothing is missing: the fridge covers everything.",
+      "alreadyOnList": "already on the list",
+      "columns": {
+        "product": "Product",
+        "coverage": "In the fridge",
+        "need": "Needed",
+        "fridge": "Fridge has",
+        "toBuy": "To buy"
+      },
+      "coverage": {
+        "missing": "Missing",
+        "partial": "Partly",
+        "covered": "Covered",
+        "notCompared": "Not compared"
+      },
+      "projected": "The list would have {{projected}} of {{limit}} products (now {{current}})."
+    },
+    "submissions": {
+      "title": "Recipes to approve",
+      "empty": "No recipes are waiting.",
+      "approve": "Approve",
+      "reject": "Reject",
+      "decline": "Decline",
+      "reason": "Reason",
+      "approved": "Recipe approved.",
+      "rejected": "Recipe rejected.",
+      "declined": "Recipe declined.",
+      "back": "Back to recipes",
+      "count_one": "{{count}} recipe waiting",
+      "count_other": "{{count}} recipes waiting",
+      "privateOnly": "Only recipes that people want to keep private to the company appear here. Public requests go to FridgeFork.",
+      "approveBlocked": "A translation is missing, so the recipe cannot be approved yet."
+    },
+    "errors": {
+      "company-inactive": "This company is not active.",
+      "user-not-manageable": "You cannot manage this user.",
+      "cannot-manage-self": "You cannot manage your own account here.",
+      "user-deleted": "This user has been deleted.",
+      "shopping-list-full": "The shopping list is full.",
+      "company-public-approval-forbidden": "Company recipes cannot be made public.",
+      "plan-managed-by-company": "The plan is managed by the company.",
+      "email-taken": "This email is already in use.",
+      "generic": "Something went wrong. Try again.",
+      "fridge-full": "This fridge is full.",
+      "feature-requires-pro": "This person's plan does not include that feature.",
+      "no-visibility-request": "There is no visibility change to decline."
+    },
+    "eyebrow": "Company admin",
+    "registryId": "Registry ID: {{id}}",
+    "forbidden": {
+      "eyebrow": "Company",
+      "title": "This area is for company admins",
+      "body": "Your account does not manage a company. If you think it should, ask FridgeFork."
+    },
+    "inactive": {
+      "title": "This company is switched off",
+      "body": "The company tools are not available right now. Contact FridgeFork to switch them on again."
+    },
+    "range": {
+      "order": "The end date is before the start date.",
+      "long": "Choose at most {{max}} days."
     }
   }
 }

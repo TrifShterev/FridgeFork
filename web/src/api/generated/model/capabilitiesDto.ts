@@ -97,4 +97,26 @@ export interface CapabilitiesDto {
      * @nullable
      */
   plannerDaysAhead: number | null;
+  /** Save the fridge as an extra, named fridge and switch between fridges (`/me/fridges`). Pro and above (ExtraFridgeLimit null or above 0); a free account sees the upsell, a guest the plans gate. */
+  canSaveFridges: boolean;
+  /**
+     * The cap on visible extra fridges besides the main fridge: 0 guests and Free, 1 Pro, 3 Premium, null (no cap) Admin and above.
+     * @nullable
+     */
+  extraFridgeLimit: number | null;
+  /** Rate public recipes 1..5 on the Fork-o-meter (`PUT /me/recipe-ratings/{id}`), except one's own. User and above; guests see the average and get the sign-in gate when they click a fork. */
+  canRateRecipes: boolean;
+  /**
+     * The Company area (`/company/*`): create the company's accounts, change their plans, soft-delete them, view and edit
+     * their fridges, view their menus and meal plans and build their shopping lists. Only a company admin (the
+     * `CompanyAdmin` role, outside the ladder) of an <b>active</b> organization; never derived from the level.
+     */
+  canManageCompanyUsers: boolean;
+  /**
+     * Company → Submissions: approve or reject the company members' <b>private</b> recipes (the company admin's own
+     * included). The same rule as CanManageCompanyUsers.
+     */
+  canModerateCompanyRecipes: boolean;
+  /** Admin → Organizations: create, edit, deactivate and delete companies and their company admins. SuperAdmin only. */
+  canManageOrganizations: boolean;
 }

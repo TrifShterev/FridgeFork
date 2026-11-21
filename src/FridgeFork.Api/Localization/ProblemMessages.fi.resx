@@ -210,6 +210,15 @@
   <data name="Title.MealPlanDayFull" xml:space="preserve">
     <value>Tämän päivän ateriasuunnitelma on täynnä. Poista jotain ennen kuin lisäät uutta.</value>
   </data>
+  <data name="Title.FridgeNameTaken" xml:space="preserve">
+    <value>Sinulla on jo tämänniminen jääkaappi. Valitse toinen nimi.</value>
+  </data>
+  <data name="Title.MainFridge" xml:space="preserve">
+    <value>Pääjääkaappia ei voi nimetä uudelleen eikä poistaa.</value>
+  </data>
+  <data name="Title.RatingOwnRecipe" xml:space="preserve">
+    <value>Et voi arvioida omaa reseptiäsi. Anna muiden kokkien päättää.</value>
+  </data>
   <data name="Title.UserHasAdminHistory" xml:space="preserve">
     <value>Tällä tilillä on tarkistushistoriaa, eikä sitä voi poistaa pysyvästi.</value>
   </data>

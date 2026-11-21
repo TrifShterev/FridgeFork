@@ -1,12 +1,11 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { Button } from '../../../ui/Button/Button';
 import { Input } from '../../../ui/Input/Input';
 import styles from '../Auth.module.css';
 import type { ProviderHrefs } from '../externalProviders';
 import { SocialButtons } from '../SocialButtons';
-import { checkPasswordRules, PASSWORD_RULE_IDS } from '../passwordRules';
+import { PasswordInput } from '../PasswordInput';
+import { PasswordRulesList } from '../PasswordRulesList';
 import type { ExternalSignUp, SignUpDraft, SignUpFieldErrors } from './signupModel';
 
 export interface AccountStepProps {
@@ -26,8 +25,6 @@ export interface AccountStepProps {
 /** Step 1: sign up with Google, Facebook or e-mail + password. */
 export function AccountStep({ draft, onChange, errors, external, providerHrefs, loginHref }: AccountStepProps) {
   const { t } = useTranslation();
-  const [visible, setVisible] = useState(false);
-  const rules = checkPasswordRules(draft.password);
 
   if (external) {
     const provider = external.provider === 'google' ? 'Google' : 'Facebook';
@@ -37,20 +34,6 @@ export function AccountStep({ draft, onChange, errors, external, providerHrefs, 
       </p>
     );
   }
-
-  const toggle = (
-    <Button
-      variant="link"
-      size="sm"
-      onClick={() => {
-        setVisible((value) => !value);
-      }}
-      aria-pressed={visible}
-      data-cy="signup-password-toggle"
-    >
-      {visible ? t('auth.reset.hide') : t('auth.reset.show')}
-    </Button>
-  );
 
   return (
     <>
@@ -67,31 +50,18 @@ export function AccountStep({ draft, onChange, errors, external, providerHrefs, 
         error={errors.email}
         data-cy="signup-email"
       />
-      <Input
+      <PasswordInput
         label={t('auth.signup.fields.password')}
-        type={visible ? 'text' : 'password'}
         value={draft.password}
         onChange={(event) => {
           onChange({ password: event.target.value });
         }}
         autoComplete="new-password"
         required
-        labelAside={toggle}
         error={errors.password}
         data-cy="signup-password"
       />
-      <ul className={styles.rules} aria-label={t('auth.reset.rulesTitle')} data-cy="signup-password-rules">
-        {PASSWORD_RULE_IDS.map((id) => (
-          <li
-            key={id}
-            className={rules[id] ? `${styles.rule} ${styles.ruleMet}` : styles.rule}
-            data-met={rules[id]}
-            data-cy={`signup-password-rule-${id}`}
-          >
-            {t(`auth.reset.rules.${id}`)}
-          </li>
-        ))}
-      </ul>
+      <PasswordRulesList password={draft.password} data-cy="signup-password-rules" ruleDataCy="signup-password-rule" />
       <p className={styles.alt}>
         <span>{t('auth.signup.haveAccount')}</span>
         <Link to={loginHref} className={styles.inlineLink} data-cy="signup-login-link">

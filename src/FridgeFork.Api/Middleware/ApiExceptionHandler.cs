@@ -9,6 +9,7 @@ using FridgeFork.Application.Common;
 using FridgeFork.Application.Kitchen;
 using FridgeFork.Application.MyFridge;
 using FridgeFork.Application.MyFridge.Scans;
+using FridgeFork.Application.Ratings;
 using FridgeFork.Application.Saved;
 using FridgeFork.Application.Spins;
 using FridgeFork.Application.Vision;
@@ -309,6 +310,9 @@ internal sealed partial class ApiExceptionHandler(
             ScanProblemCodes.ScanNotConfirmable => ProblemMessages.TitleScanNotConfirmable,
             UserProblemCodes.UserHasAdminHistory => ProblemMessages.TitleUserHasAdminHistory,
             KitchenProblemCodes.MealPlanDayFull => ProblemMessages.TitleMealPlanDayFull,
+            FridgeProblemCodes.FridgeNameTaken => ProblemMessages.TitleFridgeNameTaken,
+            FridgeProblemCodes.MainFridge => ProblemMessages.TitleMainFridge,
+            RatingProblemCodes.RatingOwnRecipe => ProblemMessages.TitleRatingOwnRecipe,
             _ => ProblemMessages.TitleConflict,
         };
         return (StatusCodes.Status409Conflict, ProblemTypes.Conflict, title, null);

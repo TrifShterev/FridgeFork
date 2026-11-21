@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useUnsavedChangesGuard } from '../../ui/UnsavedChanges/useUnsavedChangesGuard';
 import { Link, useParams } from 'react-router';
 import {
   getGetAdminRecipeQueryKey,
@@ -98,6 +99,7 @@ function RecipeReview({ recipe, onReload }: RecipeReviewProps) {
     (entry) => entry.lang !== sourceLang && entry.status === TranslationStatus.draft,
   ).length;
   const anyDirty = dirty.bg || dirty.en || dirty.fi;
+  const guard = useUnsavedChangesGuard(anyDirty);
   // One button approves every draft translation (all languages except the source one); hidden when none is a draft.
   const showApproveBoth = draftsToApprove > 0;
 
@@ -129,6 +131,7 @@ function RecipeReview({ recipe, onReload }: RecipeReviewProps) {
 
   return (
     <div className={styles.page} data-cy="admin-recipe">
+      {guard.dialog}
       <Link to={paths.adminReview(lang)} className={styles.back} data-cy="admin-recipe-back">
         <ChevronLeftIcon />
         {t('admin.recipe.back')}

@@ -57,22 +57,9 @@
   clip-path: inset(50%);
 }
 
+/* The look comes from the shared button classes; this only wires the hidden file input's states to it. */
 .button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--ff-control-md);
-  padding: 0 var(--ff-space-4);
-  border: var(--ff-border-width-strong) solid var(--ff-color-border-strong);
-  border-radius: var(--ff-radius-sm);
-  background: var(--ff-color-surface);
-  color: var(--ff-color-text);
-  font-weight: var(--ff-weight-semibold);
-  transition: border-color var(--ff-duration-fast) var(--ff-ease);
-}
-
-.trigger:hover .button {
-  border-color: var(--ff-color-text-muted);
+  cursor: pointer;
 }
 
 .input:focus-visible + .button {
@@ -81,9 +68,10 @@
 }
 
 .input:disabled + .button {
-  border-color: var(--ff-color-border);
-  background: var(--ff-color-surface-neutral);
+  border-color: transparent;
+  background: var(--ff-color-surface-track);
   color: var(--ff-color-text-muted);
+  cursor: not-allowed;
 }
 
 .hint {

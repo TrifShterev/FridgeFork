@@ -27,6 +27,6 @@ export interface PlansResponse {
      * or in a limited beta (`SnapFridge:MinLevel` above Pro): then do not list it as a plan benefit.
      */
   snapFridgeAvailable: boolean;
-  /** The limits of each plan (spins and SnapMyFridge photos per rolling 24 hours, saved items), so every benefit text reads its numbers from here. */
+  /** The limits of each plan (spins and SnapMyFridge photos per rolling 24 hours, saved items, extra fridges), so every benefit text reads its numbers from here. */
   limits: PlansLimitsDto;
 }

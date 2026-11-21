@@ -36,7 +36,8 @@ export function usePageMeta({ title, description, path }: PageMeta): void {
     const urlFor = (language: string) => `${origin}/${language}${path}`;
 
     const previousTitle = document.title;
-    document.title = `${title} · ${appName}`;
+    const ownTitle = `${title} · ${appName}`;
+    document.title = ownTitle;
 
     const existing = document.head.querySelector<HTMLMetaElement>('meta[name="description"]');
     const previousDescription = existing?.content;
@@ -52,7 +53,8 @@ export function usePageMeta({ title, description, path }: PageMeta): void {
     ];
 
     return () => {
-      document.title = previousTitle;
+      // Passive cleanups run after the route announcer's layout effect has set the next page's title: only restore our own.
+      if (document.title === ownTitle) document.title = previousTitle;
       for (const link of links) link.remove();
       if (existing) {
         if (previousDescription !== undefined) existing.content = previousDescription;

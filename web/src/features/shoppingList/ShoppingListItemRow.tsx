@@ -19,6 +19,8 @@ export interface ShoppingListItemRowProps {
   /** The user ticked or un-ticked the box. */
   onToggle: (item: ShoppingListItemDto, checked: boolean) => void;
   onRemove: (item: ShoppingListItemDto) => void;
+  /** Someone else's list: the box is shown but cannot be changed, and there is no remove button. */
+  readOnly?: boolean;
 }
 
 /** A source recipe that can still be opened: both the slug and the title are known. */
@@ -47,7 +49,7 @@ function joinWithCommas(nodes: readonly (readonly [key: string, node: ReactNode]
 }
 
 /** One product on the list: tick box, name, amount, the recipes it is for, "Added by you" and remove. */
-export function ShoppingListItemRow({ item, onToggle, onRemove }: ShoppingListItemRowProps) {
+export function ShoppingListItemRow({ item, onToggle, onRemove, readOnly = false }: ShoppingListItemRowProps) {
   const { t } = useTranslation();
   const lang = useLanguage();
 
@@ -136,6 +138,7 @@ export function ShoppingListItemRow({ item, onToggle, onRemove }: ShoppingListIt
       <Checkbox
         className={styles.check}
         checked={item.isChecked}
+        disabled={readOnly}
         onChange={(checked) => {
           onToggle(item, checked);
         }}
@@ -159,6 +162,7 @@ export function ShoppingListItemRow({ item, onToggle, onRemove }: ShoppingListIt
         description={description}
         data-cy="shopping-list-item-checkbox"
       />
+      {readOnly ? null : (
       <button
         type="button"
         className={styles.remove}
@@ -170,6 +174,7 @@ export function ShoppingListItemRow({ item, onToggle, onRemove }: ShoppingListIt
       >
         <CloseIcon size={14} />
       </button>
+      )}
     </li>
   );
 }

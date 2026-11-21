@@ -1,0 +1,9 @@
+.tagline {
+  display: block;
+  color: var(--ff-color-text);
+}
+
+.priceSkeleton {
+  display: inline-block;
+  min-width: var(--ff-space-16);
+}

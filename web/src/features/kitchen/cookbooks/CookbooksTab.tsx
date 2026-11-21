@@ -1,17 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { QueryErrorView } from '../../../app/QueryErrorView';
-import { paths } from '../../../app/paths';
-import { useLanguage } from '../../../i18n/useLanguage';
 import { tierParams, usePlanLimits } from '../../../lib/planLimits';
 import { Button } from '../../../ui/Button/Button';
-import { ButtonLink } from '../../../ui/Button/ButtonLink';
 import { BookIcon, PlusIcon } from '../../../ui/Icon/icons';
 import { LockedFeature } from '../../../ui/LockedFeature/LockedFeature';
 import { RecipeCardSkeleton, SkeletonGroup } from '../../../ui/Skeleton/Skeleton';
 import { useCapabilities } from '../../auth/session';
 import { useMyCookbooks } from '../kitchenData';
+import { UpsellCta, UpsellPrompt } from '../../pro/UpsellPrompt';
 import styles from '../Kitchen.module.css';
 import { CookbookCard } from './CookbookCard';
 import { CookbookCreateModal } from './CookbookCreateModal';
@@ -19,7 +16,6 @@ import { CookbookCreateModal } from './CookbookCreateModal';
 /** My Kitchen, Cookbooks tab: the user's cookbooks (Pro and above, up to the plan's limit). Free sees what Pro adds. */
 export function CookbooksTab() {
   const { t } = useTranslation();
-  const lang = useLanguage();
   const { canUseCookbooks } = useCapabilities();
   const limits = usePlanLimits();
   const query = useMyCookbooks(canUseCookbooks);
@@ -33,9 +29,7 @@ export function CookbooksTab() {
           title={t('kitchen.cookbooks.lockedTitle')}
           body={t('kitchen.cookbooks.lockedBody', tierParams(limits.pro))}
           actions={
-            <ButtonLink to={paths.pro(lang)} variant="primary" size="lg" data-cy="kitchen-cookbooks-locked-pro">
-              {t('upsell.cta')}
-            </ButtonLink>
+            <UpsellCta showPrice data-cy="kitchen-cookbooks-locked-pro" />
           }
           data-cy="kitchen-cookbooks-locked"
         />
@@ -93,21 +87,16 @@ export function CookbooksTab() {
       </div>
 
       {atLimit ? (
-        <p className={styles.banner} data-cy="kitchen-cookbooks-limit">
-          {t('kitchen.cookbooks.limitFull', { limit: data.limit })}{' '}
-          <Link to={paths.pro(lang)} className={styles.bannerLink} data-cy="kitchen-cookbooks-limit-pro">
-            {t('dashboard.limitCta')}
-          </Link>
-        </p>
+        <UpsellPrompt message={t('kitchen.cookbooks.limitFull', { limit: data.limit })} data-cy="kitchen-cookbooks-limit" ctaDataCy="kitchen-cookbooks-limit-pro" />
       ) : null}
 
       {data.hiddenCount > 0 ? (
-        <p className={styles.banner} role="status" data-cy="kitchen-cookbooks-hidden-banner">
-          {t('kitchen.cookbooks.hiddenBanner', { count: data.hiddenCount })}{' '}
-          <Link to={paths.pro(lang)} className={styles.bannerLink} data-cy="kitchen-cookbooks-hidden-banner-upgrade">
-            {t('dashboard.limitCta')}
-          </Link>
-        </p>
+        <UpsellPrompt
+          message={t('kitchen.cookbooks.hiddenBanner', { count: data.hiddenCount })}
+          role="status"
+          data-cy="kitchen-cookbooks-hidden-banner"
+          ctaDataCy="kitchen-cookbooks-hidden-banner-upgrade"
+        />
       ) : null}
 
       {data.cookbooks.length === 0 ? (

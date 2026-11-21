@@ -53,6 +53,10 @@ import type {
 } from '../../model/changeMyPlanRequest';
 
 import type {
+  CompanyRecipeListResponse
+} from '../../model/companyRecipeListResponse';
+
+import type {
   ConfirmScanRequest
 } from '../../model/confirmScanRequest';
 
@@ -71,6 +75,10 @@ import type {
 import type {
   CookbookWriteRequest
 } from '../../model/cookbookWriteRequest';
+
+import type {
+  CreateFridgeRequest
+} from '../../model/createFridgeRequest';
 
 import type {
   CurrentUserDto
@@ -105,6 +113,14 @@ import type {
 } from '../../model/fridgeScanListResponse';
 
 import type {
+  FridgeSummaryDto
+} from '../../model/fridgeSummaryDto';
+
+import type {
+  FridgesResponse
+} from '../../model/fridgesResponse';
+
+import type {
   GetMyMealPlanParams
 } from '../../model/getMyMealPlanParams';
 
@@ -127,6 +143,10 @@ import type {
 import type {
   KitchenSearchResponse
 } from '../../model/kitchenSearchResponse';
+
+import type {
+  ListCompanyRecipesParams
+} from '../../model/listCompanyRecipesParams';
 
 import type {
   ListMyScansParams
@@ -173,6 +193,14 @@ import type {
 } from '../../model/profileDto';
 
 import type {
+  RateRecipeRequest
+} from '../../model/rateRecipeRequest';
+
+import type {
+  RecipeRatingDto
+} from '../../model/recipeRatingDto';
+
+import type {
   RecoveryCodesResponse
 } from '../../model/recoveryCodesResponse';
 
@@ -183,6 +211,10 @@ import type {
 import type {
   RemoveShoppingListItemsResponse
 } from '../../model/removeShoppingListItemsResponse';
+
+import type {
+  RenameFridgeRequest
+} from '../../model/renameFridgeRequest';
 
 import type {
   RenameSavedMenuRequest
@@ -203,6 +235,10 @@ import type {
 import type {
   SearchKitchenParams
 } from '../../model/searchKitchenParams';
+
+import type {
+  SetActiveFridgeRequest
+} from '../../model/setActiveFridgeRequest';
 
 import type {
   SetAvatarPresetRequest
@@ -263,6 +299,10 @@ import type {
 import type {
   UploadMyAvatarBody
 } from '../../model/uploadMyAvatarBody';
+
+import type {
+  UserDataExportDocument
+} from '../../model/userDataExportDocument';
 
 import type {
   UserRecipeWriteRequest
@@ -405,7 +445,7 @@ export const getDeleteMyAccountUrl = () => {
 }
 
 /**
- * JSON body `{ "password": "..." }` (accounts without a password send `{}`). Accounts with a password (`hasPassword`) must send it: missing → 400 `validation`; wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Google/Facebook-only accounts send `{}` but must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required`. Admin and SuperAdmin accounts: 403 `code` = `account-not-deletable`. The account is deleted (it can no longer sign in; a SuperAdmin may restore or erase it), every session ends at once (this one too), the refresh cookie is cleared and `users.self-delete` is audited. The user's public recipes stay on the site without a byline; recipes waiting for approval leave the queue. Allowed while legal documents wait for acceptance. 204: clear the session in the app (no `POST /auth/logout` needed).
+ * JSON body `{ "password": "..." }` (accounts without a password send `{}`). Accounts with a password (`hasPassword`) must send it: missing → 400 `validation`; wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Google/Facebook-only accounts send `{}` but must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required`. Admin, SuperAdmin and company admin accounts: 403 `code` = `account-not-deletable`. The account is deleted (it can no longer sign in; a SuperAdmin may restore or erase it), every session ends at once (this one too), the refresh cookie is cleared and `users.self-delete` is audited. The user's public recipes stay on the site without a byline; recipes waiting for approval leave the queue. Allowed while legal documents wait for acceptance. 204: clear the session in the app (no `POST /auth/logout` needed).
  * @summary Delete my account
  */
 export const deleteMyAccount = async (deleteMyAccountRequest: DeleteMyAccountRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
@@ -883,6 +923,169 @@ export const useRenameSavedMenu = <TError = ErrorType<HttpValidationProblemDetai
         TContext
       > => {
       return useMutation(getRenameSavedMenuMutationOptions(options), queryClient);
+    }
+    export const getRateRecipeUrl = (recipeId: string,) => {
+
+
+
+
+  return `/api/v1/me/recipe-ratings/${recipeId}`
+}
+
+/**
+ * Every signed-in account (`capabilities.canRateRecipes`). Body `{ "stars": 1..5 }` (400 otherwise). One vote per user and recipe: voting again replaces the earlier vote. Only public, listed recipes can be rated (404 for private, pending, rejected or unknown ones); the author of a user recipe gets 409 with `code` = `rating-own-recipe`. Returns the recipe's new rating (`average` rounded to one decimal, `count`, and `myStars`): put it straight into the recipe page's `rating`.
+ * @summary Rate a recipe (Fork-o-meter)
+ */
+export const rateRecipe = async (recipeId: string,
+    rateRecipeRequest: RateRecipeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<RecipeRatingDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<RecipeRatingDto>(getRateRecipeUrl(recipeId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(rateRecipeRequest)
+  }
+);}
+
+
+
+
+
+export const getRateRecipeMutationKey = () => ['rateRecipe'] as const;
+
+export const getRateRecipeMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rateRecipe>>, TError,RateRecipeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof rateRecipe>>, TError,RateRecipeMutationVariables, TContext> => {
+
+const mutationKey = getRateRecipeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rateRecipe>>, RateRecipeMutationVariables> = (props) => {
+          const {recipeId,data} = props ?? {};
+
+          return  rateRecipe(recipeId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RateRecipeMutationResult = NonNullable<Awaited<ReturnType<typeof rateRecipe>>>
+    export type RateRecipeMutationBody = BodyType<RateRecipeRequest>
+    export type RateRecipeMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RateRecipeMutationVariables = {recipeId: string;data: BodyType<RateRecipeRequest>}
+
+    /**
+ * @summary Rate a recipe (Fork-o-meter)
+ */
+export const useRateRecipe = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rateRecipe>>, TError,RateRecipeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof rateRecipe>>,
+        TError,
+        RateRecipeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRateRecipeMutationOptions(options), queryClient);
+    }
+    export const getRemoveRecipeRatingUrl = (recipeId: string,) => {
+
+
+
+
+  return `/api/v1/me/recipe-ratings/${recipeId}`
+}
+
+/**
+ * Removes the caller's vote on a recipe. Idempotent: 200 also when there was none. Returns the recipe's rating without the caller's vote (`myStars` null; an empty rating when the recipe is no longer listed).
+ * @summary Take back my vote
+ */
+export const removeRecipeRating = async (recipeId: string, options?: Parameters<typeof apiFetch>[1]): Promise<RecipeRatingDto> => {
+
+  return apiFetch<RecipeRatingDto>(getRemoveRecipeRatingUrl(recipeId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveRecipeRatingMutationKey = () => ['removeRecipeRating'] as const;
+
+export const getRemoveRecipeRatingMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeRecipeRating>>, TError,RemoveRecipeRatingMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeRecipeRating>>, TError,RemoveRecipeRatingMutationVariables, TContext> => {
+
+const mutationKey = getRemoveRecipeRatingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeRecipeRating>>, RemoveRecipeRatingMutationVariables> = (props) => {
+          const {recipeId} = props ?? {};
+
+          return  removeRecipeRating(recipeId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveRecipeRatingMutationResult = NonNullable<Awaited<ReturnType<typeof removeRecipeRating>>>
+
+    export type RemoveRecipeRatingMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RemoveRecipeRatingMutationVariables = {recipeId: string}
+
+    /**
+ * @summary Take back my vote
+ */
+export const useRemoveRecipeRating = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeRecipeRating>>, TError,RemoveRecipeRatingMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeRecipeRating>>,
+        TError,
+        RemoveRecipeRatingMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemoveRecipeRatingMutationOptions(options), queryClient);
     }
     export const getGetDashboardUrl = () => {
 
@@ -3355,8 +3558,8 @@ export const useRemoveShoppingListItems = <TError = ErrorType<HttpValidationProb
 }
 
 /**
- * Every item, oldest first, with the product name and category in the request language, whether it is a pantry staple, its `quantity` (null when none was given), `expiresOn` (`yyyy-MM-dd` or null), `source` (`manual`, `scan`, `shoppingList`, `guestMerge`) and `addedAt`. `maxItems` is the cap (default 100). Any signed-in account.
- * @summary My fridge
+ * The items of the active fridge (see `GET /me/fridges`; after a downgrade the main fridge is active again), oldest first, with the product name and category in the request language, whether it is a pantry staple, its `quantity` (null when none was given), `expiresOn` (`yyyy-MM-dd` or null), `source` (`manual`, `scan`, `shoppingList`, `guestMerge`) and `addedAt`. `maxItems` is the cap (default 100). Any signed-in account.
+ * @summary My active fridge
  */
 export const getMyFridge = async ( options?: Parameters<typeof apiFetch>[1]): Promise<FridgeResponse> => {
 
@@ -3427,7 +3630,7 @@ export function useGetMyFridge<TData = Awaited<ReturnType<typeof getMyFridge>>, 
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary My fridge
+ * @summary My active fridge
  */
 
 export function useGetMyFridge<TData = Awaited<ReturnType<typeof getMyFridge>>, TError = ErrorType<ProblemDetails>>(
@@ -3456,8 +3659,8 @@ export const getClearMyFridgeUrl = () => {
 }
 
 /**
- * Removes every item. Idempotent (204 also when the fridge is empty). Any signed-in account.
- * @summary Empty my fridge
+ * Removes every item of the active fridge (the fridge itself stays). Idempotent (204 also when the fridge is empty). Any signed-in account.
+ * @summary Empty my active fridge
  */
 export const clearMyFridge = async ( options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
 
@@ -3509,7 +3712,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
     /**
- * @summary Empty my fridge
+ * @summary Empty my active fridge
  */
 export const useClearMyFridge = <TError = ErrorType<ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof clearMyFridge>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
@@ -3530,8 +3733,8 @@ export const useClearMyFridge = <TError = ErrorType<ProblemDetails>,
 }
 
 /**
- * User level and above. `items`: 1–100, no duplicate `productId`; each must be an active catalogue product (400 on `items[i].productId` otherwise). Optional `quantity` (validated like every quantity) and `expiresOn` (2000-01-01 to 10 years ahead). A product not in the fridge yet is added (`added`). For a product already there, a given `quantity` or `expiresOn` replaces the stored one and a missing one keeps it (`updated` when something changed, `unchanged` otherwise). With `guestMerge` = true (the browser's guest fridge after sign-in) products already there are left untouched and new ones are marked `guestMerge`. Nothing is ever removed or lowered by an add. When the new products would take the fridge over its cap (`maxItems`, default 100) the answer is 409 with `code` = `fridge-full` and nothing is added.
- * @summary Add products to my fridge
+ * Adds to the active fridge. User level and above. `items`: 1–100, no duplicate `productId`; each must be an active catalogue product (400 on `items[i].productId` otherwise). Optional `quantity` (validated like every quantity) and `expiresOn` (2000-01-01 to 10 years ahead). A product not in the fridge yet is added (`added`). For a product already there, a given `quantity` or `expiresOn` replaces the stored one and a missing one keeps it (`updated` when something changed, `unchanged` otherwise). With `guestMerge` = true (the browser's guest fridge after sign-in) products already there are left untouched and new ones are marked `guestMerge`. Nothing is ever removed or lowered by an add. When the new products would take the fridge over its cap (`maxItems`, default 100) the answer is 409 with `code` = `fridge-full` and nothing is added.
+ * @summary Add products to my active fridge
  */
 export const addMyFridgeItems = async (addFridgeItemsRequest: AddFridgeItemsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AddFridgeItemsResponse> => {
 
@@ -3597,7 +3800,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AddMyFridgeItemsMutationVariables = {data: BodyType<AddFridgeItemsRequest>}
 
     /**
- * @summary Add products to my fridge
+ * @summary Add products to my active fridge
  */
 export const useAddMyFridgeItems = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addMyFridgeItems>>, TError,AddMyFridgeItemsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
@@ -3618,7 +3821,7 @@ export const useAddMyFridgeItems = <TError = ErrorType<HttpValidationProblemDeta
 }
 
 /**
- * Quantity and expiry change independently: `quantity` sets it, `clearQuantity` = true removes it; `expiresOn` sets it (2000-01-01 to 10 years ahead), `clearExpiresOn` = true removes it. Fields left out stay as they are; at least one change is required and a value cannot be combined with its clear flag (400). 204 on success, also when nothing changed; 404 when the product is not in the caller's fridge. Any signed-in account.
+ * Quantity and expiry change independently: `quantity` sets it, `clearQuantity` = true removes it; `expiresOn` sets it (2000-01-01 to 10 years ahead), `clearExpiresOn` = true removes it. Fields left out stay as they are; at least one change is required and a value cannot be combined with its clear flag (400). 204 on success, also when nothing changed; 404 when the product is not in the caller's active fridge. Any signed-in account.
  * @summary Set or clear an item's quantity or expiry
  */
 export const updateMyFridgeItem = async (productId: string,
@@ -3707,8 +3910,8 @@ export const useUpdateMyFridgeItem = <TError = ErrorType<HttpValidationProblemDe
 }
 
 /**
- * Idempotent (204 even when the product was not in the fridge). Any signed-in account.
- * @summary Remove an item from my fridge
+ * Removes it from the active fridge. Idempotent (204 even when the product was not in the fridge). Any signed-in account.
+ * @summary Remove an item from my active fridge
  */
 export const removeMyFridgeItem = async (productId: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
 
@@ -3760,7 +3963,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RemoveMyFridgeItemMutationVariables = {productId: string}
 
     /**
- * @summary Remove an item from my fridge
+ * @summary Remove an item from my active fridge
  */
 export const useRemoveMyFridgeItem = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeMyFridgeItem>>, TError,RemoveMyFridgeItemMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
@@ -4323,6 +4526,446 @@ export const useConfirmMyScan = <TError = ErrorType<HttpValidationProblemDetails
       > => {
       return useMutation(getConfirmMyScanMutationOptions(options), queryClient);
     }
+    export const getGetMyFridgesUrl = () => {
+
+
+
+
+  return `/api/v1/me/fridges`
+}
+
+/**
+ * Any signed-in account. The visible fridges: the main fridge first (`isMain`, `name` null: show it as "My fridge"; created on first use), then the extra fridges oldest first, each with `itemCount`. Exactly one has `isActive` (its id is also `activeFridgeId`): every `/me/fridge` call, SnapMyFridge, the shopping list's missing mode and the guest merge use it. `extraFridgeCount` / `extraFridgeLimit` (0 Free, 1 Pro, 3 Premium, null = no cap for Admin and above; the main fridge never counts). `hiddenCount`: extra fridges hidden by a downgrade (the main fridge is active again), kept and restored on an upgrade.
+ * @summary My fridges
+ */
+export const getMyFridges = async ( options?: Parameters<typeof apiFetch>[1]): Promise<FridgesResponse> => {
+
+  return apiFetch<FridgesResponse>(getGetMyFridgesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyFridgesQueryKey = () => {
+    return [
+    `/api/v1/me/fridges`
+    ] as const;
+    }
+
+
+export const getGetMyFridgesQueryOptions = <TData = Awaited<ReturnType<typeof getMyFridges>>, TError = ErrorType<ProblemDetails>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyFridges>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyFridgesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyFridges>>> = ({ signal }) => getMyFridges({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyFridges>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMyFridgesQueryResult = NonNullable<Awaited<ReturnType<typeof getMyFridges>>>
+export type GetMyFridgesQueryError = ErrorType<ProblemDetails>
+
+
+export function useGetMyFridges<TData = Awaited<ReturnType<typeof getMyFridges>>, TError = ErrorType<ProblemDetails>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyFridges>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyFridges>>,
+          TError,
+          Awaited<ReturnType<typeof getMyFridges>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyFridges<TData = Awaited<ReturnType<typeof getMyFridges>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyFridges>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyFridges>>,
+          TError,
+          Awaited<ReturnType<typeof getMyFridges>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyFridges<TData = Awaited<ReturnType<typeof getMyFridges>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyFridges>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary My fridges
+ */
+
+export function useGetMyFridges<TData = Awaited<ReturnType<typeof getMyFridges>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyFridges>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMyFridgesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getCreateMyFridgeUrl = () => {
+
+
+
+
+  return `/api/v1/me/fridges`
+}
+
+/**
+ * Saves a copy of the **active** fridge (every item with its quantity, expiry and source) as a new extra fridge. The active fridge does not change: switch with `PUT /me/fridges/active`. Needs `capabilities.canSaveFridges` (Pro and above; 403 `feature-requires-pro` otherwise). `name`: 1–40 characters of one-line plain text (trimmed). At `capabilities.extraFridgeLimit` visible extra fridges: 409 `saved-limit-reached` with `kind` = `fridge` and `limit`. A name another visible extra fridge has (case- and accent-insensitive): 409 `fridge-name-taken`. 201 with the new fridge.
+ * @summary Save my fridge as an extra fridge
+ */
+export const createMyFridge = async (createFridgeRequest: CreateFridgeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<FridgeSummaryDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<FridgeSummaryDto>(getCreateMyFridgeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(createFridgeRequest)
+  }
+);}
+
+
+
+
+
+export const getCreateMyFridgeMutationKey = () => ['createMyFridge'] as const;
+
+export const getCreateMyFridgeMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMyFridge>>, TError,CreateMyFridgeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createMyFridge>>, TError,CreateMyFridgeMutationVariables, TContext> => {
+
+const mutationKey = getCreateMyFridgeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createMyFridge>>, CreateMyFridgeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createMyFridge(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateMyFridgeMutationResult = NonNullable<Awaited<ReturnType<typeof createMyFridge>>>
+    export type CreateMyFridgeMutationBody = BodyType<CreateFridgeRequest>
+    export type CreateMyFridgeMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type CreateMyFridgeMutationVariables = {data: BodyType<CreateFridgeRequest>}
+
+    /**
+ * @summary Save my fridge as an extra fridge
+ */
+export const useCreateMyFridge = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMyFridge>>, TError,CreateMyFridgeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createMyFridge>>,
+        TError,
+        CreateMyFridgeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateMyFridgeMutationOptions(options), queryClient);
+    }
+    export const getRenameMyFridgeUrl = (fridgeId: string,) => {
+
+
+
+
+  return `/api/v1/me/fridges/${fridgeId}`
+}
+
+/**
+ * Any signed-in account. `name`: 1–40 characters of one-line plain text (trimmed). 404 for a fridge that is not one of the caller's visible fridges; 409 `main-fridge` for the main fridge; 409 `fridge-name-taken` when another visible extra fridge has the name (renaming to its own name is fine). 200 with the fridge.
+ * @summary Rename an extra fridge
+ */
+export const renameMyFridge = async (fridgeId: string,
+    renameFridgeRequest: RenameFridgeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<FridgeSummaryDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<FridgeSummaryDto>(getRenameMyFridgeUrl(fridgeId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(renameFridgeRequest)
+  }
+);}
+
+
+
+
+
+export const getRenameMyFridgeMutationKey = () => ['renameMyFridge'] as const;
+
+export const getRenameMyFridgeMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof renameMyFridge>>, TError,RenameMyFridgeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof renameMyFridge>>, TError,RenameMyFridgeMutationVariables, TContext> => {
+
+const mutationKey = getRenameMyFridgeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof renameMyFridge>>, RenameMyFridgeMutationVariables> = (props) => {
+          const {fridgeId,data} = props ?? {};
+
+          return  renameMyFridge(fridgeId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RenameMyFridgeMutationResult = NonNullable<Awaited<ReturnType<typeof renameMyFridge>>>
+    export type RenameMyFridgeMutationBody = BodyType<RenameFridgeRequest>
+    export type RenameMyFridgeMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RenameMyFridgeMutationVariables = {fridgeId: string;data: BodyType<RenameFridgeRequest>}
+
+    /**
+ * @summary Rename an extra fridge
+ */
+export const useRenameMyFridge = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof renameMyFridge>>, TError,RenameMyFridgeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof renameMyFridge>>,
+        TError,
+        RenameMyFridgeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRenameMyFridgeMutationOptions(options), queryClient);
+    }
+    export const getDeleteMyFridgeUrl = (fridgeId: string,) => {
+
+
+
+
+  return `/api/v1/me/fridges/${fridgeId}`
+}
+
+/**
+ * Any signed-in account. Deletes the fridge and every item in it; when it was the active fridge, the main fridge becomes active. 404 for a fridge that is not one of the caller's visible fridges; 409 `main-fridge` for the main fridge. 204 on success.
+ * @summary Delete an extra fridge
+ */
+export const deleteMyFridge = async (fridgeId: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getDeleteMyFridgeUrl(fridgeId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteMyFridgeMutationKey = () => ['deleteMyFridge'] as const;
+
+export const getDeleteMyFridgeMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMyFridge>>, TError,DeleteMyFridgeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteMyFridge>>, TError,DeleteMyFridgeMutationVariables, TContext> => {
+
+const mutationKey = getDeleteMyFridgeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteMyFridge>>, DeleteMyFridgeMutationVariables> = (props) => {
+          const {fridgeId} = props ?? {};
+
+          return  deleteMyFridge(fridgeId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteMyFridgeMutationResult = NonNullable<Awaited<ReturnType<typeof deleteMyFridge>>>
+
+    export type DeleteMyFridgeMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type DeleteMyFridgeMutationVariables = {fridgeId: string}
+
+    /**
+ * @summary Delete an extra fridge
+ */
+export const useDeleteMyFridge = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMyFridge>>, TError,DeleteMyFridgeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteMyFridge>>,
+        TError,
+        DeleteMyFridgeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteMyFridgeMutationOptions(options), queryClient);
+    }
+    export const getSetMyActiveFridgeUrl = () => {
+
+
+
+
+  return `/api/v1/me/fridges/active`
+}
+
+/**
+ * Any signed-in account. `fridgeId`: one of the caller's visible fridges, the main one included (404 otherwise). Idempotent. From now on every `/me/fridge` call, SnapMyFridge, the shopping list's missing mode and the guest merge use that fridge: reload them. 200 with the fridges, as `GET /me/fridges`.
+ * @summary Switch the active fridge
+ */
+export const setMyActiveFridge = async (setActiveFridgeRequest: SetActiveFridgeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<FridgesResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<FridgesResponse>(getSetMyActiveFridgeUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setActiveFridgeRequest)
+  }
+);}
+
+
+
+
+
+export const getSetMyActiveFridgeMutationKey = () => ['setMyActiveFridge'] as const;
+
+export const getSetMyActiveFridgeMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMyActiveFridge>>, TError,SetMyActiveFridgeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setMyActiveFridge>>, TError,SetMyActiveFridgeMutationVariables, TContext> => {
+
+const mutationKey = getSetMyActiveFridgeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setMyActiveFridge>>, SetMyActiveFridgeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setMyActiveFridge(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetMyActiveFridgeMutationResult = NonNullable<Awaited<ReturnType<typeof setMyActiveFridge>>>
+    export type SetMyActiveFridgeMutationBody = BodyType<SetActiveFridgeRequest>
+    export type SetMyActiveFridgeMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type SetMyActiveFridgeMutationVariables = {data: BodyType<SetActiveFridgeRequest>}
+
+    /**
+ * @summary Switch the active fridge
+ */
+export const useSetMyActiveFridge = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMyActiveFridge>>, TError,SetMyActiveFridgeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setMyActiveFridge>>,
+        TError,
+        SetMyActiveFridgeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetMyActiveFridgeMutationOptions(options), queryClient);
+    }
     export const getGetMyProfileUrl = () => {
 
 
@@ -4512,7 +5155,108 @@ export const useUpdateMyProfile = <TError = ErrorType<HttpValidationProblemDetai
       > => {
       return useMutation(getUpdateMyProfileMutationOptions(options), queryClient);
     }
-    export const getUpdateMyPlanRequestUrl = () => {
+    export const getExportMyDataUrl = () => {
+
+
+
+
+  return `/api/v1/me/export`
+}
+
+/**
+ * GDPR access and portability: everything the signed-in account owns, as one JSON file (`Content-Disposition: attachment; filename="fridgefork-data-YYYY-MM-DD.json"`, the UTC date; `no-store`). `data` holds the profile, every fridge with its items (hidden ones included, `hidden` = true), saved recipes and menus, custom menus, cookbooks, the meal plan, the shopping list, the account's own recipes with every translation, comments, SnapMyFridge scans (no photos) and legal acceptances. Product and recipe names are in the request language (`?lang` / `Accept-Language`; Bulgarian where there is no translation). Never contains a password hash, authenticator key, recovery code or token. Audited as `account.data-exported`. Any signed-in account, also while legal documents wait for acceptance. At most 5 an hour per account (429 with `Retry-After`). 404 when the account no longer exists.
+ * @summary Download my data
+ */
+export const exportMyData = async ( options?: Parameters<typeof apiFetch>[1]): Promise<UserDataExportDocument> => {
+
+  return apiFetch<UserDataExportDocument>(getExportMyDataUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExportMyDataQueryKey = () => {
+    return [
+    `/api/v1/me/export`
+    ] as const;
+    }
+
+
+export const getExportMyDataQueryOptions = <TData = Awaited<ReturnType<typeof exportMyData>>, TError = ErrorType<ProblemDetails>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportMyData>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportMyDataQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportMyData>>> = ({ signal }) => exportMyData({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportMyData>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ExportMyDataQueryResult = NonNullable<Awaited<ReturnType<typeof exportMyData>>>
+export type ExportMyDataQueryError = ErrorType<ProblemDetails>
+
+
+export function useExportMyData<TData = Awaited<ReturnType<typeof exportMyData>>, TError = ErrorType<ProblemDetails>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportMyData>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportMyData>>,
+          TError,
+          Awaited<ReturnType<typeof exportMyData>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useExportMyData<TData = Awaited<ReturnType<typeof exportMyData>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportMyData>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportMyData>>,
+          TError,
+          Awaited<ReturnType<typeof exportMyData>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useExportMyData<TData = Awaited<ReturnType<typeof exportMyData>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportMyData>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Download my data
+ */
+
+export function useExportMyData<TData = Awaited<ReturnType<typeof exportMyData>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportMyData>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getExportMyDataQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getUpdateMyPlanRequestUrl = () => {
 
 
 
@@ -6234,3 +6978,111 @@ export const useRequestMyRecipeVisibility = <TError = ErrorType<HttpValidationPr
       > => {
       return useMutation(getRequestMyRecipeVisibilityMutationOptions(options), queryClient);
     }
+    export const getListCompanyRecipesUrl = (params?: ListCompanyRecipesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/me/company-recipes?${stringifiedParams}` : `/api/v1/me/company-recipes`
+}
+
+/**
+ * Colleagues' approved private recipes (never the caller's own, never pending or rejected ones, never a deleted colleague's), newest first, as cards in the request language with the author. They are not in search, suggestions or ratings; open one with `GET /recipes/{slug}` (`isCompanyShared` = true). An account without a company gets an empty page. Paged: `page`, `pageSize` 1–100 (default 24).
+ * @summary Recipes shared in my company
+ */
+export const listCompanyRecipes = async (params?: ListCompanyRecipesParams, options?: Parameters<typeof apiFetch>[1]): Promise<CompanyRecipeListResponse> => {
+
+  return apiFetch<CompanyRecipeListResponse>(getListCompanyRecipesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCompanyRecipesQueryKey = (params?: ListCompanyRecipesParams,) => {
+    return [
+    `/api/v1/me/company-recipes`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListCompanyRecipesQueryOptions = <TData = Awaited<ReturnType<typeof listCompanyRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: ListCompanyRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanyRecipes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCompanyRecipesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCompanyRecipes>>> = ({ signal }) => listCompanyRecipes(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCompanyRecipes>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListCompanyRecipesQueryResult = NonNullable<Awaited<ReturnType<typeof listCompanyRecipes>>>
+export type ListCompanyRecipesQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useListCompanyRecipes<TData = Awaited<ReturnType<typeof listCompanyRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  ListCompanyRecipesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanyRecipes>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCompanyRecipes>>,
+          TError,
+          Awaited<ReturnType<typeof listCompanyRecipes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCompanyRecipes<TData = Awaited<ReturnType<typeof listCompanyRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListCompanyRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanyRecipes>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCompanyRecipes>>,
+          TError,
+          Awaited<ReturnType<typeof listCompanyRecipes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCompanyRecipes<TData = Awaited<ReturnType<typeof listCompanyRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListCompanyRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanyRecipes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Recipes shared in my company
+ */
+
+export function useListCompanyRecipes<TData = Awaited<ReturnType<typeof listCompanyRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListCompanyRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanyRecipes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListCompanyRecipesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+

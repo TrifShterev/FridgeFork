@@ -20,7 +20,7 @@ public sealed class IdentityUserAdministration(
     RoleManager<IdentityRole<Guid>> roles,
     FridgeForkDbContext db,
     IUserContentEraser contentEraser,
-    TimeProvider timeProvider) : IUserAdministration
+    TimeProvider timeProvider) : IUserAdministration, Application.Abstractions.Companies.ICompanyAdminRoles
 {
     /// <summary>Every role name on the ladder.</summary>
     private static readonly string[] LadderRoles =
@@ -37,6 +37,11 @@ public sealed class IdentityUserAdministration(
             UserStatusFilter.All => accounts,
             _ => accounts.Where(u => u.DeletedAt == null),
         };
+
+        if (query.OrganizationId is { } organizationId)
+        {
+            accounts = accounts.Where(u => u.OrganizationId == organizationId);
+        }
 
         if (query.Text is { Length: > 0 } text)
         {
@@ -76,7 +81,8 @@ public sealed class IdentityUserAdministration(
             .ToListAsync(cancellationToken);
 
         var roles = await RolesOfAsync([.. page.Select(u => u.Id)], cancellationToken);
-        return new ManagedUserPage([.. page.Select(u => Map(u, roles))], total);
+        var organizations = await OrganizationNamesAsync(page.Select(u => u.OrganizationId), cancellationToken);
+        return new ManagedUserPage([.. page.Select(u => Map(u, roles, organizations))], total);
     }
 
     public async Task<ManagedUser?> FindAsync(Guid userId, CancellationToken cancellationToken)
@@ -87,7 +93,10 @@ public sealed class IdentityUserAdministration(
             return null;
         }
 
-        return Map(user, await RolesOfAsync([userId], cancellationToken));
+        return Map(
+            user,
+            await RolesOfAsync([userId], cancellationToken),
+            await OrganizationNamesAsync([user.OrganizationId], cancellationToken));
     }
 
     public async Task<CreateUserResult> CreateAsync(NewManagedUser user, CancellationToken cancellationToken)
@@ -109,6 +118,7 @@ public sealed class IdentityUserAdministration(
                     DisplayName = user.DisplayName,
                     CreatedAt = timeProvider.GetUtcNow().UtcDateTime,
                     ProExpiresAt = PlanLevels.HasPlanExpiry(user.Level) ? user.ProExpiresAt : null,
+                    OrganizationId = user.OrganizationId,
                 };
 
                 var created = await users.CreateAsync(account, user.Password);
@@ -118,12 +128,16 @@ public sealed class IdentityUserAdministration(
                     return CreateUserResult.Failed(Classify(created.Errors), [.. created.Errors.Select(e => e.Code)]);
                 }
 
-                var stored = Roles.StoredRolesFor(user.Level);
+                // A company admin also holds the CompanyAdmin role (outside the ladder), and only inside an organization.
+                IReadOnlyList<string> stored = user.CompanyAdmin && user.OrganizationId is not null
+                    ? [.. Roles.StoredRolesFor(user.Level), Roles.CompanyAdmin]
+                    : Roles.StoredRolesFor(user.Level);
                 await EnsureRolesExistAsync(stored);
                 Throw(await users.AddToRolesAsync(account, stored));
                 await transaction.CommitAsync(ct);
 
-                return CreateUserResult.Created(Map(account, stored));
+                return CreateUserResult.Created(
+                    Map(account, stored, await OrganizationNamesAsync([account.OrganizationId], CancellationToken.None)));
             },
             cancellationToken);
     }
@@ -170,7 +184,7 @@ public sealed class IdentityUserAdministration(
                 Throw(await users.UpdateSecurityStampAsync(account));
                 await transaction.CommitAsync(ct);
 
-                return Map(account, await users.GetRolesAsync(account));
+                return await MapAsync(account);
             },
             cancellationToken);
     }
@@ -203,7 +217,7 @@ public sealed class IdentityUserAdministration(
                 Throw(await users.UpdateSecurityStampAsync(account));
                 await transaction.CommitAsync(ct);
 
-                return Map(account, await users.GetRolesAsync(account));
+                return await MapAsync(account);
             },
             cancellationToken);
     }
@@ -234,7 +248,7 @@ public sealed class IdentityUserAdministration(
                 }
 
                 await transaction.CommitAsync(ct);
-                return Map(account, await users.GetRolesAsync(account));
+                return await MapAsync(account);
             },
             cancellationToken);
     }
@@ -282,6 +296,46 @@ public sealed class IdentityUserAdministration(
             cancellationToken);
     }
 
+    public async Task<ManagedUser?> SetCompanyAdminAsync(Guid userId, bool isCompanyAdmin, CancellationToken cancellationToken)
+    {
+        var strategy = db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(
+            async ct =>
+            {
+                db.ChangeTracker.Clear();
+                await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+                var account = await users.FindByIdAsync(userId.ToString());
+                if (account is null)
+                {
+                    return null;
+                }
+
+                // Only the CompanyAdmin role changes: the ladder roles, the expiry and the organization stay.
+                var current = await users.GetRolesAsync(account);
+                var holds = current.Contains(Roles.CompanyAdmin, StringComparer.OrdinalIgnoreCase);
+                if (isCompanyAdmin && !holds)
+                {
+                    await EnsureRolesExistAsync([Roles.CompanyAdmin]);
+                    Throw(await users.AddToRoleAsync(account, Roles.CompanyAdmin));
+                }
+                else if (!isCompanyAdmin && holds)
+                {
+                    var stored = current.First(r => string.Equals(r, Roles.CompanyAdmin, StringComparison.OrdinalIgnoreCase));
+                    Throw(await users.RemoveFromRoleAsync(account, stored));
+                }
+
+                if (isCompanyAdmin != holds)
+                {
+                    Throw(await users.UpdateSecurityStampAsync(account));
+                }
+
+                await transaction.CommitAsync(ct);
+                return await MapAsync(account);
+            },
+            cancellationToken);
+    }
+
     /// <summary>
     /// Creates any missing Identity role among <paramref name="names"/> (idempotent). The importer normally creates the
     /// ladder roles (create-admin, seed); a database that never saw it must not turn a valid ladder role into a 500.
@@ -317,10 +371,31 @@ public sealed class IdentityUserAdministration(
             .ToDictionary(g => g.Key, g => g.Select(r => r.Name!).Order(StringComparer.Ordinal).ToList());
     }
 
-    private static ManagedUser Map(ApplicationUser user, Dictionary<Guid, List<string>> roles) =>
-        Map(user, roles.TryGetValue(user.Id, out var held) ? held : []);
+    /// <summary>The names of the organizations among <paramref name="organizationIds"/> (nulls ignored), by id; one query at most.</summary>
+    private async Task<Dictionary<Guid, string>> OrganizationNamesAsync(IEnumerable<Guid?> organizationIds, CancellationToken cancellationToken)
+    {
+        var ids = organizationIds.OfType<Guid>().Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            return [];
+        }
 
-    private static ManagedUser Map(ApplicationUser user, IEnumerable<string> roles) => new(
+        return await db.Organizations.AsNoTracking()
+            .Where(o => ids.Contains(o.Id))
+            .ToDictionaryAsync(o => o.Id, o => o.Name, cancellationToken);
+    }
+
+    /// <summary>Maps a tracked account with its current roles and organization name.</summary>
+    private async Task<ManagedUser> MapAsync(ApplicationUser account) =>
+        Map(
+            account,
+            await users.GetRolesAsync(account),
+            await OrganizationNamesAsync([account.OrganizationId], CancellationToken.None));
+
+    private static ManagedUser Map(ApplicationUser user, Dictionary<Guid, List<string>> roles, Dictionary<Guid, string> organizations) =>
+        Map(user, roles.TryGetValue(user.Id, out var held) ? held : [], organizations);
+
+    private static ManagedUser Map(ApplicationUser user, IEnumerable<string> roles, Dictionary<Guid, string> organizations) => new(
         user.Id,
         user.Email ?? user.UserName ?? string.Empty,
         user.DisplayName,
@@ -331,7 +406,9 @@ public sealed class IdentityUserAdministration(
         user.LockoutEnd,
         user.RequestedPlan,
         user.PlanRequestedAt is { } requested ? DateTime.SpecifyKind(requested, DateTimeKind.Utc) : null,
-        user.DeletedAt is { } deleted ? DateTime.SpecifyKind(deleted, DateTimeKind.Utc) : null);
+        user.DeletedAt is { } deleted ? DateTime.SpecifyKind(deleted, DateTimeKind.Utc) : null,
+        user.OrganizationId,
+        user.OrganizationId is { } organizationId && organizations.TryGetValue(organizationId, out var name) ? name : null);
 
     /// <summary>Identity's error codes → why the account could not be created.</summary>
     private static CreateUserFailure Classify(IEnumerable<IdentityError> errors)

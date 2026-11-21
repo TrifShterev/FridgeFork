@@ -39,7 +39,7 @@ describe('QuotaWait', () => {
       mountWait(lang);
 
       dc('quota-wait').should('contain.text', t(lang, 'quota.upgrade.spins')).and('contain.text', t(lang, 'quota.orWait'));
-      dc('quota-wait-upgrade').should('have.attr', 'href', `/${lang}/pro`).and('have.text', t(lang, 'quota.upgrade.spins'));
+      dc('quota-wait-upgrade').should('have.attr', 'href', `/${lang}/pro?plan=pro`).and('have.text', t(lang, 'quota.upgrade.spins'));
       dc('quota-wait-timer').should('have.text', t(lang, 'time.hoursMinutes', { h: 5, m: 12 }));
     });
   });
@@ -47,7 +47,7 @@ describe('QuotaWait', () => {
   it('photos: the link says more photos', () => {
     mountWait('en', { feature: 'photos', 'data-cy': 'snap-quota' });
 
-    dc('snap-quota-upgrade').should('have.text', t('en', 'quota.upgrade.photos')).and('have.attr', 'href', '/en/pro');
+    dc('snap-quota-upgrade').should('have.text', t('en', 'quota.upgrade.photos')).and('have.attr', 'href', '/en/pro?plan=pro');
   });
 
   it('the timer counts down live, in m:ss under an hour', () => {

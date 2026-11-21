@@ -8,10 +8,11 @@ import { Tabs } from '../../ui/Tabs/Tabs';
 import { useCurrentUser } from '../auth/session';
 import styles from './Account.module.css';
 import { PlanTab } from './PlanTab';
+import { PrivacyTab } from './PrivacyTab';
 import { ProfileTab } from './ProfileTab';
 import { SecurityTab } from './SecurityTab';
 
-const TAB_IDS = ['profile', 'security', 'plan'] as const;
+const TAB_IDS = ['profile', 'security', 'privacy', 'plan'] as const;
 type TabId = (typeof TAB_IDS)[number];
 
 function toTabId(value: string | null): TabId {
@@ -28,8 +29,8 @@ function AccountSkeleton({ label }: { label: string }) {
 }
 
 /**
- * The signed-in user's account: Profile (details and avatar), Security (e-mail, two-factor, linked sign-ins)
- * and Plan (the pending Pro request). The tab is in the address (`?tab=security`); `&setup=2fa` starts the
+ * The signed-in user's account: Profile (details and avatar), Security (e-mail, two-factor, linked sign-ins),
+ * Privacy & data (data copy, delete account) and Plan (the pending Pro request). The tab is in the address (`?tab=security`); `&setup=2fa` starts the
  * two-factor set-up chosen at sign-up. Guests are sent to log in and come back here.
  */
 export function AccountPage() {
@@ -42,6 +43,8 @@ export function AccountPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = toTabId(searchParams.get('tab'));
   const setup = searchParams.get('setup') === '2fa';
+  const planValue = searchParams.get('plan');
+  const planParam = planValue === 'pro' || planValue === 'premium' ? planValue : null;
 
   if (bootstrapping) return <AccountSkeleton label={t('common.loading')} />;
   if (!signedIn) {
@@ -67,7 +70,8 @@ export function AccountPage() {
         items={[
           { id: 'profile', label: t('account.tabs.profile'), content: <ProfileTab user={user} /> },
           { id: 'security', label: t('account.tabs.security'), content: <SecurityTab user={user} autoStartTwoFactor={setup && tab === 'security'} /> },
-          { id: 'plan', label: t('account.tabs.plan'), content: <PlanTab user={user} /> },
+          { id: 'privacy', label: t('account.tabs.privacy'), content: <PrivacyTab user={user} /> },
+          { id: 'plan', label: t('account.tabs.plan'), content: <PlanTab user={user} {...(planParam ? { initialPlan: planParam } : {})} /> },
         ]}
         className={styles.tabs}
         data-cy="account-tabs"

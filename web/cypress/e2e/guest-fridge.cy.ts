@@ -16,8 +16,8 @@ describe('Guest fridge', () => {
         cy.dataCy('fridge-item-name').should('contain.text', PRODUCTS[key][lang]);
       });
       cy.dataCy('fridge-count').should('have.text', t(lang, 'common.productCount', { count: 3 }));
-      cy.dataCy('fridge-gate-recipes-hint').should('have.text', t(lang, 'fridge.enoughRecipes'));
-      cy.dataCy('fridge-find').should('not.be.disabled');
+      cy.dataCy('fridge-gate-recipes-hint').should('have.text', t(lang, 'fridge.enoughRecipes', { count: 3 }));
+      cy.dataCy('fridge-find').should('not.have.attr', 'aria-disabled', 'true').and('have.attr', 'href');
     });
   });
 
@@ -79,8 +79,10 @@ describe('Guest fridge', () => {
     cy.dataCy('fridge-item').should('have.length', 5);
 
     cy.dataCy('fridge-clear').click();
+    cy.dataCy('fridge-clear-dialog').should('be.visible');
+    cy.dataCy('fridge-clear-confirm').click();
     cy.dataCy('fridge-empty').should('be.visible');
-    cy.dataCy('fridge-find').should('be.disabled');
+    cy.dataCy('fridge-find').should('have.attr', 'aria-disabled', 'true');
     cy.reload();
     cy.dataCy('fridge-empty').should('be.visible');
   });
@@ -123,12 +125,16 @@ describe('Guest fridge', () => {
     cy.dataCy('fridge-item').should('not.exist');
   });
 
-  it('autocomplete → suggestions appear while typing and a click on one adds it', () => {
+  it('autocomplete → suggestions appear while typing; picking one fills the field and Add puts it in the fridge', () => {
     cy.visit('/en/fridge');
 
     cy.dataCy('fridge-product-input').type('pot');
     cy.dataCy('fridge-product-option').should('have.length.greaterThan', 0);
     cy.dataCy('fridge-product-option').first().should('contain.text', PRODUCTS.potato.en).click();
+    // Picking only fills the field and moves to Amount; Add puts it in the fridge.
+    cy.dataCy('fridge-product-input').should('have.value', PRODUCTS.potato.en);
+    cy.dataCy('fridge-item').should('not.exist');
+    cy.dataCy('fridge-add-product').click();
 
     cy.dataCy('fridge-item').should('have.length', 1);
     cy.dataCy('fridge-item-name').should('have.text', PRODUCTS.potato.en);

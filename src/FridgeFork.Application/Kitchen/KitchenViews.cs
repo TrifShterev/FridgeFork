@@ -2,6 +2,7 @@ using FridgeFork.Application.Abstractions.Kitchen;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Abstractions.Saved;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Ratings;
 using FridgeFork.Application.Saved;
 using FridgeFork.Application.Suggestions;
 using FridgeFork.Application.Suggestions.Local;
@@ -48,7 +49,8 @@ public sealed class KitchenViewLoader(
     CatalogueIndex index,
     ISavedItemsStore savedItems,
     IKitchenMenuStore kitchenMenus,
-    IOwnRecipeCardReader ownRecipes)
+    IOwnRecipeCardReader ownRecipes,
+    RecipeRatingCache? ratings = null)
 {
     /// <summary>
     /// 404 unless every recipe can be shown as a card: listed in the catalogue index, or the caller's own approved recipe
@@ -111,7 +113,7 @@ public sealed class KitchenViewLoader(
             .Concat(saved.SelectMany(KitchenViews.RecipeIds))
             .Concat(custom.SelectMany(m => m.Items.Select(i => i.RecipeId)));
         var own = await OwnRecipeCards.LoadAsync(ownRecipes, userId, ids, data, language, cancellationToken);
-        return new KitchenViews(data, language, saved, custom, own);
+        return new KitchenViews(data, language, saved, custom, own, ratings);
     }
 }
 
@@ -122,14 +124,17 @@ internal sealed class KitchenViews
 
     private readonly Dictionary<Guid, RecipeCardDto?> _cards = [];
     private readonly IReadOnlyDictionary<Guid, RecipeCardDto> _ownCards;
+    private readonly RecipeRatingCache? _ratings;
 
     public KitchenViews(
         CatalogueData data,
         Language language,
         IReadOnlyList<SavedMenuRecord> savedMenus,
         IReadOnlyList<KitchenMenuRecord> customMenus,
-        IReadOnlyDictionary<Guid, RecipeCardDto>? ownCards = null)
+        IReadOnlyDictionary<Guid, RecipeCardDto>? ownCards = null,
+        RecipeRatingCache? ratings = null)
     {
+        _ratings = ratings;
         _ownCards = ownCards ?? new Dictionary<Guid, RecipeCardDto>();
         Data = data;
         Language = language;
@@ -160,7 +165,7 @@ internal sealed class KitchenViews
         if (!_cards.TryGetValue(recipeId, out var card))
         {
             card = Data.RecipesById.TryGetValue(recipeId, out var recipe)
-                ? RecipeCards.Plain(recipe, Language)
+                ? RecipeCards.Plain(recipe, Language, _ratings)
                 : _ownCards.GetValueOrDefault(recipeId);
             _cards[recipeId] = card;
         }

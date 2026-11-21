@@ -1,0 +1,202 @@
+/* Company area: reuses the admin shell, rows and forms; only what is new lives here. */
+
+.fridgeColumns {
+  display: grid;
+  gap: var(--ff-space-5);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: start;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+  padding: var(--ff-space-5);
+  border: 1px solid var(--ff-color-border);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface);
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: var(--ff-text-lg);
+  font-weight: var(--ff-weight-bold);
+}
+
+.addRow {
+  display: grid;
+  gap: var(--ff-space-3);
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto;
+  align-items: end;
+}
+
+.checkList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dateRange {
+  display: grid;
+  gap: var(--ff-space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  padding: 0;
+  font-weight: var(--ff-weight-semibold);
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--ff-text-sm);
+}
+
+.table th,
+.table td {
+  padding: var(--ff-space-2) var(--ff-space-3);
+  border-bottom: 1px solid var(--ff-color-border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-2);
+}
+
+.warn {
+  padding: var(--ff-space-3) var(--ff-space-4);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-surface-notice);
+  color: var(--ff-color-text);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.planDay {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  padding: var(--ff-space-3) 0;
+  border-bottom: 1px solid var(--ff-color-border);
+}
+
+.planDayTitle {
+  margin: 0;
+  font-size: var(--ff-text-base);
+  font-weight: var(--ff-weight-bold);
+}
+
+.planSlot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-2);
+  align-items: baseline;
+}
+
+.planSlotName {
+  min-width: 6rem;
+  color: var(--ff-color-text-muted);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.menuGrid {
+  display: grid;
+  gap: var(--ff-space-4);
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pickerRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-3);
+  align-items: end;
+}
+
+.quantity {
+  display: inline-flex;
+  gap: var(--ff-space-1);
+  align-items: center;
+}
+
+@media (width <= 768px) {
+  .fridgeColumns,
+  .addRow,
+  .dateRange {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.hint {
+  margin: 0;
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+}
+
+.cardColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+}
+
+.fridgeEdit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+}
+
+.radioRow {
+  display: flex;
+  gap: var(--ff-space-2);
+  align-items: center;
+  min-height: var(--ff-control-md);
+}
+
+.tabsWrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+}
+
+.detailHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+}
+
+.recipeGrid {
+  display: grid;
+  gap: var(--ff-space-5);
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.authorLine {
+  margin: var(--ff-space-1) 0 0;
+  color: var(--ff-color-text-muted);
+  font-size: var(--ff-text-sm);
+}

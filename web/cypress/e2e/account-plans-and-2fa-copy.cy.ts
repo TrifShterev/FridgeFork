@@ -11,30 +11,27 @@ import { registerViaApi } from '../support/signupFlow';
 const money = (lang: string, amount: number) => new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR' }).format(amount);
 
 describe('Plan prices: the monthly figure only, and no VAT note outside sign-up', () => {
-  it('the Plan tab: the yearly card says €4.49/month, there is no yearly total, no "/year" and no VAT note', () => {
+  it('the Plan tab: the yearly card says €4.49/month with its yearly total, and says the prices exclude VAT', () => {
     registerViaApi(undefined, { plan: 'free' }).then((account) => {
       signInThroughForm('en', account);
       cy.visit('/en/account?tab=plan');
 
       cy.dataCy('account-plan-pro-yearly-price').should('have.text', t('en', 'plans.proYearly.price', { price: money('en', 4.49) }));
       cy.dataCy('account-plan-pro-monthly-price').should('have.text', t('en', 'plans.proMonthly.price', { price: money('en', 4.99) }));
-      cy.dataCy('account-plan').invoke('text').should('not.match', /53[.,]89/);
-      cy.dataCy('account-plan').invoke('text').should('not.match', /\/\s?(year|vuosi|година)/i);
-      cy.dataCy('signup-plan-vat-note').should('not.exist');
-      cy.dataCy('account-plan').should('not.contain.text', t('en', 'plans.vatNote'));
+      cy.dataCy('account-plan-pro-yearly-description').should('contain.text', money('en', 53.89));
+      cy.dataCy('account-plan-vat-note').should('have.text', t('en', 'plans.vatNote'));
     });
   });
 
   LANGS.forEach((lang) => {
-    it(`/${lang}/pro: the prices list the yearly plan per month only, with no VAT note`, () => {
+    it(`/${lang}/pro: the prices list the yearly plan per month with its yearly total, and say they exclude VAT`, () => {
       cy.visit(`/${lang}/pro`);
 
       cy.dataCy('pro-prices').should('be.visible');
       cy.dataCy('pro-price-monthly').should('have.text', t(lang, 'pro.priceMonthly', { price: money(lang, 4.99) }));
-      cy.dataCy('pro-price-yearly').should('have.text', t(lang, 'pro.priceYearly', { price: money(lang, 4.49), percent: 10 }));
-      cy.get('main').invoke('text').should('not.match', /53[.,]89/);
-      cy.get('main').invoke('text').should('not.match', /\/\s?(year|vuosi|година)\b/i);
-      cy.get('main').should('not.contain.text', t(lang, 'plans.vatNote'));
+      cy.dataCy('pro-price-yearly').should('contain.text', money(lang, 4.49)).and('contain.text', money(lang, 53.89));
+      cy.dataCy('pro-vat-note').should('have.text', t(lang, 'plans.vatNote'));
+      cy.dataCy('pro-pro-vat').should('be.visible');
       cy.dataCy('signup-plan-vat-note').should('not.exist');
     });
   });

@@ -29,7 +29,7 @@ export interface BulkApprovePanelProps {
   filter: ApprovalFilterDto;
 }
 
-type Confirm = { scope: 'filter' | 'all'; count: number } | null;
+type Confirm = { scope: 'filter' | 'all' | 'selection'; count: number } | null;
 
 /** The languages an approval covers: the reviewed language, or all three when the queue shows all. */
 function approvalLangs(reviewLang: ReviewLangFilter): Language[] {
@@ -108,11 +108,8 @@ export function BulkApprovePanel({ selected, reviewLang, filter }: BulkApprovePa
       setNotice({ tone: 'info', message: t('admin.bulk.nothingToApprove') });
       return;
     }
-    runApprove(
-      ApprovalScope.selection,
-      expected,
-      selected.map((item) => item.recipeId),
-    );
+    // Approving publishes translations: ask first (the result banner still offers Undo).
+    setConfirm({ scope: 'selection', count: expected });
   };
 
   const startPreview = (scope: 'filter' | 'all') => {
@@ -278,13 +275,21 @@ export function BulkApprovePanel({ selected, reviewLang, filter }: BulkApprovePa
       <Modal
         open={confirm !== null}
         onClose={closeConfirm}
-        title={confirm?.scope === 'all' ? t('admin.bulk.confirmAllTitle') : t('admin.bulk.confirmFilterTitle')}
+        title={
+          confirm?.scope === 'all'
+            ? t('admin.bulk.confirmAllTitle')
+            : confirm?.scope === 'selection'
+              ? t('admin.bulk.confirmSelectionTitle')
+              : t('admin.bulk.confirmFilterTitle')
+        }
         description={
           confirm
-            ? t(confirm.scope === 'all' ? 'admin.bulk.confirmAllBody' : 'admin.bulk.confirmFilterBody', {
-                count: confirm.count,
-                langs: langLabel,
-              })
+            ? confirm.scope === 'selection'
+              ? t('admin.bulk.confirmSelectionBody', { recipes: selected.length, count: confirm.count, langs: langLabel })
+              : t(confirm.scope === 'all' ? 'admin.bulk.confirmAllBody' : 'admin.bulk.confirmFilterBody', {
+                  count: confirm.count,
+                  langs: langLabel,
+                })
             : undefined
         }
         data-cy="admin-bulk-confirm"
@@ -311,7 +316,14 @@ export function BulkApprovePanel({ selected, reviewLang, filter }: BulkApprovePa
             disabled={confirm?.scope === 'all' && !typedOk}
             loading={approve.isPending}
             onClick={() => {
-              if (confirm) runApprove(confirm.scope, confirm.count, null);
+              if (!confirm) return;
+              if (confirm.scope === 'selection') {
+                runApprove(
+                  ApprovalScope.selection,
+                  confirm.count,
+                  selected.map((item) => item.recipeId),
+                );
+              } else runApprove(confirm.scope, confirm.count, null);
             }}
             data-cy="admin-bulk-confirm-submit"
           >

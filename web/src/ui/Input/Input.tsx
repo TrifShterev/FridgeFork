@@ -10,12 +10,13 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   /** Error text; also sets aria-invalid. */
   error?: string;
   ref?: Ref<HTMLInputElement>;
-  /** Input selector; the error text gets `${data-cy}-error`. */
+  /** Input selector; the error text gets `${data-cy}-error` unless `errorDataCy` is given. */
   'data-cy'?: string;
+  errorDataCy?: string;
 }
 
 /** Labelled text input with optional hint and error, wired with aria-describedby. */
-export function Input({ label, labelAside, hint, error, id, className, ref, 'data-cy': dataCy, ...rest }: InputProps) {
+export function Input({ label, labelAside, hint, error, id, className, ref, required, 'data-cy': dataCy, errorDataCy, ...rest }: InputProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
   const hintId = hint ? `${inputId}-hint` : undefined;
@@ -27,6 +28,11 @@ export function Input({ label, labelAside, hint, error, id, className, ref, 'dat
       <div className={styles.labelRow}>
         <label htmlFor={inputId} className={styles.label}>
           {label}
+          {required ? (
+            <span className={styles.required} aria-hidden="true">
+              {' *'}
+            </span>
+          ) : null}
         </label>
         {labelAside}
       </div>
@@ -34,6 +40,7 @@ export function Input({ label, labelAside, hint, error, id, className, ref, 'dat
         {...rest}
         ref={ref}
         id={inputId}
+        required={required}
         className={styles.input}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
@@ -45,7 +52,7 @@ export function Input({ label, labelAside, hint, error, id, className, ref, 'dat
         </span>
       ) : null}
       {error ? (
-        <span id={errorId} className={styles.error} data-cy={dataCy ? `${dataCy}-error` : undefined}>
+        <span id={errorId} className={styles.error} data-cy={errorDataCy ?? (dataCy ? `${dataCy}-error` : undefined)}>
           {error}
         </span>
       ) : null}

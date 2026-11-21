@@ -56,11 +56,11 @@ public sealed class RecipeImageWorkerTwoSourcesTests
             return Task.FromResult(rows);
         }
 
-        public Task<string?> SetImageAsync(Guid recipeId, string imageKey, string attribution, string sourceUrl, DateTimeOffset at, CancellationToken cancellationToken)
+        public Task<RecipeImageSwap> SetImageAsync(Guid recipeId, string imageKey, string attribution, string sourceUrl, DateTimeOffset at, CancellationToken cancellationToken)
         {
             Sets.Add(recipeId);
             _decided.Add(recipeId);
-            return Task.FromResult<string?>(null);
+            return Task.FromResult(RecipeImageSwap.AppliedOver(null));
         }
 
         public Task MarkAsync(Guid recipeId, RecipeImageSearchStatus status, DateTimeOffset at, CancellationToken cancellationToken)

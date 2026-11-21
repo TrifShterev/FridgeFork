@@ -39,6 +39,9 @@
   font-size: var(--ff-text-4xl);
   font-weight: var(--ff-weight-semibold);
   line-height: 1.1;
+
+  /* Keeps the title clear of the close button. */
+  padding-inline-end: var(--ff-space-8);
 }
 
 .description {
@@ -49,21 +52,6 @@
   position: absolute;
   top: var(--ff-space-3);
   right: var(--ff-space-3);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--ff-control-md);
-  height: var(--ff-control-md);
-  border: 0;
-  border-radius: var(--ff-radius-sm);
-  background: transparent;
-  color: var(--ff-color-text-muted);
-  cursor: pointer;
-}
-
-.close:hover {
-  background: var(--ff-color-surface-page);
-  color: var(--ff-color-text);
 }
 
 @keyframes appear {

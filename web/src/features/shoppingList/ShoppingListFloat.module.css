@@ -16,11 +16,8 @@
   pointer-events: auto;
 }
 
-.toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ff-space-2);
-  min-height: var(--ff-control-lg);
+/* The shared Button gives size, focus and disabled behaviour; this dresses it as a parchment tab. */
+button.toggle {
   padding: var(--ff-space-2) var(--ff-space-5);
   border: var(--ff-border-width) solid var(--ff-parchment-border);
   border-radius: var(--ff-radius-pill);
@@ -30,22 +27,17 @@
   font-family: var(--ff-font-body);
   font-size: var(--ff-text-md);
   font-weight: var(--ff-weight-bold);
-  cursor: pointer;
   transition:
     transform var(--ff-duration-base) var(--ff-ease),
     box-shadow var(--ff-duration-base) var(--ff-ease);
 }
 
-.toggle:hover {
+button.toggle:hover {
+  background: var(--ff-parchment-paper);
   transform: translateY(-2px);
 }
 
-.toggle:focus-visible {
-  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
-  outline-offset: 2px;
-}
-
-.toggleOpen {
+button.toggleOpen {
   border-color: var(--ff-ink-soft);
 }
 
@@ -110,7 +102,7 @@
     animation: none;
   }
 
-  .toggle:hover {
+  button.toggle:hover {
     transform: none;
   }
 }

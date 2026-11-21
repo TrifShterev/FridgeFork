@@ -64,3 +64,20 @@
     grid-column: 1 / -1;
   }
 }
+
+/* "Eggs added · 4 in your fridge": visible confirmation on a phone, where the fridge list is further down. */
+.summary {
+  display: none;
+}
+
+@media (width <= 900px) {
+  .summary {
+    display: block;
+    padding: var(--ff-space-2) var(--ff-space-3);
+    border-radius: var(--ff-radius-sm);
+    background: var(--ff-color-success-bg);
+    color: var(--ff-color-success-text);
+    font-size: var(--ff-text-md);
+    font-weight: var(--ff-weight-semibold);
+  }
+}

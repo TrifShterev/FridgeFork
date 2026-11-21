@@ -31,7 +31,8 @@ public sealed class DeleteMyAccountRequestValidator : AbstractValidator<DeleteMy
 
 /// <summary>
 /// Use case: a user deletes their own account. Signed-in User, Pro and Premium accounts; Admin and above get 403
-/// <c>account-not-deletable</c>. Proves who is asking first (<see cref="SecuritySteps.ReauthenticateAsync"/>: the password,
+/// <c>account-not-deletable</c>. A company admin also gets 403 <c>account-not-deletable</c> (the SuperAdmin revokes the
+/// role first). Proves who is asking first (<see cref="SecuritySteps.ReauthenticateAsync"/>: the password,
 /// counted toward the sign-in throttle when wrong, or a recent sign-in for accounts without one). Then, like an admin's
 /// soft delete: the account is soft-deleted through <see cref="IUserAdministration.SoftDeleteAsync"/> with
 /// <c>DeletedBy</c> = the user (locked for good, kept for a SuperAdmin restore or erase), <b>every</b> session ends at
@@ -56,6 +57,12 @@ public sealed class DeleteMyAccountHandler(
         if (user.Level >= RoleLevel.Admin)
         {
             throw new ActionForbiddenException(ForbiddenCodes.AccountNotDeletable, "Admin accounts cannot delete themselves.");
+        }
+
+        // A company admin is managed by the SuperAdmin (revoke the role first): 403, like an Admin.
+        if (user.IsCompanyAdmin)
+        {
+            throw new ActionForbiddenException(ForbiddenCodes.AccountNotDeletable, "A company admin cannot delete their own account.");
         }
 
         var proof = await SecuritySteps.ReauthenticateAsync(

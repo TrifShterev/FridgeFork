@@ -47,9 +47,9 @@ export function Stepper({
         type="button"
         className={styles.step}
         onClick={() => {
-          onChange(Math.max(min, value - step));
+          if (canDecrement) onChange(Math.max(min, value - step));
         }}
-        disabled={!canDecrement}
+        aria-disabled={!canDecrement || undefined}
         aria-label={decrementLabel ?? t('stepper.decrease')}
         data-cy={sel('decrement')}
       >
@@ -62,9 +62,9 @@ export function Stepper({
         type="button"
         className={styles.step}
         onClick={() => {
-          onChange(Math.min(max, value + step));
+          if (canIncrement) onChange(Math.min(max, value + step));
         }}
-        disabled={!canIncrement}
+        aria-disabled={!canIncrement || undefined}
         aria-label={incrementLabel ?? t('stepper.increase')}
         data-cy={sel('increment')}
       >

@@ -52,9 +52,9 @@ describe('Sign-up', () => {
     cy.dataCy('signup-step-plan').should('be.visible');
     cy.dataCy('signup-plan-free').should('be.checked');
     cy.dataCy('signup-plan-pro-monthly-price').should('have.text', t('en', 'plans.proMonthly.price', { price: money('en', 4.99) }));
-    // The yearly card shows only the per-month price; the yearly total never appears.
+    // The yearly card shows the per-month price large and the yearly total in its description.
     cy.dataCy('signup-plan-pro-yearly-price').should('have.text', t('en', 'plans.proYearly.price', { price: money('en', 4.49) }));
-    cy.dataCy('signup-step-plan').invoke('text').should('not.match', /53[.,]89/);
+    cy.dataCy('signup-plan-pro-yearly-description').should('contain.text', t('en', 'plans.yearlyTotal', { total: money('en', 53.89), percent: 10 }));
     cy.dataCy('signup-plan-vat-note').should('have.text', t('en', 'plans.vatNote'));
     cy.dataCy('signup-plan-pro-yearly-card').click();
     cy.dataCy('signup-plan-pro-yearly').should('be.checked');
@@ -62,18 +62,18 @@ describe('Sign-up', () => {
 
     // Step 4: Agreements — Create account stays blocked until all four are ticked.
     cy.dataCy('signup-step-agreements').should('be.visible');
-    cy.dataCy('signup-submit').should('be.disabled');
+    cy.dataCy('signup-submit').should('have.attr', 'aria-disabled', 'true');
     ['signup-consent-terms', 'signup-consent-conduct', 'signup-consent-content-licence'].forEach((selector) => {
       cy.dataCy(selector).check({ force: true });
-      cy.dataCy('signup-submit').should('be.disabled');
+      cy.dataCy('signup-submit').should('have.attr', 'aria-disabled', 'true');
     });
     cy.dataCy('signup-consent-privacy').check({ force: true });
-    cy.dataCy('signup-submit').should('be.enabled').click();
+    cy.dataCy('signup-submit').should('not.have.attr', 'aria-disabled', 'true').click();
 
     cy.wait('@register').then(({ request, response }) => {
       expect(response?.statusCode, 'register status').to.equal(200);
       expect(request.body).to.include({ email, plan: 'proYearly', avatarPresetId: 'carrot', language: 'en', countryCode: 'BG' });
-      expect(request.body.consents).to.deep.equal({ terms: true, conduct: true, contentLicence: true, privacy: true, version: '2026-11-13.2' });
+      expect(request.body.consents).to.deep.equal({ terms: true, conduct: true, contentLicence: true, privacy: true, version: '2026-11-19' });
     });
 
     // Signed in at once: the dashboard, the avatar in the header and the banner.
@@ -138,9 +138,9 @@ describe('Sign-up', () => {
     cy.dataCy('signup-plan-pro-monthly-card').click();
     nextStep();
 
-    cy.dataCy('signup-submit').should('be.disabled');
+    cy.dataCy('signup-submit').should('have.attr', 'aria-disabled', 'true');
     tickAllConsents();
-    cy.dataCy('signup-submit').should('be.enabled').click();
+    cy.dataCy('signup-submit').should('not.have.attr', 'aria-disabled', 'true').click();
 
     cy.wait('@register').then(({ request, response }) => {
       expect(response?.statusCode).to.equal(200);
@@ -222,7 +222,7 @@ describe('Sign-up', () => {
     cy.dataCy('signup-name').should('have.value', 'Second Try');
     nextStep();
     nextStep();
-    cy.dataCy('signup-submit').should('be.enabled').click();
+    cy.dataCy('signup-submit').should('not.have.attr', 'aria-disabled', 'true').click();
 
     cy.wait('@register').its('response.statusCode').should('equal', 200);
     cy.location('pathname').should('eq', '/en/dashboard');
@@ -414,7 +414,7 @@ describe('Sign-up: the country is required', () => {
 
 describe('Sign-up: the plan step prices and VAT note', () => {
   (['bg', 'en', 'fi'] as const).forEach((lang) => {
-    it(`/${lang}: the yearly card shows only the per-month price, the VAT note is under the cards`, () => {
+    it(`/${lang}: the yearly card shows the per-month price and the yearly total, the VAT note is under the cards`, () => {
       cy.visit(`/${lang}/signup`);
       fillAccountStep(uniqueEmail(`plan-${lang}`));
       nextStep();
@@ -424,8 +424,7 @@ describe('Sign-up: the plan step prices and VAT note', () => {
       cy.dataCy('signup-step-plan').should('be.visible');
       cy.dataCy('signup-plan-pro-yearly-price').should('have.text', t(lang, 'plans.proYearly.price', { price: money(lang, 4.49) }));
       cy.dataCy('signup-plan-pro-yearly-badge').should('have.text', t(lang, 'plans.bestValue'));
-      cy.dataCy('signup-plan-pro-yearly-description').should('contain.text', t(lang, 'plans.save', { percent: 10 }));
-      cy.dataCy('signup-step-plan').invoke('text').should('not.match', /53[.,]89/);
+      cy.dataCy('signup-plan-pro-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, 53.89), percent: 10 }));
       cy.dataCy('signup-step-plan').invoke('text').should('not.match', /\/\s?(year|vuosi|година)/i);
       cy.dataCy('signup-plan-vat-note').should('be.visible').and('have.text', t(lang, 'plans.vatNote'));
     });

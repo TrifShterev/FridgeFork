@@ -10,9 +10,10 @@ import { useLanguage } from '../../i18n/useLanguage';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { LockIcon } from '../../ui/Icon/icons';
-import { Input } from '../../ui/Input/Input';
 import styles from './Auth.module.css';
-import { checkPasswordRules, describePasswordErrors, PASSWORD_RULE_IDS, passwordMeetsRules } from './passwordRules';
+import { describePasswordErrors, passwordMeetsRules } from './passwordRules';
+import { PasswordInput } from './PasswordInput';
+import { PasswordRulesList } from './PasswordRulesList';
 
 const GUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -55,8 +56,6 @@ export function ResetPasswordPage() {
     // Router-aware equivalent of history.replaceState: the token leaves the address bar and the history entry.
     if (window.location.search !== '') void navigate(pathname, { replace: true });
   }, [navigate, pathname]);
-
-  const rules = checkPasswordRules(password);
 
   if (link === null || linkRejected) {
     return (
@@ -127,20 +126,6 @@ export function ResetPasswordPage() {
     );
   };
 
-  const toggle = (
-    <Button
-      variant="link"
-      size="sm"
-      onClick={() => {
-        setVisible((value) => !value);
-      }}
-      aria-pressed={visible}
-      data-cy="reset-password-toggle-visibility"
-    >
-      {visible ? t('auth.reset.hide') : t('auth.reset.show')}
-    </Button>
-  );
-
   return (
     <section className={styles.page} aria-labelledby="reset-password-title" data-cy="reset-password-page">
       <div className={styles.card}>
@@ -152,33 +137,25 @@ export function ResetPasswordPage() {
         </h1>
         <form className={styles.form} onSubmit={submit} noValidate data-cy="reset-password-form">
           <p className={styles.lead}>{t('auth.reset.lead')}</p>
-          <Input
+          <PasswordInput
             label={t('auth.reset.newPassword')}
-            type={visible ? 'text' : 'password'}
+            visible={visible}
+            onVisibleChange={setVisible}
+            toggleDataCy="reset-password-toggle-visibility"
             value={password}
             onChange={(event) => {
               setPassword(event.target.value);
             }}
             autoComplete="new-password"
             required
-            labelAside={toggle}
             data-cy="reset-password-new"
           />
-          <ul className={styles.rules} aria-label={t('auth.reset.rulesTitle')} data-cy="reset-password-rules">
-            {PASSWORD_RULE_IDS.map((id) => (
-              <li
-                key={id}
-                className={rules[id] ? `${styles.rule} ${styles.ruleMet}` : styles.rule}
-                data-met={rules[id]}
-                data-cy={`reset-password-rule-${id}`}
-              >
-                {t(`auth.reset.rules.${id}`)}
-              </li>
-            ))}
-          </ul>
-          <Input
+          <PasswordRulesList password={password} data-cy="reset-password-rules" ruleDataCy="reset-password-rule" />
+          <PasswordInput
             label={t('auth.reset.confirmPassword')}
-            type={visible ? 'text' : 'password'}
+            visible={visible}
+            onVisibleChange={setVisible}
+            toggleDataCy="reset-password-confirm-toggle"
             value={confirm}
             onChange={(event) => {
               setConfirm(event.target.value);

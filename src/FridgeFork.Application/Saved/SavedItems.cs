@@ -3,6 +3,7 @@ using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Abstractions.Saved;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Ratings;
 using FridgeFork.Application.Suggestions;
 using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Application.Users;
@@ -105,12 +106,15 @@ public enum SavedItemKind
 
     /// <summary>A cookbook (<c>/me/cookbooks</c>).</summary>
     Cookbook = 3,
+
+    /// <summary>An extra (named) fridge besides the main fridge (<c>/me/fridges</c>).</summary>
+    Fridge = 4,
 }
 
 /// <summary>
-/// The account is at its cap of visible saved recipes, saved menus, custom menus or cookbooks. Maps to <b>409</b>
-/// <c>saved-limit-reached</c> with the extensions <c>code</c>, <c>kind</c> (<c>recipe</c> | <c>menu</c> |
-/// <c>customMenu</c> | <c>cookbook</c>) and <c>limit</c>.
+/// The account is at its cap of visible saved recipes, saved menus, custom menus, cookbooks or extra fridges. Maps to
+/// <b>409</b> <c>saved-limit-reached</c> with the extensions <c>code</c>, <c>kind</c> (<c>recipe</c> | <c>menu</c> |
+/// <c>customMenu</c> | <c>cookbook</c> | <c>fridge</c>) and <c>limit</c>.
 /// </summary>
 public sealed class SavedLimitReachedException : Exception
 {
@@ -143,12 +147,13 @@ public sealed class SavedLimitReachedException : Exception
     /// <summary>The wire name of <see cref="Kind"/>.</summary>
     public string KindName => WireName(Kind);
 
-    /// <summary>The wire name of a kind: <c>recipe</c>, <c>menu</c>, <c>customMenu</c> or <c>cookbook</c>.</summary>
+    /// <summary>The wire name of a kind: <c>recipe</c>, <c>menu</c>, <c>customMenu</c>, <c>cookbook</c> or <c>fridge</c>.</summary>
     public static string WireName(SavedItemKind kind) => kind switch
     {
         SavedItemKind.Menu => "menu",
         SavedItemKind.CustomMenu => "customMenu",
         SavedItemKind.Cookbook => "cookbook",
+        SavedItemKind.Fridge => "fridge",
         _ => "recipe",
     };
 }
@@ -236,8 +241,11 @@ public sealed class SaveRecipeHandler(
     {
         ArgumentNullException.ThrowIfNull(command);
         var (userId, level) = await planSync.SyncAsync(cancellationToken);
-        var isOwn = await OwnRecipeCards.IsOwnApprovedAsync(ownRecipes, userId, command.RecipeId, cancellationToken);
-        if (!isOwn && !index.Current.RecipesById.ContainsKey(command.RecipeId))
+        // The reader answers for the caller's own approved recipes and for recipes shared in their company; only the
+        // caller's own (IsOwn) are exempt from the cap.
+        var card = (await ownRecipes.GetApprovedAsync(userId, [command.RecipeId], cancellationToken)).FirstOrDefault(c => c.Id == command.RecipeId);
+        var isOwn = card?.IsOwn == true;
+        if (card is null && !index.Current.RecipesById.ContainsKey(command.RecipeId))
         {
             throw new EntityNotFoundException("Recipe", command.RecipeId.ToString());
         }
@@ -389,7 +397,8 @@ public sealed class GetDashboardHandler(
     IOwnRecipeCardReader ownRecipes,
     CatalogueIndex index,
     SavedItemsPlanSync planSync,
-    PlanLimitsOptions limits)
+    PlanLimitsOptions limits,
+    RecipeRatingCache? ratings = null)
 {
     public async Task<DashboardResponse> HandleAsync(Language language, CancellationToken cancellationToken)
     {
@@ -399,7 +408,8 @@ public sealed class GetDashboardHandler(
         var hidden = await store.HiddenCountAsync(userId, cancellationToken);
         var tier = limits.For(level);
 
-        var ownIds = saved.Recipes.Where(r => r.IsOwn).Select(r => r.RecipeId)
+        // Every saved recipe the index does not hold is looked up (once): own approved recipes and company-shared ones.
+        var ownIds = saved.Recipes.Select(r => r.RecipeId)
             .Concat(saved.Menus.SelectMany(m => new[] { m.StarterId, m.MainId, m.DessertId }));
         var own = await OwnRecipeCards.LoadAsync(ownRecipes, userId, ownIds, data, language, cancellationToken);
 
@@ -446,7 +456,7 @@ public sealed class GetDashboardHandler(
 
         RecipeCardDto? Card(Guid recipeId) =>
             data.RecipesById.TryGetValue(recipeId, out var recipe)
-                ? RecipeCards.Plain(recipe, language)
+                ? RecipeCards.Plain(recipe, language, ratings)
                 : own.GetValueOrDefault(recipeId);
     }
 }

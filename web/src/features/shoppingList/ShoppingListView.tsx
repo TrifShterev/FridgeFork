@@ -8,7 +8,7 @@ import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { CategoryDot } from '../../ui/CategoryDot/CategoryDot';
 import { cx } from '../../ui/cx';
-import { CopyIcon, PrintIcon, TrashIcon } from '../../ui/Icon/icons';
+import { ChevronDownIcon, CopyIcon, PrintIcon, TrashIcon } from '../../ui/Icon/icons';
 import { Modal } from '../../ui/Modal/Modal';
 import { ProgressBar } from '../../ui/ProgressBar/ProgressBar';
 import { VisuallyHidden } from '../../ui/VisuallyHidden/VisuallyHidden';
@@ -16,7 +16,15 @@ import { groupItems } from './shoppingListModel';
 import styles from './ShoppingList.module.css';
 import { ShoppingListItemRow } from './ShoppingListItemRow';
 
+/** Show / hide the list body (the heading, the count and the toggle stay). */
+export interface ShoppingListCollapse {
+  collapsed: boolean;
+  onToggle: () => void;
+}
+
 export interface ShoppingListViewProps {
+  /** Adds a "Hide list / Show list" disclosure button to the heading. */
+  collapse?: ShoppingListCollapse;
   list: ShoppingListResponse;
   /** section = wide block on the dashboard (groups side by side); card = narrow card beside the fridge (scrolls inside). */
   variant: 'section' | 'card';
@@ -35,14 +43,20 @@ export interface ShoppingListViewProps {
    * navigation key when the URL says #shopping-list). Leave undefined to do nothing.
    */
   focusToken?: string;
+  /** Shows the list as plain information: no toolbar, no ticking, no removing (someone else's list). The actions are then not needed. */
+  readOnly?: boolean;
   /** The user ticked (true) or un-ticked (false) a product. */
-  onToggle: (productId: string, checked: boolean) => void;
-  onRemove: (productId: string) => void;
-  onMoveToFridge: () => void;
-  onClearChecked: () => void;
-  onCopy: () => void;
+  onToggle?: (productId: string, checked: boolean) => void;
+  onRemove?: (productId: string) => void;
+  onMoveToFridge?: () => void;
+  onClearChecked?: () => void;
+  onCopy?: () => void;
   /** Called after the user confirmed in the delete dialog. */
-  onDeleteList: () => void;
+  onDeleteList?: () => void;
+}
+
+function noop(): void {
+  // Read-only views pass no actions.
 }
 
 type FocusTarget = { kind: 'item'; productId: string } | { kind: 'title' };
@@ -103,12 +117,14 @@ export function ShoppingListView({
   addProduct,
   pickerOpen = false,
   focusToken,
-  onToggle,
-  onRemove,
-  onMoveToFridge,
-  onClearChecked,
-  onCopy,
-  onDeleteList,
+  collapse,
+  readOnly = false,
+  onToggle = noop,
+  onRemove = noop,
+  onMoveToFridge = noop,
+  onClearChecked = noop,
+  onCopy = noop,
+  onDeleteList = noop,
 }: ShoppingListViewProps) {
   const { t } = useTranslation();
   const lang = useLanguage();
@@ -119,6 +135,7 @@ export function ShoppingListView({
   const refocus = useRefocus(rootRef, titleRef);
   const [announcement, setAnnouncement] = useState('');
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const deleteCancelRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (focusToken === undefined) return;
@@ -130,6 +147,9 @@ export function ShoppingListView({
   const empty = list.totalCount === 0;
   const full = list.totalCount >= list.limit;
   const bought = list.checkedCount;
+  const collapsed = collapse?.collapsed ?? false;
+  const bodyId = `${baseId}-body`;
+  const toBuy = list.totalCount - bought;
 
   const toggle = (item: ShoppingListItemDto, checked: boolean) => {
     setAnnouncement(t(checked ? 'shoppingList.announceChecked' : 'shoppingList.announceUnchecked', { name: item.name }));
@@ -178,9 +198,27 @@ export function ShoppingListView({
           <span className={styles.count} data-cy="shopping-list-count">
             {t('common.productCount', { count: list.totalCount })}
           </span>
+          {collapse ? (
+            <button
+              type="button"
+              className={styles.collapseToggle}
+              aria-expanded={!collapsed}
+              aria-controls={bodyId}
+              onClick={collapse.onToggle}
+              data-cy="dashboard-list-collapse"
+            >
+              <ChevronDownIcon size={16} className={cx(styles.chevron, !collapsed && styles.chevronOpen)} />
+              {collapsed ? t('shoppingList.collapseShow') : t('shoppingList.collapseHide')}
+            </button>
+          ) : null}
         </div>
-        {variant === 'section' ? <p className={styles.lead}>{t('shoppingList.lead')}</p> : null}
-        {empty ? null : (
+        {collapsed ? (
+          <p className={styles.collapsedSummary} data-cy="dashboard-list-collapsed-summary">
+            {t('shoppingList.collapsedSummary', { count: toBuy })}
+          </p>
+        ) : null}
+        {variant === 'section' && !collapsed ? <p className={styles.lead}>{t('shoppingList.lead')}</p> : null}
+        {empty || collapsed ? null : (
           <ProgressBar
             label={t('shoppingList.progress', { checked: bought, total: list.totalCount })}
             valueText=""
@@ -192,6 +230,7 @@ export function ShoppingListView({
         )}
       </header>
 
+      <div id={bodyId} className={styles.body} hidden={collapsed} data-cy={collapse ? 'dashboard-list-body' : 'shopping-list-body'}>
       {full ? (
         <p className={styles.full} role="status" data-cy="shopping-list-full">
           {t('shoppingList.full', { limit: list.limit })}
@@ -201,7 +240,8 @@ export function ShoppingListView({
       {empty ? (
         <div className={styles.empty} data-cy="shopping-list-empty">
           <h3 className={styles.emptyTitle}>{t('shoppingList.emptyTitle')}</h3>
-          <p className={styles.emptyBody}>{t('shoppingList.emptyBody')}</p>
+          {readOnly ? null : <p className={styles.emptyBody}>{t('shoppingList.emptyBody')}</p>}
+          {readOnly ? null : (
           <ButtonLink
             to={fridgeEmpty ? paths.fridge(lang) : paths.recipes(lang)}
             variant="primary"
@@ -210,6 +250,7 @@ export function ShoppingListView({
           >
             {fridgeEmpty ? t('shoppingList.emptyCtaFridge') : t('shoppingList.emptyCta')}
           </ButtonLink>
+          )}
         </div>
       ) : null}
 
@@ -217,6 +258,7 @@ export function ShoppingListView({
 
       {empty ? null : (
         <>
+          {readOnly ? null : (
           <div
             className={cx(styles.toolbar, pickerOpen && styles.toolbarLocked)}
             inert={pickerOpen}
@@ -259,6 +301,7 @@ export function ShoppingListView({
               {t('shoppingList.deleteList')}
             </Button>
           </div>
+          )}
 
           <div className={styles.groups} data-cy="shopping-list-groups">
             {groups.map(({ category, items }) => (
@@ -275,7 +318,7 @@ export function ShoppingListView({
                 </h3>
                 <ul className={styles.items}>
                   {items.map((item) => (
-                    <ShoppingListItemRow key={item.productId} item={item} onToggle={toggle} onRemove={remove} />
+                    <ShoppingListItemRow key={item.productId} item={item} onToggle={toggle} onRemove={remove} readOnly={readOnly} />
                   ))}
                 </ul>
               </section>
@@ -283,11 +326,13 @@ export function ShoppingListView({
           </div>
         </>
       )}
+      </div>
 
       <VisuallyHidden role="status" aria-live="polite" data-cy="shopping-list-announcement">
         {announcement}
       </VisuallyHidden>
 
+      {readOnly ? null : (
       <Modal
         open={deleteOpen}
         onClose={() => {
@@ -296,13 +341,15 @@ export function ShoppingListView({
         title={t('shoppingList.deleteTitle')}
         description={t('shoppingList.deleteBody', { count: list.totalCount })}
         icon={<TrashIcon size={24} />}
+        initialFocusRef={deleteCancelRef}
         data-cy="shopping-list-delete-modal"
       >
         <div className={styles.modalActions}>
-          <Button variant="primary" size="lg" block onClick={confirmDelete} data-cy="shopping-list-delete-confirm">
+          <Button variant="danger" size="lg" block onClick={confirmDelete} data-cy="shopping-list-delete-confirm">
             {t('shoppingList.deleteConfirm')}
           </Button>
           <Button
+            ref={deleteCancelRef}
             variant="ghost"
             size="md"
             block
@@ -315,6 +362,7 @@ export function ShoppingListView({
           </Button>
         </div>
       </Modal>
+      )}
     </section>
   );
 }

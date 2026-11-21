@@ -62,7 +62,7 @@
   gap: var(--ff-space-2);
   min-width: 0;
   padding: var(--ff-space-5) var(--ff-space-4) var(--ff-space-4);
-  border: var(--ff-border-width-strong) solid var(--ff-color-border-strong);
+  border: var(--ff-border-width-strong) solid var(--ff-color-control-border);
   border-radius: var(--ff-radius-lg);
   background: var(--ff-color-surface);
   transition:
@@ -76,8 +76,8 @@
 }
 
 .input:checked + .card {
-  border-color: var(--ff-color-accent);
-  background: var(--ff-color-surface-subtle);
+  border-color: var(--ff-color-selected-border);
+  background: var(--ff-color-selected-bg);
   box-shadow: var(--ff-shadow-card);
 }
 
@@ -87,9 +87,9 @@
 }
 
 .input:disabled + .card {
-  border-color: var(--ff-color-border);
-  background: var(--ff-color-surface-neutral);
-  color: var(--ff-color-text-muted);
+  border-color: var(--ff-color-disabled-border);
+  background: var(--ff-color-disabled-bg);
+  color: var(--ff-color-disabled-text);
 }
 
 .badge {
@@ -121,7 +121,7 @@
   justify-content: center;
   width: var(--ff-icon-md);
   height: var(--ff-icon-md);
-  border: var(--ff-border-width-strong) solid var(--ff-color-border-strong);
+  border: var(--ff-border-width-strong) solid var(--ff-color-control-border);
   border-radius: var(--ff-radius-pill);
   background: var(--ff-color-surface);
 }
@@ -175,4 +175,19 @@
   color: var(--ff-color-danger);
   font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-semibold);
+}
+
+@media (forced-colors: active) {
+  .input:checked + .card {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+  }
+
+  .input:checked + .card .dot {
+    border-color: Highlight;
+  }
+
+  .input:checked + .card .dot::after {
+    background: Highlight;
+  }
 }

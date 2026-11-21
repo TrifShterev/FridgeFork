@@ -19,10 +19,10 @@ function mountProgress(current: number, lang: 'bg' | 'en' | 'fi' = 'en') {
 }
 
 describe('WizardProgress', () => {
-  it('is a labelled navigation landmark with one list item per step, in order', () => {
+  it('is a labelled group with one list item per step, in order', () => {
     mountProgress(0);
 
-    dc('progress').should('match', 'nav').and('have.attr', 'aria-label', 'Sign-up progress');
+    dc('progress').should('have.attr', 'role', 'group').and('have.attr', 'aria-label', 'Sign-up progress');
     cy.get('[data-cy="progress"] ol > li').should('have.length', 4);
     STEPS.forEach((step, index) => {
       cy.get('[data-cy="progress"] ol > li').eq(index).should('have.attr', 'data-cy', `progress-step-${step.id}`);

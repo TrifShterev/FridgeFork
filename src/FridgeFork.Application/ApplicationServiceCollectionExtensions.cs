@@ -1,9 +1,11 @@
 using FluentValidation;
 using FridgeFork.Application.Abstractions.Spins;
 using FridgeFork.Application.Admin;
+using FridgeFork.Application.Admin.Audit;
 using FridgeFork.Application.Admin.Catalogue;
 using FridgeFork.Application.Admin.Comments;
 using FridgeFork.Application.Admin.GoLive;
+using FridgeFork.Application.Admin.Organizations;
 using FridgeFork.Application.Admin.Recipes;
 using FridgeFork.Application.Admin.ReviewQueue;
 using FridgeFork.Application.Admin.Translations;
@@ -11,12 +13,14 @@ using FridgeFork.Application.Admin.Users;
 using FridgeFork.Application.Admin.UserSubmissions;
 using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Companies;
 using FridgeFork.Application.Contact;
 using FridgeFork.Application.Kitchen;
 using FridgeFork.Application.MyFridge;
 using FridgeFork.Application.MyFridge.Scans;
 using FridgeFork.Application.Products.Matching;
 using FridgeFork.Application.Products.SearchProducts;
+using FridgeFork.Application.Ratings;
 using FridgeFork.Application.Recipes.GetFeaturedRecipes;
 using FridgeFork.Application.Recipes.GetRecipe;
 using FridgeFork.Application.Recipes.SearchCatalogue;
@@ -62,11 +66,20 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddKeyedSingleton<ISuggestionEngine, LocalSuggestionEngine>(SuggestionEngineKeys.Local);
         services.TryAddScoped<CatalogueIndexRefresher>();
 
+        // Recipe ratings (Fork-o-meter): totals in memory for cards and the recipe page (rule 6). IRecipeRatingStore comes
+        // from AddPersistence(); the API's hosted refresher loads the cache at start-up and every 10 minutes.
+        services.TryAddSingleton<RecipeRatingCache>();
+        services.TryAddScoped<RecipeRatingCacheRefresher>();
+        services.TryAddScoped<RateRecipeHandler>();
+        services.TryAddScoped<RemoveRecipeRatingHandler>();
+
         // Handlers: one per use case.
         services.TryAddScoped<SearchProductsHandler>();
         services.TryAddScoped<GetSuggestionsHandler>();
         services.TryAddScoped<GetRecipeHandler>();
-        services.TryAddScoped(sp => new GetFeaturedRecipesHandler(sp.GetRequiredService<CatalogueIndex>()));
+        services.TryAddScoped(sp => new GetFeaturedRecipesHandler(
+            sp.GetRequiredService<CatalogueIndex>(),
+            ratings: sp.GetRequiredService<RecipeRatingCache>()));
         services.TryAddScoped<GetSiteStatusHandler>();
 
         // Auth (Phase 2 core). The ports (IUserAccounts, IRefreshTokenStore, ICurrentUser, ...) and AuthSettings come from AddAuth().
@@ -122,6 +135,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<DisableTwoFactorHandler>();
         services.TryAddScoped<RegenerateRecoveryCodesHandler>();
         services.TryAddScoped<DeleteMyAccountHandler>();
+        services.TryAddScoped<ExportMyDataHandler>();
 
         // SMS 2FA (hidden; User / Pro only). TwoFactorSmsOptions: the API registers the configured value first
         // (TwoFactor:Sms:Enabled); this is the fallback (off). ISmsSender comes from AddSms().
@@ -143,6 +157,8 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<UpdateAdminRecipeHandler>();
         services.TryAddScoped<DeleteAdminRecipeHandler>();
         services.TryAddScoped<RestoreAdminRecipeHandler>();
+        services.TryAddScoped<UploadAdminRecipePhotoHandler>();
+        services.TryAddScoped<RemoveAdminRecipePhotoHandler>();
         services.TryAddScoped<PreviewApprovalHandler>();
         services.TryAddScoped<ApproveTranslationsHandler>();
         services.TryAddScoped<UnapproveTranslationsHandler>();
@@ -198,6 +214,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<SoftDeleteUserHandler>();
         services.TryAddScoped<RestoreUserHandler>();
         services.TryAddScoped<EraseUserHandler>();
+        services.TryAddScoped<ListAuditLogHandler>();
 
         // Shopping list. ShoppingListOptions: the API registers the configured value first (ShoppingList:MaxItems);
         // this is the fallback. IShoppingListStore and IRecipeIngredientReader come from AddPersistence().
@@ -219,6 +236,13 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<UpdateFridgeItemHandler>();
         services.TryAddScoped<RemoveFridgeItemHandler>();
         services.TryAddScoped<ClearFridgeHandler>();
+
+        // Extra fridges (/me/fridges). IFridgeStore comes from AddPersistence().
+        services.TryAddScoped<ListFridgesHandler>();
+        services.TryAddScoped<CreateFridgeHandler>();
+        services.TryAddScoped<RenameFridgeHandler>();
+        services.TryAddScoped<DeleteFridgeHandler>();
+        services.TryAddScoped<SetActiveFridgeHandler>();
 
         // SnapMyFridge (/me/fridge/scans, /admin/fridge-scans/stats). SnapFridgeOptions: the API registers the configured value
         // first (SnapFridge:*); this is the fallback. IFridgeScanStore comes from AddPersistence(), IFridgeVisionService from
@@ -269,7 +293,65 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<DeleteAdminCommentHandler>();
         services.TryAddScoped<RestoreCommentHandler>();
 
+        // Organizations (SuperAdmin: /admin/organizations). IOrganizationStore / ICompanyDirectory come from
+        // AddPersistence(), ICompanyAdminRoles from AddAuth().
+        services.TryAddScoped<ListOrganizationsHandler>();
+        services.TryAddScoped<GetOrganizationHandler>();
+        services.TryAddScoped<CreateOrganizationHandler>();
+        services.TryAddScoped<UpdateOrganizationHandler>();
+        services.TryAddScoped<DeactivateOrganizationHandler>();
+        services.TryAddScoped<ReactivateOrganizationHandler>();
+        services.TryAddScoped<DeleteOrganizationHandler>();
+        services.TryAddScoped<CreateCompanyAdminHandler>();
+        services.TryAddScoped<RevokeCompanyAdminHandler>();
+
+        // Company admin tools (/company/*). Every handler re-reads the caller's organization (CompanyAccess);
+        // IFridgeItemStore, ICompanySubmissionReader and ICompanyRecipeReader come from AddPersistence().
+        services.TryAddScoped<CompanyMemberResolver>();
+        services.TryAddScoped<GetMyCompanyHandler>();
+        services.TryAddScoped<ListCompanyUsersHandler>();
+        services.TryAddScoped<GetCompanyUserHandler>();
+        services.TryAddScoped<CreateCompanyUserHandler>();
+        services.TryAddScoped<ChangeCompanyUserPlanHandler>();
+        services.TryAddScoped<SoftDeleteCompanyUserHandler>();
+        services.TryAddScoped<ListCompanyUserFridgesHandler>();
+        services.TryAddScoped<GetCompanyUserFridgeHandler>();
+        services.TryAddScoped<AddCompanyFridgeItemsHandler>();
+        services.TryAddScoped<UpdateCompanyFridgeItemHandler>();
+        services.TryAddScoped<RemoveCompanyFridgeItemHandler>();
+        services.TryAddScoped<ListCompanyUserMenusHandler>();
+        services.TryAddScoped<GetCompanyUserMealPlanHandler>();
+        services.TryAddScoped<GetCompanyUserShoppingListHandler>();
+        services.TryAddScoped<CompanyShoppingListPlanner>();
+        services.TryAddScoped<PreviewCompanyShoppingListHandler>();
+        services.TryAddScoped<BuildCompanyShoppingListHandler>();
+        services.TryAddScoped<ListCompanySubmissionsHandler>();
+        services.TryAddScoped<GetCompanySubmissionHandler>();
+        services.TryAddScoped<ApproveCompanySubmissionHandler>();
+        services.TryAddScoped<RejectCompanySubmissionHandler>();
+        services.TryAddScoped<DeclineCompanyVisibilityChangeHandler>();
+        services.TryAddScoped<ListCompanyRecipesHandler>();
+
         // Validators for every input.
+        services.TryAddSingleton<IValidator<OrganizationListRequest>, OrganizationListRequestValidator>();
+        services.TryAddSingleton<IValidator<OrganizationWriteRequest>, OrganizationWriteRequestValidator>();
+        services.TryAddSingleton<IValidator<UpdateOrganizationCommand>, UpdateOrganizationCommandValidator>();
+        services.TryAddSingleton<IValidator<OrganizationIdCommand>, OrganizationIdCommandValidator>();
+        services.TryAddSingleton<IValidator<CreateCompanyAdminRequest>, CreateCompanyAdminRequestValidator>();
+        services.TryAddSingleton<IValidator<CreateCompanyAdminCommand>, CreateCompanyAdminCommandValidator>();
+        services.TryAddSingleton<IValidator<RevokeCompanyAdminCommand>, RevokeCompanyAdminCommandValidator>();
+        services.TryAddSingleton<IValidator<CompanyUserListRequest>, CompanyUserListRequestValidator>();
+        services.TryAddSingleton<IValidator<CompanyMemberQuery>, CompanyMemberQueryValidator>();
+        services.TryAddSingleton<IValidator<CreateCompanyUserRequest>, CreateCompanyUserRequestValidator>();
+        services.TryAddSingleton<IValidator<ChangeCompanyUserPlanCommand>, ChangeCompanyUserPlanCommandValidator>();
+        services.TryAddSingleton<IValidator<CompanyFridgeQuery>, CompanyFridgeQueryValidator>();
+        services.TryAddSingleton<IValidator<CompanyAddFridgeItemsCommand>, CompanyAddFridgeItemsCommandValidator>();
+        services.TryAddSingleton<IValidator<CompanyUpdateFridgeItemCommand>, CompanyUpdateFridgeItemCommandValidator>();
+        services.TryAddSingleton<IValidator<CompanyFridgeItemCommand>, CompanyFridgeItemCommandValidator>();
+        services.TryAddSingleton<IValidator<CompanyMealPlanQuery>, CompanyMealPlanQueryValidator>();
+        services.TryAddSingleton<IValidator<CompanyShoppingListCommand>, CompanyShoppingListCommandValidator>();
+        services.TryAddSingleton<IValidator<CompanySubmissionQuery>, CompanySubmissionQueryValidator>();
+        services.TryAddSingleton<IValidator<CompanyRecipeListRequest>, CompanyRecipeListRequestValidator>();
         services.TryAddSingleton<IValidator<SearchProductsQuery>, SearchProductsQueryValidator>();
         services.TryAddSingleton<IValidator<SuggestionsRequest>, SuggestionsRequestValidator>();
         services.TryAddSingleton<IValidator<GetRecipeQuery>, GetRecipeQueryValidator>();
@@ -290,6 +372,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<AdminRecipeWriteRequest>, AdminRecipeWriteRequestValidator>();
         services.TryAddSingleton<IValidator<UpdateAdminRecipeCommand>, UpdateAdminRecipeCommandValidator>();
         services.TryAddSingleton<IValidator<AdminRecipeStateCommand>, AdminRecipeStateCommandValidator>();
+        services.TryAddSingleton<IValidator<UploadAdminRecipePhotoCommand>, UploadAdminRecipePhotoCommandValidator>();
         services.TryAddSingleton<IValidator<ApprovalPreviewRequest>, ApprovalPreviewRequestValidator>();
         services.TryAddSingleton<IValidator<ApprovalRequest>, ApproveRequestValidator>();
         services.TryAddSingleton<IValidator<UnapproveCommand>, UnapproveRequestValidator>();
@@ -298,6 +381,8 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<SaveMenuCommand>, SaveMenuCommandValidator>();
         services.TryAddSingleton<IValidator<RemoveSavedMenuCommand>, RemoveSavedMenuCommandValidator>();
         services.TryAddSingleton<IValidator<RenameSavedMenuCommand>, RenameSavedMenuCommandValidator>();
+        services.TryAddSingleton<IValidator<RateRecipeCommand>, RateRecipeCommandValidator>();
+        services.TryAddSingleton<IValidator<RemoveRecipeRatingCommand>, RemoveRecipeRatingCommandValidator>();
         services.TryAddSingleton<IValidator<KitchenSearchQuery>, KitchenSearchQueryValidator>();
         services.TryAddSingleton<IValidator<KitchenTargetRequest>, KitchenTargetRequestValidator>();
         services.TryAddSingleton<IValidator<KitchenMenuWriteRequest>, KitchenMenuWriteRequestValidator>();
@@ -312,6 +397,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<MealPlanEntryIdCommand>, MealPlanEntryIdCommandValidator>();
         services.TryAddSingleton<IValidator<CatalogueSearchRequest>, CatalogueSearchRequestValidator>();
         services.TryAddSingleton<IValidator<AdminUserListRequest>, AdminUserListRequestValidator>();
+        services.TryAddSingleton<IValidator<AdminAuditListRequest>, AdminAuditListRequestValidator>();
         services.TryAddSingleton<IValidator<AdminUserQuery>, AdminUserQueryValidator>();
         services.TryAddSingleton<IValidator<CreateUserRequest>, CreateUserRequestValidator>();
         services.TryAddSingleton<IValidator<ChangeUserRoleCommand>, ChangeUserRoleCommandValidator>();
@@ -327,6 +413,10 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<AddFridgeItemsRequest>, AddFridgeItemsRequestValidator>();
         services.TryAddSingleton<IValidator<UpdateFridgeItemCommand>, UpdateFridgeItemCommandValidator>();
         services.TryAddSingleton<IValidator<FridgeItemCommand>, FridgeItemCommandValidator>();
+        services.TryAddSingleton<IValidator<CreateFridgeRequest>, CreateFridgeRequestValidator>();
+        services.TryAddSingleton<IValidator<RenameFridgeCommand>, RenameFridgeCommandValidator>();
+        services.TryAddSingleton<IValidator<FridgeIdCommand>, FridgeIdCommandValidator>();
+        services.TryAddSingleton<IValidator<SetActiveFridgeRequest>, SetActiveFridgeRequestValidator>();
         services.TryAddSingleton<IValidator<ScanFridgePhotoCommand>, ScanFridgePhotoCommandValidator>();
         services.TryAddSingleton<IValidator<ListScansQuery>, ListScansQueryValidator>();
         services.TryAddSingleton<IValidator<ScanIdQuery>, ScanIdQueryValidator>();

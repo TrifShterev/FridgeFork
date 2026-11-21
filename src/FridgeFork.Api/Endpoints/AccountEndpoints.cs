@@ -14,7 +14,10 @@ using FridgeFork.Infrastructure.Auth;
 using FridgeFork.Infrastructure.Auth.External;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http.HttpResults;
+using System.Text.Json;
+using HttpJsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace FridgeFork.Api.Endpoints;
 
@@ -258,12 +261,39 @@ internal static class AccountEndpoints
                 "password (`hasPassword`) must send it: missing → 400 " +
                 "`validation`; wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with " +
                 "`Retry-After` when it locks). Google/Facebook-only accounts send `{}` but must have signed in within the last " +
-                "10 minutes, else 403 `code` = `reauthentication-required`. Admin and SuperAdmin accounts: 403 `code` = " +
+                "10 minutes, else 403 `code` = `reauthentication-required`. Admin, SuperAdmin and company admin accounts: 403 `code` = " +
                 "`account-not-deletable`. The account is deleted (it can no longer sign in; a SuperAdmin may restore or erase " +
                 "it), every session ends at once (this one too), the refresh cookie is cleared and `users.self-delete` is " +
                 "audited. The user's public recipes stay on the site without a byline; recipes waiting for approval leave the " +
                 "queue. Allowed while legal documents wait for acceptance. 204: clear the session in the app (no " +
                 "`POST /auth/logout` needed).");
+
+        me.MapGet("/export", async (
+                ExportMyDataHandler handler,
+                IOptions<HttpJsonOptions> jsonOptions,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var document = await handler.HandleAsync(context.GetRequestLanguage(), cancellationToken);
+                context.Response.Headers.ContentDisposition = $"attachment; filename=\"{document.FileName()}\"";
+                return TypedResults.Json(document, ExportJson(jsonOptions.Value), "application/json; charset=utf-8");
+            })
+            .RequireRateLimiting(RateLimits.DataExport)
+            .Produces<UserDataExportDocument>(StatusCodes.Status200OK, "application/json")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .WithName("ExportMyData")
+            .WithSummary("Download my data")
+            .WithDescription(
+                "GDPR access and portability: everything the signed-in account owns, as one JSON file (`Content-Disposition: " +
+                "attachment; filename=\"fridgefork-data-YYYY-MM-DD.json\"`, the UTC date; `no-store`). `data` holds the " +
+                "profile, every fridge with its items (hidden ones included, `hidden` = true), saved recipes and menus, " +
+                "custom menus, cookbooks, the meal plan, the shopping list, the account's own recipes with every " +
+                "translation, comments, SnapMyFridge scans (no photos) and legal acceptances. Product and recipe names are " +
+                "in the request language (`?lang` / `Accept-Language`; Bulgarian where there is no translation). Never " +
+                "contains a password hash, authenticator key, recovery code or token. Audited as `account.data-exported`. " +
+                "Any signed-in account, also while legal documents wait for acceptance. At most 5 an hour per account (429 " +
+                "with `Retry-After`). 404 when the account no longer exists.");
 
         me.MapPut("/plan-request", async (PlanRequestRequest request, RequestPlanHandler handler, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await handler.HandleAsync(request, cancellationToken)))
@@ -535,4 +565,10 @@ internal static class AccountEndpoints
                 "never reused, so the response is cached for a year (`immutable`). Anything that is not a well-formed key, " +
                 "or an unknown key: 404. Public.");
     }
+
+    private static JsonSerializerOptions? exportJson;
+
+    /// <summary>The API's JSON options (camelCase, enums as strings), indented so the download is readable. Built once.</summary>
+    private static JsonSerializerOptions ExportJson(HttpJsonOptions options) =>
+        exportJson ??= new JsonSerializerOptions(options.SerializerOptions) { WriteIndented = true };
 }

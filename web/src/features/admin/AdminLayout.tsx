@@ -7,7 +7,6 @@ import { paths } from '../../app/paths';
 import { QueryErrorView } from '../../app/QueryErrorView';
 import statusStyles from '../../app/StatusPage.module.css';
 import { useLanguage } from '../../i18n/useLanguage';
-import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import styles from './Admin.module.css';
@@ -114,6 +113,9 @@ export function AdminLayout() {
           <NavLink to={paths.adminGoLive(lang)} className={styles.subNavLink} data-cy="admin-nav-go-live">
             {t('admin.nav.goLive')}
           </NavLink>
+          <NavLink to={paths.adminAudit(lang)} className={styles.subNavLink} data-cy="admin-nav-audit">
+            {t('admin.nav.audit')}
+          </NavLink>
           {me.data.capabilities.canModerateComments ? (
             <NavLink to={paths.adminComments(lang)} className={styles.subNavLink} data-cy="admin-nav-comments">
               {t('admin.nav.comments')}
@@ -124,10 +126,12 @@ export function AdminLayout() {
               {t('admin.nav.users')}
             </NavLink>
           ) : null}
+          {me.data.capabilities.canManageOrganizations ? (
+            <NavLink to={paths.adminOrganizations(lang)} className={styles.subNavLink} data-cy="admin-nav-organizations">
+              {t('admin.nav.organizations')}
+            </NavLink>
+          ) : null}
         </nav>
-        <Button variant="outline" size="sm" onClick={logout} data-cy="admin-logout">
-          {t('admin.logout')}
-        </Button>
       </header>
       <Outlet />
     </div>

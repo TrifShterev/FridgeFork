@@ -70,4 +70,7 @@ public class ApplicationUser : IdentityUser<Guid>
 
     /// <summary>The plan (role name) the saved items were last synced to; null until the first sync.</summary>
     public string? SavedItemsPlan { get; set; }
+
+    /// <summary>The organization (company) the account belongs to; null for ordinary accounts.</summary>
+    public Guid? OrganizationId { get; set; }
 }

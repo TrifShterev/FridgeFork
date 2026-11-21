@@ -21,14 +21,13 @@ describe('SnapFridgeCard: the locked copy and the Pro photo count', () => {
 
     cy.get('[data-cy="snap-locked"]').should('be.visible');
     cy.get('[data-cy="snap-locked"]').should('contain.text', t('en', 'snap.locked.bodyNoCount'));
-    cy.get('[data-cy="snap-locked-pro"]').should('contain.text', t('en', 'snap.locked.getProNoCount'));
+    cy.get('[data-cy="snap-locked-pro"]').should('contain.text', t('en', 'upsell.getPro'));
     cy.get('[data-cy="snap-locked"]').should('not.contain.text', t('en', 'snap.locked.body', { count: 0 }));
-    cy.get('[data-cy="snap-locked-pro"]').should('not.contain.text', t('en', 'snap.locked.getPro', { count: 0 }));
 
     cy.wait('@getPlans');
     cy.get('[data-cy="snap-locked"]').should('contain.text', t('en', 'snap.locked.body', PRO_VARS));
     cy.get('[data-cy="snap-locked"]').should('not.contain.text', t('en', 'snap.locked.bodyNoCount'));
-    cy.get('[data-cy="snap-locked-pro"]').should('contain.text', t('en', 'snap.locked.getPro', PRO_VARS));
+    cy.get('[data-cy="snap-locked-pro"]').should('contain.text', t('en', 'upsell.getPro'));
   });
 
   LANGS.forEach((lang: Lang) => {
@@ -39,9 +38,8 @@ describe('SnapFridgeCard: the locked copy and the Pro photo count', () => {
       cy.get('[data-cy="snap-locked"]').should('be.visible');
       cy.get('@getPlans.all').should('have.length.at.least', 1);
       cy.get('[data-cy="snap-locked"]').should('contain.text', t(lang, 'snap.locked.bodyNoCount'));
-      cy.get('[data-cy="snap-locked-pro"]').should('contain.text', t(lang, 'snap.locked.getProNoCount'));
+      cy.get('[data-cy="snap-locked-pro"]').should('contain.text', t(lang, 'upsell.getPro'));
       cy.get('[data-cy="snap-locked"]').should('not.contain.text', t(lang, 'snap.locked.body', { count: 0 }));
-      cy.get('[data-cy="snap-locked-pro"]').should('not.contain.text', t(lang, 'snap.locked.getPro', { count: 0 }));
     });
   });
 });

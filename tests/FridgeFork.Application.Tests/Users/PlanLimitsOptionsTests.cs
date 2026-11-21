@@ -17,9 +17,9 @@ public sealed class PlanLimitsOptionsTests
     {
         var limits = new PlanLimitsOptions();
 
-        limits.Free.ShouldBe(new PlanTierLimits { RecipeSpins = 1, MenuSpins = 1, SavedRecipes = 1, SavedMenus = 1, CustomMenus = 0, Cookbooks = 0, PlannerDaysAhead = 0 });
-        limits.Pro.ShouldBe(new PlanTierLimits { RecipeSpins = 5, MenuSpins = 5, SavedRecipes = 3, SavedMenus = 3, CustomMenus = 3, Cookbooks = 2, PlannerDaysAhead = 14 });
-        limits.Premium.ShouldBe(new PlanTierLimits { RecipeSpins = null, MenuSpins = null, SavedRecipes = 99, SavedMenus = 99, CustomMenus = 99, Cookbooks = 99, PlannerDaysAhead = 366 });
+        limits.Free.ShouldBe(new PlanTierLimits { RecipeSpins = 1, MenuSpins = 1, SavedRecipes = 1, SavedMenus = 1, CustomMenus = 0, Cookbooks = 0, PlannerDaysAhead = 0, ExtraFridges = 0 });
+        limits.Pro.ShouldBe(new PlanTierLimits { RecipeSpins = 5, MenuSpins = 5, SavedRecipes = 3, SavedMenus = 3, CustomMenus = 3, Cookbooks = 2, PlannerDaysAhead = 14, ExtraFridges = 1 });
+        limits.Premium.ShouldBe(new PlanTierLimits { RecipeSpins = null, MenuSpins = null, SavedRecipes = 99, SavedMenus = 99, CustomMenus = 99, Cookbooks = 99, PlannerDaysAhead = 366, ExtraFridges = 3 });
         PlanLimitsOptions.SectionName.ShouldBe("Limits");
     }
 
@@ -141,9 +141,9 @@ public sealed class PlanLimitsOnThePlansResponseTests
     {
         var limits = GetPlansHandler.Compute(new PlansOptions()).Limits;
 
-        limits.Free.ShouldBe(new PlanLimitsDto(RecipeSpins: 1, MenuSpins: 1, SavedRecipes: 1, SavedMenus: 1, SnapPhotos: 0, CustomMenus: 0, Cookbooks: 0, PlannerDaysAhead: 0));
-        limits.Pro.ShouldBe(new PlanLimitsDto(RecipeSpins: 5, MenuSpins: 5, SavedRecipes: 3, SavedMenus: 3, SnapPhotos: 3, CustomMenus: 3, Cookbooks: 2, PlannerDaysAhead: 14));
-        limits.Premium.ShouldBe(new PlanLimitsDto(RecipeSpins: null, MenuSpins: null, SavedRecipes: 99, SavedMenus: 99, SnapPhotos: null, CustomMenus: 99, Cookbooks: 99, PlannerDaysAhead: 366));
+        limits.Free.ShouldBe(new PlanLimitsDto(RecipeSpins: 1, MenuSpins: 1, SavedRecipes: 1, SavedMenus: 1, SnapPhotos: 0, CustomMenus: 0, Cookbooks: 0, PlannerDaysAhead: 0, ExtraFridges: 0));
+        limits.Pro.ShouldBe(new PlanLimitsDto(RecipeSpins: 5, MenuSpins: 5, SavedRecipes: 3, SavedMenus: 3, SnapPhotos: 3, CustomMenus: 3, Cookbooks: 2, PlannerDaysAhead: 14, ExtraFridges: 1));
+        limits.Premium.ShouldBe(new PlanLimitsDto(RecipeSpins: null, MenuSpins: null, SavedRecipes: 99, SavedMenus: 99, SnapPhotos: null, CustomMenus: 99, Cookbooks: 99, PlannerDaysAhead: 366, ExtraFridges: 3));
     }
 
     [Fact]
@@ -163,6 +163,6 @@ public sealed class PlanLimitsOnThePlansResponseTests
         var configured = new PlanLimitsOptions { Pro = new PlanTierLimits { RecipeSpins = 9, MenuSpins = 8, SavedRecipes = 7, SavedMenus = 6 } };
 
         GetPlansHandler.Compute(new PlansOptions(), null, configured).Limits.Pro
-            .ShouldBe(new PlanLimitsDto(9, 8, 7, 6, 3, null, null, null));
+            .ShouldBe(new PlanLimitsDto(9, 8, 7, 6, 3, null, null, null, null));
     }
 }

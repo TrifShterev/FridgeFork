@@ -77,6 +77,7 @@ public static class AuthServiceCollectionExtensions
         services.TryAddScoped<IUserAccounts, IdentityUserAccounts>();
         services.TryAddScoped<IRefreshTokenStore, EfRefreshTokenStore>();
         services.TryAddScoped<IUserAdministration, IdentityUserAdministration>();
+        services.TryAddScoped<FridgeFork.Application.Abstractions.Companies.ICompanyAdminRoles, IdentityUserAdministration>();
         services.TryAddScoped<IPasswordResets, IdentityPasswordResets>();
         services.TryAddScoped<IEmailConfirmations, IdentityEmailConfirmations>();
         services.TryAddScoped<IUserRegistrations, IdentityUserRegistrations>();

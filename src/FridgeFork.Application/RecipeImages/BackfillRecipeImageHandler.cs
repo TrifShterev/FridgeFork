@@ -22,13 +22,20 @@ public enum BackfillOutcome
 
     /// <summary>The download, decoding, storing or saving failed; the recipe was marked Failed (when the database allowed it).</summary>
     Failed = 2,
+
+    /// <summary>
+    /// A photo was fetched, but the recipe got an admin-uploaded photo meanwhile (or was deleted): the swap was not applied,
+    /// the new file was deleted and the recipe was not marked. It is no longer pending.
+    /// </summary>
+    Skipped = 3,
 }
 
 /// <summary>
 /// Use case: give one recipe its photo. Download (bounded) → re-encode to a 1200 px WebP without metadata → store under a
 /// new random key (<see cref="MediaKeys.NewRecipeKey"/>; keys are never reused because <c>/media</c> is served
 /// <c>immutable</c>) → set it on the recipe → delete the previous file, but only after the database update. No photo →
-/// NoMatch. Any failure → Failed, logged, never thrown: the worker goes on with the next recipe. Only cancellation escapes,
+/// NoMatch. A swap the queue refuses (the recipe has an admin-uploaded photo, status <c>Uploaded</c>, or is gone) →
+/// Skipped: the new file is deleted and the recipe is not marked. Any failure → Failed, logged, never thrown: the worker goes on with the next recipe. Only cancellation escapes,
 /// and a <see cref="PhotoSourceThrottledException"/> from the download of a search source's photo (slug prefixed with a
 /// <see cref="PhotoSearchSourceNames"/> name): the recipe is then not marked, so the worker can pause the source and leave
 /// the recipe undecided. A throttled FoodiesFeed download is Failed, as before.
@@ -72,12 +79,21 @@ public sealed partial class BackfillRecipeImageHandler(
             newKey = MediaKeys.NewRecipeKey(processed.Extension ?? "webp");
             await store.PutAsync(newKey, processed.Content, processed.ContentType ?? "image/webp", cancellationToken);
 
-            var previous = await queue.SetImageAsync(
+            var swap = await queue.SetImageAsync(
                 command.RecipeId, newKey, StockPhotoAttribution.ForStorage(photo.Attribution), photo.PageUrl.AbsoluteUri, clock.GetUtcNow(), cancellationToken);
+            if (!swap.Applied)
+            {
+                // An admin uploaded a photo while this one was fetched (or the recipe is gone): the admin's photo wins.
+                // Our file was never attached; remove it and leave the recipe's status alone.
+                await TryDeleteAsync(newKey);
+                LogSkipped(logger, command.RecipeId, photo.Slug);
+                return BackfillOutcome.Skipped;
+            }
+
             saved = true;
             LogMatched(logger, command.RecipeId, photo.Slug);
 
-            await TryDeletePreviousAsync(previous, newKey, cancellationToken);
+            await TryDeletePreviousAsync(swap.Previous, newKey, cancellationToken);
             return BackfillOutcome.Matched;
         }
         catch (OperationCanceledException)
@@ -174,6 +190,9 @@ public sealed partial class BackfillRecipeImageHandler(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Recipe {RecipeId}: photo {Slug} stored (Matched)")]
     private static partial void LogMatched(ILogger logger, Guid recipeId, string slug);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Recipe {RecipeId}: photo {Slug} not set, the recipe has an admin-uploaded photo or is gone (Skipped)")]
+    private static partial void LogSkipped(ILogger logger, Guid recipeId, string slug);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Recipe {RecipeId}: no fitting photo (NoMatch)")]
     private static partial void LogNoMatch(ILogger logger, Guid recipeId);

@@ -41,8 +41,4 @@ internal static class OwnRecipeCards
 
         return cards;
     }
-
-    /// <summary>True when the recipe is the caller's own approved recipe (Public or Private), whatever the index holds.</summary>
-    public static async Task<bool> IsOwnApprovedAsync(IOwnRecipeCardReader reader, Guid userId, Guid recipeId, CancellationToken cancellationToken) =>
-        (await reader.GetApprovedAsync(userId, [recipeId], cancellationToken)).Count > 0;
 }

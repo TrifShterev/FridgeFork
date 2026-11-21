@@ -1,7 +1,7 @@
 import { keepPreviousData } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, useLocation, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { mediaUrl } from '../../api/http';
 import { useIsBootstrapping, useIsSignedIn } from '../../api/authToken';
 import { getSearchCatalogueQueryKey, useSearchCatalogue } from '../../api/generated/endpoints/recipes/recipes';
@@ -24,11 +24,13 @@ import { LockedFeature } from '../../ui/LockedFeature/LockedFeature';
 import { RecipeCard } from '../../ui/RecipeCard/RecipeCard';
 import { Select } from '../../ui/Select/Select';
 import { RecipeCardSkeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
+import { cardRating } from '../results/cardRating';
 import { CUISINE_CODES } from '../admin/cuisines';
 import { useSaveGate } from '../auth/saveGateContext';
 import { useCapabilities, useCurrentUser } from '../auth/session';
 import { useSavedIds } from '../auth/useSavedIds';
 import styles from './Search.module.css';
+import { UpsellCta } from '../pro/UpsellPrompt';
 
 const PAGE_SIZE = 12;
 const ANY = '';
@@ -58,7 +60,6 @@ export function SearchPage() {
   const bootstrapping = useIsBootstrapping();
   const user = useCurrentUser();
   const { canSearchCatalogue } = useCapabilities();
-  const { pathname, search } = useLocation();
 
   if (bootstrapping || (signedIn && user === null)) {
     return (
@@ -68,8 +69,34 @@ export function SearchPage() {
     );
   }
 
-  // A guest goes to the plans page, which asks them to log in first and brings them back here.
-  if (!signedIn) return <Navigate to={paths.pro(lang, { gate: 'search', next: `${pathname}${search}` })} replace />;
+  // A guest is not redirected: this page says what search is, and offers the plans and an account.
+  if (!signedIn) {
+    return (
+      <div className={styles.page}>
+        <LockedFeature
+          size="page"
+          headingLevel="h1"
+          icon={<SearchIcon size={26} />}
+          title={t('search.guestTitle')}
+          body={t('search.guestBody')}
+          actions={
+            <>
+              <ButtonLink to={paths.pro(lang, { gate: 'search', next: paths.search(lang) })} variant="primary" size="lg" data-cy="search-guest-pro">
+                {t('search.guestPlans')}
+              </ButtonLink>
+              <ButtonLink to={paths.login(lang)} variant="outline" size="lg" data-cy="search-guest-login">
+                {t('nav.login')}
+              </ButtonLink>
+              <ButtonLink to={paths.signup(lang)} variant="outline" size="lg" data-cy="search-guest-signup">
+                {t('gate.createAccount')}
+              </ButtonLink>
+            </>
+          }
+          data-cy="search-guest"
+        />
+      </div>
+    );
+  }
 
   if (!canSearchCatalogue) {
     return (
@@ -81,9 +108,7 @@ export function SearchPage() {
           title={t('search.upsellTitle')}
           body={t('search.upsellBody')}
           actions={
-            <ButtonLink to={paths.pro(lang)} variant="primary" size="lg" data-cy="search-upsell-pro">
-              {t('upsell.cta')}
-            </ButtonLink>
+            <UpsellCta plan="pro" showPrice data-cy="search-upsell-pro" />
           }
           data-cy="search-upsell"
         />
@@ -170,9 +195,7 @@ function CatalogueSearch() {
           title={t('search.upsellTitle')}
           body={t('search.upsellBody')}
           actions={
-            <ButtonLink to={paths.pro(lang)} variant="primary" size="lg" data-cy="search-upsell-pro">
-              {t('upsell.cta')}
-            </ButtonLink>
+            <UpsellCta plan="pro" showPrice data-cy="search-upsell-pro" />
           }
           data-cy="search-upsell"
         />
@@ -277,6 +300,7 @@ function CatalogueSearch() {
                   seed={recipe.slug}
                   imageUrl={mediaUrl(recipe.imageUrl)}
                   totalMinutes={recipe.minutes}
+                  {...cardRating(recipe)}
                   {...(recipe.difficulty ? { difficulty: recipe.difficulty } : {})}
                   isWebRecipe={recipe.origin === 'web'}
                   isMachineTranslated={recipe.origin === 'web' && recipe.language !== lang}

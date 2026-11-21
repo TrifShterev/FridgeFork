@@ -114,7 +114,7 @@ public sealed record PlanPriceDto(PlanChoice Plan, decimal Price, string Period,
 /// <param name="ProYearly">The yearly Pro plan.</param>
 /// <param name="PremiumMonthly">The monthly Premium plan.</param>
 /// <param name="PremiumYearly">The yearly Premium plan.</param>
-/// <param name="Limits">The limits of each plan (spins and SnapMyFridge photos per rolling 24 hours, saved items), so every benefit text reads its numbers from here.</param>
+/// <param name="Limits">The limits of each plan (spins and SnapMyFridge photos per rolling 24 hours, saved items, extra fridges), so every benefit text reads its numbers from here.</param>
 /// <param name="SnapFridgeAvailable">
 /// True when Pro (and so Premium) includes SnapMyFridge today: the feature is on and open from Pro. False while it is off
 /// or in a limited beta (<c>SnapFridge:MinLevel</c> above Pro): then do not list it as a plan benefit.
@@ -137,6 +137,7 @@ public sealed record PlansResponse(
 /// <param name="CustomMenus">Custom (named, user-built) menus the account may keep.</param>
 /// <param name="Cookbooks">Cookbooks the account may keep.</param>
 /// <param name="PlannerDaysAhead">How many days after today the meal planner accepts (0 = no planner).</param>
+/// <param name="ExtraFridges">Extra (named) fridges the account may keep besides the main fridge (0 = a single fridge).</param>
 public sealed record PlanLimitsDto(
     int? RecipeSpins,
     int? MenuSpins,
@@ -145,7 +146,8 @@ public sealed record PlanLimitsDto(
     int? SnapPhotos,
     int? CustomMenus,
     int? Cookbooks,
-    int? PlannerDaysAhead);
+    int? PlannerDaysAhead,
+    int? ExtraFridges);
 
 /// <summary>The limits of the Free, Pro and Premium plans (Admin and above are unlimited and not listed).</summary>
 /// <param name="Free">A free account.</param>
@@ -205,7 +207,8 @@ public sealed class GetPlansHandler(PlansOptions options, SnapFridgeOptions? sna
             SnapFridgeRules.DailyLimitFor(level, snap),
             tier.CustomMenus,
             tier.Cookbooks,
-            tier.PlannerDaysAhead);
+            tier.PlannerDaysAhead,
+            tier.ExtraFridges);
     }
 
     private static (PlanPriceDto Monthly, PlanPriceDto Yearly) Tier(

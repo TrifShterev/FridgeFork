@@ -242,6 +242,64 @@ public sealed class TestApp : IAsyncDisposable
     }
 
     /// <summary>
+    /// Inserts an organization (company) straight into the database. The registry id defaults to a unique one; its normalized
+    /// form is computed with the same helper the API uses. A deactivated one gets <c>DeactivatedAt</c> = now.
+    /// </summary>
+    public async Task<Guid> CreateOrganizationAsync(string? name = null, string? registryId = null, bool active = true)
+    {
+        registryId ??= "T-" + Guid.NewGuid().ToString("N")[..12];
+        var now = DateTime.UtcNow;
+        var organization = new Domain.Organizations.Organization
+        {
+            Id = Guid.NewGuid(),
+            Name = name ?? "Test Company",
+            RegistryId = registryId,
+            NormalizedRegistryId = Application.Abstractions.Companies.OrganizationRegistryId.Normalize(registryId),
+            CreatedAt = now,
+            UpdatedAt = now,
+            DeactivatedAt = active ? null : now,
+        };
+        await using var db = Database.CreateDbContext();
+        db.Organizations.Add(organization);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        return organization.Id;
+    }
+
+    /// <summary>
+    /// A company admin of <paramref name="organizationId"/>: the stored roles of <paramref name="level"/> (Premium by default) plus
+    /// <c>CompanyAdmin</c>, the organization set, no 2FA, current legal documents accepted.
+    /// </summary>
+    public Task<TestUser> CreateCompanyAdminAsync(Guid organizationId, RoleLevel level = RoleLevel.Premium) =>
+        CreateOrganizationAccountAsync(organizationId, level, companyAdmin: true);
+
+    /// <summary>An ordinary member of <paramref name="organizationId"/> at <paramref name="level"/> (no 2FA, consents accepted).</summary>
+    public Task<TestUser> CreateOrganizationMemberAsync(Guid organizationId, RoleLevel level = RoleLevel.User) =>
+        CreateOrganizationAccountAsync(organizationId, level, companyAdmin: false);
+
+    private async Task<TestUser> CreateOrganizationAccountAsync(Guid organizationId, RoleLevel level, bool companyAdmin)
+    {
+        var stored = Roles.StoredRolesFor(level);
+        var user = await CreateUserAsync(stored[0], enrolled: false);
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+        var entity = await users.FindByIdAsync(user.Id.ToString()) ?? throw new InvalidOperationException("The account was not found.");
+        foreach (var role in stored.Skip(1).Concat(companyAdmin ? [Roles.CompanyAdmin] : []))
+        {
+            if (!await roles.RoleExistsAsync(role))
+            {
+                Check(await roles.CreateAsync(new IdentityRole<Guid>(role)));
+            }
+
+            Check(await users.AddToRoleAsync(entity, role));
+        }
+
+        entity.OrganizationId = organizationId;
+        Check(await users.UpdateAsync(entity));
+        return user;
+    }
+
+    /// <summary>
     /// Records consent rows for an existing account: by default all four documents at <see cref="LegalDocuments.CurrentVersion"/>
     /// (what sign-up writes). Use another <paramref name="version"/> or fewer <paramref name="kinds"/> to put the account in a
     /// given legal state.

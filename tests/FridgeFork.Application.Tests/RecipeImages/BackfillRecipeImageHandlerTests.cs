@@ -74,6 +74,25 @@ public sealed class BackfillRecipeImageHandlerTests
     }
 
     [Fact]
+    public async Task ASwapThatIsNotApplied_IsSkipped_TheNewFileIsDeleted_AndTheRecipeIsNotMarked()
+    {
+        var (handler, fakes) = Build(f =>
+        {
+            f.Queue.NotApplied = true;
+            f.Queue.PreviousKey = "recipes/0123456789abcdef0123456789abcdef.webp";
+        });
+
+        var outcome = await handler.HandleAsync(new BackfillRecipeImageCommand(RecipeId, Photo), Token);
+
+        outcome.ShouldBe(BackfillOutcome.Skipped);
+        var put = fakes.Store.Puts.ShouldHaveSingleItem();
+        fakes.Store.Deleted.ShouldBe([put.Key], "only the new file goes; the recipe's own file is not ours to delete");
+        fakes.Queue.Sets.ShouldBeEmpty();
+        fakes.Queue.Marks.ShouldBeEmpty();
+        fakes.Queue.MarkAttempts.ShouldBe(0);
+    }
+
+    [Fact]
     public async Task AMatchWithNoPreviousPhoto_DeletesNothing()
     {
         var (handler, fakes) = Build();
@@ -422,7 +441,9 @@ public sealed class BackfillRecipeImageHandlerTests
             public Task<IReadOnlyList<PendingRecipeImage>> GetPendingAsync(int take, DateTimeOffset retryBefore, CancellationToken cancellationToken) =>
                 throw new NotSupportedException("Not used by the handler.");
 
-            public Task<string?> SetImageAsync(Guid recipeId, string imageKey, string attribution, string sourceUrl, DateTimeOffset at, CancellationToken cancellationToken)
+            public bool NotApplied { get; set; }
+
+            public Task<RecipeImageSwap> SetImageAsync(Guid recipeId, string imageKey, string attribution, string sourceUrl, DateTimeOffset at, CancellationToken cancellationToken)
             {
                 owner.Events.Add("set");
                 if (owner.FailAt == FailAt.SetImage)
@@ -435,8 +456,13 @@ public sealed class BackfillRecipeImageHandlerTests
                     throw new OperationCanceledException(cancellationToken);
                 }
 
+                if (NotApplied)
+                {
+                    return Task.FromResult(RecipeImageSwap.NotApplied);
+                }
+
                 Sets.Add(new Set(recipeId, imageKey, attribution, sourceUrl));
-                return Task.FromResult(PreviousKey);
+                return Task.FromResult(RecipeImageSwap.AppliedOver(PreviousKey));
             }
 
             public Task MarkAsync(Guid recipeId, RecipeImageSearchStatus status, DateTimeOffset at, CancellationToken cancellationToken)

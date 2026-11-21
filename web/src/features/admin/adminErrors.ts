@@ -16,6 +16,15 @@ export function describeAdminError(t: TFunction, error: unknown): string {
       return t('admin.users.errors.userDeleted');
     case 'user-not-deleted':
       return t('admin.users.errors.userNotDeleted');
+    case 'company-member-not-promotable':
+      return t('admin.users.errors.companyMemberNotPromotable');
+    case 'image-too-large':
+      return t('admin.photo.errors.tooLarge');
+    case 'unsupported-image':
+    case 'invalid-image':
+      return t('admin.photo.errors.unsupported');
+    case 'recipe-has-no-photo':
+      return t('admin.photo.errors.noPhoto');
     case 'user-has-admin-history':
       return t('admin.users.errors.userHasAdminHistory');
   }
@@ -50,6 +59,7 @@ export function describeAdminError(t: TFunction, error: unknown): string {
             return t('admin.errors.conflict');
         }
       }
+      if (error.status === 429) return t('admin.photo.errors.rateLimit');
       if (error.status === 403) return t('admin.errors.forbidden');
       if (error.status === 404) return t('admin.errors.notFound');
       return t('errors.generic');

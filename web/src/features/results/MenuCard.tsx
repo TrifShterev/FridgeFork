@@ -7,7 +7,7 @@ import type { RecipeCardDto } from '../../api/generated/model/recipeCardDto';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
 import { cuisineName } from '../../lib/cuisine';
-import { BookmarkIcon } from '../../ui/Icon/icons';
+import { BookmarkIcon, ForkRatingIcon } from '../../ui/Icon/icons';
 import { formatDuration } from '../../ui/format';
 import styles from './MenuCard.module.css';
 
@@ -70,6 +70,16 @@ export function MenuCard({ menu, index, saved = false, onSave, addToList }: Menu
               <Link to={paths.recipe(lang, recipe.slug)} className={styles.dishLink} data-cy="menu-card-recipe">
                 {recipe.title}
               </Link>
+              {recipe.ratingCount !== undefined && recipe.ratingCount >= 1 && recipe.ratingAverage != null ? (
+                <span
+                  className={styles.rating}
+                  aria-label={t('recipeCard.rating', { average: recipe.ratingAverage.toFixed(1), count: recipe.ratingCount })}
+                  data-cy="menu-card-rating"
+                >
+                  <ForkRatingIcon size={13} fill={1} className={styles.ratingFork} />
+                  <span aria-hidden="true">{recipe.ratingAverage.toFixed(1)}</span>
+                </span>
+              ) : null}
               {borrowed.includes(course) ? (
                 <span className={styles.borrowed} data-cy="menu-card-borrowed">
                   {t('results.borrowed')}

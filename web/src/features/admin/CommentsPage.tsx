@@ -1,5 +1,5 @@
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState, type ReactNode, type SubmitEventHandler } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type SubmitEventHandler } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import {
@@ -29,6 +29,8 @@ import { Tabs } from '../../ui/Tabs/Tabs';
 import { Tag } from '../../ui/Tag/Tag';
 import { Textarea } from '../../ui/Textarea/Textarea';
 import { useToast } from '../../ui/Toast/toastContext';
+import { AdminPager, ResultCount, SortSelect } from './AdminListControls';
+import { sortedBy, useListTop } from './adminListHelpers';
 import { describeAdminError } from './adminErrors';
 import styles from './Admin.module.css';
 import commentStyles from './AdminComments.module.css';
@@ -58,6 +60,29 @@ function useRefreshAdminComments(): (recipeId: string) => Promise<unknown> {
     ]);
 }
 
+const COMMENT_SORTS = ['default', 'newest', 'oldest', 'author', 'recipe'] as const;
+type CommentSort = (typeof COMMENT_SORTS)[number];
+
+function toCommentSort(value: string | null): CommentSort {
+  return COMMENT_SORTS.find((candidate) => candidate === value) ?? 'default';
+}
+
+function commentComparator(sort: CommentSort, collator: Intl.Collator): ((a: AdminCommentDto, b: AdminCommentDto) => number) | null {
+  const author = (item: AdminCommentDto) => item.authorName ?? item.authorEmail ?? '';
+  switch (sort) {
+    case 'newest':
+      return (a, b) => b.createdAt.localeCompare(a.createdAt);
+    case 'oldest':
+      return (a, b) => a.createdAt.localeCompare(b.createdAt);
+    case 'author':
+      return (a, b) => collator.compare(author(a), author(b));
+    case 'recipe':
+      return (a, b) => collator.compare(a.recipeTitle, b.recipeTitle);
+    case 'default':
+      return null;
+  }
+}
+
 type Pending =
   | { kind: 'edit'; item: AdminCommentDto }
   | { kind: 'delete'; item: AdminCommentDto }
@@ -66,12 +91,15 @@ type Pending =
 /** Admin → Comments: find, edit, hide, delete and restore comments (every action is audited on the server). */
 export function CommentsPage() {
   const { t } = useTranslation();
+  const lang = useLanguage();
+  const listTop = useListTop();
   const [searchParams, setSearchParams] = useSearchParams();
   const [pending, setPending] = useState<Pending | null>(null);
 
   const search = searchParams.get('q')?.trim() ?? '';
   const status = parseStatus(searchParams.get('status'));
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
+  const sort = toCommentSort(searchParams.get('sort'));
 
   // The search box keeps its own text so typing does not hit the API per key.
   const [searchText, setSearchText] = useState(search);
@@ -137,7 +165,7 @@ export function CommentsPage() {
     body = (
       <>
         <ul className={styles.rows} data-cy="admin-comments-list" aria-busy={list.isPlaceholderData}>
-          {list.data.items.map((item) => (
+          {sortedBy(list.data.items, commentComparator(sort, new Intl.Collator(lang))).map((item) => (
             <CommentRow
               key={item.id}
               item={item}
@@ -153,31 +181,15 @@ export function CommentsPage() {
             />
           ))}
         </ul>
-        <nav className={styles.pager} aria-label={t('admin.queue.pagination')} data-cy="admin-comments-pager">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => {
-              update({ page: String(page - 1) });
-            }}
-            data-cy="admin-comments-prev"
-          >
-            {t('admin.queue.prev')}
-          </Button>
-          <span data-cy="admin-comments-page">{t('admin.queue.pageOf', { page, total: totalPages })}</span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => {
-              update({ page: String(page + 1) });
-            }}
-            data-cy="admin-comments-next"
-          >
-            {t('admin.queue.next')}
-          </Button>
-        </nav>
+        <AdminPager
+          page={page}
+          totalPages={totalPages}
+          onPage={(next) => {
+            update({ page: String(next) });
+          }}
+          onPaged={listTop.focusTop}
+          data-cy="admin-comments"
+        />
       </>
     );
   }
@@ -206,13 +218,22 @@ export function CommentsPage() {
           maxLength={100}
           data-cy="admin-comments-filter-search"
         />
+        <SortSelect<CommentSort>
+          value={sort}
+          options={COMMENT_SORTS.map((value) => ({ value, label: t(`admin.sort.${value}`) }))}
+          onChange={(next) => {
+            // Sorting is local to the page: keep the page number.
+            update({ sort: next === 'default' ? null : next, page: String(page) });
+          }}
+          data-cy="admin-comments-sort"
+        />
       </div>
 
-      {list.data ? (
-        <p className={styles.counts} data-cy="admin-comments-count">
-          {t('admin.comments.count', { count: list.data.totalCount })}
-        </p>
-      ) : null}
+      <ResultCount
+        innerRef={listTop.ref}
+        text={list.data ? t('admin.comments.count', { count: list.data.totalCount }) : ''}
+        data-cy="admin-comments-count"
+      />
 
       <Tabs<AdminCommentStatus>
         label={t('admin.comments.statusTabs')}
@@ -429,6 +450,7 @@ function DeleteDialog({ item, onClose }: DialogProps) {
   const refresh = useRefreshAdminComments();
   const remove = useDeleteAdminComment();
   const [error, setError] = useState<string | null>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
 
   const close = () => {
     setError(null);
@@ -441,6 +463,7 @@ function DeleteDialog({ item, onClose }: DialogProps) {
       onClose={close}
       title={t('admin.comments.deleteTitle')}
       description={t('admin.comments.deleteBody')}
+      initialFocusRef={cancelRef}
       data-cy="admin-comments-delete-dialog"
     >
       {error ? (
@@ -449,11 +472,11 @@ function DeleteDialog({ item, onClose }: DialogProps) {
         </p>
       ) : null}
       <div className={userStyles.formActions}>
-        <Button variant="outline" onClick={close} disabled={remove.isPending} data-cy="admin-comments-delete-cancel">
+        <Button ref={cancelRef} variant="outline" onClick={close} disabled={remove.isPending} data-cy="admin-comments-delete-cancel">
           {t('common.cancel')}
         </Button>
         <Button
-          variant="dark"
+          variant="danger"
           loading={remove.isPending}
           onClick={() => {
             if (item === null) return;

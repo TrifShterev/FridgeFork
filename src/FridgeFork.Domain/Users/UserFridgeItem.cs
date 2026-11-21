@@ -2,10 +2,10 @@ using FridgeFork.Domain.Common;
 
 namespace FridgeFork.Domain.Users;
 
-/// <summary>A product in a signed-in user's fridge. Guests keep theirs in the browser.</summary>
+/// <summary>A product in one of a signed-in user's fridges. Guests keep theirs in the browser.</summary>
 public class UserFridgeItem
 {
-    public Guid UserId { get; set; }
+    public Guid FridgeId { get; set; }
 
     public Guid ProductId { get; set; }
 

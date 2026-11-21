@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState, type SubmitEventHandler } from 'react';
+import { useRef, useState, type SubmitEventHandler } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useNavigate } from 'react-router';
@@ -10,11 +10,15 @@ import { isApiError } from '../../api/problem';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
 import { Button } from '../../ui/Button/Button';
+import { PasswordInput } from '../auth/PasswordInput';
 import { Input } from '../../ui/Input/Input';
 import { Modal } from '../../ui/Modal/Modal';
 import { useToast } from '../../ui/Toast/toastContext';
 import { isAdminUser } from '../auth/session';
 import styles from './Account.module.css';
+
+/** What deleting the account removes (keys under `account.delete.lose`). */
+const LOST_ITEMS = ['recipes', 'menus', 'cookbooks', 'planner', 'shoppingList', 'fridges', 'ownRecipes', 'plan'] as const;
 
 export interface DeleteAccountSectionProps {
   user: CurrentUserDto;
@@ -31,7 +35,10 @@ function describeDeleteFailure(t: TFunction, failure: unknown): string {
   return t('account.delete.errors.generic');
 }
 
-/** "Delete account" with a confirm dialog (password only when the account has one). Hidden for Admin and above. */
+/**
+ * "Delete account" with a confirm dialog that says what is lost. An account with a password types it; a social-login
+ * account without one types a confirmation word instead. Hidden for Admin and above.
+ */
 export function DeleteAccountSection({ user }: DeleteAccountSectionProps) {
   const { t } = useTranslation();
   const lang = useLanguage();
@@ -39,21 +46,32 @@ export function DeleteAccountSection({ user }: DeleteAccountSectionProps) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+  const cancelRef = useRef<HTMLButtonElement>(null);
   const [password, setPassword] = useState('');
+  const [word, setWord] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // A wrong password belongs to the field (aria-invalid + described by); every other failure is a general alert.
+  const [passwordError, setPasswordError] = useState<string | null>(null);
   const remove = useDeleteMyAccount();
 
   if (isAdminUser(user)) return null;
 
+  const confirmWord = t('account.delete.confirmWord');
+  const wordOk = user.hasPassword || word.trim().toLocaleLowerCase(lang) === confirmWord.toLocaleLowerCase(lang);
+
   const close = () => {
     setOpen(false);
     setPassword('');
+    setWord('');
     setError(null);
+    setPasswordError(null);
   };
 
   const confirm = () => {
     if (user.hasPassword && password === '') return;
+    if (!wordOk) return;
     setError(null);
+    setPasswordError(null);
     remove.mutate(
       { data: { password: user.hasPassword ? password : null } },
       {
@@ -69,7 +87,10 @@ export function DeleteAccountSection({ user }: DeleteAccountSectionProps) {
           });
         },
         onError: (failure) => {
-          setError(describeDeleteFailure(t, failure));
+          const message = describeDeleteFailure(t, failure);
+          if (isApiError(failure) && (failure.kind === 'wrong-password' || failure.problem.code === 'wrong-password')) {
+            setPasswordError(message);
+          } else setError(message);
         },
       },
     );
@@ -104,23 +125,44 @@ export function DeleteAccountSection({ user }: DeleteAccountSectionProps) {
         onClose={close}
         title={t('account.delete.dialogTitle')}
         description={t('account.delete.dialogBody')}
+        initialFocusRef={cancelRef}
         data-cy="account-delete-dialog"
       >
+        <p className={styles.deleteLoseTitle}>{t('account.delete.loseTitle')}</p>
+        <ul className={styles.deleteLose} data-cy="account-delete-loses">
+          {LOST_ITEMS.map((key) => (
+            <li key={key}>{t(`account.delete.lose.${key}`)}</li>
+          ))}
+        </ul>
         <form onSubmit={submit} noValidate>
           {user.hasPassword ? (
-            <Input
+            <PasswordInput
               label={t('account.delete.passwordLabel')}
               hint={t('account.delete.passwordHint')}
-              type="password"
               value={password}
               onChange={(event) => {
                 setPassword(event.target.value);
               }}
               autoComplete="current-password"
               required
+              {...(passwordError ? { error: passwordError } : {})}
               data-cy="account-delete-password"
             />
-          ) : null}
+          ) : (
+            <Input
+              label={t('account.delete.wordLabel', { word: confirmWord })}
+              hint={t('account.delete.wordHint')}
+              value={word}
+              onChange={(event) => {
+                setWord(event.target.value);
+              }}
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              required
+              data-cy="account-delete-word"
+            />
+          )}
           {error ? (
             <p className={styles.status} role="alert" data-cy="account-delete-error">
               {error}
@@ -129,15 +171,15 @@ export function DeleteAccountSection({ user }: DeleteAccountSectionProps) {
           <div className={styles.actions}>
             <Button
               type="submit"
-              variant="dark"
+              variant="danger"
               size="lg"
               loading={remove.isPending}
-              disabled={user.hasPassword && password === ''}
+              disabled={(user.hasPassword && password === '') || !wordOk}
               data-cy="account-delete-confirm"
             >
               {t('account.delete.confirm')}
             </Button>
-            <Button variant="ghost" size="lg" onClick={close} data-cy="account-delete-cancel">
+            <Button ref={cancelRef} variant="ghost" size="lg" onClick={close} data-cy="account-delete-cancel">
               {t('account.delete.cancel')}
             </Button>
           </div>

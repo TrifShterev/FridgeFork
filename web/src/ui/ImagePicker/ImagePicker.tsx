@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../Button/Button';
+import { buttonClasses } from '../Button/buttonClasses';
 import { cx } from '../cx';
 import { IMAGE_ACCEPT, IMAGE_MAX_BYTES, validateImageFile, type ImagePickerError } from './imageFile';
 import styles from './ImagePicker.module.css';
@@ -18,6 +19,10 @@ export interface ImagePickerProps {
   currentUrl?: string;
   /** Help text under the picker. */
   hint?: string;
+  /** Alt text of the preview. Defaults to the avatar text. */
+  previewAlt?: string;
+  /** Label of the Remove button. Defaults to the avatar text. */
+  removeLabel?: string;
   maxBytes?: number;
   disabled?: boolean;
   className?: string;
@@ -36,6 +41,8 @@ export function ImagePicker({
   onReject,
   currentUrl,
   hint,
+  previewAlt,
+  removeLabel,
   maxBytes = IMAGE_MAX_BYTES,
   disabled = false,
   className,
@@ -81,7 +88,7 @@ export function ImagePicker({
     <div className={cx(styles.root, className)}>
       <div className={styles.row}>
         {shownUrl ? (
-          <img src={shownUrl} alt={t('avatar.previewAlt')} className={styles.preview} data-cy={sel('preview')} />
+          <img src={shownUrl} alt={previewAlt ?? t('avatar.previewAlt')} className={styles.preview} data-cy={sel('preview')} />
         ) : (
           <span className={styles.placeholder} aria-hidden="true" />
         )}
@@ -98,7 +105,8 @@ export function ImagePicker({
               onChange={choose}
               data-cy={dataCy}
             />
-            <span className={styles.button}>{label}</span>
+            {/* A file input needs a <label>, so the trigger wears the shared button look instead of being a <button>. */}
+            <span className={buttonClasses({ variant: 'secondary', size: 'md' }, styles.button)}>{label}</span>
           </label>
           {file ? (
             <Button
@@ -111,7 +119,7 @@ export function ImagePicker({
               }}
               data-cy={sel('remove')}
             >
-              {t('avatar.remove')}
+              {removeLabel ?? t('avatar.remove')}
             </Button>
           ) : null}
         </div>

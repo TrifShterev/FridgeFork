@@ -175,6 +175,14 @@ export function removeProducts(productIds: ReadonlySet<string>): void {
   commit({ ...current, items: current.items.filter((item) => !productIds.has(item.productId)) });
 }
 
+/** Puts back items removed by "Clear all" (Undo): they go first, in their old order; products added since stay. */
+export function restoreProducts(previous: readonly FridgeItem[]): void {
+  const current = getFridge();
+  const have = new Set(current.items.map((item) => item.productId));
+  const items = [...previous.filter((item) => !have.has(item.productId)), ...current.items].slice(0, MAX_FRIDGE_ITEMS);
+  commit({ ...current, items });
+}
+
 export function clearFridge(): void {
   commit({ ...getFridge(), items: [] });
 }

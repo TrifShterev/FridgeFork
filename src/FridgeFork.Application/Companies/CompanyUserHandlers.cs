@@ -1,0 +1,199 @@
+using FridgeFork.Application.Abstractions.Admin;
+using FridgeFork.Application.Abstractions.Auditing;
+using FridgeFork.Application.Abstractions.Auth;
+using FridgeFork.Application.Abstractions.Companies;
+using FridgeFork.Application.Abstractions.Persistence;
+using FridgeFork.Application.Abstractions.Saved;
+using FridgeFork.Application.Admin.Organizations;
+using FridgeFork.Application.Admin.Users;
+using FridgeFork.Domain.Common;
+
+namespace FridgeFork.Application.Companies;
+
+/// <summary>Use case: the company admin's organization (<c>GET /company</c>), with its member counts.</summary>
+public sealed class GetMyCompanyHandler(IOrganizationStore organizations, ICompanyDirectory directory, ICurrentUser caller)
+{
+    public async Task<CompanyDto> HandleAsync(CancellationToken cancellationToken)
+    {
+        var actor = await caller.RequireCompanyAdminAsync(directory, cancellationToken);
+        var organization = await organizations.GetAsync(actor.OrganizationId, cancellationToken)
+            ?? throw new EntityNotFoundException("Organization", actor.OrganizationId.ToString());
+        return new CompanyDto(
+            organization.Id,
+            organization.Name,
+            organization.RegistryId,
+            organization.CountryCode,
+            organization.MemberCount,
+            organization.CompanyAdmins.Count(a => !a.IsDeleted));
+    }
+}
+
+/// <summary>
+/// Use case: the members of the caller's company (the caller and other company admins included, flagged), filtered by
+/// text and status, ordered by e-mail, paged. Only the caller's organization is ever listed.
+/// </summary>
+public sealed class ListCompanyUsersHandler(IUserAdministration users, ICompanyDirectory directory, ICurrentUser caller, TimeProvider timeProvider)
+{
+    public async Task<CompanyUserListResponse> HandleAsync(CompanyUserListRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var actor = await caller.RequireCompanyAdminAsync(directory, cancellationToken);
+        var page = request.Page ?? 1;
+        var pageSize = request.PageSize ?? CompanyUserListRequest.DefaultPageSize;
+        var text = string.IsNullOrWhiteSpace(request.Q) ? null : request.Q.Trim();
+        var result = await users.ListAsync(
+            new ManagedUserQuery(text, null, page, pageSize, null, request.Status ?? UserStatusFilter.Active, actor.OrganizationId),
+            cancellationToken);
+        var now = timeProvider.GetUtcNow();
+        return new CompanyUserListResponse(
+            [.. result.Items.Where(u => u.OrganizationId == actor.OrganizationId).Select(u => CompanyUserDto.From(u, actor.ActorId, now))],
+            page,
+            pageSize,
+            result.TotalCount);
+    }
+}
+
+/// <summary>Use case: one member of the caller's company (active or soft-deleted). 404 for anyone else.</summary>
+public sealed class GetCompanyUserHandler(IUserAdministration users, ICompanyDirectory directory, ICurrentUser caller, TimeProvider timeProvider)
+{
+    public async Task<CompanyUserDto> HandleAsync(CompanyMemberQuery query, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        var actor = await caller.RequireCompanyAdminAsync(directory, cancellationToken);
+        var user = await actor.RequireMemberAccountAsync(directory, users, query.UserId, cancellationToken);
+        return CompanyUserDto.From(user, actor.ActorId, timeProvider.GetUtcNow());
+    }
+}
+
+/// <summary>
+/// Use case: a company admin creates an account in their own company: a confirmed e-mail, the chosen plan (User, Pro or
+/// Premium) with <b>no expiry</b>, and the organization set. 409 <c>email-taken</c>; 400 on <c>password</c> when the policy
+/// rejects it. Existing accounts can never be attached to a company. Audited (<c>company.users.create</c>; never the
+/// e-mail or password).
+/// </summary>
+public sealed class CreateCompanyUserHandler(
+    IUserAdministration users,
+    ICompanyDirectory directory,
+    IAuditLogWriter audit,
+    ICurrentUser caller,
+    TimeProvider timeProvider)
+{
+    public async Task<CompanyUserDto> HandleAsync(CreateCompanyUserRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var actor = await caller.RequireCompanyAdminAsync(directory, cancellationToken);
+        var level = request.Plan.ToLevel();
+        var displayName = string.IsNullOrWhiteSpace(request.DisplayName) ? null : request.DisplayName.Trim();
+        var result = await users.CreateAsync(
+            new NewManagedUser(request.Email.Trim(), displayName, level, request.Password, null, actor.OrganizationId),
+            cancellationToken);
+        var user = CompanyUserCreation.Require(result);
+
+        await audit.WriteAsync(
+            new AuditEntry(
+                actor.ActorId,
+                AuditActions.CompanyUserCreate,
+                "User",
+                user.Id.ToString(),
+                actor.Ip,
+                actor.Details(new(StringComparer.Ordinal) { ["plan"] = level.WireName() })),
+            cancellationToken);
+
+        return CompanyUserDto.From(user, actor.ActorId, timeProvider.GetUtcNow());
+    }
+}
+
+/// <summary>
+/// Use case: a company admin changes a member's plan (User, Pro or Premium; no expiry). Not on themself (403
+/// <c>cannot-manage-self</c>), another company admin (403 <c>user-not-manageable</c>) or a soft-deleted member (409
+/// <c>user-deleted</c>); 404 outside the company. Only the ladder roles change (the <c>CompanyAdmin</c> role of anyone is
+/// never touched) and a pending plan request is cleared. Every session of the member ends at once, and their saves,
+/// fridges and menus are synced with the new plan right away (a downgrade hides extras, an upgrade restores them).
+/// Audited (<c>company.users.plan-changed</c>, levels before and after).
+/// </summary>
+public sealed class ChangeCompanyUserPlanHandler(
+    IUserAdministration users,
+    ICompanyDirectory directory,
+    ISavedItemsStore savedItems,
+    IRefreshTokenStore refreshTokens,
+    ISessionActivity sessions,
+    IAuditLogWriter audit,
+    ICurrentUser caller,
+    TimeProvider timeProvider)
+{
+    public async Task<CompanyUserDto> HandleAsync(ChangeCompanyUserPlanCommand command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var actor = await caller.RequireCompanyAdminAsync(directory, cancellationToken);
+        var target = await actor.RequireMemberAccountAsync(directory, users, command.UserId, cancellationToken);
+        CompanyAccess.EnsureCanWrite(actor, target);
+
+        var now = timeProvider.GetUtcNow();
+        var before = CompanyAccess.EffectiveLevel(target, now.UtcDateTime);
+        var level = command.Body.Plan.ToLevel();
+        var updated = await users.SetRoleAsync(command.UserId, level, proExpiresAt: null, clearPlanRequest: true, cancellationToken)
+            ?? throw new EntityNotFoundException("User", command.UserId.ToString());
+        var ended = await ChangeUserRoleHandler.EndAllSessionsAsync(refreshTokens, sessions, command.UserId, now.UtcDateTime, cancellationToken);
+        await savedItems.SyncPlanAsync(command.UserId, level, now.UtcDateTime, cancellationToken);
+
+        await audit.WriteAsync(
+            new AuditEntry(
+                actor.ActorId,
+                AuditActions.CompanyUserPlanChanged,
+                "User",
+                command.UserId.ToString(),
+                actor.Ip,
+                actor.Details(new(StringComparer.Ordinal)
+                {
+                    ["from"] = before.WireName(),
+                    ["to"] = level.WireName(),
+                    ["sessionsEnded"] = ended,
+                })),
+            cancellationToken);
+
+        return CompanyUserDto.From(updated, actor.ActorId, now);
+    }
+}
+
+/// <summary>
+/// Use case: a company admin soft-deletes a member: the account keeps its data but can no longer sign in, and every
+/// session ends at once. Not on themself (403), another company admin (403) or an already deleted member (409
+/// <c>user-deleted</c>); 404 outside the company. Restore and erase stay with the SuperAdmin. Audited
+/// (<c>company.users.soft-delete</c>).
+/// </summary>
+public sealed class SoftDeleteCompanyUserHandler(
+    IUserAdministration users,
+    ICompanyDirectory directory,
+    IRefreshTokenStore refreshTokens,
+    ISessionActivity sessions,
+    IAuditLogWriter audit,
+    ICurrentUser caller,
+    TimeProvider timeProvider)
+{
+    public async Task HandleAsync(CompanyMemberQuery command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var actor = await caller.RequireCompanyAdminAsync(directory, cancellationToken);
+        var target = await actor.RequireMemberAccountAsync(directory, users, command.UserId, cancellationToken);
+        CompanyAccess.EnsureCanWrite(actor, target);
+
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        _ = await users.SoftDeleteAsync(command.UserId, actor.ActorId, now, cancellationToken)
+            ?? throw new EntityNotFoundException("User", command.UserId.ToString());
+        var ended = await ChangeUserRoleHandler.EndAllSessionsAsync(refreshTokens, sessions, command.UserId, now, cancellationToken);
+
+        await audit.WriteAsync(
+            new AuditEntry(
+                actor.ActorId,
+                AuditActions.CompanyUserSoftDelete,
+                "User",
+                command.UserId.ToString(),
+                actor.Ip,
+                actor.Details(new(StringComparer.Ordinal)
+                {
+                    ["role"] = target.Level.WireName(),
+                    ["sessionsEnded"] = ended,
+                })),
+            cancellationToken);
+    }
+}

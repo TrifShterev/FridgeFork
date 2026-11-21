@@ -1,4 +1,6 @@
+using FridgeFork.Application.Abstractions.Ratings;
 using FridgeFork.Application.Abstractions.Saved;
+using FridgeFork.Application.Ratings;
 using FridgeFork.Application.Recipes;
 using FridgeFork.Application.Users;
 using FridgeFork.Domain.Common;
@@ -12,12 +14,14 @@ public static class RecipeCards
     /// <summary>
     /// A card without a fridge match (catalogue search, the dashboard): title in the served language (rule 7: the
     /// requested one when shown, else a shown fallback), <c>coverage</c> 0, <c>matchedCount</c> 0, no used or
-    /// missing products. <c>requiredCount</c> is the recipe's distinct required products.
+    /// missing products. <c>requiredCount</c> is the recipe's distinct required products. The rating badge comes from
+    /// <paramref name="ratings"/> (in memory; none when null).
     /// </summary>
-    public static RecipeCardDto Plain(IndexedRecipe recipe, Language language)
+    public static RecipeCardDto Plain(IndexedRecipe recipe, Language language, RecipeRatingCache? ratings = null)
     {
         ArgumentNullException.ThrowIfNull(recipe);
         var served = recipe.ServedLanguage(language);
+        var rating = ratings?.Get(recipe.Id) ?? RatingTotals.None;
         return new RecipeCardDto(
             recipe.Id,
             recipe.Slug,
@@ -33,7 +37,9 @@ public static class RecipeCards
             0,
             [],
             [],
-            MediaKeys.PublicPathOrNull(recipe.ImageKey));
+            MediaKeys.PublicPathOrNull(recipe.ImageKey),
+            RatingMath.Average(rating),
+            rating.Count);
     }
 
     /// <summary>

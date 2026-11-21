@@ -7,6 +7,7 @@ import { useLanguage } from '../../../i18n/useLanguage';
 import { Button } from '../../../ui/Button/Button';
 import { cx } from '../../../ui/cx';
 import { LockIcon, PlusIcon } from '../../../ui/Icon/icons';
+import { useNextPlan } from '../../pro/useNextPlan';
 import { KitchenAddToList } from '../KitchenAddToList';
 import { useMenuTitle } from '../kitchenText';
 import { formatDay, MEAL_SLOTS } from './plannerDates';
@@ -34,6 +35,7 @@ export interface DayBlockProps {
 export function DayBlock({ date, entries, locked, today, showHead, removingId, onOpenDay, onAdd, onMove, onRemove }: DayBlockProps) {
   const { t } = useTranslation();
   const lang = useLanguage();
+  const nextPlan = useNextPlan();
   const menuTitle = useMenuTitle();
   const dayName = formatDay(lang, date, { weekday: 'long', day: 'numeric', month: 'short' });
 
@@ -64,8 +66,8 @@ export function DayBlock({ date, entries, locked, today, showHead, removingId, o
           {locked ? (
             <p className={styles.lock} data-cy="kitchen-planner-locked">
               <LockIcon size={14} /> {t('kitchen.planner.locked')}{' '}
-              <Link to={paths.pro(lang)} className={styles.lockLink} data-cy="kitchen-planner-locked-pro">
-                {t('dashboard.limitCta')}
+              <Link to={nextPlan === null ? paths.pro(lang) : paths.pro(lang, { plan: nextPlan })} className={styles.lockLink} data-cy="kitchen-planner-locked-pro">
+                {t(nextPlan === 'premium' ? 'upsell.goPremium' : 'upsell.getPro')}
               </Link>
             </p>
           ) : null}

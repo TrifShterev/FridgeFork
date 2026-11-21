@@ -126,4 +126,94 @@ public sealed class CapabilitiesMatrixTests
         pro.RecipePrint.ShouldBe(RecipePrintRule.Saved);
         pro.CanWebSearch.ShouldBeTrue();
     }
+
+    // ---------------------------------------------------------------- company capabilities
+
+    [Theory]
+    [InlineData(RoleLevel.None, false)]
+    [InlineData(RoleLevel.User, false)]
+    [InlineData(RoleLevel.Pro, false)]
+    [InlineData(RoleLevel.Premium, false)]
+    [InlineData(RoleLevel.Admin, false)]
+    [InlineData(RoleLevel.SuperAdmin, true)]
+    public void ManagingOrganizations_IsSuperAdminOnly(RoleLevel level, bool expected) =>
+        Capabilities.For(level).CanManageOrganizations.ShouldBe(expected);
+
+    [Theory]
+    [InlineData(RoleLevel.None)]
+    [InlineData(RoleLevel.User)]
+    [InlineData(RoleLevel.Pro)]
+    [InlineData(RoleLevel.Premium)]
+    [InlineData(RoleLevel.Admin)]
+    [InlineData(RoleLevel.SuperAdmin)]
+    public void TheCompanyTools_AreNeverDerivedFromTheLevel(RoleLevel level)
+    {
+        // Admin and SuperAdmin do not get the company tools either: they are not company admins.
+        var caps = Capabilities.For(level);
+
+        caps.CanManageCompanyUsers.ShouldBeFalse();
+        caps.CanModerateCompanyRecipes.ShouldBeFalse();
+    }
+
+    private static FridgeFork.Application.Abstractions.Auth.UserAccount Account(
+        RoleLevel level,
+        bool companyAdmin,
+        Guid? organizationId,
+        bool organizationActive) => new(
+            Guid.NewGuid(),
+            "a@example.test",
+            "A",
+            companyAdmin ? [.. Roles.StoredRolesFor(level), Roles.CompanyAdmin] : Roles.StoredRolesFor(level),
+            TwoFactorEnabled: false,
+            HasAuthenticatorKey: false,
+            LockoutEnd: null,
+            EmailConfirmed: true,
+            OrganizationId: organizationId,
+            OrganizationName: organizationId is null ? null : "E2E Company",
+            OrganizationActive: organizationActive);
+
+    [Fact]
+    public void ACompanyAdminOfAnActiveCompany_GetsTheCompanyTools_AndPremiumLimits()
+    {
+        var caps = Capabilities.For(Account(RoleLevel.Premium, true, Guid.NewGuid(), true), new PlanLimitsOptions());
+
+        caps.CanManageCompanyUsers.ShouldBeTrue();
+        caps.CanModerateCompanyRecipes.ShouldBeTrue();
+        caps.CanManageOrganizations.ShouldBeFalse();
+        caps.CanManageUsers.ShouldBeFalse();
+        caps.CanManageAdmins.ShouldBeFalse();
+        caps.CanManageRecipes.ShouldBeFalse();
+        caps.SavedRecipeLimit.ShouldBe(99);
+    }
+
+    [Fact]
+    public void ACompanyAdminOfADeactivatedCompany_LosesTheCompanyTools()
+    {
+        var caps = Capabilities.For(Account(RoleLevel.Premium, true, Guid.NewGuid(), false), new PlanLimitsOptions());
+
+        caps.CanManageCompanyUsers.ShouldBeFalse();
+        caps.CanModerateCompanyRecipes.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void AnOrdinaryMember_GetsNoCompanyTools()
+    {
+        var caps = Capabilities.For(Account(RoleLevel.Pro, false, Guid.NewGuid(), true), new PlanLimitsOptions());
+
+        caps.CanManageCompanyUsers.ShouldBeFalse();
+        caps.CanModerateCompanyRecipes.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void TheCompanyAdminRole_WithoutAnOrganization_GetsNoCompanyTools() =>
+        Capabilities.For(Account(RoleLevel.Premium, true, null, true), new PlanLimitsOptions()).CanManageCompanyUsers.ShouldBeFalse();
+
+    [Fact]
+    public void AnAdminAccount_InAnOrganization_IsNotACompanyAdmin()
+    {
+        var caps = Capabilities.For(Account(RoleLevel.Admin, false, Guid.NewGuid(), true), new PlanLimitsOptions());
+
+        caps.CanManageCompanyUsers.ShouldBeFalse();
+        caps.CanManageUsers.ShouldBeTrue();
+    }
 }

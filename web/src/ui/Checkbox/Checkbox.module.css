@@ -38,7 +38,7 @@
   width: var(--ff-icon-lg);
   height: var(--ff-icon-lg);
   margin: calc((var(--ff-control-md) - var(--ff-icon-lg)) / 2);
-  border: var(--ff-border-width-strong) solid var(--ff-color-border-strong);
+  border: var(--ff-border-width-strong) solid var(--ff-color-control-border);
   border-radius: var(--ff-radius-xs);
   background: var(--ff-color-surface);
   color: var(--ff-color-text-on-accent);
@@ -80,8 +80,8 @@
 }
 
 .input:checked + .box {
-  border-color: var(--ff-color-accent);
-  background: var(--ff-color-accent);
+  border-color: var(--ff-color-selected-border);
+  background: var(--ff-color-selected-border);
 }
 
 .input:checked + .box .tick {
@@ -99,9 +99,9 @@
 }
 
 .input:disabled + .box {
-  border-color: var(--ff-color-border);
-  background: var(--ff-color-surface-track);
-  color: var(--ff-color-text-muted);
+  border-color: var(--ff-color-disabled-border);
+  background: var(--ff-color-disabled-bg);
+  color: var(--ff-color-disabled-text);
 }
 
 .input:disabled:checked + .box {

@@ -1,13 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { lazy, Suspense, useRef } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useLocation, useSearchParams } from 'react-router';
+import { Navigate, useLocation, useSearchParams } from 'react-router';
 import { mediaUrl } from '../../api/http';
 import { useIsBootstrapping, useIsSignedIn } from '../../api/authToken';
 import {
   getGetDashboardQueryKey,
   useListMyRecipes,
   useRemoveSavedRecipe,
+  useSaveRecipe,
 } from '../../api/generated/endpoints/me/me';
 import type { CurrentUserDto } from '../../api/generated/model/currentUserDto';
 import { paths } from '../../app/paths';
@@ -24,6 +25,7 @@ import { Tag } from '../../ui/Tag/Tag';
 import { RecipeCardSkeleton, Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { Tabs } from '../../ui/Tabs/Tabs';
 import { useToast } from '../../ui/Toast/toastContext';
+import { cardRating } from '../results/cardRating';
 import { useCapabilities, useCurrentUser } from '../auth/session';
 import { MIN_SEARCH_LENGTH } from '../kitchen/kitchenData';
 import { KitchenSearchBox, KitchenSearchResults } from '../kitchen/KitchenSearch';
@@ -31,9 +33,12 @@ import { useKitchenSearchState } from '../kitchen/useKitchenSearchState';
 import { MenusTab } from '../kitchen/menus/MenusTab';
 import { KitchenAddToList } from '../kitchen/KitchenAddToList';
 import { RecipeKitchenActions } from '../kitchen/RecipeKitchenActions';
+import { CompanyRecipesSection } from '../company/CompanyRecipesSection';
 import { ShoppingList } from '../shoppingList/ShoppingList';
 import { ShoppingListFloat } from '../shoppingList/ShoppingListFloat';
+import { UpsellPrompt } from '../pro/UpsellPrompt';
 import styles from './Dashboard.module.css';
+import { readListCollapsed, writeListCollapsed } from './listCollapseStorage';
 import { useDashboard } from './useDashboard';
 
 // The calendar and the cookbooks load when their tab opens.
@@ -93,11 +98,29 @@ export function DashboardPage() {
   const queryClient = useQueryClient();
   const query = useDashboard(signedIn);
   const removeRecipe = useRemoveSavedRecipe();
+  const saveRecipeAgain = useSaveRecipe();
   const listRef = useRef<HTMLDivElement>(null);
   const myRecipes = useListMyRecipes({ query: { enabled: signedIn && capabilities.canSubmitRecipes, staleTime: 30_000 } });
   const [searchParams, setSearchParams] = useSearchParams();
   const search = useKitchenSearchState();
   const tab = toTabId(searchParams.get('tab'));
+  // Shopping list show/hide. A #shopping-list deep link opens it (the choice stored in the browser is not changed).
+  const [storedCollapsed, setStoredCollapsed] = useState(readListCollapsed);
+  // The deep link opens the list once per arrival (session-only override); the user's toggle always wins afterwards.
+  const [openedForKey, setOpenedForKey] = useState<string | null>(null);
+  const [override, setOverride] = useState<boolean | null>(null);
+  const deepLinked = location.hash === '#shopping-list';
+  if (deepLinked && openedForKey !== location.key) {
+    setOpenedForKey(location.key);
+    setOverride(false);
+  }
+  const listCollapsed = override ?? storedCollapsed;
+  const toggleList = () => {
+    const next = !listCollapsed;
+    setOverride(null);
+    setStoredCollapsed(next);
+    writeListCollapsed(next);
+  };
 
   if (bootstrapping) return <DashboardSkeleton label={t('common.loading')} />;
   if (!signedIn) {
@@ -125,19 +148,37 @@ export function DashboardPage() {
   // Searching replaces the tabs once there is enough to look for.
   const searching = search.text.trim().length >= MIN_SEARCH_LENGTH;
 
-  const removed = (message: string) => {
-    toast.show({ message, tone: 'success', 'data-cy': 'dashboard-removed-toast' });
+  const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: getGetDashboardQueryKey() });
   };
   const failed = () => {
     toast.show({ message: t('errors.generic'), tone: 'error', 'data-cy': 'dashboard-error-toast' });
   };
-  const onRemoveRecipe = (recipeId: string, isMine: boolean) => {
+  /** The success toast, with Undo when the recipe can be saved again (not when it left the site). */
+  const removed = (message: string, recipeId: string | null) => {
+    toast.show({
+      message,
+      tone: 'success',
+      'data-cy': 'dashboard-removed-toast',
+      ...(recipeId
+        ? {
+            action: {
+              label: t('common.undo'),
+              onClick: () => {
+                saveRecipeAgain.mutate({ recipeId }, { onSuccess: refresh, onError: failed });
+              },
+            },
+          }
+        : {}),
+    });
+    refresh();
+  };
+  const onRemoveRecipe = (recipeId: string, isMine: boolean, undoable: boolean) => {
     removeRecipe.mutate(
       { recipeId },
       {
         onSuccess: () => {
-          removed(t(isMine ? 'dashboard.removedOwn' : 'saved.recipeRemoved'));
+          removed(t(isMine ? 'dashboard.removedOwn' : 'saved.recipeRemoved'), undoable ? recipeId : null);
         },
         onError: failed,
       },
@@ -174,6 +215,8 @@ export function DashboardPage() {
         </section>
       ) : null}
 
+      {user?.company ? <CompanyRecipesSection company={user.company.name} /> : null}
+
       {nothingSaved ? (
         <section className={styles.empty} aria-live="polite" data-cy="dashboard-empty">
           <h2 className={styles.emptyTitle}>{t('dashboard.emptyTitle')}</h2>
@@ -199,6 +242,7 @@ export function DashboardPage() {
                   seed={recipe.slug}
                   imageUrl={mediaUrl(recipe.imageUrl)}
                   totalMinutes={recipe.minutes}
+                  {...cardRating(recipe)}
                   {...(recipe.difficulty ? { difficulty: recipe.difficulty } : {})}
                   isWebRecipe={recipe.origin === 'web'}
                   isMachineTranslated={recipe.origin === 'web' && recipe.language !== lang}
@@ -225,7 +269,7 @@ export function DashboardPage() {
                       loading={recipeRemovingId === recipe.recipeId}
                       aria-label={t('dashboard.removeRecipe', { title: recipe.title })}
                       onClick={() => {
-                        onRemoveRecipe(recipe.recipeId, isMine);
+                        onRemoveRecipe(recipe.recipeId, isMine, true);
                       }}
                       data-cy="dashboard-recipe-remove"
                     >
@@ -258,7 +302,7 @@ export function DashboardPage() {
                   size="sm"
                   loading={recipeRemovingId === recipeId}
                   onClick={() => {
-                    onRemoveRecipe(recipeId, false);
+                    onRemoveRecipe(recipeId, false, false);
                   }}
                   data-cy="dashboard-unavailable-remove"
                 >
@@ -308,26 +352,27 @@ export function DashboardPage() {
 
       {/* The shopping list, first: the "View list" toast and the fridge link land here (#shopping-list). */}
       <div id="shopping-list" ref={listRef} className={styles.noPrint} data-cy="dashboard-shopping-list">
-        <ShoppingList variant="section" {...(location.hash === '#shopping-list' ? { focusToken: location.key } : {})} />
+        <ShoppingList
+          variant="section"
+          collapse={{ collapsed: listCollapsed, onToggle: toggleList }}
+          {...(deepLinked ? { focusToken: location.key } : {})}
+        />
       </div>
       <ShoppingListFloat anchorRef={listRef} />
 
       {data.hiddenCount.total > 0 ? (
-        <p className={cx(styles.banner, styles.noPrint)} role="status" data-cy="dashboard-hidden-banner">
-          {t('dashboard.hiddenBanner', { count: data.hiddenCount.total })}{' '}
-          <Link to={paths.pro(lang)} className={styles.bannerLink} data-cy="dashboard-hidden-banner-upgrade">
-            {t('dashboard.limitCta')}
-          </Link>
-        </p>
+        <div className={styles.noPrint}>
+          <UpsellPrompt
+            message={t('dashboard.hiddenBanner', { count: data.hiddenCount.total })}
+            role="status"
+            data-cy="dashboard-hidden-banner"
+            ctaDataCy="dashboard-hidden-banner-upgrade"
+          />
+        </div>
       ) : null}
 
       {atLimit ? (
-        <p className={styles.banner} data-cy="dashboard-limit">
-          {t('dashboard.limitFull', { limit })}{' '}
-          <Link to={paths.pro(lang)} className={styles.bannerLink} data-cy="dashboard-limit-pro">
-            {t('dashboard.limitCta')}
-          </Link>
-        </p>
+        <UpsellPrompt message={t('dashboard.limitFull', { limit })} data-cy="dashboard-limit" ctaDataCy="dashboard-limit-pro" />
       ) : null}
 
       <div className={styles.noPrint}>

@@ -247,8 +247,7 @@
     135deg,
     var(--ff-color-accent-strong) 0%,
     var(--ff-color-accent) 45%,
-    var(--ff-color-accent-hover) 70%,
-    var(--ff-color-gold) 135%
+    var(--ff-color-accent-hover) 100%
   );
   background-size: 140% 100%;
   background-position: 0% 50%;
@@ -284,7 +283,7 @@
   transform: none;
 }
 
-/* Busy: the next round is loading. Still the brand look (dimmed), with the icon turning. */
+/* Busy: the next round is loading. The brand look at full strength (white on red stays above 4.5:1), with the icon turning. */
 .spinControls button.spinButton:disabled[data-busy="true"] {
   border: var(--ff-border-width-strong) solid var(--ff-color-accent-strong);
   background-color: var(--ff-color-accent);
@@ -295,7 +294,6 @@
     var(--ff-color-accent-hover) 100%
   );
   color: var(--ff-color-text-on-accent);
-  opacity: 0.8;
   cursor: progress;
 }
 

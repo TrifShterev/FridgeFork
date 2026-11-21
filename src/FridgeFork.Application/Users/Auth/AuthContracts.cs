@@ -33,6 +33,10 @@ namespace FridgeFork.Application.Users.Auth;
 /// <c>/me</c> and <c>/admin</c> answers 403 <c>code</c> = <c>legal-acceptance-required</c>: show the documents and send
 /// <c>POST /me/legal-acceptance</c> with this <c>version</c> and <c>documents</c>.
 /// </param>
+/// <param name="Company">
+/// The organization (company) the account belongs to, or null for an ordinary account. A member's plan is managed by the
+/// company (<c>PUT /me/plan</c> and <c>POST /me/plan-request</c> answer 403 <c>plan-managed-by-company</c>).
+/// </param>
 public sealed record CurrentUserDto(
     Guid Id,
     string Email,
@@ -51,7 +55,8 @@ public sealed record CurrentUserDto(
     IReadOnlyList<ExternalProvider> ExternalLogins,
     string LegalVersion,
     string? AcceptedLegalVersion,
-    PendingLegalDto? PendingLegal)
+    PendingLegalDto? PendingLegal,
+    CompanyMembershipDto? Company)
 {
     public static CurrentUserDto From(UserAccount account, PlanLimitsOptions limits, MyFridge.Scans.SnapFridgeOptions? snapFridge = null)
     {
@@ -76,7 +81,25 @@ public sealed record CurrentUserDto(
             ExternalProviders.Parse(account.ExternalLogins),
             LegalDocuments.CurrentVersion,
             account.AcceptedLegalVersion,
-            LegalDocuments.PendingLegalFor(account.AcceptedConsents));
+            LegalDocuments.PendingLegalFor(account.AcceptedConsents),
+            CompanyMembershipDto.From(account));
+    }
+}
+
+/// <summary>The organization (company) a signed-in account belongs to.</summary>
+/// <param name="OrganizationId">The organization id.</param>
+/// <param name="Name">The company name (plain text).</param>
+/// <param name="IsCompanyAdmin">True when this account is the company's admin (the Company area; see <c>capabilities.canManageCompanyUsers</c>).</param>
+/// <param name="IsActive">False when the SuperAdmin deactivated the organization: the company tools are closed; membership and shared recipes stay.</param>
+public sealed record CompanyMembershipDto(Guid OrganizationId, string Name, bool IsCompanyAdmin, bool IsActive)
+{
+    /// <summary>The account's membership, or null when it belongs to no organization.</summary>
+    public static CompanyMembershipDto? From(UserAccount account)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        return account.OrganizationId is { } organizationId
+            ? new CompanyMembershipDto(organizationId, account.OrganizationName ?? string.Empty, account.IsCompanyAdmin, account.OrganizationActive)
+            : null;
     }
 }
 

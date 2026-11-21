@@ -6,6 +6,7 @@
  * OpenAPI spec version: v1
  */
 import type { AdminIngredientDto } from './adminIngredientDto';
+import type { AdminRecipeImageSource } from './adminRecipeImageSource';
 import type { AdminStepDto } from './adminStepDto';
 import type { AdminTranslationDto } from './adminTranslationDto';
 import type { ClassificationStatus } from './classificationStatus';
@@ -81,6 +82,28 @@ export interface AdminRecipeResponse {
   baseServings: number;
   /** True when the recipe has a photo. */
   hasImage: boolean;
+  /**
+     * The photo's URL path (`/api/v1/media/recipes/{32 hex}.webp`), or null when there is no photo. Set, replace or
+     * remove it with `PUT` / `DELETE /admin/recipes/{id}/photo`.
+     * @nullable
+     */
+  imageUrl: string | null;
+  /**
+     * The photo credit name as stored (a stock source such as `FoodiesFeed`, or the name an admin gave with an upload),
+     * or null. Raw, for editing; at most 50 characters.
+     * @nullable
+     */
+  imageCredit: string | null;
+  /**
+     * The credit link (absolute https), or null.
+     * @nullable
+     */
+  imageCreditUrl: string | null;
+  /**
+     * Where the photo came from: `uploaded` (an admin upload; the stock-photo worker never replaces it), `stock`
+     * (a stock or imported photo), or `none` (no photo).
+     */
+  imageSource: AdminRecipeImageSource;
   /**
      * The note to the author of a rejected user recipe, or null.
      * @nullable

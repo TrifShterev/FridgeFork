@@ -7,10 +7,11 @@ import { SubmissionKind } from '../../api/generated/model/submissionKind';
 import { paths } from '../../app/paths';
 import { QueryErrorView } from '../../app/QueryErrorView';
 import { useLanguage } from '../../i18n/useLanguage';
-import { Button } from '../../ui/Button/Button';
 import { formatDate, formatDuration } from '../../ui/format';
 import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { Tag } from '../../ui/Tag/Tag';
+import { AdminPager, ResultCount } from './AdminListControls';
+import { useListTop } from './adminListHelpers';
 import styles from './Admin.module.css';
 
 const PAGE_SIZE = 25;
@@ -24,6 +25,7 @@ export interface SubmissionsTabProps {
 export function SubmissionsTab({ page, onPageChange }: SubmissionsTabProps) {
   const { t } = useTranslation();
   const lang = useLanguage();
+  const listTop = useListTop();
   const query = useListUserSubmissions(
     { page, pageSize: PAGE_SIZE },
     { query: { placeholderData: keepPreviousData, staleTime: 0 } },
@@ -60,36 +62,13 @@ export function SubmissionsTab({ page, onPageChange }: SubmissionsTabProps) {
 
   return (
     <>
+      <ResultCount innerRef={listTop.ref} text={t('admin.submissions.count', { count: totalCount })} data-cy="admin-submissions-count" />
       <ul className={styles.rows} aria-busy={query.isPlaceholderData} data-cy="admin-submissions-list">
         {items.map((item) => (
           <SubmissionRow key={item.recipeId} item={item} lang={lang} />
         ))}
       </ul>
-      <nav className={styles.pager} aria-label={t('admin.queue.pagination')} data-cy="admin-submissions-pager">
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={page <= 1}
-          onClick={() => {
-            onPageChange(page - 1);
-          }}
-          data-cy="admin-submissions-prev"
-        >
-          {t('admin.queue.prev')}
-        </Button>
-        <span data-cy="admin-submissions-page">{t('admin.queue.pageOf', { page, total: totalPages })}</span>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={page >= totalPages}
-          onClick={() => {
-            onPageChange(page + 1);
-          }}
-          data-cy="admin-submissions-next"
-        >
-          {t('admin.queue.next')}
-        </Button>
-      </nav>
+      <AdminPager page={page} totalPages={totalPages} onPage={onPageChange} onPaged={listTop.focusTop} data-cy="admin-submissions" />
     </>
   );
 }

@@ -18,7 +18,7 @@ import { dc } from '../support/dc';
 import { LANGS, t, type Lang } from '../support/i18n';
 import { endSession, USER } from '../support/mountConnected';
 
-const CURRENT = '2026-11-13.2';
+const CURRENT = '2026-11-19';
 const PROBLEM_BASE = 'https://fridgefork.app/problems/';
 
 const ALL_PENDING: PendingLegalDto = { version: CURRENT, documents: ['terms', 'conduct', 'contentLicence', 'privacy'] };

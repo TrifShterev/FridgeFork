@@ -18,29 +18,32 @@ public sealed record PlanLimitsOptions
 
     /// <summary>
     /// A free (User-level) account (<c>Limits:Free</c>): 1 recipe spin and 1 menu spin per 24 h, 1 saved recipe and 1 saved
-    /// menu; no custom menus, cookbooks or meal planner.
+    /// menu; no custom menus, cookbooks, meal planner or extra fridges.
     /// </summary>
     public PlanTierLimits Free { get; init; } = new()
     {
         RecipeSpins = 1, MenuSpins = 1, SavedRecipes = 1, SavedMenus = 1, CustomMenus = 0, Cookbooks = 0, PlannerDaysAhead = 0,
+        ExtraFridges = 0,
     };
 
     /// <summary>
     /// A Pro account (<c>Limits:Pro</c>): 5 recipe spins and 5 menu spins per 24 h, 3 saved recipes and 3 saved menus,
-    /// 3 custom menus, 2 cookbooks and a meal planner 14 days ahead.
+    /// 3 custom menus, 2 cookbooks, a meal planner 14 days ahead and 1 extra fridge.
     /// </summary>
     public PlanTierLimits Pro { get; init; } = new()
     {
         RecipeSpins = 5, MenuSpins = 5, SavedRecipes = 3, SavedMenus = 3, CustomMenus = 3, Cookbooks = 2, PlannerDaysAhead = 14,
+        ExtraFridges = 1,
     };
 
     /// <summary>
     /// A Premium account (<c>Limits:Premium</c>): unlimited spins, 99 saved recipes and 99 saved menus, 99 custom menus,
-    /// 99 cookbooks and a meal planner 366 days ahead.
+    /// 99 cookbooks, a meal planner 366 days ahead and 3 extra fridges.
     /// </summary>
     public PlanTierLimits Premium { get; init; } = new()
     {
         RecipeSpins = null, MenuSpins = null, SavedRecipes = 99, SavedMenus = 99, CustomMenus = 99, Cookbooks = 99, PlannerDaysAhead = 366,
+        ExtraFridges = 3,
     };
 
     /// <summary>
@@ -68,6 +71,7 @@ public sealed record PlanTierLimits
     public static PlanTierLimits Nothing { get; } = new()
     {
         RecipeSpins = 0, MenuSpins = 0, SavedRecipes = 0, SavedMenus = 0, CustomMenus = 0, Cookbooks = 0, PlannerDaysAhead = 0,
+        ExtraFridges = 0,
     };
 
     /// <summary>Recipe spins (<c>recipeRound</c> &gt; 0) per rolling 24 hours, or null for unlimited.</summary>
@@ -94,6 +98,12 @@ public sealed record PlanTierLimits
     /// </summary>
     public int? PlannerDaysAhead { get; init; }
 
+    /// <summary>
+    /// Extra (named) fridges the account may keep visible besides the main fridge (<c>/me/fridges</c>), or null for
+    /// unlimited. 0 = not included (a single fridge). The main fridge never counts.
+    /// </summary>
+    public int? ExtraFridges { get; init; }
+
     /// <summary>A copy with every negative value raised to 0 (null stays null).</summary>
     public PlanTierLimits Normalized() => new()
     {
@@ -104,6 +114,7 @@ public sealed record PlanTierLimits
         CustomMenus = AtLeastZero(CustomMenus),
         Cookbooks = AtLeastZero(Cookbooks),
         PlannerDaysAhead = AtLeastZero(PlannerDaysAhead),
+        ExtraFridges = AtLeastZero(ExtraFridges),
     };
 
     /// <summary>True when a limit includes its feature: unlimited (null) or above 0.</summary>

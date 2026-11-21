@@ -80,7 +80,7 @@ public sealed class UserFridgeStoreTests(SqlServerFixture database) : DatabaseTe
     private DateTime Now => App.Clock.GetUtcNow().UtcDateTime;
 
     private async Task<int> RowsOfAsync(Guid user) =>
-        await WithDbAsync(db => Task.FromResult(db.UserFridgeItems.Count(i => i.UserId == user)));
+        await WithDbAsync(db => Task.FromResult(db.UserFridgeItems.Count(i => db.Fridges.Any(f => f.Id == i.FridgeId && f.UserId == user))));
 
     // ---------------------------------------------------------------- list
 

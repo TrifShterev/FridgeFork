@@ -337,3 +337,9 @@
     flex: 1 1 100%;
   }
 }
+
+.fieldError {
+  color: var(--ff-color-danger);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-semibold);
+}

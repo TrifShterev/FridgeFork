@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useIsSignedIn } from '../../api/authToken';
+import { Button } from '../../ui/Button/Button';
 import { cx } from '../../ui/cx';
 import { CloseIcon, ListIcon } from '../../ui/Icon/icons';
+import { VisuallyHidden } from '../../ui/VisuallyHidden/VisuallyHidden';
 import styles from './ShoppingListFloat.module.css';
 import { ShoppingList } from './ShoppingList';
 import { useShoppingList } from './useShoppingList';
@@ -98,25 +100,30 @@ export function ShoppingListFloat({ anchorRef }: ShoppingListFloatProps) {
           <ShoppingList variant="card" fill />
         </div>
       ) : null}
-      <button
+      <Button
         ref={buttonRef}
-        type="button"
+        variant="secondary"
+        size="lg"
         className={cx(styles.toggle, isOpen && styles.toggleOpen)}
         aria-expanded={isOpen}
         aria-controls={panelId}
+        iconStart={isOpen ? <CloseIcon size={18} /> : <ListIcon size={18} />}
         onClick={() => {
           setOpen(!isOpen);
         }}
         data-cy="dashboard-list-toggle"
       >
-        {isOpen ? <CloseIcon size={18} /> : <ListIcon size={18} />}
         <span>{isOpen ? t('shoppingList.floatHide') : t('shoppingList.floatShow')}</span>
         {left > 0 && !isOpen ? (
-          <span className={styles.badge} aria-label={t('shoppingList.floatLeft', { count: left })} data-cy="dashboard-list-toggle-count">
-            {left}
-          </span>
+          <>
+            {/* The seal is a visual count; its meaning is part of the button's name. */}
+            <VisuallyHidden>, {t('shoppingList.floatLeft', { count: left })}</VisuallyHidden>
+            <span className={styles.badge} aria-hidden="true" data-cy="dashboard-list-toggle-count">
+              {left}
+            </span>
+          </>
         ) : null}
-      </button>
+      </Button>
     </div>
   );
 }

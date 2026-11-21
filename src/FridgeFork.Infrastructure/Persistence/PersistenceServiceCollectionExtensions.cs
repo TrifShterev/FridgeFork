@@ -49,6 +49,7 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<IGoLiveStatsReader, GoLiveStatsReader>();
         services.AddScoped<IAuditLogWriter, AuditLogWriter>();
         services.AddScoped<ISavedItemsStore, SavedItemsStore>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Ratings.IRecipeRatingStore, RecipeRatingStore>();
         services.AddScoped<FridgeFork.Application.Abstractions.Saved.IOwnRecipeCardReader, OwnRecipeCardReader>();
         services.AddScoped<FridgeFork.Application.Abstractions.Kitchen.IKitchenMenuStore, KitchenMenuStore>();
         services.AddScoped<FridgeFork.Application.Abstractions.Kitchen.ICookbookStore, CookbookStore>();
@@ -56,6 +57,9 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<FridgeFork.Application.Abstractions.Kitchen.IKitchenTargetReader, KitchenTargetReader>();
         services.AddScoped<IShoppingListStore, ShoppingListStore>();
         services.AddScoped<FridgeFork.Application.Abstractions.Fridge.IUserFridgeStore, UserFridgeStore>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Fridge.IFridgeStore, FridgeStore>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Users.IUserDataExportStore, UserDataExportStore>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Auditing.IAuditLogReader, AuditLogReader>();
         services.AddScoped<FridgeFork.Application.Abstractions.Fridge.IFridgeScanStore, FridgeScanStore>();
         services.AddScoped<FridgeFork.Application.Abstractions.Spins.ISpinUsageStore, SpinUsageStore>();
         services.AddScoped<FridgeFork.Application.Abstractions.Users.IUserContentEraser, UserContentEraser>();
@@ -66,6 +70,11 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<FridgeFork.Application.Abstractions.Comments.ICommentReader, CommentReader>();
         services.AddScoped<FridgeFork.Application.Abstractions.Comments.ICommentRecipientsReader, CommentRecipientsReader>();
         services.AddScoped<FridgeFork.Application.Abstractions.RecipeImages.IRecipeImageQueue, RecipeImageQueue>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Companies.IOrganizationStore, OrganizationStore>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Companies.ICompanyDirectory, CompanyDirectory>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Companies.IFridgeItemStore, FridgeItemStore>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Companies.ICompanySubmissionReader, CompanySubmissionReader>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Companies.ICompanyRecipeReader, CompanyRecipeReader>();
 
         return services;
     }

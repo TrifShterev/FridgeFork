@@ -17,20 +17,7 @@
 }
 
 .remove {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--ff-control-sm);
-  height: var(--ff-control-sm);
-  border: 0;
-  border-radius: var(--ff-radius-pill);
-  background: transparent;
   color: var(--ff-color-accent-strong);
-  cursor: pointer;
-}
-
-.remove:hover {
-  background: var(--ff-color-surface-track);
 }
 
 /* Quick-add suggestion button */

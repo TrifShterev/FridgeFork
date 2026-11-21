@@ -1,4 +1,4 @@
-import { useState, type SyntheticEvent } from 'react';
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useDeleteMyCookbook, useUpdateMyCookbook } from '../../../api/generated/endpoints/me/me';
@@ -8,7 +8,6 @@ import { QueryErrorView } from '../../../app/QueryErrorView';
 import { paths } from '../../../app/paths';
 import { useLanguage } from '../../../i18n/useLanguage';
 import { Button } from '../../../ui/Button/Button';
-import { ButtonLink } from '../../../ui/Button/ButtonLink';
 import { toCourse } from '../../../ui/catalogue';
 import { formatDuration } from '../../../ui/format';
 import { ArrowDownIcon, ArrowUpIcon, BookIcon, ChevronLeftIcon, PlusIcon, TrashIcon } from '../../../ui/Icon/icons';
@@ -18,11 +17,13 @@ import { Modal } from '../../../ui/Modal/Modal';
 import { Skeleton, SkeletonGroup } from '../../../ui/Skeleton/Skeleton';
 import { Textarea } from '../../../ui/Textarea/Textarea';
 import { useToast } from '../../../ui/Toast/toastContext';
+import { useUnsavedChangesGuard } from '../../../ui/UnsavedChanges/useUnsavedChangesGuard';
 import { useCapabilities, useCurrentUser } from '../../auth/session';
 import { RequireSignIn } from '../../userRecipes/RequireSignIn';
 import { KitchenAddToList } from '../KitchenAddToList';
 import { useInvalidateKitchen, useMyCookbook } from '../kitchenData';
 import { useMenuTitle } from '../kitchenText';
+import { UpsellCta } from '../../pro/UpsellPrompt';
 import styles from '../Kitchen.module.css';
 import { useKitchenFailure } from '../useKitchenFailure';
 import { MAX_COOKBOOK_DESCRIPTION, MAX_COOKBOOK_NAME } from './cookbookLimits';
@@ -50,7 +51,6 @@ function PageSkeleton({ label }: { label: string }) {
 
 function CookbookGate() {
   const { t } = useTranslation();
-  const lang = useLanguage();
   const user = useCurrentUser();
   const { canUseCookbooks } = useCapabilities();
   if (user === null) return <PageSkeleton label={t('common.loading')} />;
@@ -64,9 +64,7 @@ function CookbookGate() {
           title={t('kitchen.cookbooks.lockedTitle')}
           body={t('kitchen.cookbooks.lockedPageBody')}
           actions={
-            <ButtonLink to={paths.pro(lang)} variant="primary" size="lg" data-cy="kitchen-cookbook-locked-pro">
-              {t('upsell.cta')}
-            </ButtonLink>
+            <UpsellCta showPrice data-cy="kitchen-cookbook-locked-pro" />
           }
           data-cy="kitchen-cookbook-locked"
         />
@@ -105,8 +103,9 @@ function CookbookView() {
     );
   }
   if (!query.data) return <PageSkeleton label={t('common.loading')} />;
-  // Keyed by the cookbook and its last change: the form fields start again from what the server holds.
-  return <CookbookEditor key={`${query.data.id}:${query.data.updatedAt}`} book={query.data} lang={lang} />;
+  // Keyed by the cookbook only: a move or a removal refetches the book, and the editor merges the new server values
+  // without remounting, so unsaved name or description edits and the keyboard focus stay.
+  return <CookbookEditor key={query.data.id} book={query.data} lang={lang} />;
 }
 
 function CookbookEditor({ book, lang }: { book: CookbookDto; lang: ReturnType<typeof useLanguage> }) {
@@ -118,11 +117,26 @@ function CookbookEditor({ book, lang }: { book: CookbookDto; lang: ReturnType<ty
   const menuTitle = useMenuTitle();
   const update = useUpdateMyCookbook();
   const remove = useDeleteMyCookbook();
+  const serverDescription = book.description ?? '';
   const [name, setName] = useState(book.name);
-  const [description, setDescription] = useState(book.description ?? '');
+  const [description, setDescription] = useState(serverDescription);
+  // The server values the fields were last in step with. A refetch changes a field only when the user has not edited it.
+  const [base, setBase] = useState({ name: book.name, description: serverDescription });
+  if (base.name !== book.name || base.description !== serverDescription) {
+    setBase({ name: book.name, description: serverDescription });
+    if (name === base.name) setName(book.name);
+    if (description === base.description) setDescription(serverDescription);
+  }
+  const detailsDirty = name !== base.name || description !== base.description;
+  const guard = useUnsavedChangesGuard(detailsDirty);
+  const entriesRef = useRef(book.entries);
+  useEffect(() => {
+    entriesRef.current = book.entries;
+  }, [book.entries]);
   const [submitted, setSubmitted] = useState(false);
   const [picking, setPicking] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const deleteCancelRef = useRef<HTMLButtonElement>(null);
   const nameError = submitted && name.trim() === '' ? t('kitchen.cookbooks.nameRequired') : undefined;
   const busy = update.isPending;
 
@@ -169,6 +183,7 @@ function CookbookEditor({ book, lang }: { book: CookbookDto; lang: ReturnType<ty
       {
         onSuccess: () => {
           invalidate('cookbooks');
+          setBase({ name: name.trim(), description: trimmed });
           toast.show({ message: t('kitchen.cookbook.detailsSaved'), tone: 'success', 'data-cy': 'kitchen-cookbook-saved-toast' });
         },
         onError: failed,
@@ -196,6 +211,11 @@ function CookbookEditor({ book, lang }: { book: CookbookDto; lang: ReturnType<ty
       </header>
 
       <form className={styles.form} onSubmit={onSaveDetails} noValidate data-cy="kitchen-cookbook-details">
+        {detailsDirty ? (
+          <p className={styles.muted} role="status" data-cy="kitchen-cookbook-unsaved">
+            {t('kitchen.cookbook.unsaved')}
+          </p>
+        ) : null}
         <Input
           label={t('kitchen.cookbooks.name')}
           value={name}
@@ -323,7 +343,26 @@ function CookbookEditor({ book, lang }: { book: CookbookDto; lang: ReturnType<ty
                         write(
                           book.entries.filter((candidate) => candidate !== entry),
                           () => {
-                            toast.show({ message: t('kitchen.cookbook.entryRemoved'), tone: 'success', 'data-cy': 'kitchen-cookbook-entry-removed-toast' });
+                            toast.show({
+                              message: t('kitchen.cookbook.entryRemoved'),
+                              tone: 'success',
+                              'data-cy': 'kitchen-cookbook-entry-removed-toast',
+                              ...(title === null
+                                ? {}
+                                : {
+                                    action: {
+                                      label: t('common.undo'),
+                                      onClick: () => {
+                                        // Back at the old position, into whatever the cookbook holds now.
+                                        const current = entriesRef.current;
+                                        if (current.some((candidate) => candidate.kind === entry.kind && candidate.id === entry.id)) return;
+                                        const restored = [...current];
+                                        restored.splice(Math.min(index, restored.length), 0, entry);
+                                        write(restored, () => undefined);
+                                      },
+                                    },
+                                  }),
+                            });
                           },
                         );
                       }}
@@ -338,6 +377,8 @@ function CookbookEditor({ book, lang }: { book: CookbookDto; lang: ReturnType<ty
           </ul>
         )}
       </section>
+
+      {guard.dialog}
 
       {picking ? (
         <CookbookPickerModal
@@ -356,10 +397,12 @@ function CookbookEditor({ book, lang }: { book: CookbookDto; lang: ReturnType<ty
           }}
           title={t('kitchen.cookbook.deleteTitle')}
           description={t('kitchen.cookbook.deleteBody', { name: book.name })}
+          initialFocusRef={deleteCancelRef}
           data-cy="kitchen-cookbook-delete-confirm"
         >
           <div className={styles.formActions}>
             <Button
+              ref={deleteCancelRef}
               variant="ghost"
               size="lg"
               onClick={() => {
@@ -370,7 +413,7 @@ function CookbookEditor({ book, lang }: { book: CookbookDto; lang: ReturnType<ty
               {t('common.cancel')}
             </Button>
             <Button
-              variant="primary"
+              variant="danger"
               size="lg"
               loading={remove.isPending}
               onClick={() => {
@@ -380,6 +423,7 @@ function CookbookEditor({ book, lang }: { book: CookbookDto; lang: ReturnType<ty
                     onSuccess: () => {
                       invalidate('cookbooks');
                       toast.show({ message: t('kitchen.cookbook.deleted'), tone: 'success', 'data-cy': 'kitchen-cookbook-deleted-toast' });
+                      guard.allowNavigation();
                       void navigate(paths.kitchen(lang, 'cookbooks'));
                     },
                     onError: failed,

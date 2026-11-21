@@ -21,7 +21,7 @@ export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement
 }
 
 /** Labelled native select (keyboard and screen-reader support for free), styled like Input. */
-export function Select({ label, options, hint, error, id, className, ref, 'data-cy': dataCy, ...rest }: SelectProps) {
+export function Select({ label, options, hint, error, id, className, ref, required, 'data-cy': dataCy, ...rest }: SelectProps) {
   const autoId = useId();
   const selectId = id ?? autoId;
   const hintId = hint ? `${selectId}-hint` : undefined;
@@ -32,11 +32,17 @@ export function Select({ label, options, hint, error, id, className, ref, 'data-
     <div className={cx(styles.field, className)}>
       <label htmlFor={selectId} className={styles.label}>
         {label}
+        {required ? (
+          <span className={styles.required} aria-hidden="true">
+            {' *'}
+          </span>
+        ) : null}
       </label>
       <select
         {...rest}
         ref={ref}
         id={selectId}
+        required={required}
         className={styles.select}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}

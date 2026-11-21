@@ -30,6 +30,7 @@ import { describeSignUpFailure } from '../auth/signup/signupErrors';
 import { blankToNull, emptyDraft, validateStep, type SignUpFieldErrors } from '../auth/signup/signupModel';
 import { describeAvatarFailure, describeProfileFailure } from './accountErrors';
 import styles from './Account.module.css';
+import { useFocusFirstError } from '../../lib/useFocusFirstError';
 
 export interface ProfileTabProps {
   user: CurrentUserDto;
@@ -77,6 +78,7 @@ function ProfileForm({ profile }: { profile: ProfileDto }) {
   const [countryCode, setCountryCode] = useState(profile.countryCode ?? '');
   const [errors, setErrors] = useState<SignUpFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const { ref: errorRef, request: requestErrorFocus } = useFocusFirstError();
 
   const submit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
@@ -86,7 +88,10 @@ function ProfileForm({ profile }: { profile: ProfileDto }) {
     if (problems.displayName) local.displayName = t('auth.signup.errors.nameRequired');
     if (problems.phone) local.phone = t(`auth.signup.errors.${problems.phone}`);
     setErrors(local);
-    if (Object.keys(local).length > 0) return;
+    if (Object.keys(local).length > 0) {
+      requestErrorFocus();
+      return;
+    }
     update.mutate(
       {
         data: {
@@ -108,13 +113,14 @@ function ProfileForm({ profile }: { profile: ProfileDto }) {
           const fields = isApiError(failure) && failure.kind === 'validation' ? describeSignUpFailure(t, failure).fields : undefined;
           if (fields && Object.keys(fields).length > 0) setErrors(fields);
           else setFormError(describeProfileFailure(t, failure));
+          requestErrorFocus();
         },
       },
     );
   };
 
   return (
-    <form className={styles.card} onSubmit={submit} noValidate data-cy="account-profile-form">
+    <form ref={errorRef} className={styles.card} onSubmit={submit} noValidate data-cy="account-profile-form">
       <h2 className={styles.h2}>{t('account.profile.title')}</h2>
       <Input
         label={t('account.profile.email')}

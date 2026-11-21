@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type SubmitEventHandler } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
@@ -23,23 +23,27 @@ import { cuisineName } from '../../lib/cuisine';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { ChevronLeftIcon, PlusIcon, TrashIcon } from '../../ui/Icon/icons';
+import { ErrorSummary } from '../../ui/ErrorSummary/ErrorSummary';
 import { Input } from '../../ui/Input/Input';
 import { RadioCard, RadioCardGroup } from '../../ui/RadioCard/RadioCard';
 import { Select } from '../../ui/Select/Select';
 import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { Textarea } from '../../ui/Textarea/Textarea';
+import { useIsDirty } from '../../ui/UnsavedChanges/useIsDirty';
+import { useUnsavedChangesGuard } from '../../ui/UnsavedChanges/useUnsavedChangesGuard';
 import { useToast } from '../../ui/Toast/toastContext';
 import { CUISINE_CODES } from '../admin/cuisines';
 import { AMOUNTLESS_UNITS } from '../admin/recipeForm';
 import { ProductPicker } from '../products/ProductPicker';
+import { fieldsOfProblem, focusField, serverSummary, urf, type SummaryItem } from './formFields';
 import { RequireSignIn } from './RequireSignIn';
 import {
   describeUnsupportedLanguage,
   describeUserRecipeError,
   isDailyLimit,
   isUnsupportedLanguage,
-  validationMessages,
 } from './userRecipeErrors';
+import { isApiError } from '../../api/problem';
 import {
   emptyForm,
   emptyIngredient,
@@ -119,10 +123,16 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<UserRecipeFormState>(() => (recipe ? recipeToForm(recipe) : emptyForm()));
-  const [problems, setProblems] = useState<FormError[]>([]);
+  const guard = useUnsavedChangesGuard(useIsDirty(form).dirty);
+  // After the first failed Save the form is checked again on every change, so the errors follow what the user fixes.
+  const [attempted, setAttempted] = useState(false);
+  const [serverItems, setServerItems] = useState<SummaryItem[]>([]);
   const [alert, setAlert] = useState<FormAlert | null>(null);
   const alertRef = useRef<HTMLDivElement>(null);
-  const problemsRef = useRef<HTMLDivElement>(null);
+  const summaryRef = useRef<HTMLDivElement>(null);
+  const [summaryFocus, setSummaryFocus] = useState(0);
+  const built = attempted ? formToRequest(form, recipe ? recipe.sourceLang : lang) : null;
+  const problems: FormError[] = built !== null && 'errors' in built ? built.errors : [];
 
   const usage = useListMyRecipes({ query: { staleTime: 0 } });
   const submit = useSubmitMyRecipe();
@@ -136,9 +146,10 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
   useEffect(() => {
     if (alert) alertRef.current?.focus();
   }, [alert]);
+  // A failed submit moves focus to the error summary (its items link to the fields).
   useEffect(() => {
-    if (problems.length > 0) problemsRef.current?.focus();
-  }, [problems]);
+    if (summaryFocus > 0) summaryRef.current?.focus();
+  }, [summaryFocus]);
 
   const patch = (changes: Partial<UserRecipeFormState>) => {
     setForm((previous) => ({ ...previous, ...changes }));
@@ -168,7 +179,11 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
     } else if (isDailyLimit(failure)) {
       setAlert({ kind: 'limit', text: describeUserRecipeError(t, lang, failure), details: [] });
     } else {
-      setAlert({ kind: 'error', text: describeUserRecipeError(t, lang, failure), details: validationMessages(failure) });
+      setAlert({ kind: 'error', text: describeUserRecipeError(t, lang, failure), details: [] });
+      // The server's field errors go to the summary and under their fields.
+      const items = isApiError(failure) ? serverSummary(failure.problem.errors) : [];
+      setServerItems(items);
+      if (items.length > 0) setSummaryFocus((n) => n + 1);
     }
   };
 
@@ -186,21 +201,25 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
       durationMs: 8000,
       'data-cy': 'user-recipe-form-toast',
     });
+    guard.allowNavigation();
     void navigate(paths.myRecipes(lang));
   };
 
-  const send = () => {
+  const send: SubmitEventHandler<HTMLFormElement> = (event) => {
+    event.preventDefault();
+    if (busy || !canEdit) return;
     setAlert(null);
-    const built = formToRequest(form, writingLang);
-    if ('errors' in built) {
-      setProblems(built.errors);
+    setServerItems([]);
+    setAttempted(true);
+    const result = formToRequest(form, writingLang);
+    if ('errors' in result) {
+      setSummaryFocus((n) => n + 1);
       return;
     }
-    setProblems([]);
     if (recipe) {
-      update.mutate({ id: recipe.id, data: built.request }, { onSuccess: onSaved, onError: onFailure });
+      update.mutate({ id: recipe.id, data: result.request }, { onSuccess: onSaved, onError: onFailure });
     } else {
-      submit.mutate({ data: built.request }, { onSuccess: onSaved, onError: onFailure });
+      submit.mutate({ data: result.request }, { onSuccess: onSaved, onError: onFailure });
     }
   };
 
@@ -212,11 +231,31 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
       total: LIMITS.totalText.toLocaleString(lang),
     });
 
+  // What is wrong, for the summary and for each field (server messages stay until the next Save).
+  const summaryItems: SummaryItem[] = [
+    ...problems.map((problem) => ({
+      key: `${problem.key}-${problem.line ?? 0}`,
+      fieldId: fieldsOfProblem(problem)[0] ?? null,
+      text: describeProblem(problem),
+    })),
+    ...serverItems,
+  ];
+  const fieldErrors: Record<string, string> = {};
+  for (const problem of problems) {
+    for (const id of fieldsOfProblem(problem)) fieldErrors[id] ??= describeProblem(problem);
+  }
+  for (const item of serverItems) {
+    if (item.fieldId !== null) fieldErrors[item.fieldId] ??= item.text;
+  }
+  /** The id, plus the error text when the field has one (an Input without an error must not get an empty `error`). */
+  const fieldProps = (id: string) => (fieldErrors[id] === undefined ? { id } : { id, error: fieldErrors[id] });
+
   const used = usage.data?.submissionsLast24Hours;
   const limit = usage.data?.dailyLimit;
 
   return (
     <div className={styles.page} data-cy="user-recipe-form">
+      {guard.dialog}
       <Link to={paths.myRecipes(lang)} className={styles.back} data-cy="user-recipe-form-back">
         <ChevronLeftIcon />
         {t('userRecipes.form.back')}
@@ -255,6 +294,15 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
         </p>
       )}
 
+      <form onSubmit={send} noValidate data-cy="user-recipe-form-form">
+      <ErrorSummary
+        ref={summaryRef}
+        title={t('userRecipes.form.problemsTitle')}
+        items={summaryItems}
+        onSelect={focusField}
+        data-cy="user-recipe-form-problems"
+      />
+      <p className={styles.hint}>{t('common.requiredNote')}</p>
       <fieldset className={styles.formBody} disabled={!canEdit || busy}>
         <section className={styles.section} aria-label={t('userRecipes.form.details')} data-cy="user-recipe-form-details">
           <h2 className={styles.sectionTitle}>{t('userRecipes.form.details')}</h2>
@@ -289,6 +337,8 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
             }}
             maxLength={LIMITS.title}
             autoComplete="off"
+            required
+            {...fieldProps(urf.title)}
             data-cy="user-recipe-form-title"
           />
           <Textarea
@@ -300,6 +350,7 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
             }}
             maxLength={LIMITS.description}
             rows={3}
+            {...fieldProps(urf.description)}
             data-cy="user-recipe-form-description"
           />
           <div className={styles.grid}>
@@ -310,6 +361,8 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
               onChange={(event) => {
                 patch({ baseServings: event.target.value });
               }}
+              required
+              {...fieldProps(urf.servings)}
               data-cy="user-recipe-form-servings"
             />
             <Input
@@ -319,6 +372,8 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
               onChange={(event) => {
                 patch({ minutes: event.target.value });
               }}
+              required
+              {...fieldProps(urf.minutes)}
               data-cy="user-recipe-form-minutes"
             />
             <Input
@@ -328,6 +383,7 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
               onChange={(event) => {
                 patch({ prepMinutes: event.target.value });
               }}
+              {...fieldProps(urf.prepMinutes)}
               data-cy="user-recipe-form-prep-minutes"
             />
             <Input
@@ -337,6 +393,7 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
               onChange={(event) => {
                 patch({ cookMinutes: event.target.value });
               }}
+              {...fieldProps(urf.cookMinutes)}
               data-cy="user-recipe-form-cook-minutes"
             />
             <Select
@@ -380,6 +437,11 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
 
         <section className={styles.section} aria-label={t('userRecipes.form.ingredients')} data-cy="user-recipe-form-ingredients">
           <h2 className={styles.sectionTitle}>{t('userRecipes.form.ingredients')}</h2>
+          {fieldErrors[urf.ingredients] ? (
+            <p id={urf.ingredients} tabIndex={-1} className={styles.fieldError} data-cy="user-recipe-form-ingredients-error">
+              {fieldErrors[urf.ingredients]}
+            </p>
+          ) : null}
           <ol className={styles.items}>
             {form.ingredients.map((line, index) => (
               <IngredientRow
@@ -387,6 +449,7 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
                 line={line}
                 index={index}
                 total={form.ingredients.length}
+                errors={fieldErrors}
                 onChange={(changes) => {
                   patchIngredient(index, changes);
                 }}
@@ -420,6 +483,11 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
 
         <section className={styles.section} aria-label={t('userRecipes.form.steps')} data-cy="user-recipe-form-steps">
           <h2 className={styles.sectionTitle}>{t('userRecipes.form.steps')}</h2>
+          {fieldErrors[urf.steps] ? (
+            <p id={urf.steps} tabIndex={-1} className={styles.fieldError} data-cy="user-recipe-form-steps-error">
+              {fieldErrors[urf.steps]}
+            </p>
+          ) : null}
           <ol className={styles.items}>
             {form.steps.map((step, index) => (
               <StepRow
@@ -427,6 +495,7 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
                 step={step}
                 index={index}
                 total={form.steps.length}
+                errors={fieldErrors}
                 onText={(text) => {
                   patchStep(index, text);
                 }}
@@ -459,26 +528,13 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
         </section>
       </fieldset>
 
-      {problems.length > 0 ? (
-        <div ref={problemsRef} tabIndex={-1} className={styles.bannerError} role="alert" data-cy="user-recipe-form-problems">
-          <p>{t('userRecipes.form.problemsTitle')}</p>
-          <ul className={styles.problemList}>
-            {problems.map((problem) => (
-              <li key={`${problem.key}-${problem.line ?? 0}`} data-cy="user-recipe-form-problem">
-                {describeProblem(problem)}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
       <div className={styles.actions}>
         <Button
           variant="primary"
           size="lg"
-          disabled={!canEdit || busy}
+          type="submit"
+          disabled={!canEdit}
           loading={busy}
-          onClick={send}
           data-cy="user-recipe-form-submit"
         >
           {recipe ? t('userRecipes.form.saveEdit') : t('userRecipes.form.submit')}
@@ -487,6 +543,7 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
           {t('common.cancel')}
         </ButtonLink>
       </div>
+      </form>
     </div>
   );
 }
@@ -508,7 +565,7 @@ function ReorderControls({ prefix, index, total, label, onMove, onRemove }: Reor
       <Button
         variant="outline"
         size="sm"
-        disabled={index === 0}
+        aria-disabled={index === 0}
         aria-label={t('userRecipes.form.moveUp', { label })}
         onClick={() => {
           onMove(-1);
@@ -520,7 +577,7 @@ function ReorderControls({ prefix, index, total, label, onMove, onRemove }: Reor
       <Button
         variant="outline"
         size="sm"
-        disabled={index === total - 1}
+        aria-disabled={index === total - 1}
         aria-label={t('userRecipes.form.moveDown', { label })}
         onClick={() => {
           onMove(1);
@@ -533,7 +590,7 @@ function ReorderControls({ prefix, index, total, label, onMove, onRemove }: Reor
         variant="ghost"
         size="sm"
         iconStart={<TrashIcon />}
-        disabled={total <= 1}
+        aria-disabled={total <= 1}
         aria-label={t('userRecipes.form.remove', { label })}
         onClick={onRemove}
         data-cy={`${prefix}-${position}-remove`}
@@ -548,16 +605,19 @@ interface IngredientRowProps {
   line: IngredientLine;
   index: number;
   total: number;
+  /** Error texts by field id. */
+  errors: Readonly<Record<string, string>>;
   onChange: (changes: Partial<IngredientLine>) => void;
   onMove: (delta: number) => void;
   onRemove: () => void;
 }
 
-function IngredientRow({ line, index, total, onChange, onMove, onRemove }: IngredientRowProps) {
+function IngredientRow({ line, index, total, errors, onChange, onMove, onRemove }: IngredientRowProps) {
   const { t } = useTranslation();
   const position = index + 1;
   const prefix = `user-recipe-form-ingredient-${position}`;
   const amountless = AMOUNTLESS_UNITS.has(line.unit);
+  const fieldProps = (id: string) => (errors[id] === undefined ? { id } : { id, error: errors[id] });
   return (
     <li className={styles.item} data-cy="user-recipe-form-ingredient">
       <div className={styles.itemHead}>
@@ -575,6 +635,7 @@ function IngredientRow({ line, index, total, onChange, onMove, onRemove }: Ingre
         dataCyPrefix={prefix}
         position={position}
         productName={line.productName}
+        {...fieldProps(urf.product(position))}
         onPick={(product) => {
           onChange({ productId: product.id, productName: product.name });
         }}
@@ -599,6 +660,8 @@ function IngredientRow({ line, index, total, onChange, onMove, onRemove }: Ingre
               onChange={(event) => {
                 onChange({ amount: event.target.value });
               }}
+              required
+              {...fieldProps(urf.amount(position))}
               data-cy={`${prefix}-amount`}
             />
             <Input
@@ -608,6 +671,7 @@ function IngredientRow({ line, index, total, onChange, onMove, onRemove }: Ingre
               onChange={(event) => {
                 onChange({ amountMax: event.target.value });
               }}
+              {...fieldProps(urf.amountMax(position))}
               data-cy={`${prefix}-amount-max`}
             />
           </>
@@ -631,6 +695,7 @@ function IngredientRow({ line, index, total, onChange, onMove, onRemove }: Ingre
           onChange({ note: event.target.value });
         }}
         maxLength={LIMITS.note}
+        {...fieldProps(urf.note(position))}
         data-cy={`${prefix}-note`}
       />
     </li>
@@ -641,12 +706,13 @@ interface StepRowProps {
   step: StepLine;
   index: number;
   total: number;
+  errors: Readonly<Record<string, string>>;
   onText: (text: string) => void;
   onMove: (delta: number) => void;
   onRemove: () => void;
 }
 
-function StepRow({ step, index, total, onText, onMove, onRemove }: StepRowProps) {
+function StepRow({ step, index, total, errors, onText, onMove, onRemove }: StepRowProps) {
   const { t } = useTranslation();
   const position = index + 1;
   return (
@@ -670,6 +736,8 @@ function StepRow({ step, index, total, onText, onMove, onRemove }: StepRowProps)
         }}
         maxLength={LIMITS.step}
         rows={4}
+        required
+        {...(errors[urf.step(position)] === undefined ? { id: urf.step(position) } : { id: urf.step(position), error: errors[urf.step(position)] })}
         data-cy={`user-recipe-form-step-${position}`}
       />
     </li>

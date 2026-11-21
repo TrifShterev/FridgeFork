@@ -49,4 +49,13 @@ export interface RecipeCardDto {
      * @nullable
      */
   imageUrl?: string | null;
+  /**
+     * The recipe's average rating ("Fork-o-meter", 1..5, one decimal), or null when nobody has voted: show the badge only
+     * when RatingCount is 1 or more. From the in-memory rating cache (refreshed after each vote and every
+     * 10 minutes), never a database query per search.
+     * @nullable
+     */
+  ratingAverage?: number | null;
+  /** How many votes the average is from (0 = no badge). */
+  ratingCount?: number;
 }

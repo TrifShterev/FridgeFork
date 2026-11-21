@@ -282,9 +282,14 @@ describe('Account: guests and the header', () => {
 });
 
 // Plan rights rework: a Pro member cancels the plan in Account → Plan (confirmed first). The change is immediate and the
-// saved recipes over the Free limit are hidden, not deleted (the dashboard says so). This moves the seeded Pro account down:
-// The describe restores the Pro plan afterwards (restorePlan), so the specs that run after it still see a Pro account.
+// saved recipes over the Free limit are hidden, not deleted (the dashboard says so). This moves the seeded Pro account down,
+// so every test starts by putting it back on Pro (beforeEach, which Cypress reruns on a retry: a retry after a cancel must
+// not start from Free). The describe also restores the Pro plan afterwards (restorePlan), so the specs after it still see Pro.
 describe('Account: a Pro member cancels the plan', () => {
+  beforeEach(() => {
+    restorePlan(E2E_PRO, 'pro');
+  });
+
   after(() => {
     restorePlan(E2E_PRO, 'pro');
     // The cancel saved a recipe the Free plan keeps hidden; it still counts toward the Pro save limit, so it goes.
@@ -310,6 +315,12 @@ describe('Account: a Pro member cancels the plan', () => {
     cy.dataCy('account-plan-status').should('have.text', t('en', 'account.plan.currentFree'));
     cy.visit('/en/dashboard');
     cy.dataCy('dashboard-hidden-banner').should('be.visible');
-    cy.dataCy('dashboard-hidden-banner-upgrade').should('have.attr', 'href', '/en/pro');
+    cy.dataCy('dashboard-hidden-banner-upgrade')
+      .invoke('attr', 'href')
+      .then((href) => {
+        const target = new URL(String(href), 'http://localhost');
+        expect(target.pathname).to.eq('/en/pro');
+        expect(target.searchParams.get('plan')).to.eq('pro');
+      });
   });
 });

@@ -44,6 +44,14 @@ public static class AuthPolicies
     /// <summary>SuperAdmin, signed in with TOTP (<c>amr=mfa</c>).</summary>
     public const string SuperAdmin = "superadmin";
 
+    /// <summary>
+    /// A company administrator: signed in and holding the <c>CompanyAdmin</c> role claim. <b>No</b> <c>amr=mfa</c> (company
+    /// admins have normal user security) and <b>not</b> on the ladder: Admins and the SuperAdmin do not pass it unless they
+    /// also hold the role. Guards <c>/api/v1/company/*</c>; every handler re-reads the organization from the database
+    /// (<c>CompanyAccess.RequireCompanyAdminAsync</c>).
+    /// </summary>
+    public const string CompanyAdmin = "companyadmin";
+
     /// <summary><see cref="Admin"/>, or the deploy pipeline's ops key (<c>X-Ops-Key</c>).</summary>
     public const string AdminOrOpsKey = "admin-or-ops-key";
 

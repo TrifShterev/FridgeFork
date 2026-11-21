@@ -3,7 +3,7 @@
 // for good (only after typing the e-mail). The status filter shows active accounts (the default), deleted ones or all.
 // Not run in this change: the user runs E2E. The erase test creates its own account, so the seeded accounts stay put.
 import { signInAsAdminThroughForm } from '../support/auth';
-import { E2E_ADMIN, E2E_SUPER_ADMIN } from '../support/e2eData';
+import { E2E_ADMIN, E2E_COMPANY, E2E_COMPANY_ADMIN, E2E_COMPANY_USER, E2E_SUPER_ADMIN } from '../support/e2eData';
 
 const NEW_PASSWORD = 'Managed-Correct-Password-9!';
 
@@ -48,18 +48,56 @@ describe('Admin user management (SuperAdmin)', { testIsolation: false, retries: 
     cy.dataCy('admin-nav-users').should('be.visible');
   });
 
+  it('desktop top bar: the signed-in e-mail is not squeezed and the sub-nav sits on its own row below it', () => {
+    cy.viewport(1440, 900);
+    cy.dataCy('admin-user').should('be.visible');
+    cy.dataCy('admin-nav').should('be.visible');
+    cy.dataCy('admin-user').then(($user) => {
+      const userEl = $user[0];
+      if (!userEl) throw new Error('admin-user element not found');
+      const rect = userEl.getBoundingClientRect();
+      const lineHeight = parseFloat(getComputedStyle(userEl).lineHeight) || parseFloat(getComputedStyle(userEl).fontSize) * 1.4;
+      // Not squeezed into a narrow column (the bug wrapped the e-mail one or two letters per line).
+      expect(rect.width, 'admin-user width').to.be.greaterThan(200);
+      // "ADMIN / Signed in as <email>" may take two lines at most (label and e-mail), never a letter per line.
+      expect(rect.height, 'admin-user height').to.be.at.most(lineHeight * 2.6);
+      cy.dataCy('admin-nav').then(($nav) => {
+        const navEl = $nav[0];
+        if (!navEl) throw new Error('admin-nav element not found');
+        const navRect = navEl.getBoundingClientRect();
+        expect(navRect.top, 'nav top below user bottom').to.be.at.least(rect.bottom - 1);
+      });
+    });
+  });
+
   it('lists users and filters by e-mail', () => {
     cy.dataCy('admin-users-list').should('be.visible');
     cy.dataCy('admin-users-row').should('have.length.greaterThan', 0);
-    // "admin@e2e…" is a substring of "superadmin@e2e…", so the Admin filter finds both accounts.
+    // "admin@e2e…" is a substring of "superadmin@e2e…" and of "companyadmin@e2e…", so the Admin filter finds all three accounts.
     cy.dataCy('admin-users-filter-search').clear().type(E2E_ADMIN.email);
-    cy.dataCy('admin-users-row').should('have.length', 2);
+    cy.dataCy('admin-users-row').should('have.length', 3);
     cy.dataCy('admin-users-row-email').then(($emails) => {
-      expect($emails.toArray().map((el) => el.textContent)).to.have.members([E2E_ADMIN.email, E2E_SUPER_ADMIN.email]);
+      expect($emails.toArray().map((el) => el.textContent)).to.have.members([E2E_ADMIN.email, E2E_SUPER_ADMIN.email, E2E_COMPANY_ADMIN.email]);
     });
     cy.dataCy('admin-users-filter-search').clear().type(E2E_SUPER_ADMIN.email);
     cy.dataCy('admin-users-row').should('have.length', 1);
     cy.dataCy('admin-users-row-email').should('have.text', E2E_SUPER_ADMIN.email);
+  });
+
+  it('shows the company of a member and the Company admin tag of a company admin; other accounts have neither', () => {
+    cy.dataCy('admin-users-filter-search').clear().type(E2E_COMPANY_ADMIN.email);
+    cy.dataCy('admin-users-row').should('have.length', 1);
+    cy.dataCy('admin-users-row-company').should('have.text', E2E_COMPANY.name);
+    cy.dataCy('admin-users-row-company-admin').should('be.visible');
+
+    cy.dataCy('admin-users-filter-search').clear().type(E2E_COMPANY_USER.email);
+    cy.dataCy('admin-users-row').should('have.length', 1);
+    cy.dataCy('admin-users-row-company').should('have.text', E2E_COMPANY.name);
+    cy.dataCy('admin-users-row-company-admin').should('not.exist');
+
+    cy.dataCy('admin-users-filter-search').clear().type(E2E_SUPER_ADMIN.email);
+    cy.dataCy('admin-users-row').should('have.length', 1);
+    cy.dataCy('admin-users-row-company').should('not.exist');
   });
 
   it('the status filter defaults to active and writes ?status= for deleted and all', () => {

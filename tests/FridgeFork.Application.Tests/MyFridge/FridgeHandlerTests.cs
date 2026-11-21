@@ -2,6 +2,9 @@ using FluentValidation;
 using FridgeFork.Application.Abstractions.Fridge;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Saved;
+using FridgeFork.Application.Tests.Saved;
+using FridgeFork.Application.Tests.Spins;
 using FridgeFork.Application.MyFridge;
 using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Application.Tests.ShoppingList;
@@ -46,6 +49,10 @@ public sealed class FridgeHandlerTests
 
     private static Rig Build(CatalogueIndex? index = null) => new(new FakeUserFridgeStore(), index ?? Kitchen());
 
+    private static GetFridgeHandler GetHandler(Rig rig, TestCaller caller, FridgeOptions? options = null) =>
+        new(rig.Store, rig.Index, caller, options ?? new FridgeOptions(),
+            new SavedItemsPlanSync(new FakeSavedItemsStore(), caller, new FixedUtcClock(new DateTimeOffset(Now))));
+
     private static AddFridgeItemsHandler AddHandler(Rig rig, TestCaller? caller = null, FridgeOptions? options = null) =>
         new(rig.Store, rig.Index, caller ?? TestCaller.At(RoleLevel.User), options ?? new FridgeOptions());
 
@@ -73,7 +80,7 @@ public sealed class FridgeHandlerTests
         clear.IsAuthenticated.ShouldBeFalse();
 
         var list = await Should.ThrowAsync<AccessDeniedException>(() =>
-            new GetFridgeHandler(rig.Store, rig.Index, guest, new FridgeOptions()).HandleAsync(Language.En, Token));
+            GetHandler(rig, guest).HandleAsync(Language.En, Token));
         list.IsAuthenticated.ShouldBeFalse();
 
         rig.Store.AddCalls.ShouldBeEmpty();
@@ -347,7 +354,7 @@ public sealed class FridgeHandlerTests
         var earlierB = Record(Tomato, Now);
         rig.Store.Records.AddRange([later, earlierB]);
 
-        var list = await new GetFridgeHandler(rig.Store, rig.Index, TestCaller.At(RoleLevel.User), new FridgeOptions())
+        var list = await GetHandler(rig, TestCaller.At(RoleLevel.User))
             .HandleAsync(Language.En, Token);
 
         list.Items.Select(i => i.ProductId).ShouldBe([Tomato, Milk]);
@@ -359,7 +366,7 @@ public sealed class FridgeHandlerTests
         var rig = Build();
         rig.Store.Records.AddRange([Record(Milk, Now), Record(Tomato, Now)]);
 
-        var list = await new GetFridgeHandler(rig.Store, rig.Index, TestCaller.At(RoleLevel.User), new FridgeOptions())
+        var list = await GetHandler(rig, TestCaller.At(RoleLevel.User))
             .HandleAsync(Language.En, Token);
 
         var expected = new[] { Tomato, Milk }.OrderBy(id => id).ToArray();
@@ -372,9 +379,9 @@ public sealed class FridgeHandlerTests
         var rig = Build();
         rig.Store.Records.Add(Record(Tomato, Now));
 
-        var english = await new GetFridgeHandler(rig.Store, rig.Index, TestCaller.At(RoleLevel.User), new FridgeOptions()).HandleAsync(Language.En, Token);
-        var finnish = await new GetFridgeHandler(rig.Store, rig.Index, TestCaller.At(RoleLevel.User), new FridgeOptions()).HandleAsync(Language.Fi, Token);
-        var bulgarian = await new GetFridgeHandler(rig.Store, rig.Index, TestCaller.At(RoleLevel.User), new FridgeOptions()).HandleAsync(Language.Bg, Token);
+        var english = await GetHandler(rig, TestCaller.At(RoleLevel.User)).HandleAsync(Language.En, Token);
+        var finnish = await GetHandler(rig, TestCaller.At(RoleLevel.User)).HandleAsync(Language.Fi, Token);
+        var bulgarian = await GetHandler(rig, TestCaller.At(RoleLevel.User)).HandleAsync(Language.Bg, Token);
 
         english.Items.Single().Name.ShouldBe("Tomato");
         finnish.Items.Single().Name.ShouldBe("Tomaatti");
@@ -390,7 +397,7 @@ public sealed class FridgeHandlerTests
             Record(Milk, Now.AddMinutes(1), Quantity.Of(500m, Unit.Millilitre)),
         ]);
 
-        var list = await new GetFridgeHandler(rig.Store, rig.Index, TestCaller.At(RoleLevel.User), new FridgeOptions())
+        var list = await GetHandler(rig, TestCaller.At(RoleLevel.User))
             .HandleAsync(Language.En, Token);
 
         list.Items.Single(i => i.ProductId == Tomato).Quantity.ShouldBeNull();
@@ -404,7 +411,7 @@ public sealed class FridgeHandlerTests
         var expiry = new DateOnly(2027, 1, 15);
         rig.Store.Records.Add(new FridgeItemRecord(Tomato, Quantity.Unspecified, expiry, FridgeItemSource.Scan, Now, Now));
 
-        var item = (await new GetFridgeHandler(rig.Store, rig.Index, TestCaller.At(RoleLevel.User), new FridgeOptions())
+        var item = (await GetHandler(rig, TestCaller.At(RoleLevel.User))
             .HandleAsync(Language.En, Token)).Items.Single();
 
         item.ExpiresOn.ShouldBe(expiry);
@@ -418,7 +425,7 @@ public sealed class FridgeHandlerTests
         var rig = Build();
         rig.Store.Records.AddRange([Record(Tomato, Now), Record(Guid.NewGuid(), Now.AddMinutes(1))]);
 
-        var list = await new GetFridgeHandler(rig.Store, rig.Index, TestCaller.At(RoleLevel.User), new FridgeOptions())
+        var list = await GetHandler(rig, TestCaller.At(RoleLevel.User))
             .HandleAsync(Language.En, Token);
 
         list.Items.Select(i => i.ProductId).ShouldBe([Tomato]);
@@ -428,7 +435,7 @@ public sealed class FridgeHandlerTests
     public async Task List_ReportsTheConfiguredMaxItems()
     {
         var rig = Build();
-        var list = await new GetFridgeHandler(rig.Store, rig.Index, TestCaller.At(RoleLevel.User), new FridgeOptions { MaxItems = 7 })
+        var list = await GetHandler(rig, TestCaller.At(RoleLevel.User), new FridgeOptions { MaxItems = 7 })
             .HandleAsync(Language.En, Token);
         list.MaxItems.ShouldBe(7);
         list.Items.ShouldBeEmpty();
@@ -438,7 +445,7 @@ public sealed class FridgeHandlerTests
     public async Task List_TheDefaultCapIsOneHundred()
     {
         var rig = Build();
-        var list = await new GetFridgeHandler(rig.Store, rig.Index, TestCaller.At(RoleLevel.User), new FridgeOptions())
+        var list = await GetHandler(rig, TestCaller.At(RoleLevel.User))
             .HandleAsync(Language.En, Token);
         list.MaxItems.ShouldBe(100);
     }

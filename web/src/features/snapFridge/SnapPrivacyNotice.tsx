@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
 import { Button } from '../../ui/Button/Button';
+import { VisuallyHidden } from '../../ui/VisuallyHidden/VisuallyHidden';
 import styles from './SnapCapture.module.css';
 
 /** First-use notice: what is sent, to whom, that the photo is not kept. The user must accept before the first photo. */
@@ -20,8 +21,10 @@ export function SnapPrivacyNotice({ onAccept }: { onAccept: () => void }) {
         <li data-cy="snap-privacy-avoid">{t('snap.privacy.avoid')}</li>
       </ul>
       <p className={styles.privacyMore}>
-        <Link to={paths.privacy(lang)} className={styles.link} data-cy="snap-privacy-link">
+        {/* A new tab keeps the photo flow (and the notice still waiting to be accepted) where it is. */}
+        <Link to={paths.privacy(lang)} target="_blank" rel="noopener noreferrer" className={styles.link} data-cy="snap-privacy-link">
           {t('snap.privacy.link')}
+          <VisuallyHidden> {t('tags.opensNewTab')}</VisuallyHidden>
         </Link>
       </p>
       <Button variant="dark" size="lg" onClick={onAccept} data-cy="snap-privacy-accept">

@@ -16,4 +16,5 @@ page?: number;
 pageSize?: number;
 requestedPlan?: PlanRequestFilter;
 status?: UserStatusFilter;
+organizationId?: string;
 };

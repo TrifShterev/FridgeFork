@@ -42,7 +42,10 @@ internal static class RateLimits
     /// </summary>
     public const string EmailConfirmation = "email-confirmation";
 
-    /// <summary>Image uploads (avatar). Default 20 an hour per signed-in user (<c>RateLimits:Upload:PermitLimit</c>).</summary>
+    /// <summary>
+    /// Image uploads (avatar, admin recipe photos; one shared budget). Default 20 an hour per signed-in user
+    /// (<c>RateLimits:Upload:PermitLimit</c>).
+    /// </summary>
     public const string Upload = "upload";
 
     /// <summary>
@@ -69,6 +72,12 @@ internal static class RateLimits
     /// </summary>
     public const string FridgeScan = "fridge-scan";
 
+    /// <summary>
+    /// "Download my data" (<c>GET /me/export</c>; each one reads everything the account owns). Default 5 an hour per
+    /// signed-in user (<c>RateLimits:DataExport:PermitLimit</c>).
+    /// </summary>
+    public const string DataExport = "data-export";
+
     private static readonly TimeSpan OneMinute = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan PasswordResetWindow = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan OneHour = TimeSpan.FromHours(1);
@@ -91,6 +100,7 @@ internal static class RateLimits
         var smsLimit = Limit("Sms", 5);
         var contactLimit = Limit("Contact", 5);
         var fridgeScanLimit = Limit("FridgeScan", 6);
+        var dataExportLimit = Limit("DataExport", 5);
 
         services.AddRateLimiter(limiter =>
         {
@@ -104,6 +114,7 @@ internal static class RateLimits
             limiter.AddPolicy(Sms, context => PerUser(context, Sms, smsLimit, PasswordResetWindow));
             limiter.AddPolicy(Contact, context => PerIp(context, Contact, contactLimit, OneHour));
             limiter.AddPolicy(FridgeScan, context => PerUser(context, FridgeScan, fridgeScanLimit, OneMinute));
+            limiter.AddPolicy(DataExport, context => PerUser(context, DataExport, dataExportLimit, OneHour));
             limiter.OnRejected = OnRejectedAsync;
         });
         return services;

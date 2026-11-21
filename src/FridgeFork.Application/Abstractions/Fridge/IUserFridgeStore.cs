@@ -4,15 +4,26 @@ using FridgeFork.Domain.Users;
 namespace FridgeFork.Application.Abstractions.Fridge;
 
 /// <summary>
-/// A signed-in user's fridge: one row per product (<see cref="UserFridgeItem"/>, keyed by (<c>UserId</c>,
-/// <c>ProductId</c>)). Guests keep their fridge in the browser. Implemented by domain-data in
+/// The items of a signed-in user's <b>active fridge</b>: one row per product (<see cref="UserFridgeItem"/>, keyed by
+/// (<c>FridgeId</c>, <c>ProductId</c>)). Guests keep their fridge in the browser. Implemented by domain-data in
 /// <c>Infrastructure/Persistence/Stores</c>, registered <b>scoped</b> by <c>AddPersistence()</c>.
+/// <para>
+/// <b>Every operation targets the user's ACTIVE fridge</b>, resolved by the store itself on each call: the user's
+/// <b>visible</b> fridge flagged <c>IsActive</c>, else the main fridge, which is created lazily (under the per-user
+/// lock) on the first write when the user has none yet; a read for a user without fridges returns empty and writes
+/// nothing. A write resolves the active fridge <b>inside</b> its transaction, after taking the per-user lock (the
+/// <c>UPDLOCK, HOLDLOCK</c> on the user's <c>AspNetUsers</c> row that <see cref="IFridgeStore"/> also takes), so a
+/// concurrent switch, delete or plan-downgrade hide never lets a write land in a fridge that is no longer active or
+/// visible. Callers never pass a fridge id: every current consumer (the <c>/me/fridge</c> handlers, the shopping
+/// list's missing mode and preview, the meal plan, the scan flags and confirm, the guest merge at sign-in) follows the
+/// active fridge without change. The fridges themselves are managed through <see cref="IFridgeStore"/>.
+/// </para>
 /// <para>
 /// Every method takes the owner's <c>userId</c>, which handlers take from the access token (<c>ICurrentUser</c>), never
 /// from the URL or body: an implementation must scope <b>every</b> statement (read, insert, update, delete) to that
-/// user, so a product id only ever names an item in the caller's own fridge. Each write commits on its own (its own
-/// unit of work). <c>AddedAt</c> and <c>UpdatedAt</c> are set from the injected <see cref="TimeProvider"/> (UTC), one
-/// "now" per call.
+/// user's active fridge, so a product id only ever names an item in the caller's own active fridge. Each write commits
+/// on its own (its own unit of work). <c>AddedAt</c> and <c>UpdatedAt</c> are set from the injected
+/// <see cref="TimeProvider"/> (UTC), one "now" per call.
 /// </para>
 /// <para>
 /// The callers have already checked the products against the <c>CatalogueIndex</c>; a foreign-key violation that still
@@ -29,7 +40,7 @@ namespace FridgeFork.Application.Abstractions.Fridge;
 public interface IUserFridgeStore
 {
     /// <summary>
-    /// Every item in the user's fridge, ordered by <c>AddedAt</c> ascending, then <c>ProductId</c>. Read-only, no
+    /// Every item in the user's active fridge, ordered by <c>AddedAt</c> ascending, then <c>ProductId</c>. Read-only, no
     /// tracking. Empty when the user has none.
     /// </summary>
     /// <param name="userId">The owner.</param>
@@ -37,10 +48,10 @@ public interface IUserFridgeStore
     Task<IReadOnlyList<FridgeItemRecord>> ListAsync(Guid userId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Adds products to the user's fridge, merging with the items already there, atomically per user.
+    /// Adds products to the user's active fridge, merging with the items already there, atomically per user.
     /// <para>
     /// The caller guarantees that the <see cref="FridgeAddition.ProductId"/>s are distinct. Let <c>E</c> be the number
-    /// of items the user has and <c>N</c> the number of additions whose product is not in the fridge yet:
+    /// of items in the active fridge (the cap applies to each fridge on its own) and <c>N</c> the number of additions whose product is not in the fridge yet:
     /// </para>
     /// <list type="bullet">
     /// <item><b>Cap:</b> when <c>N</c> &gt; 0 and <c>E + N</c> &gt; <paramref name="limit"/>, returns
@@ -60,9 +71,10 @@ public interface IUserFridgeStore
     /// <item>The <c>Source</c> and <c>AddedAt</c> of an existing item never change.</item>
     /// </list>
     /// <para>
-    /// Without the cap, <c>Added + Updated + Unchanged</c> equals the number of additions. The count, the merge and the
-    /// inserts run in one transaction that first locks the user's rows (e.g. <c>WITH (UPDLOCK, HOLDLOCK)</c> on the
-    /// user's key range, so it also serializes a user who has no rows yet): two concurrent adds of the same user never
+    /// Without the cap, <c>Added + Updated + Unchanged</c> equals the number of additions. The active-fridge resolution
+    /// (creating the main fridge when the user has none), the count, the merge and the inserts run in one transaction
+    /// that first takes the per-user lock (so it also serializes a user who has no rows yet): two concurrent adds of
+    /// the same user never
     /// go over <paramref name="limit"/> together and never fail with a primary-key violation. Run it through the
     /// execution strategy, so a transient retry repeats the whole unit. An empty <paramref name="additions"/> writes
     /// nothing and returns zero counts with the current <c>TotalCount</c>.
@@ -81,17 +93,24 @@ public interface IUserFridgeStore
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Changes the quantity and/or expiry of the user's item for <paramref name="productId"/> as described by
-    /// <paramref name="patch"/>. <c>UpdatedAt</c> = now when a value actually changes; <c>Source</c> and <c>AddedAt</c>
-    /// never change. Returns true when the item is in the user's fridge (also when nothing changed), false when it is
-    /// not (including a product that is only in another user's fridge); nothing is written then.
+    /// Changes the quantity and/or expiry of the user's item for <paramref name="productId"/> in the active fridge as
+    /// described by <paramref name="patch"/>. <c>UpdatedAt</c> = now when a value actually changes; <c>Source</c> and
+    /// <c>AddedAt</c> never change. Returns true when the item is in the active fridge (also when nothing changed),
+    /// false when it is not (including a product that is only in another of the user's fridges or in another user's
+    /// fridge); nothing is written then.
     /// </summary>
     Task<bool> UpdateAsync(Guid userId, Guid productId, FridgeItemPatch patch, CancellationToken cancellationToken);
 
-    /// <summary>Removes the user's item for <paramref name="productId"/>. Idempotent: returns false when it was not there.</summary>
+    /// <summary>
+    /// Removes the user's item for <paramref name="productId"/> from the active fridge (never from another fridge).
+    /// Idempotent: returns false when it was not there.
+    /// </summary>
     Task<bool> RemoveAsync(Guid userId, Guid productId, CancellationToken cancellationToken);
 
-    /// <summary>Removes every item in the user's fridge. Returns the number removed (0 when empty). One statement.</summary>
+    /// <summary>
+    /// Removes every item in the user's active fridge (the other fridges keep theirs). Returns the number removed (0
+    /// when empty).
+    /// </summary>
     Task<int> ClearAsync(Guid userId, CancellationToken cancellationToken);
 }
 

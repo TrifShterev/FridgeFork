@@ -338,6 +338,18 @@ public sealed class SavedItemsStore(DbContextOptions<FridgeForkDbContext> option
                 .ExecuteUpdateAsync(
                     set => set.SetProperty(c => c.HiddenAt, (DateTime?)nowUtc).SetProperty(c => c.HiddenFromPlan, (string?)previous),
                     cancellationToken);
+            // Every extra fridge is hidden and un-flagged first; only then is the main fridge flagged active (the
+            // filtered unique index on IsActive allows one flagged row at a time).
+            await db.Fridges
+                .Where(f => f.UserId == userId && !f.IsMain && f.HiddenAt == null)
+                .ExecuteUpdateAsync(
+                    set => set.SetProperty(f => f.HiddenAt, (DateTime?)nowUtc)
+                        .SetProperty(f => f.HiddenFromPlan, (string?)previous)
+                        .SetProperty(f => f.IsActive, false),
+                    cancellationToken);
+            await db.Fridges
+                .Where(f => f.UserId == userId && f.IsMain && !f.IsActive)
+                .ExecuteUpdateAsync(set => set.SetProperty(f => f.IsActive, true), cancellationToken);
             result = new PlanSyncResult(PlanSyncKind.Hidden, recipes, menus);
         }
         else
@@ -370,6 +382,15 @@ public sealed class SavedItemsStore(DbContextOptions<FridgeForkDbContext> option
                     && (c.HiddenFromPlan == null || qualifying.Contains(c.HiddenFromPlan)))
                 .ExecuteUpdateAsync(
                     set => set.SetProperty(c => c.HiddenAt, (DateTime?)null).SetProperty(c => c.HiddenFromPlan, (string?)null),
+                    cancellationToken);
+            // Extra fridges come back inactive; the main fridge stays the active one.
+            await db.Fridges
+                .Where(f => f.UserId == userId && !f.IsMain && f.HiddenAt != null
+                    && (f.HiddenFromPlan == null || qualifying.Contains(f.HiddenFromPlan)))
+                .ExecuteUpdateAsync(
+                    set => set.SetProperty(f => f.HiddenAt, (DateTime?)null)
+                        .SetProperty(f => f.HiddenFromPlan, (string?)null)
+                        .SetProperty(f => f.IsActive, false),
                     cancellationToken);
             result = new PlanSyncResult(PlanSyncKind.Restored, recipes, menus);
         }

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, type SubmitEventHandler } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { AllPlanPrices } from '../../../lib/usePlanPrices';
 import { Button } from '../../../ui/Button/Button';
 import { WizardProgress } from '../../../ui/WizardProgress/WizardProgress';
 import styles from '../Auth.module.css';
@@ -28,8 +27,6 @@ export interface SignUpWizardProps {
   /** Starting values, e.g. the name Google or Facebook returned. */
   initial?: Partial<SignUpDraft>;
   loginHref: string;
-  /** Plan prices from the API, formatted for the UI language. */
-  prices?: AllPlanPrices;
   /** Server-side field errors (already translated). The wizard jumps to the first step that owns one. */
   serverErrors?: SignUpFieldErrors;
   /** A general failure under the form (network, rate limit, Turnstile, ...). */
@@ -70,7 +67,6 @@ export function SignUpWizard({
   providerHrefs,
   initial,
   loginHref,
-  prices,
   serverErrors,
   formError,
   submitting = false,
@@ -84,12 +80,16 @@ export function SignUpWizard({
   const [seenServerErrors, setSeenServerErrors] = useState(serverErrors);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const previousStep = useRef(stepIndex);
+  const formRef = useRef<HTMLFormElement>(null);
+  // Counts the times the form asked for focus on its first error (a failed Next/Create, or an error from the server).
+  const [errorFocus, setErrorFocus] = useState(0);
 
   // New server errors send the user back to the step that owns the first of them (409 e-mail -> step 1).
   if (serverErrors !== seenServerErrors) {
     setSeenServerErrors(serverErrors);
     const owner = serverErrors ? firstStepWithError(serverErrors) : null;
     if (owner !== null) setStepIndex(owner);
+    if (owner !== null || (serverErrors && Object.keys(serverErrors).length > 0)) setErrorFocus((n) => n + 1);
   }
 
   // Move focus to the step heading when the step changes, so keyboard and screen-reader users land on it.
@@ -99,6 +99,12 @@ export function SignUpWizard({
       titleRef.current?.focus();
     }
   }, [stepIndex]);
+
+  // A failed step: focus goes to the first invalid field (after the errors are on screen).
+  useEffect(() => {
+    if (errorFocus === 0) return;
+    formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [errorFocus]);
 
   const step = SIGNUP_STEPS[stepIndex] ?? 'account';
   const errors: SignUpFieldErrors = { ...localErrors, ...serverErrors };
@@ -113,10 +119,14 @@ export function SignUpWizard({
 
   const submit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
+    if (isLast && !allConsentsGiven(draft.consents)) return;
     const problems = validateStep(step, draft, external !== undefined);
     const fields = Object.keys(problems) as SignUpField[];
     setLocalErrors(Object.fromEntries(fields.map((field) => [field, t(`auth.signup.errors.${problems[field] ?? 'generic'}`)])));
-    if (fields.length > 0) return;
+    if (fields.length > 0) {
+      setErrorFocus((n) => n + 1);
+      return;
+    }
     if (isLast) onSubmit(draft);
     else setStepIndex(stepIndex + 1);
   };
@@ -135,7 +145,7 @@ export function SignUpWizard({
         </header>
         <WizardProgress steps={steps} current={stepIndex} label={t('auth.signup.progress')} data-cy="signup-progress" />
 
-        <form className={styles.form} onSubmit={submit} noValidate data-cy="signup-form">
+        <form ref={formRef} className={styles.form} onSubmit={submit} noValidate data-cy="signup-form">
           <section className={styles.stepBody} aria-labelledby="signup-step-title" data-cy={`signup-step-${step}`}>
             <h2 id="signup-step-title" ref={titleRef} tabIndex={-1} className={signup.stepTitle} data-cy="signup-step-title">
               {t(`auth.signup.stepTitle.${step}`)}
@@ -144,7 +154,7 @@ export function SignUpWizard({
               <AccountStep draft={draft} onChange={update} errors={errors} external={external} providerHrefs={providerHrefs} loginHref={loginHref} />
             ) : null}
             {step === 'profile' ? <ProfileStep draft={draft} onChange={update} errors={errors} /> : null}
-            {step === 'plan' ? <PlanStep value={draft.plan} onChange={(plan) => { update({ plan }); }} prices={prices} error={errors.plan} /> : null}
+            {step === 'plan' ? <PlanStep value={draft.plan} onChange={(plan) => { update({ plan }); }} error={errors.plan} /> : null}
             {step === 'agreements' ? <AgreementsStep draft={draft} onChange={update} errors={errors} turnstile={turnstile} /> : null}
           </section>
 
@@ -154,7 +164,7 @@ export function SignUpWizard({
             </p>
           ) : null}
           {blocked ? (
-            <p className={styles.hint} data-cy="signup-consents-hint">
+            <p id="signup-consents-hint" className={styles.hint} data-cy="signup-consents-hint">
               {t('auth.signup.errors.consentsRequired')}
             </p>
           ) : null}
@@ -174,7 +184,7 @@ export function SignUpWizard({
               </Button>
             ) : null}
             {isLast ? (
-              <Button type="submit" variant="primary" size="lg" loading={submitting} disabled={blocked} data-cy="signup-submit">
+              <Button type="submit" variant="primary" size="lg" loading={submitting} aria-disabled={blocked} aria-describedby={blocked ? 'signup-consents-hint' : undefined} data-cy="signup-submit">
                 {t('auth.signup.submit')}
               </Button>
             ) : (

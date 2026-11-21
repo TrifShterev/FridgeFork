@@ -119,6 +119,9 @@ public interface IUserAccounts
 /// Every distinct document version the account accepted (null or empty: none). Feeds <c>pendingLegal</c> on <c>GET /me</c>
 /// (<c>LegalDocuments.PendingFor</c>).
 /// </param>
+/// <param name="OrganizationId">The organization (company) the account belongs to, or null.</param>
+/// <param name="OrganizationName">That organization's name, or null.</param>
+/// <param name="OrganizationActive">False when the organization is deactivated (or there is none).</param>
 public sealed record UserAccount(
     Guid Id,
     string Email,
@@ -140,8 +143,17 @@ public sealed record UserAccount(
     IReadOnlyList<string>? ExternalLogins = null,
     string? AcceptedLegalVersion = null,
     Domain.Users.TwoFactorMethod? TwoFactorMethod = null,
-    IReadOnlyList<global::FridgeFork.Application.Abstractions.Users.AcceptedConsent>? AcceptedConsents = null)
+    IReadOnlyList<global::FridgeFork.Application.Abstractions.Users.AcceptedConsent>? AcceptedConsents = null,
+    Guid? OrganizationId = null,
+    string? OrganizationName = null,
+    bool OrganizationActive = false)
 {
+    /// <summary>
+    /// True when the account is the company admin of its organization: it holds the <c>CompanyAdmin</c> role (outside the
+    /// ladder; <see cref="Level"/> ignores it) and belongs to an organization.
+    /// </summary>
+    public bool IsCompanyAdmin => OrganizationId is not null && Domain.Common.Roles.IsCompanyAdmin(Roles);
+
     public bool IsInRole(string role) => Roles.Contains(role, StringComparer.Ordinal);
 
     /// <summary>

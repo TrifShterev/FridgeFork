@@ -257,7 +257,7 @@ describe('User recipes (one story: user, admin, user, admin, then guards)', { te
     cy.dataCy('user-recipe-form-submit').click();
 
     cy.dataCy('user-recipe-form-problems').should('be.visible');
-    cy.dataCy('user-recipe-form-problem').should('have.length.greaterThan', 2);
+    cy.dataCy('user-recipe-form-problems-item').should('have.length.greaterThan', 2);
     cy.dataCy('user-recipe-form-problems').should('contain.text', t('bg', 'userRecipes.form.problem.title'));
     cy.dataCy('user-recipe-form-problems').should('contain.text', t('bg', 'userRecipes.form.problem.ingredientProduct', { line: 1 }));
     cy.get('@emptySubmit.all').should('have.length', 0);
@@ -358,6 +358,8 @@ describe('User recipes (one story: user, admin, user, admin, then guards)', { te
     cy.dataCy('user-recipe-form-toast').should('not.exist');
 
     cy.dataCy('user-recipe-form-cancel').click();
+    // The typed form is unsaved changes: leaving asks first.
+    cy.dataCy('unsaved-confirm').click();
     cy.location('pathname').should('eq', '/en/my-recipes');
     cy.dataCy('my-recipes-list').should('be.visible');
     cy.contains('[data-cy="my-recipes-card"]', SWEDISH).should('not.exist');
@@ -372,6 +374,7 @@ describe('User recipes (one story: user, admin, user, admin, then guards)', { te
     cy.dataCy('user-recipe-form-title').should('have.value', TITLE.unknown);
 
     cy.dataCy('user-recipe-form-cancel').click();
+    cy.dataCy('unsaved-confirm').click();
     cy.dataCy('my-recipes-list').should('be.visible');
     cy.contains('[data-cy="my-recipes-card"]', UNKNOWN).should('not.exist');
   });
@@ -567,7 +570,7 @@ describe('User recipes (one story: user, admin, user, admin, then guards)', { te
   });
 
   it('log out ends the admin session', () => {
-    cy.dataCy('admin-logout').click();
+    cy.dataCy('header-logout').click();
     cy.dataCy('admin').should('not.exist');
   });
 
@@ -756,7 +759,7 @@ describe('User recipes (one story: user, admin, user, admin, then guards)', { te
         expect(problem.code, 'conflict code').to.equal('recipe-not-pending');
       });
     });
-    cy.dataCy('admin-logout').click();
+    cy.dataCy('header-logout').click();
     cy.dataCy('admin').should('not.exist');
   });
 
@@ -918,7 +921,7 @@ describe('User recipes (one story: user, admin, user, admin, then guards)', { te
     cy.dataCy('admin-submission-toast').should('contain.text', t('en', 'admin.submissions.changeApproved'));
     cy.contains('[data-cy="admin-submissions-row"]', ALPHA).should('not.exist');
     expectSubmissionsTabCount(queueAtStart - 3);
-    cy.dataCy('admin-logout').click();
+    cy.dataCy('header-logout').click();
     cy.dataCy('admin').should('not.exist');
   });
 

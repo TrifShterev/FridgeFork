@@ -70,6 +70,10 @@ public sealed class AdminRecipeSourceLanguageTests
         public Task DeleteAsync(AdminRecipeStateChange command, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task RestoreAsync(AdminRecipeStateChange command, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task<string?> SetPhotoAsync(AdminRecipePhotoSet command, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
+
+        public Task<string> ClearPhotoAsync(AdminRecipeStateChange command, CancellationToken cancellationToken) => Task.FromResult("recipes/x.webp");
     }
 
     // ---------------------------------------------------------------- builders

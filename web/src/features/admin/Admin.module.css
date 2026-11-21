@@ -8,8 +8,11 @@
 }
 
 .topBar {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-areas:
+    "title"
+    "nav";
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: var(--ff-space-4);
   padding-bottom: var(--ff-space-4);
@@ -18,7 +21,7 @@
 
 .topBarTitle {
   display: flex;
-  flex: 1;
+  grid-area: title;
   flex-direction: column;
   gap: var(--ff-space-0-5);
   min-width: 0;
@@ -40,8 +43,10 @@
 
 .subNav {
   display: flex;
+  grid-area: nav;
   flex-wrap: wrap;
   gap: var(--ff-space-2);
+  min-width: 0;
 }
 
 .subNavLink {
@@ -196,10 +201,44 @@
 
 .pager {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: var(--ff-space-4);
   margin-top: var(--ff-space-4);
+}
+
+.pageJump {
+  flex-wrap: wrap;
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-2);
+}
+
+.pageJumpLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-2);
+  color: var(--ff-color-text-soft);
+  font-size: var(--ff-text-sm);
+}
+
+.pageJumpInput {
+  width: var(--ff-space-16);
+  min-height: var(--ff-control-sm);
+  padding: 0 var(--ff-space-2);
+  border: var(--ff-border-width-strong) solid var(--ff-color-control-border);
+  border-radius: var(--ff-radius-md);
+  background: var(--ff-color-surface);
+  color: var(--ff-color-text);
+  font-size: var(--ff-text-base);
+}
+
+.bulkBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--ff-space-4);
 }
 
 .bulk {
@@ -471,4 +510,9 @@
   .bulkActions > * {
     flex: 1 1 100%;
   }
+}
+
+.pageJumpError {
+  color: var(--ff-color-danger);
+  font-size: var(--ff-text-sm);
 }

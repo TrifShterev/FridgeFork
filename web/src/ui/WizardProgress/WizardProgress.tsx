@@ -13,7 +13,7 @@ export interface WizardProgressProps {
   steps: readonly WizardStep[];
   /** Zero-based index of the current step. Earlier steps are complete. */
   current: number;
-  /** Accessible name of the navigation landmark, e.g. "Sign-up progress". */
+  /** Accessible name of the progress group (it is not a navigation landmark: the steps are not links), e.g. "Sign-up progress". */
   label: string;
   className?: string;
   /** Root selector; each step gets `${data-cy}-step-<id>`. */
@@ -29,7 +29,7 @@ export function WizardProgress({ steps, current, label, className, 'data-cy': da
   const currentStep = steps[current];
 
   return (
-    <nav aria-label={label} className={cx(styles.root, className)} data-cy={dataCy}>
+    <div role="group" aria-label={label} className={cx(styles.root, className)} data-cy={dataCy}>
       <ol className={styles.list}>
         {steps.map((step, index) => {
           const state = index < current ? 'complete' : index === current ? 'current' : 'upcoming';
@@ -57,6 +57,6 @@ export function WizardProgress({ steps, current, label, className, 'data-cy': da
           <strong>{currentStep.label}</strong>
         </p>
       ) : null}
-    </nav>
+    </div>
   );
 }

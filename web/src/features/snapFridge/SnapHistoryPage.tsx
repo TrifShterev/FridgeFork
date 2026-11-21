@@ -22,6 +22,7 @@ import { SnapBeta } from './SnapBeta';
 import { describeSnapFailure, isPoorPhoto } from './snapErrors';
 import { formatScanDate } from './scanTime';
 import styles from './SnapHistory.module.css';
+import { UpsellCta } from '../pro/UpsellPrompt';
 
 const PAGE_SIZE = 20;
 
@@ -179,7 +180,7 @@ function ScanRow({ scan, onDeleted }: { scan: FridgeScanSummaryDto; onDeleted: (
         <div className={styles.confirm} role="group" aria-label={t('snap.history.deleteTitle')} data-cy="snap-history-delete-prompt">
           <p className={styles.confirmText}>{t('snap.history.deleteBody')}</p>
           <div className={styles.rowActions}>
-            <Button variant="primary" size="sm" loading={isPending} onClick={() => void remove()} data-cy="snap-history-delete-confirm">
+            <Button variant="danger" size="sm" loading={isPending} onClick={() => void remove()} data-cy="snap-history-delete-confirm">
               {t('snap.history.deleteConfirm')}
             </Button>
             <Button
@@ -332,9 +333,8 @@ export function SnapHistoryPage() {
           body={photos === undefined ? t('snap.locked.bodyNoCount') : t('snap.locked.body', { count: photos })}
           actions={
             <>
-              <ButtonLink to={paths.pro(lang)} variant="primary" size="lg" data-cy="snap-history-locked-pro">
-                {photos === undefined ? t('snap.locked.getProNoCount') : t('snap.locked.getPro', { count: photos })}
-              </ButtonLink>
+              <UpsellCta plan="pro" showPrice data-cy="snap-history-locked-pro" />
+              <UpsellCta plan="premium" variant="dark" showPrice data-cy="snap-history-locked-premium" />
               {signedIn ? null : (
                 <ButtonLink to={paths.login(lang)} variant="outline" size="lg" data-cy="snap-history-locked-login">
                   {t('nav.login')}

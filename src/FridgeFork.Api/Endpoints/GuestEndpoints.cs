@@ -190,8 +190,9 @@ internal static class GuestEndpoints
                 "access token (send it when signed in); everyone else gets 404. `visibility` tells which (show a tag when " +
                 "not `public`; comments are closed then), `isMine` is true for the author (the author may always print an " +
                 "approved recipe of theirs, whatever `capabilities.recipePrint` says), and `authorName` is the byline of a " +
-                "user recipe (null once the author's account is deleted). Supports `If-None-Match` (ETag → 304; the ETag " +
-                "differs per viewer).");
+                "user recipe (null once the author's account is deleted). `rating` is the Fork-o-meter of a public recipe " +
+                "(`average`, `count`, and `myStars` when the request carries an access token; null when the recipe is not " +
+                "public). Supports `If-None-Match` (ETag → 304; the ETag differs per viewer).");
 
         return v1;
     }

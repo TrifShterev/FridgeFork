@@ -15,6 +15,8 @@ export interface TierLimits {
   cookbooks: number | null;
   /** How many days ahead the meal planner reaches; 0 when the plan does not include it. */
   plannerDaysAhead: number | null;
+  /** Extra fridges beside the main one; 0 when the plan does not include them. */
+  extraFridges: number | null;
 }
 
 export interface PlanLimits {
@@ -32,6 +34,7 @@ function tier(dto: PlanLimitsDto): TierLimits {
     customMenus: dto.customMenus,
     cookbooks: dto.cookbooks,
     plannerDaysAhead: dto.plannerDaysAhead,
+    extraFridges: dto.extraFridges, // required now; null = unlimited, kept as is
   };
 }
 
@@ -43,6 +46,7 @@ const NO_LIMITS: TierLimits = {
   customMenus: 0,
   cookbooks: 0,
   plannerDaysAhead: 0,
+  extraFridges: 0,
 };
 
 /**
@@ -77,6 +81,7 @@ export function tierParams(t: TierLimits): {
   customMenus: number;
   cookbooks: number;
   plannerDays: number;
+  extraFridges: number;
 } {
   return {
     spins: t.spins ?? 0,
@@ -86,10 +91,11 @@ export function tierParams(t: TierLimits): {
     customMenus: t.customMenus ?? 0,
     cookbooks: t.cookbooks ?? 0,
     plannerDays: t.plannerDaysAhead ?? 0,
+    extraFridges: t.extraFridges ?? 0,
   };
 }
 
 /** Interpolation values for the upsell strings that compare tiers: `{{free}}`, `{{pro}}` and `{{premium}}`. */
-export function compareParams(limits: PlanLimits, pick: 'spins' | 'savedRecipes' | 'savedMenus') {
+export function compareParams(limits: PlanLimits, pick: 'spins' | 'savedRecipes' | 'savedMenus' | 'extraFridges') {
   return { free: limits.free[pick] ?? 0, pro: limits.pro[pick] ?? 0, premium: limits.premium[pick] ?? 0 };
 }

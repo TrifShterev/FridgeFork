@@ -128,7 +128,8 @@ public sealed class PlanRequestRequestValidator : AbstractValidator<PlanRequestR
 /// <summary>
 /// Use case: ask for Pro or Premium, change the plan or period, or cancel (<c>free</c>). No payment yet: a SuperAdmin
 /// activates it (granting Pro or Premium clears the request). Admin and SuperAdmin already have every paid feature: asking
-/// for a plan is 403 <c>plan-not-applicable</c> (cancelling is allowed). Returns the signed-in user.
+/// for a plan is 403 <c>plan-not-applicable</c> (cancelling is allowed). A company member's plan is chosen by its company
+/// admin: asking is 403 <c>plan-managed-by-company</c> (cancelling is allowed). Returns the signed-in user.
 /// </summary>
 public sealed class RequestPlanHandler(
     IUserProfiles profiles,
@@ -146,6 +147,13 @@ public sealed class RequestPlanHandler(
         if (plan != RequestedPlan.None && caller.IsAtLeast(RoleLevel.Admin))
         {
             throw new ActionForbiddenException(ForbiddenCodes.PlanNotApplicable, "Admins already have every Pro feature.");
+        }
+
+        // A company member's plan is chosen by the company admin (withdrawing an old request stays possible).
+        if (plan != RequestedPlan.None
+            && (await accounts.FindByIdAsync(userId, cancellationToken))?.OrganizationId is not null)
+        {
+            throw new ActionForbiddenException(ForbiddenCodes.PlanManagedByCompany, "The company admin manages this account's plan.");
         }
 
         await profiles.SetRequestedPlanAsync(

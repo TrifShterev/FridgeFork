@@ -123,7 +123,7 @@ describe('Spin the Fork! for a free account (a fresh Free account per test)', ()
     cy.dataCy('results-spin-recipes').should('be.enabled').click();
     cy.wait('@recipeRound1').its('response.statusCode').should('eq', 200);
     cy.dataCy('results-recipes-quota').should('be.visible').and('contain.text', t('en', 'quota.upgrade.spins'));
-    cy.dataCy('results-recipes-quota-upgrade').should('have.attr', 'href', '/en/pro');
+    cy.dataCy('results-recipes-quota-upgrade').should('have.attr', 'href', '/en/pro?plan=pro');
     cy.dataCy('results-spin-recipes').should('be.disabled');
     cy.dataCy('pro-upsell').should('not.exist');
   });
@@ -213,11 +213,12 @@ describe('The kitchen (dashboard) for the seeded e2e user', () => {
     });
   });
 
-  it('on a 390 px phone the bottom tab says "Kitchen"', () => {
+  it('on a 390 px phone the More sheet lists "Kitchen" first and the More tab is current', () => {
     cy.viewport(390, 844);
     signInThroughForm('en', E2E_USER);
     cy.visit('/en/dashboard');
-    cy.dataCy('tabbar-saved').should('have.text', t('en', 'tabs.saved')).and('have.attr', 'href', '/en/dashboard');
+    cy.dataCy('tabbar-more').should('have.attr', 'aria-current', 'page').click();
+    cy.dataCy('more-list').find('a').first().should('have.attr', 'data-cy', 'more-dashboard').and('have.attr', 'href', '/en/dashboard').and('have.text', t('en', 'nav.dashboard'));
   });
 
   it('the admin is greeted by the display name too', { retries: 0 }, () => {
