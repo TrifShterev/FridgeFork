@@ -1,7 +1,9 @@
 using FluentValidation;
 using FridgeFork.Application.Abstractions.Auth;
+using FridgeFork.Application.Abstractions.Fridge;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Abstractions.Saved;
+using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Ratings;
 using FridgeFork.Application.Suggestions;
@@ -340,6 +342,11 @@ public sealed record SavedRecipeDto(RecipeCardDto Recipe, DateTimeOffset SavedAt
 /// <param name="TotalMinutes">Sum of the listed courses' minutes.</param>
 /// <param name="IsComplete">True when all three recipes are still listed.</param>
 /// <param name="Name">The user's own name for the menu (<c>PATCH /me/saved-menus/{menuId}</c>), or null: then show the theme.</param>
+/// <param name="Missing">
+/// What the menu's listed courses need that the caller's <b>active</b> fridge lacks: required products that are neither in
+/// it nor pantry staples (optional ingredients never count), without duplicates, in course order. Empty means "Nothing
+/// missing". Computed per request against the fridge as it is now.
+/// </param>
 public sealed record SavedMenuDto(
     Guid MenuId,
     string? Theme,
@@ -349,7 +356,8 @@ public sealed record SavedMenuDto(
     RecipeCardDto? Dessert,
     int TotalMinutes,
     bool IsComplete,
-    string? Name);
+    string? Name,
+    IReadOnlyList<MissingProductDto> Missing);
 
 /// <summary>Saves kept for the user but hidden after a downgrade (see <see cref="DashboardResponse.HiddenCount"/>).</summary>
 /// <param name="Recipes">Hidden saved recipes.</param>
@@ -390,7 +398,8 @@ public sealed record DashboardResponse(
 /// (<see cref="SavedItemsPlanSync"/>). Cards come from the in-memory catalogue index (no recipe query per item); the
 /// caller's own approved recipes the index does not hold (private ones) are read in one query
 /// (<see cref="IOwnRecipeCardReader"/>), so they show instead of falling into <c>unavailableRecipeIds</c>. The saved
-/// recipe count leaves the caller's own recipes out (they never count toward the cap).
+/// recipe count leaves the caller's own recipes out (they never count toward the cap). Each saved menu's <c>missing</c>
+/// list is computed against the caller's active fridge, read once and only when there is a saved menu.
 /// </summary>
 public sealed class GetDashboardHandler(
     ISavedItemsStore store,
@@ -398,7 +407,9 @@ public sealed class GetDashboardHandler(
     CatalogueIndex index,
     SavedItemsPlanSync planSync,
     PlanLimitsOptions limits,
-    RecipeRatingCache? ratings = null)
+    RecipeRatingCache? ratings = null,
+    RecipeCommentCountCache? comments = null,
+    IUserFridgeStore? fridge = null)
 {
     public async Task<DashboardResponse> HandleAsync(Language language, CancellationToken cancellationToken)
     {
@@ -412,6 +423,11 @@ public sealed class GetDashboardHandler(
         var ownIds = saved.Recipes.Select(r => r.RecipeId)
             .Concat(saved.Menus.SelectMany(m => new[] { m.StarterId, m.MainId, m.DessertId }));
         var own = await OwnRecipeCards.LoadAsync(ownRecipes, userId, ownIds, data, language, cancellationToken);
+
+        // The menus' "missing" lists are computed against the active fridge: one read, only when there is a saved menu.
+        IReadOnlySet<Guid>? fridgeProducts = fridge is not null && saved.Menus.Count > 0
+            ? (await fridge.ListAsync(userId, cancellationToken)).Select(i => i.ProductId).ToHashSet()
+            : null;
 
         var recipes = new List<SavedRecipeDto>(saved.Recipes.Count);
         var unavailable = new List<Guid>();
@@ -441,7 +457,8 @@ public sealed class GetDashboardHandler(
                 dessert,
                 (starter?.Minutes ?? 0) + (main?.Minutes ?? 0) + (dessert?.Minutes ?? 0),
                 starter is not null && main is not null && dessert is not null,
-                row.Name);
+                row.Name,
+                fridgeProducts is null ? [] : RecipeCards.MissingFor([row.StarterId, row.MainId, row.DessertId], data, fridgeProducts, language));
         }).ToList();
 
         return new DashboardResponse(
@@ -456,7 +473,7 @@ public sealed class GetDashboardHandler(
 
         RecipeCardDto? Card(Guid recipeId) =>
             data.RecipesById.TryGetValue(recipeId, out var recipe)
-                ? RecipeCards.Plain(recipe, language, ratings)
+                ? RecipeCards.Plain(recipe, language, ratings, comments)
                 : own.GetValueOrDefault(recipeId);
     }
 }

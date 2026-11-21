@@ -1,4 +1,5 @@
 using FridgeFork.Api.Localization;
+using FridgeFork.Application.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
@@ -6,12 +7,29 @@ using Microsoft.Extensions.Localization;
 namespace FridgeFork.Api.Http;
 
 /// <summary>
-/// Stable Problem Details <c>type</c> URIs. Clients branch on these (never on <c>title</c>, which is localized).
-/// The URIs identify the problem; they are not required to resolve.
+/// Stable Problem Details <c>type</c> URIs. Clients branch on the last path segment (never on <c>title</c>, which is
+/// localized). The URIs identify the problem; they are not required to resolve.
+/// <para>
+/// The constants below are written against the default <see cref="Base"/>. On the wire, <see cref="Problems.Customize"/>
+/// rebases them onto <c>{App:PublicWebBaseUrl}/problems/</c> when that setting is configured (read lazily, so test hosts
+/// can override it); without it the default base stays.
+/// </para>
 /// </summary>
 internal static class ProblemTypes
 {
     public const string Base = "https://fridgefork.app/problems/";
+
+    /// <summary>
+    /// <paramref name="type"/> with <see cref="Base"/> replaced by <c>{publicWebBaseUrl}/problems/</c>; unchanged when
+    /// <paramref name="publicWebBaseUrl"/> is null (not configured) or the type is not one of ours.
+    /// </summary>
+    public static string Rebase(string type, string? publicWebBaseUrl)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        return publicWebBaseUrl is null || !type.StartsWith(Base, StringComparison.Ordinal)
+            ? type
+            : publicWebBaseUrl.TrimEnd('/') + "/problems/" + type[Base.Length..];
+    }
 
     public const string BadRequest = Base + "bad-request";
     public const string Validation = Base + "validation";
@@ -133,18 +151,29 @@ internal static class Problems
     /// <summary>
     /// Fills in what framework-generated problems (404 for unknown routes, binding 400s, unhandled 500s) lack:
     /// our stable type URI, a localized title and the request path. Problems that already carry one of our type
-    /// URIs are left as they are.
+    /// URIs keep their title. Every one of our type URIs is then rebased onto <c>App:PublicWebBaseUrl</c>
+    /// (<see cref="ProblemTypes.Rebase"/>), read lazily from the registered <see cref="AppOptions"/>.
     /// </summary>
     public static void Customize(ProblemDetailsContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
         var problem = context.ProblemDetails;
         problem.Instance ??= context.HttpContext.Request.Path;
-        if (problem.Type?.StartsWith(ProblemTypes.Base, StringComparison.Ordinal) == true)
+        var publicBase = context.HttpContext.RequestServices.GetService<AppOptions>()?.NormalizedBaseUrl();
+        var rebasedPrefix = publicBase is null ? null : publicBase + "/problems/";
+        var isOurs = problem.Type is { } current
+            && (current.StartsWith(ProblemTypes.Base, StringComparison.Ordinal)
+                || (rebasedPrefix is not null && current.StartsWith(rebasedPrefix, StringComparison.Ordinal)));
+        if (!isOurs)
         {
-            return;
+            FillIn(context, problem);
         }
 
+        problem.Type = ProblemTypes.Rebase(problem.Type!, publicBase);
+    }
+
+    private static void FillIn(ProblemDetailsContext context, ProblemDetails problem)
+    {
         var status = problem.Status ?? context.HttpContext.Response.StatusCode;
         var (type, titleKey) = problem is HttpValidationProblemDetails
             ? (ProblemTypes.Validation, ProblemMessages.TitleValidation)

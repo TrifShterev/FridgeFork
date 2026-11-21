@@ -3,6 +3,7 @@ import { useLanguage } from '../i18n/useLanguage';
 import { ButtonLink } from '../ui/Button/ButtonLink';
 import { paths } from './paths';
 import styles from './StatusPage.module.css';
+import { StatusBell } from './StatusBell';
 
 /** 404 inside the shell, for any unknown path under a language prefix. */
 export function NotFoundPage() {
@@ -10,6 +11,7 @@ export function NotFoundPage() {
   const lang = useLanguage();
   return (
     <section className={styles.page} aria-labelledby="not-found-title" data-cy="not-found">
+      <StatusBell note={t('notFound.note')} />
       <p className={styles.eyebrow}>{t('notFound.eyebrow')}</p>
       <h1 id="not-found-title" className={styles.title} data-cy="not-found-title">
         {t('notFound.title')}

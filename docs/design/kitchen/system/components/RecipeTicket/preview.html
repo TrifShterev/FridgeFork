@@ -1,0 +1,63 @@
+<!-- @dsCard group="Tickets" height=330 subtitle="Hanging order ticket on the steel rail" -->
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&amp;family=IBM+Plex+Mono:wght@500;600&amp;family=Nunito:wght@700;800;900&amp;family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&amp;display=swap" rel="stylesheet"><style>body{margin:0;background:#fbf5f3}
+a{color:#1f2a44}a:hover{color:#a3325c}
+.ff-nav:hover{background:#f6e9e8}
+.ff-primary:hover{background:#8a2a4f !important}
+.ff-ghost:hover{background:#fbe3ea !important}
+.ff-card{transition:transform .2s ease,box-shadow .2s ease}.ff-card:hover{transform:translateY(-2px);box-shadow:0 14px 28px -18px rgba(122,37,71,.45) !important}
+.ff-ticket{transition:transform .25s ease}.ff-ticket:hover{transform:rotate(0deg) translateY(4px) !important}
+.ff-photo{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 80%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 80%,transparent 100%)}
+@keyframes ffRing{0%,100%{transform:rotate(0)}15%{transform:rotate(-14deg)}35%{transform:rotate(12deg)}55%{transform:rotate(-8deg)}75%{transform:rotate(5deg)}}
+.ff-bell:hover .ff-hb{animation:ffRing .8s ease-in-out;transform-origin:50% 8%;transform-box:fill-box}
+@keyframes ffSpin{0%{transform:rotate(0deg)}75%{transform:rotate(1080deg)}100%{transform:rotate(1118deg)}}
+.ff-fork{animation:ffSpin 2.2s cubic-bezier(.25,.8,.25,1) infinite;transform-origin:50% 50%}
+@keyframes ffLines{0%,17%{transform:translateY(0)}20%,37%{transform:translateY(-24px)}40%,57%{transform:translateY(-48px)}60%,77%{transform:translateY(-72px)}80%,100%{transform:translateY(-96px)}}
+.ff-lines{animation:ffLines 4.2s ease-in-out both}
+.ff-lines-loop{animation:ffLines 7s ease-in-out infinite}
+@keyframes ffFill{0%{width:2%}100%{width:100%}}
+.ff-fill{animation:ffFill 4.2s linear both}
+.ff-fill-loop{animation:ffFill 7s linear infinite}
+@keyframes ffPrint{0%{transform:translateY(-100%)}85%,100%{transform:translateY(0)}}
+.ff-print{animation:ffPrint 4s cubic-bezier(.4,.1,.3,1) both}
+@keyframes ffBlink{0%,49%{opacity:1}50%,100%{opacity:.25}}
+.ff-led{animation:ffBlink .8s steps(1) infinite}
+@keyframes ffDrop{0%{opacity:0;transform:translateY(-36px) rotate(-5deg)}70%{opacity:1;transform:translateY(6px) rotate(1deg)}100%{opacity:1;transform:none}}
+.ff-drop{animation:ffDrop .7s cubic-bezier(.2,.8,.3,1.1) both}
+@keyframes ffFlash{0%,3%,100%{opacity:0}7%{opacity:.95}18%{opacity:0}}
+.ff-flash{opacity:0;animation:ffFlash 4.5s ease-out infinite}
+@keyframes ffStar{0%,2%,100%{transform:scale(.6) rotate(0);opacity:.6}7%{transform:scale(1.25) rotate(25deg);opacity:1}20%,85%{transform:scale(.9) rotate(10deg);opacity:1}}
+.ff-flashstar{animation:ffStar 4.5s ease-out infinite;transform-origin:50% 50%}
+@keyframes ffPop{0%,8%{opacity:0;transform:translateX(-14px) scale(.5)}16%{opacity:1;transform:translateX(2px) scale(1.08)}22%,88%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+.ff-pop{animation:ffPop 4.5s ease-out infinite}
+.ff-snap{transition:transform .2s ease}.ff-snap:hover{transform:translateY(-2px) rotate(-.5deg)}
+@media (prefers-reduced-motion: reduce){.ff-fork,.ff-lines,.ff-lines-loop,.ff-fill,.ff-fill-loop,.ff-print,.ff-led,.ff-drop,.ff-flash,.ff-flashstar,.ff-pop,.ff-bell:hover .ff-hb{animation:none}}
+body{margin:0;padding:18px;background:#fbf5f3;font-family:"Nunito Sans",system-ui,sans-serif;color:#1f2a44;font-size:15px;line-height:1.5}</style></head><body>
+<div aria-hidden="true" style="height: 12px; margin: 0 4px; border-radius: 6px; background: linear-gradient(180deg, #f7f8f9 0%, #cdd2d7 55%, #a7aeb5 100%); border: 1px solid #8c939a"></div><ul style="list-style: none; margin: -8px 0 0; padding: 0 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; align-items: start"><li class="ff-ticket" style="position: relative; transform: rotate(-1.4deg); transform-origin: top center; filter: drop-shadow(0 12px 16px rgba(122,37,71,.16))">
+<span aria-hidden="true" style="position: absolute; left: 50%; top: -2px; width: 40px; height: 16px; margin-left: -20px; border-radius: 5px; background: #a3325c; z-index: 1"></span>
+<article style="background: #fff; padding: 20px 16px 22px; animation-delay: 0s; clip-path: polygon(0 0,100% 0,100% calc(100% - 8px),96% 100%,92% calc(100% - 8px),88% 100%,84% calc(100% - 8px),80% 100%,76% calc(100% - 8px),72% 100%,68% calc(100% - 8px),64% 100%,60% calc(100% - 8px),56% 100%,52% calc(100% - 8px),48% 100%,44% calc(100% - 8px),40% 100%,36% calc(100% - 8px),32% 100%,28% calc(100% - 8px),24% 100%,20% calc(100% - 8px),16% 100%,12% calc(100% - 8px),8% 100%,4% calc(100% - 8px),0 100%); display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; display: flex; justify-content: space-between; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; color: #5e6576; border-bottom: 1.5px dashed #ead6da; padding-bottom: 7px"><span>#01 · MAIN · EASY</span><span>25 MIN</span></p>
+<div style="display: flex; gap: 12px">
+<img src="/_blob/b938cb50a3e2c4b897f4e4d9e082f3c3" alt="Spaghetti with tomatoes and basil" style="flex: none; width: 112px; height: 112px; object-fit: cover; border-radius: 14px">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<h3 style="margin: 0; font-family: Nunito, sans-serif; font-weight: 800; font-size: 17px; line-height: 1.2">Spaghetti with tomatoes &amp; basil</h3>
+<p style="margin: 0; display: flex; flex-wrap: wrap; gap: 5px"><span style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; background: #eaf4ec; color: #24603a; font-size: 12px; font-weight: 700; white-space: nowrap">Vegetarian</span></p><p style="margin: 0; font-size: 13px; color: #24603a; font-weight: 700">✓ Uses 3 of your products</p><p style="margin: 0; font-size: 13px; color: #8a4b05; font-weight: 700">Missing: Basil</p>
+</div></div>
+<div style="display: flex; align-items: center; gap: 12px; padding-top: 8px; border-top: 1.5px dashed #ead6da; font-size: 13px; color: #5e6576"><span style="display: inline-flex; align-items: center; gap: 4px"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#e3a01c" stroke-width="2.6" stroke-linecap="round"><path d="M8 3v7a4 4 0 0 0 8 0V3M12 3v18"></path></svg><strong style="color: #1f2a44">4.8</strong> (124)</span><span style="display: inline-flex; align-items: center; gap: 4px"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z" stroke-linejoin="round"></path></svg>18</span><span style="flex: 1"></span>
+<button type="button" aria-label="Save Spaghetti with tomatoes and basil" style="width: 36px; height: 36px; border-radius: 50%; border: 1px solid #efe1de; background: #fff; color: #1f2a44; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z" stroke-linejoin="round"></path></svg></button>
+<a href="#" style="padding: 7px 14px; border-radius: 999px; background: #fbe3ea; color: #7e2547; font-weight: 800; text-decoration: none">Cook this →</a>
+</div></article></li><li class="ff-ticket" style="position: relative; transform: rotate(1.2deg); transform-origin: top center; filter: drop-shadow(0 12px 16px rgba(122,37,71,.16))">
+<span aria-hidden="true" style="position: absolute; left: 50%; top: -2px; width: 40px; height: 16px; margin-left: -20px; border-radius: 5px; background: #a3325c; z-index: 1"></span>
+<article style="background: #fff; padding: 20px 16px 22px; animation-delay: 0s; clip-path: polygon(0 0,100% 0,100% calc(100% - 8px),96% 100%,92% calc(100% - 8px),88% 100%,84% calc(100% - 8px),80% 100%,76% calc(100% - 8px),72% 100%,68% calc(100% - 8px),64% 100%,60% calc(100% - 8px),56% 100%,52% calc(100% - 8px),48% 100%,44% calc(100% - 8px),40% 100%,36% calc(100% - 8px),32% 100%,28% calc(100% - 8px),24% 100%,20% calc(100% - 8px),16% 100%,12% calc(100% - 8px),8% 100%,4% calc(100% - 8px),0 100%); display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; display: flex; justify-content: space-between; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; color: #5e6576; border-bottom: 1.5px dashed #ead6da; padding-bottom: 7px"><span>#02 · MAIN · MEDIUM</span><span>30 MIN</span></p>
+<div style="display: flex; gap: 12px">
+<img src="/_blob/33ef108d59191810e736a5babb914b29" alt="Salmon with lemon herbs" style="flex: none; width: 112px; height: 112px; object-fit: cover; border-radius: 14px">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<h3 style="margin: 0; font-family: Nunito, sans-serif; font-weight: 800; font-size: 17px; line-height: 1.2">Salmon with lemon herbs</h3>
+<p style="margin: 0; display: flex; flex-wrap: wrap; gap: 5px"><span style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; background: #efedfb; color: #3f3a87; font-size: 12px; font-weight: 700; white-space: nowrap">Pescatarian</span></p><p style="margin: 0; font-size: 13px; color: #24603a; font-weight: 700">✓ Uses 2 of your products</p><p style="margin: 0; font-size: 13px; color: #24603a; font-weight: 700">✓ Nothing missing</p>
+</div></div>
+<div style="display: flex; align-items: center; gap: 12px; padding-top: 8px; border-top: 1.5px dashed #ead6da; font-size: 13px; color: #5e6576"><span style="display: inline-flex; align-items: center; gap: 4px"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#e3a01c" stroke-width="2.6" stroke-linecap="round"><path d="M8 3v7a4 4 0 0 0 8 0V3M12 3v18"></path></svg><strong style="color: #1f2a44">4.7</strong> (98)</span><span style="display: inline-flex; align-items: center; gap: 4px"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z" stroke-linejoin="round"></path></svg>9</span><span style="flex: 1"></span>
+<button type="button" aria-label="Save Salmon with lemon herbs" style="width: 36px; height: 36px; border-radius: 50%; border: 1px solid #efe1de; background: #fff; color: #1f2a44; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z" stroke-linejoin="round"></path></svg></button>
+<a href="#" style="padding: 7px 14px; border-radius: 999px; background: #fbe3ea; color: #7e2547; font-weight: 800; text-decoration: none">Cook this →</a>
+</div></article></li></ul>
+</body></html>

@@ -1,166 +1,158 @@
 /*
- * FridgeFork design tokens.
- * Values are taken from the design boards in "FridgeFork — Recipe Web App.html".
+ * FridgeFork "Kitchen" design tokens.
+ * Source of truth: .ulpi/design/DESIGN.md and docs/design/kitchen/system/tokens.json.
  * This is the ONLY stylesheet allowed to contain literal colours (Stylelint enforces it).
  */
 :root {
   /* ---------- Fonts ----------
-   * Fraunces and DM Sans ship no Cyrillic glyphs. The browser falls back per glyph to
-   * Lora (serif) and Manrope (sans), which are self-hosted and cover Cyrillic. */
-  --ff-font-display: "Fraunces", "Lora", georgia, "Times New Roman", serif;
-  --ff-font-body: "DM Sans", "Manrope", system-ui, -apple-system, "Segoe UI", roboto, sans-serif;
+   * Self-hosted (src/ui/fonts.css), Latin and Cyrillic subsets. The variable fonts register as "<Name> Variable". */
+  --ff-font-display: "Nunito Variable", "Nunito", system-ui, -apple-system, "Segoe UI", roboto, sans-serif;
+  --ff-font-body: "Nunito Sans Variable", "Nunito Sans", system-ui, -apple-system, "Segoe UI", roboto, sans-serif;
+  --ff-font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", consolas, monospace;
+  --ff-font-script: "Caveat", "Segoe Script", "Bradley Hand", cursive;
 
-  /* ---------- Palette ---------- */
-  --ff-color-text: #3a1f14;
-  --ff-color-text-soft: #6a4636;
-  --ff-color-text-muted: #75594a;
-  --ff-color-text-on-accent: #fff;
-  --ff-color-text-on-dark: #fff;
-  --ff-color-accent: #c63d1f;
-  --ff-color-accent-hover: #a8321a;
-  --ff-color-accent-strong: #8a2e14;
-  --ff-color-link: #a8321a;
-  --ff-color-dark: #3a1f14;
-  --ff-color-dark-hover: #5a2a16;
-  --ff-color-gold: #f2a93b;
-  --ff-color-gold-hover: #e0a21f;
+  /* ---------- Kitchen palette (locked) ---------- */
+
+  /* Ink */
+  --ff-color-ink: #1f2a44;
+  --ff-color-ink-muted: #5e6576;
+
+  /* Berry: the one accent */
+  --ff-color-berry: #a3325c;
+  --ff-color-berry-hover: #8a2a4f;
+  --ff-color-berry-deep: #7e2547;
+  --ff-color-berry-tint: #fbe3ea;
+  --ff-color-chip-blush: #fbd9e2;
 
   /* Surfaces */
-  --ff-color-surface: #fff;
-  --ff-color-surface-page: #fbf4ea;
-  --ff-color-surface-raised: #fffbf5;
-  --ff-color-surface-subtle: #fdf5ec;
-  --ff-color-surface-neutral: #faf9f5;
-  --ff-color-surface-hero: #fde6d1;
-  --ff-color-surface-header: rgb(250 234 219 / 96%); /* soft peach: 7.0:1 under --ff-color-text-soft */
-  --ff-color-surface-highlight: #fde3d0;
-  --ff-color-surface-track: #f3e1cf;
-  --ff-color-surface-notice: #fdebc8;
+  --ff-color-surface-page: #fbf5f3;
+  --ff-color-surface-side: #fdf9f7;
+  --ff-color-surface-card: #fff;
+  --ff-color-surface-blush: #fdecee;
+  --ff-color-surface-ticket: #fffdf9;
 
-  /* Borders */
-  --ff-color-border: #f0dcc8;
-  --ff-color-border-strong: #e3c7ae;
+  /* Lines */
+  --ff-color-line: #f1e4e1;
+  --ff-color-line-strong: #efe1de;
+  --ff-color-line-berry: #e9cfd6;
+  --ff-color-control-border: #9a8a90; /* 3.3:1 on white (WCAG 1.4.11) */
+  --ff-color-ticket-dash: #ead6da;
 
-  /* Form-control outlines (WCAG 1.4.11): 4.14:1 on #fff, 3.79:1 on the page background #fbf4ea. */
-  --ff-color-control-border: #947763;
-  --ff-color-divider: #f6e8da;
+  /* Pastel job grounds, each with the ink of its hue */
+  --ff-color-lavender: #efedfb;
+  --ff-color-lavender-ink: #3f3a87;
+  --ff-color-mint: #eaf4ec;
+  --ff-color-mint-ink: #24603a;
+  --ff-color-peach: #fdf0e3;
+  --ff-color-peach-ink: #8a4b05;
+  --ff-color-rose: #fbe8ec;
 
-  /* Status */
-  --ff-color-success: #4f7a2a;
-  --ff-color-success-strong: #3b5e1f;
-  --ff-color-success-bg: #e9f0dc;
-  --ff-color-success-text: #2f4a18;
-  --ff-color-pantry-bg: #f6ebdd;
-  --ff-color-pantry-text: #6b4a2e;
-  --ff-color-optional-bg: #f3eee8;
-  --ff-color-missing-bg: #fde3d0;
-  --ff-color-missing-text: #9a2e12;
-  --ff-color-chip-text: #5a2a16;
-  --ff-color-danger: #a8321a;
-  --ff-color-danger-deep: #5c2b2e;
-  --ff-color-ink-deep: #2a1215;
+  /* Danger */
+  --ff-color-danger: #b3261e;
+  --ff-color-danger-tint: #fde8e4;
+  --ff-color-alert-dot: #d1422f;
+
+  /* Decoration only: never text */
+  --ff-color-gold: #f5b82e;
+  --ff-color-gold-deep: #e3a01c;
+
+  /* Rail and printer */
+  --ff-color-rail-steel: #a7aeb5;
+  --ff-color-rail-light: #f7f8f9;
+  --ff-color-rail-mid: #cdd2d7;
+  --ff-color-led-green: #3fbf6a;
+
+  /* Hover ink, and the text colour that sits on berry and on ink */
+  --ff-color-ink-hover: color-mix(in sRGB, var(--ff-color-ink), white 14%);
+  --ff-color-on-berry: #fff;
+  --ff-color-on-ink: #fff;
+  --ff-color-chip-text: var(--ff-color-berry-deep);
+
+  /* "Optional" and other quiet labels: a warm neutral. Muted ink on it is 5.1:1. */
+  --ff-color-optional-bg: color-mix(in sRGB, var(--ff-color-line) 55%, var(--ff-color-surface-page));
 
   /* Overlays and focus */
-  --ff-color-overlay: rgb(58 31 20 / 50%);
-  --ff-color-skeleton: #f3e1cf;
-  --ff-color-skeleton-shine: #fbf4ea;
-  --ff-color-focus: #c63d1f;
-  --ff-color-scroll-edge: rgb(58 31 20 / 22%);
+  --ff-color-overlay: rgb(31 42 68 / 50%);
+  --ff-color-skeleton: var(--ff-color-line);
+  --ff-color-skeleton-shine: var(--ff-color-surface-side);
+  --ff-color-focus: var(--ff-color-berry);
+  --ff-color-scroll-edge: rgb(31 42 68 / 22%);
   --ff-color-hover-inverse: rgb(255 255 255 / 18%);
+  --ff-color-hover-soft: color-mix(in sRGB, var(--ff-color-berry-tint) 55%, var(--ff-color-surface-card));
   --ff-opacity-disabled: 0.55;
 
   /* One disabled look for every control: a flat track fill, muted text, no hover. */
-  --ff-color-disabled-bg: var(--ff-color-surface-track);
-  --ff-color-disabled-text: var(--ff-color-text-muted);
-  --ff-color-disabled-border: var(--ff-color-border);
+  --ff-color-disabled-bg: var(--ff-color-line);
+  --ff-color-disabled-text: var(--ff-color-ink-muted);
+  --ff-color-disabled-border: var(--ff-color-line);
 
-  /* One selected indicator: the accent border or fill, with the soft highlight where a surface is selected. */
-  --ff-color-selected-border: var(--ff-color-accent);
-  --ff-color-selected-bg: var(--ff-color-surface-highlight);
-  --ff-glow-gold: radial-gradient(closest-side, rgb(242 169 59 / 35%), rgb(242 169 59 / 0%));
-  --ff-glow-gold-strong: radial-gradient(closest-side, rgb(242 169 59 / 45%), rgb(242 169 59 / 0%));
+  /* One selected indicator: the accent border or fill, with the tint where a surface is selected. */
+  --ff-color-selected-border: var(--ff-color-berry);
+  --ff-color-selected-bg: var(--ff-color-berry-tint);
+  --ff-glow-gold: radial-gradient(closest-side, rgb(245 184 46 / 35%), rgb(245 184 46 / 0%));
+  --ff-glow-gold-strong: radial-gradient(closest-side, rgb(245 184 46 / 45%), rgb(245 184 46 / 0%));
 
-  /* ---------- Parchment (shopping list paper; ink contrast on the paper is at least 4.9:1) ---------- */
-  --ff-parchment-light: #fcf6e6;
-  --ff-parchment-base: #f7edd4;
-  --ff-parchment-deep: #efdfba;
-  --ff-parchment-border: #c9b085;
-  --ff-parchment-rule: rgb(120 84 44 / 22%);
-  --ff-parchment-rule-faint: rgb(120 84 44 / 12%);
-  --ff-parchment-speck: rgb(110 76 40 / 7%);
-  --ff-parchment-stain: rgb(196 150 84 / 24%);
-  --ff-parchment-glow: rgb(255 252 240 / 75%);
-  --ff-parchment-fold: rgb(90 58 28 / 9%);
-  --ff-ink-base: #2f1d12;
-  --ff-ink-soft: #5a4130;
-  --ff-ink-faded: #7a604b;
-  --ff-ink-tick: #8a2e14;
-  --ff-wax-base: #9a2e12;
-  --ff-wax-deep: #741f0a;
-  --ff-wax-text: #fff;
-  --ff-parchment-paper:
-    radial-gradient(var(--ff-parchment-speck) 0.6px, transparent 0.7px) 0 0 / 5px 5px,
-    radial-gradient(120% 70% at 0% 0%, var(--ff-parchment-glow), transparent 62%),
-    radial-gradient(90% 60% at 100% 100%, var(--ff-parchment-stain), transparent 68%),
-    linear-gradient(180deg, var(--ff-parchment-light), var(--ff-parchment-base));
-  --ff-shadow-parchment: 0 1px 0 var(--ff-parchment-glow) inset, 0 14px 32px rgb(120 70 20 / 14%), 0 2px 5px rgb(90 58 28 / 12%);
-  --ff-shadow-parchment-float: 0 24px 56px rgb(58 31 20 / 30%), 0 4px 10px rgb(90 58 28 / 18%);
+  /* ---------- Product categories (dot colour + pastel tile ground) ---------- */
+  --ff-cat-dairy: #c98a00;
+  --ff-cat-vegetables: #3f7d2a;
+  --ff-cat-meat: #d1422f;
+  --ff-cat-pantry: #7a5634;
+  --ff-cat-other: var(--ff-color-ink-muted);
+  --ff-cat-dairy-tint: color-mix(in sRGB, var(--ff-cat-dairy) 14%, white);
+  --ff-cat-vegetables-tint: color-mix(in sRGB, var(--ff-cat-vegetables) 14%, white);
+  --ff-cat-meat-tint: color-mix(in sRGB, var(--ff-cat-meat) 12%, white);
+  --ff-cat-pantry-tint: color-mix(in sRGB, var(--ff-cat-pantry) 13%, white);
+  --ff-cat-other-tint: var(--ff-color-line);
 
-  /* ---------- Product categories (dot + tint) ---------- */
-  --ff-cat-dairy: #e0a21f;
-  --ff-cat-dairy-tint: #fdebc8;
-  --ff-cat-vegetables: #4f7a2a;
-  --ff-cat-vegetables-tint: #e9f0dc;
-  --ff-cat-meat: #c63d1f;
-  --ff-cat-meat-tint: #fde3d0;
-  --ff-cat-pantry: #8a5a3a;
-  --ff-cat-pantry-tint: #f6ebdd;
+  /* ---------- Type scale ---------- */
 
-  /* ---------- Courses (no-photo recipe card panels) ---------- */
-  --ff-course-starter-bg: #e9f0dc;
-  --ff-course-starter-text: #2f4a18;
-  --ff-course-main-bg: #fde3d0;
-  --ff-course-main-text: #9a2e12;
-  --ff-course-dessert-bg: #fdebc8;
-  --ff-course-dessert-text: #6b4a2e;
-  --ff-course-other-bg: #f6ebd0;
-  --ff-course-other-text: #6a4636;
-
-  /* ---------- Type scale (px from the boards) ---------- */
-
-  /* Steps: 12, 14, 16, 18, 22, 26, 28, 32 px (rem, so browser text-size settings apply). The old half-steps
-   * (13, 15, 17) are aliases of their neighbours. */
+  /* Steps: 12, 14, 16, 18, 22, 26, 28, 32 px (rem, so browser text-size settings apply). */
   --ff-text-2xs: 0.75rem;
   --ff-text-sm: 0.875rem;
-  --ff-text-xs: var(--ff-text-sm);
   --ff-text-base: 1rem;
-  --ff-text-md: var(--ff-text-base);
   --ff-text-xl: 1.125rem;
-  --ff-text-lg: var(--ff-text-xl);
   --ff-text-2xl: 1.375rem;
   --ff-text-3xl: 1.625rem;
   --ff-text-4xl: 1.75rem;
   --ff-text-5xl: 2rem;
-  --ff-text-display-sm: clamp(2rem, 4.4vw, 3.375rem);
-  --ff-text-display-md: clamp(2.125rem, 5vw, 3.75rem);
-  --ff-text-display-lg: clamp(2.625rem, 6.2vw, 5.125rem);
-  --ff-text-lead: clamp(1.125rem, 1.6vw, 1.25rem);
-  --ff-text-logo: 1.5625rem;
+
+  /* Kitchen styles. Display: Nunito 900. Titles: Nunito 800. Body: Nunito Sans. */
+  --ff-text-display-xl: clamp(2.125rem, 1.4rem + 2.6vw, 3.125rem); /* 34 to 50 */
+  --ff-text-display-l: clamp(1.75rem, 1.2rem + 1.6vw, 2.375rem); /* 28 to 38 */
+  --ff-text-display-m: 1.5rem; /* 24 */
+  --ff-text-title: 1.0625rem; /* 17 */
+  --ff-text-body: 0.9375rem; /* 15 (inputs stay 16 so iOS does not zoom) */
+  --ff-text-small: 0.8125rem; /* 13 */
+  --ff-text-label: 0.75rem; /* 12 */
+  --ff-text-ticket: 0.6875rem; /* 11 (11 to 12 on tickets) */
+  --ff-text-script: 2.5rem; /* 24 to 42 on use */
+  --ff-leading-display-xl: 1.02;
+  --ff-leading-display-l: 1.04;
+  --ff-leading-display-m: 1.15;
+  --ff-leading-title: 1.2;
+  --ff-leading-small: 1.4;
+  --ff-leading-label: 1.3;
+  --ff-leading-ticket: 1.4;
+  --ff-leading-script: 1;
+  --ff-text-lead: clamp(1.0625rem, 1.5vw, 1.1875rem);
+  --ff-text-logo: 1.4375rem;
   --ff-text-logo-sm: 1.3125rem;
   --ff-text-step-number: 3.5rem;
-  --ff-leading-tight: 1.05;
-  --ff-leading-snug: 1.12;
+  --ff-leading-tight: var(--ff-leading-display-l);
+  --ff-leading-snug: 1.15;
   --ff-leading-body: 1.5;
   --ff-tracking-display: -0.02em;
-  --ff-tracking-eyebrow: 0.16em;
-  --ff-tracking-label: 0.06em;
+  --ff-tracking-eyebrow: 0.08em;
+  --ff-tracking-label: 0.08em;
+  --ff-tracking-ticket: 0.04em;
   --ff-weight-regular: 400;
   --ff-weight-medium: 500;
   --ff-weight-semibold: 600;
   --ff-weight-bold: 700;
   --ff-weight-black: 800;
+  --ff-weight-display: 900;
 
-  /* ---------- Spacing (4 px grid) ---------- */
+  /* ---------- Spacing (4 px grid; the DESIGN scale is 1, 2, 3, 4, 5, 6, 8, 10) ---------- */
   --ff-space-0-5: 2px;
   --ff-space-1: 4px;
   --ff-space-1-5: 6px;
@@ -179,16 +171,16 @@
   --ff-space-20: 80px;
   --ff-gutter: clamp(16px, 3vw, 24px);
   --ff-section-y: clamp(48px, 6vw, 88px);
-  --ff-content-max: 1200px;
+  --ff-content-max: 1180px;
 
-  /* Reading width for running text (legal pages, about). */
+  /* Reading width for running text (legal pages, about, blog). */
   --ff-measure: 70ch;
 
   /* ---------- Sizes ---------- */
-  --ff-control-sm: 36px;
-  --ff-control-md: 44px;
-  --ff-control-lg: 52px;
-  --ff-control-xl: 56px;
+  --ff-control-sm: 40px;
+  --ff-control-md: 48px;
+  --ff-control-lg: 54px;
+  --ff-touch-target: 44px;
   --ff-icon-sm: 16px;
   --ff-icon-md: 20px;
   --ff-icon-lg: 22px;
@@ -200,37 +192,49 @@
   --ff-border-width: 1px;
   --ff-border-width-strong: 1.5px;
   --ff-focus-ring-width: 3px;
-  --ff-tabbar-height: 76px;
-  --ff-header-height: 69px;
+  --ff-tabbar-height: 68px;
+  --ff-tabbar-inset: 12px;
+
+  /* Height of the sticky top bar (app) and top header (public); a phone gets a shorter one. */
+  --ff-header-height: 76px;
+  --ff-sidebar-width: 256px;
+  --ff-rail-width: 76px;
+  --ff-ticket-edge: 8px;
+  --ff-rail-height: 12px;
+  --ff-tilt-a: -1.4deg;
+  --ff-tilt-b: 1.2deg;
+  --ff-tilt-c: -0.7deg;
 
   /* Room the sticky side columns leave for the page footer, so they still fit above it at the end of the page. */
   --ff-footer-reserve: 200px;
 
-  /* ---------- Radii ---------- */
-
-  /* Steps: 8, 12, 16, 24 px. The old in-between names alias their neighbour. */
-  --ff-radius-xs: 8px;
-  --ff-radius-sm: 12px;
-  --ff-radius-lg: 16px;
-  --ff-radius-md: var(--ff-radius-lg);
-  --ff-radius-2xl: 24px;
-  --ff-radius-xl: var(--ff-radius-2xl);
-  --ff-radius-3xl: var(--ff-radius-2xl);
+  /* ---------- Radii (10, 14, 20, 24, 28, pill) ---------- */
+  --ff-radius-sm: 10px;
+  --ff-radius-md: 14px;
+  --ff-radius-lg: 20px;
+  --ff-radius-xl: 24px;
+  --ff-radius-2xl: 28px;
   --ff-radius-pill: 999px;
 
-  /* ---------- Shadows ---------- */
-  --ff-shadow-card: 0 12px 30px rgb(150 60 20 / 6%);
-  --ff-shadow-raised: 0 24px 50px rgb(150 60 20 / 16%);
-  --ff-shadow-photo: 0 20px 44px rgb(150 60 20 / 16%);
-  --ff-shadow-modal: 0 24px 60px rgb(58 31 20 / 30%);
-  --ff-shadow-tab: 0 1px 3px rgb(58 31 20 / 15%);
-  --ff-shadow-toast: 0 12px 30px rgb(58 31 20 / 25%);
+  /* ---------- Shadows (berry-tinted, never grey) ---------- */
+  --ff-shadow-card-hover: 0 14px 28px -18px rgb(122 37 71 / 45%);
+  --ff-shadow-button: 0 6px 16px -8px rgb(122 37 71 / 80%);
+  --ff-shadow-float: 0 10px 24px -16px rgb(31 42 68 / 35%);
+
+  /* A filter value (so a zigzag clip-path edge casts it): `filter: var(--ff-shadow-ticket)`. */
+  --ff-shadow-ticket: drop-shadow(0 12px 16px rgb(122 37 71 / 16%));
+  --ff-shadow-card: 0 1px 2px rgb(122 37 71 / 6%);
+  --ff-shadow-tab: 0 1px 2px rgb(122 37 71 / 12%);
 
   /* ---------- Motion ---------- */
   --ff-duration-fast: 120ms;
   --ff-duration-base: 200ms;
   --ff-duration-slow: 300ms;
   --ff-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Signature-only curves (ticket drop). No bounce anywhere else. */
+  --ff-ease-drop: cubic-bezier(0.2, 0.8, 0.3, 1.1);
+  --ff-duration-drop: 700ms;
 
   /* ---------- Layers ---------- */
   --ff-z-header: 5;
@@ -239,10 +243,17 @@
   --ff-z-float: 20;
 }
 
+@media (width <= 768px) {
+  :root {
+    --ff-header-height: 60px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --ff-duration-fast: 0ms;
     --ff-duration-base: 0ms;
     --ff-duration-slow: 0ms;
+    --ff-duration-drop: 0ms;
   }
 }

@@ -13,12 +13,12 @@
   margin: 0;
   padding: var(--ff-space-4);
   border-radius: var(--ff-radius-xl);
-  background: var(--ff-color-surface);
+  background: var(--ff-color-surface-card);
   box-shadow: var(--ff-shadow-card);
 }
 
 .facts dt {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
 }
 
@@ -36,8 +36,8 @@
 .noteText {
   padding: var(--ff-space-3) var(--ff-space-4);
   border-radius: var(--ff-radius-md);
-  background: var(--ff-color-missing-bg);
-  color: var(--ff-color-missing-text);
+  background: var(--ff-color-peach);
+  color: var(--ff-color-peach-ink);
   white-space: pre-line;
   overflow-wrap: anywhere;
 }

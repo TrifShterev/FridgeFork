@@ -314,6 +314,7 @@ public sealed class CatalogueLoader(FridgeForkDbContext db, TextWriter log, Lang
         {
             Slug = slug,
             Origin = Origin.Catalogue,
+            ContentSource = item.Mapped.ContentSource,
             Visibility = Visibility.Public,
             ExternalId = item.Mapped.ExternalId,
             SourceHash = stamp,
@@ -336,6 +337,7 @@ public sealed class CatalogueLoader(FridgeForkDbContext db, TextWriter log, Lang
         recipe.BaseServings = mapped.BaseServings;
         recipe.SourceCategory = mapped.SourceCategory;
         recipe.SourceUrl = mapped.SourceUrl;
+        recipe.ContentSource = mapped.ContentSource;
 
         // The AI suggestion never overrides an admin's confirmed classification.
         if (recipe.ClassificationStatus != ClassificationStatus.Confirmed)

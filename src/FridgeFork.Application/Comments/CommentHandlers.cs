@@ -48,7 +48,9 @@ public sealed class PostCommentHandler(
     CommentNotifier notifier,
     ICurrentUser caller,
     CommentsOptions options,
-    TimeProvider time)
+    TimeProvider time,
+    RecipeCommentCountCache? commentCounts = null,
+    IRecipeCommentCountReader? commentCountReader = null)
 {
     public async Task<CommentDto> HandleAsync(PostCommentCommand command, CancellationToken cancellationToken)
     {
@@ -76,6 +78,7 @@ public sealed class PostCommentHandler(
         var created = await reader.GetAsync(id, cancellationToken)
             ?? throw new EntityNotFoundException("Comment", id.ToString());
 
+        await CommentCounts.RefreshAsync(commentCounts, commentCountReader, recipe.Id, cancellationToken);
         await notifier.NotifyAsync(created, recipe, replyTo, cancellationToken);
 
         return CommentView.Comment(created, CommentRules.Related(replyTo), recipe, userId);
@@ -114,14 +117,21 @@ public sealed class EditMyCommentHandler(ICommentStore store, ICommentReader rea
 /// Another user's comment answers 404; an already deleted or hidden one 409 <c>comment-unavailable</c>. With replies it
 /// stays as a "Comment deleted" placeholder; without, it disappears. Admins can restore it.
 /// </summary>
-public sealed class DeleteMyCommentHandler(ICommentStore store, ICommentReader reader, ICurrentUser caller, TimeProvider time)
+public sealed class DeleteMyCommentHandler(
+    ICommentStore store,
+    ICommentReader reader,
+    ICurrentUser caller,
+    TimeProvider time,
+    RecipeCommentCountCache? commentCounts = null,
+    IRecipeCommentCountReader? commentCountReader = null)
 {
     public async Task HandleAsync(CommentIdCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         var userId = caller.RequireLevel(RoleLevel.User);
-        await CommentRules.RequireOwnAvailableAsync(reader, command.CommentId, userId, cancellationToken);
+        var comment = await CommentRules.RequireOwnAvailableAsync(reader, command.CommentId, userId, cancellationToken);
         await store.DeleteByAuthorAsync(new CommentAuthorDelete(command.CommentId, userId, time.GetUtcNow().UtcDateTime), cancellationToken);
+        await CommentCounts.RefreshAsync(commentCounts, commentCountReader, comment.RecipeId, cancellationToken);
     }
 }
 

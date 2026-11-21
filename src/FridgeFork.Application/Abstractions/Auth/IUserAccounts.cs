@@ -122,6 +122,7 @@ public interface IUserAccounts
 /// <param name="OrganizationId">The organization (company) the account belongs to, or null.</param>
 /// <param name="OrganizationName">That organization's name, or null.</param>
 /// <param name="OrganizationActive">False when the organization is deactivated (or there is none).</param>
+/// <param name="CreatedAt">When the account was created (UTC), or null when unknown.</param>
 public sealed record UserAccount(
     Guid Id,
     string Email,
@@ -146,7 +147,8 @@ public sealed record UserAccount(
     IReadOnlyList<global::FridgeFork.Application.Abstractions.Users.AcceptedConsent>? AcceptedConsents = null,
     Guid? OrganizationId = null,
     string? OrganizationName = null,
-    bool OrganizationActive = false)
+    bool OrganizationActive = false,
+    DateTimeOffset? CreatedAt = null)
 {
     /// <summary>
     /// True when the account is the company admin of its organization: it holds the <c>CompanyAdmin</c> role (outside the

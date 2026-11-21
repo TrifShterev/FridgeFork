@@ -13,6 +13,7 @@ import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { Input } from '../../ui/Input/Input';
 import { PasswordInput } from './PasswordInput';
 import { LockIcon } from '../../ui/Icon/icons';
+import { AuthShell } from './AuthShell';
 import styles from './Auth.module.css';
 import { describeAuthError, describeExternalError } from './authErrors';
 import { deadlineIn } from '../../lib/countdown';
@@ -170,8 +171,7 @@ export function LoginPage() {
   } as const;
 
   return (
-    <section className={styles.page} aria-labelledby="auth-title" data-cy="auth-login-page">
-      <div className={styles.card}>
+    <AuthShell labelledBy="auth-title" data-cy="auth-login-page" tab="login" guest>
         <span className={styles.icon} aria-hidden="true">
           <LockIcon size={24} />
         </span>
@@ -271,7 +271,6 @@ export function LoginPage() {
             {t('auth.back')}
           </Button>
         ) : null}
-      </div>
-    </section>
+    </AuthShell>
   );
 }

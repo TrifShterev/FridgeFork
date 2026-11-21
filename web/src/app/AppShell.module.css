@@ -5,17 +5,6 @@
   min-height: 100dvh;
 }
 
-.main {
-  flex: 1;
-  min-width: 0;
-}
-
-.main:focus,
-.main :global(h1[tabindex="-1"]:focus) {
-  /* Programmatic focus after a route change: the heading is a target, not a control. */
-  outline: none;
-}
-
 .skip {
   position: absolute;
   top: var(--ff-space-2);
@@ -23,8 +12,8 @@
   z-index: calc(var(--ff-z-header) + 1);
   padding: var(--ff-space-2) var(--ff-space-4);
   border-radius: var(--ff-radius-sm);
-  background: var(--ff-color-dark);
-  color: var(--ff-color-text-on-dark);
+  background: var(--ff-color-ink);
+  color: var(--ff-color-on-ink);
   font-weight: var(--ff-weight-bold);
   transform: translateY(-200%);
 }
@@ -41,7 +30,7 @@
   left: 0;
   z-index: calc(var(--ff-z-header) + 1);
   height: 3px;
-  background: linear-gradient(90deg, var(--ff-color-accent), var(--ff-color-gold));
+  background: linear-gradient(90deg, var(--ff-color-berry), var(--ff-color-gold));
   transform-origin: left;
   animation: load 1.2s var(--ff-ease) infinite;
 }
@@ -73,8 +62,8 @@
   gap: var(--ff-space-6);
   height: var(--ff-header-height);
   padding: 0 var(--ff-gutter);
-  border-bottom: var(--ff-border-width) solid var(--ff-color-border);
-  background: var(--ff-color-surface-raised);
+  border-bottom: var(--ff-border-width) solid var(--ff-color-line);
+  background: var(--ff-color-surface-side);
 }
 
 .skeletonLogo {
@@ -118,11 +107,23 @@
   width: max-content;
   max-width: calc(100% - 2 * var(--ff-gutter));
   padding: var(--ff-space-3) var(--ff-space-4);
-  border: var(--ff-border-width) solid var(--ff-color-border);
+  border: var(--ff-border-width) solid var(--ff-color-line);
   border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-surface-notice);
+  background: var(--ff-color-peach);
   box-shadow: var(--ff-shadow-card);
   transform: translateX(-50%);
+}
+
+.coldStartBell {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--ff-avatar-md);
+  height: var(--ff-avatar-md);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-surface-card);
+  color: var(--ff-color-gold-deep);
 }
 
 .coldStartText {
@@ -131,11 +132,12 @@
 }
 
 .coldStartTitle {
-  font-weight: var(--ff-weight-bold);
+  font-family: var(--ff-font-display);
+  font-weight: var(--ff-weight-black);
 }
 
 .coldStartBody {
-  color: var(--ff-color-text-soft);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
 }
 

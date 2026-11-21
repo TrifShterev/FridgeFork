@@ -93,6 +93,12 @@ public sealed record KitchenMenuItemDto(Course Course, Guid RecipeId, RecipeCard
 /// <param name="IsComplete">True when every recipe of the menu is still listed.</param>
 /// <param name="CreatedAt">When it was saved or created (UTC).</param>
 /// <param name="UpdatedAt">When it was last changed (UTC; equal to <paramref name="CreatedAt"/> for saved menus).</param>
+/// <param name="Missing">
+/// What the menu's listed recipes need that the caller's <b>active</b> fridge lacks: required products that are neither
+/// in it nor pantry staples (optional ingredients never count), without duplicates, in course order. Empty means
+/// "Nothing missing". Computed per request against the fridge as it is now; recipes no longer listed, and the caller's
+/// own private recipes, add nothing. Always empty in the Company area's read-only view of a member.
+/// </param>
 public sealed record KitchenMenuDto(
     Guid Id,
     KitchenMenuKind Kind,
@@ -102,7 +108,8 @@ public sealed record KitchenMenuDto(
     int TotalMinutes,
     bool IsComplete,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    IReadOnlyList<MissingProductDto> Missing);
 
 /// <summary>
 /// A resolved cookbook or meal-plan entry. Exactly one of <paramref name="Recipe"/> and <paramref name="Menu"/> is set
@@ -198,7 +205,11 @@ public sealed record KitchenMenuIdCommand(Guid MenuId);
 /// <param name="Name">The name.</param>
 /// <param name="Description">The description, or null.</param>
 /// <param name="EntryCount">How many entries it holds (unavailable ones included).</param>
-/// <param name="CoverImageUrl">The photo of its first available recipe (directly, or the first recipe of its first menu), or null.</param>
+/// <param name="CoverImageUrl">The photo of its first available recipe (directly, or the first recipe of its first menu), or null. Equal to the first of <paramref name="CoverImageUrls"/>.</param>
+/// <param name="CoverImageUrls">
+/// The photos of its first available recipes with a photo, in entry order (a menu contributes its courses in order),
+/// distinct, at most 3; empty when none has a photo (show a placeholder).
+/// </param>
 /// <param name="CreatedAt">When it was created (UTC).</param>
 /// <param name="UpdatedAt">When it was last changed (UTC).</param>
 public sealed record CookbookSummaryDto(
@@ -207,8 +218,13 @@ public sealed record CookbookSummaryDto(
     string? Description,
     int EntryCount,
     string? CoverImageUrl,
+    IReadOnlyList<string> CoverImageUrls,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt)
+{
+    /// <summary>The most photos <see cref="CoverImageUrls"/> holds.</summary>
+    public const int MaxCoverImages = 3;
+}
 
 /// <summary>The caller's cookbooks (<c>GET /api/v1/me/cookbooks</c>).</summary>
 /// <param name="Cookbooks">Visible cookbooks, most recently updated first.</param>

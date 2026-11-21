@@ -1,0 +1,253 @@
+/* The list item holds the drop-in (set by a rail); the ticket itself holds the tilt. */
+.item {
+  display: flex;
+  min-width: 0;
+  padding-top: var(--ff-space-2);
+  list-style: none;
+}
+
+.ticket {
+  position: relative;
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  filter: var(--ff-shadow-ticket);
+  transform: rotate(var(--ff-ticket-tilt, 0deg));
+  transform-origin: 50% 0;
+  transition: transform var(--ff-duration-slow) var(--ff-ease);
+}
+
+.ticket:hover,
+.ticket:focus-within {
+  transform: rotate(0deg);
+}
+
+.ticket:has(.link:focus-visible) {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 4px;
+}
+
+/* The berry clip that holds the ticket on the rail. */
+.clip {
+  position: absolute;
+  top: calc(var(--ff-space-2) * -1);
+  left: 50%;
+  z-index: 2;
+  width: var(--ff-space-8);
+  height: var(--ff-space-4);
+  border-radius: var(--ff-space-1);
+  background: var(--ff-color-berry);
+  transform: translateX(-50%);
+}
+
+/* The paper: white, with an 8px zigzag bottom edge cut by a mask (the shadow sits on .ticket, outside the mask). */
+.paper {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding-bottom: var(--ff-ticket-edge);
+  border-radius: var(--ff-radius-sm) var(--ff-radius-sm) 0 0;
+  background: var(--ff-color-surface-card);
+  mask: conic-gradient(from -45deg at bottom, transparent, var(--ff-color-ink) 1deg 89deg, transparent 90deg) 50% / calc(var(--ff-ticket-edge) * 2) 100%;
+}
+
+/* Mono header, then the dashed perforation. */
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ff-space-2);
+  padding: var(--ff-space-5) var(--ff-space-4) var(--ff-space-2);
+  border-bottom: var(--ff-border-width-strong) dashed var(--ff-color-ticket-dash);
+  color: var(--ff-color-ink-muted);
+  font-family: var(--ff-font-mono);
+  font-size: var(--ff-text-ticket);
+  font-weight: var(--ff-weight-semibold);
+  letter-spacing: 0.04em;
+  line-height: var(--ff-leading-ticket);
+  text-transform: uppercase;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ff-space-2-5);
+  padding: var(--ff-space-3) var(--ff-space-4) var(--ff-space-4);
+}
+
+.title {
+  margin: 0;
+  color: var(--ff-color-ink);
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-title);
+  font-weight: var(--ff-weight-black);
+  line-height: var(--ff-leading-title);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.link {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Stretched hit area: the whole ticket opens the recipe, but only the title is a link for assistive tech. */
+.link::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  content: "";
+}
+
+.link:focus-visible {
+  outline: none;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-1-5);
+}
+
+.diets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-1-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.uses,
+.missing {
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-1-5);
+  margin: 0;
+  font-size: var(--ff-text-small);
+  font-weight: var(--ff-weight-semibold);
+  line-height: var(--ff-leading-small);
+}
+
+.uses {
+  color: var(--ff-color-mint-ink);
+}
+
+.missing {
+  color: var(--ff-color-peach-ink);
+}
+
+.footerAction {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--ff-space-2);
+  margin-top: auto;
+  padding: var(--ff-space-2) var(--ff-space-3) var(--ff-space-3);
+  border-top: var(--ff-border-width) solid var(--ff-color-line);
+}
+
+.score,
+.comments {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--ff-space-1);
+  color: var(--ff-color-ink);
+  font-size: var(--ff-text-small);
+  font-weight: var(--ff-weight-bold);
+}
+
+/* The gold fork sits beside a number (never gold text). */
+.fork {
+  color: var(--ff-color-gold-deep);
+}
+
+.comments {
+  color: var(--ff-color-ink-muted);
+}
+
+.save {
+  position: relative;
+  z-index: 2;
+  margin-left: auto;
+  color: var(--ff-color-berry);
+}
+
+.save[aria-pressed="true"] {
+  background: var(--ff-color-berry-tint);
+}
+
+.save:hover {
+  background: var(--ff-color-berry-tint);
+  color: var(--ff-color-berry-deep);
+}
+
+/* Pill look; the title link carries the real navigation. Nothing here takes the pointer. */
+.cook {
+  display: inline-flex;
+  min-height: var(--ff-control-sm);
+  align-items: center;
+  padding: 0 var(--ff-space-3);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-berry-tint);
+  color: var(--ff-color-berry-deep);
+  font-size: var(--ff-text-body);
+  font-weight: var(--ff-weight-black);
+  flex: 0 0 auto;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.save + .cook {
+  margin-left: 0;
+}
+
+.score + .cook,
+.comments + .cook {
+  margin-left: auto;
+}
+
+.unavailable {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.unavailableNote {
+  margin: 0;
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-small);
+  font-weight: var(--ff-weight-bold);
+}
+
+.skeleton {
+  min-height: 20rem;
+  transform: none;
+}
+
+/* Narrow screens: a long title is clamped to 3 lines (on desktop it always wraps in full). */
+@media (width <= 768px) {
+  .title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticket {
+    transform: none;
+    transition: none;
+  }
+}

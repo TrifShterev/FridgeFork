@@ -6,6 +6,7 @@ import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { LockIcon } from '../../ui/Icon/icons';
+import { AuthShell } from './AuthShell';
 import styles from './Auth.module.css';
 import { safeNext } from './safeNext';
 
@@ -33,8 +34,7 @@ export function AuthExternalDonePage() {
   }, [lang, navigate, next]);
 
   return (
-    <section className={styles.page} aria-labelledby="external-done-title" data-cy="auth-external-done-page">
-      <div className={styles.card}>
+    <AuthShell labelledBy="external-done-title" data-cy="auth-external-done-page">
         <span className={styles.icon} aria-hidden="true">
           <LockIcon size={24} />
         </span>
@@ -60,7 +60,6 @@ export function AuthExternalDonePage() {
             </p>
           </>
         )}
-      </div>
-    </section>
+    </AuthShell>
   );
 }

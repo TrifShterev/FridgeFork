@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { paths } from '../../app/paths';
-import { usePageMeta } from '../../app/usePageMeta';
 import { useLanguage } from '../../i18n/useLanguage';
 import { ABOUT_SIGNATURE } from '../../lib/brand';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { ArrowRightIcon, CheckCircleIcon } from '../../ui/Icon/icons';
+import { SeoHead } from '../../seo/SeoHead';
 import styles from './About.module.css';
 
 const MISSION_ITEMS = ['discover', 'leftovers', 'plan', 'reduce', 'enjoy'] as const;
@@ -15,10 +15,10 @@ const SCENARIO_IDS = ['shopping', 'restaurants', 'brands'] as const;
 export function AboutPage() {
   const { t } = useTranslation();
   const lang = useLanguage();
-  usePageMeta({ title: t('nav.about'), description: t('about.meta.description'), path: '/about' });
 
   return (
     <article data-cy="about-page">
+      <SeoHead title={t('seo.about.title')} description={t('seo.about.description')} path="/about" language={lang} />
       <header className={styles.hero} data-cy="about-hero">
         <div className={styles.glow} aria-hidden="true" />
         <div className={styles.heroInner}>

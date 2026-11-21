@@ -4,9 +4,9 @@
   align-items: center;
   gap: var(--ff-space-4) var(--ff-space-5);
   padding: var(--ff-space-6) var(--ff-space-8);
-  border: var(--ff-border-width) solid var(--ff-color-accent);
-  border-radius: var(--ff-radius-3xl);
-  background: var(--ff-color-surface-notice);
+  border: var(--ff-border-width) solid var(--ff-color-berry);
+  border-radius: var(--ff-radius-2xl);
+  background: var(--ff-color-peach);
   box-shadow: var(--ff-shadow-card);
 }
 
@@ -17,8 +17,8 @@
   width: var(--ff-space-12);
   height: var(--ff-space-12);
   border-radius: var(--ff-radius-pill);
-  background: var(--ff-color-surface);
-  color: var(--ff-color-accent);
+  background: var(--ff-color-surface-card);
+  color: var(--ff-color-berry);
 }
 
 .text {
@@ -35,12 +35,12 @@
 }
 
 .body {
-  color: var(--ff-color-text);
+  color: var(--ff-color-ink);
   font-size: var(--ff-text-lead);
 }
 
 .note {
-  color: var(--ff-color-text-soft);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
 }
 

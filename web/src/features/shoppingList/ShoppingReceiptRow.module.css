@@ -1,0 +1,100 @@
+/* One line of the receipt: a dashed rule under each product. */
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ff-space-1);
+  border-bottom: var(--ff-border-width-strong) dashed var(--ff-color-ticket-dash);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.check {
+  flex: 1;
+  min-width: 0;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ff-space-0-5) var(--ff-space-1-5);
+}
+
+.name {
+  font-weight: var(--ff-weight-black);
+}
+
+.amount {
+  color: var(--ff-color-ink-muted);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.amount::before {
+  content: '· ';
+}
+
+.tick {
+  align-self: center;
+  color: var(--ff-color-mint-ink);
+}
+
+/* Bought: struck through and quieter, so what is left to buy stands out. */
+.row[data-checked="true"] .name,
+.row[data-checked="true"] .amount {
+  color: var(--ff-color-ink-muted);
+  text-decoration: line-through;
+  text-decoration-thickness: var(--ff-border-width);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-0-5) var(--ff-space-2);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-small);
+}
+
+.sources {
+  min-width: 0;
+}
+
+.servings {
+  font-style: italic;
+}
+
+.sourceLink {
+  color: var(--ff-color-ink-muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.sourceLink:hover {
+  color: var(--ff-color-berry);
+}
+
+.remove {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--ff-control-md);
+  height: var(--ff-control-md);
+  border: 0;
+  border-radius: var(--ff-radius-pill);
+  background: transparent;
+  color: var(--ff-color-ink-muted);
+  cursor: pointer;
+}
+
+.remove:hover {
+  background: var(--ff-color-line);
+  color: var(--ff-color-ink);
+}
+
+@media print {
+  .remove {
+    display: none;
+  }
+}

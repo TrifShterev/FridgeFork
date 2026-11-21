@@ -1,0 +1,48 @@
+/* The cookbooks list: cards across, and the dashed "want more?" tile at the end. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: var(--ff-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: block;
+  min-width: 0;
+}
+
+.item > * {
+  width: 100%;
+  height: 100%;
+}
+
+.upsell {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ff-space-2);
+  padding: var(--ff-space-6);
+  border: var(--ff-border-width-strong) dashed var(--ff-color-line-berry);
+  border-radius: var(--ff-radius-xl);
+  color: var(--ff-color-ink-muted);
+  text-align: center;
+}
+
+.upsell svg {
+  color: var(--ff-color-berry);
+}
+
+.upsellTitle {
+  margin: 0;
+  color: var(--ff-color-ink);
+  font-weight: var(--ff-weight-black);
+}
+
+.upsellBody {
+  margin: 0;
+  font-size: var(--ff-text-small);
+}

@@ -85,7 +85,9 @@ A cookbook gathers your saved recipes and menus in one place, in the order you c
 - **Reorder** entries with the up and down buttons.
 - **Deleting a cookbook** removes only the cookbook: the recipes and menus in it stay saved.
 
-Saving recipes and menus works with a free account. Cookbooks, building your own menus and the meal planner come with Pro. [Compare the plans](/en/pro).
+Saving recipes and menus works with a free account. Cookbooks, building your own menus and the meal planner come with Pro.
+
+**Printing:** the shopping list prints on every plan, and your own approved recipes too. Pro also prints the recipes you've saved; Premium prints any recipe. [Compare the plans](/en/pro).
 
 [Open My Kitchen](/en/dashboard)
 

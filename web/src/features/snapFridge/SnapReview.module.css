@@ -1,8 +1,139 @@
 /* The SnapMyFridge review screen: three groups of proposals, the add-missed search and the confirm bar. */
 .review {
+  display: grid;
+  grid-template-columns: 19rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--ff-space-6);
+}
+
+/* Left: the photo as a polaroid, with sticker chips and the privacy note. */
+.polaroidPanel {
+  position: sticky;
+  top: var(--ff-space-6);
   display: flex;
   flex-direction: column;
+  gap: var(--ff-space-4);
+  padding: var(--ff-space-5);
+  border-radius: var(--ff-radius-2xl);
+  background: var(--ff-color-lavender);
+  color: var(--ff-color-lavender-ink);
+}
+
+.polaroid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  margin: 0;
+  padding: var(--ff-space-3) var(--ff-space-3) var(--ff-space-4);
+  background: var(--ff-color-surface-card);
+  box-shadow: var(--ff-shadow-float);
+  transform: rotate(-2deg);
+}
+
+.noPhoto {
+  aspect-ratio: 4 / 3;
+  background: var(--ff-color-surface-page);
+}
+
+.caption {
+  color: var(--ff-color-berry-deep);
+  font-family: var(--ff-font-script);
+  font-size: var(--ff-text-script);
+  font-weight: var(--ff-weight-bold);
+  line-height: var(--ff-leading-script);
+  text-align: center;
+}
+
+.stickers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sticker,
+.stickerMaybe {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ff-space-1);
+  padding: var(--ff-space-1) var(--ff-space-3);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-surface-card);
+  box-shadow: var(--ff-shadow-tab);
+  font-size: var(--ff-text-small);
+  font-weight: var(--ff-weight-bold);
+}
+
+.sticker {
+  color: var(--ff-color-mint-ink);
+}
+
+.stickerMaybe {
+  color: var(--ff-color-peach-ink);
+}
+
+.privacyNote {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ff-space-2);
+  margin: 0;
+  font-size: var(--ff-text-small);
+}
+
+.privacyNote > svg {
+  flex: none;
+  margin-top: var(--ff-space-0-5);
+}
+
+.privacyLink {
+  color: var(--ff-color-lavender-ink);
+  font-weight: var(--ff-weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Right: the "Check what we found" card. */
+.checkCard {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
   gap: var(--ff-space-6);
+  padding: var(--ff-space-6);
+  border: var(--ff-border-width) solid var(--ff-color-line);
+  border-radius: var(--ff-radius-2xl);
+  background: var(--ff-color-surface-card);
+  box-shadow: var(--ff-shadow-card);
+}
+
+.rowLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ff-space-2);
+}
+
+.dot {
+  width: var(--ff-dot);
+  height: var(--ff-dot);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-line-strong);
+}
+
+.dotReady {
+  background: var(--ff-color-mint-ink);
+}
+
+.dotCheck {
+  background: var(--ff-color-gold);
+}
+
+.dotUnmatched {
+  background: var(--ff-color-lavender-ink);
+}
+
+.dotAdded {
+  background: var(--ff-color-berry);
 }
 
 .reviewHead {
@@ -12,13 +143,15 @@
 }
 
 .reviewTitle {
+  margin: 0;
   font-family: var(--ff-font-display);
-  font-size: var(--ff-text-2xl);
-  font-weight: var(--ff-weight-medium);
+  font-size: var(--ff-text-display-l);
+  font-weight: var(--ff-weight-display);
+  line-height: var(--ff-leading-tight);
 }
 
 .muted {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
   text-wrap: pretty;
 }
@@ -40,7 +173,7 @@
   display: flex;
   align-items: center;
   gap: var(--ff-space-2);
-  font-size: var(--ff-text-lg);
+  font-size: var(--ff-text-xl);
   font-weight: var(--ff-weight-bold);
 }
 
@@ -51,15 +184,18 @@
   min-width: var(--ff-space-6);
   padding: 0 var(--ff-space-2);
   border-radius: var(--ff-radius-pill);
-  background: var(--ff-color-surface-track);
-  color: var(--ff-color-chip-text);
-  font-size: var(--ff-text-xs);
+  background: var(--ff-color-line);
+  color: var(--ff-color-berry-deep);
+  font-size: var(--ff-text-sm);
 }
 
 .rows {
   display: flex;
   flex-direction: column;
   gap: var(--ff-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .row {
@@ -67,18 +203,18 @@
   flex-direction: column;
   gap: var(--ff-space-2);
   padding: var(--ff-space-3) var(--ff-space-4);
-  border: var(--ff-border-width) solid var(--ff-color-border);
+  border: var(--ff-border-width) solid var(--ff-color-line);
   border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-surface);
+  background: var(--ff-color-surface-card);
 }
 
 .rowTicked {
-  border-color: var(--ff-color-success);
-  background: var(--ff-color-surface-raised);
+  border-color: var(--ff-color-mint-ink);
+  background: var(--ff-color-surface-side);
 }
 
 .rowSkipped {
-  background: var(--ff-color-surface-neutral);
+  background: var(--ff-color-surface-page);
 }
 
 .rowHead {
@@ -100,7 +236,7 @@
 }
 
 .seenAs {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
   overflow-wrap: anywhere;
 }
@@ -135,19 +271,19 @@
   align-items: center;
   min-height: var(--ff-control-sm);
   padding: 0 var(--ff-space-3);
-  border: var(--ff-border-width-strong) solid var(--ff-color-border-strong);
+  border: var(--ff-border-width-strong) solid var(--ff-color-line-strong);
   border-radius: var(--ff-radius-pill);
-  background: var(--ff-color-surface);
-  color: var(--ff-color-chip-text);
+  background: var(--ff-color-surface-card);
+  color: var(--ff-color-berry-deep);
   font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-semibold);
   cursor: pointer;
 }
 
 .choiceOn {
-  border-color: var(--ff-color-dark);
-  background: var(--ff-color-dark);
-  color: var(--ff-color-text-on-dark);
+  border-color: var(--ff-color-ink);
+  background: var(--ff-color-ink);
+  color: var(--ff-color-on-ink);
 }
 
 .choice:has(:focus-visible) {
@@ -206,8 +342,8 @@
 .failure {
   padding: var(--ff-space-3) var(--ff-space-4);
   border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-missing-bg);
-  color: var(--ff-color-missing-text);
+  background: var(--ff-color-peach);
+  color: var(--ff-color-peach-ink);
   font-weight: var(--ff-weight-semibold);
 }
 
@@ -222,10 +358,10 @@
   justify-content: space-between;
   gap: var(--ff-space-3);
   padding: var(--ff-space-3) var(--ff-space-4);
-  border: var(--ff-border-width) solid var(--ff-color-border);
+  border: var(--ff-border-width) solid var(--ff-color-line);
   border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-surface-raised);
-  box-shadow: var(--ff-shadow-raised);
+  background: var(--ff-color-surface-side);
+  box-shadow: var(--ff-shadow-card-hover);
 }
 
 .barCount {
@@ -245,10 +381,35 @@
   font-weight: var(--ff-weight-semibold);
 }
 
+@media (width <= 900px) {
+  .review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .polaroidPanel {
+    position: static;
+    flex-flow: row wrap;
+    align-items: center;
+  }
+
+  .polaroid {
+    flex: 0 0 9rem;
+  }
+
+  .stickers,
+  .privacyNote {
+    flex: 1 1 12rem;
+  }
+}
+
 @media (width <= 768px) {
+  .checkCard {
+    padding: var(--ff-space-4);
+  }
+
   /* Above the sticky bottom tab bar. */
   .bar {
-    bottom: var(--ff-tabbar-height);
+    bottom: calc(var(--ff-tabbar-height) + 2 * var(--ff-tabbar-inset) + env(safe-area-inset-bottom, 0px));
   }
 
   .barActions {
@@ -272,26 +433,25 @@
 .reviewPhoto {
   display: block;
   width: 100%;
-  max-width: 12rem;
-  max-height: 9rem;
-  border-radius: var(--ff-radius-lg);
+  height: auto;
+  aspect-ratio: 4 / 3;
   object-fit: cover;
 }
 
 .target {
-  color: var(--ff-color-text-soft);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-semibold);
 }
 
 .why {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
 }
 
 .choicesLegend {
   padding: 0;
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
 }
 

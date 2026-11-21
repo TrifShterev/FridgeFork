@@ -13,8 +13,11 @@
 #                 photo, no Recipe/ItemList schema, nothing from the recipe text
 #               - the build check skips this article id only (allowNonIndexableRecipes: true)
 #               - the recipes stay out of sitemaps, hubs, related lists and llms.txt
-#               Pick recipes that are Listed (bg, en, fi all Source/Reviewed), so guests can open
-#               them: see find-bulgarian-classics.sql.
+#               Recipes chosen 2026-11-19 from find-bulgarian-classics.out.txt: all Listed (bg
+#               Source, en + fi Reviewed), so guests can open them. Re-run the query before
+#               publishing in case one was unlisted or deleted.
+#               Mentioned by name in the body, linked only through the cards (cards carry the
+#               nofollow; plain Markdown links can't).
 # WRITER NOTE:  End the article with links to the BG versions of A1 (main) and C3 (use-it-up recipes).
 # ──────────────────────────────────────────────────────────────────────────
 id: bulgarian-classics-from-your-fridge
@@ -30,51 +33,92 @@ tags: [recipes-and-cookbooks, cook-from-what-you-have]
 features: [recipes, fridge]
 pillar: false
 takeaways:
-  - "Many Bulgarian classics start with the same few things: tomatoes, peppers, cucumbers, feta cheese, eggs and yoghurt."
-  - "Shopska salad and tarator need no cooking at all."
-  - "Mish-mash turns eggs, peppers and cheese into dinner in 15 minutes."
-  - "Stuffed peppers are a great way to use rice and minced meat."
+  - "Many Bulgarian classics start with the same few things: tomatoes, peppers, cucumbers, sirene, eggs and yoghurt."
+  - "Shopska salad, tarator and snezhanka need no cooking and are ready in 20–25 minutes."
+  - "Mish-mash turns soft peppers, tomatoes, eggs and sirene into dinner in about 40 minutes."
+  - "Kavarma and bean soup take their time, but most of it is simmering."
 faq:
   - q: "What can I cook with sirene, eggs and peppers?"
-    a: "Mish-mash: peppers and tomatoes softened in a pan, with eggs and crumbled sirene stirred in. Ready in about 15 minutes."
+    a: "Mish-mash: peppers and tomatoes softened in a pan, with eggs and crumbled sirene stirred in. Our recipe takes about 40 minutes."
+  - q: "Which Bulgarian dishes need no cooking?"
+    a: "Shopska salad, tarator and snezhanka. All three are ready in 20–25 minutes."
 allowNonIndexableRecipes: true # owner exception 2026-11-19, this article only
-recipes: [] # TODO: fill from find-bulgarian-classics.out.txt (one per dish, Listed = 1)
+recipes: # one card per dish, in body order (all gotvach.bg-sourced, Listed on 2026-11-19)
+  - klasicheska-shopska-salata   # Класическа шопска салата · 25 min · 5 ingredients
+  - tarator-po-selski            # Таратор по селски · 20 min · 8 ingredients
+  - domashna-salata-snezhanka    # Домашна салата Снежанка · 20 min · 3 ingredients
+  - bash-mish-mash               # Баш миш-маш · 40 min · 6 ingredients
+  - palneni-chushki-sas-sos      # Пълнени чушки със сос · 70 min · 10 ingredients
+  - musaka-s-meso                # Мусака с месо · 75 min · 5 ingredients (article heading: Bulgarian moussaka)
+  - kavarma-kebap                # Кавърма-кебап · 70 min · 8 ingredients
+  - bob-chorba                   # Боб чорба · 150 min · 11 ingredients
 cta:
   feature: fridge
   label: "Отвори хладилника" # BG label; check against bg.json (landing.cta)
   href: /bg/fridge
 ---
 
-Bulgarian home cooking makes a lot from a little. Tomatoes, peppers, cucumbers, white cheese (sirene), eggs and yoghurt turn up again and again, so there's a good chance your fridge already holds a Bulgarian dinner.
+Bulgarian home cooking makes a lot from a little. Tomatoes, peppers, cucumbers, white cheese (sirene), eggs and yoghurt turn up again and again, so there's a good chance your fridge already holds a Bulgarian dinner. Each dish below has a recipe in FridgeFork; you'll find them as cards at the end of the article.
 
-## Shopska salad (шопска салата)
+## No cooking needed
 
-**Uses:** tomatoes, cucumbers, peppers (roasted or fresh), onion, sirene, parsley.
+### Shopska salad (шопска салата)
+
+**Usually made with:** tomatoes, cucumbers, peppers (roasted or fresh), onion, sirene, parsley.
 **Missing something?** No sirene: feta or another brined white cheese. No roasted peppers: fresh ones work fine.
+**Our recipe:** Класическа шопска салата, 25 minutes.
 
-## Tarator (таратор)
+### Tarator (таратор)
 
-**Uses:** yoghurt, cucumber, garlic, dill, walnuts, oil, water.
+**Usually made with:** yoghurt, cucumber, garlic, dill, walnuts, oil, water.
 **Missing something?** No walnuts: leave them out. No dill: a little parsley.
+**Our recipe:** Таратор по селски, 20 minutes.
 
-## Mish-mash (миш-маш)
+### Snezhanka (салата Снежанка)
 
-**Uses:** peppers, tomatoes, onion, eggs, sirene.
+Tarator's thicker cousin: strained yoghurt with cucumber and garlic, eaten as a salad or a dip.
+**Usually made with:** yoghurt, cucumber, garlic, often dill and walnuts.
+**Missing something?** No time to strain the yoghurt: use the thickest yoghurt you have.
+**Our recipe:** Домашна салата Снежанка, 20 minutes.
+
+## From the pan and the oven
+
+### Mish-mash (миш-маш)
+
+**Usually made with:** peppers, tomatoes, onion, eggs, sirene.
 **Missing something?** Any soft peppers or tomatoes are perfect here. That's what the dish is for.
+**Our recipe:** Баш миш-маш, about 40 minutes.
 
-## Stuffed peppers (пълнени чушки)
+### Stuffed peppers (пълнени чушки)
 
-**Uses:** peppers, minced meat or rice (or both), onion, tomato, paprika.
+**Usually made with:** peppers, minced meat or rice (or both), onion, tomato, paprika.
 **Missing something?** No minced meat: rice with vegetables makes the meat-free version, popular during fasts.
+**Our recipe:** Пълнени чушки със сос, 70 minutes.
 
-## Musaka (мусака)
+### Bulgarian moussaka (мусака)
 
-**Uses:** potatoes, minced meat, onion, tomato, eggs, yoghurt or milk.
-**Missing something?** No minced meat: a vegetable musaka with courgette or aubergine.
+Not the Greek one: Bulgarian moussaka is made with potatoes instead of aubergine, and topped with a yoghurt and egg layer instead of béchamel.
+
+**Usually made with:** potatoes, minced meat, onion, tomato, eggs, yoghurt or milk.
+**Missing something?** No minced meat: a vegetable moussaka with courgette or aubergine.
+**Our recipe:** Мусака с месо, 75 minutes.
+
+## Slow-cooked
+
+### Kavarma kebab (кавърма-кебап)
+
+**Usually made with:** pork (or chicken), onions, peppers, mushrooms, tomatoes, paprika.
+**Missing something?** No mushrooms: leave them out. Chicken makes a lighter, quicker version.
+**Our recipe:** Кавърма-кебап, 70 minutes.
+
+### Bean soup (боб чорба)
+
+**Usually made with:** dried white beans, onion, carrot, pepper, tomato, dried mint (джоджен).
+**Missing something?** Tinned beans cut the time a lot. No mint: a pinch of savory or thyme.
+**Our recipe:** Боб чорба, about 2½ hours (most of it simmering).
 
 ## Let FridgeFork find yours
 
 Add what's in your fridge to FridgeFork and get recipes ranked by how well they use your food, in Bulgarian. Three products are enough for three recipes.
 
 [Отвори хладилника](/bg/fridge)
-

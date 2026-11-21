@@ -24,6 +24,9 @@ public abstract class GuestApiFactory(string environment, string? launchPublic) 
     /// <summary>When true the index is loaded with classified products (diets are computed). Default: unclassified.</summary>
     protected virtual bool ClassifyDiets => false;
 
+    /// <summary>The snapshot the index loads at start-up (the detail reader and reload reader keep <see cref="GuestCatalogue.Snapshot"/>).</summary>
+    protected virtual CatalogueSnapshot BuildSnapshot() => GuestCatalogue.Snapshot(ClassifyDiets);
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
@@ -38,7 +41,7 @@ public abstract class GuestApiFactory(string environment, string? launchPublic) 
             services.AddSingleton(_ =>
             {
                 var index = new CatalogueIndex(TimeProvider.System);
-                index.Load(GuestCatalogue.Snapshot(ClassifyDiets));
+                index.Load(BuildSnapshot());
                 return index;
             });
             services.RemoveAll<ICatalogueReader>();
@@ -168,19 +171,19 @@ public static class GuestCatalogue
             new CatalogueRecipeRow(
                 SoupId, SoupSlug, Origin.Catalogue, Visibility.Public, Course.Main, "italian", 30, Difficulty.Easy, 4, null,
                 [new(Tomato, false), new(Egg, false), new(Salt, false), new(Basil, true)],
-                Titles("Доматена супа", "Tomato soup", "Tomaattikeitto")) { IsMediterranean = classifyDiets ? true : null },
+                Titles("Доматена супа", "Tomato soup", "Tomaattikeitto")) { IsMediterranean = classifyDiets ? true : null, ContentSource = ContentSource.Kaggle },
             new CatalogueRecipeRow(
                 WebPastaId, WebPastaSlug, Origin.Web, Visibility.Public, Course.Main, "italian", 40, Difficulty.Easy, 2, null,
                 [new(Tomato, false), new(Cheese, false)],
-                [new(Language.Bg, "Паста от мрежата", TranslationStatus.Source), new(Language.En, "Pasta from the web", TranslationStatus.Machine)]),
+                [new(Language.Bg, "Паста от мрежата", TranslationStatus.Source), new(Language.En, "Pasta from the web", TranslationStatus.Machine)]) { ContentSource = ContentSource.Web },
             new CatalogueRecipeRow(
                 DraftId, DraftSlug, Origin.Catalogue, Visibility.Public, Course.Main, "greek", 50, Difficulty.Easy, 4, null,
                 [new(Garlic, false), new(Cheese, false)],
-                Titles("Чернова", "Draft", "Luonnos", TranslationStatus.Draft)),
+                Titles("Чернова", "Draft", "Luonnos", TranslationStatus.Draft)) { ContentSource = ContentSource.Kaggle },
             new CatalogueRecipeRow(
                 PendingId, PendingSlug, Origin.Catalogue, Visibility.Pending, Course.Main, "greek", 50, Difficulty.Easy, 4, null,
                 [new(Garlic, false)],
-                Titles("Чакащо", "Pending", "Odottaa")),
+                Titles("Чакащо", "Pending", "Odottaa")) { ContentSource = ContentSource.Kaggle },
         ],
         [.. ProductNames.Select(p => classifyDiets
             ? Product(p.Key, p.Value) with { IsDietClassified = true, DietTraits = p.Key == Egg ? ProductDietTraits.Egg : ProductDietTraits.None }
@@ -218,7 +221,10 @@ public static class GuestCatalogue
 
             return Task.FromResult<RecipeDetailRecord?>(new RecipeDetailRecord(
                 row.Id, row.Slug, row.Origin, row.Visibility, row.Course, row.Cuisine, row.Minutes, 10, 20, row.Difficulty,
-                row.BaseServings, row.ImageKey, null, statuses, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), text));
+                row.BaseServings, row.ImageKey, null, statuses, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), text)
+            {
+                ContentSource = row.ContentSource,
+            });
         }
 
         private static IEnumerable<RecipeDetailIngredient> Ingredients(CatalogueRecipeRow row, Language language)
@@ -240,5 +246,60 @@ public static class GuestCatalogue
                     position++, ingredient.ProductId, name, names.Category, names.Staple, quantity, ingredient.IsOptional, null);
             }
         }
+    }
+}
+
+/// <summary>
+/// Testing environment whose index also holds recipes for the SEO feeds: a gotvach.bg recipe, a Private one, several
+/// Kaggle ones across cuisines and courses, and a User recipe shown in English only. Slugs are in <see cref="SeoCatalogue"/>.
+/// </summary>
+public sealed class SeoTestingApiFactory() : GuestApiFactory(ApiEnvironments.Testing, null)
+{
+    protected override CatalogueSnapshot BuildSnapshot() => SeoCatalogue.Snapshot();
+}
+
+/// <summary>The SEO catalogue: <see cref="GuestCatalogue"/> plus extra rows, all with the same product ids.</summary>
+public static class SeoCatalogue
+{
+    public const string GotvachSlug = "gotvach-soup";
+    public const string PrivateSlug = "private-soup";
+    public const string ItalianMainSlug = "italian-main";
+    public const string ItalianDessertSlug = "italian-dessert";
+    public const string GreekMainSlug = "greek-main";
+    public const string EnOnlySlug = "english-only-pie";
+
+    private static IReadOnlyList<CatalogueRecipeTextRow> Titles(string key) =>
+    [
+        new(Language.Bg, key + " bg", TranslationStatus.Source),
+        new(Language.En, key + " en", TranslationStatus.Reviewed),
+        new(Language.Fi, key + " fi", TranslationStatus.Reviewed),
+    ];
+
+    private static CatalogueRecipeRow Row(
+        int n, string slug, Visibility visibility, Course course, string cuisine, ContentSource source,
+        Origin origin = Origin.Catalogue, IReadOnlyList<CatalogueRecipeTextRow>? texts = null) =>
+        new(
+            Guid.Parse($"30000000-0000-0000-0000-{n:D12}"), slug, origin, visibility, course, cuisine, 30, Difficulty.Easy, 4, null,
+            [new(GuestCatalogue.Tomato, false)],
+            texts ?? Titles(slug))
+        {
+            ContentSource = source,
+            UpdatedAt = new DateTime(2026, 3, n, 0, 0, 0, DateTimeKind.Utc),
+        };
+
+    public static CatalogueSnapshot Snapshot()
+    {
+        var baseSnapshot = GuestCatalogue.Snapshot();
+        CatalogueRecipeRow[] extra =
+        [
+            Row(1, GotvachSlug, Visibility.Public, Course.Main, "italian", ContentSource.Gotvach),
+            Row(2, PrivateSlug, Visibility.Private, Course.Main, "italian", ContentSource.Kaggle),
+            Row(3, ItalianMainSlug, Visibility.Public, Course.Main, "italian", ContentSource.Kaggle),
+            Row(4, ItalianDessertSlug, Visibility.Public, Course.Dessert, "italian", ContentSource.Kaggle),
+            Row(5, GreekMainSlug, Visibility.Public, Course.Main, "greek", ContentSource.Kaggle),
+            Row(6, EnOnlySlug, Visibility.Public, Course.Dessert, "greek", ContentSource.User, Origin.User,
+                [new(Language.En, "Pie", TranslationStatus.Machine)]),
+        ];
+        return new CatalogueSnapshot([.. baseSnapshot.Recipes, .. extra], baseSnapshot.Products);
     }
 }

@@ -9,11 +9,11 @@
   gap: var(--ff-space-4);
   min-width: 0;
   padding: var(--ff-space-7) var(--ff-space-7) var(--ff-space-6);
-  border: var(--ff-border-width) solid var(--ff-parchment-border);
+  border: var(--ff-border-width) solid var(--ff-color-ticket-dash);
   border-radius: var(--ff-radius-md);
-  background: var(--ff-parchment-paper);
-  box-shadow: var(--ff-shadow-parchment);
-  color: var(--ff-ink-base);
+  background: var(--ff-color-surface-ticket);
+  box-shadow: var(--ff-shadow-card);
+  color: var(--ff-color-ink);
 
   /* Jumping here from a link must not hide the title under the sticky header. */
   scroll-margin-top: calc(var(--ff-header-height) + var(--ff-space-4));
@@ -23,19 +23,8 @@
 .root::before {
   position: absolute;
   inset: var(--ff-space-1-5);
-  border: var(--ff-border-width) solid var(--ff-parchment-rule);
-  border-radius: var(--ff-radius-xs);
-  content: "";
-  pointer-events: none;
-}
-
-/* A soft fold of the paper along the top edge. */
-.root::after {
-  position: absolute;
-  inset: 0 0 auto;
-  height: var(--ff-space-8);
-  border-radius: var(--ff-radius-md) var(--ff-radius-md) 0 0;
-  background: linear-gradient(180deg, var(--ff-parchment-fold), transparent);
+  border: var(--ff-border-width) solid var(--ff-color-ticket-dash);
+  border-radius: var(--ff-radius-sm);
   content: "";
   pointer-events: none;
 }
@@ -61,17 +50,17 @@
   gap: var(--ff-space-1-5);
   min-height: var(--ff-control-md);
   padding: 0 var(--ff-space-3);
-  border: var(--ff-border-width) solid var(--ff-parchment-border);
+  border: var(--ff-border-width) solid var(--ff-color-ticket-dash);
   border-radius: var(--ff-radius-pill);
-  background: var(--ff-parchment-light);
-  color: var(--ff-ink-base);
+  background: var(--ff-color-surface-ticket);
+  color: var(--ff-color-ink);
   font: inherit;
   font-weight: var(--ff-weight-semibold);
   cursor: pointer;
 }
 
 .collapseToggle:hover {
-  background: var(--ff-parchment-deep);
+  background: var(--ff-color-line);
 }
 
 .chevron {
@@ -84,7 +73,7 @@
 }
 
 .collapsedSummary {
-  color: var(--ff-ink-soft);
+  color: var(--ff-color-ink-muted);
   font-family: var(--ff-font-display);
   font-style: italic;
 }
@@ -116,11 +105,11 @@
 }
 
 .title {
-  color: var(--ff-ink-base);
+  color: var(--ff-color-ink);
   font-family: var(--ff-font-display);
   font-size: var(--ff-text-4xl);
   font-style: italic;
-  font-weight: var(--ff-weight-semibold);
+  font-weight: var(--ff-weight-black);
   line-height: var(--ff-leading-snug);
   letter-spacing: var(--ff-tracking-display);
 }
@@ -128,9 +117,9 @@
 /* The count is a small wax-red ribbon with a swallow-tail. */
 .count {
   padding: var(--ff-space-1) var(--ff-space-5) var(--ff-space-1) var(--ff-space-3);
-  background: var(--ff-wax-base);
+  background: var(--ff-color-berry);
   clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%);
-  color: var(--ff-wax-text);
+  color: var(--ff-color-on-berry);
   font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-bold);
   letter-spacing: var(--ff-tracking-label);
@@ -138,17 +127,17 @@
 }
 
 .lead {
-  color: var(--ff-ink-soft);
+  color: var(--ff-color-ink-muted);
   font-family: var(--ff-font-display);
   font-style: italic;
 }
 
 .full {
   padding: var(--ff-space-3) var(--ff-space-4);
-  border: var(--ff-border-width) dashed var(--ff-parchment-border);
+  border: var(--ff-border-width) dashed var(--ff-color-ticket-dash);
   border-radius: var(--ff-radius-sm);
-  background: var(--ff-parchment-deep);
-  color: var(--ff-ink-base);
+  background: var(--ff-color-line);
+  color: var(--ff-color-ink);
   font-weight: var(--ff-weight-semibold);
 }
 
@@ -161,17 +150,17 @@
 }
 
 .emptyTitle {
-  color: var(--ff-ink-base);
+  color: var(--ff-color-ink);
   font-family: var(--ff-font-display);
   font-size: var(--ff-text-2xl);
   font-style: italic;
-  font-weight: var(--ff-weight-semibold);
+  font-weight: var(--ff-weight-black);
   line-height: var(--ff-leading-snug);
 }
 
 .emptyBody {
   margin-bottom: var(--ff-space-2);
-  color: var(--ff-ink-soft);
+  color: var(--ff-color-ink-muted);
 }
 
 /*
@@ -195,7 +184,7 @@
   flex-wrap: wrap;
   gap: var(--ff-space-2);
   padding-block: var(--ff-space-2);
-  border-block: var(--ff-border-width) solid var(--ff-parchment-rule);
+  border-block: var(--ff-border-width) solid var(--ff-color-ticket-dash);
 }
 
 .groups {
@@ -229,9 +218,9 @@
   align-items: center;
   gap: var(--ff-space-2);
   margin-bottom: var(--ff-space-1);
-  color: var(--ff-ink-soft);
+  color: var(--ff-color-ink-muted);
   font-family: var(--ff-font-body);
-  font-size: var(--ff-text-xs);
+  font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-bold);
   letter-spacing: var(--ff-tracking-eyebrow);
   text-transform: uppercase;
@@ -296,7 +285,7 @@
     border: 0;
     background: none;
     box-shadow: none;
-    color: var(--ff-color-text);
+    color: var(--ff-color-ink);
   }
 
   .root::before,
@@ -308,7 +297,7 @@
     padding: 0;
     background: none;
     clip-path: none;
-    color: var(--ff-color-text);
+    color: var(--ff-color-ink);
   }
 
   .toolbar,

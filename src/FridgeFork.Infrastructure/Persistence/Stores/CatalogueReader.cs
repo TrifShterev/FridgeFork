@@ -62,6 +62,9 @@ public sealed class CatalogueReader(FridgeForkDbContext db) : ICatalogueReader
                 r.BaseServings,
                 r.ImageKey,
                 r.IsMediterranean,
+                r.ContentSource,
+                TranslationUpdatedAt = r.Translations.Max(t => (DateTime?)t.UpdatedAt),
+                r.UpdatedAt,
             })
             .ToListAsync(cancellationToken);
 
@@ -97,6 +100,8 @@ public sealed class CatalogueReader(FridgeForkDbContext db) : ICatalogueReader
                 [.. titlesByRecipe[h.Id].OrderBy(t => t.Lang)])
             {
                 IsMediterranean = h.IsMediterranean,
+                ContentSource = h.ContentSource,
+                UpdatedAt = h.TranslationUpdatedAt is { } tu && tu > h.UpdatedAt ? tu : h.UpdatedAt,
             })
             .ToList();
 

@@ -9,6 +9,7 @@ import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { CheckCircleIcon, LockIcon } from '../../ui/Icon/icons';
+import { AuthShell } from './AuthShell';
 import styles from './Auth.module.css';
 
 const GUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -69,8 +70,7 @@ export function ConfirmEmailPage() {
   }, [link, mutate, queryClient]);
 
   return (
-    <section className={styles.page} aria-labelledby="confirm-email-title" data-cy="confirm-email-page">
-      <div className={styles.card}>
+    <AuthShell labelledBy="confirm-email-title" data-cy="confirm-email-page">
         <span className={styles.icon} aria-hidden="true">
           {outcome === 'confirmed' ? <CheckCircleIcon size={24} /> : <LockIcon size={24} />}
         </span>
@@ -110,7 +110,6 @@ export function ConfirmEmailPage() {
             </ButtonLink>
           </>
         ) : null}
-      </div>
-    </section>
+    </AuthShell>
   );
 }

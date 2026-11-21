@@ -11,6 +11,7 @@ export function TermsPage() {
     <LegalDocument
       doc="terms"
       title={t('legal.terms.title')}
+      description={t('seo.terms.description')}
       lead={t('legal.terms.lead')}
       sections={SECTION_IDS.map((id) => ({
         id,

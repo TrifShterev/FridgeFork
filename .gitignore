@@ -13,6 +13,11 @@ TestResults/
 node_modules/
 web/dist/
 
+# Cloudflare Pages Functions build output and local wrangler state
+web/functions-dist/
+.wrangler/
+web/.wrangler/
+
 # Cypress output
 web/cypress/videos/
 web/cypress/screenshots/

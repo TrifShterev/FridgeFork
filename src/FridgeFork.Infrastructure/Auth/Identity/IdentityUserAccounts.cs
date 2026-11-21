@@ -632,7 +632,8 @@ public sealed class IdentityUserAccounts(
             acceptedConsents,
             organization is null ? null : user.OrganizationId,
             organization?.Name,
-            organization is { DeactivatedAt: null });
+            organization is { DeactivatedAt: null },
+            user.CreatedAt == default ? null : new DateTimeOffset(DateTime.SpecifyKind(user.CreatedAt, DateTimeKind.Utc)));
     }
 
     /// <summary>

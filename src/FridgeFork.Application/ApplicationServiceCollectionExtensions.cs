@@ -24,6 +24,7 @@ using FridgeFork.Application.Ratings;
 using FridgeFork.Application.Recipes.GetFeaturedRecipes;
 using FridgeFork.Application.Recipes.GetRecipe;
 using FridgeFork.Application.Recipes.SearchCatalogue;
+using FridgeFork.Application.Recipes.Seo;
 using FridgeFork.Application.Saved;
 using FridgeFork.Application.ShoppingList;
 using FridgeFork.Application.Spins;
@@ -73,13 +74,23 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<RateRecipeHandler>();
         services.TryAddScoped<RemoveRecipeRatingHandler>();
 
+        // Public comment counts per recipe in memory for cards and the recipe page (rule 6). IRecipeCommentCountReader comes
+        // from AddPersistence(); the API's hosted refresher loads the cache at start-up and every 10 minutes, and the comment
+        // handlers update one recipe after each change (both only once the reader is registered).
+        services.TryAddSingleton<RecipeCommentCountCache>();
+
         // Handlers: one per use case.
         services.TryAddScoped<SearchProductsHandler>();
         services.TryAddScoped<GetSuggestionsHandler>();
         services.TryAddScoped<GetRecipeHandler>();
         services.TryAddScoped(sp => new GetFeaturedRecipesHandler(
             sp.GetRequiredService<CatalogueIndex>(),
-            ratings: sp.GetRequiredService<RecipeRatingCache>()));
+            ratings: sp.GetRequiredService<RecipeRatingCache>(),
+            comments: sp.GetRequiredService<RecipeCommentCountCache>()));
+        // SEO feeds (sitemap feed, hubs, facets): indexable recipes only, from the index.
+        services.TryAddScoped<GetSitemapFeedHandler>();
+        services.TryAddScoped<BrowseRecipesHandler>();
+        services.TryAddScoped<GetRecipeFacetsHandler>();
         services.TryAddScoped<GetSiteStatusHandler>();
 
         // Auth (Phase 2 core). The ports (IUserAccounts, IRefreshTokenStore, ICurrentUser, ...) and AuthSettings come from AddAuth().
@@ -356,6 +367,9 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<SuggestionsRequest>, SuggestionsRequestValidator>();
         services.TryAddSingleton<IValidator<GetRecipeQuery>, GetRecipeQueryValidator>();
         services.TryAddSingleton<IValidator<GetFeaturedRecipesQuery>, GetFeaturedRecipesQueryValidator>();
+        services.TryAddSingleton<IValidator<SitemapFeedQuery>, SitemapFeedQueryValidator>();
+        services.TryAddSingleton<IValidator<BrowseRecipesQuery>, BrowseRecipesQueryValidator>();
+        services.TryAddSingleton<IValidator<RecipeFacetsQuery>, RecipeFacetsQueryValidator>();
         services.TryAddSingleton<IValidator<QuantityDto>, QuantityDtoValidator>();
         services.TryAddSingleton<IValidator<LoginRequest>, LoginRequestValidator>();
         services.TryAddSingleton<IValidator<TwoFactorCodeRequest>, TwoFactorCodeRequestValidator>();

@@ -10,6 +10,7 @@ import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { CheckCircleIcon, LockIcon } from '../../ui/Icon/icons';
 import { Input } from '../../ui/Input/Input';
+import { AuthShell } from './AuthShell';
 import styles from './Auth.module.css';
 import { readAuthNavState } from './navState';
 
@@ -65,8 +66,7 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <section className={styles.page} aria-labelledby="forgot-password-title" data-cy="forgot-password-page">
-      <div className={styles.card}>
+    <AuthShell labelledBy="forgot-password-title" data-cy="forgot-password-page">
         <span className={styles.icon} aria-hidden="true">
           {sent ? <CheckCircleIcon size={24} /> : <LockIcon size={24} />}
         </span>
@@ -113,7 +113,6 @@ export function ForgotPasswordPage() {
             </p>
           </form>
         )}
-      </div>
-    </section>
+    </AuthShell>
   );
 }

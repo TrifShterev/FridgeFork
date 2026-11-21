@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { QueryErrorView } from '../../../app/QueryErrorView';
-import { tierParams, usePlanLimits } from '../../../lib/planLimits';
+import { firstPlanWith, usePlanLimitsOrUndefined } from '../../../lib/planLimits';
 import { Button } from '../../../ui/Button/Button';
 import { BookIcon, PlusIcon } from '../../../ui/Icon/icons';
 import { LockedFeature } from '../../../ui/LockedFeature/LockedFeature';
@@ -10,6 +10,7 @@ import { useCapabilities } from '../../auth/session';
 import { useMyCookbooks } from '../kitchenData';
 import { UpsellCta, UpsellPrompt } from '../../pro/UpsellPrompt';
 import styles from '../Kitchen.module.css';
+import cookbookStyles from './Cookbooks.module.css';
 import { CookbookCard } from './CookbookCard';
 import { CookbookCreateModal } from './CookbookCreateModal';
 
@@ -17,7 +18,7 @@ import { CookbookCreateModal } from './CookbookCreateModal';
 export function CookbooksTab() {
   const { t } = useTranslation();
   const { canUseCookbooks } = useCapabilities();
-  const limits = usePlanLimits();
+  const offer = firstPlanWith(usePlanLimitsOrUndefined(), 'cookbooks');
   const query = useMyCookbooks(canUseCookbooks);
   const [creating, setCreating] = useState(false);
 
@@ -27,10 +28,8 @@ export function CookbooksTab() {
         <LockedFeature
           icon={<BookIcon size={22} />}
           title={t('kitchen.cookbooks.lockedTitle')}
-          body={t('kitchen.cookbooks.lockedBody', tierParams(limits.pro))}
-          actions={
-            <UpsellCta showPrice data-cy="kitchen-cookbooks-locked-pro" />
-          }
+          body={offer ? t('kitchen.cookbooks.lockedBody', { plan: t(`upsell.planName.${offer.plan}`), cookbooks: offer.value }) : ''}
+          actions={<UpsellCta showPrice plan={offer?.plan ?? 'pro'} data-cy="kitchen-cookbooks-locked-pro" />}
           data-cy="kitchen-cookbooks-locked"
         />
       </div>
@@ -86,10 +85,6 @@ export function CookbooksTab() {
         </Button>
       </div>
 
-      {atLimit ? (
-        <UpsellPrompt message={t('kitchen.cookbooks.limitFull', { limit: data.limit })} data-cy="kitchen-cookbooks-limit" ctaDataCy="kitchen-cookbooks-limit-pro" />
-      ) : null}
-
       {data.hiddenCount > 0 ? (
         <UpsellPrompt
           message={t('kitchen.cookbooks.hiddenBanner', { count: data.hiddenCount })}
@@ -104,12 +99,22 @@ export function CookbooksTab() {
           {t('kitchen.cookbooks.empty')}
         </p>
       ) : (
-        <ul className={styles.grid} data-cy="kitchen-cookbooks-list">
-          {data.cookbooks.map((book) => (
-            <li key={book.id} className={styles.item}>
-              <CookbookCard book={book} />
+        <ul className={cookbookStyles.grid} data-cy="kitchen-cookbooks-list">
+          {data.cookbooks.map((book, index) => (
+            <li key={book.id} className={cookbookStyles.item}>
+              <CookbookCard book={book} tone={index % 2 === 0 ? 'rose' : 'peach'} />
             </li>
           ))}
+          {atLimit ? (
+            <li className={cookbookStyles.item}>
+              <div className={cookbookStyles.upsell} data-cy="kitchen-cookbooks-limit">
+                <BookIcon size={26} />
+                <p className={cookbookStyles.upsellTitle}>{t('kitchen.cookbooks.upsellTitle')}</p>
+                <p className={cookbookStyles.upsellBody}>{t('kitchen.cookbooks.limitFull', { limit: data.limit })}</p>
+                <UpsellCta size="md" data-cy="kitchen-cookbooks-limit-pro" />
+              </div>
+            </li>
+          ) : null}
         </ul>
       )}
 

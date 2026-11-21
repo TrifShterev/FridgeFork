@@ -11,13 +11,15 @@ import { isFridgeFull, useFridge } from '../fridge/useFridge';
 import { toFridgeItem } from './shoppingListModel';
 import { formatShoppingListText } from './shoppingListText';
 import styles from './ShoppingList.module.css';
+import pageStyles from './ShoppingPage.module.css';
 import { ShoppingListAddProduct } from './ShoppingListAddProduct';
+import { ShoppingListPageView } from './ShoppingListPageView';
 import { ShoppingListView, type ShoppingListCollapse } from './ShoppingListView';
 import { useShoppingList, useShoppingListActions } from './useShoppingList';
 
 export interface ShoppingListProps {
-  /** section = wide block on the dashboard; card = narrow card beside the fridge. */
-  variant: 'section' | 'card';
+  /** section = wide block; card = narrow card beside the fridge; page = the whole /shopping-list page (head included). */
+  variant: 'section' | 'card' | 'page';
   /** See ShoppingListView: the host has a fixed height and the products scroll inside. */
   fill?: boolean;
   /** See ShoppingListView: scroll to the list and focus its heading when this is set or changes. */
@@ -26,7 +28,7 @@ export interface ShoppingListProps {
   collapse?: ShoppingListCollapse;
 }
 
-function ShoppingListSkeleton({ label, variant }: { label: string; variant: 'section' | 'card' }) {
+function ShoppingListSkeleton({ label, variant }: { label: string; variant: 'section' | 'card' | 'page' }) {
   return (
     <SkeletonGroup
       label={label}
@@ -59,40 +61,69 @@ export function ShoppingList({ variant, fill = false, focusToken, collapse }: Sh
   const list = query.data;
   const [pickerOpen, setPickerOpen] = useState(false);
 
+  const pageHead =
+    variant === 'page' ? (
+      <h1 className={pageStyles.title} data-cy="shopping-list-page-title">
+        {t('shoppingListPage.title')}
+      </h1>
+    ) : null;
+
   if (query.isError && !list) {
     return (
-      <section className={cx(styles.root, variant === 'card' ? styles.card : styles.section)} data-cy="shopping-list-error">
-        <h2 className={styles.title}>{t('shoppingList.title')}</h2>
-        <p role="alert">{t('shoppingList.error')}</p>
-        <div className={styles.toolbar}>
-          <Button
-            variant="primary"
-            size="md"
-            onClick={() => {
-              void query.refetch();
-            }}
-            data-cy="shopping-list-retry"
-          >
-            {t('errors.retry')}
-          </Button>
-        </div>
-      </section>
+      <>
+        {pageHead}
+        <section className={cx(styles.root, variant === 'card' ? styles.card : styles.section)} data-cy="shopping-list-error">
+          <h2 className={styles.title}>{t('shoppingList.title')}</h2>
+          <p role="alert">{t('shoppingList.error')}</p>
+          <div className={styles.toolbar}>
+            <Button
+              variant="primary"
+              size="md"
+              onClick={() => {
+                void query.refetch();
+              }}
+              data-cy="shopping-list-retry"
+            >
+              {t('errors.retry')}
+            </Button>
+          </div>
+        </section>
+      </>
     );
   }
-  if (!list) return <ShoppingListSkeleton label={t('common.loading')} variant={variant} />;
+  if (!list) {
+    return (
+      <>
+        {pageHead}
+        <ShoppingListSkeleton label={t('common.loading')} variant={variant} />
+      </>
+    );
+  }
 
   const copy = async () => {
     const text = formatShoppingListText(t, lang, list.items);
     if (text === '') {
-      toast.show({ message: t('shoppingList.copyNothing'), tone: 'info', 'data-cy': 'shopping-list-copied-toast' });
+      toast.show({
+        message: t('shoppingList.copyNothing'),
+        tone: 'info',
+        'data-cy': 'shopping-list-copied-toast',
+      });
       return;
     }
     try {
       await navigator.clipboard.writeText(text);
-      toast.show({ message: t('shoppingList.copied'), tone: 'success', 'data-cy': 'shopping-list-copied-toast' });
+      toast.show({
+        message: t('shoppingList.copied'),
+        tone: 'success',
+        'data-cy': 'shopping-list-copied-toast',
+      });
     } catch {
       // No clipboard (insecure page, permission denied): say so instead of failing silently.
-      toast.show({ message: t('shoppingList.copyFailed'), tone: 'error', 'data-cy': 'shopping-list-error-toast' });
+      toast.show({
+        message: t('shoppingList.copyFailed'),
+        tone: 'error',
+        'data-cy': 'shopping-list-error-toast',
+      });
     }
   };
 
@@ -164,9 +195,35 @@ export function ShoppingList({ variant, fill = false, focusToken, collapse }: Sh
 
   const deleteList = () => {
     actions.deleteList(() => {
-      toast.show({ message: t('shoppingList.deleted'), tone: 'success', 'data-cy': 'shopping-list-deleted-toast' });
+      toast.show({
+        message: t('shoppingList.deleted'),
+        tone: 'success',
+        'data-cy': 'shopping-list-deleted-toast',
+      });
     });
   };
+
+  if (variant === 'page') {
+    return (
+      <ShoppingListPageView
+        list={list}
+        canPrint={canPrint}
+        fridgeEmpty={fridgeItems.length === 0}
+        addProduct={<ShoppingListAddProduct onExpandedChange={setPickerOpen} />}
+        pickerOpen={pickerOpen}
+        onToggle={actions.setChecked}
+        onRemove={removeOne}
+        onMoveToFridge={() => {
+          void moveToFridge();
+        }}
+        onClearChecked={clearChecked}
+        onCopy={() => {
+          void copy();
+        }}
+        onDeleteList={deleteList}
+      />
+    );
+  }
 
   return (
     <ShoppingListView

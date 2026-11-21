@@ -1,0 +1,15 @@
+{
+  "name": "FridgeFork",
+  "short_name": "FridgeFork",
+  "description": "Recipes from what is in your fridge.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fbf5f3",
+  "theme_color": "#a3325c",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

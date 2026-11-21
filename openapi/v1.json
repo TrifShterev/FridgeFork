@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "FridgeFork API",
-    "description": "FridgeFork REST API. All routes live under /api/v1. The response language comes from `?lang=bg|en|fi`, then `Accept-Language`, then `bg`, and is echoed in `Content-Language`. Errors are RFC 7807 Problem Details with a stable `type` URI under https://fridgefork.app/problems/ and a `traceId`.",
+    "description": "FridgeFork REST API. All routes live under /api/v1. The response language comes from `?lang=bg|en|fi`, then `Accept-Language`, then `bg`, and is echoed in `Content-Language`. Errors are RFC 7807 Problem Details with a stable `type` URI under `{App:PublicWebBaseUrl}/problems/` (default https://fridgefork.app/problems/; branch on its last segment) and a `traceId`. Every response carries `X-Robots-Tag: noindex`.",
     "version": "v1"
   },
   "paths": {
@@ -589,13 +589,229 @@
         }
       }
     },
+    "/api/v1/recipes/sitemap-feed": {
+      "get": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Indexable recipes for the sitemaps",
+        "description": "Every indexable recipe (listed for guests and not from gotvach.bg; unlisted, hidden and deleted recipes are never in it), ordered by slug, paged: `page` (default 1), `pageSize` 1–5,000 (default 1,000). Each item has the `slug`, the `languages` it is shown in (one URL each, with `hreflang` alternates) and `updatedAt` (`lastmod`, null when unknown). Language-independent. In memory, no database query. Sent with `Cache-Control: public, max-age=3600`.",
+        "operationId": "GetRecipeSitemapFeed",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SitemapFeedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recipes/browse": {
+      "get": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "A cuisine or course hub page",
+        "description": "Indexable recipes (listed, not from gotvach.bg) shown in the request language itself, filtered by `cuisine` (lower-case code) and/or `course`, with a photo first, then by title. Paged: `page` (default 1), `pageSize` 1–100 (default 24); `totalCount` 0 means the hub does not exist. Cards carry no fridge match (`coverage` 0). In memory, no database query. Sent with `Cache-Control: public, max-age=3600`.",
+        "operationId": "BrowseRecipes",
+        "parameters": [
+          {
+            "name": "cuisine",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "course",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Course"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowseRecipesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recipes/facets": {
+      "get": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "The cuisine and course hubs with their counts",
+        "description": "The cuisines and courses that have indexable recipes (listed, not from gotvach.bg) shown in the request language, with their counts; `minCount` (1–1,000, default 1) leaves out smaller hubs. Cuisines most recipes first; courses in course order. In memory, no database query. Sent with `Cache-Control: public, max-age=3600`.",
+        "operationId": "GetRecipeFacets",
+        "parameters": [
+          {
+            "name": "minCount",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeFacetsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/recipes/{slug}": {
       "get": {
         "tags": [
           "Recipes"
         ],
         "summary": "Get a recipe",
-        "description": "The recipe page in the request language, with amounts scaled to `servings` (whole eggs, 50 g steps; \"to taste\" never scales). Hidden recipes answer 404, with one exception: a user recipe that is not public (`private`, `pending` or `rejected`) is served to its author and to admins when the request carries their access token (send it when signed in); everyone else gets 404. `visibility` tells which (show a tag when not `public`; comments are closed then), `isMine` is true for the author (the author may always print an approved recipe of theirs, whatever `capabilities.recipePrint` says), and `authorName` is the byline of a user recipe (null once the author's account is deleted). `rating` is the Fork-o-meter of a public recipe (`average`, `count`, and `myStars` when the request carries an access token; null when the recipe is not public). Supports `If-None-Match` (ETag → 304; the ETag differs per viewer).",
+        "description": "The recipe page in the request language, with amounts scaled to `servings` (whole eggs, 50 g steps; \"to taste\" never scales). Hidden recipes answer 404, with one exception: a user recipe that is not public (`private`, `pending` or `rejected`) is served to its author and to admins when the request carries their access token (send it when signed in); everyone else gets 404. `visibility` tells which (show a tag when not `public`; comments are closed then), `isMine` is true for the author (the author may always print an approved recipe of theirs, whatever `capabilities.recipePrint` says), and `authorName` is the byline of a user recipe (null once the author's account is deleted). `rating` is the Fork-o-meter of a public recipe (`average`, `count`, and `myStars` when the request carries an access token; null when the recipe is not public). `isIndexable` says whether search engines may index the page (listed and not from gotvach.bg; `contentSource` tells the source for the attribution), `updatedAt` is the last change, `commentCount` the public comments and `related` up to 6 indexable recipes (same cuisine, then same course). Like every API response it carries `X-Robots-Tag: noindex`. Supports `If-None-Match` (ETag → 304; the ETag differs per viewer).",
         "operationId": "GetRecipe",
         "parameters": [
           {
@@ -15147,6 +15363,40 @@
         "type": "string",
         "description": "Where a user's avatar comes from."
       },
+      "BrowseRecipesResponse": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeCardDto"
+            },
+            "description": "The page's recipe cards in the request language (no fridge match: `coverage` 0)."
+          },
+          "page": {
+            "type": "integer",
+            "description": "Page number.",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "Page size.",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "Indexable recipes in the hub (0: the hub does not exist, answer 404 at the edge).",
+            "format": "int32"
+          }
+        },
+        "description": "A page of a recipe hub."
+      },
       "CapabilitiesDto": {
         "required": [
           "canSpinMenus",
@@ -16432,6 +16682,17 @@
         "type": "string",
         "description": "What a contact-form message is about. Decides the inbox: partnerships go to the partners inbox."
       },
+      "ContentSource": {
+        "enum": [
+          "gotvach",
+          "kaggle",
+          "web",
+          "user",
+          "admin"
+        ],
+        "type": "string",
+        "description": "Where a recipe's content comes from. Finer than Origin: it tells the gotvach.bg import apart from the\r\nKaggle import and from admin-written recipes, because gotvach.bg recipes must never be indexed by search engines.\r\nStored by name. ContentSource.Gotvach is deliberately the zero value: a recipe whose source was never set fails\r\nclosed (not indexable) instead of open."
+      },
       "CookbookDto": {
         "required": [
           "id",
@@ -16523,6 +16784,7 @@
           "description",
           "entryCount",
           "coverImageUrl",
+          "coverImageUrls",
           "createdAt",
           "updatedAt"
         ],
@@ -16554,7 +16816,14 @@
               "null",
               "string"
             ],
-            "description": "The photo of its first available recipe (directly, or the first recipe of its first menu), or null."
+            "description": "The photo of its first available recipe (directly, or the first recipe of its first menu), or null. Equal to the first of CoverImageUrls."
+          },
+          "coverImageUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The photos of its first available recipes with a photo, in entry order (a menu contributes its courses in order),\r\ndistinct, at most 3; empty when none has a photo (show a placeholder)."
           },
           "createdAt": {
             "type": "string",
@@ -16607,6 +16876,25 @@
           "drink"
         ],
         "type": "string"
+      },
+      "CourseFacetDto": {
+        "required": [
+          "course",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "course": {
+            "description": "The course (the hub is `/{lang}/recipes/course/{course}`).",
+            "$ref": "#/components/schemas/Course"
+          },
+          "count": {
+            "type": "integer",
+            "description": "Indexable recipes in it, shown in the request language.",
+            "format": "int32"
+          }
+        },
+        "description": "A course hub."
       },
       "CreateCompanyAdminRequest": {
         "required": [
@@ -16718,6 +17006,25 @@
         },
         "description": "A new account (`POST /api/v1/admin/users`)."
       },
+      "CuisineFacetDto": {
+        "required": [
+          "cuisine",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "cuisine": {
+            "type": "string",
+            "description": "Lower-case cuisine code (the hub is `/{lang}/recipes/cuisine/{cuisine}`)."
+          },
+          "count": {
+            "type": "integer",
+            "description": "Indexable recipes in it, shown in the request language.",
+            "format": "int32"
+          }
+        },
+        "description": "A cuisine hub."
+      },
       "CurrentUserDto": {
         "required": [
           "id",
@@ -16738,7 +17045,8 @@
           "legalVersion",
           "acceptedLegalVersion",
           "pendingLegal",
-          "company"
+          "company",
+          "createdAt"
         ],
         "type": "object",
         "properties": {
@@ -16852,6 +17160,14 @@
                 "$ref": "#/components/schemas/CompanyMembershipDto"
               }
             ]
+          },
+          "createdAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the account was created (UTC; \"Member since\"), or null when unknown.",
+            "format": "date-time"
           }
         },
         "description": "The signed-in user, as the web app shows it."
@@ -19175,7 +19491,8 @@
           "totalMinutes",
           "isComplete",
           "createdAt",
-          "updatedAt"
+          "updatedAt",
+          "missing"
         ],
         "type": "object",
         "properties": {
@@ -19227,6 +19544,13 @@
             "type": "string",
             "description": "When it was last changed (UTC; equal to CreatedAt for saved menus).",
             "format": "date-time"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissingProductDto"
+            },
+            "description": "What the menu's listed recipes need that the caller's <b>active</b> fridge lacks: required products that are neither\r\nin it nor pantry staples (optional ingredients never count), without duplicates, in course order. Empty means\r\n\"Nothing missing\". Computed per request against the fridge as it is now; recipes no longer listed, and the caller's\r\nown private recipes, add nothing. Always empty in the Company area's read-only view of a member."
           }
         },
         "description": "A menu in My Kitchen: a saved (generated) menu or a custom one, in one shape."
@@ -20962,7 +21286,9 @@
           "requiredCount",
           "matchedCount",
           "usedProductIds",
-          "missing"
+          "missing",
+          "diets",
+          "commentCount"
         ],
         "type": "object",
         "properties": {
@@ -21051,6 +21377,18 @@
             },
             "description": "Required products that are missing; optional ingredients and pantry staples are never listed."
           },
+          "diets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DietCode"
+            },
+            "description": "Diet codes the recipe fits (DietCode values, DietCodes.All order) for the card's diet chips; empty when none or unknown\r\n(and for the caller's own private recipes, which are not in the catalogue index). In memory."
+          },
+          "commentCount": {
+            "type": "integer",
+            "description": "Public comments on the recipe (not deleted or hidden), from the in-memory comment-count cache (refreshed after each\r\ncomment change and every 10 minutes); 0 when none or not loaded yet.",
+            "format": "int32"
+          },
           "imageUrl": {
             "type": [
               "null",
@@ -21098,7 +21436,12 @@
           "steps",
           "visibility",
           "authorName",
-          "isMine"
+          "isMine",
+          "commentCount",
+          "updatedAt",
+          "isIndexable",
+          "contentSource",
+          "related"
         ],
         "type": "object",
         "properties": {
@@ -21240,6 +21583,31 @@
             "type": "boolean",
             "description": "True when the signed-in caller wrote this recipe (always false for guests)."
           },
+          "commentCount": {
+            "type": "integer",
+            "description": "Public comments (not deleted or hidden) on the recipe, from the in-memory comment-count cache; 0 when none, not loaded\r\nyet, or the recipe is not listed (comments are closed then).",
+            "format": "int32"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When the recipe or its text in Language last changed (UTC). Shown as \"Updated {date}\" and used as\r\nthe page's `dateModified` / sitemap `lastmod`.",
+            "format": "date-time"
+          },
+          "isIndexable": {
+            "type": "boolean",
+            "description": "True when search engines may index the page: the recipe is listed (public, shown) and its content is not from\r\ngotvach.bg (`contentSource` ≠ `gotvach`). When false, render `noindex`, no canonical or hreflang, and no\r\nJSON-LD. The API response itself always carries `X-Robots-Tag: noindex`."
+          },
+          "contentSource": {
+            "description": "Where the content comes from: `gotvach` (gotvach.bg; link the source, never indexable), `kaggle` (dataset\r\nlicensed CC BY-SA 3.0: show the attribution and licence link), `web` (found by the web engine), `user`,\r\n`admin`.",
+            "$ref": "#/components/schemas/ContentSource"
+          },
+          "related": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeCardDto"
+            },
+            "description": "Up to 6 indexable recipes for the \"related recipes\" block, shown in Language itself: the same cuisine\r\nfirst (same course before other courses), then the same course from other cuisines; never this recipe and never a\r\ngotvach.bg one. Each recipe page gets its own stable mix. Empty when the recipe has neither cuisine nor course. From\r\nthe in-memory index (no query)."
+          },
           "imageUrl": {
             "type": [
               "null",
@@ -21276,6 +21644,41 @@
           }
         },
         "description": "A recipe page."
+      },
+      "RecipeFacetsResponse": {
+        "required": [
+          "language",
+          "totalCount",
+          "cuisines",
+          "courses"
+        ],
+        "type": "object",
+        "properties": {
+          "language": {
+            "description": "The language the counts are for.",
+            "$ref": "#/components/schemas/Language"
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "Indexable recipes shown in that language.",
+            "format": "int32"
+          },
+          "cuisines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CuisineFacetDto"
+            },
+            "description": "Cuisines with at least `minCount` recipes, most recipes first, then by code."
+          },
+          "courses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CourseFacetDto"
+            },
+            "description": "Courses with at least `minCount` recipes, in course order (starter, main, dessert, ...)."
+          }
+        },
+        "description": "The hubs that exist in one language."
       },
       "RecipeIngredientDto": {
         "required": [
@@ -21789,7 +22192,8 @@
           "dessert",
           "totalMinutes",
           "isComplete",
-          "name"
+          "name",
+          "missing"
         ],
         "type": "object",
         "properties": {
@@ -21858,6 +22262,13 @@
               "string"
             ],
             "description": "The user's own name for the menu (`PATCH /me/saved-menus/{menuId}`), or null: then show the theme."
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissingProductDto"
+            },
+            "description": "What the menu's listed courses need that the caller's <b>active</b> fridge lacks: required products that are neither in\r\nit nor pantry staples (optional ingredients never count), without duplicates, in course order. Empty means \"Nothing\r\nmissing\". Computed per request against the fridge as it is now."
           }
         },
         "description": "A saved menu on the dashboard."
@@ -22525,7 +22936,9 @@
           "title",
           "quantities",
           "servings",
-          "baseServings"
+          "baseServings",
+          "menuName",
+          "menuTheme"
         ],
         "type": "object",
         "properties": {
@@ -22564,9 +22977,87 @@
             "type": "integer",
             "description": "The servings the recipe is written for (equal to `servings` when the amounts are unscaled).",
             "format": "int32"
+          },
+          "menuName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The name of the caller's menu this recipe came with (\"For Carrot bake · Mediterranean menu\"), or null. Derived when the\r\nlist is read, not stored: the newest of the caller's visible menus (saved or custom) whose recipes are <b>all</b> on\r\nthe list and that includes this recipe. Its user-given name (a custom menu's name, or a renamed saved menu's); null\r\nwhen no such menu exists or the menu is an unnamed saved menu (then MenuTheme is set). Plain text."
+          },
+          "menuTheme": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The theme (usually a cuisine code, e.g. `mediterranean`) of that menu when it is an unnamed saved menu, so the\r\napp can say \"Mediterranean menu\"; null otherwise."
           }
         },
         "description": "A recipe a shopping-list item was added for."
+      },
+      "SitemapFeedItemDto": {
+        "required": [
+          "slug",
+          "languages",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "description": "The recipe slug (the page is `/{lang}/recipes/{slug}`)."
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Language"
+            },
+            "description": "The languages the recipe is shown in itself (bg, en, fi order; never empty): one URL per language, each listing the\r\nothers as `hreflang` alternates."
+          },
+          "updatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the recipe or one of its texts last changed (UTC, the `lastmod`), or null when unknown.",
+            "format": "date-time"
+          }
+        },
+        "description": "One indexable recipe in the sitemap feed."
+      },
+      "SitemapFeedResponse": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SitemapFeedItemDto"
+            },
+            "description": "The page's recipes, ordered by slug (ordinal), so pages are stable."
+          },
+          "page": {
+            "type": "integer",
+            "description": "Page number.",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "Page size.",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "Every indexable recipe (pages = ceil(totalCount / pageSize)).",
+            "format": "int32"
+          }
+        },
+        "description": "A page of the sitemap feed."
       },
       "SiteStatusResponse": {
         "required": [

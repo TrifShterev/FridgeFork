@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
-import styles from './RecipePage.module.css';
+import styles from './RecipeArticle.module.css';
 
 /** Placeholder with the shape of the recipe page, shown while the recipe loads or the API wakes up. */
 export function RecipeSkeleton() {

@@ -1,11 +1,223 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
+import { HomeLayout } from '../features/home/HomeLayout';
+import { AppLayout } from './AppLayout';
 import { AppShell } from './AppShell';
 import { NotFoundPage } from './NotFoundPage';
+import { PublicLayout } from './PublicLayout';
 import { RouteErrorPage } from './RouteErrorPage';
+import { AUTH_PAGE, NOINDEX } from './routeHandles';
 import { adminIndexLoader, companyIndexLoader, languageLoader, rootRedirectLoader } from './routeLoaders';
 import { ShellSkeleton } from './ShellSkeleton';
 
 // Every page is a lazy route: its code loads in parallel with the language loader.
+//
+// Routes are grouped by layout:
+// - PublicLayout (top header and footer): auth, legal, about, contact, the SnapMyFridge landing, the recipe hubs, the blog.
+// - AppLayout (sidebar, top bar, tab bar): every other page, including admin and company, which keep their own sub-navigation.
+// - HomeLayout: `/:lang` only. Guests get the landing page in PublicLayout, signed-in users get Kitchen Home in AppLayout.
+//
+// `handle: NOINDEX` marks a private or empty page: the shell renders noindex,nofollow for it.
+
+/** Public pages. */
+const publicRoutes: RouteObject[] = [
+  { path: 'login', handle: AUTH_PAGE, lazy: async () => ({ Component: (await import('../features/auth/LoginPage')).LoginPage }) },
+  { path: 'signup', handle: AUTH_PAGE, lazy: async () => ({ Component: (await import('../features/auth/signup/SignUpPage')).SignUpPage }) },
+  {
+    path: 'forgot-password',
+    handle: AUTH_PAGE,
+    lazy: async () => ({ Component: (await import('../features/auth/ForgotPasswordPage')).ForgotPasswordPage }),
+  },
+  {
+    path: 'reset-password',
+    handle: AUTH_PAGE,
+    lazy: async () => ({ Component: (await import('../features/auth/ResetPasswordPage')).ResetPasswordPage }),
+  },
+  {
+    path: 'confirm-email',
+    handle: AUTH_PAGE,
+    lazy: async () => ({ Component: (await import('../features/auth/ConfirmEmailPage')).ConfirmEmailPage }),
+  },
+  {
+    path: 'auth/external/done',
+    handle: AUTH_PAGE,
+    lazy: async () => ({ Component: (await import('../features/auth/AuthExternalDonePage')).AuthExternalDonePage }),
+  },
+  { path: 'terms', lazy: async () => ({ Component: (await import('../features/legal/TermsPage')).TermsPage }) },
+  { path: 'privacy', lazy: async () => ({ Component: (await import('../features/legal/PrivacyPage')).PrivacyPage }) },
+  { path: 'about', lazy: async () => ({ Component: (await import('../features/about/AboutPage')).AboutPage }) },
+  { path: 'contact', lazy: async () => ({ Component: (await import('../features/contact/ContactPage')).ContactPage }) },
+  // The SnapMyFridge landing and the recipe hubs. The blog is still a stub: an H1 and a "coming soon" line, kept out of search.
+  {
+    path: 'snap-my-fridge',
+    lazy: async () => ({ Component: (await import('../features/landing/SnapLandingPage')).SnapLandingPage }),
+  },
+  // Static two-segment paths: they never collide with `recipes/:slug`.
+  {
+    path: 'recipes/cuisine/:c',
+    lazy: async () => ({ Component: (await import('../features/hubs/HubPage')).CuisineHubPage }),
+  },
+  {
+    path: 'recipes/course/:c',
+    lazy: async () => ({ Component: (await import('../features/hubs/HubPage')).CourseHubPage }),
+  },
+  { path: 'blog', lazy: async () => ({ Component: (await import('../features/stubs/BlogStubPages')).BlogIndexStubPage }) },
+  { path: 'blog/:slug', lazy: async () => ({ Component: (await import('../features/stubs/BlogStubPages')).BlogPostStubPage }) },
+  // Static: the error boundary renders it too, so it is in the main chunk anyway.
+  { path: '*', handle: NOINDEX, Component: NotFoundPage },
+];
+
+/** App pages (the sidebar shell). */
+const appRoutes: RouteObject[] = [
+  { path: 'fridge', lazy: async () => ({ Component: (await import('../features/fridge/FridgePage')).FridgePage }) },
+  {
+    path: 'fridge/scans',
+    handle: NOINDEX,
+    lazy: async () => ({ Component: (await import('../features/snapFridge/SnapHistoryPage')).SnapHistoryPage }),
+  },
+  {
+    path: 'fridge/snap',
+    handle: NOINDEX,
+    lazy: async () => ({ Component: (await import('../features/snapFridge/SnapPage')).SnapPage }),
+  },
+  {
+    path: 'recipes',
+    handle: NOINDEX,
+    lazy: async () => ({ Component: (await import('../features/results/ResultsPage')).ResultsPage }),
+  },
+  { path: 'recipes/:slug', lazy: async () => ({ Component: (await import('../features/recipe/RecipePage')).RecipePage }) },
+  { path: 'diets', lazy: async () => ({ Component: (await import('../features/diets/DietsPage')).DietsPage }) },
+  {
+    path: 'dashboard',
+    handle: NOINDEX,
+    lazy: async () => ({ Component: (await import('../features/dashboard/DashboardPage')).DashboardPage }),
+  },
+  {
+    path: 'dashboard/cookbooks/:cookbookId',
+    handle: NOINDEX,
+    lazy: async () => ({ Component: (await import('../features/kitchen/cookbooks/CookbookPage')).CookbookPage }),
+  },
+  {
+    path: 'shopping-list',
+    handle: NOINDEX,
+    lazy: async () => ({ Component: (await import('../features/shoppingList/ShoppingListPage')).ShoppingListPage }),
+  },
+  {
+    path: 'shopping-list/print',
+    handle: NOINDEX,
+    lazy: async () => ({ Component: (await import('../features/shoppingList/ShoppingListPrintPage')).ShoppingListPrintPage }),
+  },
+  {
+    path: 'my-recipes',
+    handle: NOINDEX,
+    lazy: async () => ({ Component: (await import('../features/userRecipes/MyRecipesPage')).MyRecipesPage }),
+  },
+  {
+    path: 'my-recipes/new',
+    handle: NOINDEX,
+    lazy: async () => ({ Component: (await import('../features/userRecipes/UserRecipeFormPage')).UserRecipeFormPage }),
+  },
+  {
+    path: 'my-recipes/:id/edit',
+    handle: NOINDEX,
+    lazy: async () => ({ Component: (await import('../features/userRecipes/UserRecipeFormPage')).UserRecipeFormPage }),
+  },
+  { path: 'search', handle: NOINDEX, lazy: async () => ({ Component: (await import('../features/search/SearchPage')).SearchPage }) },
+  { path: 'pro', lazy: async () => ({ Component: (await import('../features/pro/ProPage')).ProPage }) },
+  { path: 'account', handle: NOINDEX, lazy: async () => ({ Component: (await import('../features/account/AccountPage')).AccountPage }) },
+  {
+    // The admin area is one lazy chunk group; AdminLayout is the route guard (login, 403, idle timeout).
+    path: 'admin',
+    handle: NOINDEX,
+    lazy: async () => ({ Component: (await import('../features/admin/AdminLayout')).AdminLayout }),
+    children: [
+      { index: true, loader: adminIndexLoader },
+      {
+        path: 'review',
+        lazy: async () => ({ Component: (await import('../features/admin/ReviewQueuePage')).ReviewQueuePage }),
+      },
+      {
+        path: 'review/:id',
+        lazy: async () => ({ Component: (await import('../features/admin/RecipeReviewPage')).RecipeReviewPage }),
+      },
+      {
+        path: 'review/submissions/:id',
+        lazy: async () => ({ Component: (await import('../features/admin/SubmissionReviewPage')).SubmissionReviewPage }),
+      },
+      {
+        path: 'recipes',
+        lazy: async () => ({ Component: (await import('../features/admin/RecipeListPage')).RecipeListPage }),
+      },
+      {
+        path: 'recipes/new',
+        lazy: async () => ({ Component: (await import('../features/admin/RecipeFormPage')).RecipeFormPage }),
+      },
+      {
+        path: 'recipes/:id',
+        lazy: async () => ({ Component: (await import('../features/admin/RecipeFormPage')).RecipeFormPage }),
+      },
+      {
+        path: 'users',
+        lazy: async () => ({ Component: (await import('../features/admin/UsersPage')).UsersPage }),
+      },
+      {
+        path: 'comments',
+        lazy: async () => ({ Component: (await import('../features/admin/CommentsPage')).CommentsPage }),
+      },
+      {
+        path: 'scans',
+        lazy: async () => ({ Component: (await import('../features/admin/ScanStatsPage')).ScanStatsPage }),
+      },
+      {
+        path: 'audit',
+        lazy: async () => ({ Component: (await import('../features/admin/AuditLogPage')).AuditLogPage }),
+      },
+      {
+        path: 'go-live',
+        lazy: async () => ({ Component: (await import('../features/admin/GoLivePage')).GoLivePage }),
+      },
+      {
+        path: 'organizations',
+        lazy: async () => ({
+          Component: (await import('../features/admin/organizations/OrganizationsPage')).OrganizationsPage,
+        }),
+      },
+      {
+        path: 'organizations/:id',
+        lazy: async () => ({
+          Component: (await import('../features/admin/organizations/OrganizationDetailPage')).OrganizationDetailPage,
+        }),
+      },
+    ],
+  },
+  {
+    // The company area is its own lazy group: CompanyLayout is the route guard (login, 403, inactive company). A normal session: no admin idle timeout.
+    path: 'company',
+    handle: NOINDEX,
+    lazy: async () => ({ Component: (await import('../features/company/CompanyLayout')).CompanyLayout }),
+    children: [
+      { index: true, loader: companyIndexLoader },
+      {
+        path: 'users',
+        lazy: async () => ({ Component: (await import('../features/company/CompanyUsersPage')).CompanyUsersPage }),
+      },
+      {
+        path: 'users/:id',
+        lazy: async () => ({ Component: (await import('../features/company/CompanyUserDetailPage')).CompanyUserDetailPage }),
+      },
+      {
+        path: 'submissions',
+        lazy: async () => ({ Component: (await import('../features/company/CompanySubmissionsPage')).CompanySubmissionsPage }),
+      },
+      {
+        path: 'submissions/:id',
+        lazy: async () => ({
+          Component: (await import('../features/company/CompanySubmissionReviewPage')).CompanySubmissionReviewPage,
+        }),
+      },
+    ],
+  },
+];
+
 const routes: RouteObject[] = [
   {
     path: '/',
@@ -19,164 +231,20 @@ const routes: RouteObject[] = [
     HydrateFallback: ShellSkeleton,
     children: [
       {
-        // Pathless layout so page errors render inside the shell (header and tab bar stay).
-        ErrorBoundary: RouteErrorPage,
+        // `/:lang`: the landing page for guests (PublicLayout), Kitchen Home for signed-in users (AppLayout).
+        Component: HomeLayout,
         children: [
           {
-            index: true,
-            lazy: async () => ({ Component: (await import('../features/landing/LandingPage')).LandingPage }),
-          },
-          { path: 'fridge', lazy: async () => ({ Component: (await import('../features/fridge/FridgePage')).FridgePage }) },
-          {
-            path: 'fridge/scans',
-            lazy: async () => ({ Component: (await import('../features/snapFridge/SnapHistoryPage')).SnapHistoryPage }),
-          },
-          { path: 'recipes', lazy: async () => ({ Component: (await import('../features/results/ResultsPage')).ResultsPage }) },
-          { path: 'recipes/:slug', lazy: async () => ({ Component: (await import('../features/recipe/RecipePage')).RecipePage }) },
-          { path: 'diets', lazy: async () => ({ Component: (await import('../features/diets/DietsPage')).DietsPage }) },
-          { path: 'dashboard', lazy: async () => ({ Component: (await import('../features/dashboard/DashboardPage')).DashboardPage }) },
-          {
-            path: 'dashboard/cookbooks/:cookbookId',
-            lazy: async () => ({ Component: (await import('../features/kitchen/cookbooks/CookbookPage')).CookbookPage }),
-          },
-          {
-            path: 'shopping-list/print',
-            lazy: async () => ({ Component: (await import('../features/shoppingList/ShoppingListPrintPage')).ShoppingListPrintPage }),
-          },
-          {
-            path: 'my-recipes',
-            lazy: async () => ({ Component: (await import('../features/userRecipes/MyRecipesPage')).MyRecipesPage }),
-          },
-          {
-            path: 'my-recipes/new',
-            lazy: async () => ({ Component: (await import('../features/userRecipes/UserRecipeFormPage')).UserRecipeFormPage }),
-          },
-          {
-            path: 'my-recipes/:id/edit',
-            lazy: async () => ({ Component: (await import('../features/userRecipes/UserRecipeFormPage')).UserRecipeFormPage }),
-          },
-          { path: 'search', lazy: async () => ({ Component: (await import('../features/search/SearchPage')).SearchPage }) },
-          { path: 'pro', lazy: async () => ({ Component: (await import('../features/pro/ProPage')).ProPage }) },
-          { path: 'login', lazy: async () => ({ Component: (await import('../features/auth/LoginPage')).LoginPage }) },
-          { path: 'signup', lazy: async () => ({ Component: (await import('../features/auth/signup/SignUpPage')).SignUpPage }) },
-          {
-            path: 'account',
-            lazy: async () => ({ Component: (await import('../features/account/AccountPage')).AccountPage }),
-          },
-          {
-            path: 'confirm-email',
-            lazy: async () => ({ Component: (await import('../features/auth/ConfirmEmailPage')).ConfirmEmailPage }),
-          },
-          {
-            path: 'auth/external/done',
-            lazy: async () => ({ Component: (await import('../features/auth/AuthExternalDonePage')).AuthExternalDonePage }),
-          },
-          { path: 'terms', lazy: async () => ({ Component: (await import('../features/legal/TermsPage')).TermsPage }) },
-          { path: 'privacy', lazy: async () => ({ Component: (await import('../features/legal/PrivacyPage')).PrivacyPage }) },
-          { path: 'about', lazy: async () => ({ Component: (await import('../features/about/AboutPage')).AboutPage }) },
-          { path: 'contact', lazy: async () => ({ Component: (await import('../features/contact/ContactPage')).ContactPage }) },
-          {
-            path: 'forgot-password',
-            lazy: async () => ({ Component: (await import('../features/auth/ForgotPasswordPage')).ForgotPasswordPage }),
-          },
-          {
-            path: 'reset-password',
-            lazy: async () => ({ Component: (await import('../features/auth/ResetPasswordPage')).ResetPasswordPage }),
-          },
-          {
-            // The admin area is one lazy chunk group; AdminLayout is the route guard (login, 403, idle timeout).
-            path: 'admin',
-            lazy: async () => ({ Component: (await import('../features/admin/AdminLayout')).AdminLayout }),
+            // Pathless layout so page errors render inside the shell (header or sidebar stay).
+            ErrorBoundary: RouteErrorPage,
             children: [
-              { index: true, loader: adminIndexLoader },
-              {
-                path: 'review',
-                lazy: async () => ({ Component: (await import('../features/admin/ReviewQueuePage')).ReviewQueuePage }),
-              },
-              {
-                path: 'review/:id',
-                lazy: async () => ({ Component: (await import('../features/admin/RecipeReviewPage')).RecipeReviewPage }),
-              },
-              {
-                path: 'review/submissions/:id',
-                lazy: async () => ({ Component: (await import('../features/admin/SubmissionReviewPage')).SubmissionReviewPage }),
-              },
-              {
-                path: 'recipes',
-                lazy: async () => ({ Component: (await import('../features/admin/RecipeListPage')).RecipeListPage }),
-              },
-              {
-                path: 'recipes/new',
-                lazy: async () => ({ Component: (await import('../features/admin/RecipeFormPage')).RecipeFormPage }),
-              },
-              {
-                path: 'recipes/:id',
-                lazy: async () => ({ Component: (await import('../features/admin/RecipeFormPage')).RecipeFormPage }),
-              },
-              {
-                path: 'users',
-                lazy: async () => ({ Component: (await import('../features/admin/UsersPage')).UsersPage }),
-              },
-              {
-                path: 'comments',
-                lazy: async () => ({ Component: (await import('../features/admin/CommentsPage')).CommentsPage }),
-              },
-              {
-                path: 'scans',
-                lazy: async () => ({ Component: (await import('../features/admin/ScanStatsPage')).ScanStatsPage }),
-              },
-              {
-                path: 'audit',
-                lazy: async () => ({ Component: (await import('../features/admin/AuditLogPage')).AuditLogPage }),
-              },
-              {
-                path: 'go-live',
-                lazy: async () => ({ Component: (await import('../features/admin/GoLivePage')).GoLivePage }),
-              },
-              {
-                path: 'organizations',
-                lazy: async () => ({
-                  Component: (await import('../features/admin/organizations/OrganizationsPage')).OrganizationsPage,
-                }),
-              },
-              {
-                path: 'organizations/:id',
-                lazy: async () => ({
-                  Component: (await import('../features/admin/organizations/OrganizationDetailPage')).OrganizationDetailPage,
-                }),
-              },
+              { index: true, lazy: async () => ({ Component: (await import('../features/home/HomeRoute')).HomeRoute }) },
             ],
           },
-          {
-            // The company area is its own lazy group: CompanyLayout is the route guard (login, 403, inactive company). A normal session: no admin idle timeout.
-            path: 'company',
-            lazy: async () => ({ Component: (await import('../features/company/CompanyLayout')).CompanyLayout }),
-            children: [
-              { index: true, loader: companyIndexLoader },
-              {
-                path: 'users',
-                lazy: async () => ({ Component: (await import('../features/company/CompanyUsersPage')).CompanyUsersPage }),
-              },
-              {
-                path: 'users/:id',
-                lazy: async () => ({ Component: (await import('../features/company/CompanyUserDetailPage')).CompanyUserDetailPage }),
-              },
-              {
-                path: 'submissions',
-                lazy: async () => ({ Component: (await import('../features/company/CompanySubmissionsPage')).CompanySubmissionsPage }),
-              },
-              {
-                path: 'submissions/:id',
-                lazy: async () => ({
-                  Component: (await import('../features/company/CompanySubmissionReviewPage')).CompanySubmissionReviewPage,
-                }),
-              },
-            ],
-          },
-          // Static: the error boundary renders it too, so it is in the main chunk anyway.
-          { path: '*', Component: NotFoundPage },
         ],
       },
+      { Component: PublicLayout, children: [{ ErrorBoundary: RouteErrorPage, children: publicRoutes }] },
+      { Component: AppLayout, children: [{ ErrorBoundary: RouteErrorPage, children: appRoutes }] },
     ],
   },
 ];

@@ -8,7 +8,7 @@
 .legend {
   margin-block-end: var(--ff-space-3);
   padding: 0;
-  font-size: var(--ff-text-md);
+  font-size: var(--ff-text-base);
   font-weight: var(--ff-weight-semibold);
 }
 
@@ -64,7 +64,7 @@
   padding: var(--ff-space-5) var(--ff-space-4) var(--ff-space-4);
   border: var(--ff-border-width-strong) solid var(--ff-color-control-border);
   border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-surface);
+  background: var(--ff-color-surface-card);
   transition:
     border-color var(--ff-duration-fast) var(--ff-ease),
     background-color var(--ff-duration-fast) var(--ff-ease),
@@ -72,7 +72,7 @@
 }
 
 .option:hover .card {
-  border-color: var(--ff-color-text-muted);
+  border-color: var(--ff-color-ink-muted);
 }
 
 .input:checked + .card {
@@ -99,7 +99,7 @@
   padding: var(--ff-space-0-5) var(--ff-space-2-5);
   border-radius: var(--ff-radius-pill);
   background: var(--ff-color-gold);
-  color: var(--ff-color-text);
+  color: var(--ff-color-ink);
   font-size: var(--ff-text-2xs);
   font-weight: var(--ff-weight-black);
   letter-spacing: var(--ff-tracking-label);
@@ -123,14 +123,14 @@
   height: var(--ff-icon-md);
   border: var(--ff-border-width-strong) solid var(--ff-color-control-border);
   border-radius: var(--ff-radius-pill);
-  background: var(--ff-color-surface);
+  background: var(--ff-color-surface-card);
 }
 
 .dot::after {
   width: var(--ff-space-2-5);
   height: var(--ff-space-2-5);
   border-radius: var(--ff-radius-pill);
-  background: var(--ff-color-accent);
+  background: var(--ff-color-berry);
   content: "";
   opacity: 0;
   transform: scale(0.4);
@@ -140,7 +140,7 @@
 }
 
 .input:checked + .card .dot {
-  border-color: var(--ff-color-accent);
+  border-color: var(--ff-color-berry);
 }
 
 .input:checked + .card .dot::after {
@@ -157,13 +157,13 @@
 }
 
 .price {
-  font-size: var(--ff-text-lg);
+  font-size: var(--ff-text-xl);
   font-weight: var(--ff-weight-bold);
   overflow-wrap: anywhere;
 }
 
 .description {
-  color: var(--ff-color-text-soft);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
   line-height: var(--ff-leading-body);
   overflow-wrap: anywhere;

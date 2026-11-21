@@ -4,6 +4,7 @@ using FridgeFork.Application.Products.SearchProducts;
 using FridgeFork.Application.Recipes.GetFeaturedRecipes;
 using FridgeFork.Application.Recipes.GetRecipe;
 using FridgeFork.Application.Recipes.SearchCatalogue;
+using FridgeFork.Application.Recipes.Seo;
 using FridgeFork.Application.Site;
 using FridgeFork.Application.Suggestions;
 using FridgeFork.Application.Suggestions.Local.GetSuggestions;
@@ -26,6 +27,9 @@ internal static class GuestEndpoints
     public const string SuggestionsTag = "Suggestions";
     public const string RecipesTag = "Recipes";
     public const string SiteTag = "Site";
+
+    /// <summary>The SEO feeds hold no per-user data and change slowly: any cache may keep them for an hour.</summary>
+    private const string SeoCacheControl = "public, max-age=3600";
 
     public static RouteGroupBuilder MapSiteStatus(this RouteGroupBuilder v1)
     {
@@ -153,6 +157,65 @@ internal static class GuestEndpoints
                 "Fewer items, or none, when the catalogue has fewer such recipes. Cards carry no fridge match (`coverage` 0) " +
                 "and always have an `imageUrl`. In memory, no database query. Sent with `Cache-Control: no-store`.");
 
+        // SEO feeds (literal segments, so they never reach GetRecipe). Indexable recipes only, served from the index.
+        guest.MapGet("/recipes/sitemap-feed", (
+                [AsParameters] SitemapFeedParameters parameters,
+                GetSitemapFeedHandler handler,
+                HttpContext context) =>
+            {
+                context.Response.Headers.CacheControl = SeoCacheControl;
+                return TypedResults.Ok(handler.Handle(parameters.ToQuery()));
+            })
+            .AddEndpointFilter<SitemapFeedValidation>()
+            .ProducesValidationProblem()
+            .WithName("GetRecipeSitemapFeed")
+            .WithTags(RecipesTag)
+            .WithSummary("Indexable recipes for the sitemaps")
+            .WithDescription(
+                "Every indexable recipe (listed for guests and not from gotvach.bg; unlisted, hidden and deleted recipes are " +
+                "never in it), ordered by slug, paged: `page` (default 1), `pageSize` 1–5,000 (default 1,000). Each item has " +
+                "the `slug`, the `languages` it is shown in (one URL each, with `hreflang` alternates) and `updatedAt` " +
+                "(`lastmod`, null when unknown). Language-independent. In memory, no database query. Sent with " +
+                "`Cache-Control: public, max-age=3600`.");
+
+        guest.MapGet("/recipes/browse", (
+                [AsParameters] BrowseRecipesParameters parameters,
+                BrowseRecipesHandler handler,
+                HttpContext context) =>
+            {
+                context.Response.Headers.CacheControl = SeoCacheControl;
+                return TypedResults.Ok(handler.Handle(parameters.ToQuery(), context.GetRequestLanguage()));
+            })
+            .AddEndpointFilter<BrowseRecipesValidation>()
+            .ProducesValidationProblem()
+            .WithName("BrowseRecipes")
+            .WithTags(RecipesTag)
+            .WithSummary("A cuisine or course hub page")
+            .WithDescription(
+                "Indexable recipes (listed, not from gotvach.bg) shown in the request language itself, filtered by `cuisine` " +
+                "(lower-case code) and/or `course`, with a photo first, then by title. Paged: `page` (default 1), `pageSize` " +
+                "1–100 (default 24); `totalCount` 0 means the hub does not exist. Cards carry no fridge match (`coverage` 0). " +
+                "In memory, no database query. Sent with `Cache-Control: public, max-age=3600`.");
+
+        guest.MapGet("/recipes/facets", (
+                [AsParameters] RecipeFacetsParameters parameters,
+                GetRecipeFacetsHandler handler,
+                HttpContext context) =>
+            {
+                context.Response.Headers.CacheControl = SeoCacheControl;
+                return TypedResults.Ok(handler.Handle(parameters.ToQuery(), context.GetRequestLanguage()));
+            })
+            .AddEndpointFilter<RecipeFacetsValidation>()
+            .ProducesValidationProblem()
+            .WithName("GetRecipeFacets")
+            .WithTags(RecipesTag)
+            .WithSummary("The cuisine and course hubs with their counts")
+            .WithDescription(
+                "The cuisines and courses that have indexable recipes (listed, not from gotvach.bg) shown in the request " +
+                "language, with their counts; `minCount` (1–1,000, default 1) leaves out smaller hubs. Cuisines most " +
+                "recipes first; courses in course order. In memory, no database query. Sent with " +
+                "`Cache-Control: public, max-age=3600`.");
+
         guest.MapGet("/recipes/{slug}", async Task<Results<Ok<RecipeDetailDto>, StatusCodeHttpResult, ProblemHttpResult>> (
                 [AsParameters] RecipeParameters parameters,
                 GetRecipeHandler handler,
@@ -192,7 +255,10 @@ internal static class GuestEndpoints
                 "approved recipe of theirs, whatever `capabilities.recipePrint` says), and `authorName` is the byline of a " +
                 "user recipe (null once the author's account is deleted). `rating` is the Fork-o-meter of a public recipe " +
                 "(`average`, `count`, and `myStars` when the request carries an access token; null when the recipe is not " +
-                "public). Supports `If-None-Match` (ETag → 304; the ETag differs per viewer).");
+                "public). `isIndexable` says whether search engines may index the page (listed and not from gotvach.bg; " +
+                "`contentSource` tells the source for the attribution), `updatedAt` is the last change, `commentCount` the " +
+                "public comments and `related` up to 6 indexable recipes (same cuisine, then same course). Like every API " +
+                "response it carries `X-Robots-Tag: noindex`. Supports `If-None-Match` (ETag → 304; the ETag differs per viewer).");
 
         return v1;
     }
@@ -238,6 +304,35 @@ internal static class GuestEndpoints
         public GetFeaturedRecipesQuery ToQuery() => new(Count);
     }
 
+    /// <summary>Query string of <c>GET /recipes/sitemap-feed</c>.</summary>
+    internal readonly record struct SitemapFeedParameters(
+        [FromQuery(Name = "page")] int? Page,
+        [FromQuery(Name = "pageSize")] int? PageSize)
+    {
+        public SitemapFeedQuery ToQuery() => new(Page, PageSize);
+    }
+
+    /// <summary>Query string of <c>GET /recipes/browse</c>.</summary>
+    internal readonly record struct BrowseRecipesParameters(
+        [FromQuery(Name = "cuisine")] string? Cuisine,
+        [FromQuery(Name = "course"), EnumParameter(typeof(Course))] string? Course,
+        [FromQuery(Name = "page")] int? Page,
+        [FromQuery(Name = "pageSize")] int? PageSize)
+    {
+        /// <summary>The query; an unknown <c>course</c> is recorded in <paramref name="errors"/> (the filter answers 400).</summary>
+        public BrowseRecipesQuery ToQuery(IDictionary<string, string[]> errors) =>
+            new(Cuisine, EnumParameter.Parse<Course>(Course, "course", errors), Page, PageSize);
+
+        public BrowseRecipesQuery ToQuery() => ToQuery(new Dictionary<string, string[]>());
+    }
+
+    /// <summary>Query string of <c>GET /recipes/facets</c>.</summary>
+    internal readonly record struct RecipeFacetsParameters(
+        [FromQuery(Name = "minCount")] int? MinCount)
+    {
+        public RecipeFacetsQuery ToQuery() => new(MinCount);
+    }
+
     /// <summary>Route and query of <c>GET /recipes/{slug}</c>.</summary>
     internal readonly record struct RecipeParameters(
         [FromRoute(Name = "slug")] string Slug,
@@ -274,6 +369,44 @@ internal static class GuestEndpoints
         public ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>
             ValidationFilter<GetFeaturedRecipesQuery>.ValidateAsync(
                 context, next, context.Arguments.OfType<FeaturedRecipesParameters>().Select(p => p.ToQuery()).FirstOrDefault());
+    }
+
+    /// <summary>Validates <see cref="SitemapFeedParameters"/> as a <see cref="SitemapFeedQuery"/>.</summary>
+    private sealed class SitemapFeedValidation : IEndpointFilter
+    {
+        public ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>
+            ValidationFilter<SitemapFeedQuery>.ValidateAsync(
+                context, next, context.Arguments.OfType<SitemapFeedParameters>().Select(p => p.ToQuery()).FirstOrDefault());
+    }
+
+    /// <summary>Validates <see cref="BrowseRecipesParameters"/> (the course value, then the <see cref="BrowseRecipesQuery"/>).</summary>
+    private sealed class BrowseRecipesValidation : IEndpointFilter
+    {
+        public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+        {
+            var parameters = context.Arguments.OfType<BrowseRecipesParameters>().ToList();
+            if (parameters.Count == 0)
+            {
+                return await next(context);
+            }
+
+            var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+            var query = parameters[0].ToQuery(errors);
+            if (EnumParameter.Problem(context.HttpContext, errors, ("course", typeof(Course))) is { } invalid)
+            {
+                return invalid;
+            }
+
+            return await ValidationFilter<BrowseRecipesQuery>.ValidateAsync(context, next, query);
+        }
+    }
+
+    /// <summary>Validates <see cref="RecipeFacetsParameters"/> as a <see cref="RecipeFacetsQuery"/>.</summary>
+    private sealed class RecipeFacetsValidation : IEndpointFilter
+    {
+        public ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>
+            ValidationFilter<RecipeFacetsQuery>.ValidateAsync(
+                context, next, context.Arguments.OfType<RecipeFacetsParameters>().Select(p => p.ToQuery()).FirstOrDefault());
     }
 
     /// <summary>Validates <see cref="RecipeParameters"/> as a <see cref="GetRecipeQuery"/>.</summary>

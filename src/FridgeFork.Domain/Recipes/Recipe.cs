@@ -75,6 +75,12 @@ public class Recipe : Entity
 
     public Origin Origin { get; set; }
 
+    /// <summary>
+    /// Where the content comes from (gotvach.bg, Kaggle, web engine, user, admin). Drives search-engine indexing:
+    /// <see cref="ContentSource.Gotvach"/> recipes are never indexable. Defaults to Gotvach so an unset value fails closed.
+    /// </summary>
+    public ContentSource ContentSource { get; set; }
+
     /// <summary>The author of a User recipe. Null for catalogue and web recipes.</summary>
     public Guid? AuthorId { get; set; }
 

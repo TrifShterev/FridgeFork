@@ -26,22 +26,22 @@
 }
 
 .success {
-  background: var(--ff-color-success-bg);
-  color: var(--ff-color-success-text);
+  background: var(--ff-color-mint);
+  color: var(--ff-color-mint-ink);
 }
 
 .failure {
-  background: var(--ff-color-missing-bg);
-  color: var(--ff-color-danger-deep);
+  background: var(--ff-color-peach);
+  color: var(--ff-color-danger);
 }
 
 .dataUse {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
 }
 
 .link {
-  color: var(--ff-color-link);
+  color: var(--ff-color-berry);
   font-weight: var(--ff-weight-semibold);
   text-decoration: underline;
 }

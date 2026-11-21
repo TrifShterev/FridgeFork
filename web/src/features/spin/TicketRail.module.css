@@ -1,0 +1,151 @@
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-display-m);
+  font-weight: var(--ff-weight-display);
+  line-height: var(--ff-leading-display-m);
+}
+
+.heading:focus {
+  /* Focus moved here by script after a show: no ring unless the browser says it is a keyboard focus (below). */
+  outline: none;
+}
+
+.heading:focus-visible {
+  border-radius: var(--ff-radius-sm);
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 4px;
+}
+
+/* The 12px steel rail the tickets hang from. */
+.steel {
+  height: var(--ff-rail-height);
+  border-radius: var(--ff-radius-pill);
+  background: linear-gradient(
+    180deg,
+    var(--ff-color-rail-light) 0%,
+    var(--ff-color-rail-mid) 45%,
+    var(--ff-color-rail-steel) 100%
+  );
+  box-shadow: var(--ff-shadow-float);
+}
+
+/* Rail and tickets move as one: a sideways scroller when there are more than 3 tickets. */
+.track {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+}
+
+.track.scrolls {
+  display: grid;
+  grid-template-columns: minmax(100%, max-content);
+  align-content: start;
+  padding-bottom: var(--ff-space-3);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--ff-space-2);
+  scrollbar-color: var(--ff-color-rail-steel) transparent;
+  scrollbar-width: thin;
+}
+
+.track.scrolls:focus-visible {
+  border-radius: var(--ff-radius-md);
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 4px;
+}
+
+.printing {
+  padding-block: var(--ff-space-2);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: var(--ff-space-6);
+  margin: 0;
+  padding: var(--ff-space-2) 0 0;
+  list-style: none;
+
+  /* Tickets read this custom property: the tilt of each one comes from its place in the rail. */
+  --ff-ticket-tilt-factor: 0.5;
+}
+
+.scrolls > .grid {
+  display: grid;
+  grid-auto-columns: min(300px, 78%);
+  grid-auto-flow: column;
+  grid-template-columns: none;
+  padding-inline: var(--ff-space-2);
+}
+
+.scrolls > .grid > li {
+  scroll-snap-align: start;
+}
+
+.grid > li:nth-child(3n + 1) {
+  --ff-ticket-tilt: calc(var(--ff-tilt-a) * var(--ff-ticket-tilt-factor));
+}
+
+.grid > li:nth-child(3n + 2) {
+  --ff-ticket-tilt: calc(var(--ff-tilt-b) * var(--ff-ticket-tilt-factor));
+}
+
+.grid > li:nth-child(3n) {
+  --ff-ticket-tilt: calc(var(--ff-tilt-c) * var(--ff-ticket-tilt-factor));
+}
+
+@media (width >= 769px) {
+  .grid {
+    --ff-ticket-tilt-factor: 1;
+  }
+}
+
+/* No tilt in dense grids, on touch screens, or under reduced motion. */
+.grid.flat > li:nth-child(n) {
+  --ff-ticket-tilt: 0deg;
+}
+
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  .grid > li:nth-child(n) {
+    --ff-ticket-tilt: 0deg;
+  }
+}
+
+/* Tickets drop onto the rail one after another (700ms each, 150ms apart). */
+@media (prefers-reduced-motion: no-preference) {
+  .drop > li {
+    animation: ticketDrop var(--ff-duration-drop) var(--ff-ease-drop) 1 both;
+  }
+
+  .drop > li:nth-child(2) {
+    animation-delay: 150ms;
+  }
+
+  .drop > li:nth-child(3) {
+    animation-delay: 300ms;
+  }
+
+  .drop > li:nth-child(n + 4) {
+    animation-delay: 450ms;
+  }
+}
+
+@keyframes ticketDrop {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--ff-space-10) * -1));
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

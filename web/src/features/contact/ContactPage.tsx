@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
-import { usePageMeta } from '../../app/usePageMeta';
+import { useLanguage } from '../../i18n/useLanguage';
 import { CONTACT_SIGNATURE } from '../../lib/brand';
 import { VisuallyHidden } from '../../ui/VisuallyHidden/VisuallyHidden';
 import { ConnectedContactForm } from './ConnectedContactForm';
 import { CONTACT_EMAIL, PARTNERS_EMAIL, SOCIAL_LINKS } from './contactDetails';
 import { buttonClasses } from '../../ui/Button/buttonClasses';
+import { SeoHead } from '../../seo/SeoHead';
 import styles from './Contact.module.css';
 
 const PARTNER_IDS = ['stores', 'restaurants', 'producers', 'delivery', 'tech'] as const;
@@ -15,8 +16,8 @@ const PARTNER_PHOTO_IDS = ['stores', 'restaurants', 'delivery', 'together'] as c
 /** Contact: support, business partnerships (#partners), the message form and social links. All text is plain text. */
 export function ContactPage() {
   const { t } = useTranslation();
+  const lang = useLanguage();
   const { hash } = useLocation();
-  usePageMeta({ title: t('nav.contact'), description: t('contact.meta.description'), path: '/contact' });
 
   // ScrollRestoration scrolls to a hash on navigation; this is the fallback for a hash that is set after the
   // page has rendered (a lazy route, or a link to the current page).
@@ -26,6 +27,7 @@ export function ContactPage() {
 
   return (
     <article data-cy="contact-page">
+      <SeoHead title={t('seo.contact.title')} description={t('seo.contact.description')} path="/contact" language={lang} />
       <header className={styles.hero} data-cy="contact-hero">
         <div className={styles.heroInner}>
           <div className={styles.heroCopy}>
@@ -106,7 +108,7 @@ export function ContactPage() {
             {PARTNER_IDS.map((id) => (
               <li key={id} data-cy={`contact-partner-${id}`}>
                 <strong>{t(`contact.partners.items.${id}.name`)}</strong>
-                {' – '}
+                {' · '}
                 {t(`contact.partners.items.${id}.desc`)}
               </li>
             ))}

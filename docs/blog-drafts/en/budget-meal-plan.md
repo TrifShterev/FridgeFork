@@ -73,7 +73,7 @@ Bread, cooked grains, sauces and leftovers freeze well. Freezing is cheaper than
 
 The weak point of most shopping lists is that they don't know what's at home. FridgeFork's does:
 
-- **Add missing products from any recipe or menu** with one tap. Products already in your fridge are marked as covered, so they don't get bought twice.
+- **Add missing products from any recipe or menu** with one tap. FridgeFork compares amounts, not just names: if a recipe needs 3 bananas and your fridge has 1, only 2 go on the list.
 - **Plan the week, list the week (Pro).** In the Meal planner, *Add this week to shopping list* collects the ingredients of every planned meal.
 - **Take it with you.** Copy the list as text or print it.
 - **Close the loop.** After shopping, tick what you bought and move it into your fridge in one go.

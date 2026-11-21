@@ -37,6 +37,15 @@ public static class ProblemAssertions
 {
     public const string TypeBase = "https://fridgefork.app/problems/";
 
+    /// <summary>The slug after <c>/problems/</c> of a problem <c>type</c> URI; the base differs when <c>App:PublicWebBaseUrl</c> is set.</summary>
+    public static string SlugOf(string type)
+    {
+        const string marker = "/problems/";
+        var at = type.IndexOf(marker, StringComparison.Ordinal);
+        at.ShouldBeGreaterThanOrEqualTo(0, type);
+        return type[(at + marker.Length)..];
+    }
+
     /// <summary>
     /// Asserts an RFC 7807 answer of the given status and stable <c>type</c> (<c>https://fridgefork.app/problems/{slug}</c>),
     /// with a title, the status echoed, a traceId and no exception text; returns the body.
@@ -49,7 +58,7 @@ public static class ProblemAssertions
 
         using var document = JsonDocument.Parse(text);
         var root = document.RootElement.Clone();
-        root.GetProperty("type").GetString().ShouldBe(TypeBase + slug, text);
+        SlugOf(root.GetProperty("type").GetString()!).ShouldBe(slug, text);
         root.GetProperty("status").GetInt32().ShouldBe((int)status);
         root.GetProperty("title").GetString().ShouldNotBeNullOrWhiteSpace();
         root.GetProperty("traceId").GetString().ShouldNotBeNullOrWhiteSpace();

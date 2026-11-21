@@ -1,117 +1,118 @@
 /*
- * Three columns on a wide screen: add products | the fridge | the shopping list. Between 901 and 1279 px the
- * add form runs across the top and the fridge and the list sit side by side below it. At 900 px and below
- * everything stacks.
+ * The page lays itself out by the width of the content area (a container query), not the window: the sidebar and
+ * the icon rail take 256 and 76px of it. Wide: the fridge column | the side panels (Ready to cook, Use these first).
+ * Narrow: one column, with the two panels side by side when there is room.
  */
+.frame {
+  container-type: inline-size;
+}
+
 .page {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 380px) minmax(320px, 400px);
+  grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
-    "main side list"
-    "snap side list";
-  gap: var(--ff-space-8);
-  align-items: start;
-  max-width: calc(var(--ff-content-max) + 280px);
+    "head"
+    "main"
+    "side"
+    "list";
+  gap: var(--ff-space-5);
+  max-width: var(--ff-content-max);
   margin: 0 auto;
-  padding: var(--ff-space-10) var(--ff-gutter) var(--ff-space-16);
+  padding: var(--ff-space-8) var(--ff-gutter) var(--ff-space-16);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  grid-area: head;
+  gap: var(--ff-space-4) var(--ff-space-6);
+}
+
+.intro {
+  display: flex;
+  flex: 1 1 22rem;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  min-width: 0;
+}
+
+.title {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-display-l);
+  font-weight: var(--ff-weight-black);
+  line-height: var(--ff-leading-display-l);
+  letter-spacing: var(--ff-tracking-display);
+  text-wrap: balance;
+}
+
+.lead {
+  max-width: var(--ff-measure);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-body);
+  text-wrap: pretty;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--ff-space-3);
 }
 
 .main {
   display: flex;
   flex-direction: column;
   grid-area: main;
-  gap: var(--ff-space-6);
+  gap: var(--ff-space-5);
   min-width: 0;
 }
 
-.intro {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ff-space-3);
-}
-
-.title {
-  font-family: var(--ff-font-display);
-  font-size: var(--ff-text-display-md);
-  font-weight: var(--ff-weight-medium);
-  line-height: var(--ff-leading-tight);
-  letter-spacing: var(--ff-tracking-display);
-  text-wrap: balance;
-}
-
-.lead {
-  max-width: 560px;
-  color: var(--ff-color-text-soft);
-  font-size: var(--ff-text-lead);
-  text-wrap: pretty;
-}
-
-.snap {
-  grid-area: snap;
-  min-width: 0;
-}
-
-/* The fridge panel column: it scrolls away with the page. */
 .side {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   grid-area: side;
-  gap: var(--ff-space-6);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ff-space-5);
+  align-content: start;
   min-width: 0;
 }
 
-/*
- * The list column stays in view while the page scrolls, and scrolls inside itself when it is taller than the
- * screen, so no product is ever out of reach. It leaves room for the page footer, so it still fits above it at the
- * end of the page. On a short screen it is a normal block instead.
- */
 .list {
   grid-area: list;
   min-width: 0;
 }
 
-@media (height >= 700px) and (width > 900px) {
-  .list {
-    position: sticky;
-    top: calc(var(--ff-header-height) + var(--ff-space-4));
-    max-height: calc(100dvh - var(--ff-header-height) - var(--ff-space-8) - var(--ff-footer-reserve));
-    padding: var(--ff-space-1);
-    overflow-y: auto;
-    overscroll-behavior: contain;
+@container (min-width: 640px) {
+  .side {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (width <= 1279px) {
+@container (min-width: 900px) {
   .page {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
     grid-template-areas:
-      "main main"
-      "snap snap"
-      "side list";
-    gap: var(--ff-space-6) var(--ff-space-6);
+      "head head"
+      "main side"
+      "list side";
+    gap: var(--ff-space-6);
   }
 
-  .main {
-    max-width: 720px;
-  }
-}
-
-@media (width <= 900px) {
-  .page {
+  .side {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "main"
-      "side"
-      "snap"
-      "list";
-    gap: var(--ff-space-5);
-    padding-top: var(--ff-space-6);
+    align-self: start;
+  }
+}
 
-    /* Room for the sticky "Find recipes" bar. */
-    padding-bottom: calc(var(--ff-control-xl) + var(--ff-space-16));
+/* A phone: the Ready panel comes right after the fridge list, so the button is close to the products. */
+@media (width <= 768px) {
+  .page {
+    padding-top: var(--ff-space-5);
+    gap: var(--ff-space-4);
   }
 
-  .main {
-    max-width: none;
+  .actions > * {
+    flex: 1 1 auto;
   }
 }

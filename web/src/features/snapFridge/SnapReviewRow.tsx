@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { ProductDto } from '../../api/generated/model/productDto';
 import { formatQuantity } from '../../lib/quantity';
 import { Button } from '../../ui/Button/Button';
+import { CategoryTile } from '../../ui/CategoryTile/CategoryTile';
 import { Checkbox } from '../../ui/Checkbox/Checkbox';
 import { cx } from '../../ui/cx';
 import { DateInput } from '../../ui/DateInput/DateInput';
@@ -100,8 +101,11 @@ export const SnapReviewRow = memo(function SnapReviewRow({
             onTick(row.key, checked);
           }}
           label={
-            <span className={styles.rowName} data-cy="snap-row-name">
-              {name}
+            <span className={styles.rowLabel}>
+              <CategoryTile category={chosen?.category ?? 'unclassified'} size="sm" />
+              <span className={styles.rowName} data-cy="snap-row-name">
+                {name}
+              </span>
             </span>
           }
           description={description}

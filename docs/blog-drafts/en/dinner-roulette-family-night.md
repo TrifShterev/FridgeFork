@@ -17,7 +17,7 @@ author: fridgefork-team
 image: /images/blog/dinner-roulette-family-night.webp
 imageAlt: "Hands of different ages chopping vegetables together at a family kitchen table"
 tags: [decide-and-plan]
-features: [spin-the-fork, menus]
+features: [spin-the-fork, menus, ratings]
 pillar: meal-planning-for-beginners
 takeaways:
   - "One night a week, the fork decides, and everybody helps."
@@ -62,7 +62,7 @@ With six products or more, FridgeFork also builds three-course menus: starter, m
 ## Keep it fun
 
 - **Theme nights.** Let the menu's cuisine set the music and the table.
-- **Rate it.** Everyone scores the meal from 1 to 5. Save the winners in FridgeFork, so you can make them again.
+- **Rate it.** Everyone scores the meal from 1 to 5 forks, then the family verdict goes on the recipe's Fork-o-meter. Save the winners in FridgeFork, so you can make them again.
 - **Leftover challenge.** Next day, the leftovers go back in the fridge list and you spin again.
 
 ## What you need

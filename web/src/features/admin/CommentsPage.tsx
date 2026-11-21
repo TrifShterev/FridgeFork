@@ -472,7 +472,7 @@ function DeleteDialog({ item, onClose }: DialogProps) {
         </p>
       ) : null}
       <div className={userStyles.formActions}>
-        <Button ref={cancelRef} variant="outline" onClick={close} disabled={remove.isPending} data-cy="admin-comments-delete-cancel">
+        <Button ref={cancelRef} variant="ghost" onClick={close} disabled={remove.isPending} data-cy="admin-comments-delete-cancel">
           {t('common.cancel')}
         </Button>
         <Button

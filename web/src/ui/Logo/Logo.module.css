@@ -1,22 +1,36 @@
 .logo {
   display: inline-flex;
   align-items: center;
-  gap: var(--ff-space-2-5);
+  gap: var(--ff-space-2);
   min-height: var(--ff-control-md);
-  color: var(--ff-color-text);
+  color: var(--ff-color-ink);
   text-decoration: none;
 }
 
+.mark {
+  flex: none;
+}
+
 .word {
+  /* A parent can hide the wordmark (the icon rail) by setting --ff-logo-word: none. */
+  display: var(--ff-logo-word, inline);
   font-family: var(--ff-font-display);
   font-size: var(--ff-text-logo);
-  font-style: italic;
-  font-weight: var(--ff-weight-bold);
-  letter-spacing: -0.01em;
+  font-weight: var(--ff-weight-display);
+  letter-spacing: var(--ff-tracking-display);
   line-height: 1;
 }
 
+.fork {
+  color: var(--ff-color-berry);
+}
+
 @media (width <= 768px) {
+  .mark {
+    width: calc(var(--ff-space-8) + var(--ff-space-1));
+    height: auto;
+  }
+
   .word {
     font-size: var(--ff-text-logo-sm);
   }

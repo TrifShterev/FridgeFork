@@ -1,6 +1,7 @@
 using FluentValidation;
 using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Admin.ReviewQueue;
+using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Ratings;
 using FridgeFork.Application.Suggestions;
@@ -71,7 +72,11 @@ public sealed record CatalogueSearchResponse(IReadOnlyList<RecipeCardDto> Items,
 /// match above a title match.
 /// </para>
 /// </summary>
-public sealed class SearchCatalogueHandler(CatalogueIndex index, ICurrentUser caller, RecipeRatingCache? ratings = null)
+public sealed class SearchCatalogueHandler(
+    CatalogueIndex index,
+    ICurrentUser caller,
+    RecipeRatingCache? ratings = null,
+    RecipeCommentCountCache? comments = null)
 {
     public CatalogueSearchResponse Handle(CatalogueSearchRequest request, Language language)
     {
@@ -113,7 +118,7 @@ public sealed class SearchCatalogueHandler(CatalogueIndex index, ICurrentUser ca
             .ThenBy(h => h.Recipe.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(h => RecipeCards.Plain(h.Recipe, language, ratings))
+            .Select(h => RecipeCards.Plain(h.Recipe, language, ratings, comments))
             .ToList();
 
         return new CatalogueSearchResponse(items, page, pageSize, hits.Count);

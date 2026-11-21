@@ -1,18 +1,15 @@
-.page {
+/* Pieces the page owns: the back link or mobile top bar, and the classes it hands to the slots of RecipeArticle. */
+.topBar {
   display: flex;
-  flex-direction: column;
-  gap: var(--ff-space-8);
-  max-width: var(--ff-content-max);
-  margin: 0 auto;
-  padding: var(--ff-space-8) var(--ff-gutter) var(--ff-space-16);
+  align-items: center;
 }
 
 .back {
   display: inline-flex;
+  min-height: var(--ff-touch-target);
   align-items: center;
   gap: var(--ff-space-1);
-  align-self: flex-start;
-  color: var(--ff-color-link);
+  color: var(--ff-color-berry);
   font-weight: var(--ff-weight-bold);
   text-decoration: none;
 }
@@ -21,199 +18,17 @@
   text-decoration: underline;
 }
 
-/* ---------- Hero ---------- */
-.hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: var(--ff-space-10);
-  align-items: center;
-}
-
-/* Placeholder cover: the box the placeholder photo fills; the course is the first tag in the tags row. */
-.cover {
-  height: 320px;
-  overflow: hidden;
-  border-radius: var(--ff-radius-3xl);
-  box-shadow: var(--ff-shadow-photo);
-}
-
-/* Photo cover: the same box as the placeholder cover. */
-.photoFigure {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ff-space-2);
-  min-width: 0;
-  margin: 0;
-}
-
-.coverPhoto {
-  display: block;
-  width: 100%;
-  height: 320px;
-  border-radius: var(--ff-radius-3xl);
-  box-shadow: var(--ff-shadow-photo);
-  object-fit: cover;
-}
-
-.credit {
-  color: var(--ff-color-text-muted);
-  font-size: var(--ff-text-xs);
-}
-
-.creditLink {
-  color: inherit;
-  text-underline-offset: 2px;
-}
-
-.creditLink:hover {
-  color: var(--ff-color-text);
-}
-
-.creditLink:focus-visible {
+.back:focus-visible {
   outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
   outline-offset: 2px;
-}
-
-/* Course-tinted tag: outranks the Tag tone colours (two classes against one). */
-.tags .courseTag.courseStarter {
-  background: var(--ff-course-starter-bg);
-  color: var(--ff-course-starter-text);
-}
-
-.tags .courseTag.courseMain {
-  background: var(--ff-course-main-bg);
-  color: var(--ff-course-main-text);
-}
-
-.tags .courseTag.courseDessert {
-  background: var(--ff-course-dessert-bg);
-  color: var(--ff-course-dessert-text);
-}
-
-.tags .courseTag.courseOther {
-  background: var(--ff-course-other-bg);
-  color: var(--ff-course-other-text);
-}
-
-.heroText {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ff-space-4);
-  align-items: flex-start;
-  min-width: 0;
-}
-
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ff-space-2);
-}
-
-.title {
-  font-family: var(--ff-font-display);
-  font-size: var(--ff-text-display-md);
-  font-weight: var(--ff-weight-semibold);
-  line-height: var(--ff-leading-tight);
-  letter-spacing: var(--ff-tracking-display);
-  overflow-wrap: anywhere;
-  text-wrap: balance;
-}
-
-.description {
-  color: var(--ff-color-text-soft);
-  font-size: var(--ff-text-lead);
-  text-wrap: pretty;
-}
-
-.facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ff-space-3);
-  margin: 0;
-}
-
-.fact {
-  min-width: 112px;
-  padding: var(--ff-space-3) var(--ff-space-4);
-  border: var(--ff-border-width) solid var(--ff-color-border);
-  border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-surface);
-}
-
-.fact dt {
-  color: var(--ff-color-text-muted);
-  font-size: var(--ff-text-xs);
-  font-weight: var(--ff-weight-semibold);
-}
-
-.fact dd {
-  margin: 0;
-  font-size: var(--ff-text-xl);
-  font-weight: var(--ff-weight-bold);
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ff-space-3);
-}
-
-/* Diet labels: small, quiet pills under the actions. Not interactive. */
-.diets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ff-space-1-5) var(--ff-space-2);
-  padding: 0;
-  list-style: none;
-}
-
-/* ---------- Ingredients and method ---------- */
-
-/* The ingredients and the recipe's shopping list sit side by side; the method runs full width below them. */
-.body {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--ff-space-8);
-  align-items: start;
-}
-
-.ingredients {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ff-space-4);
-  padding: var(--ff-space-6);
-  border: var(--ff-border-width) solid var(--ff-color-border);
-  border-radius: var(--ff-radius-3xl);
-  background: var(--ff-color-surface);
-  box-shadow: var(--ff-shadow-card);
-}
-
-.h2 {
-  font-family: var(--ff-font-display);
-  font-size: var(--ff-text-4xl);
-  font-weight: var(--ff-weight-semibold);
-  line-height: var(--ff-leading-snug);
 }
 
 .stepper {
   align-self: flex-start;
 }
 
-.ingredientList {
-  padding: 0;
-  list-style: none;
-}
-
 .shopping {
   align-self: start;
-}
-
-.method {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-direction: column;
-  gap: var(--ff-space-4);
-  min-width: 0;
 }
 
 .comments {
@@ -221,112 +36,23 @@
   margin-top: var(--ff-space-4);
 }
 
-.steps {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ff-space-3);
-  padding: 0;
-  list-style: none;
-}
-
-.step {
-  display: flex;
-  gap: var(--ff-space-4);
-  align-items: center;
-  padding: var(--ff-space-4) var(--ff-space-5);
-  border: var(--ff-border-width) solid var(--ff-color-border);
-  border-radius: var(--ff-radius-xl);
-  background: var(--ff-color-surface);
-  break-inside: avoid;
-}
-
-.stepNumber {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: var(--ff-control-md);
-  height: var(--ff-control-md);
-  border-radius: var(--ff-radius-pill);
-  background: var(--ff-color-accent);
-  color: var(--ff-color-text-on-accent);
-  font-family: var(--ff-font-display);
-  font-size: var(--ff-text-xl);
-  font-weight: var(--ff-weight-bold);
-}
-
-.stepText {
-  min-width: 0;
-  font-size: var(--ff-text-lg);
-  overflow-wrap: anywhere;
-}
-
-@media (width <= 900px) {
-  .hero,
-  .body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .hero {
-    gap: var(--ff-space-5);
-  }
-
-  .cover,
-  .coverPhoto {
-    height: 220px;
-  }
-}
-
+/* Mobile: the back link is a bar pinned to the top of the screen. */
 @media (width <= 768px) {
-  .page {
-    gap: var(--ff-space-6);
-    padding-top: var(--ff-space-5);
-  }
-
-  .ingredients {
-    padding: var(--ff-space-5);
-  }
-
-  .step {
-    align-items: flex-start;
-    padding: var(--ff-space-4);
+  .topBar {
+    position: sticky;
+    top: 0;
+    z-index: var(--ff-z-header);
+    margin-inline: calc(var(--ff-gutter) * -1);
+    padding-inline: var(--ff-gutter);
+    border-bottom: var(--ff-border-width) solid var(--ff-color-line);
+    background: var(--ff-color-surface-page);
   }
 }
 
-/* ---------- Print: just the recipe, black on white ---------- */
 @media print {
-  .page {
-    max-width: none;
-    padding: 0;
-  }
-
-  .back,
-  .actions,
+  .topBar,
   .stepper,
   .comments {
     display: none;
   }
-
-  .hero,
-  .body {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--ff-space-4);
-  }
-
-  .cover,
-  .coverPhoto {
-    height: 200px;
-    box-shadow: none;
-  }
-
-  .ingredients,
-  .step {
-    border-color: var(--ff-color-border-strong);
-    box-shadow: none;
-  }
-}
-
-.byline {
-  color: var(--ff-color-text-muted);
-  font-size: var(--ff-text-sm);
 }

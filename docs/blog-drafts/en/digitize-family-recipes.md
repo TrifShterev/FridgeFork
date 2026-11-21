@@ -5,8 +5,9 @@
 # Role:         Covers "My recipes" (user recipes) and links to E1
 # Linked from:  My recipes empty state ("You have not added a recipe yet") · "New recipe" form
 #               (help link) · E1 · social posts
-# EDITOR NOTE:  Confirm with application-api whether user recipes can be kept private. The draft
-#               assumes every submitted recipe is reviewed and published.
+# EDITOR NOTE:  Users can't upload a recipe photo themselves; an admin adds it (admin photo upload,
+#               with credit name and link). Users send photos by email to info@fridgefork.com
+#               (decided 2026-11-21). Update if an in-app upload is added.
 # ──────────────────────────────────────────────────────────────────────────
 id: digitize-family-recipes
 title: "Save grandma's recipes: how to digitize your family cookbook"
@@ -18,18 +19,20 @@ author: fridgefork-team
 image: /images/blog/digitize-family-recipes.webp
 imageAlt: "Old handwritten recipe cards and a phone photographing one of them on a kitchen table"
 tags: [recipes-and-cookbooks]
-features: [user-recipes, my-kitchen]
+features: [user-recipes, my-kitchen, ratings]
 pillar: false
 takeaways:
   - "Cook the recipe together and write down what actually happens."
   - "Turn 'a handful' and 'until it looks right' into measurements."
   - "Keep the story: who made it, when, and for what occasion."
-  - "In FridgeFork, your recipe is translated into two more languages and reviewed before publishing."
+  - "In FridgeFork you choose: private, just for you, or public with your name on it."
 faq:
   - q: "How do I write down a recipe someone makes by feel?"
     a: "Cook it with them. Measure each 'handful' or 'pinch' before it goes in, time each step, and write down what the dish looks like when it's ready."
   - q: "Can I add my own recipes to FridgeFork?"
-    a: "Yes. Write a recipe in your own words; FridgeFork translates it into the other two languages and a reviewer approves it before it is published."
+    a: "Yes. Write it in your own words and choose who can see it: Private (only you) or Public (everyone, with your name). FridgeFork translates it into the other two languages, and a reviewer approves it either way."
+  - q: "Can I add a photo of the dish?"
+    a: "Yes. Email the photo to info@fridgefork.com with the recipe's name, and a FridgeFork admin adds it to your recipe, with your name or the photographer's as the photo credit."
 recipes: []
 cta:
   feature: user-recipes
@@ -63,16 +66,18 @@ Who made it first? For which occasion? What did they always say while cooking it
 
 Cook it alone from your notes. Whatever you had to guess, fix in the recipe.
 
-## Share it in FridgeFork
+## Keep it in FridgeFork
 
 In FridgeFork you can add your own recipes under **My recipes**:
 
-- **Write it in your own words**, in Bulgarian, English or Finnish.
-- **FridgeFork translates it** into the other two languages.
-- **A reviewer checks it** before it's published.
-- Once published, the recipe can show up for anyone whose fridge matches it, and you can **add it to My Kitchen** and to your cookbooks.
+- **Write it in your own words**, in Bulgarian, English or Finnish. FridgeFork translates it into the other two languages.
+- **Choose who can see it.** *Private*: only you. *Public*: everyone can find it and cook it, shown with your name. You can ask to switch later; a reviewer approves each change.
+- **A reviewer checks it** before it appears. Once approved, it's in your My Kitchen, and you can add it to your cookbooks.
+- **Print it** once it's approved, on any plan: an easy way to give the family a copy.
+- **Add the photo.** Took a picture of the finished dish, or of grandma's card? Email it to [info@fridgefork.com](mailto:info@fridgefork.com) with the recipe's name and the name to credit, and a FridgeFork admin adds it to your recipe. The credit is shown under the photo. JPEG, PNG or WebP, up to 5 MB.
+- **Public recipes get rated.** Other cooks can give it one to five forks on the Fork-o-meter. You can't rate your own, so the praise is real.
 
-Because published recipes are public, check with the family first, and keep personal details out of the story.
+If you make it public, check with the family first, and keep personal details out of the story.
 
 [Add a family recipe](/en/my-recipes/new)
 

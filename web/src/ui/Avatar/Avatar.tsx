@@ -20,12 +20,26 @@ export interface AvatarProps {
   alt?: string;
   /** Hides the avatar from assistive technology (when the surrounding control already has a name). */
   decorative?: boolean;
+  /** Plan badge shown under the avatar, e.g. "PRO" or "PREMIUM". The text is already translated by the caller. */
+  planBadge?: string;
   className?: string;
   'data-cy'?: string;
 }
 
 /** A round avatar: a food preset, the uploaded photo, or the initial of the name on gold. */
-export function Avatar({ kind, presetId, url, name, size, alt, decorative = false, className, 'data-cy': dataCy }: AvatarProps) {
+export function Avatar({ planBadge, ...props }: AvatarProps) {
+  if (planBadge === undefined || planBadge === '') return <AvatarBase {...props} />;
+  return (
+    <span className={styles.root}>
+      <AvatarBase {...props} />
+      <span className={styles.badge} data-cy={props['data-cy'] ? `${props['data-cy']}-plan` : undefined}>
+        {planBadge}
+      </span>
+    </span>
+  );
+}
+
+function AvatarBase({ kind, presetId, url, name, size, alt, decorative = false, className, 'data-cy': dataCy }: AvatarProps) {
   const { t } = useTranslation();
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const initial = name?.trim().charAt(0).toUpperCase() ?? '';

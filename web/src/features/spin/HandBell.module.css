@@ -1,0 +1,178 @@
+.root {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ff-space-2);
+}
+
+.button {
+  display: inline-flex;
+  min-width: var(--ff-control-lg);
+  min-height: var(--ff-control-lg);
+  flex-direction: column;
+  align-items: center;
+  padding: var(--ff-space-2) var(--ff-space-4);
+  border: 0;
+  border-radius: var(--ff-radius-xl);
+  background: transparent;
+  color: var(--ff-color-ink);
+  cursor: pointer;
+}
+
+.button:focus-visible {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
+.button:disabled,
+.button[aria-disabled="true"] {
+  cursor: not-allowed;
+  filter: grayscale(0.6);
+  opacity: 0.7;
+}
+
+.drawing {
+  display: block;
+  width: 7.5rem;
+  height: auto;
+  overflow: visible;
+}
+
+.sm .drawing {
+  width: 4.125rem;
+}
+
+.bell {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.handle,
+.grip {
+  fill: var(--ff-color-peach-ink);
+  stroke: var(--ff-color-ink);
+  stroke-width: 2.5;
+}
+
+.dome,
+.lip,
+.knob {
+  fill: var(--ff-color-gold);
+  stroke: var(--ff-color-ink);
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+.lip {
+  fill: var(--ff-color-gold-deep);
+}
+
+.shine {
+  fill: none;
+  stroke: var(--ff-color-surface-card);
+  stroke-linecap: round;
+  stroke-width: 4;
+}
+
+.swish {
+  fill: none;
+  opacity: 0;
+  stroke: var(--ff-color-ink);
+  stroke-linecap: round;
+  stroke-width: 2.5;
+}
+
+/* Script note: decorative, never a UI label. */
+.note {
+  margin-top: var(--ff-space-1);
+  color: var(--ff-color-berry-deep);
+  font-family: var(--ff-font-script);
+  font-size: var(--ff-text-3xl);
+  font-weight: var(--ff-weight-bold);
+  line-height: var(--ff-leading-script);
+  transform: rotate(-4deg);
+}
+
+.sm .note {
+  font-size: var(--ff-text-xl);
+}
+
+.reason {
+  max-width: 16rem;
+  margin: 0;
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-small);
+  font-weight: var(--ff-weight-semibold);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .swinging .bell {
+    animation: ring 450ms var(--ff-ease) 1;
+  }
+
+  .swinging .swish {
+    animation: swishFade 450ms var(--ff-ease) 1;
+  }
+
+  .ready:hover .bell,
+  .ready:focus-visible .bell {
+    animation: swing 800ms var(--ff-ease) 1;
+  }
+
+  .ready:hover .swish,
+  .ready:focus-visible .swish {
+    animation: swishFade 800ms var(--ff-ease) 1;
+  }
+}
+
+@keyframes swing {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  20% {
+    transform: rotate(-12deg);
+  }
+
+  45% {
+    transform: rotate(10deg);
+  }
+
+  70% {
+    transform: rotate(-5deg);
+  }
+
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes ring {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  30% {
+    transform: rotate(-16deg);
+  }
+
+  65% {
+    transform: rotate(12deg);
+  }
+
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes swishFade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  40% {
+    opacity: 0.8;
+  }
+}

@@ -17,12 +17,12 @@
 }
 
 .note {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
 }
 
 .noteLink {
-  color: var(--ff-color-text);
+  color: var(--ff-color-ink);
   font-weight: var(--ff-weight-semibold);
   text-decoration: underline;
 }

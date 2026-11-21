@@ -3,7 +3,7 @@
   display: inline-flex;
   gap: var(--ff-space-0-5);
   padding: 3px;
-  border: var(--ff-border-width) solid var(--ff-color-border);
+  border: var(--ff-border-width) solid var(--ff-color-line);
   border-radius: var(--ff-radius-sm);
   background: var(--ff-color-surface-page);
 }
@@ -16,19 +16,19 @@
   min-height: 38px;
   padding: 0 var(--ff-space-2);
   border-radius: 9px;
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-bold);
   text-decoration: none;
 }
 
 .option:hover {
-  color: var(--ff-color-text);
+  color: var(--ff-color-ink);
 }
 
 .option[aria-current="true"] {
-  background: var(--ff-color-dark);
-  color: var(--ff-color-text-on-dark);
+  background: var(--ff-color-ink);
+  color: var(--ff-color-on-ink);
 }
 
 .long .option {
@@ -36,7 +36,7 @@
 }
 
 .onSurface {
-  background: var(--ff-color-surface);
+  background: var(--ff-color-surface-card);
 }
 
 /* ---------- Dropdown variant (header) ---------- */
@@ -53,17 +53,17 @@
   min-width: var(--ff-control-md);
   min-height: var(--ff-control-md);
   padding: 0 var(--ff-space-3);
-  border: var(--ff-border-width) solid var(--ff-color-border);
+  border: var(--ff-border-width) solid var(--ff-color-line);
   border-radius: var(--ff-radius-sm);
   background: var(--ff-color-surface-page);
-  color: var(--ff-color-text);
+  color: var(--ff-color-ink);
   font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-bold);
   cursor: pointer;
 }
 
 .toggle:hover {
-  border-color: var(--ff-color-border-strong);
+  border-color: var(--ff-color-line-strong);
 }
 
 /* A CSS chevron: it points down when closed and up when open. */
@@ -93,10 +93,10 @@
   min-width: 190px;
   margin: 0;
   padding: var(--ff-space-1);
-  border: var(--ff-border-width) solid var(--ff-color-border);
+  border: var(--ff-border-width) solid var(--ff-color-line);
   border-radius: var(--ff-radius-md);
-  background: var(--ff-color-surface);
-  box-shadow: var(--ff-shadow-raised);
+  background: var(--ff-color-surface-card);
+  box-shadow: var(--ff-shadow-card-hover);
   list-style: none;
 }
 
@@ -110,22 +110,22 @@
   align-items: center;
   min-height: var(--ff-control-md);
   padding: 0 var(--ff-space-3);
-  border-radius: var(--ff-radius-xs);
-  color: var(--ff-color-text-soft);
-  font-size: var(--ff-text-md);
+  border-radius: var(--ff-radius-sm);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-base);
   font-weight: var(--ff-weight-semibold);
   text-decoration: none;
   white-space: nowrap;
 }
 
 .item:hover {
-  background: var(--ff-color-surface-subtle);
-  color: var(--ff-color-text);
+  background: var(--ff-color-surface-page);
+  color: var(--ff-color-ink);
 }
 
 .item[aria-current="true"] {
-  background: var(--ff-color-dark);
-  color: var(--ff-color-text-on-dark);
+  background: var(--ff-color-ink);
+  color: var(--ff-color-on-ink);
 }
 
 @media (forced-colors: active) {

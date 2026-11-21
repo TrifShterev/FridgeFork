@@ -151,35 +151,59 @@ public sealed class EditAdminCommentHandler(ICommentStore store, ICommentReader 
 }
 
 /// <summary>Use case: an admin hides a comment from the public page (<c>POST /admin/comments/{id}/hide</c>). Idempotent; audited (<see cref="AuditActions.CommentHide"/>) when it changes something.</summary>
-public sealed class HideCommentHandler(ICommentStore store, ICommentReader reader, ICurrentUser caller, TimeProvider time)
+public sealed class HideCommentHandler(
+    ICommentStore store,
+    ICommentReader reader,
+    ICurrentUser caller,
+    TimeProvider time,
+    RecipeCommentCountCache? commentCounts = null,
+    IRecipeCommentCountReader? commentCountReader = null)
 {
     public Task HandleAsync(CommentIdCommand command, CancellationToken cancellationToken) =>
         AdminCommentModeration.RunAsync(
-            store, reader, caller, time, command, CommentModerationAction.Hide, AuditActions.CommentHide, c => c.HiddenAt is not null, cancellationToken);
+            store, reader, caller, time, command, CommentModerationAction.Hide, AuditActions.CommentHide, c => c.HiddenAt is not null, cancellationToken, commentCounts, commentCountReader);
 }
 
 /// <summary>Use case: an admin shows a hidden comment again (<c>POST /admin/comments/{id}/unhide</c>). Idempotent; audited (<see cref="AuditActions.CommentUnhide"/>) when it changes something.</summary>
-public sealed class UnhideCommentHandler(ICommentStore store, ICommentReader reader, ICurrentUser caller, TimeProvider time)
+public sealed class UnhideCommentHandler(
+    ICommentStore store,
+    ICommentReader reader,
+    ICurrentUser caller,
+    TimeProvider time,
+    RecipeCommentCountCache? commentCounts = null,
+    IRecipeCommentCountReader? commentCountReader = null)
 {
     public Task HandleAsync(CommentIdCommand command, CancellationToken cancellationToken) =>
         AdminCommentModeration.RunAsync(
-            store, reader, caller, time, command, CommentModerationAction.Unhide, AuditActions.CommentUnhide, c => c.HiddenAt is null, cancellationToken);
+            store, reader, caller, time, command, CommentModerationAction.Unhide, AuditActions.CommentUnhide, c => c.HiddenAt is null, cancellationToken, commentCounts, commentCountReader);
 }
 
 /// <summary>Use case: an admin soft-deletes a comment (<c>DELETE /admin/comments/{id}</c>). Idempotent; audited (<see cref="AuditActions.CommentDelete"/>) when it changes something.</summary>
-public sealed class DeleteAdminCommentHandler(ICommentStore store, ICommentReader reader, ICurrentUser caller, TimeProvider time)
+public sealed class DeleteAdminCommentHandler(
+    ICommentStore store,
+    ICommentReader reader,
+    ICurrentUser caller,
+    TimeProvider time,
+    RecipeCommentCountCache? commentCounts = null,
+    IRecipeCommentCountReader? commentCountReader = null)
 {
     public Task HandleAsync(CommentIdCommand command, CancellationToken cancellationToken) =>
         AdminCommentModeration.RunAsync(
-            store, reader, caller, time, command, CommentModerationAction.Delete, AuditActions.CommentDelete, c => c.DeletedAt is not null, cancellationToken);
+            store, reader, caller, time, command, CommentModerationAction.Delete, AuditActions.CommentDelete, c => c.DeletedAt is not null, cancellationToken, commentCounts, commentCountReader);
 }
 
 /// <summary>Use case: an admin restores a deleted comment (<c>POST /admin/comments/{id}/restore</c>), also one the author deleted. Idempotent; audited (<see cref="AuditActions.CommentRestore"/>) when it changes something.</summary>
-public sealed class RestoreCommentHandler(ICommentStore store, ICommentReader reader, ICurrentUser caller, TimeProvider time)
+public sealed class RestoreCommentHandler(
+    ICommentStore store,
+    ICommentReader reader,
+    ICurrentUser caller,
+    TimeProvider time,
+    RecipeCommentCountCache? commentCounts = null,
+    IRecipeCommentCountReader? commentCountReader = null)
 {
     public Task HandleAsync(CommentIdCommand command, CancellationToken cancellationToken) =>
         AdminCommentModeration.RunAsync(
-            store, reader, caller, time, command, CommentModerationAction.Restore, AuditActions.CommentRestore, c => c.DeletedAt is null, cancellationToken);
+            store, reader, caller, time, command, CommentModerationAction.Restore, AuditActions.CommentRestore, c => c.DeletedAt is null, cancellationToken, commentCounts, commentCountReader);
 }
 
 /// <summary>The flow the admin state commands share: authorize, load (404), skip a no-op, write with the audit row.</summary>
@@ -200,7 +224,9 @@ internal static class AdminCommentModeration
         CommentModerationAction action,
         string auditAction,
         Func<CommentRecord, bool> alreadyDone,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        RecipeCommentCountCache? commentCounts = null,
+        IRecipeCommentCountReader? commentCountReader = null)
     {
         ArgumentNullException.ThrowIfNull(command);
         var actor = caller.RequireAdmin();
@@ -220,5 +246,6 @@ internal static class AdminCommentModeration
                 auditAction,
                 AdminRecipeWrites.Json(new { recipeId = comment.RecipeId, authorId = comment.AuthorId })),
             cancellationToken);
+        await CommentCounts.RefreshAsync(commentCounts, commentCountReader, comment.RecipeId, cancellationToken);
     }
 }

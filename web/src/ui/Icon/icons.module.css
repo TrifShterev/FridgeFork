@@ -1,12 +1,17 @@
 .logoTile {
-  fill: var(--ff-color-accent);
+  fill: var(--ff-color-berry);
+}
+
+.logoHat {
+  fill: var(--ff-color-surface-card);
+  stroke: var(--ff-color-ink);
 }
 
 .logoFork {
-  stroke: var(--ff-color-text-on-accent);
+  stroke: var(--ff-color-on-berry);
 }
 
 /* The check mark colour is set by the parent through --ff-check-mark; the circle uses currentColor. */
 .checkMark {
-  stroke: var(--ff-check-mark, var(--ff-color-accent-hover));
+  stroke: var(--ff-check-mark, var(--ff-color-berry-hover));
 }

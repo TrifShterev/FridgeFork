@@ -87,7 +87,12 @@
       "body": "Plant-forward eating with olive oil as the main fat and fish regularly.",
       "eat": "Vegetables, fruit, beans, lentils, nuts, whole grains, olive oil and fish; cheese, yoghurt, poultry and eggs in moderation.",
       "avoid": "Red and processed meat, sweets, butter and refined carbs (keep them rare)."
-    }
+    },
+    "on": "On for your fridge",
+    "activeNone": "No diet is on. Switch one on and your suggestions only show recipes that fit.",
+    "activeCount_one": "{{count}} diet is on for your fridge.",
+    "activeCount_other": "{{count}} diets are on for your fridge.",
+    "openFridge": "Open my fridge"
   },
   "time": {
     "minutes": "{{m}} min",
@@ -116,7 +121,37 @@
     "partners": "Partners",
     "snapHistory": "SnapMyFridge history",
     "searchLocked": "(log in to use)",
-    "company": "Company"
+    "company": "Company",
+    "planner": "Meal planner",
+    "cookbooks": "Cookbooks",
+    "shoppingList": "Shopping list",
+    "blog": "Blog",
+    "snapMyFridge": "SnapMyFridge",
+    "recipesHubs": "Recipes",
+    "recipesByCuisine": "Recipes by cuisine",
+    "recipesByCourse": "Recipes by course",
+    "groupCook": "Cook",
+    "groupOrganise": "Organise",
+    "groupStaff": "Staff",
+    "lockedGuest": "needs a free account",
+    "lockedPlan": "not included in your plan",
+    "menu": "Menu",
+    "openMenu": "Open menu",
+    "sidebar": "Sidebar",
+    "searchLabel": "Search recipes",
+    "searchPlaceholder": "Search recipes or ingredients",
+    "searchSubmit": "Search",
+    "accountMenu": "Account menu",
+    "planPro": "PRO",
+    "planPremium": "PREMIUM",
+    "snapNote": "Say cheese, fridge!",
+    "snapLabel": "Snap my fridge",
+    "quote": "Good food. Less waste. A happier fridge.",
+    "tagline": "Good food. Less waste.",
+    "publicMenu": "Site menu",
+    "footerExplore": "Explore",
+    "footerCompany": "FridgeFork",
+    "footerLegal": "Legal"
   },
   "tabs": {
     "home": "Home",
@@ -138,13 +173,13 @@
     "title": "Cook with what's <em>already</em> in your fridge.",
     "subtitle": "Add your products and get 3 recipes and 3 three-course menus in seconds. Create a free account only when you want to save them.",
     "cta": "Open my fridge",
-    "dietsTitle": "Eat the way you like",
+    "dietsTitle": "Recipes for your diet",
     "dietsBody": "Vegetarian, vegan, gluten free and more: pick your diets and see only the recipes that fit.",
     "dietsLink": "Explore diets",
     "dishesEyebrow": "From your fridge to the table",
-    "dishesTitle": "Dishes already waiting in your fridge",
+    "dishesTitle": "What can I cook with what's in my fridge?",
     "dishesSubtitle": "A few random recipes from our collection. Add your products to see what you can cook right now.",
-    "howTitle": "How it works",
+    "howTitle": "How FridgeFork works",
     "step1Title": "Add your products",
     "step1Body": "Type what you have or pick from quick suggestions.",
     "step2Title": "Get recipes and menus",
@@ -185,7 +220,22 @@
       },
       "cta": "Compare plans"
     },
-    "accountHeading": "Guest or free account"
+    "accountHeading": "Guest or free account",
+    "quickLabel": "Quick add",
+    "fieldAdded_one": "{{count}} product in your fridge",
+    "fieldAdded_other": "{{count}} products in your fridge",
+    "step1Tag": "Fill",
+    "step2Tag": "Ring",
+    "step3Tag": "Save",
+    "browseTitle": "Browse recipes",
+    "browseBody": "Look through the collection by cuisine or by course. Every recipe lists its ingredients and a step-by-step method.",
+    "cuisineTitle": "Recipes by cuisine",
+    "courseTitle": "Recipes by course",
+    "snapTitle": "Snap your fridge instead of typing",
+    "snapBody": "Take a photo, check what we found, and add it all in one go. Nothing is added until you say so.",
+    "snapCta": "Try SnapMyFridge",
+    "blogTitle": "From the blog",
+    "blogAll": "All posts"
   },
   "category": {
     "dairyAndEggs": "Dairy & eggs",
@@ -267,23 +317,26 @@
     "generic": "Something went wrong. Please try again.",
     "network": "Can't reach FridgeFork. Check your connection and try again.",
     "rateLimited": "You've reached today's web search limit. Try again tomorrow.",
-    "sessionExpired": "Your session has ended. Please log in again."
+    "sessionExpired": "Your session has ended. Please log in again.",
+    "note": "Not you, us. Give it another go."
   },
   "notFound": {
     "eyebrow": "Error 404",
     "title": "We couldn't find that page",
     "body": "The link may be out of date, or the page has moved.",
-    "home": "Back to home"
+    "home": "Back to home",
+    "note": "Oops, wrong shelf."
   },
   "comingSoon": {
     "eyebrow": "Opening soon",
     "title": "Coming soon",
     "body": "FridgeFork isn't open to the public yet. Check back soon.",
-    "staffLogin": "Team log in"
+    "staffLogin": "Team log in",
+    "note": "The kitchen is still warming up."
   },
   "fridge": {
-    "title": "What's in your fridge?",
-    "subtitle": "Add the products you have. We'll suggest recipes and three-course menus you can cook right now.",
+    "title": "My fridge",
+    "subtitle": "Add what you have. We'll find recipes and three-course menus for it.",
     "addHeading": "Add a product",
     "productLabel": "Add a product",
     "productPlaceholder": "e.g. eggs, potatoes, cheese",
@@ -296,7 +349,7 @@
     "full": "Your fridge is full ({{max}} products).",
     "added": "{{name}} added",
     "panelTitle": "In your fridge",
-    "empty": "Your fridge is empty. Add your first product.",
+    "empty": "Your fridge is empty. Add what you have, or snap a photo.",
     "gateRecipes": "Recipes",
     "gateMenus": "Menus",
     "enoughRecipes": "Enough for {{count}} recipes",
@@ -318,7 +371,9 @@
       "expires": "Expires {{date}}",
       "expired": "Expired {{date}}",
       "error": "We couldn't save the expiry date. Please try again.",
-      "invalid": "Enter a complete date between 1 Jan 2000 and ten years from now."
+      "invalid": "Enter a complete date between 1 Jan 2000 and ten years from now.",
+      "today": "Expires today",
+      "tomorrow": "Expires tomorrow"
     },
     "cleared": "Fridge cleared ({{count}} products).",
     "clearConfirm": {
@@ -374,6 +429,31 @@
       "label": "Amount of {{name}}",
       "add": "Add amount",
       "edit": "{{amount}}"
+    },
+    "newFridge": "New fridge",
+    "snapCta": "Snap my fridge",
+    "expiryField": "Expiry date (optional)",
+    "moreProducts": "+ {{count}} more products",
+    "fewerProducts": "Show fewer",
+    "stepper": {
+      "group": "Amount of {{name}}",
+      "less": "Less {{name}}",
+      "more": "More {{name}}"
+    },
+    "ready": {
+      "title": "Ready to cook",
+      "recipes": "Recipes · {{count}}+ products",
+      "menus": "Menus · {{count}}+ products",
+      "ready": "Ready",
+      "more": "{{count}} more"
+    },
+    "useFirst": {
+      "title": "Use these first",
+      "empty": "Add expiry dates and we'll remind you here.",
+      "guest": "Expiry dates need an account. Create one free to add them.",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "expired": "Expired"
     }
   },
   "results": {
@@ -419,7 +499,9 @@
       "recipes": "No new recipes this time.",
       "menus": "No new menus this time."
     },
-    "accountFailed": "We couldn't load your account, so the spin did not run."
+    "accountFailed": "We couldn't load your account, so the spin did not run.",
+    "basedOnNamed_one": "Based on the {{count}} product in “{{name}}”",
+    "basedOnNamed_other": "Based on the {{count}} products in “{{name}}”"
   },
   "recipe": {
     "photoCredit": "Photo: {{name}}",
@@ -486,7 +568,20 @@
       }
     },
     "companySharedTag": "Shared within {{company}}",
-    "companySharedTagPlain": "Shared within your company"
+    "companySharedTagPlain": "Shared within your company",
+    "crumbsLabel": "Breadcrumb",
+    "crumbHome": "Home",
+    "updated": "Updated {{date}}",
+    "related": "More recipes like this",
+    "inYourFridge": "In your fridge",
+    "commentsTitle": "Comments · {{count}}",
+    "sourceTitle": "Where this recipe comes from",
+    "attributionKaggle": "Recipe from a dataset licensed CC BY-SA 3.0",
+    "attributionLicence": "Read the CC BY-SA 3.0 licence",
+    "attributionWeb": "Found on the web. We translated it, the original stays with its author.",
+    "attributionSite": "This recipe comes from another site. You can follow the link to the original.",
+    "metaIntro": "{{title}}: {{course}} recipe, ready in {{time}}, for {{servings}} servings. Ingredients and a step-by-step method.",
+    "topBarLabel": "Recipe"
   },
   "unit": {
     "unspecified": "as needed",
@@ -546,7 +641,7 @@
     "turnstile": "Human verification",
     "back": "Back",
     "login": {
-      "title": "Log in",
+      "title": "Welcome back!",
       "lead": "Log in to save recipes, menus and extra fridges.",
       "checking": "Checking your session…",
       "email": "Email",
@@ -642,7 +737,7 @@
       "generic": "This password isn't accepted. Try a longer, more varied one."
     },
     "signup": {
-      "title": "Create your account",
+      "title": "Create your free account",
       "lead": "It is free to start. Spin the fork, keep a favourite recipe and menu, and use your shopping list.",
       "progress": "Sign-up progress",
       "steps": {
@@ -734,6 +829,29 @@
       "failedTitle": "We couldn't sign you in",
       "failed": "The sign-in could not be finished. Please log in again.",
       "backToLogin": "Back to log in"
+    },
+    "guest": "Continue as guest",
+    "tabs": {
+      "label": "Log in or sign up"
+    },
+    "panel": {
+      "note": "Good food. Less waste.",
+      "title": "Your kitchen is waiting.",
+      "benefit": {
+        "one": "Save the recipes you love and find them again.",
+        "two": "Plan your week and keep one shopping list.",
+        "three": "Keep your fridge on every device."
+      },
+      "ticket": {
+        "one": {
+          "head": "#01 · Main · Easy",
+          "title": "Spinach shakshuka"
+        },
+        "two": {
+          "head": "#02 · Starter",
+          "title": "Tomato and feta"
+        }
+      }
     }
   },
   "comments": {
@@ -1548,7 +1666,14 @@
     "hiddenBanner_one": "{{count}} saved item is kept for you. Upgrade to get it back.",
     "hiddenBanner_other": "{{count}} saved items are kept for you. Upgrade to get them back.",
     "mineTag": "My recipe",
-    "removedOwn": "Removed from My Kitchen. The recipe stays in My Recipes."
+    "removedOwn": "Removed from My Kitchen. The recipe stays in My Recipes.",
+    "myStatus": {
+      "pending": "In review",
+      "public": "Published",
+      "private": "Private",
+      "rejected": "Rejected"
+    },
+    "myRecipeEdit": "Edit"
   },
   "shoppingList": {
     "title": "Shopping list",
@@ -1621,15 +1746,26 @@
     "error": "Couldn't update your shopping list.",
     "announceChecked": "{{name}} marked as bought.",
     "announceUnchecked": "{{name}} marked as not bought.",
-    "floatShow": "Show shopping list",
-    "floatHide": "Hide shopping list",
     "collapseHide": "Hide list",
     "collapseShow": "Show list",
     "collapsedSummary": "Shopping list · {{count}} to buy",
-    "floatLeft_one": "{{count}} product left to buy",
-    "floatLeft_other": "{{count}} products left to buy",
     "removedToast": "{{name}} removed from the list.",
-    "teaserSignup": "Create free account"
+    "teaserSignup": "Create free account",
+    "fromMenu": "From {{menu}}",
+    "inFridgeSource": "Already in your fridge",
+    "doneTitle": "Done shopping?",
+    "doneBody": "Bought products can go straight into your fridge.",
+    "doneHint": "Tick what you bought first.",
+    "fillTitle": "Fill it from your planner",
+    "fillBody": "Add what you planned for this week.",
+    "fillCta": "Add this week from planner",
+    "fillLocked": "The meal planner comes with {{plan}}.",
+    "fillNothing": "Nothing planned this week yet.",
+    "moreActions": "List actions",
+    "bought": "Bought",
+    "itemsLeft": "{{count}} to buy",
+    "moveToFridgeShort": "Move {{count}} bought to my fridge",
+    "moveToFridgeNone": "Move bought to my fridge"
   },
   "search": {
     "title": "Search recipes",
@@ -1647,7 +1783,14 @@
     "upsellBody": "Search the whole catalogue by name, ingredient, cuisine, time and diet with a free account.",
     "guestTitle": "Log in to search the catalogue",
     "guestBody": "Searching the whole recipe catalogue is free with an account. Log in or create one, or see what each plan adds.",
-    "guestPlans": "See plans"
+    "guestPlans": "See plans",
+    "filters": "Filters",
+    "filtersActive_one": "{{count}} filter on",
+    "filtersActive_other": "{{count}} filters on",
+    "clear": "Clear filters",
+    "show_one": "Show {{count}} recipe",
+    "show_other": "Show {{count}} recipes",
+    "showNone": "Show recipes"
   },
   "pager": {
     "label": "Pages",
@@ -1675,7 +1818,7 @@
       "yourPlan": "Your plan",
       "suggested": "Suggested",
       "exclVat": "excl. VAT",
-      "freePrice": "Free",
+      "freePrice": "€0",
       "freeNote": "No payment needed",
       "unlimited": "Unlimited",
       "notIncluded": "Not included",
@@ -1710,7 +1853,21 @@
         "free": "Shopping list only",
         "pro": "Your saved recipes",
         "premium": "Any recipe"
-      }
+      },
+      "caption": "What each plan includes",
+      "feature": "What you get"
+    },
+    "snapLink": "What is SnapMyFridge?",
+    "billedMonthly": "Billed every month",
+    "billedYearly": "Billed yearly: {{total}} (save {{percent}}%)",
+    "billing": {
+      "label": "Billing period",
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "save": "Save {{percent}}%"
+    },
+    "tabs": {
+      "label": "Plans"
     }
   },
   "productPicker": {
@@ -1826,7 +1983,8 @@
         "privateHint": "Only you can see it. It appears in My Kitchen once a reviewer approves it.",
         "public": "Public",
         "publicHint": "Everyone can find it and cook it. It is shown with your name."
-      }
+      },
+      "notSet": "Not set"
     },
     "errors": {
       "unsupportedLanguage": "We don't support {{language}} yet. Please write your recipe in Bulgarian, English or Finnish.",
@@ -1855,6 +2013,17 @@
       "bodyPublic": "A reviewer has to approve the change. Until then the recipe stays private.",
       "bodyPrivate": "A reviewer has to approve the change. Until then the recipe stays public.",
       "confirm": "Send request"
+    },
+    "preview": {
+      "label": "Recipe preview",
+      "title": "Your ticket",
+      "placeholder": "Your recipe name"
+    },
+    "how": {
+      "title": "How publishing works",
+      "one": "You send the recipe. We translate it into the other two languages.",
+      "two": "A reviewer reads it and approves it.",
+      "three": "Once approved, it can be found by everyone. Any edit sends it for approval again."
     }
   },
   "wizard": {
@@ -2229,6 +2398,25 @@
       "exportError": "We couldn't prepare your data. Please try again.",
       "exportRateLimited": "You have downloaded your data several times already. Try again in {{time}}.",
       "exportRateLimitedNoTime": "You have downloaded your data several times already. Try again later."
+    },
+    "overview": {
+      "label": "Account summary",
+      "planTitle": "Your plan",
+      "plan": {
+        "free": "Free",
+        "pro": "Pro",
+        "premium": "Premium",
+        "team": "Team account"
+      },
+      "spinsLeft": "{{remaining}} of {{limit}} recipe spins left",
+      "savedUsed": "{{count}} of {{limit}} saved recipes used",
+      "fridgesUsed": "{{count}} of {{limit}} extra fridges used",
+      "memberSince": "Member since {{date}}",
+      "compare": "Compare plans",
+      "securityTitle": "Security",
+      "twoFactorOn": "Two-step sign-in is on.",
+      "twoFactorOff": "Two-step sign-in is off.",
+      "manageSecurity": "Manage security"
     }
   },
   "site": {
@@ -2519,8 +2707,7 @@
         "placeholder": "Search the catalogue"
       },
       "selected": "Selected: {{count}}",
-      "cancel": "Cancel",
-      "confirm": "Add to my fridge ({{count}})",
+      "cancel": "Take another photo",
       "fixIssues": "Fix the highlighted items to continue.",
       "issueExpiry": "This date is incomplete or not valid. Finish it or clear it.",
       "target": "Adding to {{name}}",
@@ -2535,12 +2722,17 @@
         "labelReadable": "The label was readable.",
         "partlyHidden": "The item was partly hidden.",
         "packagingOnly": "Only the packaging was visible."
-      }
+      },
+      "caption": "Fridge, {{date}}",
+      "privacyNote": "FridgeFork does not keep the photo. Location and camera details are removed before it is sent.",
+      "confirm_one": "Add {{count}} product to my fridge",
+      "confirm_other": "Add {{count}} products to my fridge"
     },
     "done": {
       "toast": "{{added}} added, {{updated}} updated",
       "summary": "Your fridge is updated: {{added}} added, {{updated}} updated. There are now {{total}} products in your fridge.",
-      "another": "Scan another photo"
+      "another": "Scan another photo",
+      "toFridge": "Open my fridge"
     },
     "errors": {
       "timeout": "The photo took too long to analyse. Try again: the same photo will not be counted twice.",
@@ -2568,7 +2760,6 @@
       "lead": "Your recent photo scans and what you kept from them. History is kept for 90 days. The photos themselves are never stored.",
       "back": "Back to my fridge",
       "empty": "No scans yet. Take a photo of your fridge to get started.",
-      "summary": "{{found}} found, {{added}} kept",
       "status": {
         "processing": "Analysing",
         "completed": "Not added yet",
@@ -2594,13 +2785,29 @@
       "deleteBody": "Delete this scan from your history? Your fridge will not change.",
       "deleteConfirm": "Delete scan",
       "deleted": "Scan deleted from your history.",
-      "noDetections": "Nothing was found in this photo."
+      "noDetections": "Nothing was found in this photo.",
+      "quotaTitle": "Your photos",
+      "quotaOf": "of {{limit}} left in 24 hours",
+      "snapAgain": "Snap my fridge",
+      "neverKeptTitle": "Photos are never kept",
+      "neverKeptBody": "FridgeFork does not store your photo. Only the list of products we found stays in this history, for 90 days, and you can delete a scan sooner. Only photograph food, and keep people and documents out of the frame.",
+      "sentence": {
+        "processing": "Still analysing this photo.",
+        "failed": "The scan failed. Nothing was added.",
+        "discarded": "Scan cancelled. Nothing was added.",
+        "none": "We couldn't find any food in that photo",
+        "found_one": "{{count}} product found",
+        "found_other": "{{count}} products found",
+        "added_one": "{{count}} added",
+        "added_other": "{{count}} added"
+      }
     },
     "photoAlt": "The photo you took of your fridge",
     "scanningSlow": "This is taking longer than usual. You can keep waiting or cancel.",
     "elapsed": "{{seconds}} s",
     "cancelScan": "Cancel",
-    "scanCancelled": "Scan cancelled. Nothing was added."
+    "scanCancelled": "Scan cancelled. Nothing was added.",
+    "captureTitle": "Say cheese, fridge!"
   },
   "proGate": {
     "title": "Welcome! Log in to continue",
@@ -2718,7 +2925,7 @@
       "hiddenBanner_one": "{{count}} of your menus is hidden because of your plan. It comes back when you upgrade.",
       "hiddenBanner_other": "{{count}} of your menus are hidden because of your plan. They come back when you upgrade.",
       "lockedTitle": "Build your own menus",
-      "lockedBody": "With Pro you can build up to {{customMenus}} menus from your saved recipes, name them and plan them on the calendar. Your saved menus stay here."
+      "lockedBody": "With {{plan}} you can build up to {{customMenus}} menus from your saved recipes, name them and plan them on the calendar. Your saved menus stay here."
     },
     "addToCookbook": {
       "title": "Add to a cookbook",
@@ -2749,8 +2956,9 @@
       "hiddenBanner_one": "{{count}} of your cookbooks is hidden because of your plan. It comes back when you upgrade.",
       "hiddenBanner_other": "{{count}} of your cookbooks are hidden because of your plan. They come back when you upgrade.",
       "lockedTitle": "Keep recipes in cookbooks",
-      "lockedBody": "With Pro you can keep up to {{cookbooks}} cookbooks of your saved recipes and menus, in the order you like.",
-      "lockedPageBody": "Cookbooks are part of Pro. See the plans to unlock them."
+      "lockedBody": "With {{plan}} you can keep up to {{cookbooks}} cookbooks of your saved recipes and menus, in the order you like.",
+      "lockedPageBody": "Cookbooks are part of Pro. See the plans to unlock them.",
+      "upsellTitle": "Want more cookbooks?"
     },
     "cookbook": {
       "back": "All cookbooks",
@@ -2789,7 +2997,7 @@
     "planner": {
       "title": "Meal planner",
       "lockedTitle": "Plan your meals on a calendar",
-      "lockedBody": "With Pro you can plan breakfast, lunch, dinner and snacks up to {{plannerDays}} days ahead, then add the whole week to your shopping list.",
+      "lockedBody": "With {{plan}} you can plan breakfast, lunch, dinner and snacks up to {{plannerDays}} days ahead, then add the whole week to your shopping list.",
       "locked": "Beyond your plan.",
       "viewLabel": "Calendar view",
       "views": {
@@ -2838,7 +3046,13 @@
       "moveTitle": "Move planned meal",
       "moveLead": "Change the day, meal or servings of “{{title}}”.",
       "moveSubmit": "Save",
-      "moved": "“{{title}}” updated."
+      "moved": "“{{title}}” updated.",
+      "addAnother": "Plan another here",
+      "entryActions": "More actions for {{title}}",
+      "dayStrip": "Days of the week",
+      "horizon_one": "Your plan reaches {{count}} day ahead, up to {{date}}.",
+      "horizon_other": "Your plan reaches {{count}} days ahead, up to {{date}}.",
+      "planMeal": "Plan a meal"
     },
     "company": {
       "title": "Company recipes",
@@ -2892,7 +3106,12 @@
     "companySubmissions": "Recipes to approve",
     "companySubmission": "Recipe to approve",
     "adminOrganizations": "Admin: companies",
-    "adminOrganization": "Admin: company"
+    "adminOrganization": "Admin: company",
+    "shoppingList": "Shopping list",
+    "snap": "Snap my fridge",
+    "snapMyFridge": "SnapMyFridge",
+    "hub": "Recipes",
+    "blog": "Blog"
   },
   "unsaved": {
     "title": "Discard your changes?",
@@ -3110,5 +3329,385 @@
       "order": "The end date is before the start date.",
       "long": "Choose at most {{max}} days."
     }
+  },
+  "stub": {
+    "comingSoon": "This page is on its way. Check back soon.",
+    "eyebrow": "Coming soon",
+    "blogTitle": "Blog",
+    "postTitle": "Blog article",
+    "openFridge": "Open my fridge"
+  },
+  "kitchenHome": {
+    "title": "Welcome back, {{name}}",
+    "titleNoName": "Your kitchen",
+    "lead": "Pick up where you left off.",
+    "fridgeTitle": "My fridge",
+    "fridgeBody": "See what you have and what to use first.",
+    "fridgeLink": "View my fridge",
+    "recipesTitle": "Suggestions",
+    "recipesBody": "Ring the bell and spin three recipes from your products.",
+    "recipesLink": "See suggestions",
+    "plannerTitle": "Meal planner",
+    "plannerBody": "Plan the week and keep dinner simple.",
+    "plannerLink": "Open planner",
+    "shoppingTitle": "Shopping list",
+    "shoppingBody": "Everything you still need to buy.",
+    "shoppingLink": "Open list",
+    "kitchenTitle": "My Kitchen",
+    "kitchenBody": "Saved recipes, menus and cookbooks.",
+    "kitchenLink": "Open My Kitchen",
+    "greeting": {
+      "morning": "Good morning, {{name}}",
+      "morningNoName": "Good morning",
+      "afternoon": "Good afternoon, {{name}}",
+      "afternoonNoName": "Good afternoon",
+      "evening": "Good evening, {{name}}",
+      "eveningNoName": "Good evening"
+    },
+    "cardFailed": "Couldn't load.",
+    "railTitle": "Tonight on the rail",
+    "allSuggestions": "All suggestions",
+    "invite": {
+      "title_one": "Add {{count}} more product to ring the bell",
+      "title_other": "Add {{count}} more products to ring the bell",
+      "body": "Fill the fridge with a few things you have and the bell prints your first recipes.",
+      "cta": "Fill my fridge"
+    },
+    "fridge": {
+      "count_one": "{{count}} product",
+      "count_other": "{{count}} products",
+      "empty": "Your fridge is empty.",
+      "expiring_one": "{{count}} expiring soon",
+      "expiring_other": "{{count}} expiring soon",
+      "noneExpiring": "Nothing expiring soon"
+    },
+    "planner": {
+      "planned_one": "{{count}} meal planned",
+      "planned_other": "{{count}} meals planned",
+      "dinners": "Dinners for the next 7 days",
+      "lockedTitle": "Plan your week",
+      "lockedBody": "Pro plans breakfast, lunch and dinner on a calendar."
+    },
+    "shopping": {
+      "bought": "{{checked}} of {{total}} bought",
+      "empty": "Nothing to buy",
+      "move_one": "Move {{count}} bought to my fridge",
+      "move_other": "Move {{count}} bought to my fridge",
+      "lockedTitle": "Shop with a list",
+      "lockedBody": "Pro keeps a shopping list built from your recipes."
+    },
+    "kitchen": {
+      "saved_one": "{{count}} saved recipe",
+      "saved_other": "{{count}} saved recipes",
+      "recipes": "Saved recipes",
+      "menus": "Saved menus",
+      "cookbooks": "Cookbooks",
+      "mine": "My recipes"
+    },
+    "tonight": {
+      "title": "Tonight · Dinner",
+      "empty": "Nothing planned tonight.",
+      "plan": "Plan dinner"
+    },
+    "bell": {
+      "title": "Ring the bell",
+      "body": "Three fresh recipes from your fridge."
+    },
+    "stat": {
+      "fridge": "In your fridge",
+      "saved": "Saved recipes"
+    },
+    "links": {
+      "saved": "Saved recipes",
+      "menus": "Saved menus",
+      "cookbooks": "Cookbooks",
+      "planner": "Meal planner",
+      "shopping": "Shopping list",
+      "mine": "My recipes"
+    }
+  },
+  "shoppingListPage": {
+    "title": "Shopping list"
+  },
+  "snapPage": {
+    "title": "Snap my fridge",
+    "beta": "Beta"
+  },
+  "seo": {
+    "pro": {
+      "title": "Plans and pricing",
+      "description": "Compare the Free, Pro and Premium plans: recipe spins, saved recipes, planner, cookbooks and SnapMyFridge photo scans."
+    },
+    "landing": {
+      "title": "Recipes from what's in your fridge",
+      "description": "Add the products you already have and get 3 recipes and 3 three-course menus in seconds. Free to start, no account needed. Cook more, waste less with us."
+    },
+    "hub": {
+      "pageTitle": "{{title}}, page {{page}}",
+      "cuisine": {
+        "description": "{{title}}: {{count}} to choose from, each with ingredients and clear steps."
+      },
+      "course": {
+        "description": "{{title}}: {{count}} recipes to choose from, each with ingredients and clear steps."
+      },
+      "extra1": "Check which ones match what is already in your fridge.",
+      "extra2": "Free to browse, no account needed.",
+      "extra3": "Scale the servings and cook.",
+      "extra4": "Pick one and start cooking.",
+      "extra5": "Ingredients at a glance."
+    },
+    "snap": {
+      "title": "SnapMyFridge: list your fridge from a photo",
+      "description": "SnapMyFridge turns a photo of your fridge into a product list you check before anything is added. See how it works, what it recognises and how accurate it is."
+    },
+    "diets": {
+      "title": "Diets: what each one means",
+      "description": "Vegetarian, vegan, pescatarian, gluten free, lactose free, keto and Mediterranean explained in plain words, with what to eat and what to avoid."
+    },
+    "about": {
+      "title": "About FridgeFork",
+      "description": "Our idea is simple: you tell us what ingredients you have, and we help you discover what delicious things you can make with them."
+    },
+    "contact": {
+      "title": "Contact and partnerships",
+      "description": "Do you have a question, an idea or a suggestion, or would you like to become our partner? We'd love to hear from you!"
+    },
+    "terms": {
+      "title": "Terms of Use",
+      "description": "The rules for using FridgeFork: your account, what you can do, what we do, and how either side can end things."
+    },
+    "privacy": {
+      "title": "Privacy Notice",
+      "description": "What FridgeFork stores about you, why, how long we keep it, and how to see, export or delete your data."
+    }
+  },
+  "spin": {
+    "bell": {
+      "label": "Ring the bell to spin the fork",
+      "note": "Ring it!",
+      "ring": "Ring the bell"
+    },
+    "spinning": "Spinning…",
+    "orderUp": "Order up!",
+    "finding": "Finding recipes…",
+    "loader": {
+      "opening": "Opening the fridge…",
+      "eggs": "Asking the eggs…",
+      "cheese": "Sniffing the cheese…",
+      "kale": "Waking up the kale…"
+    },
+    "skip": "Skip",
+    "skipLabel": "Skip the animation",
+    "printer": {
+      "wordmark": "FridgeFork",
+      "printing": "Printing",
+      "order": "Order · Table {{name}}",
+      "guest": "Guest"
+    },
+    "rail": {
+      "printingTitle": "Printing your tickets…",
+      "orderUpRecipes_one": "Order up! Your {{count}} recipe",
+      "orderUpRecipes_other": "Order up! Your {{count}} recipes",
+      "orderUpMenus_one": "Order up! Your {{count}} menu",
+      "orderUpMenus_other": "Order up! Your {{count}} menus"
+    },
+    "hero": {
+      "eyebrow": "Service is open",
+      "heading": "Ring the bell. Spin the Fork."
+    },
+    "recipes": "Spin 3 recipes",
+    "menus": "Spin 3 menus",
+    "left": {
+      "recipes": "{{left}} of {{limit}} recipe spins left",
+      "menus": "{{left}} of {{limit}} menu spins left"
+    },
+    "resets": "resets {{time}}"
+  },
+  "recipeTicket": {
+    "cook": "Cook this →",
+    "new": "New",
+    "comments_one": "{{count}} comment",
+    "comments_other": "{{count}} comments",
+    "unavailable": "No longer available",
+    "moreCount": "+{{count}}"
+  },
+  "menuTicket": {
+    "header": "Menu {{n}} · Three courses",
+    "total": "Total {{time}}",
+    "cookMenu": "Cook this menu →"
+  },
+  "snapLoader": {
+    "title": "Looking at your photo…",
+    "line1": "Looking at your photo…",
+    "line2": "Reading the shelves…",
+    "line3": "Matching what we see…",
+    "caption": "Say cheese, fridge!",
+    "cancel": "Cancel"
+  },
+  "hub": {
+    "count_one": "{{count}} recipe",
+    "count_other": "{{count}} recipes",
+    "goToPage": "Go to page {{page}}",
+    "cta": "Not sure what to cook? Add what you have and we will find recipes that fit your fridge.",
+    "ctaButton": "Open my fridge",
+    "cuisine": {
+      "eyebrow": "Recipes by cuisine",
+      "more": "Other cuisines",
+      "titleGeneric": "{{name}} recipes",
+      "introGeneric": "Recipes from the {{name}} kitchen, each with its ingredients and steps. Pick one that fits what is in your fridge.",
+      "title": {
+        "italian": "Italian recipes",
+        "french": "French recipes",
+        "spanish": "Spanish recipes",
+        "bulgarian": "Bulgarian recipes",
+        "greek": "Greek recipes",
+        "turkish": "Turkish recipes",
+        "mexican": "Mexican recipes",
+        "indian": "Indian recipes",
+        "chinese": "Chinese recipes",
+        "japanese": "Japanese recipes",
+        "thai": "Thai recipes",
+        "american": "American recipes",
+        "british": "British recipes",
+        "german": "German recipes",
+        "mediterranean": "Mediterranean recipes",
+        "balkan": "Balkan recipes",
+        "centraleuropean": "Central European recipes",
+        "easterneuropean": "Eastern European recipes",
+        "nordic": "Nordic recipes",
+        "middleeastern": "Middle Eastern recipes",
+        "eastasian": "East Asian recipes",
+        "southeastasian": "Southeast Asian recipes",
+        "international": "International recipes"
+      },
+      "intro": {
+        "italian": "Pasta, risotto, pizza and slow-cooked sauces built on olive oil, tomatoes and good cheese. Most Italian recipes use a short list of ingredients, which makes them easy to match to your fridge.",
+        "french": "Classic French cooking, from quick omelettes and gratins to braises and sauces made with butter, cream and wine. Many dishes start from simple staples that most kitchens already have.",
+        "spanish": "Tapas, paella, tortillas and stews flavoured with olive oil, garlic and paprika. These Spanish recipes range from quick plates to slow Sunday pots.",
+        "bulgarian": "Home cooking from Bulgaria: shopska salad, banitsa, kavarma, stuffed peppers and soups with a spoon of yoghurt. Hearty, seasonal dishes with plenty of vegetables and white brined cheese.",
+        "greek": "Moussaka, souvlaki, salads with feta and olives, and vegetables baked in olive oil. Greek recipes are built on fresh vegetables, herbs, lemon and cheese.",
+        "turkish": "Kebabs, pilafs, stuffed vegetables, lentil soups and flatbreads, flavoured with yoghurt, peppers and spices. Many Turkish dishes work well with everyday fridge ingredients.",
+        "mexican": "Tacos, quesadillas, beans, salsas and rice dishes with chili, lime, tomato and corn. Mexican recipes are good for turning leftovers and a few fresh vegetables into a full meal.",
+        "indian": "Curries, dals, rice dishes and breads seasoned with layers of spices such as cumin, turmeric and coriander. Many Indian recipes are vegetarian and use lentils, vegetables and yoghurt.",
+        "chinese": "Stir-fries, soups, noodles, dumplings and rice dishes, cooked fast over high heat with ginger, garlic and soy sauce. Chinese recipes make good use of a little meat and plenty of vegetables.",
+        "japanese": "Rice bowls, noodles, soups, grilled fish and simple vegetable sides seasoned with soy sauce, miso and dashi. Japanese recipes tend to be light and quick to prepare.",
+        "thai": "Curries, stir-fries, noodle dishes and salads that balance sweet, sour, salty and spicy, with coconut milk, lime, chili and fresh herbs.",
+        "american": "Burgers, barbecue, casseroles, pancakes, pies and comfort food from across the United States. Many are one-pan or oven dishes that feed a crowd.",
+        "british": "Roast dinners, pies, stews, puddings and bakes from the British Isles. Hearty home cooking built on potatoes, root vegetables, meat and dairy.",
+        "german": "Schnitzel, sausages, potato dishes, hearty stews and baked goods. German recipes rely on cabbage, potatoes, pork, mustard and rye bread.",
+        "mediterranean": "Dishes from the countries around the Mediterranean Sea, built on olive oil, vegetables, legumes, fish and herbs. A good place to start when your fridge is full of vegetables.",
+        "balkan": "Grilled meats, stuffed peppers, bean stews, pies and salads from the Balkan Peninsula. Generous, slow-cooked dishes made with peppers, tomatoes, cheese and yoghurt.",
+        "centraleuropean": "Dumplings, goulash, schnitzel, strudel and hearty soups from Austria, Hungary, Poland, Czechia and their neighbours. Warming dishes made with potatoes, cabbage, paprika and pork.",
+        "easterneuropean": "Borscht, pierogi, blini, cabbage rolls and hearty stews from Eastern Europe. Filling dishes built on beets, cabbage, potatoes, dill and sour cream.",
+        "nordic": "Fish, rye bread, root vegetables, berries and dairy cooked the Nordic way. Simple, seasonal recipes from Finland, Sweden, Norway and Denmark.",
+        "middleeastern": "Hummus, falafel, kebabs, rice dishes and stews seasoned with cumin, sumac, tahini and fresh herbs. Many Middle Eastern recipes are built on chickpeas, lentils and vegetables.",
+        "eastasian": "Noodles, rice, dumplings, soups and stir-fries from China, Japan and Korea. Soy sauce, ginger, garlic, sesame and fermented flavours run through them.",
+        "southeastasian": "Curries, noodle soups, stir-fries and fresh salads from Thailand, Vietnam, Indonesia, Malaysia and beyond. Coconut milk, lime, lemongrass, chili and fish sauce give them their character.",
+        "international": "Dishes that do not belong to a single national cuisine, from everyday pasta and salads to bakes and desserts. A mixed collection to browse when you want an idea."
+      }
+    },
+    "course": {
+      "eyebrow": "Recipes by course",
+      "more": "Other courses",
+      "titleGeneric": "{{name}} recipes",
+      "introGeneric": "Recipes for the {{name}} course, each with its ingredients and steps.",
+      "title": {
+        "starter": "Starters",
+        "main": "Main courses",
+        "dessert": "Desserts",
+        "side": "Side dishes",
+        "drink": "Drinks"
+      },
+      "intro": {
+        "starter": "Soups, salads, small plates and light bites to open a meal. Quick to make, and a good use for a few vegetables or a bit of cheese.",
+        "main": "The dishes that sit at the centre of a meal, from weeknight pasta and stir-fries to roasts and stews. Check which ones you can cook with what is already in your fridge.",
+        "dessert": "Cakes, puddings, pies, biscuits and sweet things to finish a meal. Many only need flour, eggs, sugar and butter from the pantry.",
+        "side": "Vegetables, potatoes, rice, salads and breads to serve next to a main dish. Small recipes that round out the plate.",
+        "drink": "Hot and cold drinks, from lemonades and smoothies to warm winter drinks. Quick to make with what you have at home."
+      }
+    }
+  },
+  "snapLanding": {
+    "eyebrow": "Beta",
+    "crumb": "SnapMyFridge",
+    "title": "SnapMyFridge: a photo of your fridge becomes a product list",
+    "definition": "SnapMyFridge is a photo tool in FridgeFork. You take a picture of your fridge, or of food laid out on a table, it lists the products it can see, and you check the list before anything is added to your fridge.",
+    "cta": "Try SnapMyFridge",
+    "ctaSignedIn": "Snap my fridge",
+    "plans": "See plans",
+    "heroNote": "SnapMyFridge is in beta and comes with the Pro and Premium plans. The photo limits are on the plans page.",
+    "sticker1": "Kale",
+    "sticker2": "Lemons",
+    "sticker3": "Parsley",
+    "howTitle": "How it works",
+    "step1": {
+      "tag": "Snap",
+      "title": "Snap my fridge",
+      "body": "Take a photo of your open fridge, or lay products on a table in good light. A photo from your phone or a file from your computer both work."
+    },
+    "step2": {
+      "tag": "Check",
+      "title": "Check what we found",
+      "body": "We list what we can see in three groups: ready to add, check these, and not in the catalogue. Fix a name, or add amounts and best-before dates if you like."
+    },
+    "step3": {
+      "tag": "Add",
+      "title": "Add the products to my fridge",
+      "body": "Only the products you tick are added. Nothing is added before you press the button, and a scan never removes anything from your fridge."
+    },
+    "seesTitle": "What it recognises, and what it doesn't",
+    "seesYes": "What it recognises",
+    "sees1": "Fruit, vegetables, dairy, meat, drinks and packaged food that you can see in the photo.",
+    "sees2": "Products on fridge shelves, or laid out on a table in good light.",
+    "sees3": "Readable labels, which help it name packaged products.",
+    "seesNo": "What it can't do",
+    "misses1": "Read brands, exact amounts or best-before dates. You type those in.",
+    "misses2": "See products that are hidden, stacked, blurry or in the dark.",
+    "misses3": "Work with people, documents or anything that is not food. Keep those out of the frame.",
+    "misses4": "Handle shop shelves, market stalls or restaurant plates. It is not built for them.",
+    "resultsTitle": "How well does it work?",
+    "resultsDate": "Beta results, tested on 12 and 13 November 2026",
+    "resultReal": "On 44 real photos, it found 83.3% of the food we could see, and 74.2% of the products it listed were right.",
+    "resultTable": "On photos of food laid out on a table, from a set of 240 test photos, 96.2% of the products it was sure about were right, and it found 94.4% of the food.",
+    "resultFridge": "Open fridges: we have too few test photos to give a reliable number yet. In the 4 open-fridge and cold-room photos we had, it found all 15 labelled products.",
+    "resultShops": "Shop and market photos: only about 46% of the listed products were right, which is why they are out of scope.",
+    "resultsCaveat": "The test photos were labelled by an AI model and not checked by hand, so read these numbers as a guide. That is why you always check the list before anything is added.",
+    "faqTitle": "Questions about SnapMyFridge",
+    "faq": {
+      "what": {
+        "q": "What is SnapMyFridge?",
+        "a": "SnapMyFridge is a FridgeFork tool that turns a photo of your fridge into a list of products. You check the list, and only the products you tick are added to your fridge."
+      },
+      "kept": {
+        "q": "Does FridgeFork keep my photo?",
+        "a": "No. The photo is not stored, and location and camera details are removed before it is sent for analysis. Only the list of products found is saved in your scan history for 90 days, and you can delete a scan sooner."
+      },
+      "adds": {
+        "q": "Does it add things to my fridge by itself?",
+        "a": "No. Nothing is added until you press the button, and a scan never removes products from your fridge. You can change names, add amounts and best-before dates, and untick anything that is wrong."
+      },
+      "accuracy": {
+        "q": "How accurate is it?",
+        "a": "In our tests on 44 real photos it found about 83% of the visible food, and about 74% of the products it listed were right. It is a beta, so you always check the list before adding it."
+      },
+      "photo": {
+        "q": "What kind of photo works best?",
+        "a": "Keep every product fully visible. For the best result, take the products out and lay them on a table or another flat surface in good light, without stacking items or hiding labels."
+      },
+      "plans": {
+        "q": "Which plans include it, and how many photos can I take?",
+        "a": "SnapMyFridge comes with the Pro and Premium plans. The daily photo limit of each plan is shown on the plans page."
+      }
+    },
+    "finalTitle": "Ready to see what is in your fridge?",
+    "finalBody": "Take a photo, check the list and add the products you want. Your fridge stays in your hands."
+  },
+  "consent": {
+    "label": "Cookie settings",
+    "title": "Cookies, your call",
+    "body": "We would like to count visits so we can improve FridgeFork. Nothing is switched on until you say so. What the app needs to work (your fridge, your language, your login) is always on.",
+    "accept": "Accept",
+    "reject": "Reject",
+    "more": "More info"
   }
 }

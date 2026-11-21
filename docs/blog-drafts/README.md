@@ -5,7 +5,7 @@ Working drafts for the blog planned in the SEO plan (Wave 3). English drafts are
 ```
 docs/blog-drafts/
 ├─ README.md                      this file: where every article appears
-├─ en/{slug}.md                   16 English masters (each one becomes en/bg/fi)
+├─ en/{slug}.md                   17 English masters (each one becomes en/bg/fi)
 ├─ market-fi/{slug}.md            Finland-only article (written in Finnish)
 └─ market-bg/{slug}.md            Bulgaria-only article (written in Bulgarian) + find-bulgarian-classics.sql
 ```
@@ -37,6 +37,7 @@ The waves are updated from the spreadsheet. A code check showed that **Spin the 
 | D5 | `budget-meal-plan` | – | Wave 3 | Shopping list, planner |
 | E2 | `digitize-family-recipes` | – | Wave 3 | My recipes |
 | E3-FI | `market-fi/finnish-classics-from-your-fridge` | – | Wave 3 | Recipes (FI only) |
+| F1 | `manage-restaurant-kitchens` | **Main** (new group "For business") | Business (can go live before launch) | Company accounts |
 | E3-BG | `market-bg/bulgarian-classics-from-your-fridge` | – | Wave 3 | Recipes (BG only), **gotvach.bg exception** |
 
 **Change from the plan:** "My Kitchen" in the app is the personal area with **Recipes, Menus, Cookbooks and Planner** tabs, not the pantry. So:
@@ -95,12 +96,14 @@ These pages are prerendered and crawlable, so the links pass ranking value.
 | **Footer**, every public page | "Blog" link | `/{lang}/blog` |
 | **Blog index** `/{lang}/blog` | Main articles featured at the top, then all posts newest first, 12 per page | all |
 | **SnapMyFridge landing** `/{lang}/snap-my-fridge` | "How accurate is it?" → B1 · FAQ "What happens to my photo?" → B3 · "Tips" → B2 · "Before you scan" → A3 | B1, B2, B3, A3 |
-| **Pro / plans page** `/{lang}/pro` | Small "Learn more" link per comparison row: Meal planner → D3, Cookbooks → E1, Menus you build → D4, SnapMyFridge photos → B1 | D3, E1, D4, B1 |
+| **Pro / plans page** `/{lang}/pro` | Small "Learn more" link per comparison row: Meal planner → D3, Cookbooks → E1, Menus you build → D4, SnapMyFridge photos → B1, Extra fridges → A3. Line under the table: "Running restaurant kitchens? Company accounts" → F1 | D3, E1, D4, B1, A3, F1 |
 | **About page** | Mission section: one link | C1 |
+| **Contact page** `/{lang}/contact#partners` | Partners block, item "Restaurants and professional kitchens": "How company accounts work" | F1 |
+| **Footer** (optional) | "For business" | F1 (later: a /for-business landing page) |
 | **Privacy page** | SnapMyFridge section: "In plain words" | B3 |
 | **Diets page** `/{lang}/diets` | Under the diet cards: "Not sure what to cook?" | A1 |
 | **Recipe hubs** (cuisine/course) | One "From the blog" card per hub, chosen by topic | C3 (soups, egg dishes), E3-FI (Finnish cuisine, FI only), E3-BG (Bulgarian cuisine, BG only) |
-| **`llms.txt`** | Main articles plus B1, C2 | A1, C1, D3, B1, C2 |
+| **`llms.txt`** | Main articles plus B1, C2 | A1, C1, D3, F1, B1, C2 |
 
 ---
 
@@ -132,6 +135,10 @@ The app's screens are `noindex`, so these links don't help ranking. They help us
 | My Kitchen → Planner | Locked or nothing planned (`kitchen.planner.lockedTitle`, `.slotEmpty`) | "Meal planning for beginners" | D3 |
 | Shopping list | Empty (`shoppingList.emptyTitle`) | "Plan a budget week" | D5 |
 | My recipes | Empty (`userRecipes.page.emptyTitle`) and new-recipe form help | "Save your family's recipes" | E2 |
+| My recipes | Visibility choice in the form (`userRecipes.form.visibility.legend`) | "Private or public?" | E2 |
+| Recipe page | Under the Fork-o-meter when nobody has rated yet (`recipe.rating.none`) | "How cooks use ratings" | D2 |
+| Company area | Overview (`company.overview.title`) | "Tips for running several kitchens" | F1 |
+| Company area | Shopping list builder (`company.shopping.lead`) | "How lists are built from menus" | F1 |
 
 The new link texts need i18n keys in all three JSON files, for example `blogLinks.fridgeEmpty`. That's `frontend` work.
 
@@ -155,6 +162,7 @@ D3 Meal planning (MAIN) ── D1 What to eat tonight ── D2 Dinner roulette
                         └── D5 Budget meal plan
 /snap-my-fridge (landing) ── B1 AI photo test ── B2 Photo tips ── B3 Photo privacy
 E1 Organize your recipes ── E2 Family recipes · D3 · D4
+F1 Restaurant kitchens (MAIN, For business) ── C1 · A3 · /contact#partners
 ```
 
 Rules:
@@ -180,10 +188,26 @@ Rules:
 | BG: exact pack wording for both date labels, cite BFSA; replace the Finnish fridge-temperature source in A3 | C2, A3 (BG) | BG writer |
 | FI: check the dishes exist as indexable Finnish recipes | E3-FI | content |
 | **Exception (owner, 2026-11-19):** E3-BG may link gotvach.bg recipes. `frontend`: honour `allowNonIndexableRecipes` (nofollow cards, title + time + source link, no photo, no schema); `qa-test`: the "no gotvach.bg in blog links" check skips this article id only. Update the SEO plan's gotvach.bg section to note the exception | E3-BG | frontend, qa-test, orchestrator |
-| Pick the BG recipes: run `market-bg/find-bulgarian-classics.sql` | E3-BG | you |
+| BG recipes chosen 2026-11-19 (8 dishes, all listed). Re-run `market-bg/find-bulgarian-classics.sql` before publishing to confirm they're still listed | E3-BG | content |
 | Set real `date`/`updated` on publish | all | content |
 
-## 7. Facts and sources used
+## 7. Feature changes checked on 2026-11-21
+
+Commits since the drafts were written, and what changed in the articles:
+
+| Commit | Feature | Article changes |
+|---|---|---|
+| `9988a3a` | Own recipes: **Private or Public** with review; approved own recipes appear in My Kitchen and print on any plan; public recipes show the author's name | E2 rewritten ("Keep it in FridgeFork"); E1 printing note |
+| `9988a3a` | **Quantity-aware shopping list** (need 3, have 1 → buy 2) | C1, D3, D5 say amounts are subtracted |
+| `9988a3a` | Self-service account deletion | B3 already covers what happens to scan history |
+| `ffb977d` | **Extra fridges** (Pro, Premium), switchable | A3 new paragraph; F1 uses them for walk-in / bar / freezer |
+| `19d2893` | **Fork-o-meter** recipe ratings (1–5 forks, signed-in users, not your own) | A1 (ratings on cards), D2 (family verdict), E2 (public recipes get rated) |
+| `502f319` | **Company accounts** (CompanyAdmin) | New article F1; compares against one chosen fridge, amounts included |
+| `263d2e6` | **Admin recipe photos** (upload, replace, remove; credit name and link shown as "Photo: …") | E2: send your photo, an admin adds it with your credit |
+
+Not covered by any article on purpose: plan prices and exact limits (they change), GDPR data export (belongs on the privacy page).
+
+## 8. Facts and sources used
 
 - Eurostat, food waste 2024: 129 kg per person in the EU; households 53%, about 69 kg per person (C1).
 - Directive (EU) 2025/1892: 30% per-capita cut in household, retail and food-service food waste by 31 Dec 2030, against the 2021–2023 average (C1).

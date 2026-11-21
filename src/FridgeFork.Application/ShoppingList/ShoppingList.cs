@@ -3,6 +3,7 @@ using FluentValidation;
 using FluentValidation.Results;
 using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Abstractions.Fridge;
+using FridgeFork.Application.Abstractions.Kitchen;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Abstractions.Recipes;
 using FridgeFork.Application.Abstractions.Saved;
@@ -104,13 +105,25 @@ public sealed record ShoppingListItemDto(
 /// </param>
 /// <param name="Servings">The servings the user wants of this recipe (1–50; change it with <c>PUT .../recipes/{recipeId}/servings</c>).</param>
 /// <param name="BaseServings">The servings the recipe is written for (equal to <c>servings</c> when the amounts are unscaled).</param>
+/// <param name="MenuName">
+/// The name of the caller's menu this recipe came with ("For Carrot bake · Mediterranean menu"), or null. Derived when the
+/// list is read, not stored: the newest of the caller's visible menus (saved or custom) whose recipes are <b>all</b> on
+/// the list and that includes this recipe. Its user-given name (a custom menu's name, or a renamed saved menu's); null
+/// when no such menu exists or the menu is an unnamed saved menu (then <paramref name="MenuTheme"/> is set). Plain text.
+/// </param>
+/// <param name="MenuTheme">
+/// The theme (usually a cuisine code, e.g. <c>mediterranean</c>) of that menu when it is an unnamed saved menu, so the
+/// app can say "Mediterranean menu"; null otherwise.
+/// </param>
 public sealed record ShoppingListSourceDto(
     Guid RecipeId,
     string? Slug,
     string? Title,
     IReadOnlyList<QuantityDto> Quantities,
     int Servings,
-    int BaseServings);
+    int BaseServings,
+    string? MenuName,
+    string? MenuTheme);
 
 /// <summary>
 /// The body of <c>POST /api/v1/me/shopping-list/items</c>. Three modes:
@@ -394,12 +407,71 @@ public sealed class GetShoppingListHandler(
     CatalogueIndex index,
     IOwnRecipeCardReader ownRecipes,
     ICurrentUser caller,
-    ShoppingListOptions options)
+    ShoppingListOptions options,
+    ISavedItemsStore? savedItems = null,
+    IKitchenMenuStore? kitchenMenus = null)
 {
     public async Task<ShoppingListResponse> HandleAsync(Language language, CancellationToken cancellationToken)
     {
         var userId = caller.RequireSignedIn();
-        return await ShoppingListView.BuildAsync(store, index, ownRecipes, options, userId, language, cancellationToken);
+        return await ShoppingListView.BuildAsync(
+            store, index, ownRecipes, options, userId, language, cancellationToken, new ShoppingListMenus(savedItems, kitchenMenus));
+    }
+}
+
+/// <summary>
+/// Which of the user's menus a shopping-list source recipe came with (<see cref="ShoppingListSourceDto.MenuName"/>),
+/// derived when the list is read: the newest visible menu (saved or custom) whose recipes are all on the list and that
+/// includes the recipe. Two reads (saved menus, custom menus), only when the list has recipe sources and the stores are
+/// given; none otherwise.
+/// </summary>
+internal sealed class ShoppingListMenus(ISavedItemsStore? savedItems, IKitchenMenuStore? kitchenMenus)
+{
+    /// <summary>Recipe id → (name, theme) of its menu; recipes that came with no whole menu are absent.</summary>
+    public async Task<IReadOnlyDictionary<Guid, (string? Name, string? Theme)>> ResolveAsync(
+        Guid userId,
+        IReadOnlySet<Guid> recipesOnList,
+        CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<Guid, (string? Name, string? Theme)>();
+        if (recipesOnList.Count == 0)
+        {
+            return result;
+        }
+
+        var menus = new List<(DateTime At, IReadOnlyList<Guid> Recipes, string? Name, string? Theme)>();
+        if (savedItems is not null)
+        {
+            foreach (var menu in (await savedItems.ListAsync(userId, cancellationToken)).Menus)
+            {
+                var name = string.IsNullOrWhiteSpace(menu.Name) ? null : menu.Name.Trim();
+                var theme = name is null && !string.IsNullOrWhiteSpace(menu.Theme) ? menu.Theme.Trim() : null;
+                menus.Add((menu.SavedAt, [menu.StarterId, menu.MainId, menu.DessertId], name, theme));
+            }
+        }
+
+        if (kitchenMenus is not null)
+        {
+            foreach (var menu in (await kitchenMenus.ListAsync(userId, cancellationToken)).Menus)
+            {
+                menus.Add((menu.UpdatedAt, [.. menu.Items.Select(i => i.RecipeId).Distinct()], menu.Name.Trim(), null));
+            }
+        }
+
+        foreach (var menu in menus.OrderByDescending(m => m.At))
+        {
+            if (menu.Recipes.Count == 0 || !menu.Recipes.All(recipesOnList.Contains))
+            {
+                continue;
+            }
+
+            foreach (var recipeId in menu.Recipes)
+            {
+                result.TryAdd(recipeId, (menu.Name, menu.Theme));
+            }
+        }
+
+        return result;
     }
 }
 
@@ -416,7 +488,8 @@ internal static class ShoppingListView
         ShoppingListOptions options,
         Guid userId,
         Language language,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        ShoppingListMenus? menus = null)
     {
         var data = index.Current;
         var records = await store.ListAsync(userId, cancellationToken);
@@ -446,6 +519,13 @@ internal static class ShoppingListView
                 ownSources[card.Id] = (dto.Slug, dto.Title);
             }
         }
+
+        IReadOnlyDictionary<Guid, (string? Name, string? Theme)> menuOf = menus is null
+            ? new Dictionary<Guid, (string? Name, string? Theme)>()
+            : await menus.ResolveAsync(
+                userId,
+                records.SelectMany(r => r.Lines).Select(line => line.RecipeId).ToHashSet(),
+                cancellationToken);
 
         // A recipe without a servings row (not expected: every add writes one) reads at its base servings, unscaled.
         (int Servings, int BaseServings) ServingsOf(Guid recipeId)
@@ -482,14 +562,16 @@ internal static class ShoppingListView
                 {
                     var quantities = ShoppingQuantities.Combine(lines.Select(Scaled)).Select(QuantityDto.From).ToList();
                     var (servings, baseServings) = ServingsOf(lines.Key);
+                    var (menuName, menuTheme) = menuOf.TryGetValue(lines.Key, out var menu) ? menu : (null, null);
                     if (data.RecipesById.TryGetValue(lines.Key, out var recipe))
                     {
-                        return new ShoppingListSourceDto(lines.Key, recipe.Slug, recipe.TitleIn(language), quantities, servings, baseServings);
+                        return new ShoppingListSourceDto(
+                            lines.Key, recipe.Slug, recipe.TitleIn(language), quantities, servings, baseServings, menuName, menuTheme);
                     }
 
                     return ownSources.TryGetValue(lines.Key, out var own)
-                        ? new ShoppingListSourceDto(lines.Key, own.Slug, own.Title, quantities, servings, baseServings)
-                        : new ShoppingListSourceDto(lines.Key, null, null, quantities, servings, baseServings);
+                        ? new ShoppingListSourceDto(lines.Key, own.Slug, own.Title, quantities, servings, baseServings, menuName, menuTheme)
+                        : new ShoppingListSourceDto(lines.Key, null, null, quantities, servings, baseServings, menuName, menuTheme);
                 })
                 .OrderBy(source => source.Title is null)
                 .ThenBy(source => source.Title, titleOrder)

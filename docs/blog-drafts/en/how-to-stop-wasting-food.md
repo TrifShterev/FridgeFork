@@ -46,7 +46,7 @@ The good news is that most household waste comes from a few predictable causes: 
 
 Take thirty seconds before every shop to see what you already have. It's the single biggest saving: no second bag of spinach, no third jar of mustard.
 
-In FridgeFork, your shopping list knows what's in your fridge. When you add the missing products of a recipe or menu, anything you already have is marked as covered by your fridge, so it never lands on the list.
+In FridgeFork, your shopping list knows what's in your fridge. When you add the missing products of a recipe or menu, what you already have is subtracted, amounts included: need three eggs, have one, and only two go on the list.
 
 ## 2. Plan a few meals, not every meal
 

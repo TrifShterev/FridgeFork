@@ -1,6 +1,6 @@
 .tagline {
   display: block;
-  color: var(--ff-color-text);
+  color: var(--ff-color-ink);
 }
 
 .priceSkeleton {

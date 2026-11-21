@@ -1,176 +1,224 @@
-/* ---------- Hero ---------- */
-.hero {
-  position: relative;
-  overflow: hidden;
-  background: var(--ff-color-surface-hero);
-}
-
-.glow {
-  position: absolute;
-  top: -160px;
-  right: -180px;
-  width: 820px;
-  height: 820px;
-  border-radius: var(--ff-radius-pill);
-  background: var(--ff-glow-gold);
-  pointer-events: none;
-}
-
-.heroInner {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--ff-space-5);
-  max-width: var(--ff-content-max);
-  margin: 0 auto;
-  padding: clamp(32px, 6vw, 80px) var(--ff-gutter) clamp(40px, 6vw, 88px);
-}
-
-.heroText {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ff-space-5);
-  max-width: 720px;
-}
-
-.eyebrow {
-  display: flex;
-  align-items: center;
-  gap: var(--ff-space-3);
-  color: var(--ff-color-accent-hover);
-  font-size: var(--ff-text-xs);
-  font-weight: var(--ff-weight-bold);
-  letter-spacing: var(--ff-tracking-eyebrow);
-  text-transform: uppercase;
-}
-
-.eyebrow::before {
-  flex: none;
-  width: var(--ff-space-8);
-  height: 2px;
-  background: var(--ff-color-accent);
-  content: "";
-}
-
-.title {
-  font-family: var(--ff-font-display);
-  font-size: var(--ff-text-display-lg);
-  font-weight: var(--ff-weight-medium);
-  line-height: 1.02;
-  letter-spacing: var(--ff-tracking-display);
-  text-wrap: balance;
-}
-
-.title em {
-  color: var(--ff-color-accent);
-  font-style: italic;
-}
-
-.lead {
-  max-width: 540px;
-  color: var(--ff-color-text-soft);
-  font-size: var(--ff-text-lead);
-  text-wrap: pretty;
-}
-
-.timeFilter {
-  max-width: 540px;
-}
-
-.heroActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ff-space-3);
-}
-
-/* ---------- Sections ---------- */
+/* Brand register sections: 40px between sections, display type, tickets on a rail. */
 .section {
   display: flex;
   flex-direction: column;
-  gap: var(--ff-space-8);
+  gap: var(--ff-space-6);
   max-width: var(--ff-content-max);
   margin: 0 auto;
-  padding: var(--ff-section-y) var(--ff-gutter) 0;
+  padding: var(--ff-space-10) var(--ff-gutter) 0;
 }
 
 .sectionHead {
   display: flex;
   flex-direction: column;
-  gap: var(--ff-space-2-5);
-  max-width: 720px;
+  gap: var(--ff-space-2);
+  max-width: 44rem;
 }
 
 .h2 {
+  margin: 0;
   font-family: var(--ff-font-display);
-  font-size: var(--ff-text-display-sm);
-  font-weight: var(--ff-weight-medium);
-  line-height: var(--ff-leading-tight);
+  font-size: var(--ff-text-display-l);
+  font-weight: var(--ff-weight-display);
+  line-height: var(--ff-leading-display-l);
   letter-spacing: var(--ff-tracking-display);
   text-wrap: balance;
 }
 
-.sub {
-  color: var(--ff-color-text-muted);
-  font-size: var(--ff-text-xl);
+.h3 {
+  margin: 0;
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-title);
+  font-weight: var(--ff-weight-black);
+  line-height: var(--ff-leading-title);
 }
 
-.grid {
+.sub {
+  max-width: var(--ff-measure);
+  margin: 0;
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-body);
+  text-wrap: pretty;
+}
+
+.muted {
+  margin: 0;
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-body);
+}
+
+.end {
+  padding-bottom: var(--ff-space-12);
+}
+
+/* ---------- How it works: three sequence tickets on a steel rail ---------- */
+.steel {
+  height: var(--ff-rail-height);
+  border-radius: var(--ff-radius-pill);
+  background: linear-gradient(
+    180deg,
+    var(--ff-color-rail-light) 0%,
+    var(--ff-color-rail-mid) 45%,
+    var(--ff-color-rail-steel) 100%
+  );
+  box-shadow: var(--ff-shadow-float);
+}
+
+.tickets {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: var(--ff-space-6);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.step {
+.ticketItem {
   display: flex;
+  min-width: 0;
+  padding-top: var(--ff-space-2);
+}
+
+.ticketItem:nth-child(3n + 1) {
+  --ff-ticket-tilt: var(--ff-tilt-a);
+}
+
+.ticketItem:nth-child(3n + 2) {
+  --ff-ticket-tilt: var(--ff-tilt-b);
+}
+
+.ticketItem:nth-child(3n) {
+  --ff-ticket-tilt: var(--ff-tilt-c);
+}
+
+.ticket {
+  position: relative;
+  display: flex;
+  width: 100%;
+  filter: var(--ff-shadow-ticket);
+  transform: rotate(var(--ff-ticket-tilt, 0deg));
+  transform-origin: 50% 0;
+}
+
+.clip {
+  position: absolute;
+  top: calc(var(--ff-space-2) * -1);
+  left: 50%;
+  z-index: 2;
+  width: var(--ff-space-8);
+  height: var(--ff-space-4);
+  border-radius: var(--ff-space-1);
+  background: var(--ff-color-berry);
+  transform: translateX(-50%);
+}
+
+.paper {
+  display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: var(--ff-space-2-5);
-  padding: var(--ff-space-6);
-  border: var(--ff-border-width) solid var(--ff-color-border);
-  border-radius: var(--ff-radius-2xl);
-  background: var(--ff-color-surface);
+  gap: var(--ff-space-2);
+  padding: 0 var(--ff-space-4) calc(var(--ff-space-4) + var(--ff-ticket-edge));
+  border-radius: var(--ff-radius-sm) var(--ff-radius-sm) 0 0;
+  background: var(--ff-color-surface-card);
+  mask: conic-gradient(from -45deg at bottom, transparent, var(--ff-color-ink) 1deg 89deg, transparent 90deg) 50% / calc(var(--ff-ticket-edge) * 2) 100%;
 }
 
-.stepNumber {
-  color: var(--ff-color-accent);
-  font-family: var(--ff-font-display);
-  font-size: var(--ff-text-step-number);
-  font-style: italic;
-  font-weight: var(--ff-weight-medium);
-  line-height: 1;
-}
-
-.h3 {
-  font-family: var(--ff-font-display);
-  font-size: var(--ff-text-3xl);
+.ticketHeader {
+  margin: 0 calc(var(--ff-space-4) * -1) var(--ff-space-2);
+  padding: var(--ff-space-5) var(--ff-space-4) var(--ff-space-2);
+  border-bottom: var(--ff-border-width-strong) dashed var(--ff-color-ticket-dash);
+  color: var(--ff-color-ink-muted);
+  font-family: var(--ff-font-mono);
+  font-size: var(--ff-text-ticket);
   font-weight: var(--ff-weight-semibold);
-  line-height: var(--ff-leading-snug);
+  letter-spacing: var(--ff-tracking-ticket);
+  line-height: var(--ff-leading-ticket);
+  text-transform: uppercase;
 }
 
-.muted {
-  color: var(--ff-color-text-muted);
-  font-size: var(--ff-text-lg);
-}
-
-.dietTags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ff-space-2-5);
+.skeletons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--ff-space-6);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+@media (width <= 768px), (prefers-reduced-motion: reduce), (hover: none) {
+  .ticketItem:nth-child(n) {
+    --ff-ticket-tilt: 0deg;
+  }
+}
+
+/* ---------- Chip links: cuisines, courses, diets ---------- */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pill {
+  display: inline-flex;
+  min-height: var(--ff-touch-target);
+  align-items: center;
+  padding: 0 var(--ff-space-4);
+  border: var(--ff-border-width) solid var(--ff-color-line-strong);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-surface-card);
+  color: var(--ff-color-ink);
+  font-size: var(--ff-text-body);
+  font-weight: var(--ff-weight-bold);
+  text-decoration: none;
+  transition:
+    background var(--ff-duration-fast) var(--ff-ease),
+    color var(--ff-duration-fast) var(--ff-ease);
+}
+
+.pill:hover {
+  background: var(--ff-color-berry-tint);
+  color: var(--ff-color-berry-deep);
+}
+
+.pill:focus-visible {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
+/* ---------- SnapMyFridge teaser ---------- */
+.snap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ff-space-5);
+  padding: var(--ff-space-6);
+}
+
+.snapText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  max-width: 40rem;
 }
 
 /* ---------- Guest vs account ---------- */
 .plans {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
-  gap: var(--ff-space-6);
+  gap: var(--ff-space-5);
   max-width: var(--ff-content-max);
   margin: 0 auto;
-  padding: var(--ff-section-y) var(--ff-gutter);
+  padding: var(--ff-space-10) var(--ff-gutter) 0;
 }
 
 /* Accessible heading kept out of grid flow (absolute children take no cell). */
@@ -187,56 +235,46 @@
 }
 
 .plan {
-  position: relative;
   display: flex;
   flex-direction: column;
+  gap: var(--ff-space-4);
+  height: 100%;
+  padding: var(--ff-space-6);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: var(--ff-space-5);
-  padding: clamp(24px, 3vw, 36px);
-  overflow: hidden;
-  border: var(--ff-border-width) solid var(--ff-color-border);
-  border-radius: var(--ff-radius-3xl);
-  background: var(--ff-color-surface);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.planMember {
-  border-color: transparent;
-  background: var(--ff-color-accent);
-  color: var(--ff-color-text-on-accent);
+.tier {
+  min-width: 0;
 }
 
-.planGlow {
-  position: absolute;
-  right: -90px;
-  bottom: -90px;
-  width: 300px;
-  height: 300px;
-  border-radius: var(--ff-radius-pill);
-  background: var(--ff-glow-gold-strong);
-  pointer-events: none;
-}
-
-.planTitle {
-  position: relative;
+.planTitle,
+.tierTitle {
+  margin: 0;
   font-family: var(--ff-font-display);
-  font-size: var(--ff-text-5xl);
-  font-weight: var(--ff-weight-semibold);
+  font-size: var(--ff-text-display-m);
+  font-weight: var(--ff-weight-display);
+  line-height: var(--ff-leading-display-m);
 }
 
 .tierTitle {
-  position: relative;
-  font-family: var(--ff-font-display);
-  font-size: var(--ff-text-3xl);
-  font-weight: var(--ff-weight-semibold);
+  font-size: var(--ff-text-title);
 }
 
 .checks {
-  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--ff-space-3);
   margin: 0;
   padding: 0;
-  font-size: var(--ff-text-lg);
+  font-size: var(--ff-text-body);
   list-style: none;
 }
 
@@ -247,32 +285,24 @@
 }
 
 .checkIcon {
+  margin-top: var(--ff-space-0-5);
   flex: none;
-  color: var(--ff-color-surface-highlight);
-
-  --ff-check-mark: var(--ff-color-accent-hover);
-}
-
-.planMember .checkIcon {
-  color: var(--ff-color-gold);
-
-  --ff-check-mark: var(--ff-color-text);
+  color: var(--ff-color-mint-ink);
 }
 
 .note {
   display: flex;
   align-items: center;
-  gap: var(--ff-space-2-5);
-  margin-top: auto;
-  padding: var(--ff-space-3-5) var(--ff-space-4);
+  gap: var(--ff-space-2);
+  margin: auto 0 0;
+  padding: var(--ff-space-3) var(--ff-space-4);
   border-radius: var(--ff-radius-md);
   background: var(--ff-color-surface-page);
-  color: var(--ff-color-text-soft);
-  font-size: var(--ff-text-md);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-small);
   font-weight: var(--ff-weight-semibold);
 }
 
 .planCta {
-  position: relative;
   margin-top: auto;
 }

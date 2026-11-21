@@ -37,6 +37,7 @@ namespace FridgeFork.Application.Users.Auth;
 /// The organization (company) the account belongs to, or null for an ordinary account. A member's plan is managed by the
 /// company (<c>PUT /me/plan</c> and <c>POST /me/plan-request</c> answer 403 <c>plan-managed-by-company</c>).
 /// </param>
+/// <param name="CreatedAt">When the account was created (UTC; "Member since"), or null when unknown.</param>
 public sealed record CurrentUserDto(
     Guid Id,
     string Email,
@@ -56,7 +57,8 @@ public sealed record CurrentUserDto(
     string LegalVersion,
     string? AcceptedLegalVersion,
     PendingLegalDto? PendingLegal,
-    CompanyMembershipDto? Company)
+    CompanyMembershipDto? Company,
+    DateTimeOffset? CreatedAt)
 {
     public static CurrentUserDto From(UserAccount account, PlanLimitsOptions limits, MyFridge.Scans.SnapFridgeOptions? snapFridge = null)
     {
@@ -82,7 +84,8 @@ public sealed record CurrentUserDto(
             LegalDocuments.CurrentVersion,
             account.AcceptedLegalVersion,
             LegalDocuments.PendingLegalFor(account.AcceptedConsents),
-            CompanyMembershipDto.From(account));
+            CompanyMembershipDto.From(account),
+            account.CreatedAt);
     }
 }
 

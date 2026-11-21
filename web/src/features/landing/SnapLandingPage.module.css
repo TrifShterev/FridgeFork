@@ -1,0 +1,398 @@
+/* The public SnapMyFridge page, brand register: display type, a lavender SnapCard, sequence tickets. */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ff-space-8);
+  max-width: var(--ff-content-max);
+  margin: 0 auto;
+  padding: var(--ff-space-8) var(--ff-gutter) 0;
+}
+
+.heroText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ff-space-4);
+  min-width: 0;
+}
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-1) var(--ff-space-2);
+  margin: 0;
+  padding: 0;
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-small);
+  font-weight: var(--ff-weight-semibold);
+  list-style: none;
+}
+
+.crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ff-space-2);
+}
+
+.crumb:not(:last-child)::after {
+  content: "›";
+}
+
+.crumbLink {
+  display: inline-flex;
+  min-height: var(--ff-touch-target);
+  align-items: center;
+  color: var(--ff-color-berry);
+  text-decoration: none;
+}
+
+.crumbLink:hover {
+  text-decoration: underline;
+}
+
+.crumbLink:focus-visible {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--ff-color-berry-deep);
+  font-family: var(--ff-font-mono);
+  font-size: var(--ff-text-label);
+  font-weight: var(--ff-weight-semibold);
+  letter-spacing: var(--ff-tracking-label);
+  text-transform: uppercase;
+}
+
+.h1 {
+  margin: 0;
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-display-xl);
+  font-weight: var(--ff-weight-display);
+  line-height: var(--ff-leading-display-l);
+  letter-spacing: var(--ff-tracking-display);
+  text-wrap: balance;
+}
+
+.lead {
+  margin: 0;
+  max-width: var(--ff-measure);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-lead);
+  text-wrap: pretty;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-3);
+}
+
+.note {
+  margin: 0;
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-small);
+}
+
+/* ---------- The SnapCard visual ---------- */
+.visual {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 20rem;
+  padding: var(--ff-space-8) var(--ff-space-6);
+}
+
+.polaroid {
+  display: flex;
+  width: min(100%, 15rem);
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  padding: var(--ff-space-3) var(--ff-space-3) var(--ff-space-4);
+  background: var(--ff-color-surface-card);
+  box-shadow: var(--ff-shadow-float);
+  transform: rotate(-4deg);
+}
+
+.shelf {
+  display: flex;
+  height: 11rem;
+  align-items: center;
+  justify-content: center;
+  background: var(--ff-color-surface-page);
+  color: var(--ff-color-lavender-ink);
+}
+
+.caption {
+  margin: 0;
+  color: var(--ff-color-berry-deep);
+  font-family: var(--ff-font-script);
+  font-size: var(--ff-text-script);
+  font-weight: var(--ff-weight-bold);
+  line-height: var(--ff-leading-script);
+  text-align: center;
+}
+
+.stickers {
+  position: absolute;
+  inset: auto var(--ff-space-4) var(--ff-space-5) auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--ff-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sticker,
+.stickerMaybe {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ff-space-1-5);
+  padding: var(--ff-space-1) var(--ff-space-3);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-surface-card);
+  box-shadow: var(--ff-shadow-tab);
+  font-size: var(--ff-text-small);
+  font-weight: var(--ff-weight-bold);
+}
+
+.sticker {
+  color: var(--ff-color-mint-ink);
+}
+
+.stickerMaybe {
+  color: var(--ff-color-peach-ink);
+}
+
+/* ---------- Sections ---------- */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-6);
+  max-width: var(--ff-content-max);
+  margin: 0 auto;
+  padding: var(--ff-space-10) var(--ff-gutter) 0;
+}
+
+.section:last-child {
+  padding-bottom: var(--ff-space-16);
+}
+
+.h2 {
+  margin: 0;
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-display-l);
+  font-weight: var(--ff-weight-display);
+  line-height: var(--ff-leading-display-l);
+  letter-spacing: var(--ff-tracking-display);
+  text-wrap: balance;
+}
+
+.h3 {
+  margin: 0;
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-title);
+  font-weight: var(--ff-weight-display);
+  line-height: var(--ff-leading-title);
+}
+
+.muted {
+  margin: 0;
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-body);
+  text-wrap: pretty;
+}
+
+/* ---------- How it works: three sequence tickets ---------- */
+.tickets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--ff-space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ticketItem {
+  display: flex;
+  min-width: 0;
+  padding-top: var(--ff-space-2);
+}
+
+.ticketItem:nth-child(3n + 1) {
+  --ff-ticket-tilt: var(--ff-tilt-a);
+}
+
+.ticketItem:nth-child(3n + 2) {
+  --ff-ticket-tilt: var(--ff-tilt-b);
+}
+
+.ticketItem:nth-child(3n) {
+  --ff-ticket-tilt: var(--ff-tilt-c);
+}
+
+.ticket {
+  position: relative;
+  display: flex;
+  width: 100%;
+  filter: var(--ff-shadow-ticket);
+  transform: rotate(var(--ff-ticket-tilt, 0deg));
+  transform-origin: 50% 0;
+}
+
+.clip {
+  position: absolute;
+  top: calc(var(--ff-space-2) * -1);
+  left: 50%;
+  z-index: 2;
+  width: var(--ff-space-8);
+  height: var(--ff-space-4);
+  border-radius: var(--ff-space-1);
+  background: var(--ff-color-berry);
+  transform: translateX(-50%);
+}
+
+.paper {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  padding: 0 var(--ff-space-4) calc(var(--ff-space-4) + var(--ff-ticket-edge));
+  border-radius: var(--ff-radius-sm) var(--ff-radius-sm) 0 0;
+  background: var(--ff-color-surface-card);
+  mask: conic-gradient(from -45deg at bottom, transparent, var(--ff-color-ink) 1deg 89deg, transparent 90deg) 50% / calc(var(--ff-ticket-edge) * 2) 100%;
+}
+
+.ticketHeader {
+  margin: 0 calc(var(--ff-space-4) * -1) var(--ff-space-2);
+  padding: var(--ff-space-5) var(--ff-space-4) var(--ff-space-2);
+  border-bottom: var(--ff-border-width-strong) dashed var(--ff-color-ticket-dash);
+  color: var(--ff-color-ink-muted);
+  font-family: var(--ff-font-mono);
+  font-size: var(--ff-text-ticket);
+  font-weight: var(--ff-weight-semibold);
+  letter-spacing: var(--ff-tracking-ticket);
+  line-height: var(--ff-leading-ticket);
+  text-transform: uppercase;
+}
+
+/* ---------- What it recognises ---------- */
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--ff-space-5);
+}
+
+.column,
+.results,
+.final {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  margin: 0;
+  padding-left: var(--ff-space-5);
+  font-size: var(--ff-text-body);
+  list-style: disc;
+  text-wrap: pretty;
+}
+
+.date {
+  margin: 0;
+  color: var(--ff-color-berry-deep);
+  font-family: var(--ff-font-mono);
+  font-size: var(--ff-text-small);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.privacy {
+  margin: 0;
+  max-width: var(--ff-measure);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-body);
+}
+
+.link {
+  color: var(--ff-color-berry);
+  font-weight: var(--ff-weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.link:focus-visible {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
+/* ---------- FAQ ---------- */
+.faq {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+  max-width: var(--ff-measure);
+  margin: 0;
+}
+
+.faqItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-1);
+  padding-bottom: var(--ff-space-4);
+  border-bottom: var(--ff-border-width) solid var(--ff-color-line);
+}
+
+.question {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-title);
+  font-weight: var(--ff-weight-display);
+  line-height: var(--ff-leading-title);
+}
+
+.answer {
+  margin: 0;
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-body);
+  text-wrap: pretty;
+}
+
+.final {
+  align-items: flex-start;
+  padding: var(--ff-space-8);
+}
+
+@media (width <= 768px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ff-space-6);
+    padding-top: var(--ff-space-4);
+  }
+
+  .visual {
+    min-height: 16rem;
+    padding: var(--ff-space-6) var(--ff-space-4);
+  }
+
+  .final {
+    padding: var(--ff-space-5);
+  }
+
+  .ticketItem:nth-child(n) {
+    --ff-ticket-tilt: 0deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce), (hover: none) {
+  .ticketItem:nth-child(n) {
+    --ff-ticket-tilt: 0deg;
+  }
+}

@@ -150,6 +150,14 @@ public sealed record SuggestionsResponse(
 /// <param name="MatchedCount">Required products available (fridge or pantry staple).</param>
 /// <param name="UsedProductIds">Fridge products the recipe uses ("Uses N of your products"); pantry staples excluded.</param>
 /// <param name="Missing">Required products that are missing; optional ingredients and pantry staples are never listed.</param>
+/// <param name="Diets">
+/// Diet codes the recipe fits (DietCode values, DietCodes.All order) for the card's diet chips; empty when none or unknown
+/// (and for the caller's own private recipes, which are not in the catalogue index). In memory.
+/// </param>
+/// <param name="CommentCount">
+/// Public comments on the recipe (not deleted or hidden), from the in-memory comment-count cache (refreshed after each
+/// comment change and every 10 minutes); 0 when none or not loaded yet.
+/// </param>
 /// <param name="ImageUrl">Path of the recipe's photo (<c>/api/v1/media/recipes/{key}.webp</c>), or null when it has none (the app shows a placeholder).</param>
 /// <param name="RatingAverage">
 /// The recipe's average rating ("Fork-o-meter", 1..5, one decimal), or null when nobody has voted: show the badge only
@@ -172,6 +180,8 @@ public sealed record RecipeCardDto(
     int MatchedCount,
     IReadOnlyList<Guid> UsedProductIds,
     IReadOnlyList<MissingProductDto> Missing,
+    IReadOnlyList<string> Diets,
+    int CommentCount,
     string? ImageUrl = null,
     double? RatingAverage = null,
     int RatingCount = 0);

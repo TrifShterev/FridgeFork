@@ -6,6 +6,7 @@ import { ButtonLink } from '../ui/Button/ButtonLink';
 import { NotFoundPage } from './NotFoundPage';
 import { paths } from './paths';
 import styles from './StatusPage.module.css';
+import { StatusBell } from './StatusBell';
 
 /** Route error boundary inside the shell. 404s show the not-found page; anything else a generic message. */
 export function RouteErrorPage() {
@@ -20,6 +21,7 @@ export function RouteErrorPage() {
   const message = isApiError(error) && error.status === 0 ? t('errors.network') : t('errors.generic');
   return (
     <section className={styles.page} role="alert" data-cy="route-error">
+      <StatusBell note={t('errors.note')} />
       <h1 className={styles.title}>{message}</h1>
       <ButtonLink to={paths.home(lang)} variant="primary" size="lg" data-cy="route-error-home">
         {t('notFound.home')}

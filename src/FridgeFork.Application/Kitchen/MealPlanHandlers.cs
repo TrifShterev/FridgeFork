@@ -23,12 +23,14 @@ internal static class MealPlanViews
         Guid userId,
         IReadOnlyCollection<MealPlanEntryRecord> entries,
         Language language,
-        CancellationToken cancellationToken) =>
+        CancellationToken cancellationToken,
+        bool matchFridge = true) =>
         await views.LoadAsync(
             userId,
             language,
             entries.Select(e => (e.Kind, e.TargetId)),
-            cancellationToken);
+            cancellationToken,
+            matchFridge);
 
     public static MealPlanEntryDto Dto(KitchenViews view, MealPlanEntryRecord entry) => new(
         entry.Id,

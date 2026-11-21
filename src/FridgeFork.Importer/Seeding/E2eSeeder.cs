@@ -353,6 +353,11 @@ internal static class E2eSeeder
         foreach (var seed in E2eSeedData.Products)
         {
             var externalId = ExternalPrefix + seed.Key;
+            if (!E2eSeedData.ProductTraits.TryGetValue(seed.Key, out var traits))
+            {
+                throw new InvalidOperationException($"Seed product '{seed.Key}' has no diet traits in E2eSeedData.ProductTraits.");
+            }
+
             var wanted = new[]
             {
                 (Lang: Language.Bg, Names: seed.Bg, Status: TranslationStatus.Source),
@@ -372,6 +377,7 @@ internal static class E2eSeeder
                     CreatedAt = now,
                     UpdatedAt = now,
                 };
+                product.SuggestDietTraits(traits);
                 foreach (var w in wanted)
                 {
                     product.Translations.Add(new ProductTranslation
@@ -391,6 +397,12 @@ internal static class E2eSeeder
                     product.Category = seed.Category;
                     product.IsPantryStaple = seed.IsStaple;
                     product.Status = ProductStatus.Active;
+                    dirty = true;
+                }
+
+                // Unclassified or still the seed's own suggestion: keep in step with the seed. An admin-confirmed row is left alone.
+                if ((product.DietStatus != ClassificationStatus.Suggested || product.DietTraits != traits) && product.SuggestDietTraits(traits))
+                {
                     dirty = true;
                 }
 
@@ -506,11 +518,14 @@ internal static class E2eSeeder
             Cuisine = seed.Cuisine,
             ClassificationStatus = ClassificationStatus.Confirmed,
             Origin = Origin.Catalogue,
+            ContentSource = seed.Source,
+            SourceUrl = seed.SourceUrl,
             Visibility = Visibility.Public,
             SourceCategory = "e2e",
             CreatedAt = now,
             UpdatedAt = now,
         };
+        recipe.SuggestMediterranean(E2eSeedData.IsMediterranean(seed.Cuisine));
 
         var (enStatus, fiStatus) = seed.Review switch
         {
@@ -606,7 +621,8 @@ internal static class E2eSeeder
     {
         var builder = new StringBuilder();
         builder.Append(seed.Slug).Append('|').Append(seed.Course).Append('|').Append(seed.Cuisine).Append('|').Append(seed.Minutes)
-            .Append('|').Append(seed.Servings).Append('|').Append(seed.Difficulty).Append('|').Append(seed.Review).Append('|').Append(seed.Ingredients);
+            .Append('|').Append(seed.Servings).Append('|').Append(seed.Difficulty).Append('|').Append(seed.Review).Append('|').Append(seed.Ingredients)
+            .Append('|').Append(seed.Source).Append('|').Append(seed.SourceUrl).Append('|').Append(E2eSeedData.IsMediterranean(seed.Cuisine));
         foreach (var t in new[] { seed.Bg, seed.En, seed.Fi })
         {
             builder.Append('|').Append(t.Title).Append('|').Append(t.Description).Append('|').Append(t.Step1).Append('|').Append(t.Step2);

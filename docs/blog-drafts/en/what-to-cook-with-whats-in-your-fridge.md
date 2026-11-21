@@ -88,7 +88,7 @@ Once you know the format, the recipe almost writes itself.
 Doing this in your head works, but it takes time on a tired weeknight. FridgeFork does the same thing in seconds:
 
 1. **Add what you have.** Type your products or pick from quick suggestions. You don't need to add salt, oil and other basics: common pantry staples count as already in your kitchen.
-2. **Get recipes.** With three products you get three recipes ranked by how well they use your food. Each recipe shows which of your products it uses and what, if anything, is missing.
+2. **Get recipes.** With three products you get three recipes ranked by how well they use your food. Each recipe shows which of your products it uses, what (if anything) is missing, and its Fork-o-meter rating from other cooks.
 3. **Get menus.** With six products or more you also get three complete menus: starter, main and dessert, built around one cuisine. ([How the menus are built](/en/blog/three-course-menus-from-your-fridge).)
 4. **Narrow it down.** Pick a diet (vegetarian, vegan, gluten free and more) or a cooking time, and you'll only see recipes that fit.
 

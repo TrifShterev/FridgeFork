@@ -4,24 +4,33 @@
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  border: var(--ff-border-width) solid var(--ff-color-border);
-  border-radius: var(--ff-radius-3xl);
-  background: var(--ff-color-surface);
+  border: var(--ff-border-width) solid var(--ff-color-line);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface-card);
   box-shadow: var(--ff-shadow-card);
 }
 
 /* ---------- Media: photo or placeholder photo ---------- */
 .media {
   position: relative;
-  height: 230px;
+  height: 200px;
   flex: none;
-}
-
-.compact .media {
-  height: 150px;
   margin: var(--ff-space-3) var(--ff-space-3) 0;
   border-radius: var(--ff-radius-lg);
   overflow: hidden;
+}
+
+/* Compact: a horizontal card, square photo on the left. */
+.compact {
+  flex-direction: row;
+  align-items: stretch;
+}
+
+.compact .media {
+  width: 7.5rem;
+  height: auto;
+  min-height: 7.5rem;
+  margin: var(--ff-space-3);
   container-type: inline-size;
 }
 
@@ -34,23 +43,23 @@
 }
 
 .courseStarter {
-  background: var(--ff-course-starter-bg);
-  color: var(--ff-course-starter-text);
+  background: var(--ff-color-mint);
+  color: var(--ff-color-mint-ink);
 }
 
 .courseMain {
-  background: var(--ff-course-main-bg);
-  color: var(--ff-course-main-text);
+  background: var(--ff-color-peach);
+  color: var(--ff-color-peach-ink);
 }
 
 .courseDessert {
-  background: var(--ff-course-dessert-bg);
-  color: var(--ff-course-dessert-text);
+  background: var(--ff-color-rose);
+  color: var(--ff-color-berry-deep);
 }
 
 .courseOther {
-  background: var(--ff-course-other-bg);
-  color: var(--ff-course-other-text);
+  background: var(--ff-color-lavender);
+  color: var(--ff-color-lavender-ink);
 }
 
 /* Course chip over the photo or the placeholder: a small solid pill at the top-left, clear of Save. */
@@ -90,6 +99,13 @@
   font-size: var(--ff-text-sm);
 }
 
+/* Compact cards: an icon-only Save (its aria-label still names the recipe). */
+.compact .save {
+  width: var(--ff-touch-target);
+  min-width: var(--ff-touch-target);
+  padding: 0;
+}
+
 /* ---------- Body ---------- */
 .body {
   display: flex;
@@ -100,12 +116,13 @@
 }
 
 .compact .body {
+  min-width: 0;
   gap: var(--ff-space-1);
-  padding: var(--ff-space-2) var(--ff-space-4) var(--ff-space-4);
+  padding: var(--ff-space-3) var(--ff-space-4) var(--ff-space-3) var(--ff-space-1);
 }
 
 .meta {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-semibold);
 
@@ -120,13 +137,14 @@
 
 .title {
   font-family: var(--ff-font-display);
-  font-size: var(--ff-text-3xl);
-  font-weight: var(--ff-weight-semibold);
-  line-height: var(--ff-leading-snug);
+  font-size: var(--ff-text-2xl);
+  font-weight: var(--ff-weight-black);
+  line-height: var(--ff-leading-title);
+  overflow-wrap: anywhere;
 }
 
 .compact .title {
-  font-size: var(--ff-text-xl);
+  font-size: var(--ff-text-title);
 }
 
 .titleLink {
@@ -153,12 +171,12 @@
 }
 
 .description {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   text-wrap: pretty;
 }
 
 .uses {
-  color: var(--ff-color-success-strong);
+  color: var(--ff-color-mint-ink);
   font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-bold);
 }
@@ -173,7 +191,7 @@
 }
 
 .missing {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
 }
 
@@ -206,9 +224,19 @@
   display: inline-flex;
   align-items: center;
   gap: var(--ff-space-1);
-  color: var(--ff-color-text-soft);
+  color: var(--ff-color-ink-muted);
 }
 
 .ratingFork {
   color: var(--ff-color-gold);
+}
+
+/* Diet chips under the title. */
+.diets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-1-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }

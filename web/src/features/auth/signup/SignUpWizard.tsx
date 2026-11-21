@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode, type SubmitEventHandler } 
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../../ui/Button/Button';
 import { WizardProgress } from '../../../ui/WizardProgress/WizardProgress';
+import { AuthShell } from '../AuthShell';
 import styles from '../Auth.module.css';
 import { AccountStep, type AccountStepProps } from './AccountStep';
 import { AgreementsStep } from './AgreementsStep';
@@ -135,8 +136,7 @@ export function SignUpWizard({
   const blocked = isLast && !allConsentsGiven(draft.consents);
 
   return (
-    <section className={signup.page} aria-labelledby="signup-title" data-cy="signup-page">
-      <div className={signup.card}>
+    <AuthShell labelledBy="signup-title" data-cy="signup-page" tab="signup" guest wide>
         <header className={signup.header}>
           <h1 id="signup-title" className={styles.title} data-cy="signup-title">
             {t('auth.signup.title')}
@@ -194,7 +194,6 @@ export function SignUpWizard({
             )}
           </div>
         </form>
-      </div>
-    </section>
+    </AuthShell>
   );
 }

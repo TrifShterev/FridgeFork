@@ -2,7 +2,7 @@
 .hero {
   position: relative;
   overflow: hidden;
-  background: var(--ff-color-surface-hero);
+  background: var(--ff-color-surface-blush);
 }
 
 .glow {
@@ -31,31 +31,31 @@
   display: flex;
   flex-direction: column;
   gap: var(--ff-space-4);
-  color: var(--ff-color-text-soft);
-  font-size: var(--ff-text-lg);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-xl);
 }
 
 .title {
-  color: var(--ff-color-text);
+  color: var(--ff-color-ink);
   font-family: var(--ff-font-display);
-  font-size: var(--ff-text-display-lg);
-  font-weight: var(--ff-weight-medium);
+  font-size: var(--ff-text-display-xl);
+  font-weight: var(--ff-weight-display);
   line-height: 1.02;
   letter-spacing: var(--ff-tracking-display);
   text-wrap: balance;
 }
 
 .tagline {
-  color: var(--ff-color-accent-hover);
-  font-family: var(--ff-font-display);
-  font-size: var(--ff-text-2xl);
-  font-style: italic;
-  font-weight: var(--ff-weight-medium);
+  color: var(--ff-color-berry-deep);
+  font-family: var(--ff-font-script);
+  font-size: var(--ff-text-script);
+  font-weight: var(--ff-weight-bold);
   text-wrap: balance;
+  line-height: var(--ff-leading-script);
 }
 
 .lead {
-  color: var(--ff-color-text);
+  color: var(--ff-color-ink);
   font-size: var(--ff-text-lead);
   font-weight: var(--ff-weight-semibold);
 }
@@ -71,8 +71,8 @@
   display: block;
   width: 100%;
   height: auto;
-  border-radius: var(--ff-radius-3xl);
-  box-shadow: var(--ff-shadow-photo);
+  border-radius: var(--ff-radius-2xl);
+  box-shadow: var(--ff-shadow-card-hover);
 }
 
 /* ---------- Sections ---------- */
@@ -87,8 +87,8 @@
 
 .h2 {
   font-family: var(--ff-font-display);
-  font-size: var(--ff-text-display-sm);
-  font-weight: var(--ff-weight-medium);
+  font-size: var(--ff-text-display-l);
+  font-weight: var(--ff-weight-display);
   line-height: var(--ff-leading-tight);
   letter-spacing: var(--ff-tracking-display);
   text-wrap: balance;
@@ -97,19 +97,19 @@
 .h3 {
   font-family: var(--ff-font-display);
   font-size: var(--ff-text-2xl);
-  font-weight: var(--ff-weight-semibold);
+  font-weight: var(--ff-weight-black);
   line-height: var(--ff-leading-snug);
 }
 
 .sectionLead {
   max-width: var(--ff-measure);
-  color: var(--ff-color-text-soft);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-xl);
   text-wrap: pretty;
 }
 
 .muted {
-  color: var(--ff-color-text-soft);
+  color: var(--ff-color-ink-muted);
 }
 
 /* ---------- Section photos ----------
@@ -133,8 +133,8 @@
 
 .sectionImage {
   aspect-ratio: 4 / 3;
-  border-radius: var(--ff-radius-3xl);
-  box-shadow: var(--ff-shadow-photo);
+  border-radius: var(--ff-radius-2xl);
+  box-shadow: var(--ff-shadow-card-hover);
 }
 
 /* ---------- Mission ---------- */
@@ -144,9 +144,9 @@
   gap: var(--ff-space-4);
   max-width: 820px;
   padding: clamp(24px, 3vw, 36px);
-  border: var(--ff-border-width) solid var(--ff-color-border);
-  border-radius: var(--ff-radius-3xl);
-  background: var(--ff-color-surface);
+  border: var(--ff-border-width) solid var(--ff-color-line);
+  border-radius: var(--ff-radius-2xl);
+  background: var(--ff-color-surface-card);
   box-shadow: var(--ff-shadow-card);
 }
 
@@ -161,7 +161,7 @@
   gap: var(--ff-space-3);
   margin: 0;
   padding: 0;
-  font-size: var(--ff-text-lg);
+  font-size: var(--ff-text-xl);
   list-style: none;
 }
 
@@ -173,7 +173,7 @@
 
 .checkIcon {
   flex: none;
-  color: var(--ff-color-success);
+  color: var(--ff-color-mint-ink);
 }
 
 /* ---------- How it works ---------- */
@@ -187,8 +187,8 @@
 .howImage {
   aspect-ratio: 3 / 4;
   max-height: 560px;
-  border-radius: var(--ff-radius-3xl);
-  box-shadow: var(--ff-shadow-photo);
+  border-radius: var(--ff-radius-2xl);
+  box-shadow: var(--ff-shadow-card-hover);
   justify-self: center;
 }
 
@@ -206,24 +206,24 @@
   flex-direction: column;
   gap: var(--ff-space-2-5);
   padding: var(--ff-space-6);
-  border: var(--ff-border-width) solid var(--ff-color-border);
+  border: var(--ff-border-width) solid var(--ff-color-line);
   border-radius: var(--ff-radius-2xl);
-  background: var(--ff-color-surface);
+  background: var(--ff-color-surface-card);
 }
 
 .stepNumber {
-  color: var(--ff-color-accent);
+  color: var(--ff-color-berry);
   font-family: var(--ff-font-display);
   font-size: var(--ff-text-step-number);
-  font-style: italic;
+  font-weight: var(--ff-weight-display);
   line-height: 1;
 }
 
 /* ---------- More than a recipe app ---------- */
 .beyond {
   margin-top: var(--ff-section-y);
-  background: var(--ff-color-surface-subtle);
-  border-block: var(--ff-border-width) solid var(--ff-color-border);
+  background: var(--ff-color-surface-page);
+  border-block: var(--ff-border-width) solid var(--ff-color-line);
 }
 
 .beyondInner {
@@ -240,12 +240,12 @@
   flex-direction: column;
   gap: var(--ff-space-3);
   max-width: var(--ff-measure);
-  color: var(--ff-color-text-soft);
-  font-size: var(--ff-text-lg);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-xl);
 }
 
 .imagine {
-  color: var(--ff-color-text);
+  color: var(--ff-color-ink);
   font-weight: var(--ff-weight-bold);
 }
 
@@ -264,10 +264,10 @@
   gap: var(--ff-space-3);
   overflow: hidden;
   padding: var(--ff-space-6);
-  border: var(--ff-border-width) solid var(--ff-color-border);
+  border: var(--ff-border-width) solid var(--ff-color-line);
   border-top: var(--ff-space-1) solid var(--ff-color-gold);
   border-radius: var(--ff-radius-2xl);
-  background: var(--ff-color-surface);
+  background: var(--ff-color-surface-card);
 }
 
 /* The card photo bleeds to the card's edges above the gold border's inner side. */
@@ -280,10 +280,11 @@
 
 .direction {
   max-width: 760px;
-  color: var(--ff-color-text);
-  font-family: var(--ff-font-display);
-  font-size: var(--ff-text-2xl);
-  font-style: italic;
+  color: var(--ff-color-berry-deep);
+  font-weight: var(--ff-weight-bold);
+  line-height: var(--ff-leading-script);
+  font-family: var(--ff-font-script);
+  font-size: var(--ff-text-script);
   text-wrap: balance;
 }
 
@@ -299,9 +300,9 @@
   margin: var(--ff-section-y) auto;
   padding: clamp(32px, 5vw, 64px);
   overflow: hidden;
-  border-radius: var(--ff-radius-3xl);
-  background: var(--ff-color-dark);
-  color: var(--ff-color-text-on-dark);
+  border-radius: var(--ff-radius-2xl);
+  background: var(--ff-color-ink);
+  color: var(--ff-color-on-ink);
 }
 
 .closingGlow {
@@ -319,8 +320,8 @@
   position: relative;
   max-width: 760px;
   font-family: var(--ff-font-display);
-  font-size: var(--ff-text-display-sm);
-  font-weight: var(--ff-weight-medium);
+  font-size: var(--ff-text-display-l);
+  font-weight: var(--ff-weight-display);
   line-height: var(--ff-leading-tight);
   letter-spacing: var(--ff-tracking-display);
   text-wrap: balance;
@@ -329,7 +330,7 @@
 .closingText {
   position: relative;
   max-width: var(--ff-measure);
-  font-size: var(--ff-text-lg);
+  font-size: var(--ff-text-xl);
 }
 
 .closing .actions {
@@ -352,10 +353,10 @@
 
 .signature {
   position: relative;
-  color: var(--ff-color-gold);
-  font-family: var(--ff-font-display);
-  font-size: var(--ff-text-xl);
-  font-style: italic;
+  color: var(--ff-color-chip-blush);
+  font-weight: var(--ff-weight-bold);
+  font-family: var(--ff-font-script);
+  font-size: var(--ff-text-script);
   overflow-wrap: anywhere;
 }
 

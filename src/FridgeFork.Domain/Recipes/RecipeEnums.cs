@@ -31,6 +31,30 @@ public enum Origin
     User = 2,
 }
 
+/// <summary>
+/// Where a recipe's content comes from. Finer than <see cref="Origin"/>: it tells the gotvach.bg import apart from the
+/// Kaggle import and from admin-written recipes, because gotvach.bg recipes must never be indexed by search engines.
+/// Stored by name. <see cref="Gotvach"/> is deliberately the zero value: a recipe whose source was never set fails
+/// closed (not indexable) instead of open.
+/// </summary>
+public enum ContentSource
+{
+    /// <summary>Imported from the Bulgarian source catalogue (gotvach.bg). Visible in the app, never indexable. ExternalId is the numeric source id.</summary>
+    Gotvach = 0,
+
+    /// <summary>Imported from the Kaggle English dataset (CC BY-SA 3.0). ExternalId is "epi:&lt;row&gt;".</summary>
+    Kaggle = 1,
+
+    /// <summary>Found by the AI web engine (<see cref="Origin.Web"/>).</summary>
+    Web = 2,
+
+    /// <summary>Written by a registered user (<see cref="Origin.User"/>).</summary>
+    User = 3,
+
+    /// <summary>Written by an admin in the recipe editor (<see cref="Origin.Catalogue"/>, no ExternalId).</summary>
+    Admin = 4,
+}
+
 /// <summary>Publication state. Catalogue recipes are Public, but each language shows only once approved.</summary>
 public enum Visibility
 {

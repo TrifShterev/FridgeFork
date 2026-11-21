@@ -6,8 +6,9 @@
   min-height: var(--ff-control-md);
   padding: 0 var(--ff-space-4);
   border: var(--ff-border-width-strong) solid transparent;
-  border-radius: var(--ff-radius-sm);
-  font-weight: var(--ff-weight-bold);
+  border-radius: var(--ff-radius-pill);
+  font-family: var(--ff-font-display);
+  font-weight: var(--ff-weight-black);
   line-height: 1.2;
   text-align: center;
   text-decoration: none;
@@ -36,15 +37,13 @@
 
 .lg {
   min-height: var(--ff-control-lg);
-  padding: 0 var(--ff-space-5);
-  border-radius: var(--ff-radius-md);
-  font-size: var(--ff-text-lg);
+  padding: 0 var(--ff-space-6);
+  font-size: var(--ff-text-xl);
 }
 
 .xl {
-  min-height: var(--ff-control-xl);
+  min-height: var(--ff-control-lg);
   padding: 0 var(--ff-space-6);
-  border-radius: var(--ff-radius-lg);
   font-size: var(--ff-text-xl);
 }
 
@@ -56,71 +55,83 @@
 /* Variants */
 .danger {
   background: var(--ff-color-danger);
-  color: var(--ff-color-text-on-accent);
+  color: var(--ff-color-on-berry);
 }
 
 .danger:hover:not(:disabled, [aria-disabled="true"]) {
-  background: var(--ff-color-accent-strong);
+  background: var(--ff-color-berry-deep);
 }
 
 .primary {
-  background: var(--ff-color-accent);
-  color: var(--ff-color-text-on-accent);
+  background: var(--ff-color-berry);
+  color: var(--ff-color-on-berry);
+  box-shadow: var(--ff-shadow-button);
+}
+
+/* Kitchen "tint": berry-tint ground, deep berry text. */
+.tint {
+  background: var(--ff-color-berry-tint);
+  color: var(--ff-color-berry-deep);
+}
+
+.tint:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--ff-color-chip-blush);
 }
 
 .primary:hover:not(:disabled, [aria-disabled="true"]) {
-  background: var(--ff-color-accent-hover);
+  background: var(--ff-color-berry-hover);
 }
 
 .dark {
-  background: var(--ff-color-dark);
-  color: var(--ff-color-text-on-dark);
+  background: var(--ff-color-ink);
+  color: var(--ff-color-on-ink);
 }
 
 .dark:hover:not(:disabled, [aria-disabled="true"]) {
-  background: var(--ff-color-dark-hover);
+  background: var(--ff-color-ink-hover);
 }
 
 .outline {
-  border-color: var(--ff-color-dark);
+  border-color: var(--ff-color-ink);
   background: transparent;
-  color: var(--ff-color-text);
+  color: var(--ff-color-ink);
 }
 
 .outline:hover:not(:disabled, [aria-disabled="true"]) {
-  background: var(--ff-color-surface-raised);
+  background: var(--ff-color-surface-side);
 }
 
 .secondary {
   border-width: var(--ff-border-width);
-  border-color: var(--ff-color-border-strong);
-  background: var(--ff-color-surface);
-  color: var(--ff-color-text);
+  border-color: var(--ff-color-line-strong);
+  background: var(--ff-color-surface-card);
+  color: var(--ff-color-ink);
   font-weight: var(--ff-weight-semibold);
 }
 
 .secondary:hover:not(:disabled, [aria-disabled="true"]) {
-  background: var(--ff-color-surface-raised);
+  background: var(--ff-color-surface-side);
 }
 
 .gold {
   background: var(--ff-color-gold);
-  color: var(--ff-color-text);
+  color: var(--ff-color-ink);
   font-weight: var(--ff-weight-black);
 }
 
 .gold:hover:not(:disabled, [aria-disabled="true"]) {
-  background: var(--ff-color-gold-hover);
+  background: var(--ff-color-gold-deep);
 }
 
 .ghost {
+  border-color: var(--ff-color-line-berry);
   background: transparent;
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-berry-deep);
   font-weight: var(--ff-weight-semibold);
 }
 
 .ghost:hover:not(:disabled, [aria-disabled="true"]) {
-  color: var(--ff-color-text);
+  background: var(--ff-color-berry-tint);
 }
 
 .link {
@@ -128,7 +139,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--ff-color-link);
+  color: var(--ff-color-berry);
 }
 
 .link:hover:not(:disabled, [aria-disabled="true"]) {
@@ -137,8 +148,8 @@
 
 .button:is(:disabled, [aria-disabled="true"]):not(.link, .ghost) {
   border-color: transparent;
-  background: var(--ff-color-surface-track);
-  color: var(--ff-color-text-muted);
+  background: var(--ff-color-line);
+  color: var(--ff-color-ink-muted);
 }
 
 .spinner {

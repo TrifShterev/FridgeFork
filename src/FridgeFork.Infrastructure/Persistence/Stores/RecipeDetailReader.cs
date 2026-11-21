@@ -39,6 +39,7 @@ public sealed class RecipeDetailReader(FridgeForkDbContext db) : IRecipeDetailRe
                 r.SourceUrl,
                 r.UpdatedAt,
                 r.AuthorId,
+                r.ContentSource,
                 AuthorName = r.Origin == Origin.User
                     ? db.Users.Where(u => u.Id == r.AuthorId && u.DeletedAt == null).Select(u => u.DisplayName).FirstOrDefault()
                     : null,
@@ -91,6 +92,7 @@ public sealed class RecipeDetailReader(FridgeForkDbContext db) : IRecipeDetailRe
             ImageAttribution = recipe.ImageAttribution,
             ImageSourceUrl = recipe.ImageSourceUrl,
             AuthorId = recipe.AuthorId,
+            ContentSource = recipe.ContentSource,
             AuthorName = string.IsNullOrWhiteSpace(recipe.AuthorName) ? null : recipe.AuthorName.Trim(),
         };
     }

@@ -37,7 +37,9 @@ internal sealed record SeedRecipe(
     string Ingredients,
     SeedText Bg,
     SeedText En,
-    SeedText Fi);
+    SeedText Fi,
+    ContentSource Source = ContentSource.Kaggle,
+    string? SourceUrl = null);
 
 /// <summary>One seeded product: key (the ExternalId suffix), category, pantry flag and BG/EN/FI names with synonyms.</summary>
 internal sealed record SeedProduct(
@@ -117,6 +119,70 @@ internal static class E2eSeedData
         Pr("cinnamon", P, false, "Канела", "Cinnamon", "Kaneli"),
     ];
 
+    // Three Bulgarian recipes (one per course) stand in for the gotvach.bg import: visible in the app, never indexable.
+    // Everything else in the seed stands in for the Kaggle import (the SeedRecipe default).
+    private const ContentSource GotvachSource = ContentSource.Gotvach;
+
+    private const ProductDietTraits None = ProductDietTraits.None;
+    private const ProductDietTraits Dairy = ProductDietTraits.Dairy | ProductDietTraits.Lactose;
+    private const ProductDietTraits Carb = ProductDietTraits.HighCarb;
+    private const ProductDietTraits Wheat = ProductDietTraits.Gluten | ProductDietTraits.HighCarb;
+
+    /// <summary>
+    /// Diet traits of every seeded product, written by hand so the E2E database has real diet codes without any AI call
+    /// (the real importer asks the classifier; see <c>DietStages</c>). Same vocabulary and same conventions as the
+    /// classifier prompt: root vegetables, fruit, sugar, grains and legumes are HighCarb; parmesan keeps Dairy but
+    /// not Lactose (aged); honey is an animal by-product. A seeded product missing here fails the seed loudly.
+    /// </summary>
+    public static IReadOnlyDictionary<string, ProductDietTraits> ProductTraits { get; } = new Dictionary<string, ProductDietTraits>(StringComparer.Ordinal)
+    {
+        ["egg"] = ProductDietTraits.Egg,
+        ["milk"] = Dairy,
+        ["sirene"] = Dairy,
+        ["yoghurt"] = Dairy,
+        ["butter"] = Dairy,
+        ["mozzarella"] = Dairy,
+        ["parmesan"] = ProductDietTraits.Dairy,
+        ["creme-fraiche"] = Dairy,
+        ["tomato"] = None,
+        ["cucumber"] = None,
+        ["potato"] = Carb,
+        ["onion"] = None,
+        ["garlic"] = None,
+        ["pepper"] = None,
+        ["carrot"] = Carb,
+        ["zucchini"] = None,
+        ["mushroom"] = None,
+        ["spinach"] = None,
+        ["lemon"] = None,
+        ["apple"] = Carb,
+        ["basil"] = None,
+        ["parsley"] = None,
+        ["dill"] = None,
+        ["olive"] = None,
+        ["chicken"] = ProductDietTraits.Meat,
+        ["mince"] = ProductDietTraits.Meat,
+        ["salmon"] = ProductDietTraits.Fish,
+        ["salt"] = None,
+        ["black-pepper"] = None,
+        ["sunflower-oil"] = None,
+        ["olive-oil"] = None,
+        ["water"] = None,
+        ["sugar"] = Carb,
+        ["flour"] = Wheat,
+        ["paprika"] = None,
+        ["rice"] = Carb,
+        ["spaghetti"] = Wheat,
+        ["bread"] = Wheat,
+        ["honey"] = ProductDietTraits.AnimalByproduct | ProductDietTraits.HighCarb,
+        ["walnut"] = None,
+        ["oats"] = Wheat,
+        ["cinnamon"] = None,
+    };
+
+    /// <summary>Cuisines whose seeded recipes are flagged Mediterranean (the classifier's judgement, fixed for the seed).</summary>
+    public static bool IsMediterranean(string cuisine) => cuisine is "greek" or "italian";
+
     private static SeedText T(string title, string description, string step1, string step2) => new(title, description, step1, step2);
 
     private const Difficulty Easy = Difficulty.Easy;
@@ -140,7 +206,8 @@ internal static class E2eSeedData
             "pepper 3 pc|garlic 2 clove|sunflower-oil 2 tbsp|salt - taste|parsley 1 bunch ?",
             T("Салата от печени чушки", "Печени чушки с чесън, тест рецепта.", "Изпечете чушките, обелете ги и ги нарежете на ленти.", "Подправете с чесън, олио и сол."),
             T("Roasted pepper salad", "Roasted peppers with garlic (test recipe).", "Roast the peppers, peel them and cut into strips.", "Dress with garlic, oil and salt."),
-            T("Paahdettu paprikasalaatti", "Paahdettuja paprikoita valkosipulilla (testiresepti).", "Paahda paprikat, kuori ne ja leikkaa suikaleiksi.", "Mausta valkosipulilla, öljyllä ja suolalla.")),
+            T("Paahdettu paprikasalaatti", "Paahdettuja paprikoita valkosipulilla (testiresepti).", "Paahda paprikat, kuori ne ja leikkaa suikaleiksi.", "Mausta valkosipulilla, öljyllä ja suolalla."),
+            GotvachSource, "https://recepti.gotvach.bg/r-900001"),
         new("potatoes-eggs-cheese", Course.Main, "bulgarian", 40, 3, Easy, Vis,
             "potato 500 g|egg 3 pc|sirene 100 g|onion 1 pc|sunflower-oil 2 tbsp|salt - taste|black-pepper - taste",
             T("Картофи с яйца и сирене", "Печени картофи с яйца и сирене, тест рецепта.", "Нарежете картофите и лука и ги задушете в олиото до омекване.", "Добавете сиренето и яйцата, подправете и печете до сгъстяване."),
@@ -155,7 +222,8 @@ internal static class E2eSeedData
             "pepper 4 pc|mince 300 g|rice 100 g|onion 1 pc|paprika 1 tsp|sunflower-oil 2 tbsp|salt - taste",
             T("Пълнени чушки", "Чушки с плънка от кайма и ориз, тест рецепта.", "Запържете лука с каймата, добавете ориза и червения пипер.", "Напълнете чушките, наредете ги в тава с малко вода и печете."),
             T("Stuffed peppers", "Peppers filled with mince and rice (test recipe).", "Fry the onion with the mince, then stir in the rice and paprika.", "Fill the peppers, set them in a tray with a little water and bake."),
-            T("Täytetyt paprikat", "Jauhelihalla ja riisillä täytetyt paprikat (testiresepti).", "Paista sipuli jauhelihan kanssa ja lisää riisi ja paprikajauhe.", "Täytä paprikat, aseta vuokaan hieman vettä ja kypsennä uunissa.")),
+            T("Täytetyt paprikat", "Jauhelihalla ja riisillä täytetyt paprikat (testiresepti).", "Paista sipuli jauhelihan kanssa ja lisää riisi ja paprikajauhe.", "Täytä paprikat, aseta vuokaan hieman vettä ja kypsennä uunissa."),
+            GotvachSource, "https://recepti.gotvach.bg/r-900002"),
         new("sweet-pancakes", Course.Dessert, "bulgarian", 25, 4, Easy, Vis,
             "egg 2 pc|milk 300 ml|flour 150 g|sugar 2 tbsp|sunflower-oil 1 tbsp|salt 1 pinch|honey 2 tbsp ?",
             T("Сладки палачинки", "Тънки палачинки със захар или мед, тест рецепта.", "Разбийте яйцата с млякото, брашното, захарта и щипка сол до гладка смес.", "Пържете тънки палачинки в леко намазнен тиган."),
@@ -165,7 +233,8 @@ internal static class E2eSeedData
             "apple 4 pc|walnut 50 g|honey 2 tbsp|cinnamon 1 tsp",
             T("Печени ябълки", "Ябълки с орехи и мед, тест рецепта.", "Издълбайте ябълките и ги напълнете с орехи, мед и канела.", "Печете във фурна, докато омекнат."),
             T("Baked apples", "Apples with walnuts and honey (test recipe).", "Core the apples and fill them with walnuts, honey and cinnamon.", "Bake in the oven until soft."),
-            T("Uunissa paistetut omenat", "Omenat saksanpähkinöiden ja hunajan kera (testiresepti).", "Poista omenoiden siemenkodat ja täytä ne pähkinöillä, hunajalla ja kanelilla.", "Paista uunissa pehmeiksi.")),
+            T("Uunissa paistetut omenat", "Omenat saksanpähkinöiden ja hunajan kera (testiresepti).", "Poista omenoiden siemenkodat ja täytä ne pähkinöillä, hunajalla ja kanelilla.", "Paista uunissa pehmeiksi."),
+            GotvachSource, "https://recepti.gotvach.bg/r-900003"),
         new("baked-paprika-potatoes", Course.Side, "bulgarian", 45, 4, Easy, Vis,
             "potato 600 g|sunflower-oil 2 tbsp|paprika 1 tsp|salt - taste",
             T("Печени картофи с червен пипер", "Хрупкави картофи от фурната, тест рецепта.", "Нарежете картофите на парчета и ги овалете в олио, червен пипер и сол.", "Печете до златисто."),

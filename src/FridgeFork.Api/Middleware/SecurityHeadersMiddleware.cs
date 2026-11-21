@@ -1,8 +1,8 @@
 namespace FridgeFork.Api.Middleware;
 
 /// <summary>
-/// Adds baseline security headers to every response. HSTS is added separately by <c>UseHsts()</c>
-/// outside Development.
+/// Adds baseline security headers, and <c>X-Robots-Tag: noindex</c>, to every response. HSTS is added separately by
+/// <c>UseHsts()</c> outside Development.
 /// </summary>
 internal sealed class SecurityHeadersMiddleware(RequestDelegate next, IWebHostEnvironment environment)
 {
@@ -27,6 +27,10 @@ internal sealed class SecurityHeadersMiddleware(RequestDelegate next, IWebHostEn
             headers["Referrer-Policy"] = "no-referrer";
             headers["Permissions-Policy"] = PermissionsPolicy;
             headers["Cross-Origin-Opener-Policy"] = "same-origin";
+
+            // Nothing the API host serves should rank (docs/seo-plan.md): the public pages are rendered by the web host.
+            // This also covers GET /recipes/{slug} of a non-indexable (gotvach.bg) recipe.
+            headers["X-Robots-Tag"] = "noindex";
 
             // The Scalar UI (Development only) needs scripts and styles, so it keeps the browser default.
             var isScalar = isDevelopment && context.Request.Path.StartsWithSegments("/scalar");

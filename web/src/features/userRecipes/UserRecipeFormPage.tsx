@@ -22,7 +22,10 @@ import { useLanguage } from '../../i18n/useLanguage';
 import { cuisineName } from '../../lib/cuisine';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
-import { ChevronLeftIcon, PlusIcon, TrashIcon } from '../../ui/Icon/icons';
+import { ChoiceChips } from '../../ui/ChoiceChips/ChoiceChips';
+import { toCourse } from '../../ui/catalogue';
+import { CheckIcon, ChevronLeftIcon, PlusIcon, TrashIcon } from '../../ui/Icon/icons';
+import { RecipeTicket } from '../../ui/RecipeTicket/RecipeTicket';
 import { ErrorSummary } from '../../ui/ErrorSummary/ErrorSummary';
 import { Input } from '../../ui/Input/Input';
 import { RadioCard, RadioCardGroup } from '../../ui/RadioCard/RadioCard';
@@ -61,6 +64,11 @@ import styles from './UserRecipes.module.css';
 const COURSES = Object.values(Course);
 const DIFFICULTIES = Object.values(Difficulty);
 const UNITS = Object.values(Unit);
+const HOW_STEPS = ['one', 'two', 'three'] as const;
+
+function isDifficulty(value: string): value is Difficulty {
+  return (DIFFICULTIES as readonly string[]).includes(value);
+}
 
 /** Moves one item to another index without mutating the list. */
 function moveItem<T>(items: readonly T[], from: number, to: number): T[] {
@@ -250,6 +258,10 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
   /** The id, plus the error text when the field has one (an Input without an error must not get an empty `error`). */
   const fieldProps = (id: string) => (fieldErrors[id] === undefined ? { id } : { id, error: fieldErrors[id] });
 
+  // The live preview: whole minutes only, and nothing shown until the field holds a sensible number.
+  const minutesValue = Number(form.minutes);
+  const previewMinutes = Number.isInteger(minutesValue) && minutesValue > 0 && minutesValue <= 10080 ? minutesValue : undefined;
+
   const used = usage.data?.submissionsLast24Hours;
   const limit = usage.data?.dailyLimit;
 
@@ -294,7 +306,8 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
         </p>
       )}
 
-      <form onSubmit={send} noValidate data-cy="user-recipe-form-form">
+      <div className={styles.editor}>
+      <form className={styles.editorMain} onSubmit={send} noValidate data-cy="user-recipe-form-form">
       <ErrorSummary
         ref={summaryRef}
         title={t('userRecipes.form.problemsTitle')}
@@ -353,6 +366,30 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
             {...fieldProps(urf.description)}
             data-cy="user-recipe-form-description"
           />
+          <ChoiceChips
+            label={t('userRecipes.form.course')}
+            options={[
+              { value: '', label: t('userRecipes.form.notSet'), 'data-cy': 'user-recipe-form-course-none' },
+              ...COURSES.map((value) => ({ value, label: t(`course.${value}`), 'data-cy': `user-recipe-form-course-${value}` })),
+            ]}
+            value={form.course}
+            onChange={(value) => {
+              patch({ course: value });
+            }}
+            data-cy="user-recipe-form-course"
+          />
+          <ChoiceChips
+            label={t('userRecipes.form.difficulty')}
+            options={[
+              { value: '', label: t('userRecipes.form.notSet'), 'data-cy': 'user-recipe-form-difficulty-none' },
+              ...DIFFICULTIES.map((value) => ({ value, label: t(`difficulty.${value}`), 'data-cy': `user-recipe-form-difficulty-${value}` })),
+            ]}
+            value={form.difficulty}
+            onChange={(value) => {
+              patch({ difficulty: value });
+            }}
+            data-cy="user-recipe-form-difficulty"
+          />
           <div className={styles.grid}>
             <Input
               label={t('userRecipes.form.servings')}
@@ -395,30 +432,6 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
               }}
               {...fieldProps(urf.cookMinutes)}
               data-cy="user-recipe-form-cook-minutes"
-            />
-            <Select
-              label={t('userRecipes.form.difficulty')}
-              value={form.difficulty}
-              options={[
-                { value: '', label: t('userRecipes.form.choose') },
-                ...DIFFICULTIES.map((value) => ({ value, label: t(`difficulty.${value}`) })),
-              ]}
-              onChange={(event) => {
-                patch({ difficulty: event.target.value });
-              }}
-              data-cy="user-recipe-form-difficulty"
-            />
-            <Select
-              label={t('userRecipes.form.course')}
-              value={form.course}
-              options={[
-                { value: '', label: t('userRecipes.form.choose') },
-                ...COURSES.map((value) => ({ value, label: t(`course.${value}`) })),
-              ]}
-              onChange={(event) => {
-                patch({ course: event.target.value });
-              }}
-              data-cy="user-recipe-form-course"
             />
             <Select
               label={t('userRecipes.form.cuisine')}
@@ -528,7 +541,7 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
         </section>
       </fieldset>
 
-      <div className={styles.actions}>
+      <div className={styles.actions} data-cy="user-recipe-form-actions">
         <Button
           variant="primary"
           size="lg"
@@ -544,6 +557,42 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
         </ButtonLink>
       </div>
       </form>
+
+      <aside className={styles.side} aria-label={t('userRecipes.preview.label')} data-cy="user-recipe-form-aside">
+        <section className={styles.previewBox} aria-labelledby="user-recipe-preview-title" data-cy="user-recipe-form-preview">
+          <h2 id="user-recipe-preview-title" className={styles.sideTitle}>
+            {t('userRecipes.preview.title')}
+          </h2>
+          <ul className={styles.previewList}>
+            <RecipeTicket
+              variant="preview"
+              title={form.title.trim() === '' ? t('userRecipes.preview.placeholder') : form.title.trim()}
+              course={toCourse(form.course)}
+              {...(isDifficulty(form.difficulty) ? { difficulty: form.difficulty } : {})}
+              {...(previewMinutes !== undefined ? { totalMinutes: previewMinutes } : {})}
+              seed="user-recipe-preview"
+              headingLevel={3}
+              data-cy="user-recipe-form-preview-ticket"
+            />
+          </ul>
+        </section>
+        <section className={styles.how} aria-labelledby="user-recipe-how-title" data-cy="user-recipe-form-how">
+          <h2 id="user-recipe-how-title" className={styles.sideTitle}>
+            {t('userRecipes.how.title')}
+          </h2>
+          <ol className={styles.howList}>
+            {HOW_STEPS.map((key) => (
+              <li key={key} className={styles.howItem}>
+                <span className={styles.howTick} aria-hidden="true">
+                  <CheckIcon size={14} />
+                </span>
+                {t(`userRecipes.how.${key}`)}
+              </li>
+            ))}
+          </ol>
+        </section>
+      </aside>
+      </div>
     </div>
   );
 }

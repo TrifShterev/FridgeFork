@@ -118,7 +118,8 @@ try
                 Description =
                     "FridgeFork REST API. All routes live under /api/v1. The response language comes from `?lang=bg|en|fi`, " +
                     "then `Accept-Language`, then `bg`, and is echoed in `Content-Language`. Errors are RFC 7807 Problem " +
-                    "Details with a stable `type` URI under https://fridgefork.app/problems/ and a `traceId`.",
+                    "Details with a stable `type` URI under `{App:PublicWebBaseUrl}/problems/` (default https://fridgefork.app/problems/; " +
+                    "branch on its last segment) and a `traceId`. Every response carries `X-Robots-Tag: noindex`.",
             };
             return Task.CompletedTask;
         });
@@ -261,6 +262,11 @@ try
     // The Fork-o-meter totals (RecipeRatingCache, registered by AddApplication()) are loaded by a hosted service after
     // start-up, next to the catalogue index, and reloaded every 10 minutes (other replicas, deleted accounts).
     builder.Services.AddHostedService<RecipeRatingCacheWorker>();
+
+    // ---------------------------------------------------------------- Recipe comment counts
+    // The public comment count per recipe (RecipeCommentCountCache, registered by AddApplication()) for cards and the recipe
+    // page, loaded after start-up and reloaded every 10 minutes once AddPersistence() provides IRecipeCommentCountReader.
+    builder.Services.AddHostedService<RecipeCommentCountWorker>();
 
     // ---------------------------------------------------------------- SnapMyFridge retention
     // Daily: deletes scan history older than SnapFridge:HistoryRetentionDays (default 90). First run 10 minutes after start.

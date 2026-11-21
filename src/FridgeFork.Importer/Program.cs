@@ -293,6 +293,21 @@ createAdmin.SetAction(async (parse, ct) =>
         ct));
 root.Subcommands.Add(createAdmin);
 
+// ------------------------------------------------------------------ repair-slugs
+var rsTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
+var rsDry = new Option<bool>("--dry-run") { Description = "Print the count and a sample; write nothing." };
+var repairSlugs = new Command("repair-slugs", "Rewrite recipe slugs containing characters outside [a-z0-9-] (e.g. ':' from Kaggle ExternalIds). Idempotent; saves an old/new CSV under .local/importer/ first.");
+repairSlugs.Options.Add(rsTarget);
+repairSlugs.Options.Add(rsDry);
+repairSlugs.SetAction(async (parse, ct) =>
+    await RepairSlugsCommand.RunAsync(
+        parse.GetValue(rsTarget) ?? ImporterSettings.Load().TargetConnectionString,
+        parse.GetValue(rsDry),
+        Path.Combine(Directory.GetCurrentDirectory(), ".local", "importer"),
+        Console.Out,
+        ct));
+root.Subcommands.Add(repairSlugs);
+
 // ------------------------------------------------------------------ parse-quantity (diagnostics)
 var samples = new Argument<string[]>("text") { Description = "Quantity strings to parse.", Arity = ArgumentArity.OneOrMore };
 var parseQuantity = new Command("parse-quantity", "Show how quantity strings parse (diagnostics; no database).");

@@ -10,8 +10,8 @@
 .formError {
   padding: var(--ff-space-3) var(--ff-space-4);
   border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-missing-bg);
-  color: var(--ff-color-missing-text);
+  background: var(--ff-color-peach);
+  color: var(--ff-color-peach-ink);
   font-weight: var(--ff-weight-semibold);
 }
 

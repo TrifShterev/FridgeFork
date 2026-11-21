@@ -7,6 +7,10 @@ interface ImportMetaEnv {
   readonly VITE_TURNSTILE_SITE_KEY?: string;
   /** Photo/CDN origin (e.g. https://img.example.com), used only to build the CSP in public/_headers. */
   readonly VITE_IMG_ORIGIN?: string;
+  /** Public site origin (no trailing slash) for canonical, hreflang, Open Graph and JSON-LD URLs, e.g. https://fridgefork.com. */
+  readonly VITE_SITE_ORIGIN?: string;
+  /** The string true lets search engines index the site. Anything else (default) renders noindex on every page (pre-launch). */
+  readonly VITE_SEO_INDEXABLE?: string;
 }
 
 interface ImportMeta {

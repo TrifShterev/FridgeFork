@@ -1,7 +1,7 @@
 import { useIsFetching, useIsMutating } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Skeleton } from '../ui/Skeleton/Skeleton';
+import { BellIcon } from '../ui/Icon/icons';
 import styles from './AppShell.module.css';
 
 /** How long an API call may run before we explain the wait (the API scales to zero when idle). */
@@ -28,7 +28,9 @@ export function ColdStartNotice() {
     <div role="status" aria-live="polite" data-cy="cold-start">
       {busy && slow ? (
         <div className={styles.coldStart} data-cy="cold-start-notice">
-          <Skeleton shape="circle" />
+          <span className={styles.coldStartBell} aria-hidden="true">
+            <BellIcon size={22} />
+          </span>
           <div className={styles.coldStartText}>
             <span className={styles.coldStartTitle}>{t('coldStart.title')}</span>
             <span className={styles.coldStartBody}>{t('coldStart.body')}</span>

@@ -1,0 +1,64 @@
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ff-space-6);
+  padding: var(--ff-space-8);
+  border-radius: var(--ff-radius-2xl);
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+  min-width: 0;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--ff-color-berry-deep);
+  font-size: var(--ff-text-label);
+  font-weight: var(--ff-weight-black);
+  letter-spacing: var(--ff-tracking-label);
+  line-height: var(--ff-leading-label);
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-display-m);
+  font-weight: var(--ff-weight-black);
+  line-height: var(--ff-leading-display-m);
+  text-wrap: balance;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+  min-width: 0;
+}
+
+/* The bell and the loader take the same room, so swapping them never shifts the page. */
+.stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 13rem;
+  min-height: 13rem;
+}
+
+@media (width <= 768px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--ff-space-5);
+    gap: var(--ff-space-4);
+  }
+
+  .stage {
+    order: -1;
+    min-width: 0;
+    min-height: 0;
+  }
+}

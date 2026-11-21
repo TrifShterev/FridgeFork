@@ -637,6 +637,14 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(16)");
 
+                    b.Property<string>("ContentSource")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)")
+                        .HasDefaultValue("Gotvach");
+
                     b.Property<int?>("CookMinutes")
                         .HasColumnType("int");
 

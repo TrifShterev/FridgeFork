@@ -23,6 +23,7 @@ export function PrivacyPage() {
     <LegalDocument
       doc="privacy"
       title={t('legal.privacy.title')}
+      description={t('seo.privacy.description')}
       lead={t('legal.privacy.lead')}
       sections={SECTION_IDS.map((id) => ({
         id,

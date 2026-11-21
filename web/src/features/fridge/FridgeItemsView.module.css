@@ -1,0 +1,187 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-5);
+}
+
+.empty {
+  padding: var(--ff-space-4) 0;
+  color: var(--ff-color-ink-muted);
+}
+
+.group {
+  min-width: 0;
+}
+
+.groupTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-2);
+  margin-bottom: var(--ff-space-1);
+  color: var(--ff-color-ink-muted);
+  font-family: var(--ff-font-body);
+  font-size: var(--ff-text-label);
+  font-weight: var(--ff-weight-black);
+  letter-spacing: var(--ff-tracking-label);
+  line-height: var(--ff-leading-label);
+  text-transform: uppercase;
+}
+
+.groupCount {
+  color: var(--ff-color-ink-muted);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.items {
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-3);
+  min-height: calc(var(--ff-control-lg) + var(--ff-space-2));
+  padding-block: var(--ff-space-2);
+  border-bottom: var(--ff-border-width) solid var(--ff-color-line);
+}
+
+.item:last-child {
+  border-bottom: 0;
+}
+
+.nameBlock {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ff-space-1);
+  min-width: 0;
+}
+
+.name {
+  min-width: 0;
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-title);
+  font-weight: var(--ff-weight-bold);
+  line-height: var(--ff-leading-title);
+  overflow-wrap: anywhere;
+}
+
+.amount {
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-small);
+  font-weight: var(--ff-weight-semibold);
+  white-space: nowrap;
+}
+
+/* The shared Stepper, tightened to a pill with 44px buttons. */
+.stepper {
+  flex: none;
+  gap: 0;
+  padding: 0;
+  border-radius: var(--ff-radius-pill);
+}
+
+.stepper button {
+  width: var(--ff-touch-target);
+  height: var(--ff-touch-target);
+  border-radius: var(--ff-radius-pill);
+}
+
+.stepper output {
+  min-width: 8ch;
+  padding: 0 var(--ff-space-1);
+  font-size: var(--ff-text-small);
+}
+
+.remove {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--ff-touch-target);
+  height: var(--ff-touch-target);
+  border: 0;
+  border-radius: var(--ff-radius-pill);
+  background: transparent;
+  color: var(--ff-color-ink-muted);
+  cursor: pointer;
+}
+
+.remove:hover {
+  background: var(--ff-color-berry-tint);
+  color: var(--ff-color-berry-deep);
+}
+
+.more {
+  align-self: flex-start;
+  display: none;
+  align-items: center;
+  min-height: var(--ff-touch-target);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ff-color-berry);
+  font-weight: var(--ff-weight-bold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* The row of the product that was just added: a tint that fades out (a still tint when motion is reduced). */
+.flash {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--ff-radius-sm);
+  background: var(--ff-color-mint);
+  pointer-events: none;
+  animation: addedFlash 1.8s var(--ff-ease) both;
+}
+
+@keyframes addedFlash {
+  0%,
+  45% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flash {
+    animation: none;
+  }
+}
+
+/* A phone: only the first rows are shown until "+ N more products" is pressed. */
+@media (width <= 768px) {
+  .more {
+    display: inline-flex;
+  }
+
+  .list:not([data-expanded]) [data-overflow="true"] {
+    display: none;
+  }
+
+  /* Tile | name | remove on the first line; the amount or stepper sits under the name. */
+  .item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .remove {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .stepper,
+  .amount {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

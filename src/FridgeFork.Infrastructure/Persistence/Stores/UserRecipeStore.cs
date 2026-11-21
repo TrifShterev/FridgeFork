@@ -73,6 +73,7 @@ public sealed class UserRecipeStore(
                 {
                     Slug = await AdminRecipeEditor.FreeSlugAsync(tx, command.BaseSlug, ct),
                     Origin = Origin.User,
+                    ContentSource = ContentSource.User,
                     AuthorId = command.AuthorId,
                     ExternalId = null,
                     SourceHash = null,

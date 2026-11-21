@@ -3,10 +3,10 @@
   max-width: 440px;
   padding: var(--ff-space-7);
   border: 0;
-  border-radius: var(--ff-radius-3xl);
-  background: var(--ff-color-surface);
-  color: var(--ff-color-text);
-  box-shadow: var(--ff-shadow-modal);
+  border-radius: var(--ff-radius-2xl);
+  background: var(--ff-color-surface-card);
+  color: var(--ff-color-ink);
+  box-shadow: var(--ff-shadow-float);
 }
 
 .dialog::backdrop {
@@ -27,25 +27,25 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--ff-control-xl);
-  height: var(--ff-control-xl);
+  width: var(--ff-control-lg);
+  height: var(--ff-control-lg);
   border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-surface-highlight);
-  color: var(--ff-color-accent);
+  background: var(--ff-color-berry-tint);
+  color: var(--ff-color-berry);
 }
 
 .title {
   font-family: var(--ff-font-display);
-  font-size: var(--ff-text-4xl);
-  font-weight: var(--ff-weight-semibold);
-  line-height: 1.1;
+  font-size: var(--ff-text-display-m);
+  font-weight: var(--ff-weight-black);
+  line-height: var(--ff-leading-display-m);
 
   /* Keeps the title clear of the close button. */
   padding-inline-end: var(--ff-space-8);
 }
 
 .description {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
 }
 
 .close {

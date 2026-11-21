@@ -72,7 +72,7 @@ The **Meal planner** in My Kitchen is a calendar for exactly this. It's part of 
 - **Plan any meal.** Breakfast, lunch, dinner or a snack, on any day within your plan's range. Use the *Plan it* button on a saved recipe or menu, or add from the planner itself.
 - **Set servings.** Cooking for four tonight and two tomorrow? Set servings per meal, or keep what the recipe says.
 - **See it your way.** Switch between day, week, month and quarter views. Move a meal to another day in seconds.
-- **One tap to a shopping list.** *Add this week to shopping list* collects everything you need from all planned meals. Products already in your fridge are marked, so you only buy what's missing.
+- **One tap to a shopping list.** *Add this week to shopping list* collects everything you need from all planned meals. Products already in your fridge are subtracted, amounts included, so you only buy what you're short of.
 - **Back to the fridge.** After shopping, tick off what you bought and move it into your fridge in one go.
 
 [Plan your week in My Kitchen](/en/dashboard)

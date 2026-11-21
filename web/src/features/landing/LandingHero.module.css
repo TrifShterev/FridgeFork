@@ -1,0 +1,119 @@
+/* Brand register: display-xl type on the blush ground, the product field inline, the bell beside it. */
+.hero {
+  background: var(--ff-color-surface-blush);
+}
+
+.inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ff-space-10);
+  max-width: var(--ff-content-max);
+  margin: 0 auto;
+  padding: var(--ff-space-12) var(--ff-gutter);
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+  min-width: 0;
+  max-width: 44rem;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--ff-color-berry-deep);
+  font-size: var(--ff-text-label);
+  font-weight: var(--ff-weight-black);
+  letter-spacing: var(--ff-tracking-label);
+  line-height: var(--ff-leading-label);
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-display-xl);
+  font-weight: var(--ff-weight-display);
+  line-height: var(--ff-leading-display-xl);
+  letter-spacing: var(--ff-tracking-display);
+  text-wrap: balance;
+}
+
+.title em {
+  color: var(--ff-color-berry);
+  font-style: normal;
+}
+
+.lead {
+  max-width: var(--ff-measure);
+  margin: 0;
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-lead);
+  text-wrap: pretty;
+}
+
+.form {
+  max-width: 32rem;
+}
+
+.field {
+  width: 100%;
+}
+
+.quick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+}
+
+.quickLabel {
+  margin: 0;
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-small);
+  font-weight: var(--ff-weight-bold);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-3) var(--ff-space-5);
+}
+
+.count {
+  margin: 0;
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-small);
+  font-weight: var(--ff-weight-bold);
+}
+
+.stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (width <= 900px) {
+  .inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ff-space-5);
+    padding-block: var(--ff-space-8);
+  }
+
+  /* On a phone the bell sits above the copy, as in the design. */
+  .stage {
+    grid-row: 1;
+    justify-content: flex-start;
+  }
+}

@@ -82,7 +82,9 @@ internal sealed class TestCatalogue
         Visibility visibility = Visibility.Public,
         IReadOnlyList<CatalogueRecipeTextRow>? translations = null,
         string? slug = null,
-        string? imageKey = null)
+        string? imageKey = null,
+        ContentSource source = ContentSource.Kaggle,
+        DateTime? updatedAt = null)
     {
         var requiredKeys = required.ToList();
         var optionalKeys = (optional ?? []).ToList();
@@ -94,7 +96,7 @@ internal sealed class TestCatalogue
         var ingredients = requiredKeys.Select(k => new CatalogueIngredientRow(P(k), IsOptional: false))
             .Concat(optionalKeys.Select(k => new CatalogueIngredientRow(P(k), IsOptional: true)))
             .ToList();
-        return RecipeWithIngredients(key, course, cuisine, ingredients, minutes, origin, visibility, translations, slug, imageKey);
+        return RecipeWithIngredients(key, course, cuisine, ingredients, minutes, origin, visibility, translations, slug, imageKey, source, updatedAt);
     }
 
     /// <summary>Declares a recipe from raw ingredient rows (to test duplicate and ordering rules).</summary>
@@ -108,7 +110,9 @@ internal sealed class TestCatalogue
         Visibility visibility = Visibility.Public,
         IReadOnlyList<CatalogueRecipeTextRow>? translations = null,
         string? slug = null,
-        string? imageKey = null)
+        string? imageKey = null,
+        ContentSource source = ContentSource.Kaggle,
+        DateTime? updatedAt = null)
     {
         _recipes.Add(new CatalogueRecipeRow(
             R(key),
@@ -122,7 +126,11 @@ internal sealed class TestCatalogue
             4,
             imageKey,
             ingredients,
-            translations ?? Texts(key)));
+            translations ?? Texts(key))
+        {
+            ContentSource = source,
+            UpdatedAt = updatedAt,
+        });
         return this;
     }
 

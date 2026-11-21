@@ -93,6 +93,28 @@ Accept-Language: en
 ### Featured recipes: count out of 1..12 -> 400 validation
 GET {{baseUrl}}/api/v1/recipes/featured?count=13&lang=fi
 
+### Sitemap feed: indexable recipes only (no gotvach.bg), by slug, with languages and updatedAt; Cache-Control public, max-age=3600
+GET {{baseUrl}}/api/v1/recipes/sitemap-feed?page=1&pageSize=1000
+
+### Sitemap feed: pageSize out of 1..5000 -> 400 validation
+GET {{baseUrl}}/api/v1/recipes/sitemap-feed?pageSize=5001
+
+### Cuisine hub: indexable recipes shown in English, 24 per page
+GET {{baseUrl}}/api/v1/recipes/browse?cuisine=italian&page=1&pageSize=24
+Accept-Language: en
+
+### Course hub
+GET {{baseUrl}}/api/v1/recipes/browse?course=dessert&lang=fi
+
+### Browse: unknown course -> 400 validation (course)
+GET {{baseUrl}}/api/v1/recipes/browse?course=brunch
+
+### Browse: bad cuisine code -> 400 validation (cuisine)
+GET {{baseUrl}}/api/v1/recipes/browse?cuisine=Not%20A%20Code
+
+### Facets: cuisines and courses with at least 3 indexable recipes in English
+GET {{baseUrl}}/api/v1/recipes/facets?minCount=3&lang=en
+
 ### Recipe page, scaled to 6 servings
 GET {{baseUrl}}/api/v1/recipes/shopska-salata?servings=6
 Accept-Language: en

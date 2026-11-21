@@ -1,11 +1,23 @@
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
-import { DIETS } from '../../lib/diets';
+import { DIETS, type DietId } from '../../lib/diets';
+import { SeoHead } from '../../seo/SeoHead';
 import { Button } from '../../ui/Button/Button';
-import { ExternalLinkIcon } from '../../ui/Icon/icons';
-import { addDiet } from '../search/dietStore';
+import { ButtonLink } from '../../ui/Button/ButtonLink';
+import { cx } from '../../ui/cx';
+import {
+  CheckIcon,
+  DietLeafIcon,
+  DropIcon,
+  ExternalLinkIcon,
+  FishIcon,
+  FlameIcon,
+  SproutIcon,
+  SunIcon,
+  WheatIcon,
+} from '../../ui/Icon/icons';
+import { toggleDiet, useDiets } from '../search/dietStore';
 import styles from './DietsPage.module.css';
 
 /** General-information sources; names are proper nouns and stay untranslated. */
@@ -27,14 +39,35 @@ const SOURCES = [
   { id: 'cleveland-mediterranean', name: 'Cleveland Clinic – Mediterranean diet', url: 'https://my.clevelandclinic.org/health/articles/16037-mediterranean-diet' },
 ] as const;
 
+const ICONS: Record<DietId, typeof SunIcon> = {
+  vegetarian: DietLeafIcon,
+  vegan: SproutIcon,
+  pescatarian: FishIcon,
+  glutenFree: WheatIcon,
+  lactoseFree: DropIcon,
+  keto: FlameIcon,
+  mediterranean: SunIcon,
+};
+
+const TINTS: Record<DietId, string> = {
+  vegetarian: styles.tintMint ?? '',
+  vegan: styles.tintMint ?? '',
+  pescatarian: styles.tintLavender ?? '',
+  glutenFree: styles.tintPeach ?? '',
+  lactoseFree: styles.tintLavender ?? '',
+  keto: styles.tintRose ?? '',
+  mediterranean: styles.tintPeach ?? '',
+};
+
 /** Diets: what each of the seven diets means, with a shortcut to cook with it. */
 export function DietsPage() {
   const { t } = useTranslation();
   const lang = useLanguage();
-  const navigate = useNavigate();
+  const [active] = useDiets();
 
   return (
     <div className={styles.page} data-cy="diets-page">
+      <SeoHead title={t('seo.diets.title')} description={t('seo.diets.description')} path="/diets" language={lang} />
       <header className={styles.intro}>
         <h1 className={styles.title} data-cy="diets-title">
           {t('diets.title')}
@@ -44,9 +77,28 @@ export function DietsPage() {
         </p>
       </header>
 
+      <p className={styles.activeBar} aria-live="polite" data-cy="diets-active">
+        {active.length > 0 ? (
+          <>
+            <span>{t('diets.activeCount', { count: active.length })}</span>
+            <ButtonLink to={paths.fridge(lang)} variant="link" size="md" data-cy="diets-open-fridge">
+              {t('diets.openFridge')}
+            </ButtonLink>
+          </>
+        ) : (
+          t('diets.activeNone')
+        )}
+      </p>
+
       <ul className={styles.grid} data-cy="diets-list">
-        {DIETS.map((diet) => (
-          <li key={diet} className={styles.card} data-cy={`diets-card-${diet}`}>
+        {DIETS.map((diet) => {
+          const Icon = ICONS[diet];
+          const on = active.includes(diet);
+          return (
+          <li key={diet} className={cx(styles.card, on && styles.cardOn)} data-cy={`diets-card-${diet}`}>
+            <span className={cx(styles.icon, TINTS[diet])} aria-hidden="true">
+              <Icon size={26} />
+            </span>
             <h2 className={styles.cardTitle}>{t(`diets.${diet}.title`)}</h2>
             <p className={styles.body}>{t(`diets.${diet}.body`)}</p>
             <dl className={styles.facts}>
@@ -60,19 +112,21 @@ export function DietsPage() {
               </div>
             </dl>
             <Button
-              variant="outline"
+              variant={on ? 'tint' : 'outline'}
               size="md"
               className={styles.cook}
+              aria-pressed={on}
+              iconStart={on ? <CheckIcon /> : undefined}
               onClick={() => {
-                addDiet(diet);
-                void navigate(paths.fridge(lang));
+                toggleDiet(diet);
               }}
               data-cy={`diets-cook-${diet}`}
             >
-              {t('diets.cook')}
+              {on ? t('diets.on') : t('diets.cook')}
             </Button>
           </li>
-        ))}
+          );
+        })}
       </ul>
 
       <p className={styles.disclaimer} data-cy="diets-disclaimer">

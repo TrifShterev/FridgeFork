@@ -5,11 +5,11 @@
   align-items: center;
   min-height: var(--ff-control-lg);
   padding: var(--ff-space-2) 0;
-  border-bottom: var(--ff-border-width) solid var(--ff-color-divider);
+  border-bottom: var(--ff-border-width) solid var(--ff-color-line);
 }
 
 .amount {
-  font-size: var(--ff-text-lg);
+  font-size: var(--ff-text-xl);
   font-weight: var(--ff-weight-bold);
 }
 
@@ -17,12 +17,12 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  font-size: var(--ff-text-lg);
+  font-size: var(--ff-text-xl);
   overflow-wrap: anywhere;
 }
 
 .note {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
 }
 

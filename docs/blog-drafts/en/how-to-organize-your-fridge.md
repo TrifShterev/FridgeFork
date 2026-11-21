@@ -75,6 +75,8 @@ Cold air needs room to move. A packed fridge has warm spots, and food at the bac
 
 Most food waste starts with forgetting. In FridgeFork you can keep a list of what's in your fridge and add an **expiry date** to any product. The fridge then shows what expires and when, and what has already expired, so you can plan meals around the food that needs using first.
 
+Got a second fridge, a chest freezer or a fridge at the cottage? With Pro or Premium you can keep extra fridges in FridgeFork, each with its own products and dates, and switch between them.
+
 [Track expiry dates in your fridge](/en/fridge)
 
 ## Warm food and leftovers

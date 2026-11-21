@@ -1,146 +1,31 @@
 .panel {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  border: var(--ff-border-width) solid var(--ff-color-border);
-  border-radius: var(--ff-radius-3xl);
-  background: var(--ff-color-surface);
-  box-shadow: var(--ff-shadow-card);
+  gap: var(--ff-space-4);
 }
 
 .head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  justify-content: space-between;
-  gap: var(--ff-space-3);
-  padding: var(--ff-space-6) var(--ff-space-6) var(--ff-space-3);
+  gap: var(--ff-space-1) var(--ff-space-3);
 }
 
 .title {
   font-family: var(--ff-font-display);
-  font-size: var(--ff-text-4xl);
-  font-weight: var(--ff-weight-semibold);
-  line-height: var(--ff-leading-snug);
+  font-size: var(--ff-text-display-m);
+  font-weight: var(--ff-weight-black);
+  line-height: var(--ff-leading-display-m);
 }
 
 .count {
-  color: var(--ff-color-text-muted);
-  font-size: var(--ff-text-md);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-small);
   font-weight: var(--ff-weight-semibold);
 }
 
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ff-space-4);
-  padding: 0 var(--ff-space-6) var(--ff-space-4);
-}
-
-.empty {
-  padding: var(--ff-space-6) 0;
-  color: var(--ff-color-text-muted);
-}
-
-.groupTitle {
-  display: flex;
-  align-items: center;
-  gap: var(--ff-space-2);
-  margin-bottom: var(--ff-space-1);
-  color: var(--ff-color-text-soft);
-  font-family: var(--ff-font-body);
-  font-size: var(--ff-text-xs);
-  font-weight: var(--ff-weight-bold);
-  letter-spacing: var(--ff-tracking-eyebrow);
-  text-transform: uppercase;
-}
-
-.items {
-  padding: 0;
-  list-style: none;
-}
-
-.item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--ff-space-3);
-  min-height: var(--ff-control-lg);
-  border-bottom: var(--ff-border-width) solid var(--ff-color-divider);
-}
-
-.nameBlock {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--ff-space-0-5);
-  min-width: 0;
-  padding: var(--ff-space-1) 0;
-}
-
-.name {
-  min-width: 0;
-  font-size: var(--ff-text-lg);
-  font-weight: var(--ff-weight-semibold);
-  overflow-wrap: anywhere;
-}
-
-.amount {
-  color: var(--ff-color-text-muted);
-  font-size: var(--ff-text-md);
-  white-space: nowrap;
-}
-
-.remove {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: var(--ff-control-md);
-  height: var(--ff-control-md);
-  border: 0;
-  border-radius: var(--ff-radius-pill);
-  background: transparent;
-  color: var(--ff-color-text);
-  cursor: pointer;
-}
-
-.remove:hover {
-  background: var(--ff-color-surface-track);
-}
-
-.footer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ff-space-4);
-  padding: var(--ff-space-5) var(--ff-space-6) var(--ff-space-6);
-  border-top: var(--ff-border-width) solid var(--ff-color-border);
-  background: var(--ff-color-surface-subtle);
-}
-
-.gates {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--ff-space-4);
-}
-
-.secondary {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--ff-space-3);
-}
-
-@media (width <= 768px) {
-  .head,
-  .list {
-    padding-right: var(--ff-space-5);
-    padding-left: var(--ff-space-5);
-  }
-
-  .footer {
-    padding-right: var(--ff-space-5);
-    padding-left: var(--ff-space-5);
-  }
+.clear {
+  margin-inline-start: auto;
 }
 
 .confirmActions {
@@ -148,79 +33,4 @@
   flex-wrap: wrap;
   gap: var(--ff-space-3);
   margin-top: var(--ff-space-2);
-}
-
-/* The row of the product that was just added: a tint that fades out (a still tint when motion is reduced). */
-.flash {
-  position: absolute;
-  inset: 0;
-  border-radius: var(--ff-radius-xs);
-  background: var(--ff-color-success-bg);
-  pointer-events: none;
-  animation: addedFlash 1.8s var(--ff-ease) both;
-}
-
-@keyframes addedFlash {
-  0%,
-  45% {
-    opacity: 1;
-  }
-
-  100% {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .flash {
-    animation: none;
-  }
-}
-
-.find {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ff-space-2);
-}
-
-.findReason {
-  color: var(--ff-color-text-soft);
-  font-size: var(--ff-text-md);
-  text-align: center;
-  text-wrap: balance;
-}
-
-/*
- * A phone: once there is a product the button stays on screen, clear of the bottom tab bar (and the safe area).
- * Above 768 px there is no tab bar, so it sits at the bottom edge. The page leaves room for it (FridgePage.module.css).
- */
-@media (width <= 900px) {
-  .findSticky {
-    position: fixed;
-    inset-inline: 0;
-    inset-block-end: 0;
-    z-index: var(--ff-z-tabbar);
-    padding: var(--ff-space-3) var(--ff-gutter) calc(var(--ff-space-3) + env(safe-area-inset-bottom, 0px));
-    border-top: var(--ff-border-width) solid var(--ff-color-border);
-    background: var(--ff-color-surface-raised);
-    box-shadow: var(--ff-shadow-card);
-  }
-}
-
-@media (width <= 768px) {
-  .findSticky {
-    inset-block-end: calc(var(--ff-tabbar-height) + env(safe-area-inset-bottom, 0px));
-    padding-bottom: var(--ff-space-3);
-  }
-}
-
-/* A short window (or a big zoom): the bar would cover the page, so the button scrolls with it. */
-@media (height <= 500px) {
-  .findSticky {
-    position: static;
-    padding: 0;
-    border-top: 0;
-    background: none;
-    box-shadow: none;
-  }
 }

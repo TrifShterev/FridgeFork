@@ -121,6 +121,7 @@ public class FridgeForkDbContext(DbContextOptions<FridgeForkDbContext> options)
         configurationBuilder.Properties<Course>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
         configurationBuilder.Properties<Difficulty>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
         configurationBuilder.Properties<Origin>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
+        configurationBuilder.Properties<ContentSource>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
         configurationBuilder.Properties<Visibility>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
         configurationBuilder.Properties<ClassificationStatus>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
         configurationBuilder.Properties<ApprovalScope>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);

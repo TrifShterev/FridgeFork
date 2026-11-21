@@ -7,6 +7,7 @@ import { ComingSoonPage } from './ComingSoonPage';
 import { NotFoundPage } from './NotFoundPage';
 import { paths } from './paths';
 import styles from './StatusPage.module.css';
+import { StatusBell } from './StatusBell';
 
 export interface QueryErrorViewProps {
   error: unknown;
@@ -36,6 +37,7 @@ export function QueryErrorView({ error, onRetry }: QueryErrorViewProps) {
 
   return (
     <section className={styles.page} role="alert" data-cy="query-error">
+      <StatusBell note={t('errors.note')} />
       <h1 className={styles.title} data-cy="query-error-message">
         {message}
       </h1>

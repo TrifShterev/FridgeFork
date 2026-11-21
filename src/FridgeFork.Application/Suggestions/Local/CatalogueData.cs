@@ -104,6 +104,13 @@ public sealed class IndexedRecipe
                 ? (product.DietTraits, product.IsDietClassified)
                 : (ProductDietTraits.None, false)),
             row.IsMediterranean);
+        DietCodeList = DietCodes.ToCodes(Diets);
+
+        ContentSource = row.ContentSource;
+        // Every recipe in the index is listed, so only the content source decides.
+        IsIndexable = RecipeIndexing.IsIndexable(isListed: true, row.ContentSource);
+        UpdatedAt = Utc.From(row.UpdatedAt);
+        Languages = [.. LanguageCodes.All.Where(Titles.ContainsKey)];
     }
 
     public Guid Id { get; }
@@ -149,6 +156,25 @@ public sealed class IndexedRecipe
     /// </summary>
     public Diet Diets { get; }
 
+    /// <summary><see cref="Diets"/> as wire codes (<see cref="DietCodes.ToCodes"/>), computed once for the cards.</summary>
+    public IReadOnlyList<string> DietCodeList { get; }
+
+    /// <summary>Where the content comes from (gotvach.bg, Kaggle, web engine, user, admin).</summary>
+    public ContentSource ContentSource { get; }
+
+    /// <summary>
+    /// True when search engines may index the recipe (<see cref="RecipeIndexing.IsIndexable(bool, ContentSource)"/>: it is
+    /// listed, being in the index, and not from gotvach.bg). Every SEO feed (sitemap feed, browse, facets, related) keeps
+    /// only these.
+    /// </summary>
+    public bool IsIndexable { get; }
+
+    /// <summary>When the content last changed (UTC), or null when the reader did not say.</summary>
+    public DateTimeOffset? UpdatedAt { get; }
+
+    /// <summary>The languages the recipe is shown in itself (rule 7), in bg, en, fi order.</summary>
+    public IReadOnlyList<Language> Languages { get; }
+
     /// <summary>
     /// True when the recipe may be shown in <paramref name="language"/> itself (rule 7, <see cref="RecipeVisibility.IsShown"/>:
     /// that translation is Source or Reviewed, or Machine on a Web/User recipe), with no fallback to another language.
@@ -186,6 +212,8 @@ public sealed class CatalogueData
     private readonly FrozenDictionary<Language, ProductSearchIndex> _search;
     private readonly FrozenDictionary<Language, Lazy<RecipeTextIndex>> _recipeText;
     private readonly FrozenDictionary<Language, Lazy<IndexedRecipe[]>> _withPhoto;
+    private readonly FrozenDictionary<Language, Lazy<IndexableCatalogue>> _indexable;
+    private readonly Lazy<IndexedRecipe[]> _sitemap;
 
     internal CatalogueData(
         IReadOnlyDictionary<Guid, CatalogueRecipeRow> recipeRows,
@@ -226,6 +254,12 @@ public sealed class CatalogueData
         _withPhoto = LanguageCodes.All.ToFrozenDictionary(
             lang => lang,
             lang => new Lazy<IndexedRecipe[]>(() => [.. listed.Where(r => r.HasPhoto && r.IsShownIn(lang))], LazyThreadSafetyMode.ExecutionAndPublication));
+        _indexable = LanguageCodes.All.ToFrozenDictionary(
+            lang => lang,
+            lang => new Lazy<IndexableCatalogue>(() => new IndexableCatalogue(lang, listed, RecipeTextIn(lang)), LazyThreadSafetyMode.ExecutionAndPublication));
+        _sitemap = new Lazy<IndexedRecipe[]>(
+            () => [.. listed.Where(r => r.IsIndexable && r.Languages.Count > 0).OrderBy(r => r.Slug, StringComparer.Ordinal)],
+            LazyThreadSafetyMode.ExecutionAndPublication);
     }
 
     public DateTimeOffset LoadedAt { get; }
@@ -258,6 +292,18 @@ public sealed class CatalogueData
     /// (<see cref="IndexedRecipe.IsShownIn"/>), ordered by id. Built on first use for this index version.
     /// </summary>
     public IReadOnlyList<IndexedRecipe> WithPhotoIn(Language language) => _withPhoto[language].Value;
+
+    /// <summary>
+    /// Indexable recipes (<see cref="IndexedRecipe.IsIndexable"/>) shown in <paramref name="language"/> itself, in browse
+    /// order, grouped by cuisine and course. Built on first use for this index version.
+    /// </summary>
+    public IndexableCatalogue IndexableIn(Language language) => _indexable[language].Value;
+
+    /// <summary>
+    /// Every indexable recipe shown in at least one language, ordered by slug (ordinal), for the sitemap feed. Built on
+    /// first use for this index version.
+    /// </summary>
+    public IReadOnlyList<IndexedRecipe> SitemapRecipes => _sitemap.Value;
 
     private static bool IsListed(CatalogueRecipeRow row)
     {

@@ -60,3 +60,11 @@ export function isIsoDateWithin(value: string, min: string, max: string): boolea
 export function isValidExpiry(value: string): boolean {
   return isIsoDateWithin(value, EXPIRY_MIN, expiryMaxIso());
 }
+
+/** Whole calendar days from today to the date (0 = today, 1 = tomorrow, negative = past). Null for an unparsable value. */
+export function daysFromToday(iso: string): number | null {
+  const date = parseIsoDate(iso);
+  const today = parseIsoDate(todayIso());
+  if (!date || !today) return null;
+  return Math.round((date.getTime() - today.getTime()) / 86_400_000);
+}

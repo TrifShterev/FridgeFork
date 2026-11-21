@@ -1,27 +1,59 @@
 .editor {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--ff-space-3);
+}
+
+/* Both toggle looks keep a 44px hit area without making the row taller. */
+.toggle {
+  position: relative;
+  border: 0;
+  cursor: pointer;
+}
+
+.toggle::after {
+  content: "";
+  position: absolute;
+  inset: calc((var(--ff-touch-target) - 100%) / -2) calc(-1 * var(--ff-space-2));
 }
 
 .link {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--ff-color-text-muted);
-  font-size: var(--ff-text-sm);
+  cursor: pointer;
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-small);
+  font-weight: var(--ff-weight-semibold);
   text-decoration: underline;
   text-underline-offset: 2px;
-  cursor: pointer;
 }
 
 .link:hover {
-  color: var(--ff-color-text);
+  color: var(--ff-color-berry);
 }
 
-.expired {
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ff-space-1);
+  padding: var(--ff-space-0-5) var(--ff-space-2-5);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-surface-page);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-small);
+  font-weight: var(--ff-weight-bold);
+}
+
+.soon {
+  background: var(--ff-color-peach);
+  color: var(--ff-color-peach-ink);
+}
+
+.danger {
+  background: var(--ff-color-danger-tint);
   color: var(--ff-color-danger);
-  font-weight: var(--ff-weight-semibold);
 }
 
 .field {
@@ -32,6 +64,6 @@
 
 .hint {
   color: var(--ff-color-danger);
-  font-size: var(--ff-text-sm);
+  font-size: var(--ff-text-small);
   font-weight: var(--ff-weight-semibold);
 }

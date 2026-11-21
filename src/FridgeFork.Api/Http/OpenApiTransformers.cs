@@ -169,6 +169,7 @@ internal static class OpenApiTransformers
     [
         ("SuggestionsRequest", "diets"),
         ("RecipeDetailDto", "diets"),
+        ("RecipeCardDto", "diets"),
     ];
 
     /// <summary>

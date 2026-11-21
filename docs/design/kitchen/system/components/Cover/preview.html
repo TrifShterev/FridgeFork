@@ -1,0 +1,31 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@900&amp;family=Nunito+Sans:wght@600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:var(--surface-page)}
+.wrap{position:relative;width:960px;height:288px;overflow:hidden;background:var(--surface-page)}
+.berry{fill:var(--berry)}.blush{fill:var(--surface-blush)}.lav{fill:var(--lavender)}.mint{fill:var(--mint)}.gold{fill:var(--gold)}.ink{fill:var(--ink)}.card{fill:var(--surface-card)}
+.rail{fill:var(--rail-steel)}
+.r-xl{rx:var(--radius-xl)}.r-2xl{rx:var(--radius-2xl)}
+.name{position:absolute;left:40px;bottom:36px;max-width:440px}
+.name h1{margin:0;font-family:"Nunito",system-ui,sans-serif;font-weight:900;font-size:72px;line-height:.95;letter-spacing:-0.02em;color:var(--ink)}
+.name p{margin:10px 0 0;font-family:"Nunito Sans",system-ui,sans-serif;font-weight:600;font-size:14px;color:var(--ink-muted)}
+</style></head><body>
+<div class="wrap">
+<svg width="480" height="288" viewBox="0 0 480 288" style="position:absolute;left:480px;top:0" aria-hidden="true">
+<!-- blocks: surface-blush 330x290 slab bleeding off the right and bottom (radius-2xl), berry 128x176, lavender 128x126, mint 128x146, gold disc 72 (bell) -->
+<!-- arrangement: three tickets hang from a steel rail across the top, staggered, over the blush slab -->
+<!-- pattern: literal motif, the order ticket: zigzag bottom edges at a space-4 (16px) pitch; chosen because results arrive as tickets on a rail -->
+<!-- steps and radii: space-6 gaps (24px), space-4 zigzag pitch, radius-xl tickets, radius-2xl slab -->
+<rect class="blush r-2xl" x="180" y="40" width="330" height="290"></rect>
+<rect class="rail" x="0" y="34" width="480" height="12"></rect>
+<g transform="rotate(-3 96 46)"><path class="berry" d="M32 46h128v176l-8 10l-8 -10l-8 10l-8 -10l-8 10l-8 -10l-8 10l-8 -10l-8 10l-8 -10l-8 10l-8 -10l-8 10l-8 -10l-8 10l-8 -10z"></path></g>
+<g transform="rotate(2.5 240 46)"><path class="lav" d="M176 46h128v126l-8 10l-8 -10l-8 10l-8 -10l-8 10l-8 -10l-8 10l-8 -10l-8 10l-8 -10l-8 10l-8 -10l-8 10l-8 -10l-8 10l-8 -10z"></path></g>
+<g transform="rotate(-1.5 384 46)"><path class="mint" d="M320 46h128v146l-8 10l-8 -10l-8 10l-8 -10l-8 10l-8 -10l-8 10l-8 -10l-8 10l-8 -10l-8 10l-8 -10l-8 10l-8 -10l-8 10l-8 -10z"></path></g>
+<rect class="ink" rx="6" x="80" y="30" width="32" height="20"></rect><rect class="ink" rx="6" x="224" y="30" width="32" height="20"></rect><rect class="ink" rx="6" x="368" y="30" width="32" height="20"></rect>
+<circle class="gold" cx="300" cy="248" r="36"></circle>
+</svg>
+<div class="name"><h1>FridgeFork<br>Kitchen</h1><p>Ring the bell, spin the fork, cook what you have.</p></div>
+</div>
+</body></html>

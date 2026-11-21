@@ -6,7 +6,7 @@
 }
 
 .label {
-  font-size: var(--ff-text-md);
+  font-size: var(--ff-text-base);
   font-weight: var(--ff-weight-semibold);
 }
 
@@ -39,8 +39,8 @@
   padding: 0 var(--ff-space-3-5);
   border: var(--ff-border-width) solid var(--ff-color-control-border);
   border-radius: var(--ff-radius-pill);
-  background: var(--ff-color-surface-raised);
-  color: var(--ff-color-text);
+  background: var(--ff-color-surface-side);
+  color: var(--ff-color-ink);
   font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-medium);
   line-height: 1.2;
@@ -48,18 +48,18 @@
 }
 
 .onSurface .pill {
-  background: var(--ff-color-surface);
+  background: var(--ff-color-surface-card);
 }
 
 .input:hover + .pill {
-  border-color: var(--ff-color-text-muted);
-  background: var(--ff-color-surface);
+  border-color: var(--ff-color-ink-muted);
+  background: var(--ff-color-surface-card);
 }
 
 .input:checked + .pill {
   border-color: var(--ff-color-selected-border);
   background: var(--ff-color-selected-border);
-  color: var(--ff-color-text-on-accent);
+  color: var(--ff-color-on-berry);
   font-weight: var(--ff-weight-bold);
 }
 

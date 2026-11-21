@@ -5,8 +5,8 @@
   padding: var(--ff-space-4) var(--ff-space-5);
   border: var(--ff-border-width-strong) solid var(--ff-color-danger);
   border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-surface);
-  color: var(--ff-color-text);
+  background: var(--ff-color-surface-card);
+  color: var(--ff-color-ink);
 }
 
 .title {
@@ -23,6 +23,6 @@
 }
 
 .list a {
-  color: var(--ff-color-link);
+  color: var(--ff-color-berry);
   text-decoration: underline;
 }

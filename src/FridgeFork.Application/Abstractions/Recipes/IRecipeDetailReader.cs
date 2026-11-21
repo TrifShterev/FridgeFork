@@ -89,6 +89,13 @@ public sealed record RecipeDetailRecord(
     /// (<c>AspNetUsers.DeletedAt</c> null) and the name is not blank; null otherwise. Never the e-mail.
     /// </summary>
     public string? AuthorName { get; init; }
+
+    /// <summary>
+    /// <see cref="Recipe.ContentSource"/>. Drives <c>isIndexable</c> on the recipe page (<c>RecipeIndexing</c>).
+    /// Defaults to <see cref="ContentSource.Gotvach"/>, so a reader that does not project it yet fails closed (not
+    /// indexable).
+    /// </summary>
+    public ContentSource ContentSource { get; init; }
 }
 
 /// <summary>The texts of one language.</summary>

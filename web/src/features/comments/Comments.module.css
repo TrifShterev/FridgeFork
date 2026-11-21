@@ -20,9 +20,9 @@
   flex-direction: column;
   gap: var(--ff-space-3);
   padding: var(--ff-space-5);
-  border: var(--ff-border-width) solid var(--ff-color-border);
+  border: var(--ff-border-width) solid var(--ff-color-line);
   border-radius: var(--ff-radius-xl);
-  background: var(--ff-color-surface);
+  background: var(--ff-color-surface-card);
 }
 
 .loginPrompt {
@@ -32,12 +32,12 @@
   gap: var(--ff-space-2) var(--ff-space-3);
   padding: var(--ff-space-4) var(--ff-space-5);
   border-radius: var(--ff-radius-xl);
-  background: var(--ff-color-surface-subtle);
-  color: var(--ff-color-text-soft);
+  background: var(--ff-color-surface-page);
+  color: var(--ff-color-ink-muted);
 }
 
 .loginLink {
-  color: var(--ff-color-link);
+  color: var(--ff-color-berry);
   font-weight: var(--ff-weight-bold);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -53,8 +53,8 @@
 .loadError {
   padding: var(--ff-space-5);
   border-radius: var(--ff-radius-xl);
-  background: var(--ff-color-surface-subtle);
-  color: var(--ff-color-text-soft);
+  background: var(--ff-color-surface-page);
+  color: var(--ff-color-ink-muted);
 }
 
 .loadError {
@@ -83,9 +83,9 @@
   gap: var(--ff-space-3);
   min-width: 0;
   padding: var(--ff-space-4) var(--ff-space-5);
-  border: var(--ff-border-width) solid var(--ff-color-border);
+  border: var(--ff-border-width) solid var(--ff-color-line);
   border-radius: var(--ff-radius-xl);
-  background: var(--ff-color-surface);
+  background: var(--ff-color-surface-card);
 }
 
 /* Replies are one flat list under the root: indented once, with a rule on the start side. */
@@ -93,7 +93,7 @@
   gap: var(--ff-space-3);
   margin-inline-start: var(--ff-space-4);
   padding-inline-start: var(--ff-space-4);
-  border-inline-start: var(--ff-border-width-strong) solid var(--ff-color-border);
+  border-inline-start: var(--ff-border-width-strong) solid var(--ff-color-line);
 }
 
 .reply {
@@ -113,7 +113,7 @@
   margin: calc(-1 * var(--ff-space-2));
   padding: var(--ff-space-2);
   border-radius: var(--ff-radius-md);
-  background: var(--ff-color-surface-highlight);
+  background: var(--ff-color-berry-tint);
 }
 
 .meta {
@@ -124,14 +124,14 @@
 }
 
 .author {
-  color: var(--ff-color-text);
+  color: var(--ff-color-ink);
   font-weight: var(--ff-weight-bold);
   overflow-wrap: anywhere;
 }
 
 .time,
 .edited {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
 }
 
@@ -140,14 +140,14 @@
 }
 
 .replyingTo {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
   overflow-wrap: anywhere;
 }
 
 /* Plain text: line breaks are kept, long words wrap. */
 .body {
-  color: var(--ff-color-text);
+  color: var(--ff-color-ink);
   font-size: var(--ff-text-base);
   line-height: var(--ff-leading-body);
   overflow-wrap: anywhere;
@@ -155,7 +155,7 @@
 }
 
 .removed {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-style: italic;
 }
 
@@ -171,7 +171,7 @@
   gap: var(--ff-space-2);
   padding: var(--ff-space-4);
   border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-surface-subtle);
+  background: var(--ff-color-surface-page);
 }
 
 .form {

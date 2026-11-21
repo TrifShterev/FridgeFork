@@ -14,11 +14,11 @@
   width: var(--ff-icon-lg);
   height: var(--ff-icon-lg);
   padding: 0;
-  border: var(--ff-border-width-strong) solid var(--ff-color-border-strong);
+  border: var(--ff-border-width-strong) solid var(--ff-color-line-strong);
   border-radius: var(--ff-radius-pill);
-  background: var(--ff-color-surface);
-  color: var(--ff-color-text-soft);
-  font-size: var(--ff-text-xs);
+  background: var(--ff-color-surface-card);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-black);
   line-height: 1;
   cursor: pointer;
@@ -33,8 +33,8 @@
 
 .info:hover,
 .info[aria-expanded="true"] {
-  border-color: var(--ff-color-accent);
-  color: var(--ff-color-accent);
+  border-color: var(--ff-color-berry);
+  color: var(--ff-color-berry);
 }
 
 .tooltip {
@@ -46,9 +46,9 @@
   max-width: min(260px, 80vw);
   padding: var(--ff-space-2) var(--ff-space-3);
   border-radius: var(--ff-radius-sm);
-  background: var(--ff-color-dark);
-  color: var(--ff-color-text-on-dark);
-  box-shadow: var(--ff-shadow-toast);
+  background: var(--ff-color-ink);
+  color: var(--ff-color-on-ink);
+  box-shadow: var(--ff-shadow-float);
   font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-medium);
   line-height: var(--ff-leading-body);

@@ -162,6 +162,7 @@ internal static class CsvLoadPlanner
             {
                 ExternalId = row.Key,
                 SourceId = row.Index,
+                ContentSource = ContentSource.Kaggle,
                 TitleBg = row.Title,
                 Slug = Slug.FromTitle(row.Title),
                 Minutes = Math.Clamp(s.TotalMinutes, 1, RecipeStructuringLimits.MaxTotalMinutes),

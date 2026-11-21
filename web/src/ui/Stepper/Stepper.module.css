@@ -3,9 +3,9 @@
   align-items: center;
   gap: var(--ff-space-1);
   padding: var(--ff-space-1);
-  border: var(--ff-border-width-strong) solid var(--ff-color-border);
+  border: var(--ff-border-width-strong) solid var(--ff-color-line);
   border-radius: var(--ff-radius-md);
-  background: var(--ff-color-surface);
+  background: var(--ff-color-surface-card);
 }
 
 .step {
@@ -17,7 +17,7 @@
   border: 0;
   border-radius: var(--ff-radius-sm);
   background: transparent;
-  color: var(--ff-color-text);
+  color: var(--ff-color-ink);
   cursor: pointer;
 }
 

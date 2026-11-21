@@ -3,7 +3,8 @@
   align-items: center;
   gap: var(--ff-space-2);
   border-radius: var(--ff-radius-pill);
-  font-size: var(--ff-text-md);
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-body);
   line-height: 1.2;
 }
 
@@ -11,29 +12,29 @@
 .product {
   gap: var(--ff-space-0-5);
   padding-left: var(--ff-space-3);
-  background: var(--ff-color-surface-highlight);
-  color: var(--ff-color-chip-text);
+  background: var(--ff-color-chip-blush);
+  color: var(--ff-color-berry-deep);
   font-weight: var(--ff-weight-semibold);
 }
 
 .remove {
-  color: var(--ff-color-accent-strong);
+  color: var(--ff-color-berry-deep);
 }
 
 /* Quick-add suggestion button */
 .quickAdd {
   min-height: var(--ff-control-md);
   padding: 0 var(--ff-space-4) 0 var(--ff-space-3);
-  border: var(--ff-border-width) solid var(--ff-color-border);
-  background: var(--ff-color-surface-raised);
-  color: var(--ff-color-text);
+  border: var(--ff-border-width-strong) dashed var(--ff-color-line-berry);
+  background: var(--ff-color-surface-card);
+  color: var(--ff-color-ink);
   font-weight: var(--ff-weight-medium);
   cursor: pointer;
 }
 
 .quickAdd:hover {
-  border-color: var(--ff-color-border-strong);
-  background: var(--ff-color-surface);
+  border-color: var(--ff-color-line-strong);
+  background: var(--ff-color-surface-card);
 }
 
 .compact {
@@ -44,8 +45,8 @@
 /* Matched product (green) */
 .match {
   padding: var(--ff-space-1) var(--ff-space-2-5);
-  background: var(--ff-color-success-bg);
-  color: var(--ff-color-success-text);
+  background: var(--ff-color-mint);
+  color: var(--ff-color-mint-ink);
   font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-semibold);
 }

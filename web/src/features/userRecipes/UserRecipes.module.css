@@ -26,7 +26,7 @@
 
 .title {
   font-family: var(--ff-font-display);
-  font-size: var(--ff-text-display-md);
+  font-size: var(--ff-text-display-xl);
   font-weight: var(--ff-weight-medium);
   line-height: var(--ff-leading-tight);
   letter-spacing: var(--ff-tracking-display);
@@ -34,12 +34,12 @@
 }
 
 .lead {
-  color: var(--ff-color-text-soft);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-lead);
 }
 
 .hint {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
 }
 
@@ -47,7 +47,7 @@
   align-self: flex-start;
   padding: var(--ff-space-1) var(--ff-space-3);
   border-radius: var(--ff-radius-pill);
-  background: var(--ff-color-surface-highlight);
+  background: var(--ff-color-berry-tint);
   font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-bold);
 }
@@ -57,7 +57,7 @@
   align-items: center;
   align-self: flex-start;
   gap: var(--ff-space-1);
-  color: var(--ff-color-link);
+  color: var(--ff-color-berry);
   font-weight: var(--ff-weight-bold);
 }
 
@@ -72,13 +72,13 @@
 }
 
 .bannerError {
-  background: var(--ff-color-missing-bg);
-  color: var(--ff-color-danger-deep);
+  background: var(--ff-color-peach);
+  color: var(--ff-color-danger);
 }
 
 .bannerInfo {
-  background: var(--ff-color-surface-notice);
-  color: var(--ff-color-text);
+  background: var(--ff-color-peach);
+  color: var(--ff-color-ink);
 }
 
 .empty {
@@ -88,12 +88,12 @@
   gap: var(--ff-space-3);
   padding: var(--ff-space-8);
   border-radius: var(--ff-radius-xl);
-  background: var(--ff-color-surface-subtle);
-  color: var(--ff-color-text-soft);
+  background: var(--ff-color-surface-page);
+  color: var(--ff-color-ink-muted);
 }
 
 .emptyTitle {
-  color: var(--ff-color-text);
+  color: var(--ff-color-ink);
   font-family: var(--ff-font-display);
   font-size: var(--ff-text-2xl);
   font-weight: var(--ff-weight-semibold);
@@ -127,9 +127,9 @@
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  border: var(--ff-border-width) solid var(--ff-color-border);
+  border: var(--ff-border-width) solid var(--ff-color-line);
   border-radius: var(--ff-radius-2xl);
-  background: var(--ff-color-surface);
+  background: var(--ff-color-surface-card);
   box-shadow: var(--ff-shadow-card);
 }
 
@@ -167,24 +167,24 @@
 }
 
 .cardLink {
-  color: var(--ff-color-text);
+  color: var(--ff-color-ink);
 }
 
 .cardMeta,
 .cardHint {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
 }
 
 .note {
   padding: var(--ff-space-3) var(--ff-space-4);
   border-radius: var(--ff-radius-md);
-  background: var(--ff-color-missing-bg);
-  color: var(--ff-color-missing-text);
+  background: var(--ff-color-peach);
+  color: var(--ff-color-peach-ink);
 }
 
 .noteLabel {
-  font-size: var(--ff-text-xs);
+  font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-bold);
   letter-spacing: var(--ff-tracking-eyebrow);
   text-transform: uppercase;
@@ -203,7 +203,7 @@
   gap: var(--ff-space-3);
   padding: var(--ff-space-3) var(--ff-space-4);
   border-radius: var(--ff-radius-md);
-  background: var(--ff-color-surface-notice);
+  background: var(--ff-color-peach);
 }
 
 .cardActions {
@@ -241,12 +241,12 @@
   gap: var(--ff-space-4);
   padding: var(--ff-space-5);
   border-radius: var(--ff-radius-xl);
-  background: var(--ff-color-surface);
+  background: var(--ff-color-surface-card);
   box-shadow: var(--ff-shadow-card);
 }
 
 .sectionTitle {
-  font-size: var(--ff-text-lg);
+  font-size: var(--ff-text-xl);
   font-weight: var(--ff-weight-bold);
 }
 
@@ -271,7 +271,7 @@
   gap: var(--ff-space-3);
   padding: var(--ff-space-4);
   border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-surface-subtle);
+  background: var(--ff-color-surface-page);
 }
 
 .itemHead {
@@ -283,7 +283,7 @@
 }
 
 .itemNumber {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-weight: var(--ff-weight-bold);
 }
 
@@ -342,4 +342,124 @@
   color: var(--ff-color-danger);
   font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-semibold);
+}
+
+/* ---------- Editor layout: the form, and a live preview beside it ---------- */
+.editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 21rem;
+  gap: var(--ff-space-6);
+  align-items: start;
+}
+
+.editorMain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-5);
+  min-width: 0;
+}
+
+.side {
+  position: sticky;
+  top: calc(var(--ff-header-height) + var(--ff-space-4));
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-5);
+  min-width: 0;
+}
+
+.sideTitle {
+  margin: 0;
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-title);
+  font-weight: var(--ff-weight-black);
+}
+
+.previewBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+}
+
+.previewList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.how {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+  padding: var(--ff-space-5);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface-blush);
+}
+
+.howList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.howItem {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ff-space-3);
+}
+
+.howTick {
+  display: inline-flex;
+  flex: none;
+  width: var(--ff-icon-lg);
+  height: var(--ff-icon-lg);
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-mint);
+  color: var(--ff-color-mint-ink);
+}
+
+@media (width <= 1024px) {
+  .editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    position: static;
+  }
+}
+
+@media (width <= 768px) {
+  /* The preview is a desktop aside; "How publishing works" stays after the form. */
+  .previewBox {
+    display: none;
+  }
+
+  /* The save bar stays in view above the floating tab bar, and ends with the form so it never covers the last field. */
+  .actions {
+    position: sticky;
+    bottom: calc(var(--ff-tabbar-height) + 2 * var(--ff-tabbar-inset) + env(safe-area-inset-bottom, 0px));
+    z-index: var(--ff-z-float);
+    flex-wrap: nowrap;
+    gap: var(--ff-space-2);
+    padding: var(--ff-space-3);
+    border: var(--ff-border-width) solid var(--ff-color-line);
+    border-radius: var(--ff-radius-xl);
+    background: var(--ff-color-surface-card);
+    box-shadow: var(--ff-shadow-float);
+  }
+
+  .actions > * {
+    flex: 1 1 0;
+  }
+
+  .formBody input,
+  .formBody textarea,
+  .formBody select {
+    scroll-margin-bottom: calc(var(--ff-tabbar-height) + 8rem);
+  }
 }
