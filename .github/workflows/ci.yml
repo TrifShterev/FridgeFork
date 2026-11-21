@@ -67,6 +67,8 @@ jobs:
           --report-xunit-html
           --output Detailed
           --show-slowest-tests 25
+          --long-running 120
+          --timeout 60m
 
       - name: Upload test results
         if: failure()
