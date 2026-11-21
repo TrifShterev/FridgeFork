@@ -1,0 +1,290 @@
+name: CI
+
+# Builds the solution and the web app and runs every test suite (AGENTS.md "Commands", implementation plan Wave 2.4).
+# Each job is its own status check, so the branch policy on main can require only the ones it trusts:
+#   backend            dotnet build + all .NET tests (unit, architecture, importer and API integration via Testcontainers)
+#   web                ESLint + Stylelint + i18n parity, tsc, vite build
+#   cypress-component  Cypress component specs (incl. visual baselines)
+#   cypress-e2e        Cypress E2E against the API (Testing env, fake AI) + vite preview + a SQL Server 2025 service container
+# No secrets are used and no real AI provider is called (Ai:Provider=Fake everywhere).
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
+  NODE_VERSION: "24"
+
+jobs:
+  backend:
+    name: backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Restore tools
+        run: dotnet tool restore
+
+      - name: Restore
+        run: dotnet restore FridgeFork.sln
+
+      - name: Build
+        run: dotnet build FridgeFork.sln -c Release --no-restore
+
+      # Microsoft.Testing.Platform (global.json). The integration and importer suites start their own
+      # mcr.microsoft.com/mssql/server:2025-latest containers through Testcontainers (Docker is on the runner).
+      - name: Test
+        run: >-
+          dotnet test --solution FridgeFork.sln -c Release --no-build
+          --results-directory "${{ github.workspace }}/TestResults"
+          --results-directory-layout per-module
+          --report-xunit-html
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-results
+          path: TestResults/
+          if-no-files-found: ignore
+
+  web:
+    name: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        run: npm ci
+        env:
+          CYPRESS_INSTALL_BINARY: "0"
+
+      - name: Lint (ESLint, Stylelint, i18n parity)
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+  cypress-component:
+    name: cypress-component
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Cache Cypress binary
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/Cypress
+          key: cypress-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
+
+      - name: Install
+        run: npm ci
+
+      - name: Cypress component tests
+        run: npx cypress run --component --browser electron
+
+      - name: Upload screenshots and image diffs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-component-artifacts
+          path: |
+            web/cypress/screenshots/
+            web/cypress/**/__image_snapshots__/
+          if-no-files-found: ignore
+
+  cypress-e2e:
+    name: cypress-e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2025-latest
+        env:
+          ACCEPT_EULA: "Y"
+          # Throwaway password for a container that lives for this job only; not a secret.
+          MSSQL_SA_PASSWORD: "Ci!Test-0nly-Passw0rd"
+        ports:
+          - 1433:1433
+    env:
+      SA_PASSWORD: "Ci!Test-0nly-Passw0rd"
+      E2E_DB: FridgeFork_E2E
+      CONN: "Server=localhost,1433;Database=FridgeFork_E2E;User ID=sa;Password=Ci!Test-0nly-Passw0rd;TrustServerCertificate=true"
+      API_PORT: "5180"
+      WEB_PORT: "4173"
+      E2E_DIR: ${{ github.workspace }}/.local/e2e
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Cache Cypress binary
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/Cypress
+          key: cypress-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
+
+      - name: Install web dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Wait for SQL Server and create the E2E database
+        env:
+          MSSQL_ID: ${{ job.services.mssql.id }}
+        run: |
+          SQLCMD=""
+          for candidate in /opt/mssql-tools18/bin/sqlcmd /opt/mssql-tools/bin/sqlcmd; do
+            if docker exec "$MSSQL_ID" test -x "$candidate"; then SQLCMD="$candidate"; break; fi
+          done
+          if [ -z "$SQLCMD" ]; then echo "sqlcmd not found in the SQL Server container"; exit 1; fi
+          for i in $(seq 1 60); do
+            if docker exec "$MSSQL_ID" "$SQLCMD" -C -S localhost -U sa -P "$SA_PASSWORD" -Q "SELECT 1" > /dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          docker exec "$MSSQL_ID" "$SQLCMD" -C -b -S localhost -U sa -P "$SA_PASSWORD" \
+            -Q "CREATE DATABASE [$E2E_DB] COLLATE Latin1_General_100_CI_AI;"
+
+      - name: Restore tools
+        run: dotnet tool restore
+
+      - name: Build backend
+        run: dotnet build FridgeFork.sln -c Release
+
+      - name: Apply migrations
+        run: >-
+          dotnet ef database update --no-build --configuration Release
+          --project src/FridgeFork.Infrastructure --startup-project src/FridgeFork.Api
+          --connection "$CONN"
+
+      - name: Seed the e2e profile
+        run: dotnet run -c Release --no-build --project src/FridgeFork.Importer -- seed --profile e2e --target "$CONN"
+
+      - name: Build web app
+        working-directory: web
+        run: npm run build
+
+      # Same settings as web/cypress/scripts/e2e-local.ps1: Testing environment (fake AI, fake Turnstile, high limits),
+      # e-mail to a pickup folder that the Cypress task 'mailLink' reads, avatars to a private folder.
+      - name: Start the API
+        env:
+          ASPNETCORE_ENVIRONMENT: Testing
+          ASPNETCORE_URLS: http://localhost:5180
+          ConnectionStrings__FridgeFork: ${{ env.CONN }}
+          Ai__Provider: Fake
+          Serilog__MinimumLevel__Default: Warning
+          Cors__AllowedOrigins__0: http://localhost:4173
+          Email__Mode: Pickup
+          Email__PickupDirectory: ${{ env.E2E_DIR }}/mail
+          App__PublicWebBaseUrl: http://localhost:4173
+          Storage__RootDirectory: ${{ env.E2E_DIR }}/storage
+        run: |
+          mkdir -p "$E2E_DIR/mail" "$E2E_DIR/storage"
+          nohup dotnet run -c Release --no-build --no-launch-profile --project src/FridgeFork.Api \
+            > "$E2E_DIR/api.log" 2>&1 < /dev/null &
+          for i in $(seq 1 120); do
+            if curl -fsS "http://localhost:$API_PORT/health/ready" > /dev/null 2>&1; then echo "API ready"; exit 0; fi
+            sleep 1
+          done
+          echo "The API did not become ready"; tail -n 50 "$E2E_DIR/api.log"; exit 1
+
+      - name: Start vite preview
+        working-directory: web
+        env:
+          FRIDGEFORK_API_URL: http://localhost:5180
+        run: |
+          nohup node node_modules/vite/bin/vite.js preview --port "$WEB_PORT" --strictPort --host localhost \
+            > "$E2E_DIR/web.log" 2>&1 < /dev/null &
+          for i in $(seq 1 60); do
+            if curl -fsS "http://localhost:$WEB_PORT/" > /dev/null 2>&1 \
+              && curl -fsS "http://localhost:$WEB_PORT/api/v1/site-status" > /dev/null 2>&1; then echo "Web ready"; exit 0; fi
+            sleep 1
+          done
+          echo "vite preview or its /api proxy did not answer"; tail -n 50 "$E2E_DIR/web.log"; exit 1
+
+      - name: Cypress E2E tests
+        working-directory: web
+        env:
+          FRIDGEFORK_E2E_MAIL_DIR: ${{ env.E2E_DIR }}/mail
+          CYPRESS_BASE_URL: http://localhost:4173
+        run: npx cypress run --e2e --browser electron
+
+      - name: Upload screenshots and image diffs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-e2e-artifacts
+          path: |
+            web/cypress/screenshots/
+            web/cypress/**/__image_snapshots__/
+          if-no-files-found: ignore
+
+      - name: Upload server logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-e2e-server-logs
+          path: .local/e2e/*.log
+          if-no-files-found: ignore
