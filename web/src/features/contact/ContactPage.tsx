@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
 import { useLocation } from 'react-router';
 import { useLanguage } from '../../i18n/useLanguage';
 import { CONTACT_SIGNATURE } from '../../lib/brand';
@@ -113,6 +115,7 @@ export function ContactPage() {
               </li>
             ))}
           </ul>
+          <BlogLink article={BLOG_ARTICLE.restaurantKitchens} textKey="blogLinks.partnersCompany" data-cy="contact-partners-blog-link" />
           <p>{t('contact.partners.closing')}</p>
           <dl className={styles.details} data-cy="contact-partners-details">
             <div className={styles.detail}>

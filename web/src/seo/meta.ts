@@ -41,6 +41,10 @@ export interface PageMetaInput {
   language: Language;
   /** Languages this page exists in (default: all). */
   languages?: readonly Language[];
+  /** A complete document title, brand included (the blog's seoTitle). Without it the title is `{title} · FridgeFork`. */
+  fullTitle?: string;
+  /** hreflang alternates when the languages do not share one path (the blog: every language has its own slug). Empty: none. */
+  alternates?: readonly Alternate[];
   /** Image path or URL for Open Graph and Twitter. */
   image?: string;
   imageAlt?: string;
@@ -73,7 +77,7 @@ export interface PageMetaResult {
 /** Pure builder behind SeoHead. */
 export function buildPageMeta(input: PageMetaInput): PageMetaResult {
   const languages = input.languages ?? SEO_LANGUAGES;
-  const title = input.title ? `${input.title} · ${SITE_NAME}` : SITE_NAME;
+  const title = input.fullTitle ?? (input.title ? `${input.title} · ${SITE_NAME}` : SITE_NAME);
   const canonical = buildPageUrl(input.language, input.path);
   const image = absoluteUrl(input.image ?? DEFAULT_OG_IMAGE);
   const indexable = SEO_INDEXABLE && input.noindex !== true;
@@ -81,7 +85,7 @@ export function buildPageMeta(input: PageMetaInput): PageMetaResult {
     title,
     description: input.description,
     canonical,
-    alternates: buildAlternates(input.path, languages),
+    alternates: input.alternates ? [...input.alternates] : buildAlternates(input.path, languages),
     robots: indexable ? 'index,follow,max-image-preview:large' : 'noindex,nofollow',
     og: {
       title,

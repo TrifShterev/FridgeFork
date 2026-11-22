@@ -1,6 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
 import { Navigate, useLocation, useSearchParams } from 'react-router';
 import { mediaUrl } from '../../api/http';
 import { useIsBootstrapping, useIsSignedIn } from '../../api/authToken';
@@ -178,6 +180,7 @@ export function DashboardPage() {
           <ButtonLink to={paths.fridge(lang)} variant="primary" size="lg" data-cy="dashboard-empty-cta">
             {t('dashboard.emptyCta')}
           </ButtonLink>
+          <BlogLink article={BLOG_ARTICLE.organizeRecipes} textKey="blogLinks.kitchenEmpty" data-cy="dashboard-empty-blog-link" />
         </section>
       ) : null}
 

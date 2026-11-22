@@ -1,4 +1,6 @@
 import { useTranslation } from 'react-i18next';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
 import { DIETS, type DietId } from '../../lib/diets';
@@ -132,6 +134,7 @@ export function DietsPage() {
       <p className={styles.disclaimer} data-cy="diets-disclaimer">
         {t('diets.disclaimer')}
       </p>
+      <BlogLink article={BLOG_ARTICLE.whatToCook} textKey="blogLinks.dietsNotSure" data-cy="diets-blog-link" />
 
       <section className={styles.sources} aria-labelledby="diets-sources-title" data-cy="diets-sources">
         <h2 id="diets-sources-title" className={styles.sourcesTitle}>

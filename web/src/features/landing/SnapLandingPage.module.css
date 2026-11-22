@@ -396,3 +396,9 @@
     --ff-ticket-tilt: 0deg;
   }
 }
+
+.blogLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-1) var(--ff-space-6);
+}

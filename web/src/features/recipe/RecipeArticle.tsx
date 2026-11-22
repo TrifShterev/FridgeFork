@@ -20,6 +20,8 @@ import { Tag } from '../../ui/Tag/Tag';
 import { cardRating } from '../results/cardRating';
 import { TicketRail } from '../spin/TicketRail';
 import { IngredientRow } from './IngredientRow';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
 import styles from './RecipeArticle.module.css';
 import { CC_BY_SA_URL, recipeCrumbs } from './recipeSeo';
 
@@ -335,6 +337,9 @@ export function RecipeArticle({
               <IngredientRow key={key} ingredient={ingredient} lang={lang} inFridge={fridgeIds ? fridgeIds.has(ingredient.productId) : undefined} />
             ))}
           </ul>
+          {recipe.ingredients.some((ingredient) => ingredient.isPantryStaple) ? (
+            <BlogLink article={BLOG_ARTICLE.pantryStaples} textKey="blogLinks.pantryWhat" data-cy="recipe-pantry-blog-link" />
+          ) : null}
         </section>
 
         {shopping}

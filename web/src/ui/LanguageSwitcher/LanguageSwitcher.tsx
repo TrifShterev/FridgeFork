@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
-import { LANGUAGES, switchLanguageInPath } from '../../i18n/languages';
+import { switchLanguageHref } from '../../blog/links';
+import { LANGUAGES } from '../../i18n/languages';
 import { useLanguage } from '../../i18n/useLanguage';
 import { VisuallyHidden } from '../VisuallyHidden/VisuallyHidden';
 import { cx } from '../cx';
@@ -52,7 +53,7 @@ function LanguageInline({ onSurface, className, 'data-cy': dataCy }: InnerProps)
       {LANGUAGES.map((lang) => (
         <Link
           key={lang}
-          to={`${switchLanguageInPath(pathname, lang)}${search}${hash}`}
+          to={switchLanguageHref(pathname, search, hash, lang)}
           lang={lang}
           hrefLang={lang}
           aria-current={lang === current ? 'true' : undefined}
@@ -124,7 +125,7 @@ function LanguageDropdown({ onSurface, className, 'data-cy': dataCy }: InnerProp
         {LANGUAGES.map((lang) => (
           <li key={lang}>
             <Link
-              to={`${switchLanguageInPath(pathname, lang)}${search}${hash}`}
+              to={switchLanguageHref(pathname, search, hash, lang)}
               lang={lang}
               hrefLang={lang}
               aria-current={lang === current ? 'true' : undefined}

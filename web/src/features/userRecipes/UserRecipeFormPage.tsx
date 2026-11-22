@@ -1,6 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type SubmitEventHandler } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
   getGetMyRecipeQueryKey,
@@ -342,6 +344,7 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
               data-cy="user-recipe-form-visibility-public"
             />
           </RadioCardGroup>
+          <BlogLink article={BLOG_ARTICLE.familyRecipes} textKey="blogLinks.privateOrPublic" data-cy="user-recipe-form-blog-link" />
           <Input
             label={t('userRecipes.form.fieldTitle')}
             value={form.title}

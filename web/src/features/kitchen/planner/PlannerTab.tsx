@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BLOG_ARTICLE } from '../../../blog/articles';
+import { BlogLink } from '../../blog/BlogLink';
 import { Link, useSearchParams } from 'react-router';
 import {
   useAddMyMealPlanEntry,
@@ -94,7 +96,12 @@ export function PlannerTab() {
           icon={<CalendarIcon size={22} />}
           title={t('kitchen.planner.lockedTitle')}
           body={offer ? t('kitchen.planner.lockedBody', { plan: t(`upsell.planName.${offer.plan}`), plannerDays: offer.value }) : ''}
-          actions={<UpsellCta showPrice plan={offer?.plan ?? 'pro'} data-cy="kitchen-planner-locked-pro" />}
+          actions={
+            <>
+              <UpsellCta showPrice plan={offer?.plan ?? 'pro'} data-cy="kitchen-planner-locked-pro" />
+              <BlogLink article={BLOG_ARTICLE.mealPlanning} textKey="blogLinks.plannerBeginners" data-cy="kitchen-planner-locked-blog-link" />
+            </>
+          }
           data-cy="kitchen-planner-locked-card"
         />
       </div>

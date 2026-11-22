@@ -1,0 +1,83 @@
+.card {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  transition: box-shadow var(--ff-duration-base) var(--ff-ease);
+}
+
+.card:hover,
+.card:focus-within {
+  box-shadow: var(--ff-shadow-card-hover);
+}
+
+.media {
+  display: block;
+  background: var(--ff-color-surface-blush);
+  line-height: 0;
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  padding: var(--ff-space-4) var(--ff-space-5) var(--ff-space-5);
+}
+
+.badge {
+  align-self: flex-start;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-title);
+  font-weight: var(--ff-weight-black);
+  line-height: var(--ff-leading-title);
+  text-wrap: balance;
+}
+
+.link {
+  color: var(--ff-color-ink);
+  text-decoration: none;
+}
+
+/* The whole card is the target: the link stretches over it. */
+.link::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.link:hover {
+  color: var(--ff-color-berry);
+}
+
+.link:focus-visible {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
+.summary {
+  margin: 0;
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-body);
+  line-height: var(--ff-leading-body);
+}
+
+.meta {
+  margin: auto 0 0;
+  padding-top: var(--ff-space-2);
+  color: var(--ff-color-ink-muted);
+  font-family: var(--ff-font-mono);
+  font-size: var(--ff-text-label);
+}

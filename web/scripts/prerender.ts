@@ -9,6 +9,8 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build, createLogger } from 'vite';
+import { loadBlogContent } from './blogContent.ts';
+import { checkBlogRecipes } from './blogRecipeCheck.ts';
 
 type Language = 'bg' | 'en' | 'fi';
 
@@ -41,11 +43,22 @@ interface PageExpectation {
   seoIndexable: boolean;
   origin: string;
   css?: string;
+  alternates?: Record<string, string>;
+}
+interface BlogPageExpectation {
+  label: string;
+  kind: 'index' | 'post';
+  draft: boolean;
+  imageSrc: string | null;
+  hasFaq: boolean;
+  publishedPaths: ReadonlySet<string>;
 }
 /** The parts of src/prerender/entry.ts this script uses. */
 interface PrerenderBundle {
   PRERENDER_PAGES: readonly { path: string; modules: readonly string[] }[];
   PAGE_LANGUAGES: readonly Language[];
+  BLOG_INDEX_MODULES: readonly string[];
+  BLOG_POST_MODULES: readonly string[];
   NOT_FOUND_URL: string;
   SEO_INDEXABLE: boolean;
   SITE_ORIGIN: string;
@@ -64,6 +77,7 @@ interface PrerenderBundle {
     home?: boolean;
   }) => string;
   validatePage: (html: string, expected: PageExpectation) => string[];
+  validateBlogPage: (html: string, expected: BlogPageExpectation) => string[];
 }
 
 const root = resolve(import.meta.dirname, '..');
@@ -124,6 +138,22 @@ function privatePaths(routes: RouteNode[]): string[] {
   // A rule for "dashboard" already covers "dashboard/cookbooks".
   return [...found].filter((path) => ![...found].some((other) => other !== path && path.startsWith(`${other}/`))).sort();
 }
+
+/** One `<url>` of a sitemap: the canonical and the hreflang alternates are read back from the rendered page, so they can never disagree. */
+function sitemapUrl(html: string, lastmod?: string): string | undefined {
+  const canonical = /<link [^>]*rel="canonical"[^>]*href="([^"]+)"/.exec(html)?.[1];
+  if (canonical === undefined) return undefined;
+  const alternates = [...html.matchAll(/<link [^>]*rel="alternate"[^>]*>/g)].flatMap((match) => {
+    const hreflang = /hreflang="([^"]+)"/.exec(match[0])?.[1];
+    const href = /href="([^"]+)"/.exec(match[0])?.[1];
+    return hreflang && href ? [`    <xhtml:link rel="alternate" hreflang="${hreflang}" href="${href}"/>`] : [];
+  });
+  const lastmodTag = lastmod === undefined ? '' : `    <lastmod>${lastmod}</lastmod>\n`;
+  return `  <url>\n    <loc>${canonical}</loc>\n${lastmodTag}${alternates.join('\n')}\n  </url>`;
+}
+
+const URLSET_OPEN =
+  '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">';
 
 /** The render code is imported statically here and lazily by the route table: the bundler's note about it is expected. */
 function quietLogger(): ReturnType<typeof createLogger> {
@@ -197,6 +227,74 @@ async function main(): Promise<void> {
     }
   }
 
+  // 2a. The blog: the index of each language and every article. A draft is built and reachable by URL but is noindex, has no
+  // hreflang, is not listed anywhere and stays out of the sitemap. The content is validated by the Vite plugin as well (front-matter
+  // limits); here the cross-file rules run: recipe slugs are indexable, internal blog links resolve, images have a size.
+  const blog = loadBlogContent(root);
+  problems.push(...blog.errors.map((error) => `blog: ${error}`));
+  problems.push(
+    ...(await checkBlogRecipes(blog.posts, { apiOrigin: process.env.FRIDGEFORK_API_URL, required: process.env.BLOG_REQUIRE_API === '1' })),
+  );
+  const published = blog.posts.filter((post) => !post.draft);
+  const publishedPaths = new Set(published.map((post) => `/${post.lang}/blog/${post.slug}`));
+  const hasArticles = (language: Language): boolean => published.some((post) => post.lang === language);
+  const indexLanguages = bundle.PAGE_LANGUAGES.filter(hasArticles);
+  const blogSitemap: { html: string; lastmod: string }[] = [];
+
+  /** The hreflang set of a page: every listed version (self included) and x-default (Bulgarian when it exists, else the first). */
+  const alternatesOf = (versions: readonly { language: Language; path: string }[]): Record<string, string> => {
+    const sorted = versions.toSorted((a, b) => bundle.PAGE_LANGUAGES.indexOf(a.language) - bundle.PAGE_LANGUAGES.indexOf(b.language));
+    const fallback = sorted.find((version) => version.language === 'bg') ?? sorted[0];
+    const entries: [string, string][] = sorted.map((version) => [version.language, `${origin}/${version.language}${version.path}`]);
+    if (fallback !== undefined) entries.push(['x-default', `${origin}/${fallback.language}${fallback.path}`]);
+    return Object.fromEntries(entries);
+  };
+
+  const emitBlogPage = async (
+    language: Language,
+    path: string,
+    modules: readonly string[],
+    options: { indexable: boolean; alternates: Record<string, string>; blog: Omit<BlogPageExpectation, 'label' | 'publishedPaths'> },
+  ): Promise<string | undefined> => {
+    const url = bundle.pageUrl(language, path);
+    const result = await bundle.renderAppPage(url);
+    if (result.kind !== 'page' || result.page.status !== 200) {
+      problems.push(`${url}: expected a 200 page`);
+      return undefined;
+    }
+    const assets = bundle.resolvePageAssets(manifest, modules, known);
+    const html = bundle.assemblePage({ template, language, page: result.page, assets });
+    const label = bundle.pageFile(language, path);
+    const css = `${entryCssText}\n${(await Promise.all(assets.stylesheets.map(readCss))).join('\n')}`;
+    problems.push(
+      ...bundle.validatePage(html, { label, language, path, indexable: options.indexable, seoIndexable, origin, css, alternates: options.alternates }),
+      ...bundle.validateBlogPage(html, { label, publishedPaths, ...options.blog }),
+    );
+    await write(label, html);
+    return html;
+  };
+
+  for (const language of bundle.PAGE_LANGUAGES) {
+    const listed = hasArticles(language);
+    const indexHtml = await emitBlogPage(language, '/blog', bundle.BLOG_INDEX_MODULES, {
+      indexable: listed,
+      alternates: listed ? alternatesOf(indexLanguages.map((entry) => ({ language: entry, path: '/blog' }))) : {},
+      blog: { kind: 'index', draft: false, imageSrc: null, hasFaq: false },
+    });
+    const newest = published.filter((post) => post.lang === language).map((post) => post.updated).toSorted().at(-1);
+    if (indexHtml !== undefined && listed && newest !== undefined) blogSitemap.push({ html: indexHtml, lastmod: newest });
+
+    for (const post of blog.posts.filter((entry) => entry.lang === language)) {
+      const versions = published.filter((entry) => entry.id === post.id);
+      const html = await emitBlogPage(language, `/blog/${post.slug}`, bundle.BLOG_POST_MODULES, {
+        indexable: !post.draft,
+        alternates: post.draft ? {} : alternatesOf(versions.map((entry) => ({ language: entry.lang, path: `/blog/${entry.slug}` }))),
+        blog: { kind: 'post', draft: post.draft, imageSrc: post.image?.src ?? null, hasFaq: post.faq.length > 0 },
+      });
+      if (html !== undefined && !post.draft) blogSitemap.push({ html, lastmod: post.updated });
+    }
+  }
+
   const prerenderedSegments = new Set(bundle.PRERENDER_PAGES.map((page) => page.path.split('/')[1] ?? '').filter((segment) => segment !== ''));
   const prefixes = appPrefixes(bundle.routes, prerenderedSegments);
 
@@ -223,22 +321,15 @@ async function main(): Promise<void> {
 
   // 4. sitemaps/static.xml: absolute URLs on the site origin, hreflang alternates (self and x-default) read back from
   // the rendered pages, so the sitemap and the page heads can never disagree.
-  const urlEntries: string[] = [];
-  for (const entry of sitemapEntries) {
-    const links = [...entry.html.matchAll(/<link [^>]*rel="alternate"[^>]*>/g)].map((m) => m[0]);
-    const canonical = /<link [^>]*rel="canonical"[^>]*href="([^"]+)"/.exec(entry.html)?.[1];
-    if (canonical === undefined) continue;
-    const alternates = links.flatMap((link) => {
-      const hreflang = /hreflang="([^"]+)"/.exec(link)?.[1];
-      const href = /href="([^"]+)"/.exec(link)?.[1];
-      return hreflang && href ? [`    <xhtml:link rel="alternate" hreflang="${hreflang}" href="${href}"/>`] : [];
-    });
-    urlEntries.push(`  <url>\n    <loc>${canonical}</loc>\n${alternates.join('\n')}\n  </url>`);
+  const urlEntries = sitemapEntries.flatMap((entry) => sitemapUrl(entry.html) ?? []);
+  await write('sitemaps/static.xml', `${URLSET_OPEN}\n${urlEntries.join('\n')}\n</urlset>\n`);
+
+  // 4a. sitemaps/blog.xml: the blog index of each language that has articles, and every published article (never a draft),
+  // with `lastmod` from the front-matter `updated`. With nothing published there is no file (the sitemap index leaves it out).
+  if (blogSitemap.length > 0) {
+    const entries = blogSitemap.flatMap((entry) => sitemapUrl(entry.html, entry.lastmod) ?? []);
+    await write('sitemaps/blog.xml', `${URLSET_OPEN}\n${entries.join('\n')}\n</urlset>\n`);
   }
-  await write(
-    'sitemaps/static.xml',
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urlEntries.join('\n')}\n</urlset>\n`,
-  );
 
   // 4b. The Functions bundle, written to functions-dist/ (wrangler picks web/functions/** up and bundles it from there).
   await build({
@@ -261,6 +352,15 @@ async function main(): Promise<void> {
     : ['# Staging: keep every page out of search engines.', 'User-agent: *', 'Disallow: /', ''];
   await write('robots.txt', robots.join('\n'));
 
+  // 5b. llms.txt: the public file lists the main guides once they are published (English versions; nothing is listed for a draft).
+  const llmsGuides = ['what-to-cook-with-whats-in-your-fridge', 'how-to-stop-wasting-food', 'meal-planning-for-beginners', 'manage-restaurant-kitchens', 'ai-food-photo-test', 'best-before-vs-use-by']
+    .flatMap((id) => published.filter((post) => post.lang === 'en' && post.id === id))
+    .map((post) => `- ${post.title}: ${origin}/en/blog/${post.slug}`);
+  if (llmsGuides.length > 0) {
+    const llms = await readFile(join(dist, 'llms.txt'), 'utf8');
+    await write('llms.txt', `${llms.trimEnd()}\n\n## Guides (English)\n\n${llmsGuides.join('\n')}\n`);
+  }
+
   // 6. _redirects and _routes.json. The SPA fallback is the `/{lang}/*` Function (src/edge/appRoutes.ts): the `/{lang}/{x}/* /index.html 200`
   // rewrite rules loop on Pages (/index.html is itself redirected to /), and `404.html` switches the automatic SPA mode off.
   // Prerendered files are excluded from the Functions, so they are served as static assets and always win; an unknown path
@@ -270,7 +370,8 @@ async function main(): Promise<void> {
   const routesJson = {
     version: 1,
     include: ['/', '/sitemap.xml', '/sitemaps/*', ...bundle.PAGE_LANGUAGES.map((language) => `/${language}/*`)],
-    exclude: staticPages,
+    // The blog: every article is a static file, and a blog URL with no file is a true 404 (404.html), never the SPA fallback.
+    exclude: [...staticPages, ...bundle.PAGE_LANGUAGES.flatMap((language) => [`/${language}/blog`, `/${language}/blog/*`])],
   };
   await write('_routes.json', `${JSON.stringify(routesJson, null, 2)}
 `);
@@ -284,7 +385,8 @@ async function main(): Promise<void> {
   // The manifest was only needed here; it is not part of the deployed site.
   await rm(join(dist, '.vite'), { recursive: true, force: true });
   const mode = seoIndexable ? 'indexable' : 'staging, noindex';
-  console.log(`Prerendered ${String(sitemapEntries.length)} pages + 404.html (${mode}); wrote robots.txt, _redirects, _routes.json, sitemaps/static.xml and the Functions bundle.`);
+  const draftCount = blog.posts.length - published.length;
+  console.log(`Prerendered ${String(sitemapEntries.length)} pages + ${String(bundle.PAGE_LANGUAGES.length)} blog indexes + ${String(published.length)} articles + ${String(draftCount)} drafts (noindex) + 404.html (${mode}); wrote robots.txt, _redirects, _routes.json, sitemaps/static.xml${blogSitemap.length > 0 ? ', sitemaps/blog.xml' : ''} and the Functions bundle.`);
 }
 
 await main();

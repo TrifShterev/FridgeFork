@@ -2,6 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { blogContent } from './scripts/blogContent.ts';
 
 // The API runs on :5180 in development. Proxying keeps the refresh cookie same-origin.
 const apiTarget = process.env.FRIDGEFORK_API_URL ?? 'http://localhost:5180';
@@ -61,7 +62,7 @@ function securityHeaders(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), securityHeaders()],
+  plugins: [react(), blogContent(), securityHeaders()],
   server: {
     port: 5173,
     strictPort: true,

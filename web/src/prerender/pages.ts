@@ -33,3 +33,7 @@ export function pageFile(language: Language, path: string): string {
 }
 
 export const PAGE_LANGUAGES: readonly Language[] = LANGUAGES;
+
+/** Source modules of the blog page chunks (keys of the client build manifest), for their CSS and a modulepreload. */
+export const BLOG_INDEX_MODULES: readonly string[] = ['src/features/blog/BlogIndexPage.tsx'];
+export const BLOG_POST_MODULES: readonly string[] = ['src/features/blog/BlogPostPage.tsx'];

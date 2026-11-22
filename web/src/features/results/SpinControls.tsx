@@ -1,4 +1,6 @@
 import { useTranslation } from 'react-i18next';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
 import type { SpinSectionQuotaDto } from '../../api/generated/model/spinSectionQuotaDto';
 import { useLanguage } from '../../i18n/useLanguage';
 import { Button } from '../../ui/Button/Button';
@@ -99,6 +101,13 @@ export function SpinControls({
           </HintButton>
         ) : null}
       </div>
+      {section === 'recipes' ? (
+        <BlogLink
+          article={BLOG_ARTICLE.whatToEatTonight}
+          textKey={exhausted ? 'blogLinks.spinOut' : 'blogLinks.spinHow'}
+          data-cy="results-spin-blog-link"
+        />
+      ) : null}
       {resetsAt !== null && !waitOnBell ? (
         <QuotaWait
           feature="spins"

@@ -1,4 +1,5 @@
 import react from '@vitejs/plugin-react';
+import { blogContent } from './scripts/blogContent.ts';
 import { defineConfig } from 'vite';
 
 // Bundles the Cloudflare Pages Functions code (src/edge) into one self-contained module, functions-dist/edge.mjs, which the
@@ -6,7 +7,7 @@ import { defineConfig } from 'vite';
 // Modules class names, JSON imports and `import.meta.env` work as in the app) and not through wrangler's esbuild alone.
 // scripts/prerender.ts runs this build (it needs the client manifest for `__PAGE_ASSETS__`).
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), blogContent()],
   publicDir: false,
   // The Workers runtime: `react-dom/server` resolves to its web-streams build, no Node built-ins are needed.
   resolve: { conditions: ['workerd', 'worker', 'browser'] },

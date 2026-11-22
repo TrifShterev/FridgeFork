@@ -11,9 +11,10 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
     "isolatedModules": true,
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["vite.config.ts", "vite.functions.config.ts", "orval.config.ts", "scripts/prerender.ts", "functions/**/*.ts", "types/*.d.ts"]
+  "include": ["vite.config.ts", "vite.functions.config.ts", "orval.config.ts", "scripts/prerender.ts", "scripts/blogContent.ts", "scripts/blogRecipeCheck.ts", "functions/**/*.ts", "types/*.d.ts"]
 }

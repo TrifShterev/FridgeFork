@@ -3479,6 +3479,11 @@
     "privacy": {
       "title": "Privacy Notice",
       "description": "What FridgeFork stores about you, why, how long we keep it, and how to see, export or delete your data."
+    },
+    "blog": {
+      "title": "Blog: cook more, waste less",
+      "description": "Practical guides from the FridgeFork team on cooking from what is in your fridge, planning meals and wasting less food.",
+      "pageTitle": "{{title}}, page {{page}}"
     }
   },
   "spin": {
@@ -3709,5 +3714,74 @@
     "accept": "Accept",
     "reject": "Reject",
     "more": "More info"
+  },
+  "blog": {
+    "eyebrow": "The FridgeFork blog",
+    "title": "Cook more, waste less",
+    "lead": "Practical guides on cooking from what you have, planning the week and wasting less food.",
+    "crumbBlog": "Blog",
+    "featuredTitle": "Start here",
+    "allTitle": "All articles",
+    "empty": "Our first articles are on their way. Check back soon.",
+    "mainBadge": "Guide",
+    "by": "By {{author}}",
+    "published": "Published {{date}}",
+    "updated": "Updated {{date}}",
+    "readTime": "{{count}} min read",
+    "takeaways": "Key takeaways",
+    "contents": "In this article",
+    "recipesTitle": "Recipes to try",
+    "recipeSource": "Recipe from {{site}}",
+    "recipeView": "View recipe",
+    "faq": "Questions and answers",
+    "related": "Keep reading",
+    "ctaEyebrow": "Try it in FridgeFork",
+    "barOpen": "Open in FridgeFork",
+    "barDismiss": "Dismiss",
+    "draftNotice": "Draft: this article is not published yet.",
+    "tag": {
+      "food-waste": "Less food waste",
+      "cook-from-what-you-have": "Cook from what you have",
+      "snapmyfridge": "SnapMyFridge",
+      "decide-and-plan": "Decide and plan",
+      "recipes-and-cookbooks": "Recipes and cookbooks",
+      "for-business": "For business"
+    }
+  },
+  "blogLinks": {
+    "fromBlog": "From the blog",
+    "fridgeEmpty": "Not sure where to start?",
+    "dateMeaning": "What do these dates mean?",
+    "wasteLess": "How to waste less",
+    "useUpIdeas": "Ideas for food that needs using",
+    "keepFresh": "Keep food fresh longer",
+    "cookFromWhatYouHave": "How to cook from what you have",
+    "pantryBasics": "Which basics are worth keeping?",
+    "menusHow": "How menus are built",
+    "spinHow": "How spinning works",
+    "spinOut": "Out of ideas? Try this",
+    "spinWhat": "What is Spin the Fork?",
+    "pantryWhat": "What counts as pantry?",
+    "snapPrivacy": "Your photo and your privacy",
+    "snapTipsFull": "Read the full guide",
+    "snapBetter": "How to take a better photo",
+    "kitchenEmpty": "How to organize your recipes",
+    "cookbookIdeas": "Ideas for your cookbooks",
+    "menusWork": "How menus work",
+    "plannerBeginners": "Meal planning for beginners",
+    "budgetWeek": "Plan a budget week",
+    "familyRecipes": "Save your family's recipes",
+    "privateOrPublic": "Private or public?",
+    "ratingsHow": "How cooks use ratings",
+    "companyTips": "Tips for running several kitchens",
+    "companyLists": "How lists are built from menus",
+    "snapAccuracy": "How accurate is it?",
+    "snapBeforeScan": "Before you scan",
+    "learnMore": "Learn more",
+    "proCompany": "Running restaurant kitchens? Company accounts",
+    "aboutMission": "Why we care about wasted food",
+    "partnersCompany": "How company accounts work",
+    "privacyPlain": "In plain words",
+    "dietsNotSure": "Not sure what to cook?"
   }
 }

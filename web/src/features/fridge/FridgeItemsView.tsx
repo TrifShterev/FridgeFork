@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
 import { useLanguage } from '../../i18n/useLanguage';
 import type { QuantityDto } from '../../api/generated/model/quantityDto';
 import { formatQuantity } from '../../lib/quantity';
@@ -109,9 +111,12 @@ export function FridgeItemsView({
           <Skeleton shape="text" width="lg" />
         </SkeletonGroup>
       ) : count === 0 ? (
-        <p className={styles.empty} data-cy="fridge-empty">
-          {t('fridge.empty')}
-        </p>
+        <>
+          <p className={styles.empty} data-cy="fridge-empty">
+            {t('fridge.empty')}
+          </p>
+          <BlogLink article={BLOG_ARTICLE.whatToCook} textKey="blogLinks.fridgeEmpty" data-cy="fridge-empty-blog-link" />
+        </>
       ) : (
         groups.map(([category, list]) => {
           const firstPosition = position;

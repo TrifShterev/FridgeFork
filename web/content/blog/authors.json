@@ -1,0 +1,17 @@
+{
+  "fridgefork-team": {
+    "type": "Organization",
+    "name": "FridgeFork",
+    "role": {
+      "bg": "Екипът на FridgeFork",
+      "en": "The FridgeFork team",
+      "fi": "FridgeForkin tiimi"
+    },
+    "bio": {
+      "bg": "Екипът зад FridgeFork: готвим, планираме и се учим да изхвърляме по-малко храна.",
+      "en": "The team behind FridgeFork: we cook, plan and learn to waste less food.",
+      "fi": "FridgeForkin takana oleva tiimi: kokkaamme, suunnittelemme ja opettelemme heittämään vähemmän ruokaa pois."
+    },
+    "href": "/about"
+  }
+}

@@ -5,6 +5,8 @@ import { Link, useSearchParams } from 'react-router';
 import { useIsSignedIn } from '../../api/authToken';
 import { RoleLevel } from '../../api/generated/model/roleLevel';
 import { paths } from '../../app/paths';
+import { BLOG_ARTICLE, type BlogArticleId } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
 import { useLanguage } from '../../i18n/useLanguage';
 import { SeoHead } from '../../seo/SeoHead';
 import { usePlanLimitsOrUndefined, type PlanLimits, type TierLimits } from '../../lib/planLimits';
@@ -38,6 +40,15 @@ const ROWS = [
   'web',
 ] as const;
 type RowKey = (typeof ROWS)[number];
+
+/** The rows with an article to read: a small "Learn more" link in the row head. */
+const ROW_ARTICLES: Partial<Record<RowKey, BlogArticleId>> = {
+  planner: BLOG_ARTICLE.mealPlanning,
+  cookbooks: BLOG_ARTICLE.organizeRecipes,
+  customMenus: BLOG_ARTICLE.threeCourseMenus,
+  snap: BLOG_ARTICLE.photoTest,
+  extraFridges: BLOG_ARTICLE.organizeFridge,
+};
 
 /** The rows a plan card leads with, most useful first. A card shows at most four of them (the table has them all). */
 const BULLET_ORDER: readonly RowKey[] = ['spins', 'savedRecipes', 'snap', 'planner', 'cookbooks', 'customMenus', 'savedMenus', 'extraFridges', 'print'];
@@ -220,6 +231,7 @@ function BillingToggle({ billing, onChange, savePercent }: { billing: Billing; o
 function ComparisonTable({ limits, snapAvailable, currentPlan }: { limits: PlanLimits; snapAvailable: boolean; currentPlan: Plan | null }) {
   const { t } = useTranslation();
   return (
+    <>
     <div className={styles.tableWrap} data-cy="pro-compare">
       <table className={styles.table}>
         <caption className={styles.caption}>{t('pro.compare.caption')}</caption>
@@ -240,6 +252,15 @@ function ComparisonTable({ limits, snapAvailable, currentPlan }: { limits: PlanL
             <tr key={row} data-cy={`pro-compare-row-${row}`}>
               <th scope="row" className={styles.rowHead}>
                 {t(`pro.compare.rows.${row}`)}
+                {ROW_ARTICLES[row] ? (
+                  <BlogLink
+                    article={ROW_ARTICLES[row]}
+                    textKey="blogLinks.learnMore"
+                    context={t(`pro.compare.rows.${row}`)}
+                    className={styles.learnMore}
+                    data-cy={`pro-compare-${row}-blog-link`}
+                  />
+                ) : null}
               </th>
               {PLANS.map((plan) => (
                 <td key={plan} className={cx(styles.cell, currentPlan === plan && styles.cellCurrent)} data-cy={`pro-compare-${row}-${plan}`}>
@@ -251,6 +272,8 @@ function ComparisonTable({ limits, snapAvailable, currentPlan }: { limits: PlanL
         </tbody>
       </table>
     </div>
+    <BlogLink article={BLOG_ARTICLE.restaurantKitchens} textKey="blogLinks.proCompany" data-cy="pro-company-blog-link" />
+    </>
   );
 }
 

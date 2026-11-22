@@ -18,6 +18,9 @@ export interface PlaceholderPhotoProps {
 }
 
 const VARIANTS = 3;
+/** Pixel size of every placeholder file (the CSS fills the parent's box; the attributes only stop layout shift). */
+const PHOTO_WIDTH = 800;
+const PHOTO_HEIGHT = 533;
 const SET_NAMES = ['starter', 'main', 'dessert', 'side', 'drink'] as const;
 const GENERIC = 'generic';
 
@@ -59,7 +62,7 @@ export function PlaceholderPhoto({ course, seed, compact = false, className, chi
 
   return (
     <div className={cx(styles.root, compact && styles.compact, className)} data-cy={dataCy}>
-      {url ? <img className={styles.image} src={url} alt="" loading="lazy" decoding="async" /> : null}
+      {url ? <img className={styles.image} src={url} alt="" width={PHOTO_WIDTH} height={PHOTO_HEIGHT} loading="lazy" decoding="async" /> : null}
       <span className={styles.watermark} aria-hidden="true" data-cy={`${dataCy}-watermark`}>
         {t('photo.noPictureYet')}
       </span>

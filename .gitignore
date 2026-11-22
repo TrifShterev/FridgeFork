@@ -37,3 +37,6 @@ web/cypress/downloads/
 # OS
 Thumbs.db
 .DS_Store
+
+# Blog image originals (credits in docs/blog-drafts/images/CREDITS.md)
+docs/blog-drafts/images/source/

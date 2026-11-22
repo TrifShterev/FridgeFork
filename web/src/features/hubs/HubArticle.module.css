@@ -244,3 +244,10 @@
     padding: var(--ff-space-4);
   }
 }
+
+.blog {
+  display: flex;
+  max-width: 26rem;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+}

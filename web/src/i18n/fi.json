@@ -3479,6 +3479,11 @@
     "privacy": {
       "title": "Tietosuojaseloste",
       "description": "Mitä FridgeFork tallentaa sinusta, miksi, kuinka kauan, ja miten voit katsoa, viedä tai poistaa tietosi."
+    },
+    "blog": {
+      "title": "Blogi: kokkaa enemmän, heitä vähemmän pois",
+      "description": "FridgeForkin tiimin käytännön oppaita jääkaapin sisällöllä kokkaamiseen, aterioiden suunnitteluun ja ruokahävikin vähentämiseen.",
+      "pageTitle": "{{title}}, sivu {{page}}"
     }
   },
   "spin": {
@@ -3709,5 +3714,74 @@
     "accept": "Hyväksy",
     "reject": "Hylkää",
     "more": "Lisätietoja"
+  },
+  "blog": {
+    "eyebrow": "FridgeForkin blogi",
+    "title": "Kokkaa enemmän, heitä vähemmän pois",
+    "lead": "Käytännön oppaita siihen, miten kokkaat sillä mitä sinulla on, suunnittelet viikon ja heität vähemmän ruokaa pois.",
+    "crumbBlog": "Blogi",
+    "featuredTitle": "Aloita tästä",
+    "allTitle": "Kaikki artikkelit",
+    "empty": "Ensimmäiset artikkelimme ovat tulossa. Palaa pian takaisin.",
+    "mainBadge": "Opas",
+    "by": "Kirjoittaja: {{author}}",
+    "published": "Julkaistu {{date}}",
+    "updated": "Päivitetty {{date}}",
+    "readTime": "{{count}} min lukuaika",
+    "takeaways": "Tärkeimmät asiat",
+    "contents": "Tässä artikkelissa",
+    "recipesTitle": "Kokeile näitä reseptejä",
+    "recipeSource": "Resepti: {{site}}",
+    "recipeView": "Näytä resepti",
+    "faq": "Kysymyksiä ja vastauksia",
+    "related": "Lue lisää",
+    "ctaEyebrow": "Kokeile FridgeForkissa",
+    "barOpen": "Avaa FridgeForkissa",
+    "barDismiss": "Sulje",
+    "draftNotice": "Luonnos: tätä artikkelia ei ole vielä julkaistu.",
+    "tag": {
+      "food-waste": "Vähemmän ruokahävikkiä",
+      "cook-from-what-you-have": "Kokkaa mitä on",
+      "snapmyfridge": "SnapMyFridge",
+      "decide-and-plan": "Päätä ja suunnittele",
+      "recipes-and-cookbooks": "Reseptit ja keittokirjat",
+      "for-business": "Yrityksille"
+    }
+  },
+  "blogLinks": {
+    "fromBlog": "Blogista",
+    "fridgeEmpty": "Etkö tiedä mistä aloittaa?",
+    "dateMeaning": "Mitä nämä päivämäärät tarkoittavat?",
+    "wasteLess": "Näin hukkaat vähemmän",
+    "useUpIdeas": "Ideoita ruoalle, joka pitää käyttää",
+    "keepFresh": "Pidä ruoka tuoreena pidempään",
+    "cookFromWhatYouHave": "Näin kokkaat sillä mitä on",
+    "pantryBasics": "Mitkä perustarvikkeet kannattaa pitää kotona?",
+    "menusHow": "Miten menut rakennetaan",
+    "spinHow": "Miten pyöräytys toimii",
+    "spinOut": "Ideat loppu? Kokeile tätä",
+    "spinWhat": "Mikä on Pyöräytä haarukkaa?",
+    "pantryWhat": "Mikä lasketaan kuivatarvikkeeksi?",
+    "snapPrivacy": "Kuvasi ja yksityisyytesi",
+    "snapTipsFull": "Lue koko opas",
+    "snapBetter": "Näin otat paremman kuvan",
+    "kitchenEmpty": "Näin järjestät reseptisi",
+    "cookbookIdeas": "Ideoita keittokirjoihisi",
+    "menusWork": "Miten menut toimivat",
+    "plannerBeginners": "Ateriasuunnittelu aloittelijoille",
+    "budgetWeek": "Suunnittele edullinen viikko",
+    "familyRecipes": "Tallenna perheesi reseptit",
+    "privateOrPublic": "Yksityinen vai julkinen?",
+    "ratingsHow": "Miten kokit käyttävät arvosteluja",
+    "companyTips": "Vinkkejä usean keittiön pyörittämiseen",
+    "companyLists": "Miten listat rakennetaan menuista",
+    "snapAccuracy": "Kuinka tarkka se on?",
+    "snapBeforeScan": "Ennen kuin kuvaat",
+    "learnMore": "Lue lisää",
+    "proCompany": "Pyöritätkö ravintolakeittiöitä? Yritystilit",
+    "aboutMission": "Miksi ruokahävikki on meille tärkeää",
+    "partnersCompany": "Miten yritystilit toimivat",
+    "privacyPlain": "Selkeästi sanottuna",
+    "dietsNotSure": "Etkö tiedä mitä kokkaisit?"
   }
 }

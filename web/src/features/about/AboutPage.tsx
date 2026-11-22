@@ -1,4 +1,6 @@
 import { useTranslation } from 'react-i18next';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
 import { ABOUT_SIGNATURE } from '../../lib/brand';
@@ -78,6 +80,7 @@ export function AboutPage() {
             data-cy="about-mission-image"
           />
         </div>
+        <BlogLink article={BLOG_ARTICLE.stopWasting} textKey="blogLinks.aboutMission" data-cy="about-mission-blog-link" />
       </section>
 
       <section className={styles.section} aria-labelledby="about-how-title" data-cy="about-how">

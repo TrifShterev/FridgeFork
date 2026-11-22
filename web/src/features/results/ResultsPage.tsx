@@ -39,6 +39,8 @@ import { SpinHero } from '../spin/SpinHero';
 import { TicketPrinter } from '../spin/TicketPrinter';
 import { TicketRail } from '../spin/TicketRail';
 import { useSpinShow, type SpinPhase } from '../spin/useSpinShow';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
 import { cardRating } from './cardRating';
 import styles from './ResultsPage.module.css';
 import { SpinAccountFailed, SpinControls, SpinFailed, type SpinSection } from './SpinControls';
@@ -512,6 +514,7 @@ export function ResultsPage() {
           <ButtonLink to={paths.fridge(lang)} variant="primary" size="lg" data-cy="results-empty-cta">
             {t('results.emptyCta')}
           </ButtonLink>
+          <BlogLink article={BLOG_ARTICLE.whatToCook} textKey="blogLinks.cookFromWhatYouHave" data-cy="results-empty-blog-link" />
         </section>
       ) : data === undefined ? (
         <SkeletonGroup label={t('common.loading')} data-cy="results-loading">
@@ -640,9 +643,15 @@ export function ResultsPage() {
               {(menusData?.menus ?? []).map(menuTicket)}
             </TicketRail>
           ) : data.gate === SuggestionGate.recipes && !dietEmpty ? (
-            <p className={styles.menusHint} data-cy="results-menus-hint">
-              {t('results.menusHint', { count: Math.max(MENUS_AT - data.productCount, 1) })}
-            </p>
+            <>
+              <p className={styles.menusHint} data-cy="results-menus-hint">
+                {t('results.menusHint', { count: Math.max(MENUS_AT - data.productCount, 1) })}
+              </p>
+              <BlogLink article={BLOG_ARTICLE.pantryStaples} textKey="blogLinks.pantryBasics" data-cy="results-menus-hint-blog-link" />
+            </>
+          ) : null}
+          {data.gate === SuggestionGate.recipesAndMenus && data.menus.length > 0 ? (
+            <BlogLink article={BLOG_ARTICLE.threeCourseMenus} textKey="blogLinks.menusHow" data-cy="results-menus-blog-link" />
           ) : null}
         </>
       )}

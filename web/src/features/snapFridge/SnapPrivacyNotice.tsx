@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
 import { Button } from '../../ui/Button/Button';
@@ -27,6 +29,7 @@ export function SnapPrivacyNotice({ onAccept }: { onAccept: () => void }) {
           <VisuallyHidden> {t('tags.opensNewTab')}</VisuallyHidden>
         </Link>
       </p>
+      <BlogLink article={BLOG_ARTICLE.photoPrivacy} textKey="blogLinks.snapPrivacy" data-cy="snap-privacy-blog-link" />
       <Button variant="dark" size="lg" onClick={onAccept} data-cy="snap-privacy-accept">
         {t('snap.privacy.accept')}
       </Button>

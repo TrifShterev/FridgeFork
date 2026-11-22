@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useIsSignedIn } from '../../api/authToken';
 import { paths } from '../../app/paths';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
 import { useLanguage } from '../../i18n/useLanguage';
 import { JsonLd } from '../../seo/JsonLd';
 import { absoluteUrl, buildPageUrl } from '../../seo/meta';
@@ -14,6 +16,12 @@ import styles from './SnapLandingPage.module.css';
 
 const STEPS = [1, 2, 3] as const;
 const FAQ_KEYS = ['what', 'kept', 'adds', 'accuracy', 'photo', 'plans'] as const;
+
+/** FAQ answers that have an article to read next. */
+const FAQ_LINKS = {
+  accuracy: { article: BLOG_ARTICLE.photoTest, textKey: 'blogLinks.snapAccuracy' },
+  photo: { article: BLOG_ARTICLE.photoPrivacy, textKey: 'blogLinks.snapPrivacy' },
+} as const;
 const SEES = ['sees1', 'sees2', 'sees3'] as const;
 const MISSES = ['misses1', 'misses2', 'misses3', 'misses4'] as const;
 
@@ -174,10 +182,19 @@ export function SnapLandingPage() {
           {faq.map((entry) => (
             <div key={entry.key} className={styles.faqItem} data-cy="snap-landing-faq-item">
               <dt className={styles.question}>{entry.question}</dt>
-              <dd className={styles.answer}>{entry.answer}</dd>
+              <dd className={styles.answer}>
+                {entry.answer}
+                {entry.key === 'accuracy' || entry.key === 'photo' ? (
+                  <BlogLink article={FAQ_LINKS[entry.key].article} textKey={FAQ_LINKS[entry.key].textKey} data-cy={`snap-landing-faq-${entry.key}-blog-link`} />
+                ) : null}
+              </dd>
             </div>
           ))}
         </dl>
+        <div className={styles.blogLinks}>
+          <BlogLink article={BLOG_ARTICLE.photoTips} textKey="blogLinks.snapBetter" data-cy="snap-landing-blog-tips" />
+          <BlogLink article={BLOG_ARTICLE.organizeFridge} textKey="blogLinks.snapBeforeScan" data-cy="snap-landing-blog-before" />
+        </div>
       </section>
 
       <section className={styles.section} aria-labelledby="snap-landing-final" data-cy="snap-landing-final">

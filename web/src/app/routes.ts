@@ -46,7 +46,7 @@ const publicRoutes: RouteObject[] = [
   { path: 'privacy', lazy: async () => ({ Component: (await import('../features/legal/PrivacyPage')).PrivacyPage }) },
   { path: 'about', lazy: async () => ({ Component: (await import('../features/about/AboutPage')).AboutPage }) },
   { path: 'contact', lazy: async () => ({ Component: (await import('../features/contact/ContactPage')).ContactPage }) },
-  // The SnapMyFridge landing and the recipe hubs. The blog is still a stub: an H1 and a "coming soon" line, kept out of search.
+  // The SnapMyFridge landing and the recipe hubs. The blog: an index and the articles (src/features/blog).
   {
     path: 'snap-my-fridge',
     lazy: async () => ({ Component: (await import('../features/landing/SnapLandingPage')).SnapLandingPage }),
@@ -60,8 +60,15 @@ const publicRoutes: RouteObject[] = [
     path: 'recipes/course/:c',
     lazy: async () => ({ Component: (await import('../features/hubs/HubPage')).CourseHubPage }),
   },
-  { path: 'blog', lazy: async () => ({ Component: (await import('../features/stubs/BlogStubPages')).BlogIndexStubPage }) },
-  { path: 'blog/:slug', lazy: async () => ({ Component: (await import('../features/stubs/BlogStubPages')).BlogPostStubPage }) },
+  { path: 'blog', lazy: async () => ({ Component: (await import('../features/blog/BlogIndexPage')).BlogIndexPage }) },
+  {
+    // The article loads in the route loader, so the prerender and the browser both have it before the page renders.
+    path: 'blog/:slug',
+    lazy: async () => {
+      const [page, data] = await Promise.all([import('../features/blog/BlogPostPage'), import('../features/blog/blogPostLoader')]);
+      return { Component: page.BlogPostPage, loader: data.blogPostLoader };
+    },
+  },
   // Static: the error boundary renders it too, so it is in the main chunk anyway.
   { path: '*', handle: NOINDEX, Component: NotFoundPage },
 ];

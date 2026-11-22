@@ -4,6 +4,8 @@ import type { ConfirmScanResponse } from '../../api/generated/model/confirmScanR
 import type { FridgeScanDto } from '../../api/generated/model/fridgeScanDto';
 import type { ProductDto } from '../../api/generated/model/productDto';
 import { Link } from 'react-router';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
 import { inYearsIso } from '../../lib/dates';
@@ -161,6 +163,7 @@ export function SnapReview({ scan, photoUrl = null, onFinished, onCancel }: Snap
           {t('snap.review.title')}
         </h2>
         <p className={styles.muted}>{t('snap.review.lead')}</p>
+        <BlogLink article={BLOG_ARTICLE.dateLabels} textKey="blogLinks.dateMeaning" data-cy="snap-review-blog-link" />
         {targetFridge ? (
           <p className={styles.target} data-cy="snap-review-target">
             {t('snap.review.target', { name: targetFridge.name ?? t('fridge.mainName') })}

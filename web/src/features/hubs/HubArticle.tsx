@@ -3,11 +3,14 @@ import { Link } from 'react-router';
 import type { RecipeCardDto } from '../../api/generated/model/recipeCardDto';
 import { mediaUrl } from '../../api/http';
 import { paths } from '../../app/paths';
+import { BLOG_ARTICLE, type BlogArticleId } from '../../blog/articles';
+import { blogTeaser } from '../../blog/links';
 import type { Language } from '../../i18n/languages';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { toCourse } from '../../ui/catalogue';
 import { ArrowRightIcon } from '../../ui/Icon/icons';
 import { RecipeTicket } from '../../ui/RecipeTicket/RecipeTicket';
+import { BlogCard } from '../blog/BlogCard';
 import { cardRating } from '../results/cardRating';
 import styles from './HubArticle.module.css';
 import { HUB_PAGE_SIZE, hubHref, pageWindow, type HubKind } from './hubSeo';
@@ -42,6 +45,16 @@ export interface HubArticleProps {
   siblings: readonly HubSibling[];
 }
 
+/** The article a hub points at: Bulgarian and Finnish cuisine have their own (in that language only), starters and mains share the use-it-up guide. */
+function hubArticle(kind: HubKind, code: string): BlogArticleId | null {
+  if (kind === 'cuisine') {
+    if (code === 'bulgarian') return BLOG_ARTICLE.bulgarianClassics;
+    if (code === 'finnish') return BLOG_ARTICLE.finnishClassics;
+    return null;
+  }
+  return code === 'starter' || code === 'main' ? BLOG_ARTICLE.useItUp : null;
+}
+
 /**
  * The body of a recipe hub (cuisine or course). Props-driven and free of data fetching, routing state and browser
  * globals, so the edge function can render the same markup. All links are plain `<a href>` (pages, siblings, recipes).
@@ -51,6 +64,8 @@ export function HubArticle({ kind, code, lang, title, intro, name, recipes, page
   const totalPages = Math.max(1, Math.ceil(totalCount / HUB_PAGE_SIZE));
   const others = siblings.filter((sibling) => sibling.code !== code);
   const firstIndex = (page - 1) * HUB_PAGE_SIZE;
+  const articleId = page === 1 ? hubArticle(kind, code) : null;
+  const article = articleId === null ? undefined : blogTeaser(lang, articleId);
 
   return (
     <article className={styles.page} aria-labelledby={`hub-${kind}-title`} data-cy={`hub-${kind}-page`}>
@@ -170,6 +185,15 @@ export function HubArticle({ kind, code, lang, title, intro, name, recipes, page
               </li>
             ))}
           </ul>
+        </section>
+      ) : null}
+
+      {article ? (
+        <section className={styles.blog} aria-labelledby={`hub-${kind}-blog-title`} data-cy={`hub-${kind}-blog`}>
+          <h2 id={`hub-${kind}-blog-title`} className={styles.moreTitle}>
+            {t('blogLinks.fromBlog')}
+          </h2>
+          <BlogCard post={article} headingLevel={3} data-cy="hub-blog-card" />
         </section>
       ) : null}
 

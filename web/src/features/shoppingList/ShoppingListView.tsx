@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
 import type { ShoppingListItemDto } from '../../api/generated/model/shoppingListItemDto';
 import type { ShoppingListResponse } from '../../api/generated/model/shoppingListResponse';
 import { paths } from '../../app/paths';
@@ -254,6 +256,7 @@ export function ShoppingListView({
         <div className={styles.empty} data-cy="shopping-list-empty">
           <h3 className={styles.emptyTitle}>{t('shoppingList.emptyTitle')}</h3>
           {readOnly ? null : <p className={styles.emptyBody}>{t('shoppingList.emptyBody')}</p>}
+          {readOnly ? null : <BlogLink article={BLOG_ARTICLE.budgetPlan} textKey="blogLinks.budgetWeek" data-cy="shopping-list-empty-blog-link" />}
           {readOnly ? null : (
           <ButtonLink
             to={fridgeEmpty ? paths.fridge(lang) : paths.recipes(lang)}

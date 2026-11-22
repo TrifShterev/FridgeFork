@@ -339,3 +339,9 @@
     padding: var(--ff-space-6);
   }
 }
+
+.rowHead .learnMore {
+  display: flex;
+  min-height: var(--ff-space-6);
+  font-weight: var(--ff-weight-regular);
+}

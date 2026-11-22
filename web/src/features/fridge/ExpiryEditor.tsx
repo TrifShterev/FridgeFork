@@ -1,5 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
 import { EXPIRY_MIN, daysFromToday, expiryMaxIso, formatIsoDate, isValidExpiry } from '../../lib/dates';
 import { cx } from '../../ui/cx';
 import { DateInput } from '../../ui/DateInput/DateInput';
@@ -120,6 +122,7 @@ export function ExpiryEditor({ name, lang, expiresOn, onChange }: ExpiryEditorPr
             {t('fridge.expiry.clear')}
           </button>
         ) : null}
+        <BlogLink article={BLOG_ARTICLE.dateLabels} textKey="blogLinks.dateMeaning" data-cy="fridge-expiry-blog-link" />
       </div>
     );
   }

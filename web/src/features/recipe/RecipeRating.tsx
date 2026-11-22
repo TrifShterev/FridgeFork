@@ -1,6 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
 import { useRateRecipe, useRemoveRecipeRating } from '../../api/generated/endpoints/me/me';
 import { getGetRecipeQueryKey } from '../../api/generated/endpoints/recipes/recipes';
 import type { RecipeDetailDto } from '../../api/generated/model/recipeDetailDto';
@@ -150,9 +152,12 @@ export function RecipeRating({ recipeId, slug, rating, isMine, className }: Reci
             </span>
           </>
         ) : (
-          <span className={styles.caption} data-cy="recipe-rating-empty">
-            {t('recipe.rating.none')}
-          </span>
+          <>
+            <span className={styles.caption} data-cy="recipe-rating-empty">
+              {t('recipe.rating.none')}
+            </span>
+            <BlogLink article={BLOG_ARTICLE.dinnerRoulette} textKey="blogLinks.ratingsHow" data-cy="recipe-rating-blog-link" />
+          </>
         )}
       </div>
 

@@ -163,7 +163,11 @@ export interface BlogPostingInput {
   datePublished: string;
   dateModified?: string;
   authorName?: string;
+  /** 'Organization' for the team author. Default: a Person when there is a name. */
+  authorType?: 'Person' | 'Organization';
   inLanguage?: string;
+  /** Visible FAQ and tags etc. are not part of BlogPosting; keywords are the article tags. */
+  keywords?: string[];
 }
 
 export function blogPostingSchema(input: BlogPostingInput): JsonObject {
@@ -177,7 +181,8 @@ export function blogPostingSchema(input: BlogPostingInput): JsonObject {
     image: input.image,
     datePublished: input.datePublished,
     dateModified: input.dateModified ?? input.datePublished,
-    author: { '@type': input.authorName ? 'Person' : 'Organization', name: input.authorName ?? SITE_NAME },
+    author: { '@type': input.authorType ?? (input.authorName ? 'Person' : 'Organization'), name: input.authorName ?? SITE_NAME },
+    keywords: input.keywords && input.keywords.length > 0 ? input.keywords.join(', ') : undefined,
     publisher: { '@id': `${SITE_ORIGIN}/#organization` },
     inLanguage: input.inLanguage,
   });

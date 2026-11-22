@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLanguage } from "../../i18n/useLanguage";
 import { SeoHead } from "../../seo/SeoHead";
@@ -10,6 +11,8 @@ export interface LegalSection {
   id: string;
   title: string;
   body: string;
+  /** Extra content after the text (a link to a blog article). */
+  extra?: ReactNode;
 }
 
 export interface LegalDocumentProps {
@@ -104,6 +107,7 @@ export function LegalDocument({
                 className={styles.text}
                 listClassName={styles.list}
               />
+              {section.extra}
             </section>
           ))}
         </div>

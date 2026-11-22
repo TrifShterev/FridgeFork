@@ -35,7 +35,9 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^17.1.8",
-    "react-router": "^7.18.4"
+    "react-markdown": "10.1.0",
+    "react-router": "^7.18.4",
+    "remark-gfm": "4.0.1"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
@@ -53,6 +55,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.7",
     "globals": "^17.13.0",
+    "gray-matter": "4.0.3",
     "orval": "^8.44.0",
     "otplib": "^13.5.0",
     "start-server-and-test": "^3.0.13",

@@ -2,6 +2,9 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { getGetFeaturedRecipesQueryKey, useGetFeaturedRecipes } from '../../api/generated/endpoints/recipes/recipes';
 import { mediaUrl } from '../../api/http';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { APP_IS_OPEN } from '../../blog/ctaHref';
+import { blogTeaser } from '../../blog/links';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
 import { DIETS } from '../../lib/diets';
@@ -15,6 +18,7 @@ import { Card } from '../../ui/Card/Card';
 import { toCourse } from '../../ui/catalogue';
 import { ArrowRightIcon, CheckIcon, LockIcon } from '../../ui/Icon/icons';
 import { RecipeTicket, RecipeTicketSkeleton } from '../../ui/RecipeTicket/RecipeTicket';
+import { BlogCard } from '../blog/BlogCard';
 import { MENUS_AT, RECIPES_AT } from '../fridge/gates';
 import { cardRating } from '../results/cardRating';
 import { TicketRail } from '../spin/TicketRail';
@@ -41,28 +45,29 @@ const MEMBER_ITEMS = ['landing.memberItem1', 'landing.memberItem2', 'landing.mem
 const TIERS = ['free', 'pro', 'premium'] as const;
 const TIER_ITEMS = ['item1', 'item2', 'item3'] as const;
 
-/** A blog post teaser. Filled by the blog round; until then the section is not rendered. */
-interface BlogTeaser {
-  slug: string;
-  title: string;
-}
+/**
+ * The three articles of "From the blog": before launch the guides on cooking from your fridge, wasting less and date labels; at launch
+ * the date-label article gives way to meal planning (docs/blog-drafts/README.md section 3).
+ */
+const BLOG_SLOT_IDS = APP_IS_OPEN
+  ? [BLOG_ARTICLE.whatToCook, BLOG_ARTICLE.stopWasting, BLOG_ARTICLE.mealPlanning]
+  : [BLOG_ARTICLE.whatToCook, BLOG_ARTICLE.stopWasting, BLOG_ARTICLE.dateLabels];
 
-/** "From the blog": renders nothing without posts (an empty section would only be noise for readers and crawlers). */
-function BlogSlot({ posts }: { posts: readonly BlogTeaser[] }) {
+/** "From the blog": the published articles in this language (a missing or draft one is left out); nothing at all when there are none. */
+function BlogSlot() {
   const { t } = useTranslation();
   const lang = useLanguage();
+  const posts = BLOG_SLOT_IDS.flatMap((id) => blogTeaser(lang, id) ?? []);
   if (posts.length === 0) return null;
   return (
     <section className={styles.section} aria-labelledby="landing-blog-title" data-cy="landing-blog">
       <h2 id="landing-blog-title" className={styles.h2}>
         {t('landing.blogTitle')}
       </h2>
-      <ul className={styles.pills}>
+      <ul className={styles.blogGrid}>
         {posts.map((post) => (
           <li key={post.slug}>
-            <Link to={paths.blogPost(lang, post.slug)} className={styles.pill} data-cy="landing-blog-post">
-              {post.title}
-            </Link>
+            <BlogCard post={post} headingLevel={3} data-cy="landing-blog-post" />
           </li>
         ))}
       </ul>
@@ -74,8 +79,6 @@ function BlogSlot({ posts }: { posts: readonly BlogTeaser[] }) {
     </section>
   );
 }
-
-const NO_POSTS: readonly BlogTeaser[] = [];
 
 /** Screen 1: the guest landing page (brand register). Rendered by `HomeLayout` for guests at `/:lang`. */
 export function LandingPage() {
@@ -325,7 +328,7 @@ export function LandingPage() {
         </section>
       ) : null}
 
-      <BlogSlot posts={NO_POSTS} />
+      <BlogSlot />
       <div className={styles.end} />
     </div>
   );

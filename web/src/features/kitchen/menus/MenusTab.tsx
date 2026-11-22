@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BLOG_ARTICLE } from '../../../blog/articles';
+import { BlogLink } from '../../blog/BlogLink';
 import { QueryErrorView } from '../../../app/QueryErrorView';
 import { firstPlanWith, usePlanLimitsOrUndefined } from '../../../lib/planLimits';
 import { Button } from '../../../ui/Button/Button';
@@ -96,7 +98,12 @@ export function MenusTab() {
           icon={<PlusIcon size={22} />}
           title={t('kitchen.menus.lockedTitle')}
           body={offer ? t('kitchen.menus.lockedBody', { plan: t(`upsell.planName.${offer.plan}`), customMenus: offer.value }) : ''}
-          actions={<UpsellCta showPrice plan={offer?.plan ?? 'pro'} data-cy="kitchen-menus-locked-pro" />}
+          actions={
+            <>
+              <UpsellCta showPrice plan={offer?.plan ?? 'pro'} data-cy="kitchen-menus-locked-pro" />
+              <BlogLink article={BLOG_ARTICLE.threeCourseMenus} textKey="blogLinks.menusWork" data-cy="kitchen-menus-locked-blog-link" />
+            </>
+          }
           data-cy="kitchen-menus-locked"
         />
       )}

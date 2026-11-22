@@ -1,4 +1,6 @@
 import { useTranslation } from 'react-i18next';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
 import { useLanguage } from '../../i18n/useLanguage';
 import { daysFromToday, parseIsoDate } from '../../lib/dates';
 import { Card } from '../../ui/Card/Card';
@@ -12,6 +14,8 @@ import { useFridge } from './useFridge';
 const SHOWN = 3;
 /** Within this many days the date is a weekday name ("Sun"); after that a day and month ("24 Nov"). */
 const WEEKDAY_DAYS = 6;
+/** A product that expires within this many days gets the "food that needs using" link. */
+const SOON_DAYS = 2;
 
 function byExpiry(a: FridgeItem, b: FridgeItem): number {
   return (a.expiresOn ?? '').localeCompare(b.expiresOn ?? '');
@@ -26,6 +30,10 @@ export function UseFirstPanel() {
     .filter((item) => item.expiresOn !== undefined)
     .toSorted(byExpiry)
     .slice(0, SHOWN);
+
+  const dayCounts = soonest.flatMap((item) => (item.expiresOn ? [daysFromToday(item.expiresOn)] : []));
+  const anyExpired = dayCounts.some((days) => days !== null && days < 0);
+  const anySoon = dayCounts.some((days) => days !== null && days >= 0 && days <= SOON_DAYS);
 
   const when = (iso: string): string => {
     const days = daysFromToday(iso);
@@ -62,6 +70,13 @@ export function UseFirstPanel() {
           })}
         </ul>
       )}
+      {anyExpired ? (
+        <BlogLink article={BLOG_ARTICLE.stopWasting} textKey="blogLinks.wasteLess" data-cy="fridge-use-first-blog-waste" />
+      ) : anySoon ? (
+        <BlogLink article={BLOG_ARTICLE.useItUp} textKey="blogLinks.useUpIdeas" data-cy="fridge-use-first-blog-use-up" />
+      ) : isAccount ? (
+        <BlogLink article={BLOG_ARTICLE.organizeFridge} textKey="blogLinks.keepFresh" data-cy="fridge-use-first-blog-fresh" />
+      ) : null}
     </Card>
   );
 }

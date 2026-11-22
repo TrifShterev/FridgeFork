@@ -1,4 +1,6 @@
 import { useTranslation } from 'react-i18next';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
 import type { ScanImageQuality } from '../../api/generated/model/scanImageQuality';
 import styles from './SnapCapture.module.css';
 
@@ -37,6 +39,7 @@ export function SnapTips({ quality = 'none' }: { quality?: ScanImageQuality }) {
       <p className={styles.tipsBody} data-cy="snap-tips-body">
         {t('snap.tips.body')}
       </p>
+      <BlogLink article={BLOG_ARTICLE.photoTips} textKey={hint ? 'blogLinks.snapBetter' : 'blogLinks.snapTipsFull'} data-cy="snap-tips-blog-link" />
     </section>
   );
 }

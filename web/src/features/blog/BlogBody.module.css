@@ -1,0 +1,114 @@
+.body {
+  display: flow-root;
+  color: var(--ff-color-ink);
+  font-size: var(--ff-text-xl);
+  line-height: var(--ff-leading-body);
+  overflow-wrap: anywhere;
+}
+
+.body > :first-child {
+  margin-top: 0;
+}
+
+.body p,
+.body ul,
+.body ol,
+.body blockquote,
+.body table {
+  margin: 0 0 var(--ff-space-4);
+}
+
+.body h2 {
+  margin: var(--ff-space-10) 0 var(--ff-space-3);
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-display-m);
+  font-weight: var(--ff-weight-display);
+  line-height: var(--ff-leading-display-m);
+  scroll-margin-top: calc(var(--ff-header-height) + var(--ff-space-4));
+  text-wrap: balance;
+}
+
+.body h3 {
+  margin: var(--ff-space-6) 0 var(--ff-space-2);
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-2xl);
+  font-weight: var(--ff-weight-black);
+  line-height: var(--ff-leading-title);
+}
+
+.body ul,
+.body ol {
+  padding-left: var(--ff-space-6);
+}
+
+.body li + li {
+  margin-top: var(--ff-space-1-5);
+}
+
+.body a {
+  color: var(--ff-color-berry-deep);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.body a:hover {
+  color: var(--ff-color-berry);
+}
+
+.body a:focus-visible {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
+/* The inline feature card is a button, not a text link: it must beat the text-link colours above. */
+/* stylelint-disable-next-line no-descending-specificity */
+.body aside a,
+.body aside a:hover {
+  color: var(--ff-color-on-berry);
+  text-decoration: none;
+}
+
+.body blockquote {
+  padding: var(--ff-space-2) var(--ff-space-4);
+  border-left: var(--ff-space-1) solid var(--ff-color-line-berry);
+  color: var(--ff-color-ink-muted);
+}
+
+.body code {
+  padding: 0 var(--ff-space-1);
+  border-radius: var(--ff-radius-sm);
+  background: var(--ff-color-optional-bg);
+  font-family: var(--ff-font-mono);
+  font-size: 0.9em;
+}
+
+.body table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--ff-text-body);
+}
+
+.body th,
+.body td {
+  padding: var(--ff-space-2) var(--ff-space-3);
+  border: var(--ff-border-width) solid var(--ff-color-line-strong);
+  text-align: left;
+  vertical-align: top;
+}
+
+.body th {
+  background: var(--ff-color-surface-blush);
+  font-weight: var(--ff-weight-black);
+}
+
+.body hr {
+  margin: var(--ff-space-8) 0;
+  border: 0;
+  border-top: var(--ff-border-width) solid var(--ff-color-line-strong);
+}
+
+@media (width <= 640px) {
+  .body {
+    font-size: var(--ff-text-base);
+  }
+}

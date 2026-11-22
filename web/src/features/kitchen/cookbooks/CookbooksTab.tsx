@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BLOG_ARTICLE } from '../../../blog/articles';
+import { BlogLink } from '../../blog/BlogLink';
 import { QueryErrorView } from '../../../app/QueryErrorView';
 import { firstPlanWith, usePlanLimitsOrUndefined } from '../../../lib/planLimits';
 import { Button } from '../../../ui/Button/Button';
@@ -29,7 +31,12 @@ export function CookbooksTab() {
           icon={<BookIcon size={22} />}
           title={t('kitchen.cookbooks.lockedTitle')}
           body={offer ? t('kitchen.cookbooks.lockedBody', { plan: t(`upsell.planName.${offer.plan}`), cookbooks: offer.value }) : ''}
-          actions={<UpsellCta showPrice plan={offer?.plan ?? 'pro'} data-cy="kitchen-cookbooks-locked-pro" />}
+          actions={
+            <>
+              <UpsellCta showPrice plan={offer?.plan ?? 'pro'} data-cy="kitchen-cookbooks-locked-pro" />
+              <BlogLink article={BLOG_ARTICLE.organizeRecipes} textKey="blogLinks.cookbookIdeas" data-cy="kitchen-cookbooks-locked-blog-link" />
+            </>
+          }
           data-cy="kitchen-cookbooks-locked"
         />
       </div>
@@ -95,9 +102,12 @@ export function CookbooksTab() {
       ) : null}
 
       {data.cookbooks.length === 0 ? (
-        <p className={styles.lead} data-cy="kitchen-cookbooks-empty">
-          {t('kitchen.cookbooks.empty')}
-        </p>
+        <>
+          <p className={styles.lead} data-cy="kitchen-cookbooks-empty">
+            {t('kitchen.cookbooks.empty')}
+          </p>
+          <BlogLink article={BLOG_ARTICLE.organizeRecipes} textKey="blogLinks.cookbookIdeas" data-cy="kitchen-cookbooks-empty-blog-link" />
+        </>
       ) : (
         <ul className={cookbookStyles.grid} data-cy="kitchen-cookbooks-list">
           {data.cookbooks.map((book, index) => (

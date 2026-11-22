@@ -306,3 +306,18 @@
 .planCta {
   margin-top: auto;
 }
+
+.blogGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ff-space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (width <= 900px) {
+  .blogGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
