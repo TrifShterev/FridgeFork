@@ -13,7 +13,7 @@ const storageMessage = 'Use the try/catch wrappers in src/lib/storage.ts instead
 export default tseslint.config(
   {
     // Generated client and Cypress (owned by qa-test) are not linted with the app rules.
-    ignores: ['dist/**', 'src/api/generated/**', 'cypress/**', 'cypress.config.ts', 'node_modules/**'],
+    ignores: ['dist/**', 'functions-dist/**', '.wrangler/**', 'src/api/generated/**', 'cypress/**', 'cypress.config.ts', 'node_modules/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
@@ -94,11 +94,17 @@ export default tseslint.config(
     rules: { 'no-restricted-globals': 'off' },
   },
   {
+    // The edge Functions run on Cloudflare, not in the browser: they make their own anonymous GET calls to the API
+    // (the Orval mutator needs the in-memory token and `window`). Nothing else in src/edge may call fetch.
+    files: ['src/edge/api.ts'],
+    rules: { 'no-restricted-globals': 'off' },
+  },
+  {
     files: ['src/lib/storage.ts'],
     rules: { 'no-restricted-globals': 'off', 'no-restricted-properties': 'off' },
   },
   {
-    files: ['*.config.{js,ts,mjs}', 'scripts/**/*.mjs', 'eslint.config.js', 'stylelint.config.mjs'],
+    files: ['*.config.{js,ts,mjs}', 'scripts/**/*.{mjs,ts}', 'functions/**/*.ts', 'eslint.config.js', 'stylelint.config.mjs'],
     languageOptions: { globals: globals.node },
   },
   {

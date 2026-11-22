@@ -25,8 +25,31 @@ Cypress.Commands.overwrite('visit', (original, first: string | (Partial<Cypress.
     }
     userOnBeforeLoad?.(win);
   };
-  const visit = original as (urlOrOptions: string | (Partial<Cypress.VisitOptions> & { url: string }), options?: Partial<Cypress.VisitOptions>) => Cypress.Chainable;
-  return typeof first === 'string' ? visit(first, options) : visit({ ...options, url: first.url });
+  const visit = original as (urlOrOptions: string | (Partial<Cypress.VisitOptions> & { url: string }), options?: Partial<Cypress.VisitOptions>) => Cypress.Chainable<Cypress.AUTWindow>;
+  const chain = typeof first === 'string' ? visit(first, options) : visit({ ...options, url: first.url });
+  return chain.then((win) => awaitTakeover(win));
+});
+
+// W8a: public pages are prerendered; `#root` carries `data-ff-prerendered` (and `inert`) until the client takes over.
+// A plain promise (no cy commands inside) polls the visited window, so the original visit still yields its own window.
+// Resolves at once on pages that are not prerendered, and after 15s regardless (the spec then fails on its own assertion).
+function awaitTakeover(win: Cypress.AUTWindow): Promise<Cypress.AUTWindow> {
+  return (
+    new Cypress.Promise<Cypress.AUTWindow>((resolve) => {
+      const started = Date.now();
+      const poll = () => {
+        const root = win.document.getElementById('root');
+        if (!root || !root.hasAttribute('data-ff-prerendered') || Date.now() - started > 15000) resolve(win);
+        else win.setTimeout(poll, 25);
+      };
+      poll();
+    })
+  );
+}
+
+Cypress.Commands.overwrite('reload', (original, ...args: unknown[]) => {
+  const reload = original as (...a: unknown[]) => Cypress.Chainable<Cypress.AUTWindow>;
+  return reload(...args).then((win) => awaitTakeover(win));
 });
 
 declare global {

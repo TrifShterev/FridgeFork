@@ -35,17 +35,21 @@ function securityHeaders(): Plugin {
   let outDir = 'dist';
   let root = process.cwd();
   let api = '';
+  let ssr = false;
   let img = '';
   return {
     name: 'fridgefork-security-headers',
     apply: 'build',
     configResolved(config) {
+      ssr = Boolean(config.build.ssr);
       outDir = config.build.outDir;
       root = config.root;
       api = toOrigin('VITE_API_BASE_URL', config.env.VITE_API_BASE_URL as string | undefined);
       img = toOrigin('VITE_IMG_ORIGIN', config.env.VITE_IMG_ORIGIN as string | undefined);
     },
     async closeBundle() {
+      // The prerender's SSR build writes no _headers.
+      if (ssr) return;
       const file = join(root, outDir, '_headers');
       const template = await readFile(file, 'utf8');
       const filled = template
@@ -71,5 +75,7 @@ export default defineConfig({
   build: {
     target: 'es2023',
     sourcemap: true,
+    // The prerender reads the manifest to find each page chunk's CSS and removes it from dist afterwards.
+    manifest: true,
   },
 });

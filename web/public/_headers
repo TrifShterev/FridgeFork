@@ -20,3 +20,28 @@
 # The shell must always be revalidated so a deploy is picked up.
 /index.html
   Cache-Control: no-cache
+
+# Prerendered pages are served without .html (/en, /en/about): revalidate them on every deploy, like the shell.
+/bg
+  Cache-Control: no-cache
+/en
+  Cache-Control: no-cache
+/fi
+  Cache-Control: no-cache
+/bg/*
+  Cache-Control: no-cache
+/en/*
+  Cache-Control: no-cache
+/fi/*
+  Cache-Control: no-cache
+/*.html
+  Cache-Control: no-cache
+
+# Sitemaps and crawler files: a short cache, so a new page is picked up within the hour.
+/sitemaps/*
+  Cache-Control: public, max-age=3600
+  Content-Type: application/xml; charset=utf-8
+/robots.txt
+  Cache-Control: public, max-age=3600
+/llms.txt
+  Cache-Control: public, max-age=3600

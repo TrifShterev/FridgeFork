@@ -91,3 +91,17 @@ a {
     background: none;
   }
 }
+
+/* Prerendered pages: the first-paint skeleton exists only for browsers with a session hint (set by public/lang.js on
+ * <html>), which see it instead of the prerendered guest landing page until the app takes over. */
+#ff-boot {
+  display: none;
+}
+
+html.ffSession #ff-boot {
+  display: block;
+}
+
+html.ffSession #root[data-ff-home] {
+  display: none;
+}

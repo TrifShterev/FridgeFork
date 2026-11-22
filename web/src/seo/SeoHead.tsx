@@ -44,12 +44,13 @@ export function SeoHead(props: SeoHeadProps) {
   );
 }
 
-/** For private or empty pages: an optional title and `noindex,nofollow`, with no canonical or alternates. */
-function OwnTitle({ title }: { title: string }) {
+/** A page title without any robots tag (for pages whose route already carries the noindex handle). */
+export function OwnTitle({ title }: { title: string }) {
   useOwnTitle();
   return <title>{title}</title>;
 }
 
+/** For private or empty pages: an optional title and `noindex,nofollow`, with no canonical or alternates. */
 export function NoIndexHead({ title }: { title?: string }) {
   return (
     <>

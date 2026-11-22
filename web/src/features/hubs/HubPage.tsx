@@ -1,10 +1,11 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router';
-import { getBrowseRecipesQueryKey, useBrowseRecipes } from '../../api/generated/endpoints/recipes/recipes';
-import type { BrowseRecipesParams } from '../../api/generated/model/browseRecipesParams';
+import { useBrowseRecipes } from '../../api/generated/endpoints/recipes/recipes';
 import { ApiError } from '../../api/problem';
 import { NotFoundPage } from '../../app/NotFoundPage';
 import { QueryErrorView } from '../../app/QueryErrorView';
+import type { Language } from '../../i18n/languages';
 import { useLanguage } from '../../i18n/useLanguage';
 import { useRecipeFacets } from '../../lib/useRecipeFacets';
 import { JsonLd } from '../../seo/JsonLd';
@@ -16,6 +17,7 @@ import { RecipeTicketSkeleton } from '../../ui/RecipeTicket/RecipeTicket';
 import { paths } from '../../app/paths';
 import { HubArticle, type HubSibling } from './HubArticle';
 import styles from './HubArticle.module.css';
+import { hubBrowseParams, hubLanguagesKey, hubQueryKey } from './hubQuery';
 import {
   HUB_PAGE_SIZE,
   hubDescription,
@@ -26,14 +28,9 @@ import {
   hubTexts,
   isHubCourse,
   isHubCuisine,
+  parseHubPage,
   type HubKind,
 } from './hubSeo';
-
-/** `?page=` as a whole number from 1, or null when it is anything else (such a URL is a 404, not a second copy of page 1). */
-function readPage(raw: string | null): number | null {
-  if (raw === null) return 1;
-  return /^[1-9]\d{0,5}$/.test(raw) ? Number(raw) : null;
-}
 
 function HubNotFound() {
   return (
@@ -65,17 +62,16 @@ function HubPage({ kind }: { kind: HubKind }) {
   const lang = useLanguage();
   const { c = '' } = useParams();
   const [searchParams] = useSearchParams();
-  const page = readPage(searchParams.get('page'));
+  const page = parseHubPage(searchParams.get('page'));
   const code = kind === 'cuisine' ? c : c.toLowerCase();
   const valid = page !== null && c === code && (kind === 'cuisine' ? isHubCuisine(code) : isHubCourse(code));
 
-  const params: BrowseRecipesParams | undefined = valid
-    ? { ...(kind === 'cuisine' ? { cuisine: code } : { course: code as BrowseRecipesParams['course'] }), page, pageSize: HUB_PAGE_SIZE }
-    : undefined;
+  const queryClient = useQueryClient();
+  const params = valid ? hubBrowseParams(kind, code, page) : undefined;
   const facets = useRecipeFacets(lang);
   const query = useBrowseRecipes(params, {
     query: {
-      queryKey: [...getBrowseRecipesQueryKey(params), lang],
+      queryKey: hubQueryKey(params, lang),
       enabled: valid,
       staleTime: 5 * 60_000,
       retry: false,
@@ -104,6 +100,8 @@ function HubPage({ kind }: { kind: HubKind }) {
   const pageTitle = hubPageTitle(t, title, page);
   const description = hubDescription(t, kind, name, title, data.totalCount);
   const pageUrl = buildPageUrl(lang, path);
+  // The languages this page number exists in (seeded by the edge Function); all of them when unknown.
+  const languages = queryClient.getQueryData<readonly Language[]>(hubLanguagesKey(kind, code, page));
   const crumbs = [
     { name: t('recipe.crumbHome'), url: absoluteUrl(paths.home(lang)) },
     { name, url: absoluteUrl(hubHref(lang, kind, code, 1)) },
@@ -112,7 +110,7 @@ function HubPage({ kind }: { kind: HubKind }) {
 
   return (
     <>
-      <SeoHead title={pageTitle} description={description} path={path} language={lang} />
+      <SeoHead title={pageTitle} description={description} path={path} language={lang} {...(languages ? { languages } : {})} />
       <JsonLd
         data={collectionPageSchema({
           url: pageUrl,

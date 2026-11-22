@@ -8,8 +8,9 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && tsc -p tsconfig.node.json --noEmit && vite build",
+    "build": "tsc --noEmit && tsc -p tsconfig.node.json --noEmit && vite build && node scripts/prerender.ts",
     "preview": "vite preview",
+    "preview:edge": "wrangler pages dev dist --compatibility-date=2026-11-01 --port 8788",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.node.json --noEmit",
     "lint": "npm run lint:ts && npm run lint:css && npm run lint:i18n",
     "lint:ts": "eslint --max-warnings 0 .",
@@ -60,6 +61,11 @@
     "stylelint-config-standard": "^40.0.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.72.0",
-    "vite": "^8.3.5"
+    "vite": "^8.3.5",
+    "wrangler": "4.158.0"
+  },
+  "allowScripts": {
+    "workerd@1.20261104.1": true,
+    "esbuild@0.28.2": true
   }
 }

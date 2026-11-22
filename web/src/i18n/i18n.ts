@@ -26,7 +26,8 @@ void i18n.use(initReactI18next).init({
 });
 
 i18n.on('languageChanged', (lng) => {
-  if (isLanguage(lng)) document.documentElement.lang = lng;
+  // No document while prerendering on the server.
+  if (isLanguage(lng) && typeof document !== 'undefined') document.documentElement.lang = lng;
 });
 
 function loadBundle(lang: Language): Promise<void> {

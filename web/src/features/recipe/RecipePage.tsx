@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { backLabelKey, previousRoute } from '../../app/previousRoute';
-import { getGetRecipeQueryKey, useGetRecipe } from '../../api/generated/endpoints/recipes/recipes';
+import { useGetRecipe } from '../../api/generated/endpoints/recipes/recipes';
 import { Visibility } from '../../api/generated/model/visibility';
 import { useIsSignedIn } from '../../api/authToken';
 import { paths } from '../../app/paths';
@@ -28,6 +28,7 @@ import { useListedServings, useSetRecipeListServings } from '../shoppingList/use
 import { RecipeArticle } from './RecipeArticle';
 import styles from './RecipePage.module.css';
 import { RecipeRating } from './RecipeRating';
+import { recipeQueryKey } from './recipeQuery';
 import { recipeCrumbs, recipeDescription, recipeLanguages, recipePhoto, recipeSchemaInput } from './recipeSeo';
 import { RecipeSkeleton } from './RecipeSkeleton';
 
@@ -63,7 +64,7 @@ export function RecipePage() {
 
   const query = useGetRecipe(encodeURIComponent(slug), params, {
     query: {
-      queryKey: [...getGetRecipeQueryKey(encodeURIComponent(slug), params), lang, signedIn],
+      queryKey: recipeQueryKey(slug, params, lang, signedIn),
       placeholderData: keepPreviousData,
       staleTime: 5 * 60_000,
       enabled: slug !== '',

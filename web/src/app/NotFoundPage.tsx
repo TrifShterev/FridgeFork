@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '../i18n/useLanguage';
+import { OwnTitle } from '../seo/SeoHead';
 import { ButtonLink } from '../ui/Button/ButtonLink';
 import { paths } from './paths';
 import styles from './StatusPage.module.css';
@@ -11,6 +12,7 @@ export function NotFoundPage() {
   const lang = useLanguage();
   return (
     <section className={styles.page} aria-labelledby="not-found-title" data-cy="not-found">
+      <OwnTitle title={`${t('routeTitle.notFound')} · ${t('common.appName')}`} />
       <StatusBell note={t('notFound.note')} />
       <p className={styles.eyebrow}>{t('notFound.eyebrow')}</p>
       <h1 id="not-found-title" className={styles.title} data-cy="not-found-title">

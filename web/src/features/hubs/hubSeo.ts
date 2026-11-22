@@ -24,6 +24,12 @@ export function isHubCuisine(code: string): boolean {
   return /^[a-z0-9]{1,40}$/.test(code);
 }
 
+/** `?page=` as a whole number from 1, or null when it is anything else (such a URL is a 404, not a second copy of page 1). */
+export function parseHubPage(raw: string | null): number | null {
+  if (raw === null) return 1;
+  return /^[1-9]d{0,5}$/.test(raw) ? Number(raw) : null;
+}
+
 /** Route path without the language prefix, e.g. `/recipes/cuisine/italian`. Page 1 has no query; later pages get `?page=N`. */
 export function hubRoutePath(kind: HubKind, code: string, page: number): string {
   const base = `/recipes/${kind}/${encodeURIComponent(code)}`;
