@@ -3,33 +3,43 @@
 # URL:          /en/blog/dinner-roulette-family-night
 # Wave:         Wave 3 (lifestyle, shareable; social media first)
 # Role:         Supporting article → links up to D3 (main) and D1
-# Linked from:  D1 · D3 · social posts (Facebook, Instagram) · newsletter, if one is added
-# EDITOR NOTE:  Good candidate for a short video/reel. Hero photo: family at a table, faces not
-#               identifiable unless model releases exist.
+# Linked from:  D1 · D3 · recipe page under the Fork-o-meter when nobody has rated yet
+#               ("No forks raised yet. Be the first!") · social posts (Facebook, Instagram) ·
+#               newsletter, if one is added
+# Hub link:     /en/recipes/cuisine/mexican (in the body)
+# EDITOR NOTE:  Good candidate for a short video/reel. The hero is food only (a pizza ready for
+#               the oven); a family photo needs model releases.
+# Checked:      2026-11-22 against en.json (spin.*, recipe.rating.*), Capabilities.cs (spins and
+#               ratings: free account; you can't rate your own recipe).
 # ──────────────────────────────────────────────────────────────────────────
+draft: true
 id: dinner-roulette-family-night
 title: "Dinner roulette: a weeknight game that gets the family cooking"
 seoTitle: "Dinner Roulette: A Fun Family Dinner Idea | FridgeFork"
-description: "Turn 'what's for dinner?' into a weekly family game: simple rules for dinner roulette night, kitchen jobs for every age, and how to play with Spin the Fork."
-date: 2027-01-15 # TODO: set on publish
-updated: 2027-01-15
+description: "Turn 'what's for dinner?' into a weekly family game: simple rules for dinner roulette, kitchen jobs for every age, and how to play with the FridgeFork bell."
+date: 2027-01-19
+updated: 2027-01-19
 author: fridgefork-team
 image: /images/blog/dinner-roulette-family-night.webp
-imageAlt: "Hands of different ages chopping vegetables together at a family kitchen table"
+ogImage: /images/blog/dinner-roulette-family-night-og.jpg
+imageAlt: "An unbaked pizza topped with cherry tomatoes, ham, cheese and basil on a dark table, surrounded by mushrooms, garlic, chillies and oil"
 tags: [decide-and-plan]
 features: [spin-the-fork, menus, ratings]
 pillar: meal-planning-for-beginners
 takeaways:
   - "One night a week, the fork decides, and everybody helps."
-  - "Each person adds one product to the fridge before the spin."
+  - "Each person adds one product to the fridge before the bell rings."
   - "Everyone gets one veto per week, and a job that fits their age."
   - "Three-course menus give every person a course to own."
 faq:
   - q: "How do you play dinner roulette?"
-    a: "Everyone adds one ingredient to the FridgeFork fridge, then you spin for recipes or menus. You cook whatever the fork picks, with one veto per person per week."
+    a: "Everyone adds one ingredient to the FridgeFork fridge, then you ring the bell and spin three recipes or three menus. You cook what the fork picks, with one veto per person per week."
   - q: "What jobs can young children do?"
     a: "Washing vegetables, tearing salad, cracking eggs into a bowl, stirring cold mixtures and setting the table. Keep knives and the hob for older children with an adult."
-recipes: []
+recipes:
+  - grandma-style-pizza
+  - grilled-cheese-tacos
+  - 3-ingredient-peanut-butter-cookies
 cta:
   feature: spin-the-fork
   label: "Start a dinner roulette"
@@ -42,13 +52,15 @@ cta:
 
 1. **Pick the night.** Same night every week works best: it becomes a habit.
 2. **Everyone adds one thing.** Before the spin, each person adds one product from the fridge or cupboard to the FridgeFork fridge. The child who chose "cucumber" will be invested in the result.
-3. **Spin.** Tap *Spin the Fork!* for recipes or menus. Whatever comes up, you cook.
-4. **One veto each.** Everyone gets one veto per week. Use it, and the fork spins again.
+3. **Ring the bell.** On *Suggestions*, press *Spin 3 recipes* or *Spin 3 menus*. Three tickets print. Whatever comes up, you cook (pick one of the three together).
+4. **One veto each.** Everyone gets one veto per week. Use it, and the bell rings again.
 5. **Everyone has a job.** Nobody just waits for food.
 
 ## Make it a three-course night
 
-With six products or more, FridgeFork also builds three-course menus: starter, main and dessert. That's perfect for a family: one person owns the starter, another the dessert, the adults handle the main. Spin for menus instead of recipes, and divide the courses.
+With six products or more, FridgeFork also builds three-course menus: a starter, a main and a dessert. That's perfect for a family: one person owns the starter, another the dessert, the adults handle the main. Spin for menus instead of recipes, and divide the courses.
+
+No luck with the spin? Family favourites are a safe fallback: a tray pizza, grilled cheese tacos and three-ingredient peanut butter cookies (all in the recipe cards below). Or let the kids pick from our [Mexican recipes](/en/recipes/cuisine/mexican).
 
 ## Jobs for every age
 
@@ -62,13 +74,14 @@ With six products or more, FridgeFork also builds three-course menus: starter, m
 ## Keep it fun
 
 - **Theme nights.** Let the menu's cuisine set the music and the table.
-- **Rate it.** Everyone scores the meal from 1 to 5 forks, then the family verdict goes on the recipe's Fork-o-meter. Save the winners in FridgeFork, so you can make them again.
-- **Leftover challenge.** Next day, the leftovers go back in the fridge list and you spin again.
+- **Rate it.** Everyone scores the meal from one to five forks, from "Feed it to the cat" to "Chef's kiss!". Then put the family verdict on the recipe's Fork-o-meter (you need a free account, and you can't rate your own recipes).
+- **Save the winners.** Tap the bookmark on a recipe to keep it in My Kitchen, so you can make it again.
+- **Leftover challenge.** Next day, the leftovers go back on the fridge list and you spin again.
 
 ## What you need
 
-A free FridgeFork account is enough to spin and save. The free plan includes a number of spins every 24 hours, which is plenty for one roulette night. ([More about spins and plans](/en/pro).)
+A free FridgeFork account is enough to spin, save and rate. The free plan includes a number of spins every 24 hours, which is plenty for one roulette night, and the bell shows how many you have left. ([More about spins and plans](/en/pro).)
 
 [Start a dinner roulette](/en/fridge)
 
-New to spinning? Read [can't decide what to eat? Let the fork decide](/en/blog/what-should-i-eat-tonight). Want the rest of the week sorted too? See [weekly meal planning for beginners](/en/blog/meal-planning-for-beginners).
+New to spinning? Read [can't decide what to eat? Ring the bell and let the fork decide](/en/blog/what-should-i-eat-tonight). Want the rest of the week sorted too? See [weekly meal planning for beginners](/en/blog/meal-planning-for-beginners).

@@ -3,22 +3,28 @@
 # URL:          /en/blog/how-to-organize-your-fridge
 # Wave:         Wave 1 (can go live before launch)
 # Role:         Supporting article → links up to C1 (main) and A1
-# Linked from:  C1 · A1 · Fridge page help link next to "Add expiry date" ("Keep food fresh
-#               longer") · SnapMyFridge landing "Before you scan" section
+# Linked from:  C1 · A1 · C2 · F1 · Fridge page help link next to "Add expiry date" ("Keep food
+#               fresh longer") · SnapMyFridge landing "Before you scan" section · Pro page row
+#               "Extra fridges" (info link)
+# Hub link:     /en/recipes/course/side (in the body)
 # EDITOR NOTE:  BG version: replace the Finnish Food Authority figure with the Bulgarian Food
 #               Safety Agency (BFSA) guidance, or use a general EU source.
+# Checked:      2026-11-22 against en.json (fridge.useFirst.*, fridge.saveFridge, fridge.switcher.*)
+#               and Capabilities.cs (extra fridges: Pro and Premium; numbers per plan on /pro)
 # ──────────────────────────────────────────────────────────────────────────
+draft: true
 id: how-to-organize-your-fridge
 title: "How to organize your fridge so food lasts longer"
 seoTitle: "How to Organize Your Fridge (Shelf by Shelf) | FridgeFork"
 description: "Where each food belongs in the fridge, shelf by shelf, the right temperature, and three simple habits that keep food fresh longer and stop it getting forgotten."
-date: 2026-12-01 # TODO: set on publish
-updated: 2026-12-01
+date: 2026-12-10
+updated: 2026-12-10
 author: fridgefork-team
 image: /images/blog/how-to-organize-your-fridge.webp
-imageAlt: "A tidy fridge with labelled containers, dairy on the top shelf and vegetables in the drawer"
+ogImage: /images/blog/how-to-organize-your-fridge-og.jpg
+imageAlt: "Hands taking leeks and a box of mushrooms out of a fridge drawer full of courgette, lettuce and peppers"
 tags: [food-waste, cook-from-what-you-have]
-features: [fridge, expiry]
+features: [fridge, expiry, extra-fridges]
 pillar: how-to-stop-wasting-food
 takeaways:
   - "Keep the fridge cold: roughly 2–5 °C, checked with a thermometer."
@@ -32,7 +38,9 @@ faq:
     a: "Better not. The door warms up every time you open it. Keep milk on a shelf inside and use the door for sauces, jams and drinks."
   - q: "Can I put warm food in the fridge?"
     a: "Let it cool briefly, but don't leave it out for hours. Split large portions into small, shallow containers so they cool quickly."
-recipes: []
+recipes:
+  - quick-pickled-vegetables
+  - vegetable-stock
 cta:
   feature: expiry
   label: "Track expiry dates in your fridge"
@@ -67,15 +75,17 @@ When you unpack the shopping, move older food to the front and put new packs beh
 
 Pick a small tray or box at eye level for anything that should be eaten in the next two days: the half-used pack, the last portion of leftovers, the vegetables going soft. When you're deciding what to cook, start there. (Our guide to [what to cook with what's in your fridge](/en/blog/what-to-cook-with-whats-in-your-fridge) shows how.)
 
+Vegetables past their best don't have to go in the bin: quick pickles and a pot of stock use up exactly the odds and ends a full drawer produces. Both recipes are below, and you'll find more in our [side dishes](/en/recipes/course/side).
+
 ### 3. Don't overfill
 
 Cold air needs room to move. A packed fridge has warm spots, and food at the back gets forgotten.
 
 ## Know what's in there, even when the door is closed
 
-Most food waste starts with forgetting. In FridgeFork you can keep a list of what's in your fridge and add an **expiry date** to any product. The fridge then shows what expires and when, and what has already expired, so you can plan meals around the food that needs using first.
+Most food waste starts with forgetting. In FridgeFork you keep a list of what's in your fridge, and with a free account you can tap *Add expiry date* on any product. The *Use these first* panel then lists what expires today, tomorrow and soon, and what has already expired, so you can plan meals around the food that needs using first.
 
-Got a second fridge, a chest freezer or a fridge at the cottage? With Pro or Premium you can keep extra fridges in FridgeFork, each with its own products and dates, and switch between them.
+Got a second fridge, a chest freezer or a fridge at the cottage? Pro and Premium let you keep extra fridges, each with its own products and dates. Use *Save fridge* to create one, and the fridge switcher to move between them. How many extra fridges each plan includes is on [the plans page](/en/pro).
 
 [Track expiry dates in your fridge](/en/fridge)
 

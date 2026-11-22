@@ -2,36 +2,44 @@
 # ── PLACEMENT ─────────────────────────────────────────────────────────────
 # URL:          /en/blog/what-to-cook-with-whats-in-your-fridge
 # Wave:         Starter 3 (can go live before launch)
-# Role:         MAIN article of "Cook from what you have"; links down to A2, A3, C3, D4
+# Role:         MAIN article of "Cook from what you have"; links down to A2, A3, C3, D4; across to C1, D3
 # Linked from:  Landing page "From the blog" (slot 1) · footer "Blog" · Fridge empty state
-#               ("Your fridge is empty") · Results empty state · Diets page (bottom) ·
-#               every supporting article in this group · llms.txt
+#               ("Your fridge is empty. Add what you have, or snap a photo.") · Suggestions empty
+#               state ("Your fridge is empty") · Diets page (bottom) · every supporting article in
+#               this group · llms.txt
+# Hub link:     /en/recipes/course/main (in the body)
+# Checked:      2026-11-22 against en.json, gates.ts (3 / 6), MatchingEngine (pantry), Capabilities.cs
 # ──────────────────────────────────────────────────────────────────────────
+draft: true
 id: what-to-cook-with-whats-in-your-fridge
 title: "What to cook with what's in your fridge: a practical guide"
 seoTitle: "What to Cook With What's in Your Fridge | FridgeFork"
 description: "Stuck staring into the fridge? A simple four-step method to turn the food you already have into dinner, plus how to get three recipes from just three products."
-date: 2026-12-01 # TODO: set on publish
+date: 2026-12-01
 updated: 2026-12-01
 author: fridgefork-team
 image: /images/blog/what-to-cook-with-whats-in-your-fridge.webp
-imageAlt: "An open fridge with eggs, peppers, cheese and leftover rice next to a chopping board"
+ogImage: /images/blog/what-to-cook-with-whats-in-your-fridge-og.jpg
+imageAlt: "Carrots with their green tops and red and brown onions in a wooden basket on a grey plank table, seen from above"
 tags: [cook-from-what-you-have]
 features: [fridge, recipes, menus]
 pillar: true
 takeaways:
   - "Start with the food that will spoil first, not with a recipe."
   - "Add one base from the cupboard: pasta, rice, potatoes, bread or eggs."
-  - "Pick a flexible format: omelette, stir-fry, soup, pasta, tray bake or bowl."
-  - "FridgeFork shows 3 recipes from 3 products, and 3 three-course menus from 6."
+  - "Pick a forgiving format: omelette, fried rice, soup, pasta or a tray bake."
+  - "FridgeFork suggests 3 recipes from 3 products, and 3 three-course menus from 6."
 faq:
   - q: "What can I cook with only a few ingredients?"
     a: "Eggs, a vegetable and a base like bread, rice or pasta already make an omelette, fried rice or a simple pasta. Add your products to FridgeFork: three products are enough for three recipe ideas."
   - q: "Do I need to add salt, oil and other basics?"
-    a: "No. FridgeFork treats common pantry staples as already in your kitchen and marks them 'Pantry' on each recipe. Add the fresh food and anything special."
+    a: "No. FridgeFork treats common pantry staples such as salt, pepper, oil, flour and sugar as already in your kitchen, and marks them 'Pantry' on each recipe. Add the fresh food and anything special."
   - q: "Do I need an account?"
-    a: "No. Guests can add products and get recipes and menus. A free account is needed to save them, to spin for new ideas and to use the shopping list."
-recipes: [] # TODO: 2–4 indexable recipe slugs (Kaggle, Web, User or Admin — never gotvach.bg)
+    a: "No. Guests can add products and get recipes and three-course menus. A free account is needed to spin for new ideas, save what you like, add expiry dates and use the shopping list."
+recipes:
+  - egg-fried-rice
+  - cauliflower-and-feta-omelet
+  - pasta-with-peas-cream-parsley-and-mint
 cta:
   feature: fridge
   label: "Open my fridge"
@@ -77,22 +85,23 @@ Some dishes are really templates. They work with almost anything:
 | Eggs and a few vegetables | Omelette or frittata |
 | Cooked rice and any vegetables | Fried rice |
 | Vegetables getting soft | Soup or a tray bake |
-| A sauce-friendly vegetable and pasta | Pasta with a quick pan sauce |
+| Peas, cream or cheese, and pasta | Pasta with a quick pan sauce |
 | Grains, greens and a protein | A bowl with a simple dressing |
 | Bread going stale | Toasties, croutons or bread pudding |
 
-Once you know the format, the recipe almost writes itself.
+Once you know the format, the recipe almost writes itself. The three recipe cards below are one of each: an egg fried rice, a cauliflower and feta omelette, and a pasta with peas and cream. For more ideas, browse all our [main courses](/en/recipes/course/main).
 
 ## Let FridgeFork do the matching
 
 Doing this in your head works, but it takes time on a tired weeknight. FridgeFork does the same thing in seconds:
 
-1. **Add what you have.** Type your products or pick from quick suggestions. You don't need to add salt, oil and other basics: common pantry staples count as already in your kitchen.
-2. **Get recipes.** With three products you get three recipes ranked by how well they use your food. Each recipe shows which of your products it uses, what (if anything) is missing, and its Fork-o-meter rating from other cooks.
-3. **Get menus.** With six products or more you also get three complete menus: starter, main and dessert, built around one cuisine. ([How the menus are built](/en/blog/three-course-menus-from-your-fridge).)
-4. **Narrow it down.** Pick a diet (vegetarian, vegan, gluten free and more) or a cooking time, and you'll only see recipes that fit.
+1. **Add what you have.** On *My fridge*, type a product or tap one under *Quick add*. An amount is optional. You don't need to add salt, oil and other basics: common pantry staples count as already in your kitchen.
+2. **Watch the *Ready to cook* panel.** It shows how close you are: *Recipes · 3+ products* and *Menus · 6+ products*.
+3. **Get recipes.** Press *Find recipes & menus*. With three products you get three recipes, ranked by how well they use your food. Each one shows which of your products it uses, what (if anything) is missing, and its Fork-o-meter rating from other cooks.
+4. **Get menus.** With six products or more you also get three complete menus: a starter, a main and a dessert, built around one cuisine. ([How the menus are built](/en/blog/three-course-menus-from-your-fridge).)
+5. **Narrow it down.** Pick a diet (vegetarian, vegan, gluten free and more) or a cooking time, and you'll only see recipes that fit.
 
-No account is needed for any of this. With a free account you can save what you like, spin the fork for fresh ideas from the same fridge, and send missing products to your shopping list.
+No account is needed for any of this. With a free account you can also ring the bell to spin three fresh recipes or menus from the same fridge, save what you like, add expiry dates, and send missing products to your shopping list.
 
 [Open my fridge](/en/fridge)
 
@@ -110,4 +119,4 @@ A single missing item rarely needs a shop run:
 
 Pick one evening a week as "fridge night": cook only from what's already there. It clears out the half-used packs before they become waste, and it makes the next shop smaller. For the rest of the week, a little planning goes a long way: see [weekly meal planning for beginners](/en/blog/meal-planning-for-beginners).
 
-For more on keeping food fresh until you get to it, read [how to organize your fridge](/en/blog/how-to-organize-your-fridge) and our main guide on [how to stop wasting food at home](/en/blog/how-to-stop-wasting-food).
+For more on keeping food fresh until you get to it, read [how to organize your fridge](/en/blog/how-to-organize-your-fridge), find ideas for food on its last day in [use-it-up recipes](/en/blog/use-it-up-recipes), and see our main guide on [how to stop wasting food at home](/en/blog/how-to-stop-wasting-food).

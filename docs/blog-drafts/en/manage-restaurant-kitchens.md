@@ -7,27 +7,35 @@
 #               "manage stock across restaurant kitchens", "restaurant food waste". A future
 #               /for-business landing page should own the commercial searches ("restaurant
 #               inventory app"); this article then links to it.
-# Linked from:  Contact page, partners block "Restaurants and professional kitchens" ("How company
-#               accounts work") · Pro / plans page, line under the table ("Running restaurant
-#               kitchens? Company accounts") · footer link "For business" (optional) · Company
-#               area → Overview, help link "Tips for running several kitchens" · C1 (one line in
-#               the food-waste section) · llms.txt
+# Linked from:  Contact page /en/contact#partners, partners block "Restaurants and professional
+#               kitchens" ("How company accounts work") · Pro / plans page, line under the table
+#               ("Running restaurant kitchens? Company accounts") · Company area → Overview, help
+#               link "Tips for running several kitchens" · Company area → Shopping list
+#               ("How lists are built from menus") · C1 (one line before the sources) ·
+#               footer "For business" (optional) · llms.txt
+# Links out:    /en/contact#partners (CTA) · /en/pro · C1 · A3 · /en/privacy · hub
+# Hub link:     /en/recipes/course/side (in the body)
 # EDITOR NOTES: 1. FridgeFork does NOT place orders with suppliers (no such feature in the code).
 #                  The article says the kitchen orders from its list. Update if ordering is added.
 #               2. Product limits per fridge and the number of extra fridges depend on the plan:
 #                  check that a real kitchen's stock fits before selling to a large restaurant.
 #               3. Never claim HACCP compliance; the article says FridgeFork doesn't replace
 #                  own-check records or temperature logs.
+# Checked:      2026-11-22 against en.json (company.shopping.*, company.overview.*), Kitchen
+#               MealPlanRules.MaxRangeDays = 100, Capabilities.cs (company tools: CompanyAdmin of
+#               an active organization only) and the privacy notice section "Company accounts".
 # ──────────────────────────────────────────────────────────────────────────
+draft: true
 id: manage-restaurant-kitchens
 title: "Running several restaurant kitchens? Keep stock, expiry dates and shopping lists in one place"
 seoTitle: "Manage Stock Across Restaurant Kitchens | FridgeFork"
-description: "One manager, several kitchens: how to keep track of stock and expiry dates in each one, build every kitchen's shopping list from its menus, and waste less food."
-date: 2026-12-15 # TODO: set on publish
-updated: 2026-12-15
+description: "One manager, several kitchens: how to track stock and expiry dates in each one, build every kitchen's shopping list from its menus, and waste less food."
+date: 2026-12-04
+updated: 2026-12-04
 author: fridgefork-team
 image: /images/blog/manage-restaurant-kitchens.webp
-imageAlt: "A kitchen manager checking stock on a tablet in a restaurant walk-in fridge"
+ogImage: /images/blog/manage-restaurant-kitchens-og.jpg
+imageAlt: "Steel containers of grated carrot, green beans, cucumber and fresh herbs at a prep counter behind a glass sneeze guard"
 tags: [for-business]
 features: [company, fridge, expiry, shopping-list, planner]
 pillar: true
@@ -42,10 +50,13 @@ faq:
   - q: "Does FridgeFork order from suppliers?"
     a: "No. FridgeFork builds each kitchen's shopping list from its menus and what's already in stock. The kitchen orders from that list the way it does today."
   - q: "Are our house recipes public?"
-    a: "No. Recipes your chefs keep private are approved by the company admin and shared only within your company. Company recipes can't be made public."
+    a: "No. Recipes your chefs keep private are approved by the company admin and shared only within your company. Company recipes are never made public."
   - q: "How do we get a company account?"
     a: "Company accounts are set up by FridgeFork. Contact us through the business partnerships form and we'll set it up with you."
-recipes: []
+recipes:
+  - back-burner-stock
+  - quick-pickled-onions
+  - raw-tomato-sauce
 cta:
   feature: company
   label: "Ask about company accounts"
@@ -75,15 +86,17 @@ Whatever tool you use, these five habits make the biggest difference:
 4. **Orders built from the plan**: what the menus need, minus what's already in stock.
 5. **A weekly review** of each kitchen: what expired, what ran out, what was over-ordered.
 
+Surplus prep is the other half of the job: vegetable trimmings become stock, the last onions become quick pickles, ripe tomatoes become a raw sauce. The three recipe cards below are simple starting points, and our [side dishes](/en/recipes/course/side) have more.
+
 This sits next to your food-safety routines, not instead of them. Keep your own-check records and temperature logs as your food authority requires.
 
 ## How FridgeFork company accounts work
 
-A company account is set up by FridgeFork for your business. You become its **company admin**, with one place to see and manage every kitchen.
+A company account is set up by FridgeFork for your business. You become its **company admin**, with a *Company* area that shows and manages every kitchen.
 
 ### One account per kitchen
 
-Create an account for each kitchen (or each head chef) and choose its plan. The plan has no end date while the account is in your company, and the people using it can't change it themselves. Depending on the plan, an account can have several fridges, for example the walk-in, the bar fridge and the freezer.
+Create an account for each kitchen (or each head chef) and choose its plan. The plan has no end date while the account is in your company, and the people using it can't change it themselves. Depending on the plan, an account can have several fridges, for example the walk-in, the bar fridge and the freezer. [The plans page](/en/pro) shows what each plan includes.
 
 ### Stock and expiry dates in every kitchen
 
@@ -95,22 +108,22 @@ See each kitchen's saved and custom menus and what's on its meal plan for the da
 
 ### Shopping lists built from the menus
 
-This is where most of the time is saved. For any kitchen:
+This is where most of the time is saved. On a kitchen's *Shopping list* page:
 
-1. **Choose what to cook for:** saved menus, custom menus, a period of the meal plan (up to 100 days), or all of them.
+1. **Choose what to cook for:** saved menus, custom menus, a meal-plan range of up to 100 days, or a mix.
 2. **Compare with a fridge.** Pick one of that kitchen's fridges, and FridgeFork checks every ingredient against it, amounts included.
-3. **Preview the result.** You see how much of each product is needed, how much the fridge has, and what's left to buy, marked *Missing*, *Partly* or *Covered*.
+3. **Preview the result.** For each product you see what's needed, what the fridge has and what's left to buy, marked *Missing*, *Partly* or *Covered*.
 4. **Add it to the kitchen's shopping list** in one step. Items already on the list are merged.
 
 The kitchen sees the list in its own account and can print it or copy it as text to place the order with your suppliers.
 
 ### House recipes, shared only with your company
 
-Chefs can write their own recipes and keep them private to the company. As company admin, you approve them, and they're then shared with everyone in your company, so every kitchen cooks the same dish the same way. Company recipes are never made public.
+Chefs can write their own recipes and keep them private to the company. As company admin, you approve them under *Recipes to approve*, and they're then shared with everyone in your company, so every kitchen cooks the same dish the same way. Company recipes are never made public.
 
 ### Clear rules for your team
 
-Your staff can read in FridgeFork's privacy policy exactly what a company admin can see and change. Every change a company admin makes is logged.
+Your staff can read in FridgeFork's [privacy notice](/en/privacy) exactly what a company admin can see and change. Every change a company admin makes is logged.
 
 ## What FridgeFork doesn't do
 

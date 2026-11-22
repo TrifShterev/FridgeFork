@@ -1,11 +1,16 @@
 ---
+# SUPERSEDED 2026-11-22 (BC4): the final article is bg/bulgarski-klasiki-ot-hladilnika.md. This
+# English working draft is kept for reference only. Do NOT copy it to web/content/blog.
 # ── PLACEMENT ─────────────────────────────────────────────────────────────
 # URL:          /bg/blog/{transliterated BG slug, e.g. bulgarski-klasiki-ot-hladilnika}
 # Market:       Bulgaria only. Working draft in English; write the final text in Bulgarian (do
 #               not translate word for word). NO hreflang pairing, NO en/fi versions.
 # Wave:         Wave 3
-# Linked from:  BG recipe hub for Bulgarian cuisine · BG landing "From the blog" · A1 (BG version
-#               only) · social posts in Bulgarian
+# Linked from:  BG landing "From the blog" · A1 (BG version only) · social posts in Bulgarian.
+#               NOT on a Bulgarian cuisine hub: every Bulgarian-cuisine recipe in the catalogue is
+#               a gotvach.bg recipe, so /bg/recipes/cuisine/bulgarian has no indexable recipes and
+#               no hub page (checked 2026-11-22). Use the BG main-course hub card instead.
+# Hub link:     /bg/recipes/course/main (in the body)
 # EXCEPTION:    Approved by the owner on 2026-11-19: this article (and only this one) may link
 #               to gotvach.bg-sourced recipes. Rendering rules for these cards:
 #               - link with rel="nofollow"; the recipe pages themselves stay noindex
@@ -13,22 +18,26 @@
 #                 photo, no Recipe/ItemList schema, nothing from the recipe text
 #               - the build check skips this article id only (allowNonIndexableRecipes: true)
 #               - the recipes stay out of sitemaps, hubs, related lists and llms.txt
-#               Recipes chosen 2026-11-19 from find-bulgarian-classics.out.txt: all Listed (bg
-#               Source, en + fi Reviewed), so guests can open them. Re-run the query before
-#               publishing in case one was unlisted or deleted.
+#               Recipes chosen 2026-11-19; find-bulgarian-classics.sql RE-RUN 2026-11-22: all 8
+#               still Listed (Public, bg Source, en + fi Reviewed), not deleted, ContentSource
+#               Gotvach. Results unchanged from find-bulgarian-classics.out.txt. Re-run again just
+#               before publishing.
 #               Mentioned by name in the body, linked only through the cards (cards carry the
 #               nofollow; plain Markdown links can't).
-# WRITER NOTE:  End the article with links to the BG versions of A1 (main) and C3 (use-it-up recipes).
+# WRITER NOTE:  End the article with links to the BG versions of A1 (main) and C3 (use-it-up
+#               recipes). Use the BG recipe titles from the comments below in the final text.
 # ──────────────────────────────────────────────────────────────────────────
+draft: true
 id: bulgarian-classics-from-your-fridge
 title: "Bulgarian classics you can cook from what's in your fridge"
 seoTitle: "Bulgarian Classics From What's in Your Fridge | FridgeFork"
-description: "Shopska salad, tarator, mish-mash and stuffed peppers: Bulgarian home classics built from what you already have, with easy swaps for anything missing."
-date: 2027-01-15 # TODO: set on publish
-updated: 2027-01-15
+description: "Shopska salad, tarator, mish-mash and stuffed peppers: Bulgarian home classics built from what you already have, with easy swaps for anything that's missing."
+date: 2027-02-04
+updated: 2027-02-04
 author: fridgefork-team
 image: /images/blog/bulgarian-classics-from-your-fridge.webp
-imageAlt: "A bowl of shopska salad with grated white cheese next to a bowl of cold tarator soup"
+ogImage: /images/blog/bulgarian-classics-from-your-fridge-og.jpg
+imageAlt: "Yellow and red peppers stuffed with rice and minced meat, topped with black olives and spring onion, in a glass baking dish"
 tags: [recipes-and-cookbooks, cook-from-what-you-have]
 features: [recipes, fridge]
 pillar: false
@@ -43,7 +52,7 @@ faq:
   - q: "Which Bulgarian dishes need no cooking?"
     a: "Shopska salad, tarator and snezhanka. All three are ready in 20–25 minutes."
 allowNonIndexableRecipes: true # owner exception 2026-11-19, this article only
-recipes: # one card per dish, in body order (all gotvach.bg-sourced, Listed on 2026-11-19)
+recipes: # one card per dish, in body order (all gotvach.bg-sourced, Listed on 2026-11-22)
   - klasicheska-shopska-salata   # Класическа шопска салата · 25 min · 5 ingredients
   - tarator-po-selski            # Таратор по селски · 20 min · 8 ingredients
   - domashna-salata-snezhanka    # Домашна салата Снежанка · 20 min · 3 ingredients
@@ -54,7 +63,7 @@ recipes: # one card per dish, in body order (all gotvach.bg-sourced, Listed on 2
   - bob-chorba                   # Боб чорба · 150 min · 11 ingredients
 cta:
   feature: fridge
-  label: "Отвори хладилника" # BG label; check against bg.json (landing.cta)
+  label: "Отвори хладилника" # = bg.json landing.cta (checked 2026-11-22)
   href: /bg/fridge
 ---
 
@@ -117,8 +126,10 @@ Not the Greek one: Bulgarian moussaka is made with potatoes instead of aubergine
 **Missing something?** Tinned beans cut the time a lot. No mint: a pinch of savory or thyme.
 **Our recipe:** Боб чорба, about 2½ hours (most of it simmering).
 
+Looking for more main courses to go with them? Browse our [main courses](/bg/recipes/course/main).
+
 ## Let FridgeFork find yours
 
-Add what's in your fridge to FridgeFork and get recipes ranked by how well they use your food, in Bulgarian. Three products are enough for three recipes.
+Add what's in your fridge to FridgeFork and get recipes ranked by how well they use your food, in Bulgarian. Three products are enough for three recipes, and six give you three three-course menus.
 
 [Отвори хладилника](/bg/fridge)
