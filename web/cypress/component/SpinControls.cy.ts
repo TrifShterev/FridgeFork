@@ -1,5 +1,5 @@
 /// <reference types="cypress" />
-// "Spin the Fork!" for one results section: the label is per section (recipes / menus) in bg, en and fi; Rewind shows from
+// "Spin 3 recipes" / "Spin 3 menus" for one results section: the label is per section (recipes / menus) in bg, en and fi; Rewind shows from
 // round 1; the button is disabled when the server has no more dishes or the next round is loading, but stays enabled for a
 // role that may not spin (the click leads to the login gate or the Pro upsell, decided by the page). No network.
 import { createElement } from 'react';
@@ -21,11 +21,11 @@ describe('SpinControls', () => {
   LANGS.forEach((lang) => {
     it(`/${lang}: each section has its own label`, () => {
       mountControls(lang, 'recipes');
-      dc('results-spin-recipes').should('have.text', t(lang, 'results.spinRecipes'));
+      dc('results-spin-recipes').should('have.text', t(lang, 'spin.recipes'));
 
       mountControls(lang, 'menus');
-      dc('results-spin-menus').should('have.text', t(lang, 'results.spinMenus'));
-      expect(t(lang, 'results.spinRecipes')).not.to.eq(t(lang, 'results.spinMenus'));
+      dc('results-spin-menus').should('have.text', t(lang, 'spin.menus'));
+      expect(t(lang, 'spin.recipes')).not.to.eq(t(lang, 'spin.menus'));
     });
   });
 

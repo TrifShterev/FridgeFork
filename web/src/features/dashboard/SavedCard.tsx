@@ -76,6 +76,7 @@ export function SavedCard({
           {rating ? (
             <span
               className={styles.rating}
+              role="img"
               data-cy={`${dataCy}-rating`}
               aria-label={t('recipeCard.rating', { average: rating.average.toFixed(1), count: rating.count })}
             >

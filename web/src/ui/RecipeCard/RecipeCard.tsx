@@ -181,7 +181,7 @@ export function RecipeCard({
             {rating ? (
               <>
                 {meta ? ' · ' : null}
-                <span className={styles.rating} data-cy={sel('rating')} aria-label={t('recipeCard.rating', { average: rating.average.toFixed(1), count: rating.count })}>
+                <span className={styles.rating} data-cy={sel('rating')} role="img" aria-label={t('recipeCard.rating', { average: rating.average.toFixed(1), count: rating.count })}>
                   <ForkRatingIcon size={14} fill={1} className={styles.ratingFork} />
                   <span aria-hidden="true">{`${rating.average.toFixed(1)} (${rating.count})`}</span>
                 </span>

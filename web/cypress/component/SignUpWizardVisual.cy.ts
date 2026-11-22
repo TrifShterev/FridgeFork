@@ -85,6 +85,12 @@ describe('Sign-up wizard visual baselines', () => {
     mountWizard();
     toProfile();
     dc('signup-avatar-preset-avocado').check({ force: true });
+    // The twelve preset images are decoded before the capture (a half-loaded avatar grid makes the screenshot hang).
+    cy.get('img').should(($images) => {
+      $images.each((_, image) => {
+        expect((image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0, 'image decoded').to.eq(true);
+      });
+    });
 
     snapshot();
   });

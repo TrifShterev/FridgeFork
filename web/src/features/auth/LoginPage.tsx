@@ -193,7 +193,6 @@ export function LoginPage() {
         {step.name === 'credentials' ? (
           <form ref={errorRef} className={styles.form} onSubmit={submit} noValidate data-cy="auth-login-form">
             <p className={styles.lead}>{t('auth.login.lead')}</p>
-            <SocialButtons hrefs={providerHrefs} prefix="auth-login" />
             <Input
               label={t('auth.login.email')}
               type="email"
@@ -250,6 +249,7 @@ export function LoginPage() {
             >
               {t('auth.login.submit')}
             </Button>
+            <SocialButtons hrefs={providerHrefs} prefix="auth-login" />
             <p className={styles.alt}>
               {t('auth.login.noAccount')}{' '}
               <ButtonLink to={paths.signup(lang)} variant="ghost" size="sm" data-cy="auth-login-signup">

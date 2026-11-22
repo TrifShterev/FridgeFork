@@ -2,6 +2,7 @@
 // The labels around the data come from the real i18n bundles; names and texts are plain English test data.
 import { DietCode } from '../../src/api/generated/model/dietCode';
 import { Difficulty } from '../../src/api/generated/model/difficulty';
+import { ContentSource } from '../../src/api/generated/model/contentSource';
 import { Course } from '../../src/api/generated/model/course';
 import { Language } from '../../src/api/generated/model/language';
 import { Origin } from '../../src/api/generated/model/origin';
@@ -69,6 +70,11 @@ export function recipeWith(diets: DietCode[], rest: Partial<RecipeDetailDto> = {
       { number: 1, text: 'Chop the tomatoes.' },
       { number: 2, text: 'Simmer for twenty minutes.' },
     ],
+    commentCount: 0,
+    updatedAt: '2026-11-01T10:00:00Z',
+    isIndexable: true,
+    contentSource: ContentSource.gotvach,
+    related: [],
     ...rest,
   };
 }

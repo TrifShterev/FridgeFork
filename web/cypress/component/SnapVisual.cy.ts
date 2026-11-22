@@ -6,6 +6,7 @@
 // Create or refresh them only on purpose:
 //   npm --prefix web exec cypress -- run --component --spec cypress/component/SnapVisual.cy.ts --expose "pluginVisualRegressionUpdateImages=true"
 import { createElement } from 'react';
+import type { NavSession } from '../../src/ui/nav/navSession';
 import { BottomTabBar } from '../../src/ui/BottomTabBar/BottomTabBar';
 import { SnapFridgeCard } from '../../src/features/snapFridge/SnapFridgeCard';
 import { SnapDropZone } from '../../src/features/snapFridge/SnapDropZone';
@@ -103,6 +104,19 @@ describe('SnapMyFridge visual: the drop zone', () => {
   });
 });
 
+const TAB_SESSION: NavSession = {
+  signedIn: true,
+  pending: false,
+  displayName: 'Ann Cook',
+  avatar: null,
+  planBadge: null,
+  isAdmin: false,
+  canManageCompany: false,
+  showPlans: true,
+  canSnapFridge: true,
+  access: { search: true, planner: true, cookbooks: true, shoppingList: true, myRecipes: true },
+};
+
 describe('SnapMyFridge visual: the review screen', () => {
   it('all three groups, a Check this row with its alternatives, and an already-in-fridge row', () => {
     stubProducts();
@@ -122,7 +136,7 @@ describe('SnapMyFridge visual: the review screen', () => {
       'div',
       { 'data-cy': 'sticky-scene', style: { width: `${String(PHONE.width)}px`, height: `${String(PHONE.height)}px`, overflowY: 'auto', position: 'relative' } },
       createElement(SnapReview, { scan: reviewScan(), onFinished: cy.stub(), onCancel: cy.stub() }),
-      createElement(BottomTabBar, { user: { isAdmin: false, showPlans: true, canSubmitRecipes: true, canSnapFridge: true } }),
+      createElement(BottomTabBar, { session: TAB_SESSION, onLogout: () => undefined }),
     );
     mountConnected('en', scene, { user: SNAP_USER });
     cy.get('[data-cy="snap-review-bar"]').should('be.visible');

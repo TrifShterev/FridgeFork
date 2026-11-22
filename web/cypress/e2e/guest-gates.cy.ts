@@ -1,16 +1,16 @@
 // The suggestion gates for guests: fewer than 3 products give a hint, 3-5 give 3 recipes, 6 or more also give 3 menus.
-// The fridge panel's progress bars and the results page must agree with the API.
+// The fridge panel's "Ready" / "N more" hints and the results page must agree with the API.
 import { SIX_PRODUCTS, THREE_PRODUCTS } from '../support/e2eData';
 import type { ProductKey } from '../support/e2eData';
 import { LANGS, t, type Lang } from '../support/i18n';
 
 const ONE_BY_ONE: readonly ProductKey[] = ['egg', 'potato', 'sirene', 'onion', 'tomato', 'cucumber'];
 
-/** Expected hints of the two progress bars for a fridge with `count` products (web/src/features/fridge/gates.ts: 3 and 6). */
+/** Expected hints of the two "Ready" / "N more" hints for a fridge with `count` products (web/src/features/fridge/gates.ts: 3 and 6). */
 function gateHints(lang: Lang, count: number) {
   return {
-    recipes: count >= 3 ? t(lang, 'fridge.enoughRecipes', { count: 3 }) : t(lang, 'fridge.needMoreRecipes', { count: 3 - count }),
-    menus: count >= 6 ? t(lang, 'fridge.enoughMenus', { count: 3 }) : t(lang, 'fridge.needMoreMenus', { count: 6 - count }),
+    recipes: count >= 3 ? t(lang, 'fridge.ready.ready') : t(lang, 'fridge.ready.more', { count: 3 - count }),
+    menus: count >= 6 ? t(lang, 'fridge.ready.ready') : t(lang, 'fridge.ready.more', { count: 6 - count }),
   };
 }
 
@@ -35,9 +35,9 @@ describe('Guest gates on the fridge page', () => {
         else cy.dataCy('fridge-find').should('not.have.attr', 'aria-disabled', 'true').and('have.attr', 'href');
       });
 
-      // The bars are full at 3 (recipes) and 6 (menus).
-      cy.dataCy('fridge-gate-recipes-bar').should('have.attr', 'aria-valuetext', '3/3');
-      cy.dataCy('fridge-gate-menus-bar').should('have.attr', 'aria-valuetext', '6/6');
+      // Both gates read "Ready" at 3 (recipes) and 6 (menus).
+      cy.dataCy('fridge-gate-recipes-hint').should('have.text', t(lang, 'fridge.ready.ready'));
+      cy.dataCy('fridge-gate-menus-hint').should('have.text', t(lang, 'fridge.ready.ready'));
     });
   });
 
@@ -73,7 +73,7 @@ describe('Guest gates on the results page', () => {
     it(`/${lang}: three products → three recipe cards, no menus yet`, () => {
       cy.visitWithFridge(`/${lang}/recipes`, lang, THREE_PRODUCTS);
 
-      cy.dataCy('results-subtitle').should('have.text', t(lang, 'results.basedOn', { count: 3 }));
+      cy.dataCy('results-subtitle').should('contain.text', t(lang, 'results.basedOn', { count: 3 }));
       cy.dataCy('results-recipe').should('have.length', 3);
       cy.dataCy('results-recipes').should('contain.text', t(lang, 'results.recipesCount', { count: 3 }));
       // Each card says how many of the guest's products it uses.
@@ -96,9 +96,9 @@ describe('Guest gates on the results page', () => {
       cy.dataCy('menu-card').each(($card) => {
         cy.wrap($card).within(() => {
           // Starter, main and dessert, each a link to its recipe page.
-          cy.dataCy('menu-card-starter').find('[data-cy="menu-card-recipe"]').should('have.length', 1);
-          cy.dataCy('menu-card-main').find('[data-cy="menu-card-recipe"]').should('have.length', 1);
-          cy.dataCy('menu-card-dessert').find('[data-cy="menu-card-recipe"]').should('have.length', 1);
+          cy.dataCy('menu-card-course-starter').find('[data-cy="menu-card-recipe"]').should('have.length', 1);
+          cy.dataCy('menu-card-course-main').find('[data-cy="menu-card-recipe"]').should('have.length', 1);
+          cy.dataCy('menu-card-course-dessert').find('[data-cy="menu-card-recipe"]').should('have.length', 1);
           cy.dataCy('menu-card-total').invoke('text').should('match', new RegExp(`^${t(lang, 'results.total', { time: '' }).trim()}`));
           cy.dataCy('menu-card-missing').invoke('text').should('not.be.empty');
         });
@@ -109,7 +109,7 @@ describe('Guest gates on the results page', () => {
   it('a menu card → its dish opens the recipe page', () => {
     cy.visitWithFridge('/en/recipes', 'en', SIX_PRODUCTS);
 
-    cy.dataCy('menu-card').first().find('[data-cy="menu-card-main"] [data-cy="menu-card-recipe"]').then(($link) => {
+    cy.dataCy('menu-card').first().find('[data-cy="menu-card-course-main"] [data-cy="menu-card-recipe"]').then(($link) => {
       const title = $link.text().trim();
       cy.wrap($link).click();
       cy.dataCy('recipe-title').should('have.text', title);

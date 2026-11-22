@@ -241,7 +241,7 @@ describe('Shopping list servings (signed in as the e2e user)', () => {
         expect(milk?.total?.amount).to.eq(600);
         expect(milk?.sources[0]?.servings).to.eq(OTHER);
       });
-      cy.dataCy('header-nav-dashboard').click();
+      cy.dataCy('header-nav-shopping-list').click();
       itemOf('Milk').find('[data-cy="shopping-list-item-amount"]').should('have.text', amount(600, 'millilitre'));
       itemOf('Egg').find('[data-cy="shopping-list-item-amount"]').should('have.text', '4');
       cy.dataCy('shopping-list-source-servings').should('have.length', 2);
@@ -256,7 +256,7 @@ describe('Shopping list servings (signed in as the e2e user)', () => {
 
       cy.wait('@setServings').its('request.body').should('deep.equal', { servings: BASE });
       cy.get('@getList.all').should('have.length.at.least', 2);
-      cy.dataCy('header-nav-dashboard').click();
+      cy.dataCy('header-nav-shopping-list').click();
       cy.dataCy('shopping-list-item').should('have.length', 2);
       cy.dataCy('shopping-list-source-servings').should('not.exist');
     });
@@ -285,7 +285,7 @@ describe('Shopping list servings (signed in as the e2e user)', () => {
 
     it('copy as text and the print page use the totals the server holds for those servings', () => {
       signInThroughForm('en');
-      cy.visit('/en/dashboard');
+      cy.visit('/en/shopping-list');
       cy.dataCy('shopping-list-item').should('have.length', 2);
       itemOf('Milk').find('[data-cy="shopping-list-item-amount"]').should('have.text', amount(450, 'millilitre'));
       cy.window().then((win) => {
@@ -317,7 +317,7 @@ describe('Shopping list servings (signed in as the e2e user)', () => {
         cy.dataCy('recipe-list-servings').should('have.text', t(lang, 'recipeCard.servings', { count: 6 }));
         cy.dataCy('recipe-list-item-on-list').first().should('contain.text', t(lang, 'recipe.listOnList'));
 
-        cy.visit(`/${lang}/dashboard`);
+        cy.visit(`/${lang}/shopping-list`);
         cy.dataCy('shopping-list-source-servings')
           .should('have.length', 2)
           .first()

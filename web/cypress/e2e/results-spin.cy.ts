@@ -31,48 +31,38 @@ function watchSpins() {
   });
 }
 
-describe('Spin the Fork! row on the results page (guest)', () => {
+describe('Spin the Fork! controls on the results page (guest)', () => {
   LANGS.forEach((lang) => {
     it(`/${lang}: each section has its own label`, () => {
       cy.visitWithFridge(RESULTS(lang), lang, SIX_PRODUCTS);
-      cy.dataCy('results-spin-recipes').should('have.text', t(lang, 'results.spinRecipes'));
-      cy.dataCy('results-spin-menus').should('have.text', t(lang, 'results.spinMenus'));
+      cy.dataCy('results-spin-recipes').should('have.text', t(lang, 'spin.recipes'));
+      cy.dataCy('results-spin-menus').should('have.text', t(lang, 'spin.menus'));
     });
   });
 
   SECTIONS.forEach((section) => {
-    it(`${section}: the controls row sits between the heading and the cards, centred, and not inside the heading row`, () => {
+    it(`${section}: the controls sit in the spin hero next to the bell, above the tickets`, () => {
       cy.visitWithFridge(RESULTS('en'), 'en', SIX_PRODUCTS);
-      cy.dataCy(`results-${section}`).within(() => {
-        cy.get('h2').then(($heading) => {
-          cy.dataCy(`results-spin-controls-${section}`).then(($controls) => {
-            cy.get('ul').first().then(($grid) => {
-              const heading = $heading[0]!.getBoundingClientRect();
-              const controls = $controls[0]!.getBoundingClientRect();
-              const grid = $grid[0]!.getBoundingClientRect();
-              expect(heading.bottom, 'heading ends above the controls').to.be.at.most(controls.top + 1);
-              expect(controls.bottom, 'controls end above the cards').to.be.at.most(grid.top + 1);
-              expect($heading.parent()[0]!.contains($controls[0]!), 'controls are outside the heading row').to.eq(false);
-              // The big button is centred over the grid.
-              const button = $controls.find(`[data-cy="results-spin-${section}"]`)[0]!.getBoundingClientRect();
-              const buttonCentre = button.left + button.width / 2;
-              const gridCentre = grid.left + grid.width / 2;
-              expect(Math.abs(buttonCentre - gridCentre), 'button centre vs grid centre (px)').to.be.at.most(3);
-            });
-          });
+      cy.dataCy('spin-hero').within(() => {
+        cy.dataCy(`results-spin-controls-${section}`).should('be.visible');
+        cy.dataCy('spin-bell').should('be.visible');
+      });
+      cy.dataCy('spin-hero').then(($hero) => {
+        cy.dataCy(`results-${section}`).then(($rail) => {
+          expect($hero[0]!.getBoundingClientRect().bottom, 'hero ends above the tickets').to.be.at.most($rail[0]!.getBoundingClientRect().top + 1);
         });
       });
     });
   });
 
-  it('on a 390 px phone the spin button fills the row and the page does not scroll sideways', () => {
+  it('on a 390 px phone the spin button is inside the screen, a thumb-sized target, and the page does not scroll sideways', () => {
     cy.viewport(390, 844);
     cy.visitWithFridge(RESULTS('en'), 'en', SIX_PRODUCTS);
     cy.dataCy('results-spin-recipes').should('be.visible').then(($button) => {
       const rect = $button[0]!.getBoundingClientRect();
       expect(rect.left, 'left edge on screen').to.be.at.least(0);
       expect(rect.right, 'right edge on screen').to.be.at.most(390);
-      expect(rect.width, 'a wide tap target').to.be.greaterThan(220);
+      expect(rect.height, 'a thumb-sized target').to.be.at.least(40);
     });
     cy.document().then((doc) => {
       expect(doc.documentElement.scrollWidth, 'no horizontal scroll').to.be.at.most(390);

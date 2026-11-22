@@ -56,7 +56,6 @@ export function HandBell({ onRing, disabled = false, reason, size = 'lg', classN
       <button
         type="button"
         className={cx(styles.button, !disabled && !hasReason && styles.ready, swinging && styles.swinging)}
-        aria-label={t('spin.bell.label')}
         aria-disabled={hasReason ? true : undefined}
         aria-describedby={hasReason ? reasonId : undefined}
         disabled={disabled && !hasReason}
@@ -77,9 +76,8 @@ export function HandBell({ onRing, disabled = false, reason, size = 'lg', classN
             <path className={styles.swish} d="M10 56c-4 8-4 16 0 24M110 56c4 8 4 16 0 24M2 50c-6 12-6 26 0 38M118 50c6 12 6 26 0 38" />
           </g>
         </svg>
-        <span className={styles.note} aria-hidden="true">
-          {t('spin.bell.note')}
-        </span>
+        <span className={styles.note}>{t('spin.bell.note')}</span>
+        <span className={styles.srOnly}> {t('spin.bell.label')}</span>
       </button>
       {hasReason ? (
         <div id={reasonId} className={styles.reason} data-cy={`${dataCy}-reason`}>

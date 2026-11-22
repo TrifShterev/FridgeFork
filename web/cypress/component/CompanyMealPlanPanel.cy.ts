@@ -18,7 +18,7 @@ function entry(id: string, date: string, slot: string, target: Record<string, un
 }
 
 const RECIPE_TARGET = { kind: 'recipe', recipe: { recipeId: 'r-soup', slug: 'tomato-soup', title: 'Tomato soup' }, menu: null };
-const MENU_TARGET = { kind: 'menu', recipe: null, menu: { id: 'm-dinner', kind: 'custom', name: 'Dinner', theme: null, items: [], totalMinutes: 60, isComplete: true, createdAt: '2026-11-01T10:00:00Z', updatedAt: '2026-11-01T10:00:00Z' } };
+const MENU_TARGET = { kind: 'menu', recipe: null, menu: { id: 'm-dinner', kind: 'custom', name: 'Dinner', theme: null, items: [], totalMinutes: 60, isComplete: true, createdAt: '2026-11-01T10:00:00Z', updatedAt: '2026-11-01T10:00:00Z', missing: [] } };
 
 function body(entries: unknown[]) {
   return { from: '2026-11-19', to: '2026-12-02', entries, plannerDaysAhead: 366, lastPlannableDate: '2027-11-19' };

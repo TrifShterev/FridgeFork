@@ -72,6 +72,10 @@ export function AvatarMenu({ session, onLogout }: AvatarMenuProps) {
 
   const badge = session.planBadge === null ? undefined : t(session.planBadge === 'pro' ? 'nav.planPro' : 'nav.planPremium');
 
+  // WCAG 2.5.3: the name starts with the visible text (the initial, when no photo is shown, then the plan badge).
+  const shownInitial = (session.avatar?.kind ?? 'none') === 'none' ? (session.displayName.trim().charAt(0).toUpperCase()) : '';
+  const buttonLabel = [shownInitial, badge ?? '', t('nav.accountMenu')].filter((part) => part !== '').join(' ');
+
   // The wrapper only forwards keys that belong to the menu button and its items.
   return (
     <div ref={rootRef} className={styles.menuRoot} onKeyDown={onKeyDown}>
@@ -82,7 +86,7 @@ export function AvatarMenu({ session, onLogout }: AvatarMenuProps) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        aria-label={t('nav.accountMenu')}
+        aria-label={buttonLabel}
         onClick={() => {
           setOpen((value) => !value);
         }}

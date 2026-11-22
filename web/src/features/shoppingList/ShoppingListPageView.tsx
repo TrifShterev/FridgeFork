@@ -41,26 +41,42 @@ export interface ShoppingListPageViewProps {
  * render, focus goes back to the row's checkbox (or the neighbour's, or the heading), but only if it was really lost.
  */
 function useRefocus(list: RefObject<HTMLElement | null>, heading: RefObject<HTMLElement | null>) {
-  const pending = useRef<string | null>(null);
-  useEffect(() => {
-    const target = pending.current;
-    if (target === null) return;
-    pending.current = null;
-    const active = document.activeElement;
-    if (active !== null && active !== document.body) return;
-    const element =
-      target === 'heading' ? heading.current : list.current?.querySelector<HTMLElement>(`[data-product-id="${CSS.escape(target)}"] input`);
-    element?.focus();
-  });
+  const frame = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (frame.current !== null) cancelAnimationFrame(frame.current);
+    },
+    [],
+  );
   return useMemo(
     () => ({
       to: (target: string) => {
-        pending.current = target;
+        if (frame.current !== null) cancelAnimationFrame(frame.current);
+        const startedAt = performance.now();
+        // The mutation settles and the list re-renders some frames after the click, so keep watching for a short
+        // window: focus moves only once it was really lost (on <body>, or on an element that is gone or disabled).
+        const step = () => {
+          frame.current = null;
+          if (performance.now() - startedAt > REFOCUS_WINDOW_MS) return;
+          const active = document.activeElement;
+          const lost = active === null || active === document.body || !active.isConnected || (active instanceof HTMLButtonElement && active.disabled);
+          const element =
+            target === 'heading' ? heading.current : list.current?.querySelector<HTMLElement>(`[data-product-id="${CSS.escape(target)}"] input`);
+          if (lost && element) {
+            element.focus();
+            return;
+          }
+          frame.current = requestAnimationFrame(step);
+        };
+        frame.current = requestAnimationFrame(step);
       },
     }),
-    [],
+    [list, heading],
   );
 }
+
+/** A focus request older than this is stale: the user has moved on. */
+const REFOCUS_WINDOW_MS = 1500;
 
 /** Unbought products first, bought ones last; each keeps the server's order (oldest first). */
 function flatOrder(items: readonly ShoppingListItemDto[]): ShoppingListItemDto[] {

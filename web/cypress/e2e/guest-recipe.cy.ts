@@ -19,7 +19,7 @@ describe('Guest recipe page', () => {
       cy.dataCy('recipe-fact-servings').should('contain.text', String(POTATO_EGG_RECIPE.baseServings));
       // Potato, egg and sirene are in the fridge; salt, pepper and oil are pantry staples; the onion is missing.
       cy.contains('[data-cy="recipe-ingredient"]', PRODUCTS.potato[lang]).find('[data-cy="recipe-ingredient-in-fridge"]')
-        .should('have.text', t(lang, 'tags.inFridge'));
+        .should('have.text', t(lang, 'recipe.inYourFridge'));
       cy.contains('[data-cy="recipe-ingredient"]', PRODUCTS.egg[lang]).find('[data-cy="recipe-ingredient-in-fridge"]').should('exist');
       cy.contains('[data-cy="recipe-ingredient"]', PRODUCTS.sirene[lang]).find('[data-cy="recipe-ingredient-in-fridge"]').should('exist');
       cy.contains('[data-cy="recipe-ingredient"]', PRODUCTS.onion[lang]).find('[data-cy="recipe-ingredient-missing"]')
@@ -55,16 +55,17 @@ describe('Guest recipe page', () => {
     cy.dataCy('recipe-method').find('script, iframe, img, a').should('not.exist');
   });
 
-  it('the page has no source link; diets are an array from the API, and no pills show for a recipe that fits none', () => {
-    cy.request<{ diets: unknown }>('/api/v1/recipes/' + POTATO_EGG_RECIPE.slug).then(({ body }) => {
+  it('the page has no source link; the diet pills are exactly the diets of the API response', () => {
+    cy.request<{ diets: string[] }>('/api/v1/recipes/' + POTATO_EGG_RECIPE.slug).then(({ body }) => {
       expect(body.diets, 'diets in the API response').to.be.an('array');
-    });
-    cy.visit(RECIPE_PATH('en'));
-    cy.dataCy('recipe-title').should('be.visible');
+      cy.visit(RECIPE_PATH('en'));
+      cy.dataCy('recipe-title').should('be.visible');
 
-    // The source link was replaced by the diet pills: it must never come back, and an empty list renders nothing.
-    cy.dataCy('recipe-source').should('not.exist');
-    cy.dataCy('recipe-diets').should('not.exist');
+      // The source link was replaced by the diet pills: it must never come back. The seed classifies the recipe, so the pills show.
+      cy.dataCy('recipe-source').should('not.exist');
+      if (body.diets.length === 0) cy.dataCy('recipe-diets').should('not.exist');
+      else cy.dataCy('recipe-diets').find('li').should('have.length', body.diets.length);
+    });
   });
 
   it('an unknown recipe → an error page with a way back, not a blank screen', () => {
@@ -212,7 +213,7 @@ describe('Save gate for guests: the plans page', () => {
     cy.intercept('**/api/v1/auth/**', cy.spy().as('authCalls'));
     cy.intercept('**/api/v1/me**', cy.spy().as('meCalls'));
     cy.visitWithFridge('/en/recipes', 'en', SIX_PRODUCTS);
-    cy.dataCy('results-recipe-view').first().click();
+    cy.dataCy('results-recipe-link').first().click();
     cy.dataCy('recipe-page').should('be.visible');
     cy.get('@authCalls').should('not.have.been.called');
     cy.get('@meCalls').should('not.have.been.called');

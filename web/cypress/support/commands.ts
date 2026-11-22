@@ -40,6 +40,12 @@ declare global {
        * clicks the link `header-lang-<lang>`. The navigation keeps the page, its query and its hash.
        */
       switchLanguage(lang: Lang): Chainable<void>;
+
+      /** Signs out: opens the avatar menu (`header-avatar`) and clicks `header-logout`. */
+      logOut(): Chainable<void>;
+
+      /** Opens My Kitchen (`/dashboard`) from the sidebar: the Kitchen link goes to Kitchen Home, whose Kitchen card links on. */
+      openKitchen(): Chainable<void>;
     }
   }
 }
@@ -84,17 +90,9 @@ Cypress.Commands.add('visitWithFridge', (path, lang, keys) => {
   });
 });
 
-/**
- * Open accessibility defects that axe found, each reported to the owner in a handoff. The rule is switched off for the
- * page checks until the owner fixes it (then delete the entry: the check starts guarding it again). Keep a reproducing
- * spec in guest-a11y-mobile.cy.ts while an entry is here. Empty: no open defects.
- */
-export const KNOWN_AXE_DEFECTS: Readonly<Record<string, string>> = {};
-
 Cypress.Commands.add('checkPageA11y', (context) => {
   cy.injectAxe();
-  const rules = Object.fromEntries(Object.keys(KNOWN_AXE_DEFECTS).map((id) => [id, { enabled: false }]));
-  cy.checkA11y(context, { includedImpacts: ['serious', 'critical'], rules }, (violations) => {
+  cy.checkA11y(context ?? undefined, { includedImpacts: ['serious', 'critical'] }, (violations) => {
     // One readable line per violation in the terminal; the assertion then fails with axe's own message.
     cy.task(
       'log',
@@ -110,6 +108,17 @@ Cypress.Commands.add('switchLanguage', (lang) => {
   });
   cy.dataCy('header-lang-toggle').should('have.attr', 'aria-expanded', 'true');
   cy.dataCy(`header-lang-${lang}`).click();
+});
+
+Cypress.Commands.add('logOut', () => {
+  cy.dataCy('header-avatar').click();
+  cy.dataCy('header-logout').click();
+});
+
+Cypress.Commands.add('openKitchen', () => {
+  cy.dataCy('header-nav-dashboard').click();
+  cy.dataCy('home-card-kitchen-link').click();
+  cy.dataCy('dashboard-page').should('be.visible');
 });
 
 export {};

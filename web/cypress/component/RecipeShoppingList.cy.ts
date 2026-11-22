@@ -241,7 +241,7 @@ describe('RecipeShoppingList: signed in (the server preview)', () => {
     );
     mountPanel('en', {}, all);
 
-    dc('recipe-add-to-list-on-list').should('have.attr', 'href', '/en/dashboard#shopping-list').and('contain.text', t('en', 'shoppingList.onList'));
+    dc('recipe-add-to-list-on-list').should('have.attr', 'href', '/en/shopping-list').and('contain.text', t('en', 'shoppingList.onList'));
     dc('recipe-add-to-list').should('not.exist');
   });
 

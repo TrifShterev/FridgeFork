@@ -159,7 +159,7 @@ export function HomeSpin() {
   );
 
   // Not enough products yet: a short invitation instead of the hero.
-  if (!fridgeLoading && !enough && first.data !== undefined) {
+  if (!fridgeLoading && !enough && (items.length === 0 || first.data !== undefined)) {
     return (
       <section className={styles.invite} aria-labelledby="home-invite-title" data-cy="home-invite">
         <h2 id="home-invite-title" className={styles.inviteTitle}>
@@ -216,7 +216,7 @@ export function HomeSpin() {
         />
       </SpinHero>
 
-      {first.data === undefined || fridgeLoading ? (
+      {(items.length > 0 && first.data === undefined) || fridgeLoading ? (
         <SkeletonGroup label={t('common.loading')} data-cy="home-rail-loading">
           <ul className={styles.skeletons}>
             <RecipeTicketSkeleton />

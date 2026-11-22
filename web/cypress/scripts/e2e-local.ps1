@@ -403,6 +403,9 @@ CREATE DATABASE [$Database] COLLATE Latin1_General_100_CI_AI;
     } else {
       # cmd gives npm.cmd a shell. The build's output goes to a log file: a console that is blocked (QuickEdit selection,
       # a full console buffer) stalls any process that writes to it, which matches the hang of 00:59.
+      # The E2E build is the launch configuration: pages are indexable (robots index,follow) unless they opt out, so the specs
+      # can tell an open page from a private one (redesign-routing, redesign-seo). Pass -ForceBuild after changing this.
+      $env:VITE_SEO_INDEXABLE = 'true'
       Write-Step "Building the web app (limit $BuildTimeoutMinutes min)"
       Invoke-Bounded 'web build' 'web-build' 'cmd.exe' '/d /c npm run build --silent' $web $BuildTimeoutMinutes
     }

@@ -142,7 +142,7 @@ describe('Checkbox', () => {
     dc('cb-label').invoke('outerHeight').should('be.greaterThan', 44);
     dc('cb').then(($input) => {
       const rect = ($input[0] as HTMLElement).getBoundingClientRect();
-      expect(rect.height, 'input stays one control tall').to.be.at.most(44.5);
+      expect(rect.height, 'input stays one control tall (48 px since the redesign)').to.be.at.most(48.5);
     });
   });
 

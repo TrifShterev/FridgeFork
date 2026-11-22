@@ -272,6 +272,9 @@ describe('My Kitchen, the Pro journey (E2E)', () => {
 
     cy.viewport(360, 740);
     cy.visit(`/en/dashboard?tab=planner&view=week&date=${DAY}`);
+    // On a phone the week is a day strip: pick the planned day, its block lists the menu.
+    cy.dataCy('kitchen-planner-day-strip').should('be.visible');
+    cy.get(`[data-cy="kitchen-planner-strip-day"][data-date="${DAY}"]`).click();
     cy.dataCy('kitchen-planner-week').should('contain.text', MENU);
     cy.dataCy('kitchen-planner-menu-courses').should('be.visible');
     cy.dataCy('kitchen-planner-menu-recipe').should('have.length.at.least', 2);

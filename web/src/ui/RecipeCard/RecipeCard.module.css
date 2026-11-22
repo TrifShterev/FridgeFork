@@ -85,7 +85,9 @@
   .compact .courseChip {
     top: auto;
     bottom: var(--ff-space-3);
-    max-width: calc(100% - 2 * var(--ff-space-3));
+
+    /* Stay clear of the icon-only Save too: its box is the right-hand column, even though it sits at the top. */
+    max-width: calc(100% - 3 * var(--ff-space-3) - var(--ff-touch-target));
   }
 }
 

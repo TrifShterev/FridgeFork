@@ -37,7 +37,6 @@ export function AccountStep({ draft, onChange, errors, external, providerHrefs, 
 
   return (
     <>
-      <SocialButtons hrefs={providerHrefs ?? {}} prefix="signup" />
       <Input
         label={t('auth.signup.fields.email')}
         type="email"
@@ -62,6 +61,7 @@ export function AccountStep({ draft, onChange, errors, external, providerHrefs, 
         data-cy="signup-password"
       />
       <PasswordRulesList password={draft.password} data-cy="signup-password-rules" ruleDataCy="signup-password-rule" />
+      <SocialButtons hrefs={providerHrefs ?? {}} prefix="signup" />
       <p className={styles.alt}>
         <span>{t('auth.signup.haveAccount')}</span>
         <Link to={loginHref} className={styles.inlineLink} data-cy="signup-login-link">

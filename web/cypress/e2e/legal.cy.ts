@@ -88,7 +88,8 @@ describe('Legal pages: the operator and company accounts (2026-11-19)', () => {
     it('/' + lang + '/terms: names the operator and Finnish law, has the Company accounts section, and no placeholder is left', () => {
       cy.visit('/' + lang + '/terms');
 
-      cy.dataCy('legal-toc-company').should('be.visible');
+      // The sticky contents list scrolls inside itself, so the last entries start below its fold.
+      cy.dataCy('legal-toc-company').scrollIntoView().should('be.visible');
       cy.dataCy('legal-terms-section-company').should('be.visible');
       cy.dataCy('legal-terms').invoke('text').should('contain', 'Shterev TD').and('contain', '2757634-1');
       cy.dataCy('legal-terms').invoke('text').should('not.match', PLACEHOLDER_RE);

@@ -33,7 +33,7 @@ function enableTwoFactorViaApi(account: RegisteredAccount): Cypress.Chainable<{ 
 }
 
 function logOut() {
-  cy.dataCy('header-logout').click();
+  cy.logOut();
   cy.dataCy('header-login').should('be.visible');
 }
 
@@ -266,7 +266,7 @@ describe('Account: guests and the header', () => {
     });
   });
 
-  it('the header avatar of a signed-in user links to the account; guests see Log in and Sign up', () => {
+  it('the header avatar of a signed-in user opens a menu with the account link; guests see Log in and Sign up', () => {
     cy.visit('/en');
     cy.dataCy('header-login').should('be.visible');
     cy.dataCy('header-signup').should('have.attr', 'href', '/en/signup');
@@ -274,7 +274,9 @@ describe('Account: guests and the header', () => {
     registerViaApi().then((account) => {
       signInThroughForm('en', account);
       cy.visit('/en');
-      cy.dataCy('header-avatar').should('have.attr', 'href', '/en/account').click();
+      // The avatar opens a menu; its Account entry is the link.
+      cy.dataCy('header-avatar').click();
+      cy.dataCy('header-menu-account').should('have.attr', 'href', '/en/account').click();
       cy.location('pathname').should('eq', '/en/account');
       cy.dataCy('account-page').should('be.visible');
     });

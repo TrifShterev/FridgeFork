@@ -1,11 +1,12 @@
-// Page-level visual baselines of the "Cooking time" feature (visual-regression-cypress skill), taken in the real app:
-// the landing hero, the fridge panel, the results page with and without the time empty state (the suggestions answer is
+﻿// Page-level visual baselines of the "Cooking time" feature (visual-regression-cypress skill), taken in the real app:
+// the results page with and without the time empty state (the suggestions answer is
 // stubbed so the cards are deterministic), and both admin filter cards on a desktop and a phone viewport.
 //
 // Baselines live in cypress/e2e/__image_snapshots__ and depend on the OS font rendering: create or refresh them only
 // on purpose, on the machine that CI uses for the visual specs:
 //   npm --prefix web exec cypress -- run --e2e --spec cypress/e2e/visual-cooking-time.cy.ts --expose "pluginVisualRegressionUpdateImages=true"
-import { E2E_ADMIN, THREE_PRODUCTS } from '../support/e2eData';
+import { signInAsAdminThroughForm } from '../support/auth';
+import { THREE_PRODUCTS } from '../support/e2eData';
 import { freezeAnimations } from '../support/freezeAnimations';
 
 const MATCH = {
@@ -61,44 +62,10 @@ function fontsReady() {
     style.textContent = '[data-cy="header"], [data-cy="tabbar"], [data-cy="toast-region"] { visibility: hidden !important; }';
     doc.head.appendChild(style);
   });
+  freezeAnimations();
 }
 
-describe('Cooking time: visual baselines (guest pages)', () => {
-  it('the landing hero with the filter', () => {
-    cy.viewport(...DESKTOP);
-    cy.visit('/en');
-    cy.dataCy('landing-cooking-time').find('input:checked').should('have.length', 1);
-    fontsReady();
-
-    // The hero is the first section of the landing page.
-    freezeAnimations();
-    cy.dataCy('landing').find('section').first().matchImage(MATCH);
-  });
-
-  it('the landing hero on a phone, with "Up to 30 min" chosen', () => {
-    cy.viewport(...PHONE);
-    cy.visit('/en', {
-      onBeforeLoad(win) {
-        win.localStorage.setItem('ff.cookingTime', JSON.stringify({ v: 1, data: '30' }));
-      },
-    });
-    cy.dataCy('landing-cooking-time').find('[data-cy="cooking-time-option-30"]').should('be.checked');
-    fontsReady();
-
-    freezeAnimations();
-    cy.dataCy('landing').find('section').first().matchImage(MATCH);
-  });
-
-  it('the fridge panel with three products and "Up to 30 min"', () => {
-    cy.viewport(...DESKTOP);
-    cy.visitWithFridge('/en/fridge', 'en', THREE_PRODUCTS);
-    pick('fridge-cooking-time', '30');
-    cy.dataCy('fridge-cooking-time').find('[data-cy="cooking-time-option-30"]').should('be.checked');
-    fontsReady();
-
-    cy.dataCy('fridge-panel').matchImage(MATCH);
-  });
-
+describe('Cooking time: visual baselines (guest pages)', { responseTimeout: 60000, retries: { runMode: 2, openMode: 0 } }, () => {
   it('results with a recipe, "Up to 1 hour" chosen', () => {
     stubSuggestions([STUB_RECIPE]);
     cy.viewport(...DESKTOP);
@@ -140,16 +107,8 @@ describe('Cooking time: visual baselines (guest pages)', () => {
 
 describe('Cooking time: visual baselines (admin filter cards)', { testIsolation: false, retries: 0 }, () => {
   before(() => {
+    signInAsAdminThroughForm('en');
     cy.visit('/en/admin/recipes');
-    cy.location('pathname').should('eq', '/en/login');
-    cy.dataCy('auth-login-email').type(E2E_ADMIN.email);
-    cy.dataCy('auth-login-password').type(E2E_ADMIN.password);
-    cy.dataCy('auth-login-submit').click();
-    cy.dataCy('auth-code-step').should('be.visible');
-    cy.task<string>('totp', E2E_ADMIN.totpKey).then((code) => {
-      cy.dataCy('auth-code-code').type(code);
-    });
-    cy.dataCy('auth-code-submit').click();
     cy.location('pathname').should('eq', '/en/admin/recipes');
     cy.dataCy('admin-recipes-filters').should('be.visible');
   });

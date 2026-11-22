@@ -79,3 +79,11 @@
     font-weight: var(--ff-weight-semibold);
   }
 }
+
+/* On a phone the Add button wraps under the product field; keep it above the open suggestion list so it stays clickable. */
+@media (width <= 768px) {
+  .add {
+    position: relative;
+    z-index: 11;
+  }
+}

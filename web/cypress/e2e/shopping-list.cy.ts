@@ -43,10 +43,6 @@ function tick(name: string) {
   itemOf(name).find('[data-cy="shopping-list-item-checkbox"]').check({ force: true });
 }
 
-function groupOf(category: string) {
-  return cy.dataCy('shopping-list-group').filter(`[data-category="${category}"]`);
-}
-
 function expectNoSideScroll(width: number) {
   cy.document().then((doc) => {
     expect(doc.documentElement.scrollWidth, 'page width').to.be.at.most(width);
@@ -62,13 +58,13 @@ describe('Shopping list (signed in as the e2e user)', () => {
     });
   });
 
-  it('a recipe card → "Add missing" → one summary toast; "View list" opens the dashboard list; back on the card the button reads "On your list"', () => {
+  it('a recipe card → "Add missing" → one summary toast; "View list" opens the shopping list page; back on the card the button reads "On your list"', () => {
     signInThroughForm('en');
     visitWithAccountFridge(token, '/en/recipes', 'en', SIX_PRODUCTS);
     cy.dataCy('results-recipe').should('have.length', 3);
 
-    // Every shown recipe offers "Add missing": the server works out what is missing, pantry staples included.
-    cy.dataCy('results-recipe-add-to-list').should('have.length', 3);
+    // A card that misses nothing has no add button; the others offer "Add missing" (the server works out what is missing).
+    cy.dataCy('results-recipe-add-to-list').should('have.length.greaterThan', 0);
     cardOf('greek-salad')
       .find('[data-cy="results-recipe-add-to-list"]')
       .should('contain.text', t('en', 'shoppingList.addMissingToList'))
@@ -80,10 +76,9 @@ describe('Shopping list (signed in as the e2e user)', () => {
     cy.dataCy('saved-recipe-toast').should('not.exist');
     cy.dataCy('shopping-list-added-toast-action').should('have.text', t('en', 'shoppingList.viewList')).click();
 
-    cy.location('pathname').should('eq', '/en/dashboard');
-    cy.location('hash').should('eq', '#shopping-list');
-    cy.dataCy('shopping-list').should('have.attr', 'data-variant', 'section');
-    cy.focused().should('have.attr', 'data-cy', 'shopping-list-title');
+    cy.location('pathname').should('eq', '/en/shopping-list');
+    cy.dataCy('shopping-list').should('have.attr', 'data-variant', 'page');
+    cy.focused().should('have.attr', 'data-cy', 'shopping-list-page-title');
     cy.dataCy('shopping-list-item').should('have.length', 3);
     cy.dataCy('shopping-list-item-name').then(($names) => {
       expect([...$names].map((name) => name.textContent).sort()).to.deep.equal(GREEK_SALAD_MISSING_EN);
@@ -97,7 +92,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
     cardOf('greek-salad')
       .find('[data-cy="results-recipe-add-to-list-on-list"]')
       .should('have.text', t('en', 'shoppingList.onList'))
-      .and('have.attr', 'href', '/en/dashboard#shopping-list');
+      .and('have.attr', 'href', '/en/shopping-list');
   });
 
   LANGS.forEach((lang) => {
@@ -112,14 +107,11 @@ describe('Shopping list (signed in as the e2e user)', () => {
       cy.dataCy('shopping-list-added-toast').should('contain.text', t(lang, 'shoppingList.toastAdded', { count: 3 }));
       cy.dataCy('shopping-list-added-toast-action').should('have.text', t(lang, 'shoppingList.viewList')).click();
 
-      cy.location('pathname').should('eq', `/${lang}/dashboard`);
-      cy.dataCy('shopping-list-title').should('have.text', t(lang, 'shoppingList.title'));
-      cy.dataCy('shopping-list-count').should('have.text', t(lang, 'common.productCount', { count: 3 }));
-      // Olives are vegetables; olive oil and salt are pantry staples.
-      cy.dataCy('shopping-list-group-title')
-        .should('have.length', 2)
-        .and('contain.text', t(lang, 'category.vegetables'))
-        .and('contain.text', t(lang, 'category.pantry'));
+      cy.location('pathname').should('eq', `/${lang}/shopping-list`);
+      cy.dataCy('shopping-list-page-title').should('have.text', t(lang, 'shoppingListPage.title'));
+      cy.dataCy('shopping-list-count').should('have.text', t(lang, 'shoppingList.progress', { checked: 0, total: 3 }));
+      // The list is one flat receipt now: no category groups.
+      cy.dataCy('shopping-list-group').should('not.exist');
       itemOf(OLIVES[lang]).find('[data-cy="shopping-list-item-amount"]').should('have.text', amount(50, 'gram', lang));
       itemOf(OLIVES[lang]).find('[data-cy="shopping-list-item-sources"]').should('contain.text', t(lang, 'shoppingList.forRecipes', { recipes: '' }).trim());
       cy.dataCy('shopping-list-copy').should('have.text', t(lang, 'shoppingList.copy'));
@@ -127,8 +119,8 @@ describe('Shopping list (signed in as the e2e user)', () => {
       // The list is read again in the new language: product names and recipe titles come back translated.
       const other: Lang = lang === 'fi' ? 'bg' : 'fi';
       cy.switchLanguage(other);
-      cy.location('pathname').should('eq', `/${other}/dashboard`);
-      cy.dataCy('shopping-list-title').should('have.text', t(other, 'shoppingList.title'));
+      cy.location('pathname').should('eq', `/${other}/shopping-list`);
+      cy.dataCy('shopping-list-page-title').should('have.text', t(other, 'shoppingListPage.title'));
       itemOf(OLIVES[other]).should('exist');
       itemOf(PRODUCTS['olive-oil'][other]).should('exist');
       itemOf(PRODUCTS.salt[other]).should('exist');
@@ -192,30 +184,31 @@ describe('Shopping list (signed in as the e2e user)', () => {
       });
   });
 
-  it('tick an item → the progress moves, the item sinks to the end of its group, focus stays, and it survives a reload', () => {
+  it('tick an item → the progress moves, the item sinks to the end of the list, focus stays, and it survives a reload', () => {
     fillList(token);
     cy.intercept('PATCH', '**/api/v1/me/shopping-list/items/*').as('check');
     signInThroughForm('en');
-    cy.visit('/en/dashboard');
+    cy.visit('/en/shopping-list');
     cy.dataCy('shopping-list-item').should('have.length', 5);
     cy.dataCy('shopping-list-progress').should('contain.text', t('en', 'shoppingList.progress', { checked: 0, total: 5 }));
-    cy.dataCy('shopping-list-move').should('not.exist');
+    // Nothing bought: the "Done shopping?" card is there, its move button is off, and there is nothing to clear.
+    cy.dataCy('shopping-list-move').should('be.disabled');
     cy.dataCy('shopping-list-clear-checked').should('not.exist');
 
-    // The first dairy item is ticked: it must move behind the other one.
-    groupOf('dairyAndEggs').find('[data-cy="shopping-list-item-name"]').should('have.length', 2).first().invoke('text').then((first) => {
+    // The first item is ticked: it must move behind the open ones (the receipt lists open items first, bought ones last).
+    cy.dataCy('shopping-list-item-name').first().invoke('text').then((first) => {
       itemOf(first).find('[data-cy="shopping-list-item-checkbox"]').check({ force: true });
 
-      groupOf('dairyAndEggs').find('[data-cy="shopping-list-item"]').last().should('have.attr', 'data-checked', 'true')
+      cy.dataCy('shopping-list-item').last().should('have.attr', 'data-checked', 'true')
         .find('[data-cy="shopping-list-item-name"]').should('have.text', first);
-      groupOf('dairyAndEggs').find('[data-cy="shopping-list-item"]').first().should('have.attr', 'data-checked', 'false');
+      cy.dataCy('shopping-list-item').first().should('have.attr', 'data-checked', 'false');
       cy.dataCy('shopping-list-announcement').should('have.text', t('en', 'shoppingList.announceChecked', { name: first }));
       cy.focused().should('have.attr', 'data-cy', 'shopping-list-item-checkbox')
         .closest('[data-cy="shopping-list-item"]').should('have.attr', 'data-checked', 'true');
     });
     cy.dataCy('shopping-list-progress').should('contain.text', t('en', 'shoppingList.progress', { checked: 1, total: 5 }));
     cy.dataCy('shopping-list-progress-bar').should('have.attr', 'value', '1').and('have.attr', 'max', '5');
-    cy.dataCy('shopping-list-move').should('contain.text', t('en', 'shoppingList.moveToFridge', { count: 1 }));
+    cy.dataCy('shopping-list-move').should('contain.text', t('en', 'shoppingList.moveToFridgeShort', { count: 1 }));
     cy.dataCy('shopping-list-clear-checked').should('be.visible');
     cy.wait('@check').its('response.statusCode').should('eq', 204);
 
@@ -223,36 +216,30 @@ describe('Shopping list (signed in as the e2e user)', () => {
 
     cy.dataCy('shopping-list-item').should('have.length', 5);
     cy.dataCy('shopping-list-progress').should('contain.text', t('en', 'shoppingList.progress', { checked: 1, total: 5 }));
-    groupOf('dairyAndEggs').find('[data-cy="shopping-list-item"]').last().should('have.attr', 'data-checked', 'true');
+    cy.dataCy('shopping-list-item').last().should('have.attr', 'data-checked', 'true');
     readList(token).its('checkedCount').should('eq', 1);
 
     // Un-tick: back to nothing bought.
     cy.dataCy('shopping-list-item').filter('[data-checked="true"]').find('[data-cy="shopping-list-item-checkbox"]').uncheck({ force: true });
     cy.dataCy('shopping-list-progress').should('contain.text', t('en', 'shoppingList.progress', { checked: 0, total: 5 }));
-    cy.dataCy('shopping-list-move').should('not.exist');
+    cy.dataCy('shopping-list-move').should('be.disabled');
   });
 
   it('an item with amounts from two recipes shows the sum and names both recipes; mixed units list each recipe\'s share', () => {
     fillList(token);
     signInThroughForm('en');
-    cy.visit('/en/dashboard');
+    cy.visit('/en/shopping-list');
 
     itemOf('Milk').find('[data-cy="shopping-list-item-amount"]').should('have.text', amount(900, 'millilitre'));
     itemOf('Milk').find('[data-cy="shopping-list-item-sources"]').should('contain.text', 'Sweet pancakes').and('contain.text', 'Crepes');
     itemOf('Butter').find('[data-cy="shopping-list-item-amount"]').should('have.text', amount(100, 'gram'));
     itemOf('Carrot').find('[data-cy="shopping-list-item-amount"]').should('have.text', '1');
-    cy.dataCy('shopping-list-group-title').then(($titles) => {
-      expect([...$titles].map((title) => title.textContent)).to.deep.equal([
-        t('en', 'category.dairyAndEggs'),
-        t('en', 'category.vegetables'),
-        t('en', 'category.meatAndFish'),
-      ]);
-    });
+    cy.dataCy('shopping-list-group').should('not.exist');
   });
 
   it('add a product by hand → it lands on the list marked "Added by you", with a polite announcement and no toast', () => {
     signInThroughForm('en');
-    cy.visit('/en/dashboard#shopping-list');
+    cy.visit('/en/shopping-list');
     cy.dataCy('shopping-list-empty').should('be.visible');
     cy.dataCy('shopping-list-empty-cta').should('have.attr', 'href', '/en/fridge');
 
@@ -263,7 +250,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
     cy.dataCy('shopping-list-empty').should('not.exist');
     cy.dataCy('shopping-list-item').should('have.length', 1);
     itemOf('Flour').find('[data-cy="shopping-list-item-manual"]').should('have.text', t('en', 'shoppingList.manual'));
-    itemOf('Flour').find('[data-cy="shopping-list-item-sources"]').should('not.exist');
+    itemOf('Flour').find('[data-cy="shopping-list-item-sources"]').should('contain.text', t('en', 'shoppingList.manual'));
     cy.dataCy('shopping-list-added-toast').should('not.exist');
     cy.dataCy('shopping-list-add-input').should('have.value', '');
 
@@ -279,7 +266,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
 
   it('a name that is not in the catalogue → an error under the box and nothing is added', () => {
     signInThroughForm('en');
-    cy.visit('/en/dashboard#shopping-list');
+    cy.visit('/en/shopping-list');
 
     cy.dataCy('shopping-list-add-input').type('zzzzqqq{enter}');
 
@@ -294,7 +281,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
       checkProduct(token, ids.Carrot as string);
     });
     signInThroughForm('en');
-    cy.visit('/en/dashboard');
+    cy.visit('/en/shopping-list');
     cy.dataCy('shopping-list-item').should('have.length', 5);
     cy.window().then((win) => {
       cy.stub(win.navigator.clipboard, 'writeText').as('writeText').resolves();
@@ -325,7 +312,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
       });
     });
     signInThroughForm('en');
-    cy.visit('/en/dashboard');
+    cy.visit('/en/shopping-list');
     cy.dataCy('shopping-list-progress').should('contain.text', t('en', 'shoppingList.progress', { checked: 5, total: 5 }));
     cy.window().then((win) => {
       cy.stub(win.navigator.clipboard, 'writeText').as('writeText').resolves();
@@ -351,20 +338,20 @@ describe('Shopping list (signed in as the e2e user)', () => {
       checkProduct(token, ids.Olives as string);
     });
     signInThroughForm('en');
-    cy.visit('/en/dashboard');
+    cy.visit('/en/shopping-list');
     cy.dataCy('shopping-list-item').should('have.length', 5);
 
-    cy.dataCy('shopping-list-move').should('have.text', t('en', 'shoppingList.moveToFridge', { count: 2 })).click();
+    cy.dataCy('shopping-list-move').should('have.text', t('en', 'shoppingList.moveToFridgeShort', { count: 2 })).click();
 
     cy.dataCy('shopping-list-moved-toast').should('have.text', t('en', 'shoppingList.moved', { count: 2 }));
     cy.dataCy('shopping-list-item').should('have.length', 3);
     cy.dataCy('shopping-list-progress').should('contain.text', t('en', 'shoppingList.progress', { checked: 0, total: 3 }));
-    cy.focused().should('have.attr', 'data-cy', 'shopping-list-title');
+    cy.focused().should('have.attr', 'data-cy', 'shopping-list-page-title');
 
     cy.dataCy('header-nav-fridge').click();
     cy.dataCy('fridge-count').should('have.text', t('en', 'common.productCount', { count: 2 }));
     cy.dataCy('fridge-item-name').should('contain.text', 'Milk').and('contain.text', 'Olives');
-    cy.contains('[data-cy="fridge-item"]', 'Milk').find('[data-cy="fridge-item-amount"]').should('contain.text', amount(900, 'millilitre'));
+    cy.contains('[data-cy="fridge-item"]', 'Milk').find('[data-cy="fridge-item-stepper-value"]').should('contain.text', amount(900, 'millilitre'));
     cy.dataCy('fridge-shopping-list').find('[data-cy="shopping-list-item"]').should('have.length', 3);
     readList(token).its('totalCount').should('eq', 3);
   });
@@ -375,7 +362,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
       checkProduct(token, ids.Carrot as string);
     });
     signInThroughForm('en');
-    cy.visit('/en/dashboard');
+    cy.visit('/en/shopping-list');
     cy.dataCy('shopping-list-item').should('have.length', 5);
 
     cy.dataCy('shopping-list-clear-checked').click();
@@ -393,14 +380,13 @@ describe('Shopping list (signed in as the e2e user)', () => {
   it('remove one item → it goes, focus moves to the next item, and the list stays otherwise as it was', () => {
     fillList(token);
     signInThroughForm('en');
-    cy.visit('/en/dashboard');
+    cy.visit('/en/shopping-list');
     cy.dataCy('shopping-list-item').should('have.length', 5);
 
     itemOf('Salmon').find('[data-cy="shopping-list-item-remove"]').click();
 
     cy.dataCy('shopping-list-item').should('have.length', 4);
     cy.dataCy('shopping-list-announcement').should('have.text', t('en', 'shoppingList.removed', { name: 'Salmon' }));
-    cy.dataCy('shopping-list-group').filter('[data-category="meatAndFish"]').should('not.exist');
     cy.focused().should('have.attr', 'data-cy', 'shopping-list-item-checkbox');
     readList(token).its('totalCount').should('eq', 4);
   });
@@ -408,7 +394,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
   it('delete the list → Cancel keeps it; Delete asks first, then empties it', () => {
     fillList(token);
     signInThroughForm('en');
-    cy.visit('/en/dashboard');
+    cy.visit('/en/shopping-list');
     cy.dataCy('shopping-list-item').should('have.length', 5);
 
     cy.dataCy('shopping-list-delete').click();
@@ -435,7 +421,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
     cy.dataCy('shopping-list-empty').should('be.visible');
     cy.dataCy('shopping-list-item').should('not.exist');
     cy.dataCy('shopping-list-toolbar').should('not.exist');
-    cy.focused().should('have.attr', 'data-cy', 'shopping-list-title');
+    cy.focused().should('have.attr', 'data-cy', 'shopping-list-page-title');
     readList(token).its('totalCount').should('eq', 0);
   });
 
@@ -444,7 +430,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
       checkProduct(token, ids.Butter as string);
     });
     signInThroughForm('en');
-    cy.visit('/en/dashboard');
+    cy.visit('/en/shopping-list');
     cy.dataCy('shopping-list-item').should('have.length', 5);
     cy.dataCy('shopping-list-print').should('have.attr', 'href', '/en/shopping-list/print');
 
@@ -462,7 +448,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
 
     cy.dataCy('shopping-list-print-now').click();
     cy.get('@print').should('have.been.calledTwice');
-    cy.dataCy('shopping-list-print-back').should('have.attr', 'href', '/en/dashboard#shopping-list');
+    cy.dataCy('shopping-list-print-back').should('have.attr', 'href', '/en/shopping-list');
   });
 
   it('the print page with nothing left to buy → says so and does not open the print dialog', () => {
@@ -516,7 +502,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
     cy.dataCy('recipe-add-to-list-on-list').should('be.visible');
     readList(token).its('totalCount').should('eq', 3);
     cy.dataCy('shopping-list-added-toast-action').click();
-    cy.dataCy('dashboard-recipe').should('have.length', 1);
+    cy.location('pathname').should('eq', '/en/shopping-list');
     cy.dataCy('shopping-list-item').should('have.length', 3);
     itemOf('Olives').should('exist');
   });
@@ -553,7 +539,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
     readList(token).its('totalCount').should('eq', 0);
   });
 
-  it('My Fridge shows the same list as the dashboard, and a tick on one is a tick on the other', () => {
+  it('My Fridge shows the same list as the shopping list page, and a tick on one is a tick on the other', () => {
     fillList(token);
     signInThroughForm('en');
     cy.visit('/en/fridge');
@@ -568,7 +554,7 @@ describe('Shopping list (signed in as the e2e user)', () => {
     tick('Salmon');
     cy.dataCy('fridge-shopping-list').find('[data-cy="shopping-list-progress"]').should('contain.text', t('en', 'shoppingList.progress', { checked: 1, total: 5 }));
 
-    cy.dataCy('header-nav-dashboard').click();
+    cy.dataCy('header-nav-shopping-list').click();
     cy.dataCy('shopping-list-progress').should('contain.text', t('en', 'shoppingList.progress', { checked: 1, total: 5 }));
     itemOf('Salmon').should('have.attr', 'data-checked', 'true');
   });
@@ -582,9 +568,8 @@ describe('Shopping list (signed in as the e2e user)', () => {
   }
 
   const LAYOUTS = [
-    { width: 1440, height: 900, name: 'at 1440 px: the add form | the fridge panel | the shopping list, side by side' },
-    { width: 1100, height: 800, name: 'at 1100 px: the add form across the top, the fridge panel and the list side by side below it' },
-    { width: 800, height: 900, name: 'at 800 px: everything stacks (add form, fridge panel, list)' },
+    { width: 1440, height: 900, name: 'at 1440 px: the add form and the fridge panel on the left, the list below them, the Ready panel on the right' },
+    { width: 800, height: 900, name: 'at 800 px: everything stacks (add form, fridge panel, Ready panel, list)' },
   ] as const;
 
   LAYOUTS.forEach(({ width, height, name }) => {
@@ -597,71 +582,33 @@ describe('Shopping list (signed in as the e2e user)', () => {
 
       boxOf('fridge-add').then((add) => {
         boxOf('fridge-panel').then((panel) => {
-          boxOf('fridge-list-column').then((list) => {
-            if (width >= 1280) {
-              expect(add.right, 'add form is left of the fridge panel').to.be.at.most(panel.left + 1);
-              expect(panel.right, 'fridge panel is left of the list').to.be.at.most(list.left + 1);
-              expect(Math.abs(panel.top - list.top), 'fridge panel and list start on one line').to.be.at.most(2);
-            } else if (width > 900) {
+          boxOf('fridge-side').then((side) => {
+            boxOf('fridge-list-column').then((list) => {
               expect(add.bottom, 'add form is above the fridge panel').to.be.at.most(panel.top + 1);
-              expect(panel.right, 'fridge panel is left of the list').to.be.at.most(list.left + 1);
-              expect(Math.abs(panel.top - list.top), 'fridge panel and list start on one line').to.be.at.most(2);
-            } else {
-              expect(add.bottom, 'add form is above the fridge panel').to.be.at.most(panel.top + 1);
-              expect(panel.bottom, 'fridge panel is above the list').to.be.at.most(list.top + 1);
-              expect(Math.abs(list.left - panel.left), 'one column').to.be.at.most(2);
-            }
+              expect(Math.abs(list.left - panel.left), 'the list is in the fridge panel column').to.be.at.most(2);
+              if (width >= 1280) {
+                expect(panel.right, 'fridge panel is left of the Ready panel').to.be.at.most(side.left + 1);
+                expect(list.top, 'the list is below the fridge panel').to.be.at.least(panel.bottom - 1);
+              } else {
+                expect(panel.bottom, 'fridge panel is above the Ready panel').to.be.at.most(side.top + 1);
+                expect(side.bottom, 'the Ready panel is above the list').to.be.at.most(list.top + 1);
+              }
+            });
           });
         });
       });
-      cy.dataCy('fridge-list-column').should('have.css', 'position', width > 900 ? 'sticky' : 'static');
       expectNoSideScroll(width);
     });
   });
 
-  it('My Fridge: the list column stays in view while the page scrolls and scrolls inside itself', () => {
-    fillList(token);
-    cy.viewport(1440, 720);
-    signInThroughForm('en');
-    visitWithAccountFridge(token, '/en/fridge', 'en', SIX_PRODUCTS);
-    cy.dataCy('fridge-list-column').find('[data-cy="shopping-list-item"]').should('have.length', 5);
-
-    cy.dataCy('fridge-list-column').should('have.css', 'position', 'sticky').and('have.css', 'overflow-y', 'auto');
-    cy.scrollTo('bottom');
-    boxOf('fridge-list-column').then((list) => {
-      expect(list.top, 'top of the list column after scrolling').to.be.at.least(0);
-      expect(list.bottom, 'bottom of the list column after scrolling').to.be.at.most(720);
-    });
-    cy.dataCy('shopping-list-copy').should('be.visible');
-  });
-
-  it('My Fridge on a short screen: the list column is a normal block beside the fridge panel, and every product can be scrolled to', () => {
-    fillList(token);
-    cy.viewport(1280, 500);
-    signInThroughForm('en');
-    visitWithAccountFridge(token, '/en/fridge', 'en', SIX_PRODUCTS);
-    cy.dataCy('fridge-list-column').find('[data-cy="shopping-list-item"]').should('have.length', 5);
-
-    cy.dataCy('fridge-list-column').should('have.css', 'position', 'static');
-    cy.dataCy('fridge-side').should('have.css', 'position', 'static');
-    boxOf('fridge-panel').then((panel) => {
-      boxOf('fridge-list-column').then((list) => {
-        expect(panel.right, 'fridge panel is left of the list').to.be.at.most(list.left + 1);
-      });
-    });
-    cy.scrollTo('bottom');
-    cy.dataCy('shopping-list-item').last().scrollIntoView().should('be.visible');
-    cy.dataCy('shopping-list-copy').scrollIntoView().should('be.visible');
-  });
-
-  it('a 390 px phone → the list on the dashboard, My Fridge and the print page fit the screen and pass axe', () => {
+  it('a 390 px phone → the shopping list page, My Fridge and the print page fit the screen and pass axe', () => {
     fillList(token).then((ids) => {
       checkProduct(token, ids.Butter as string);
     });
     cy.viewport(...MOBILE);
     signInThroughForm('en');
 
-    cy.visit('/en/dashboard#shopping-list');
+    cy.visit('/en/shopping-list');
     cy.dataCy('shopping-list-item').should('have.length', 5);
     expectNoSideScroll(MOBILE[0]);
     cy.checkPageA11y();
@@ -732,5 +679,50 @@ describe('Shopping list: saving a menu as Admin (Pro and above may save menus)',
       // Leave the account as the next run expects it.
       resetAccount(adminToken);
     });
+  });
+});
+
+describe('Shopping list: focus after an action', () => {
+  let token = '';
+
+  beforeEach(() => {
+    freshAccount().then((accessToken) => {
+      token = accessToken;
+    });
+  });
+
+  it('remove one item → focus moves to a neighbouring checkbox', () => {
+    fillList(token);
+    signInThroughForm('en');
+    cy.visit('/en/shopping-list');
+    cy.dataCy('shopping-list-item').should('have.length', 5);
+
+    itemOf('Salmon').find('[data-cy="shopping-list-item-remove"]').click();
+
+    cy.dataCy('shopping-list-item').should('have.length', 4);
+    cy.focused().should('have.attr', 'data-cy', 'shopping-list-item-checkbox');
+  });
+
+  it('move bought products to the fridge → focus goes to the page heading', () => {
+    fillList(token).then((ids) => {
+      checkProduct(token, ids.Milk as string);
+    });
+    signInThroughForm('en');
+    cy.visit('/en/shopping-list');
+    cy.dataCy('shopping-list-move').click();
+
+    cy.dataCy('shopping-list-moved-toast').should('exist');
+    cy.focused().should('have.attr', 'data-cy', 'shopping-list-page-title');
+  });
+
+  it('delete the list → focus goes to the page heading', () => {
+    fillList(token);
+    signInThroughForm('en');
+    cy.visit('/en/shopping-list');
+    cy.dataCy('shopping-list-delete').click();
+    cy.dataCy('shopping-list-delete-confirm').click();
+
+    cy.dataCy('shopping-list-empty').should('be.visible');
+    cy.focused().should('have.attr', 'data-cy', 'shopping-list-page-title');
   });
 });

@@ -121,7 +121,8 @@ function fillForm(lang: Lang, input: FormInput) {
   cy.dataCy('user-recipe-form-servings').clear();
   cy.dataCy('user-recipe-form-servings').type(input.servings ?? '4');
   cy.dataCy('user-recipe-form-minutes').type(input.minutes ?? '40');
-  if (input.course !== undefined) cy.dataCy('user-recipe-form-course').select(input.course);
+  // The course is a radiogroup of chips now (not a select): the radio input is the native one, hidden by its chip.
+  if (input.course !== undefined) cy.dataCy(`user-recipe-form-course-${input.course}`).check({ force: true });
   if (input.visibility !== undefined) chooseVisibility(input.visibility);
 
   (input.ingredients ?? DEFAULT_INGREDIENTS).forEach((ingredient, index) => {
@@ -240,7 +241,7 @@ describe('User recipes (one story: user, admin, user, admin, then guards)', { te
 
   it('the user signs in, opens My kitchen and starts a recipe with "Add recipe"', () => {
     signInThroughForm('bg');
-    cy.dataCy('header-nav-dashboard').click();
+    cy.openKitchen();
 
     cy.dataCy('dashboard-my-recipes').should('be.visible');
     cy.dataCy('dashboard-my-recipes-link').should('have.attr', 'href', '/bg/my-recipes');
@@ -420,7 +421,7 @@ describe('User recipes (one story: user, admin, user, admin, then guards)', { te
   });
 
   it('log out ends the user session', () => {
-    cy.dataCy('header-logout').click();
+    cy.logOut();
     cy.dataCy('header-login').should('be.visible');
   });
 
@@ -570,7 +571,7 @@ describe('User recipes (one story: user, admin, user, admin, then guards)', { te
   });
 
   it('log out ends the admin session', () => {
-    cy.dataCy('header-logout').click();
+    cy.logOut();
     cy.dataCy('admin').should('not.exist');
   });
 
@@ -679,7 +680,7 @@ describe('User recipes (one story: user, admin, user, admin, then guards)', { te
     cy.dataCy('user-recipe-form-cancel').click();
 
     cy.viewport(...DESKTOP);
-    cy.dataCy('header-logout').click();
+    cy.logOut();
     cy.dataCy('header-login').should('be.visible');
   });
 
@@ -759,7 +760,7 @@ describe('User recipes (one story: user, admin, user, admin, then guards)', { te
         expect(problem.code, 'conflict code').to.equal('recipe-not-pending');
       });
     });
-    cy.dataCy('header-logout').click();
+    cy.logOut();
     cy.dataCy('admin').should('not.exist');
   });
 
@@ -810,7 +811,7 @@ describe('User recipes (one story: user, admin, user, admin, then guards)', { te
   });
 
   it('the dashboard lists Alpha with "My recipe"; removing it keeps it in My Recipes, and Add to My Kitchen brings it back', () => {
-    cy.dataCy('header-nav-dashboard').click();
+    cy.openKitchen();
     dashboardItemOf(ALPHA).find('[data-cy="dashboard-recipe-mine"]').should('have.text', t('en', 'dashboard.mineTag'));
     dashboardItemOf(ALPHA).find('[data-cy="dashboard-recipe-remove"]').click();
     cy.dataCy('dashboard-removed-toast').should('contain.text', t('en', 'dashboard.removedOwn'));
@@ -823,7 +824,7 @@ describe('User recipes (one story: user, admin, user, admin, then guards)', { te
     cy.dataCy('my-recipes-toast').should('contain.text', t('en', 'userRecipes.toast.addedToKitchen'));
     cardOf(ALPHA).find('[data-cy="my-recipes-in-kitchen"]').should('be.visible');
 
-    cy.dataCy('header-nav-dashboard').click();
+    cy.openKitchen();
     dashboardCardOf(ALPHA).should('be.visible');
   });
 
@@ -892,7 +893,7 @@ describe('User recipes (one story: user, admin, user, admin, then guards)', { te
   });
 
   it('the user sees the note on the private recipe, the request is closed, and the recipe is still in My Kitchen', () => {
-    cy.dataCy('header-logout').click();
+    cy.logOut();
     cy.dataCy('header-login').should('be.visible');
     signInThroughForm('en');
     openMyRecipes();
@@ -911,7 +912,7 @@ describe('User recipes (one story: user, admin, user, admin, then guards)', { te
     cardOf(ALPHA).find('[data-cy="my-recipes-visibility-request"]').should('be.visible');
     cy.dataCy('my-recipes-usage').should('have.text', t('en', 'userRecipes.usage', { used: 9, limit: 10 }));
 
-    cy.dataCy('header-logout').click();
+    cy.logOut();
     cy.dataCy('header-login').should('be.visible');
     signInAsAdminThroughForm('en');
     openSubmissionsTab();
@@ -921,7 +922,7 @@ describe('User recipes (one story: user, admin, user, admin, then guards)', { te
     cy.dataCy('admin-submission-toast').should('contain.text', t('en', 'admin.submissions.changeApproved'));
     cy.contains('[data-cy="admin-submissions-row"]', ALPHA).should('not.exist');
     expectSubmissionsTabCount(queueAtStart - 3);
-    cy.dataCy('header-logout').click();
+    cy.logOut();
     cy.dataCy('admin').should('not.exist');
   });
 
@@ -941,7 +942,7 @@ describe('User recipes (one story: user, admin, user, admin, then guards)', { te
   });
 
   it('log out after the visibility story', () => {
-    cy.dataCy('header-logout').click();
+    cy.logOut();
     cy.dataCy('header-login').should('be.visible');
   });
 
@@ -1073,7 +1074,7 @@ describe('User recipes (one story: user, admin, user, admin, then guards)', { te
   });
 
   it('6k. clean-up: the second user\'s pending test recipes are deleted (a delete does not count), so the queue is not left full', () => {
-    cy.dataCy('header-logout').click();
+    cy.logOut();
     cy.dataCy('header-login').should('be.visible');
     tokenFor(E2E_USER_TWO).then((token) => {
       listMine(token).then((list) => {

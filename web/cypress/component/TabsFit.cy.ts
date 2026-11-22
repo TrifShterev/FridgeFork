@@ -96,7 +96,8 @@ describe('Tab bars at phone widths: Account', () => {
         cy.viewport(width, 800);
         mountAccount(lang);
 
-        cy.get('[data-cy="account-tabs"] [role="tablist"]').should('be.visible');
+        // The Account tabs are links in a nav now (no role=tablist): the nav is the container to wait for.
+        cy.get('[data-cy="account-tabs"]').should('be.visible');
         assertTabsFit('account-tabs', ACCOUNT_TABS);
         assertNoPageScroll();
       });

@@ -105,6 +105,13 @@ function rowOf(name: string) {
   return cy.contains('[data-cy="shopping-list-item-name"]', new RegExp(`^${name}$`)).closest('[data-cy="shopping-list-item"]');
 }
 
+/** axe on one region (serious and critical only); a violation fails with one readable line per rule and its nodes. */
+function checkA11y(context: string) {
+  cy.checkA11y(context, { includedImpacts: ['serious', 'critical'] }, (violations) => {
+    throw new Error(violations.map((v) => `${v.impact ?? '?'} ${v.id}: ${v.help} (${String(v.nodes.length)} nodes) ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`).join(' // '));
+  });
+}
+
 describe('ShoppingListView: groups and order', () => {
   it('shows the five groups in the fridge order, each titled, and leaves out a group without items', () => {
     mountView(listOf([SPICE, FLOUR, SALMON, OLIVES, MILK]));
@@ -582,24 +589,24 @@ describe('ShoppingListView: accessibility', () => {
   it('the full list passes axe (serious and critical) on a desktop and on a 390 px phone', () => {
     mountView(listOf(RICH_ITEMS));
     cy.injectAxe();
-    cy.checkA11y('[data-cy="shopping-list"]', { includedImpacts: ['serious', 'critical'] });
+    checkA11y('[data-cy="shopping-list"]');
 
     cy.viewport(390, 844);
     mountView(listOf(RICH_ITEMS), 'en', { variant: 'card' });
     cy.injectAxe();
-    cy.checkA11y('[data-cy="shopping-list"]', { includedImpacts: ['serious', 'critical'] });
+    checkA11y('[data-cy="shopping-list"]');
   });
 
   it('the empty state and the open delete dialog pass axe', () => {
     mountView(listOf([]), 'en', { fridgeEmpty: true });
     cy.injectAxe();
-    cy.checkA11y('[data-cy="shopping-list"]', { includedImpacts: ['serious', 'critical'] });
+    checkA11y('[data-cy="shopping-list"]');
 
     mountView(listOf(RICH_ITEMS));
     dc('shopping-list-delete').click();
     dc('shopping-list-delete-modal').should('be.visible');
     cy.injectAxe();
-    cy.checkA11y('[data-cy="shopping-list-delete-modal"]', { includedImpacts: ['serious', 'critical'] });
+    checkA11y('[data-cy="shopping-list-delete-modal"]');
   });
 
   it('every tick target is at least 44 px tall', () => {
@@ -653,12 +660,12 @@ describe('ShoppingListView: per-recipe servings', () => {
   it('the parchment list passes axe (serious and critical) with bought and scaled rows, on a desktop and on a phone', () => {
     mountView(listOf([SCALED, MILK, BUTTER, OLIVES]));
     cy.injectAxe();
-    cy.checkA11y('[data-cy="shopping-list"]', { includedImpacts: ['serious', 'critical'] });
+    checkA11y('[data-cy="shopping-list"]');
 
     cy.viewport(390, 844);
     mountView(listOf([SCALED, MILK, BUTTER, OLIVES]), 'fi', { variant: 'card' });
     cy.injectAxe();
-    cy.checkA11y('[data-cy="shopping-list"]', { includedImpacts: ['serious', 'critical'] });
+    checkA11y('[data-cy="shopping-list"]');
   });
 
   // ---------------------------------------------------------------- read-only (someone else's list: the company admin's view)

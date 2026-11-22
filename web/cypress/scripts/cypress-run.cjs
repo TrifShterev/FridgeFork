@@ -66,6 +66,8 @@ async function main() {
       browser: options.browser ?? 'electron',
       spec,
       config,
+      // FRIDGEFORK_UPDATE_IMAGES=1 rewrites the visual baselines (pluginVisualRegressionUpdateImages); set it only for a refresh.
+      ...(process.env.FRIDGEFORK_UPDATE_IMAGES === '1' ? { expose: { pluginVisualRegressionUpdateImages: true } } : {}),
       quiet: false,
     });
 

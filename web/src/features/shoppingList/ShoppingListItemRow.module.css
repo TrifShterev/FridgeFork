@@ -128,13 +128,12 @@
 
 /* A bought line drops into place; the tick is written with a small flourish. */
 @keyframes settle {
+  /* No opacity here: text must keep full contrast (WCAG AA) at every frame, not just when the animation ends. */
   from {
-    opacity: 0.4;
     transform: translateY(calc(var(--ff-space-2) * -1));
   }
 
   to {
-    opacity: 1;
     transform: translateY(0);
   }
 }

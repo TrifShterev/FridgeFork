@@ -83,7 +83,8 @@ describe('My Kitchen planner visual baselines', () => {
     mountPlanner('en', 'week', 360);
 
     cy.dataCy('kitchen-planner-week').should('be.visible');
-    cy.dataCy('kitchen-planner-entry').should('have.length', ENTRIES.length);
+    // On a phone the week shows one day at a time (the day strip picks it): Monday 2026-11-16 holds five of the eight entries.
+    cy.dataCy('kitchen-planner-entry').should('have.length', ENTRIES.filter((entry) => entry.date === '2026-11-16').length);
     cy.dataCy('kitchen-planner-entry').each(($entry) => {
       const entry = $entry[0] as HTMLElement;
       const box = entry.getBoundingClientRect();

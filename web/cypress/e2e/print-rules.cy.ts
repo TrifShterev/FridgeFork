@@ -91,7 +91,7 @@ describe('Print rules for an Admin account (every recipe)', () => {
     signInAsAdminThroughForm('en');
     cy.visitWithFridge('/en/recipes', 'en', SIX_PRODUCTS);
     // The card's own link opens the recipe (a click on the card body does not navigate).
-    cy.dataCy('results-recipe-view').first().click();
+    cy.dataCy('results-recipe-link').first().click();
     cy.dataCy('recipe-print').should('be.visible');
     stubPrint();
     cy.dataCy('recipe-print').click();

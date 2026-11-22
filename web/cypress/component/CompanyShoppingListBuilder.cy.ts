@@ -15,7 +15,7 @@ const USER_ID = 'u-staff';
 const BASE = `/api/v1/company/users/${USER_ID}`;
 
 function menu(id: string, kind: 'custom' | 'generated', name: string | null) {
-  return { id, kind, name, theme: null, items: [], totalMinutes: 60, isComplete: true, createdAt: '2026-11-01T10:00:00Z', updatedAt: '2026-11-01T10:00:00Z' };
+  return { id, kind, name, theme: null, items: [], totalMinutes: 60, isComplete: true, createdAt: '2026-11-01T10:00:00Z', updatedAt: '2026-11-01T10:00:00Z', missing: [] };
 }
 
 const MENUS = {

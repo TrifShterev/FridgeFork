@@ -1,5 +1,5 @@
 /// <reference types="cypress" />
-// The 24 h spin quota on one results section (SpinControls): "n of N left" while spins remain, the Spin button disabled
+// The 24 h spin quota on one results section (SpinControls): "n of N recipe spins left" while spins remain, the Spin button disabled
 // with the QuotaWait line once the quota is used up, no count for an unlimited plan, and nextReached (the next round was
 // already charged or cached) keeping Spin live at 0. The clock is faked for the timer. No network.
 import { createElement } from 'react';
@@ -41,7 +41,8 @@ describe('SpinControls quota', () => {
       dc('results-recipes-quota').should('be.visible').and('contain.text', t(lang, 'quota.upgrade.spins'));
       dc('results-recipes-quota-upgrade').should('have.attr', 'href', `/${lang}/pro?plan=pro`);
       dc('results-recipes-quota-timer').should('have.text', t(lang, 'time.hoursMinutes', { h: 5, m: 12 }));
-      dc('results-recipes-quota-left').should('not.exist');
+      // The count stays visible at 0, with the reset time beside it.
+      dc('results-recipes-quota-left').should('contain.text', t(lang, 'spin.left.recipes', { left: 0, limit: 1 })).and('contain.text', ' · ');
     });
   });
 
@@ -63,7 +64,7 @@ describe('SpinControls quota', () => {
     mountSpin('en', 'recipes', { quota: { limit: 5, used: 2, remaining: 3, resetsAt: null } as SpinSectionQuotaDto });
 
     dc('results-spin-recipes').should('be.enabled');
-    dc('results-recipes-quota-left').should('have.text', t('en', 'quota.left', { left: 3, limit: 5 }));
+    dc('results-recipes-quota-left').should('have.text', t('en', 'spin.left.recipes', { left: 3, limit: 5 }));
     dc('results-recipes-quota').should('not.exist');
   });
 
@@ -80,7 +81,7 @@ describe('SpinControls quota', () => {
 
     dc('results-spin-recipes').should('be.enabled');
     dc('results-recipes-quota').should('not.exist');
-    dc('results-recipes-quota-left').should('have.text', t('en', 'quota.left', { left: 0, limit: 1 }));
+    dc('results-recipes-quota-left').should('contain.text', t('en', 'spin.left.recipes', { left: 0, limit: 1 }));
   });
 
   it('a guest (no quota) has no count, no wait line, and a live Spin button', () => {

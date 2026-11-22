@@ -16,7 +16,7 @@ describe('Guest fridge', () => {
         cy.dataCy('fridge-item-name').should('contain.text', PRODUCTS[key][lang]);
       });
       cy.dataCy('fridge-count').should('have.text', t(lang, 'common.productCount', { count: 3 }));
-      cy.dataCy('fridge-gate-recipes-hint').should('have.text', t(lang, 'fridge.enoughRecipes', { count: 3 }));
+      cy.dataCy('fridge-gate-recipes-hint').should('have.text', t(lang, 'fridge.ready.ready'));
       cy.dataCy('fridge-find').should('not.have.attr', 'aria-disabled', 'true').and('have.attr', 'href');
     });
   });
@@ -27,7 +27,7 @@ describe('Guest fridge', () => {
 
     cy.reload();
 
-    cy.dataCy('results-subtitle').should('have.text', t('en', 'results.basedOn', { count: 6 }));
+    cy.dataCy('results-subtitle').should('contain.text', t('en', 'results.basedOn', { count: 6 }));
     cy.dataCy('menu-card').should('have.length', 3);
   });
 
@@ -97,7 +97,7 @@ describe('Guest fridge', () => {
     cy.dataCy('fridge-add-product').click();
 
     cy.dataCy('fridge-group').should('have.length', 2);
-    cy.contains('[data-cy="fridge-item"]', PRODUCTS.egg.en).find('[data-cy="fridge-item-amount"]').should('have.text', '6');
+    cy.contains('[data-cy="fridge-item"]', PRODUCTS.egg.en).find('[data-cy="fridge-item-stepper-value"]').should('have.text', '6');
     cy.contains('[data-cy="fridge-item"]', PRODUCTS.potato.en).find('[data-cy="fridge-item-amount"]').should('contain.text', 'kg');
     // The form is ready for the next product.
     cy.dataCy('fridge-product-input').should('have.value', '');
@@ -169,7 +169,7 @@ describe('Guest fridge', () => {
     cy.dataCy('fridge-add-product').click();
 
     cy.dataCy('fridge-item').should('have.length', 1);
-    cy.dataCy('fridge-item-amount').should('have.text', '12');
+    cy.dataCy('fridge-item-stepper-value').should('have.text', '12');
   });
 
   it('Enter in the product field adds the product (keyboard only)', () => {

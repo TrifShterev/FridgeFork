@@ -7,6 +7,8 @@
 import { ABOUT_SIGNATURE, CONTACT_SIGNATURE } from '../../src/lib/brand';
 import { LANGS, t, type Lang } from '../support/i18n';
 
+const SITE_ORIGIN = 'https://fridgefork.com';
+
 const PAGES = ['about', 'contact'] as const;
 type Page = (typeof PAGES)[number];
 const WIDTHS = [360, 768, 1280] as const;
@@ -53,16 +55,16 @@ function expectPartnersInView() {
 
 /** Title, description, canonical and the four alternates (x-default points to /bg). */
 function expectSeoTags(lang: Lang, page: Page) {
-  cy.location('origin').then((origin) => {
-    cy.title().should('eq', `${t(lang, `nav.${page}`)} · ${t(lang, 'common.appName')}`);
-    cy.get('meta[name="description"]').should('have.attr', 'content', t(lang, `${page}.meta.description`));
-    cy.get('link[rel="canonical"]').should('have.length', 1).and('have.attr', 'href', `${origin}/${lang}/${page}`);
-    LANGS.forEach((alternate) => {
-      cy.get(`link[rel="alternate"][hreflang="${alternate}"]`).should('have.length', 1).and('have.attr', 'href', `${origin}/${alternate}/${page}`);
-    });
-    cy.get('link[rel="alternate"][hreflang="x-default"]').should('have.attr', 'href', `${origin}/bg/${page}`);
-    cy.get('link[rel="alternate"]').should('have.length', 4);
+  // The SEO origin is the site's public origin (VITE_SITE_ORIGIN, default https://fridgefork.com), not the origin of the test server.
+  const origin = SITE_ORIGIN;
+  cy.title().should('eq', `${t(lang, `seo.${page}.title`)} · ${t(lang, 'common.appName')}`);
+  cy.get('meta[name="description"]').should('have.attr', 'content', t(lang, `seo.${page}.description`));
+  cy.get('link[rel="canonical"]').should('have.length', 1).and('have.attr', 'href', `${origin}/${lang}/${page}`);
+  LANGS.forEach((alternate) => {
+    cy.get(`link[rel="alternate"][hreflang="${alternate}"]`).should('have.length', 1).and('have.attr', 'href', `${origin}/${alternate}/${page}`);
   });
+  cy.get('link[rel="alternate"][hreflang="x-default"]').should('have.attr', 'href', `${origin}/bg/${page}`);
+  cy.get('link[rel="alternate"]').should('have.length', 4);
 }
 
 function expectAboutCopy(lang: Lang) {
@@ -154,8 +156,14 @@ describe('About and Contact pages: head, copy and links', () => {
 
     cy.location('pathname').should('eq', '/en/fridge');
     cy.get('link[rel="canonical"], link[rel="alternate"][hreflang]').should('not.exist');
-    cy.get('meta[name="description"]').should('not.exist');
-    cy.title().should('not.eq', `${t('en', 'nav.about')} · ${t('en', 'common.appName')}`);
+    // The fridge page keeps a description of its own (at most one); it is never About's.
+    cy.get('head meta[name="description"]').should(($metas) => {
+      expect($metas.length, 'description tags').to.be.at.most(1);
+      $metas.each((_index, meta) => {
+        expect(meta.getAttribute('content')).not.to.eq(t('en', 'seo.about.description'));
+      });
+    });
+    cy.title().should('not.eq', `${t('en', 'seo.about.title')} · ${t('en', 'common.appName')}`);
   });
 });
 
@@ -251,15 +259,16 @@ describe('Navigation to the About and Contact pages', () => {
 });
 
 describe('Header language dropdown on the pages', () => {
-  it('at 360 px the open dropdown is fully inside the screen, no link is covered, and nothing scrolls sideways', () => {
+  it('at 360 px the language links of the open menu are fully inside the screen, none is covered, and nothing scrolls sideways', () => {
     cy.viewport(360, 800);
     visitPage('en', 'about');
 
-    cy.dataCy('header-lang-toggle').click();
-    cy.dataCy('header-lang-panel').should('be.visible');
+    // On a phone the public header keeps only Log in; the languages live in the menu sheet (public-menu-lang).
+    cy.dataCy('public-menu-open').click();
+    cy.dataCy('public-menu').should('be.visible');
 
     LANGS.forEach((lang) => {
-      cy.dataCy(`header-lang-${lang}`)
+      cy.dataCy(`public-menu-lang-${lang}`)
         .should('be.visible')
         .should(($link) => {
           const link = $link[0] as HTMLElement;
@@ -269,7 +278,7 @@ describe('Header language dropdown on the pages', () => {
           expect(rect.right, `${lang} link right edge`).to.be.lte(doc.documentElement.clientWidth);
 
           const top = doc.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-          expect(top?.closest(`[data-cy="header-lang-${lang}"]`), `what is on top of the ${lang} link`).to.equal(link);
+          expect(top?.closest(`[data-cy="public-menu-lang-${lang}"]`), `what is on top of the ${lang} link`).to.equal(link);
         });
     });
     expectNoSideScroll();

@@ -60,26 +60,25 @@ describe('Recipe photos (guest)', () => {
       }),
     }).as('getRecipe');
 
-    // Results: the first card has a photo and the chip, the second the placeholder.
+    // Results: the first card has a photo, the second the placeholder.
     cy.visitWithFridge('/en/recipes', 'en', THREE_PRODUCTS);
     cy.wait('@suggest');
     cy.wait('@photo');
 
     cy.dataCy('results-recipe').should('have.length', 2);
+    // The ticket has no course chip on the photo any more: the first card shows the photo (alt = the title), the second the placeholder.
     cy.dataCy('results-recipe').eq(0).within(() => {
-      cy.dataCy('results-recipe-photo').should('be.visible').and('have.attr', 'src', PHOTO_PATH);
-      cy.dataCy('results-recipe-course').should('be.visible').and('have.text', t('en', 'course.main'));
-      cy.dataCy('results-recipe-no-photo').should('not.exist');
+      cy.dataCy('results-recipe-photo').should('be.visible').and('have.attr', 'src', PHOTO_PATH).and('have.attr', 'alt', 'Photo soup');
+      cy.dataCy('results-recipe-photo-placeholder').should('not.exist');
     });
     cy.dataCy('results-recipe').eq(1).within(() => {
-      cy.dataCy('results-recipe-no-photo').should('be.visible').and('contain.text', t('en', 'course.main'));
+      cy.dataCy('results-recipe-photo-placeholder').should('exist');
       cy.dataCy('results-recipe-photo').should('not.exist');
-      cy.dataCy('results-recipe-course').should('not.exist');
     });
     cy.dataCy('results-recipe-photo').should('have.length', 1);
 
     // Open the card with the photo: the recipe page shows the photo as its cover, the course as the first tag, the credit.
-    cy.dataCy('results-recipe').eq(0).find('[data-cy="results-recipe-view"]').click();
+    cy.dataCy('results-recipe').eq(0).find('[data-cy="results-recipe-link"]').click();
     cy.location('pathname').should('eq', '/en/recipes/photo-soup');
     cy.wait('@getRecipe');
 

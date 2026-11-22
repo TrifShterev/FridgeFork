@@ -17,6 +17,10 @@ function mountPro(lang: Lang, user?: CurrentUserDto, plans = PLANS) {
     : mountConnected(lang, createElement(ProPage));
 }
 
+beforeEach(() => {
+  cy.viewport(1280, 900);
+});
+
 afterEach(() => {
   endSession();
 });
@@ -30,10 +34,13 @@ describe('Pro page: the Premium section', () => {
       dc('pro-premium').should('be.visible');
       dc('pro-premium-prices').should('be.visible');
       dc('pro-premium-price-monthly').should('have.text', t(lang, 'pro.priceMonthly', { price: money(lang, PLANS.premiumMonthly.price) }));
-      dc('pro-premium-price-yearly').should(
-        'contain.text',
-        t(lang, 'pro.priceYearlyTotal', { price: money(lang, PLANS.premiumYearly.monthlyEquivalent), total: money(lang, PLANS.premiumYearly.price), percent: PLANS.premiumYearly.discountPercent }),
-      );
+      dc('pro-premium-price-yearly').should('not.exist');
+
+      dc('pro-billing-yearly').click();
+
+      dc('pro-premium-price-monthly').should('not.exist');
+      dc('pro-premium-price-yearly').should('have.text', t(lang, 'pro.priceMonthly', { price: money(lang, PLANS.premiumYearly.monthlyEquivalent) }));
+      dc('pro-premium-prices').should('contain.text', t(lang, 'pro.billedYearly', { total: money(lang, PLANS.premiumYearly.price), percent: PLANS.premiumYearly.discountPercent }));
     });
 
     it(`/${lang}: shows the plan rows (limits, Not included, Unlimited), and the SnapMyFridge row and note while the scanner is in beta`, () => {
@@ -41,13 +48,13 @@ describe('Pro page: the Premium section', () => {
       mountPro(lang, undefined, { ...PLANS, snapFridgeAvailable: false });
       cy.wait('@getPlans');
 
-      dc('pro-premium-row-spins').should('contain.text', t(lang, 'pro.compare.unlimited'));
-      dc('pro-premium-row-snap').should('contain.text', t(lang, 'pro.compare.soon'));
-      dc('pro-premium-row-extraFridges').should('contain.text', '3');
-      dc('pro-pro-row-extraFridges').should('contain.text', '1');
-      dc('pro-free-row-extraFridges').should('contain.text', t(lang, 'pro.compare.notIncluded'));
+      dc('pro-compare-spins-premium').should('contain.text', t(lang, 'pro.compare.unlimited'));
+      dc('pro-compare-snap-premium').should('contain.text', t(lang, 'pro.compare.soon'));
+      dc('pro-compare-extraFridges-premium').should('contain.text', '3');
+      dc('pro-compare-extraFridges-pro').should('contain.text', '1');
+      dc('pro-compare-extraFridges-free').should('contain.text', t(lang, 'pro.compare.notIncluded'));
       dc('pro-premium-soon').should('have.text', t(lang, 'pro.snapSoon'));
-      dc('pro-pro-row-snap').should('contain.text', t(lang, 'pro.compare.soon'));
+      dc('pro-compare-snap-pro').should('contain.text', t(lang, 'pro.compare.soon'));
     });
   });
 

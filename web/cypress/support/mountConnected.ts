@@ -20,6 +20,7 @@ export const USER: CurrentUserDto = {
   email: 'cook@example.com',
   displayName: 'Cook',
   roles: ['User'],
+  createdAt: '2026-01-15T09:00:00Z',
   twoFactorEnabled: false,
   roleLevel: 'user',
   proExpiresAt: null,

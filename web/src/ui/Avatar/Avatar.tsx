@@ -32,7 +32,9 @@ export function Avatar({ planBadge, ...props }: AvatarProps) {
   return (
     <span className={styles.root}>
       <AvatarBase {...props} />
-      <span className={styles.badge} data-cy={props['data-cy'] ? `${props['data-cy']}-plan` : undefined}>
+      {/* A real space between the initial and the badge: the visible text reads "E PRO", not "EPRO". It does not render in a flex box. */}
+      {' '}
+      <span className={styles.badge} aria-hidden={props.decorative ? 'true' : undefined} data-cy={props['data-cy'] ? `${props['data-cy']}-plan` : undefined}>
         {planBadge}
       </span>
     </span>

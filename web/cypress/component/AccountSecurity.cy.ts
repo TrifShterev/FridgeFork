@@ -403,7 +403,7 @@ describe('Account Security: linked sign-ins and the tabs', () => {
   it('the Profile, Security and Plan tabs switch the panel and keep the tab in the address', () => {
     mountSecurity(USER);
 
-    dc('account-tabs-tab-security').should('have.attr', 'aria-selected', 'true');
+    dc('account-tabs-tab-security').should('have.attr', 'aria-current', 'page');
     dc('account-tabs-tab-plan').click();
     dc('account-plan').should('be.visible');
     dc('account-security').should('not.exist');

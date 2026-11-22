@@ -50,7 +50,10 @@ param(
 
   [string[]]$Spec = @(),
 
-  [string]$LogDir = ''
+  [string]$LogDir = '',
+
+  # Visual baselines are rewritten (pluginVisualRegressionUpdateImages=true). Use only for an intentional refresh.
+  [switch]$UpdateImages
 )
 
 $ErrorActionPreference = 'Stop'
@@ -122,7 +125,9 @@ function Invoke-CypressProcess([string[]]$SpecPaths, [string]$LogPath) {
   # Windows PowerShell 5.1's Tee-Object has no -Encoding, so the log is written here as UTF-8 (no BOM).
   $writer = [System.IO.StreamWriter]::new($LogPath, $false, [System.Text.UTF8Encoding]::new($false))
   try {
-    & node $cypressCli run --component --spec $list --reporter spec 2>&1 | ForEach-Object {
+    $extra = @()
+    if ($UpdateImages) { $extra = @('--expose', 'pluginVisualRegressionUpdateImages=true') }
+    & node $cypressCli run --component --spec $list --reporter spec @extra 2>&1 | ForEach-Object {
       $text = "$_"
       $writer.WriteLine($text)
       Write-Host $text
@@ -236,9 +241,12 @@ Write-Host ''
 Write-Host '==== Component run summary ====' -ForegroundColor Cyan
 $results | Select-Object Pass, Batch, Specs, Tests, Passing, Failing, Result, Seconds | Format-Table -AutoSize | Out-Host
 
-$totalTests = @($results | Where-Object { $_.Tests -is [int] } | Measure-Object -Property Tests -Sum).Sum
-$totalPassing = @($results | Where-Object { $_.Passing -is [int] } | Measure-Object -Property Passing -Sum).Sum
-$totalFailing = @($results | Where-Object { $_.Failing -is [int] } | Measure-Object -Property Failing -Sum).Sum
+$totalTests = 0; $totalPassing = 0; $totalFailing = 0
+foreach ($r in $results) {
+  if ($r.Tests -is [int]) { $totalTests += $r.Tests }
+  if ($r.Passing -is [int]) { $totalPassing += $r.Passing }
+  if ($r.Failing -is [int]) { $totalFailing += $r.Failing }
+}
 Write-Host ("Totals: {0} tests, {1} passing, {2} failing; {3} process(es); wall time {4:N0} s ({5:N1} min)." -f `
   $totalTests, $totalPassing, $totalFailing, $results.Count, $overall.Elapsed.TotalSeconds, $overall.Elapsed.TotalMinutes)
 

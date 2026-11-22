@@ -211,6 +211,7 @@ export function RecipeTicket({
           {!preview ? (
             <footer className={styles.footer}>
               <span
+                role="img"
                 className={styles.score}
                 aria-label={rating && rating.count > 0 ? t('recipeCard.rating', { average: rating.average.toFixed(1), count: rating.count }) : t('recipeTicket.new')}
                 data-cy={sel('score')}
@@ -219,7 +220,7 @@ export function RecipeTicket({
                 <span aria-hidden="true">{rating && rating.count > 0 ? rating.average.toFixed(1) : t('recipeTicket.new')}</span>
               </span>
               {commentCount !== undefined ? (
-                <span className={styles.comments} aria-label={t('recipeTicket.comments', { count: commentCount })} data-cy={sel('comments')}>
+                <span className={styles.comments} role="img" aria-label={t('recipeTicket.comments', { count: commentCount })} data-cy={sel('comments')}>
                   <CommentIcon size={16} />
                   <span aria-hidden="true">{commentCount}</span>
                 </span>
