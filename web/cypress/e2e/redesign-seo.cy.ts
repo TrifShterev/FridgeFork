@@ -2,7 +2,7 @@
 // Indexable recipes of the E2E seed are Kaggle, Admin and User; gotvach.bg ones are roasted-pepper-salad, stuffed-peppers and
 // baked-apples (E2eSeedData.cs). The web build of the E2E run is made with VITE_SEO_INDEXABLE=true (e2e-local.ps1).
 import { POTATO_EGG_RECIPE } from '../support/e2eData';
-import { expectIndexable, expectNoIndex, expectOneTitleAndDescription, jsonLdBlocks } from '../support/head';
+import { expectIndexable, expectNoIndex, expectOneJsonLdGraph, expectOneTitleAndDescription, jsonLdBlocks, jsonLdNode } from '../support/head';
 import { LANGS } from '../support/i18n';
 
 const GOTVACH_SLUGS = ['roasted-pepper-salad', 'stuffed-peppers', 'baked-apples'] as const;
@@ -43,15 +43,17 @@ describe('A Kaggle recipe (indexable)', () => {
     cy.get('link[rel="alternate"][hreflang="bg"]').should('have.length', 1);
     expectOneTitleAndDescription();
 
+    expectOneJsonLdGraph();
     jsonLdBlocks().then((blocks) => {
-      const recipe = blocks.find((block) => block['@type'] === 'Recipe');
+      const recipe = jsonLdNode(blocks, 'Recipe');
       expect(recipe, 'Recipe JSON-LD').to.exist;
       expect(recipe!.name, 'name').to.eq(POTATO_EGG_RECIPE.titles.en);
       expect(String(recipe!.license ?? ''), 'licence').to.match(/^https?:\/\//);
       expect(recipe!.recipeInstructions, 'steps').to.be.an('array').that.is.not.empty;
       expect(recipe!.aggregateRating, 'no rating').to.be.undefined;
       expect(recipe!.nutrition, 'no nutrition').to.be.undefined;
-      const breadcrumb = blocks.find((block) => block['@type'] === 'BreadcrumbList');
+      expect(jsonLdNode(blocks, 'WebPage'), 'WebPage').to.exist;
+      const breadcrumb = jsonLdNode(blocks, 'BreadcrumbList');
       expect(breadcrumb, 'BreadcrumbList JSON-LD').to.exist;
       const items = breadcrumb!.itemListElement as { position: number }[];
       expect(items[0]!.position, 'positions start at 1').to.eq(1);
@@ -139,9 +141,16 @@ describe('Recipe hubs', () => {
     cy.dataCy('hub-course-page').should('be.visible');
     cy.dataCy('hub-recipe').should('have.length.greaterThan', 0);
     cy.dataCy('hub-fridge-cta').should('have.attr', 'href', '/en/fridge');
+    expectOneJsonLdGraph();
     jsonLdBlocks().then((blocks) => {
-      const collection = blocks.find((block) => block['@type'] === 'CollectionPage');
+      const collection = jsonLdNode(blocks, 'CollectionPage');
       expect(collection, 'CollectionPage JSON-LD').to.exist;
+      // The ItemList is the CollectionPage's mainEntity (nested, not a top-level graph node).
+      const list = collection!.mainEntity as { '@type': string; numberOfItems: number; itemListElement: unknown[] };
+      expect(list['@type'], 'ItemList mainEntity').to.eq('ItemList');
+      expect(list.itemListElement, 'list items').to.have.length.greaterThan(0);
+      expect(list.numberOfItems, 'numberOfItems matches the list').to.eq(list.itemListElement.length);
+      expect(jsonLdNode(blocks, 'BreadcrumbList'), 'BreadcrumbList JSON-LD').to.exist;
     });
   });
 
@@ -175,11 +184,23 @@ describe('While the site is closed, the public SEO pages stay reachable', () => 
     cy.dataCy('coming-soon').should('not.exist');
   });
 
-  it('the blog stub renders while the site is closed', () => {
+  it('the blog index renders while the site is closed', () => {
     cy.visit('/en/blog');
     cy.wait('@siteStatus');
     cy.dataCy('blog-page').should('be.visible');
     cy.dataCy('coming-soon').should('not.exist');
+  });
+});
+
+describe('The home page', () => {
+  it('has one JSON-LD graph with WebPage and WebApplication', () => {
+    cy.visit('/en');
+    cy.get('head title').should('have.length', 1);
+    expectOneJsonLdGraph();
+    jsonLdBlocks().then((blocks) => {
+      expect(jsonLdNode(blocks, 'WebPage'), 'WebPage JSON-LD').to.exist;
+      expect(jsonLdNode(blocks, 'WebApplication'), 'WebApplication JSON-LD').to.exist;
+    });
   });
 });
 
@@ -189,8 +210,11 @@ describe('The SnapMyFridge landing', () => {
     cy.dataCy('snap-landing-page').should('be.visible');
     cy.get('link[rel="canonical"]').should('have.length', 1).and('have.attr', 'href').and('match', /\/en\/snap-my-fridge$/);
     cy.dataCy('snap-landing-faq-item').should('have.length', 6);
+    expectOneJsonLdGraph();
     jsonLdBlocks().then((blocks) => {
-      const faq = blocks.find((block) => block['@type'] === 'FAQPage');
+      expect(jsonLdNode(blocks, 'WebPage'), 'WebPage JSON-LD').to.exist;
+      expect(jsonLdNode(blocks, 'BreadcrumbList'), 'BreadcrumbList JSON-LD').to.exist;
+      const faq = jsonLdNode(blocks, 'FAQPage');
       expect(faq, 'FAQPage JSON-LD').to.exist;
       expect(faq!.mainEntity as unknown[], 'FAQ questions').to.have.length(6);
     });

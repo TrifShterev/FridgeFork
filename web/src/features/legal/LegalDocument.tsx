@@ -48,6 +48,7 @@ export function LegalDocument({
         description={description}
         path={`/${doc}`}
         language={lang}
+        basicGraph
       />
       <p className={styles.banner} role="note" data-cy="legal-draft-banner">
         {t("legal.draftBanner")}

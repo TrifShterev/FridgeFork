@@ -1,3 +1,4 @@
+import { LANGUAGES } from '../i18n/languages';
 import { SITE_NAME, SITE_ORIGIN } from './siteConfig';
 
 export type JsonObject = Record<string, unknown>;
@@ -20,14 +21,14 @@ export function organizationSchema(input: { logo?: string; sameAs?: string[] } =
   });
 }
 
-export function webSiteSchema(input: { searchUrlTemplate?: string; inLanguage?: string } = {}): JsonObject {
+export function webSiteSchema(input: { searchUrlTemplate?: string; inLanguage?: string | readonly string[] } = {}): JsonObject {
   return compact({
     '@context': CONTEXT,
     '@type': 'WebSite',
     '@id': `${SITE_ORIGIN}/#website`,
     name: SITE_NAME,
     url: SITE_ORIGIN,
-    inLanguage: input.inLanguage,
+    inLanguage: input.inLanguage ? (typeof input.inLanguage === 'string' ? input.inLanguage : [...input.inLanguage]) : undefined,
     publisher: { '@id': `${SITE_ORIGIN}/#organization` },
     potentialAction: input.searchUrlTemplate
       ? {
@@ -186,4 +187,162 @@ export function blogPostingSchema(input: BlogPostingInput): JsonObject {
     publisher: { '@id': `${SITE_ORIGIN}/#organization` },
     inLanguage: input.inLanguage,
   });
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// One `@graph` per page. Every page lists Organization and WebSite once (with their @ids); the page's own nodes refer to
+// them, and to each other, by @id instead of repeating them.
+// ---------------------------------------------------------------------------------------------------------------------
+
+const ORGANIZATION_ID = `${SITE_ORIGIN}/#organization`;
+
+/** Drops the per-node `@context` (the graph carries one) and anything undefined. */
+function withoutContext(node: JsonObject): JsonObject {
+  const rest = { ...node };
+  delete rest['@context'];
+  return rest;
+}
+
+/**
+ * Wraps the page's nodes in a single `{ "@context", "@graph" }` object, with Organization and WebSite first.
+ * Serialize the result with `serializeJsonLd` and render it with `<JsonLd data={...} />`.
+ */
+export function pageGraph(nodes: readonly (JsonObject | undefined)[]): JsonObject {
+  const own = nodes.flatMap((node) => (node ? [withoutContext(node)] : []));
+  // The site is one entity in three languages, so WebSite names all of them on every page (the page's own language is on its WebPage).
+  const shared = [organizationSchema(), webSiteSchema({ inLanguage: LANGUAGES })].map(withoutContext);
+  const ids = new Set(own.map((node) => node['@id']));
+  return { '@context': CONTEXT, '@graph': [...shared.filter((node) => !ids.has(node['@id'])), ...own] };
+}
+
+/** `https://x/en/recipes/a` -> `https://x/en/recipes/a#webpage`. */
+export function nodeId(url: string, fragment: string): string {
+  return `${url}#${fragment}`;
+}
+
+function pageNode(type: string, input: WebPageInput, extra: JsonObject = {}): JsonObject {
+  return compact({
+    '@type': type,
+    '@id': nodeId(input.url, 'webpage'),
+    url: input.url,
+    name: input.name,
+    description: input.description,
+    inLanguage: input.inLanguage,
+    isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+    ...extra,
+  });
+}
+
+function crumbNode(url: string, crumbs: { name: string; url: string }[]): JsonObject {
+  return { ...withoutContext(breadcrumbListSchema(crumbs)), '@id': nodeId(url, 'breadcrumb') };
+}
+
+export interface RecipeGraphInput {
+  page: WebPageInput;
+  recipe: RecipeSchemaInput;
+  crumbs: { name: string; url: string }[];
+}
+
+/** Recipe page: WebPage + Recipe + BreadcrumbList. The recipe's own `url` is the page. */
+export function recipeGraph(input: RecipeGraphInput): JsonObject {
+  const { url } = input.page;
+  return pageGraph(
+    [
+      pageNode('WebPage', input.page, {
+        breadcrumb: { '@id': nodeId(url, 'breadcrumb') },
+        mainEntity: { '@id': nodeId(url, 'recipe') },
+        ...(input.recipe.images?.[0] ? { primaryImageOfPage: { '@type': 'ImageObject', url: input.recipe.images[0] } } : {}),
+      }),
+      { ...withoutContext(recipeSchema(input.recipe)), '@id': nodeId(url, 'recipe'), mainEntityOfPage: { '@id': nodeId(url, 'webpage') } },
+      crumbNode(url, input.crumbs),
+    ],
+  );
+}
+
+/** Hub (and any list page): CollectionPage + ItemList + BreadcrumbList. */
+export function collectionGraph(input: CollectionPageInput & { crumbs: { name: string; url: string }[]; extra?: JsonObject[] }): JsonObject {
+  const collection = withoutContext(collectionPageSchema(input));
+  return pageGraph(
+    [
+      { ...collection, '@id': nodeId(input.url, 'webpage'), breadcrumb: { '@id': nodeId(input.url, 'breadcrumb') } },
+      crumbNode(input.url, input.crumbs),
+      ...(input.extra ?? []),
+    ],
+  );
+}
+
+/** Blog index: Blog + CollectionPage (+ ItemList) + BreadcrumbList. */
+export function blogIndexGraph(input: CollectionPageInput & { crumbs: { name: string; url: string }[] }): JsonObject {
+  const blog = compact({
+    '@type': 'Blog',
+    '@id': nodeId(input.url, 'blog'),
+    url: input.url,
+    name: input.name,
+    description: input.description,
+    inLanguage: input.inLanguage,
+    publisher: { '@id': ORGANIZATION_ID },
+    mainEntityOfPage: { '@id': nodeId(input.url, 'webpage') },
+  });
+  return collectionGraph({ ...input, extra: [blog] });
+}
+
+export interface BlogPostGraphInput {
+  posting: BlogPostingInput;
+  faq: { question: string; answer: string }[];
+  crumbs: { name: string; url: string }[];
+  pageName: string;
+}
+
+/** Article: BlogPosting + (FAQPage when the article has a FAQ, otherwise WebPage) + BreadcrumbList. */
+export function blogPostGraph(input: BlogPostGraphInput): JsonObject {
+  const { url } = input.posting;
+  const page: WebPageInput = {
+    url,
+    name: input.pageName,
+    ...(input.posting.description ? { description: input.posting.description } : {}),
+    ...(input.posting.inLanguage ? { inLanguage: input.posting.inLanguage } : {}),
+  };
+  const faq = input.faq.length > 0 ? withoutContext(faqPageSchema(input.faq)) : undefined;
+  const pageType = faq ? pageNode('FAQPage', page, { mainEntity: faq.mainEntity, breadcrumb: { '@id': nodeId(url, 'breadcrumb') } }) : pageNode('WebPage', page, { breadcrumb: { '@id': nodeId(url, 'breadcrumb') } });
+  return pageGraph(
+    [
+      pageType,
+      { ...withoutContext(blogPostingSchema(input.posting)), '@id': nodeId(url, 'article'), mainEntityOfPage: { '@id': nodeId(url, 'webpage') } },
+      crumbNode(url, input.crumbs),
+    ],
+  );
+}
+
+/** SnapMyFridge landing: WebPage + FAQPage + BreadcrumbList. */
+export function faqPageGraph(input: { page: WebPageInput; faq: { question: string; answer: string }[]; crumbs: { name: string; url: string }[] }): JsonObject {
+  const { url } = input.page;
+  return pageGraph(
+    [
+      pageNode('WebPage', input.page, { breadcrumb: { '@id': nodeId(url, 'breadcrumb') }, mainEntity: { '@id': nodeId(url, 'faq') } }),
+      { ...withoutContext(faqPageSchema(input.faq)), '@id': nodeId(url, 'faq'), isPartOf: { '@id': nodeId(url, 'webpage') } },
+      crumbNode(url, input.crumbs),
+    ],
+  );
+}
+
+/** Landing: WebPage + the web app (free to start). Organization and WebSite come with every graph. */
+export function landingGraph(input: { page: WebPageInput; appDescription: string }): JsonObject {
+  const app = compact({
+    '@type': 'WebApplication',
+    '@id': `${SITE_ORIGIN}/#app`,
+    name: SITE_NAME,
+    url: SITE_ORIGIN,
+    description: input.appDescription,
+    applicationCategory: 'LifestyleApplication',
+    operatingSystem: 'Any (web browser)',
+    inLanguage: input.page.inLanguage,
+    publisher: { '@id': ORGANIZATION_ID },
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+  });
+  return pageGraph([pageNode('WebPage', input.page, { about: { '@id': `${SITE_ORIGIN}/#app` } }), app]);
+}
+
+/** A plain page (about, contact, legal ...): WebPage, plus the shared Organization and WebSite. */
+export function webPageGraph(input: WebPageInput): JsonObject {
+  return pageGraph([pageNode('WebPage', input)]);
 }

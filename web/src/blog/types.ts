@@ -45,6 +45,8 @@ export interface BlogPostMeta {
   /** Null while the image file does not exist yet (a draft then shows the placeholder photo, never in og:image). */
   image: BlogImage | null;
   imageAlt: string;
+  /** Social-share image (1200x630) from the optional `ogImage` field; null when the article has none (og:image falls back to the hero, then the site default). */
+  ogImage: string | null;
   tags: string[];
   features: string[];
   /** A main (pillar) article. */

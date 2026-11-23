@@ -7,7 +7,7 @@ import { BlogLink } from '../blog/BlogLink';
 import { useLanguage } from '../../i18n/useLanguage';
 import { JsonLd } from '../../seo/JsonLd';
 import { absoluteUrl, buildPageUrl } from '../../seo/meta';
-import { breadcrumbListSchema, faqPageSchema, webPageSchema } from '../../seo/schema';
+import { faqPageGraph } from '../../seo/schema';
 import { SeoHead } from '../../seo/SeoHead';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { Card } from '../../ui/Card/Card';
@@ -66,14 +66,16 @@ export function SnapLandingPage() {
   return (
     <div data-cy="snap-landing-page">
       <SeoHead title={t('seo.snap.title')} description={description} path="/snap-my-fridge" language={lang} />
-      <JsonLd data={webPageSchema({ url: pageUrl, name: t('seo.snap.title'), description, inLanguage: lang })} />
       <JsonLd
-        data={breadcrumbListSchema([
-          { name: t('recipe.crumbHome'), url: absoluteUrl(paths.home(lang)) },
-          { name, url: pageUrl },
-        ])}
+        data={faqPageGraph({
+          page: { url: pageUrl, name: t('seo.snap.title'), description, inLanguage: lang },
+          faq: faq.map((entry) => ({ question: entry.question, answer: entry.answer })),
+          crumbs: [
+            { name: t('recipe.crumbHome'), url: absoluteUrl(paths.home(lang)) },
+            { name, url: pageUrl },
+          ],
+        })}
       />
-      <JsonLd data={faqPageSchema(faq.map((entry) => ({ question: entry.question, answer: entry.answer })))} />
 
       <section className={styles.hero} aria-labelledby="snap-landing-title">
         <div className={styles.heroText}>

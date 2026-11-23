@@ -20,7 +20,7 @@ export function AboutPage() {
 
   return (
     <article data-cy="about-page">
-      <SeoHead title={t('seo.about.title')} description={t('seo.about.description')} path="/about" language={lang} />
+      <SeoHead title={t('seo.about.title')} description={t('seo.about.description')} path="/about" language={lang} basicGraph />
       <header className={styles.hero} data-cy="about-hero">
         <div className={styles.glow} aria-hidden="true" />
         <div className={styles.heroInner}>

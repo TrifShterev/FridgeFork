@@ -158,6 +158,10 @@ function parseFile(root: string, lang: BlogLanguage, file: string, source: strin
   const author = text('author');
   const imageSrc = text('image');
   const imageAlt = text('imageAlt');
+  // Optional: the 1200x630 share image. A present value must be a string.
+  const ogImageRaw = data.ogImage;
+  if (ogImageRaw !== undefined && typeof ogImageRaw !== 'string') fail('"ogImage" must be a path such as /images/blog/{id}-og.jpg');
+  const ogImageSrc = typeof ogImageRaw === 'string' ? ogImageRaw.trim() : '';
   if (seoTitle !== '' && chars(seoTitle) > SEO_TITLE_MAX) fail(`seoTitle is ${String(chars(seoTitle))} characters, the limit is ${String(SEO_TITLE_MAX)}`);
   if (description !== '' && (chars(description) < DESCRIPTION_MIN || chars(description) > DESCRIPTION_MAX)) {
     fail(`description is ${String(chars(description))} characters, it must be ${String(DESCRIPTION_MIN)}-${String(DESCRIPTION_MAX)}`);
@@ -209,6 +213,8 @@ function parseFile(root: string, lang: BlogLanguage, file: string, source: strin
   if (/<\/?[a-z][^>]*>/i.test(body.replace(/`[^`]*`/g, ''))) fail('the body contains raw HTML; use plain Markdown (HTML is never rendered)');
 
   const image = imageSrc === '' ? null : loadImage(root, imageSrc);
+  const ogImage = ogImageSrc === '' || loadImage(root, ogImageSrc) === null ? null : ogImageSrc;
+  if (ogImageSrc !== '' && ogImage === null && !draft) fail(`ogImage "${ogImageSrc}" does not exist in public/ (only a draft may lack its image)`);
   if (imageSrc !== '' && image === null && !draft) fail(`image "${imageSrc}" does not exist in public/ (only a draft may lack its image)`);
 
   if (errors.length > 0 || date === null || updated === null || tags === null || features === null || takeaways === null) return { errors };
@@ -224,6 +230,7 @@ function parseFile(root: string, lang: BlogLanguage, file: string, source: strin
     author,
     image,
     imageAlt,
+    ogImage,
     tags,
     features,
     pillar: pillarRaw === true,
@@ -283,6 +290,7 @@ function metaOf(post: BlogPostData): BlogPostMeta {
     author: post.author,
     image: post.image,
     imageAlt: post.imageAlt,
+    ogImage: post.ogImage,
     tags: post.tags,
     features: post.features,
     pillar: post.pillar,

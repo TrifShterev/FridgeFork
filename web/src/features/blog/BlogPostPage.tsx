@@ -7,8 +7,8 @@ import { blogPostAlternates, formatBlogDate } from '../../blog/seo';
 import type { BlogPostData } from '../../blog/types';
 import { useLanguage } from '../../i18n/useLanguage';
 import { JsonLd } from '../../seo/JsonLd';
-import { absoluteUrl, buildPageUrl } from '../../seo/meta';
-import { blogPostingSchema, breadcrumbListSchema, faqPageSchema } from '../../seo/schema';
+import { absoluteUrl, buildPageUrl, OG_IMAGE_SIZE } from '../../seo/meta';
+import { blogPostGraph } from '../../seo/schema';
 import { NoIndexHead, SeoHead } from '../../seo/SeoHead';
 import { Card } from '../../ui/Card/Card';
 import { PlaceholderPhoto } from '../../ui/PlaceholderPhoto/PlaceholderPhoto';
@@ -72,29 +72,34 @@ export function BlogPostPage() {
         alternates={alternates}
         type="article"
         noindex={post.draft}
-        {...(post.image ? { image: post.image.src, imageAlt: post.imageAlt } : {})}
+        {...(post.ogImage
+          ? { image: post.ogImage, imageAlt: post.imageAlt, imageSize: OG_IMAGE_SIZE }
+          : post.image
+            ? { image: post.image.src, imageAlt: post.imageAlt, imageSize: { width: post.image.width, height: post.image.height } }
+            : {})}
       />
       <JsonLd
-        data={blogPostingSchema({
-          headline: post.title,
-          url,
-          description: post.description,
-          ...(post.image ? { image: absoluteUrl(post.image.src) } : {}),
-          datePublished: post.date,
-          dateModified: post.updated,
-          ...(author ? { authorName: author.name, authorType: author.type } : {}),
-          inLanguage: lang,
-          keywords: post.tags,
+        data={blogPostGraph({
+          pageName: post.seoTitle,
+          posting: {
+            headline: post.title,
+            url,
+            description: post.description,
+            ...(post.image ? { image: absoluteUrl(post.image.src) } : {}),
+            datePublished: post.date,
+            dateModified: post.updated,
+            ...(author ? { authorName: author.name, authorType: author.type } : {}),
+            inLanguage: lang,
+            keywords: post.tags,
+          },
+          faq: post.faq.map((entry) => ({ question: entry.q, answer: entry.a })),
+          crumbs: [
+            { name: t('recipe.crumbHome'), url: buildPageUrl(lang, '') },
+            { name: t('blog.crumbBlog'), url: buildPageUrl(lang, '/blog') },
+            { name: post.title, url },
+          ],
         })}
       />
-      <JsonLd
-        data={breadcrumbListSchema([
-          { name: t('recipe.crumbHome'), url: buildPageUrl(lang, '') },
-          { name: t('blog.crumbBlog'), url: buildPageUrl(lang, '/blog') },
-          { name: post.title, url },
-        ])}
-      />
-      {post.faq.length > 0 ? <JsonLd data={faqPageSchema(post.faq.map((entry) => ({ question: entry.q, answer: entry.a })))} /> : null}
 
       <BlogCrumbs
         items={[{ name: t('recipe.crumbHome'), to: paths.home(lang) }, { name: t('blog.crumbBlog'), to: paths.blog(lang) }, { name: post.title }]}
@@ -142,6 +147,10 @@ export function BlogPostPage() {
           </header>
 
           <figure className={styles.hero} data-cy="blog-hero">
+            {post.image ? (
+              // The hero is the article's LCP element: React hoists this hint into <head>.
+              <link rel="preload" as="image" href={post.image.src} fetchPriority="high" />
+            ) : null}
             {post.image ? (
               <img
                 className={styles.heroImage}

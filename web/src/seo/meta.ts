@@ -7,6 +7,9 @@ export interface Alternate {
   href: string;
 }
 
+/** Documented size of the blog share image (`ogImage`). */
+export const OG_IMAGE_SIZE = { width: 1200, height: 630 } as const;
+
 /** Normalises a route path: leading slash, no trailing slash; "/" becomes "". */
 export function normalizePath(path: string): string {
   const withSlash = path.startsWith('/') ? path : `/${path}`;
@@ -48,6 +51,8 @@ export interface PageMetaInput {
   /** Image path or URL for Open Graph and Twitter. */
   image?: string;
   imageAlt?: string;
+  /** Pixel size of `image` for og:image:width/height (the blog's 1200x630 share image). */
+  imageSize?: { width: number; height: number };
   /** og:type. Default "website". */
   type?: 'website' | 'article';
   /** Forces noindex for this page (private, empty or thin pages). */
@@ -70,6 +75,7 @@ export interface PageMetaResult {
     localeAlternates: string[];
     image: string;
     imageAlt?: string;
+    imageSize?: { width: number; height: number };
   };
   twitter: { card: 'summary_large_image'; title: string; description: string; image: string };
 }
@@ -97,6 +103,7 @@ export function buildPageMeta(input: PageMetaInput): PageMetaResult {
       localeAlternates: languages.filter((language) => language !== input.language).map((language) => OG_LOCALE[language]),
       image,
       imageAlt: input.imageAlt,
+      imageSize: input.imageSize,
     },
     twitter: { card: 'summary_large_image', title, description: input.description, image },
   };

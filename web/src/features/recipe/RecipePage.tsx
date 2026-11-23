@@ -12,7 +12,7 @@ import { useLanguage } from '../../i18n/useLanguage';
 import { useDebouncedValue } from '../../lib/useDebouncedValue';
 import { JsonLd } from '../../seo/JsonLd';
 import { absoluteUrl, buildPageUrl } from '../../seo/meta';
-import { breadcrumbListSchema, recipeSchema } from '../../seo/schema';
+import { recipeGraph } from '../../seo/schema';
 import { NoIndexHead, SeoHead } from '../../seo/SeoHead';
 import { Button } from '../../ui/Button/Button';
 import { BookmarkIcon, ChevronLeftIcon, PrintIcon } from '../../ui/Icon/icons';
@@ -122,14 +122,15 @@ export function RecipePage() {
         type="article"
         {...(imageUrl ? { image: imageUrl, imageAlt: recipe.title } : {})}
       />
-      <JsonLd data={recipeSchema(recipeSchemaInput(recipe, lang, t))} />
       <JsonLd
-        data={breadcrumbListSchema(
-          crumbs.map((crumb) => ({
+        data={recipeGraph({
+          page: { url: buildPageUrl(canonical, path), name: recipe.title, description: recipeDescription(recipe, t), inLanguage: canonical },
+          recipe: recipeSchemaInput(recipe, lang, t),
+          crumbs: crumbs.map((crumb) => ({
             name: crumb.name,
             url: crumb.to ? absoluteUrl(crumb.to) : buildPageUrl(canonical, path),
           })),
-        )}
+        })}
       />
     </>
   ) : (

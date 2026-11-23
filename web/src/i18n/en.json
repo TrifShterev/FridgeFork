@@ -3394,7 +3394,7 @@
       "move_one": "Move {{count}} bought to my fridge",
       "move_other": "Move {{count}} bought to my fridge",
       "lockedTitle": "Shop with a list",
-      "lockedBody": "Pro keeps a shopping list built from your recipes."
+      "lockedBody": "Every free account keeps a shopping list built from your recipes."
     },
     "kitchen": {
       "saved_one": "{{count}} saved recipe",
@@ -3713,7 +3713,7 @@
     "body": "We would like to count visits so we can improve FridgeFork. Nothing is switched on until you say so. What the app needs to work (your fridge, your language, your login) is always on.",
     "accept": "Accept",
     "reject": "Reject",
-    "more": "More info"
+    "more": "Read the privacy policy"
   },
   "blog": {
     "eyebrow": "The FridgeFork blog",

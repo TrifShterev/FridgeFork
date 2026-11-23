@@ -3,6 +3,7 @@ import type { SiteStatusResponse } from '../api/generated/model/siteStatusRespon
 import type { Language } from '../i18n/languages';
 import { assemblePage, type PageAssets } from '../prerender/assemble';
 import { renderRoutes, type SeedEntry } from '../prerender/render';
+import { jsonLdProblems } from '../prerender/validate';
 import { edgeRoutes } from './edgeRoutes';
 import { htmlResponse, CACHE_NOT_FOUND, NO_STORE, type Shell } from './respond';
 
@@ -39,6 +40,9 @@ export async function renderEdgePage(
     assets: options.assets ?? NO_ASSETS,
     seed,
   });
+  // Structured data must be one valid graph in the head; anything else falls back to the shell (the callers catch this).
+  const problems = jsonLdProblems(html, options.url, false);
+  if (problems.length > 0) throw new Error(problems.join("; "));
   return { status: result.page.status, html };
 }
 

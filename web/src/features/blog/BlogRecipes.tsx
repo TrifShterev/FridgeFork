@@ -1,7 +1,7 @@
 import { useQueries } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { getGetRecipeQueryKey, getGetRecipeQueryOptions } from '../../api/generated/endpoints/recipes/recipes';
+import { getGetRecipeQueryOptions } from '../../api/generated/endpoints/recipes/recipes';
 import { mediaUrl } from '../../api/http';
 import { paths } from '../../app/paths';
 import type { Language } from '../../i18n/languages';
@@ -10,6 +10,7 @@ import { toCourse } from '../../ui/catalogue';
 import { formatDuration } from '../../ui/format';
 import { RecipeTicket, RecipeTicketSkeleton } from '../../ui/RecipeTicket/RecipeTicket';
 import { SourceLink } from '../../ui/SourceLink/SourceLink';
+import { blogRecipeQueryKey } from './blogRecipeQuery';
 import styles from './BlogRecipes.module.css';
 
 export interface BlogRecipesProps {
@@ -20,15 +21,16 @@ export interface BlogRecipesProps {
 }
 
 /**
- * Recipe cards under the article body (2 to 4). They are loaded in the browser from the recipe endpoint: a card appears when its
- * recipe answers, and the whole section stays hidden while the API is closed or a slug is unknown.
+ * Recipe cards under the article body (2 to 4). The prerender seeds them from a build-time snapshot of the recipe endpoint (so the
+ * HTML has the links); without a snapshot they load in the browser: a card appears when its recipe answers, and the whole
+ * section stays hidden while the API is closed or a slug is unknown.
  */
 export function BlogRecipes({ slugs, lang, plain }: BlogRecipesProps) {
   const { t } = useTranslation();
   const results = useQueries({
     queries: slugs.map((slug) =>
       getGetRecipeQueryOptions(encodeURIComponent(slug), undefined, {
-        query: { queryKey: [...getGetRecipeQueryKey(encodeURIComponent(slug)), lang, 'blog'], staleTime: 5 * 60_000, retry: false },
+        query: { queryKey: blogRecipeQueryKey(slug, lang), staleTime: 5 * 60_000, retry: false },
       }),
     ),
   });

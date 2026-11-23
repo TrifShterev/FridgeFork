@@ -11,7 +11,8 @@ import { DIETS } from '../../lib/diets';
 import { tierParams, usePlanLimitsOrUndefined } from '../../lib/planLimits';
 import { useRecipeFacets } from '../../lib/useRecipeFacets';
 import { JsonLd } from '../../seo/JsonLd';
-import { organizationSchema, webSiteSchema } from '../../seo/schema';
+import { buildPageUrl } from '../../seo/meta';
+import { landingGraph } from '../../seo/schema';
 import { SeoHead } from '../../seo/SeoHead';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { Card } from '../../ui/Card/Card';
@@ -109,8 +110,12 @@ export function LandingPage() {
   return (
     <div data-cy="landing">
       <SeoHead title={t('seo.landing.title')} description={t('seo.landing.description')} path="" language={lang} />
-      <JsonLd data={organizationSchema()} />
-      <JsonLd data={webSiteSchema({ inLanguage: lang })} />
+      <JsonLd
+        data={landingGraph({
+          page: { url: buildPageUrl(lang, ''), name: t('seo.landing.title'), description: t('seo.landing.description'), inLanguage: lang },
+          appDescription: t('seo.landing.description'),
+        })}
+      />
 
       <LandingHero />
 

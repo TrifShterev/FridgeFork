@@ -17,6 +17,7 @@
     "lint:css": "stylelint \"src/**/*.css\"",
     "lint:i18n": "node scripts/check-i18n.mjs",
     "generate:api": "orval --config orval.config.ts",
+    "lighthouse": "lhci autorun --config=lighthouserc.cjs",
     "cy:open": "cypress open",
     "cy:run:e2e": "cypress run --e2e",
     "cy:run:component": "cypress run --component"
@@ -41,6 +42,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@lhci/cli": "0.16.0",
     "@pixsame/cypress-plugin-visual-regression-diff": "^1.0.0",
     "@types/node": "^24.19.2",
     "@types/qrcode": "^1.5.6",

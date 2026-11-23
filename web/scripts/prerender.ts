@@ -11,6 +11,7 @@ import { pathToFileURL } from 'node:url';
 import { build, createLogger } from 'vite';
 import { loadBlogContent } from './blogContent.ts';
 import { checkBlogRecipes } from './blogRecipeCheck.ts';
+import { snapshotBlogRecipes } from './blogRecipeSnapshot.ts';
 
 type Language = 'bg' | 'en' | 'fi';
 
@@ -29,6 +30,10 @@ interface ManifestEntry {
 interface PageAssets {
   stylesheets: string[];
   scripts: string[];
+}
+interface SeedEntry {
+  k: readonly unknown[];
+  d: unknown;
 }
 interface RouteNode {
   path?: string;
@@ -52,6 +57,7 @@ interface BlogPageExpectation {
   imageSrc: string | null;
   hasFaq: boolean;
   publishedPaths: ReadonlySet<string>;
+  recipeLinks?: readonly { href: string; nofollow: boolean }[];
 }
 /** The parts of src/prerender/entry.ts this script uses. */
 interface PrerenderBundle {
@@ -65,7 +71,8 @@ interface PrerenderBundle {
   routes: RouteNode[];
   pageUrl: (language: Language, path: string) => string;
   pageFile: (language: Language, path: string) => string;
-  renderAppPage: (url: string) => Promise<RenderResult>;
+  renderAppPage: (url: string, seed?: readonly SeedEntry[]) => Promise<RenderResult>;
+  blogRecipeQueryKey: (slug: string, lang: Language) => readonly unknown[];
   renderBootSkeleton: () => string;
   resolvePageAssets: (manifest: Record<string, ManifestEntry>, modules: readonly string[], known: ReadonlySet<string>) => PageAssets;
   assemblePage: (options: {
@@ -75,6 +82,7 @@ interface PrerenderBundle {
     assets: PageAssets;
     bootSkeleton?: string;
     home?: boolean;
+    seed?: readonly SeedEntry[];
   }) => string;
   validatePage: (html: string, expected: PageExpectation) => string[];
   validateBlogPage: (html: string, expected: BlogPageExpectation) => string[];
@@ -235,6 +243,12 @@ async function main(): Promise<void> {
   problems.push(
     ...(await checkBlogRecipes(blog.posts, { apiOrigin: process.env.FRIDGEFORK_API_URL, required: process.env.BLOG_REQUIRE_API === '1' })),
   );
+  const recipeSnapshot = await snapshotBlogRecipes(blog.posts, process.env.FRIDGEFORK_API_URL);
+  if (recipeSnapshot.requested > 0) {
+    console.log(`Blog recipe cards: ${String(recipeSnapshot.found)} of ${String(recipeSnapshot.requested)} recipes snapshotted into the article HTML.`);
+  } else if (blog.posts.some((post) => post.recipes.length > 0)) {
+    console.warn('Blog recipe cards are not in the prerendered HTML: FRIDGEFORK_API_URL is not set (the browser loads them as before).');
+  }
   const published = blog.posts.filter((post) => !post.draft);
   const publishedPaths = new Set(published.map((post) => `/${post.lang}/blog/${post.slug}`));
   const hasArticles = (language: Language): boolean => published.some((post) => post.lang === language);
@@ -255,15 +269,16 @@ async function main(): Promise<void> {
     path: string,
     modules: readonly string[],
     options: { indexable: boolean; alternates: Record<string, string>; blog: Omit<BlogPageExpectation, 'label' | 'publishedPaths'> },
+    seed: readonly SeedEntry[] = [],
   ): Promise<string | undefined> => {
     const url = bundle.pageUrl(language, path);
-    const result = await bundle.renderAppPage(url);
+    const result = await bundle.renderAppPage(url, seed);
     if (result.kind !== 'page' || result.page.status !== 200) {
       problems.push(`${url}: expected a 200 page`);
       return undefined;
     }
     const assets = bundle.resolvePageAssets(manifest, modules, known);
-    const html = bundle.assemblePage({ template, language, page: result.page, assets });
+    const html = bundle.assemblePage({ template, language, page: result.page, assets, seed });
     const label = bundle.pageFile(language, path);
     const css = `${entryCssText}\n${(await Promise.all(assets.stylesheets.map(readCss))).join('\n')}`;
     problems.push(
@@ -289,8 +304,13 @@ async function main(): Promise<void> {
       const html = await emitBlogPage(language, `/blog/${post.slug}`, bundle.BLOG_POST_MODULES, {
         indexable: !post.draft,
         alternates: post.draft ? {} : alternatesOf(versions.map((entry) => ({ language: entry.lang, path: `/blog/${entry.slug}` }))),
-        blog: { kind: 'post', draft: post.draft, imageSrc: post.image?.src ?? null, hasFaq: post.faq.length > 0 },
-      });
+        blog: { kind: 'post', draft: post.draft, imageSrc: post.ogImage ?? post.image?.src ?? null, hasFaq: post.faq.length > 0,
+          recipeLinks: (recipeSnapshot.byPost.get(`${post.lang}/${post.slug}`) ?? []).map((entry) => ({
+            href: `/${language}/recipes/${encodeURIComponent(entry.slug)}`,
+            nofollow: post.allowNonIndexableRecipes,
+          })),
+        },
+      }, (recipeSnapshot.byPost.get(`${post.lang}/${post.slug}`) ?? []).map((entry) => ({ k: bundle.blogRecipeQueryKey(entry.slug, language), d: entry.data })));
       if (html !== undefined && !post.draft) blogSitemap.push({ html, lastmod: post.updated });
     }
   }

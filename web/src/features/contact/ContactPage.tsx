@@ -29,7 +29,7 @@ export function ContactPage() {
 
   return (
     <article data-cy="contact-page">
-      <SeoHead title={t('seo.contact.title')} description={t('seo.contact.description')} path="/contact" language={lang} />
+      <SeoHead title={t('seo.contact.title')} description={t('seo.contact.description')} path="/contact" language={lang} basicGraph />
       <header className={styles.hero} data-cy="contact-hero">
         <div className={styles.heroInner}>
           <div className={styles.heroCopy}>

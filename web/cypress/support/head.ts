@@ -23,15 +23,46 @@ export function expectIndexable(): void {
   });
 }
 
-/** The parsed JSON-LD blocks of the page (each `<script type="application/ld+json">`, arrays flattened). */
+/** The JSON-LD nodes of the page: every `<script type="application/ld+json">`, arrays and `@graph` flattened. */
 export function jsonLdBlocks(): Cypress.Chainable<Record<string, unknown>[]> {
   return cy.document().then((doc) => {
-    const blocks: Record<string, unknown>[] = [];
+    const nodes: Record<string, unknown>[] = [];
+    const add = (value: unknown): void => {
+      if (Array.isArray(value)) {
+        value.forEach(add);
+        return;
+      }
+      if (value && typeof value === 'object') {
+        const node = value as Record<string, unknown>;
+        if (Array.isArray(node['@graph'])) add(node['@graph']);
+        else nodes.push(node);
+      }
+    };
     doc.querySelectorAll('script[type="application/ld+json"]').forEach((script) => {
-      const parsed: unknown = JSON.parse(script.textContent ?? 'null');
-      (Array.isArray(parsed) ? parsed : [parsed]).forEach((block) => blocks.push(block as Record<string, unknown>));
+      add(JSON.parse(script.textContent ?? 'null'));
     });
-    return blocks;
+    return nodes;
+  });
+}
+
+/** The node of the given `@type` (a node may carry an array of types), or undefined. */
+export function jsonLdNode(nodes: Record<string, unknown>[], type: string): Record<string, unknown> | undefined {
+  return nodes.find((node) => {
+    const t = node['@type'];
+    return Array.isArray(t) ? t.includes(type) : t === type;
+  });
+}
+
+/** Exactly one JSON-LD script in the head with an `@graph` that starts with Organization and WebSite; none in the body. */
+export function expectOneJsonLdGraph(): void {
+  cy.get('script[type="application/ld+json"]').should('have.length', 1);
+  cy.get('head script[type="application/ld+json"]').should('have.length', 1);
+  cy.get('body script[type="application/ld+json"]').should('not.exist');
+  jsonLdBlocks().then((nodes) => {
+    expect(jsonLdNode(nodes, 'Organization'), 'Organization').to.exist;
+    expect(jsonLdNode(nodes, 'WebSite'), 'WebSite').to.exist;
+    expect(nodes[0]!['@type'], 'Organization first').to.eq('Organization');
+    expect(nodes[1]!['@type'], 'WebSite second').to.eq('WebSite');
   });
 }
 

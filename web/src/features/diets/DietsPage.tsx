@@ -69,7 +69,7 @@ export function DietsPage() {
 
   return (
     <div className={styles.page} data-cy="diets-page">
-      <SeoHead title={t('seo.diets.title')} description={t('seo.diets.description')} path="/diets" language={lang} />
+      <SeoHead title={t('seo.diets.title')} description={t('seo.diets.description')} path="/diets" language={lang} basicGraph />
       <header className={styles.intro}>
         <h1 className={styles.title} data-cy="diets-title">
           {t('diets.title')}

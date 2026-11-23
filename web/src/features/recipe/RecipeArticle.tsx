@@ -80,6 +80,8 @@ function Cover({ title, course, seed, photoUrl, onPhotoError, credit }: CoverPro
   }
   return (
     <figure className={styles.photoFigure} data-cy="recipe-cover">
+      {/* The cover is the page's LCP element: React hoists this hint into <head> (server render, edge and client alike). */}
+      <link rel="preload" as="image" href={photoUrl} fetchPriority="high" />
       <img
         className={styles.coverPhoto}
         src={photoUrl}

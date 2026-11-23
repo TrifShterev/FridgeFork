@@ -35,6 +35,38 @@ function attrs(source: string): Record<string, string> {
 /** Keys that may legitimately appear more than once. */
 const REPEATABLE = new Set(['meta:property=og:locale:alternate', 'meta:property=og:image:alt']);
 
+/** The page's structured data: exactly one JSON-LD block, a `@graph` with Organization and WebSite, valid JSON, only in the head. */
+export function jsonLdProblems(html: string, label: string, requireGraph = true): string[] {
+  const problems: string[] = [];
+  const fail = (message: string): number => problems.push(`${label}: ${message}`);
+  const headEnd = html.indexOf('</head>');
+  const head = headEnd < 0 ? html : html.slice(0, headEnd);
+  const body = headEnd < 0 ? '' : html.slice(headEnd);
+  if (/<script [^>]*type="application\/ld\+json"/.test(body)) fail('JSON-LD left in the body (it belongs in the head)');
+  const blocks = [...head.matchAll(/<script [^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)];
+  if (blocks.length === 0) {
+    if (requireGraph) fail('no JSON-LD graph');
+    return problems;
+  }
+  if (blocks.length > 1) fail(`${String(blocks.length)} JSON-LD blocks (expected one @graph)`);
+  for (const block of blocks) {
+    let data: { '@graph'?: { '@type'?: string }[] };
+    try {
+      data = JSON.parse(block[1] ?? '') as typeof data;
+    } catch {
+      fail('JSON-LD is not valid JSON');
+      continue;
+    }
+    const graph = data['@graph'];
+    if (!Array.isArray(graph)) {
+      fail('JSON-LD is not a @graph');
+      continue;
+    }
+    for (const type of ['Organization', 'WebSite']) if (!graph.some((node) => node['@type'] === type)) fail(`the @graph has no ${type}`);
+  }
+  return problems;
+}
+
 /** Returns the problems found in a finished page (an empty list means it passes the build gate). */
 export function validatePage(html: string, expected: PageExpectation): string[] {
   const problems: string[] = [];
@@ -103,16 +135,7 @@ export function validatePage(html: string, expected: PageExpectation): string[] 
     }
   }
 
-  for (const block of head.matchAll(/<script [^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)) {
-    try {
-      JSON.parse(block[1] ?? '');
-    } catch {
-      fail('JSON-LD is not valid JSON');
-    }
-  }
-  if (/<body[\s\S]*<script [^>]*type="application\/ld\+json"/.test(html.slice(html.indexOf('</head>')))) {
-    fail('JSON-LD left in the body (it belongs in the head)');
-  }
+  if (expected.path !== undefined) problems.push(...jsonLdProblems(html, expected.label, expected.indexable));
 
   const root = /<div id="root"[^>]*>([\s\S]*?)<\/div>\s*(?:<script|<\/body>)/.exec(html)?.[1] ?? '';
   if (!/<h1[\s>]/.test(root)) fail('the body has no <h1> (real content is missing)');
@@ -140,6 +163,8 @@ export interface BlogPageExpectation {
   hasFaq: boolean;
   /** Site paths (`/en/blog/slug`) of every published article: an internal blog link on a page must point at one of them. */
   publishedPaths: ReadonlySet<string>;
+  /** Recipe links that the build snapshot says must be in the HTML (the cards), and whether they must be nofollow (E3-BG). */
+  recipeLinks?: readonly { href: string; nofollow: boolean }[];
 }
 
 const OG_DEFAULT = '/images/og-default.png';
@@ -165,10 +190,16 @@ export function validateBlogPage(html: string, expected: BlogPageExpectation): s
     }
   }
 
+  for (const link of expected.recipeLinks ?? []) {
+    const anchor = [...root.matchAll(/<a\b([^>]*)>/g)].map((m) => attrs(m[1] ?? '')).find((a) => a.href === link.href);
+    if (!anchor) fail(`the recipe card link ${link.href} is not in the prerendered HTML`);
+    else if (link.nofollow && !/\bnofollow\b/.test(anchor.rel ?? '')) fail(`the plain recipe card link ${link.href} has no rel="nofollow"`);
+  }
+
   const types = [...head.matchAll(/<script [^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].flatMap((m) => {
     try {
-      const data = JSON.parse(m[1] ?? '') as { '@type'?: string };
-      return data['@type'] === undefined ? [] : [data['@type']];
+      const data = JSON.parse(m[1] ?? '') as { '@graph'?: { '@type'?: string }[] };
+      return (data['@graph'] ?? []).flatMap((node) => (node['@type'] === undefined ? [] : [node['@type']]));
     } catch {
       return [];
     }
@@ -180,8 +211,8 @@ export function validateBlogPage(html: string, expected: BlogPageExpectation): s
     const og = /<meta [^>]*property="og:image"[^>]*content="([^"]*)"/.exec(head)?.[1] ?? '';
     if (expected.imageSrc === null ? !og.endsWith(OG_DEFAULT) : !og.endsWith(expected.imageSrc)) fail(`og:image is "${og}"`);
     if (!/<h1[\s>]/.test(root)) fail('no <h1>');
-  } else if (!types.includes('CollectionPage')) {
-    fail('missing CollectionPage JSON-LD');
+  } else {
+    for (const type of ['CollectionPage', 'Blog', 'BreadcrumbList']) if (!types.includes(type)) fail(`missing ${type} JSON-LD`);
   }
   return problems;
 }

@@ -13,7 +13,7 @@ const storageMessage = 'Use the try/catch wrappers in src/lib/storage.ts instead
 export default tseslint.config(
   {
     // Generated client and Cypress (owned by qa-test) are not linted with the app rules.
-    ignores: ['dist/**', 'functions-dist/**', '.wrangler/**', 'src/api/generated/**', 'cypress/**', 'cypress.config.ts', 'node_modules/**'],
+    ignores: ['dist/**', 'functions-dist/**', '.wrangler/**', 'src/api/generated/**', 'cypress/**', 'cypress.config.ts', 'lighthouserc.cjs', 'node_modules/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,

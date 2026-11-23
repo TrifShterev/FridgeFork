@@ -3394,7 +3394,7 @@
       "move_one": "Siirrä {{count}} ostettu jääkaappiin",
       "move_other": "Siirrä {{count}} ostettua jääkaappiin",
       "lockedTitle": "Kauppaan listan kanssa",
-      "lockedBody": "Pro pitää ostoslistaa resepteistäsi."
+      "lockedBody": "Jokainen ilmainen tili pitää ostoslistaa resepteistäsi."
     },
     "kitchen": {
       "saved_one": "{{count}} tallennettu resepti",
@@ -3713,7 +3713,7 @@
     "body": "Haluamme laskea käyntejä, jotta voimme parantaa FridgeForkia. Mitään ei kytketä päälle, ennen kuin sanot. Se, mitä sovellus tarvitsee toimiakseen (jääkaappisi, kielesi, kirjautumisesi), on aina päällä.",
     "accept": "Hyväksy",
     "reject": "Hylkää",
-    "more": "Lisätietoja"
+    "more": "Tietosuojaseloste"
   },
   "blog": {
     "eyebrow": "FridgeForkin blogi",

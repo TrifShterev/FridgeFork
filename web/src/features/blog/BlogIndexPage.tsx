@@ -8,7 +8,7 @@ import type { Language } from '../../i18n/languages';
 import { useLanguage } from '../../i18n/useLanguage';
 import { JsonLd } from '../../seo/JsonLd';
 import { absoluteUrl, buildAlternates, buildPageUrl } from '../../seo/meta';
-import { breadcrumbListSchema, collectionPageSchema } from '../../seo/schema';
+import { blogIndexGraph } from '../../seo/schema';
 import { NoIndexHead, SeoHead } from '../../seo/SeoHead';
 import { pageWindow } from '../hubs/hubSeo';
 import { BlogCard } from './BlogCard';
@@ -62,19 +62,17 @@ export function BlogIndexPage() {
         noindex={empty}
       />
       <JsonLd
-        data={collectionPageSchema({
+        data={blogIndexGraph({
           url,
           name: title,
           description: t('seo.blog.description'),
           inLanguage: lang,
           items: listed.map((post) => ({ url: absoluteUrl(paths.blogPost(lang, post.slug)), name: post.title })),
+          crumbs: [
+            { name: t('recipe.crumbHome'), url: buildPageUrl(lang, '') },
+            { name: t('blog.crumbBlog'), url },
+          ],
         })}
-      />
-      <JsonLd
-        data={breadcrumbListSchema([
-          { name: t('recipe.crumbHome'), url: buildPageUrl(lang, '') },
-          { name: t('blog.crumbBlog'), url },
-        ])}
       />
 
       <BlogCrumbs items={[{ name: t('recipe.crumbHome'), to: paths.home(lang) }, { name: t('blog.crumbBlog') }]} />

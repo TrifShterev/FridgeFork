@@ -61,7 +61,27 @@ function securityHeaders(): Plugin {
   };
 }
 
-export default defineConfig({
+/**
+ * Vendor chunks for the client build, so the entry and the landing/recipe chunks stay small and the libraries cache across
+ * deploys. The Markdown stack is only reached from the blog article, so it loads with that page and nowhere else.
+ */
+const MARKDOWN_PACKAGES = [
+  'react-markdown', 'remark-[^/\\\\]+', 'rehype-[^/\\\\]+', 'micromark[^/\\\\]*', 'mdast-[^/\\\\]+', 'hast-[^/\\\\]+', 'unified', 'unist-[^/\\\\]+',
+  'vfile[^/\\\\]*', 'decode-named-character-reference', 'character-entities[^/\\\\]*', 'character-reference-invalid', 'is-decimal',
+  'is-hexadecimal', 'is-alphanumerical', 'is-alphabetical', 'is-plain-obj', 'property-information', 'space-separated-tokens',
+  'comma-separated-tokens', 'trim-lines', 'trough', 'bail', 'devlop', 'ccount', 'escape-string-regexp', 'markdown-table', 'longest-streak',
+  'zwitch', 'html-url-attributes', 'style-to-[^/\\\\]+', 'inline-style-parser', 'parse-entities', 'stringify-entities', 'estree-util-[^/\\\\]+', 'extend',
+];
+const vendorGroups = [
+  { name: 'react', test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/, priority: 50 },
+  { name: 'router', test: /node_modules[\\/]react-router[\\/]/, priority: 40 },
+  { name: 'query', test: /node_modules[\\/]@tanstack[\\/]/, priority: 40 },
+  { name: 'i18n', test: /node_modules[\\/](?:i18next|react-i18next|html-parse-stringify|void-elements)[\\/]/, priority: 40 },
+  { name: 'markdown', test: new RegExp(`node_modules[\\\\/](?:${MARKDOWN_PACKAGES.join('|')})[\\\\/]`), priority: 40 },
+  { name: 'qrcode', test: /node_modules[\\/](?:qrcode|dijkstrajs|pngjs)[\\/]/, priority: 40 },
+];
+
+export default defineConfig(({ isSsrBuild }) => ({
   plugins: [react(), blogContent(), securityHeaders()],
   server: {
     port: 5173,
@@ -78,5 +98,7 @@ export default defineConfig({
     sourcemap: true,
     // The prerender reads the manifest to find each page chunk's CSS and removes it from dist afterwards.
     manifest: true,
+    // The prerender's SSR build keeps rolldown's own chunking; the browser build gets the vendor groups above.
+    rolldownOptions: isSsrBuild ? {} : { output: { codeSplitting: { groups: vendorGroups } } },
   },
-});
+}));

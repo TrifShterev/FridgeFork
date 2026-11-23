@@ -325,7 +325,7 @@ export function ProPage() {
   return (
     <article className={styles.page} aria-labelledby="pro-title" data-cy="pro-page">
       {/* The canonical is always the plain /pro: a gate visit (?gate=&next=&plan=) is the same page. */}
-      <SeoHead title={t('seo.pro.title')} description={t('seo.pro.description')} path="/pro" language={lang} />
+      <SeoHead title={t('seo.pro.title')} description={t('seo.pro.description')} path="/pro" language={lang} basicGraph />
       <header className={styles.hero}>
         <p className={styles.eyebrow}>{t('pro.eyebrow')}</p>
         <h1 id="pro-title" className={styles.title} data-cy="pro-title">

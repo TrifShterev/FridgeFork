@@ -10,7 +10,7 @@ import { useLanguage } from '../../i18n/useLanguage';
 import { useRecipeFacets } from '../../lib/useRecipeFacets';
 import { JsonLd } from '../../seo/JsonLd';
 import { absoluteUrl, buildPageUrl } from '../../seo/meta';
-import { breadcrumbListSchema, collectionPageSchema } from '../../seo/schema';
+import { collectionGraph } from '../../seo/schema';
 import { NoIndexHead, SeoHead } from '../../seo/SeoHead';
 import { Skeleton } from '../../ui/Skeleton/Skeleton';
 import { RecipeTicketSkeleton } from '../../ui/RecipeTicket/RecipeTicket';
@@ -112,15 +112,15 @@ function HubPage({ kind }: { kind: HubKind }) {
     <>
       <SeoHead title={pageTitle} description={description} path={path} language={lang} {...(languages ? { languages } : {})} />
       <JsonLd
-        data={collectionPageSchema({
+        data={collectionGraph({
           url: pageUrl,
           name: pageTitle,
           description,
           inLanguage: lang,
           items: data.items.map((recipe) => ({ url: absoluteUrl(paths.recipe(lang, recipe.slug)), name: recipe.title })),
+          crumbs,
         })}
       />
-      <JsonLd data={breadcrumbListSchema(crumbs)} />
       <HubArticle
         kind={kind}
         code={code}
