@@ -184,7 +184,8 @@ export function validateBlogPage(html: string, expected: BlogPageExpectation): s
   for (const match of root.matchAll(/<a\b([^>]*)>/g)) {
     const a = attrs(match[1] ?? '');
     if (/^https?:\/\//i.test(a.href ?? '') && !/\bnoopener\b/.test(a.rel ?? '')) fail(`external link without rel="noopener": ${a.href ?? ''}`);
-    const target = /^(\/(?:bg|en|fi)\/blog\/[^/?#]+)/.exec(a.href ?? '')?.[1];
+    // `/blog/page/N` is a page of the blog index, not an article.
+    const target = /^(\/(?:bg|en|fi)\/blog\/(?!page\/\d)[^/?#]+)/.exec(a.href ?? '')?.[1];
     if (target !== undefined && !expected.draft && !expected.publishedPaths.has(target)) {
       fail(`links to ${target}, which is not a published article (a draft or a missing one)`);
     }

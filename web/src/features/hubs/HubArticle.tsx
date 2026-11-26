@@ -35,7 +35,7 @@ export interface HubArticleProps {
   intro: string;
   /** Localized short name of this hub, for the breadcrumb ("Italian"). */
   name: string;
-  /** The recipes of this page, in order (at most 24). */
+  /** The recipes of this page, in order (at most HUB_PAGE_SIZE). */
   recipes: readonly RecipeCardDto[];
   /** 1-based page number. */
   page: number;
@@ -168,6 +168,33 @@ export function HubArticle({ kind, code, lang, title, intro, name, recipes, page
               </li>
             ) : null}
           </ul>
+          {totalPages > 5 ? (
+            <details className={styles.index} data-cy="hub-page-index">
+              <summary className={styles.indexSummary} data-cy="hub-page-index-toggle">
+                {t('hub.allPages', { total: totalPages })}
+              </summary>
+              <ul className={styles.indexList}>
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((entry) => (
+                  <li key={entry}>
+                    {entry === page ? (
+                      <span className={styles.pageCurrent} aria-current="page">
+                        {entry}
+                      </span>
+                    ) : (
+                      <Link
+                        to={hubHref(lang, kind, code, entry)}
+                        className={styles.pageLink}
+                        aria-label={t('hub.goToPage', { page: entry })}
+                        data-cy="hub-index-page"
+                      >
+                        {entry}
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
         </nav>
       ) : null}
 

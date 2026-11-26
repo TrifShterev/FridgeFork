@@ -3563,6 +3563,7 @@
     "count_one": "{{count}} recipe",
     "count_other": "{{count}} recipes",
     "goToPage": "Go to page {{page}}",
+    "allPages": "All {{total}} pages",
     "cta": "Not sure what to cook? Add what you have and we will find recipes that fit your fridge.",
     "ctaButton": "Open my fridge",
     "cuisine": {

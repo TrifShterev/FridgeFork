@@ -13,6 +13,12 @@ import { SourceLink } from '../../ui/SourceLink/SourceLink';
 import { blogRecipeQueryKey } from './blogRecipeQuery';
 import styles from './BlogRecipes.module.css';
 
+/** A readable name for a recipe slug ("greek-salad" to "Greek salad"), for the plain fallback link. */
+function slugTitle(slug: string): string {
+  const words = slug.replace(/-+/g, ' ').trim();
+  return words === '' ? slug : words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export interface BlogRecipesProps {
   slugs: readonly string[];
   lang: Language;
@@ -44,6 +50,19 @@ export function BlogRecipes({ slugs, lang, plain }: BlogRecipesProps) {
       <h2 id="blog-recipes-title" className={styles.title}>
         {t('blog.recipesTitle')}
       </h2>
+      {pending && recipes.length === 0 ? (
+        // No snapshot and no answer yet: plain links to the recipes (the slug is all the article knows), so the static HTML still links
+        // them. They are only for crawlers and screen readers; the cards replace them as soon as the recipes load.
+        <ul className={styles.fallbackLinks} data-cy="blog-recipes-fallback">
+          {slugs.map((slug) => (
+            <li key={slug}>
+              <Link to={paths.recipe(lang, slug)} rel={plain ? 'nofollow' : undefined} data-cy="blog-recipe-fallback-link">
+                {slugTitle(slug)}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <ul className={styles.grid}>
         {pending && recipes.length === 0
           ? slugs.map((slug) => <RecipeTicketSkeleton key={slug} />)

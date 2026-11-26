@@ -15,13 +15,13 @@ export function blogArticlePath(lang: Language, id: BlogArticleId): string | nul
 }
 
 const BLOG_ARTICLE_PATH = /^\/(bg|en|fi)\/blog\/([^/]+)\/?$/;
-const BLOG_INDEX_PATH = /^\/(bg|en|fi)\/blog\/?$/;
+const BLOG_INDEX_PATH = /^\/(bg|en|fi)\/blog(?:\/page\/\d+)?\/?$/;
 
 /**
  * Where the language switcher goes from `pathname`. Every page keeps its path and query (`/en/recipes/x` to `/fi/recipes/x`), except
  * the blog: each language version of an article has its own slug, so it goes to the sibling article when it exists and is published,
  * and to the blog index of that language when it does not (a draft, or an article that is only written in one language).
- * The blog index drops `?page=`, since the other language may have fewer pages.
+ * The blog index drops the page number (`/blog/page/2`), since the other language may have fewer pages.
  */
 export function switchLanguageHref(pathname: string, search: string, hash: string, to: Language): string {
   const article = BLOG_ARTICLE_PATH.exec(pathname);

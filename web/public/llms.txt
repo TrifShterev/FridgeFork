@@ -11,7 +11,7 @@
 ## Public pages (replace the language code as needed)
 
 - Home: https://fridgefork.com/en
-- Recipes by diet, cuisine and course: https://fridgefork.com/en/recipes
+- Diets and what FridgeFork does for each: https://fridgefork.com/en/diets
 - Blog: https://fridgefork.com/en/blog
 - SnapMyFridge, a photo of your fridge becomes a product list: https://fridgefork.com/en/snap-my-fridge
 - Plans: https://fridgefork.com/en/pro
@@ -20,5 +20,5 @@
 
 ## Notes
 
-- Recipe text is written for people. Translations that were made automatically are labelled as such on the page.
+- Recipe text is written for people. Each recipe page has Recipe structured data (JSON-LD). Recipes found on the web and translated automatically carry a "Found on the web" and an "Automatically translated" tag on the page.
 - Private pages (your fridge, saved recipes, account) are not for indexing.

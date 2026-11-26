@@ -1,7 +1,7 @@
 import { isLanguage } from '../i18n/languages';
 import { handleRoot } from './root';
 import { handleSitemapFile, handleSitemapIndex } from './sitemaps';
-import { appShellResponse } from './respond';
+import { appShellResponse, languageNotFoundResponse, redirectResponse } from './respond';
 import type { EdgeHandler } from './types';
 
 /** First path segments of the app routes that have no static file (set by scripts/prerender.ts from the route table). */
@@ -19,7 +19,15 @@ export const handleAppRoute: EdgeHandler = async (context) => {
   if (pathname === '/') return handleRoot(context);
   if (pathname === '/sitemap.xml') return handleSitemapIndex(context);
   if (pathname.startsWith('/sitemaps/')) return handleSitemapFile(context);
-  const [, lang, first] = pathname.split('/');
-  if (!isLanguage(lang) || first === undefined || !__APP_PREFIXES__.includes(first)) return context.next();
-  return appShellResponse(context, lang);
+  const [, lang, first, ...rest] = pathname.split('/');
+  if (!isLanguage(lang) || first === undefined) return context.next();
+  // The blog index keeps one address per page: the old `/en/blog?page=2` goes to `/en/blog/page/2` (page 1 is `/en/blog`).
+  if (first === 'blog' && (rest.length === 0 || (rest.length === 1 && rest[0] === ''))) {
+    const page = new URL(context.request.url).searchParams.get('page');
+    if (page !== null && /^[1-9]d{0,5}$/.test(page)) return redirectResponse(Number(page) > 1 ? `/${lang}/blog/page/${page}` : `/${lang}/blog`, 301);
+    return context.next();
+  }
+  if (__APP_PREFIXES__.includes(first)) return appShellResponse(context, lang);
+  // Not an app route and not a file: the 404 page in the language of the URL.
+  return (await languageNotFoundResponse(context, lang)) ?? context.next();
 };

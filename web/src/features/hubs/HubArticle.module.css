@@ -103,7 +103,40 @@
 /* ---------- Pager: plain links, so crawlers can follow them ---------- */
 .pager {
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ff-space-4);
+}
+
+/* Every page, as plain links: the compact window above is for people, this list is how a crawler reaches all pages. */
+.index {
+  max-width: 100%;
+  text-align: center;
+}
+
+.indexSummary {
+  display: inline-flex;
+  min-height: var(--ff-touch-target);
+  align-items: center;
+  padding: 0 var(--ff-space-3);
+  color: var(--ff-color-berry);
+  cursor: pointer;
+  font-weight: var(--ff-weight-semibold);
+}
+
+.indexSummary:focus-visible {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
+.indexList {
+  display: flex;
+  flex-wrap: wrap;
   justify-content: center;
+  gap: var(--ff-space-2);
+  margin: var(--ff-space-3) 0 0;
+  padding: 0;
+  list-style: none;
 }
 
 .pages {

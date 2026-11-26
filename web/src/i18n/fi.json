@@ -3563,6 +3563,7 @@
     "count_one": "{{count}} resepti",
     "count_other": "{{count}} reseptiä",
     "goToPage": "Siirry sivulle {{page}}",
+    "allPages": "Kaikki {{total}} sivua",
     "cta": "Etkö tiedä, mitä laittaisit? Lisää se, mitä sinulla on, niin löydämme jääkaappiisi sopivat reseptit.",
     "ctaButton": "Avaa jääkaappini",
     "cuisine": {

@@ -1,6 +1,8 @@
 import { isLanguage, type Language } from '../i18n/languages';
 import { recipeQueryKey } from '../features/recipe/recipeQuery';
-import { getRecipe } from './api';
+import { facetsQueryKey } from '../lib/useRecipeFacets';
+import type { SeedEntry } from '../prerender/render';
+import { getFacets, getRecipe } from './api';
 import { comingSoonResponse, renderEdgePage } from './page';
 import { CACHE_PAGE, cached, htmlResponse, loadShell, redirectResponse, shellResponse } from './respond';
 import type { EdgeContext } from './types';
@@ -37,7 +39,7 @@ export async function handleRecipe(context: EdgeContext): Promise<Response> {
   try {
     // Query strings (`?print=1`, `?servings=4`) do not change the page the crawler sees: one cache entry per recipe.
     return await cached(context, `${SITE_ORIGIN}${canonicalPath}`, async () => {
-      const [result, shell] = await Promise.all([getRecipe(context.env, slug, lang), loadShell(context)]);
+      const [result, shell, facets] = await Promise.all([getRecipe(context.env, slug, lang), loadShell(context), getFacets(context.env, lang)]);
       switch (result.kind) {
         case 'down':
           return shellResponse(context, lang);
@@ -61,7 +63,11 @@ export async function handleRecipe(context: EdgeContext): Promise<Response> {
         language: lang,
         assets: __PAGE_ASSETS__.recipe,
         // A guest's copy (no token was sent), under the key the page asks for as a guest.
-        seed: [{ k: recipeQueryKey(slug, undefined, lang, false), d: recipe }],
+        // The hub list too, so the header and footer of the static HTML link real cuisine and course hubs.
+        seed: [
+          { k: recipeQueryKey(slug, undefined, lang, false), d: recipe },
+          ...(facets.kind === 'ok' ? [{ k: facetsQueryKey(lang), d: facets.data } satisfies SeedEntry] : []),
+        ],
       });
       if (page.status !== 200) return shellResponse(context, lang);
       return htmlResponse(page.html, 200, shell, { cacheControl: CACHE_PAGE, language: lang });

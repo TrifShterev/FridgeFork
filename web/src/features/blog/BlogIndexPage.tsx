@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { NotFoundPage } from '../../app/NotFoundPage';
 import { paths } from '../../app/paths';
 import { listing } from '../../blog/data';
@@ -22,7 +22,7 @@ function parsePage(raw: string | null): number | null {
 }
 
 function pageHref(lang: Language, page: number): string {
-  return page > 1 ? `${paths.blog(lang)}?page=${String(page)}` : paths.blog(lang);
+  return paths.blogPage(lang, page);
 }
 
 /** `/:lang/blog`: the main articles first, then the rest newest first, 12 per page. Drafts never appear. */
@@ -30,8 +30,14 @@ export function BlogIndexPage() {
   const { t } = useTranslation();
   const lang = useLanguage();
   const [searchParams] = useSearchParams();
-  const page = parsePage(searchParams.get('page'));
+  const { page: pathPage } = useParams();
+  const legacyPage = searchParams.get('page');
+  // `/blog/page/N` is the address of page N. The old `?page=N` and `/blog/page/1` go to the one address of that page.
+  const page = parsePage(pathPage ?? legacyPage);
   const data = page === null ? null : listing(lang, page);
+  if (page !== null && data !== null && (legacyPage !== null || (pathPage !== undefined && page === 1))) {
+    return <Navigate to={pageHref(lang, page)} replace />;
+  }
 
   if (page === null || data === null) {
     return (
@@ -45,7 +51,7 @@ export function BlogIndexPage() {
   const { featured, items, totalPages } = data;
   const empty = featured.length === 0 && items.length === 0;
   const languages = blogIndexLanguages();
-  const route = page > 1 ? `/blog?page=${String(page)}` : '/blog';
+  const route = page > 1 ? `/blog/page/${String(page)}` : '/blog';
   const title = page > 1 ? t('seo.blog.pageTitle', { title: t('seo.blog.title'), page }) : t('seo.blog.title');
   const listed = [...featured, ...items];
   const url = buildPageUrl(lang, route);

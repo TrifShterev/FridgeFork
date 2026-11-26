@@ -12,6 +12,7 @@ import { build, createLogger } from 'vite';
 import { loadBlogContent } from './blogContent.ts';
 import { checkBlogRecipes } from './blogRecipeCheck.ts';
 import { snapshotBlogRecipes } from './blogRecipeSnapshot.ts';
+import { snapshotFacets } from './facetsSnapshot.ts';
 
 type Language = 'bg' | 'en' | 'fi';
 
@@ -74,6 +75,8 @@ interface PrerenderBundle {
   pageFile: (language: Language, path: string) => string;
   renderAppPage: (url: string, seed?: readonly SeedEntry[]) => Promise<RenderResult>;
   blogRecipeQueryKey: (slug: string, lang: Language) => readonly unknown[];
+  blogListing: (lang: Language, page: number) => { totalPages: number } | null;
+  facetsQueryKey: (lang: Language) => readonly unknown[];
   renderBootSkeleton: () => string;
   resolvePageAssets: (manifest: Record<string, ManifestEntry>, modules: readonly string[], known: ReadonlySet<string>) => PageAssets;
   assemblePage: (options: {
@@ -223,6 +226,14 @@ async function main(): Promise<void> {
   const entryCss = [...known].filter((file) => file.endsWith('.css'));
   const entryCssText = (await Promise.all(entryCss.map(readCss))).join('\n');
 
+  // The hub list (GET /recipes/facets) per language, seeded into every public page so the header, footer and landing page carry real
+  // cuisine and course links in the static HTML. Skipped with a warning when the API is not reachable at build time.
+  const facets = await snapshotFacets(bundle.PAGE_LANGUAGES, process.env.FRIDGEFORK_API_URL);
+  const facetSeed = (language: Language): SeedEntry[] => {
+    const data = facets.byLanguage.get(language);
+    return data === undefined ? [] : [{ k: bundle.facetsQueryKey(language), d: data }];
+  };
+
   const problems: string[] = [];
   const sitemapEntries: { html: string }[] = [];
   const bootSkeleton = bundle.renderBootSkeleton();
@@ -231,7 +242,8 @@ async function main(): Promise<void> {
   for (const language of bundle.PAGE_LANGUAGES) {
     for (const spec of bundle.PRERENDER_PAGES) {
       const url = bundle.pageUrl(language, spec.path);
-      const result = await bundle.renderAppPage(url);
+      const seed = facetSeed(language);
+      const result = await bundle.renderAppPage(url, seed);
       if (result.kind !== 'page' || result.page.status !== 200) {
         const got = result.kind === 'redirect' ? `a redirect to ${result.location}` : `status ${String(result.page.status)}`;
         problems.push(`${url}: expected a 200 page, got ${got}`);
@@ -244,6 +256,7 @@ async function main(): Promise<void> {
         language,
         page: result.page,
         assets,
+        seed,
         ...(home ? { bootSkeleton, home: true } : {}),
       });
       const label = bundle.pageFile(language, spec.path);
@@ -288,8 +301,9 @@ async function main(): Promise<void> {
     path: string,
     modules: readonly string[],
     options: { indexable: boolean; alternates: Record<string, string>; blog: Omit<BlogPageExpectation, 'label' | 'publishedPaths'> },
-    seed: readonly SeedEntry[] = [],
+    pageSeed: readonly SeedEntry[] = [],
   ): Promise<string | undefined> => {
+    const seed = [...facetSeed(language), ...pageSeed];
     const url = bundle.pageUrl(language, path);
     const result = await bundle.renderAppPage(url, seed);
     if (result.kind !== 'page' || result.page.status !== 200) {
@@ -315,6 +329,16 @@ async function main(): Promise<void> {
       alternates: listed ? alternatesOf(indexLanguages.map((entry) => ({ language: entry, path: '/blog' }))) : {},
       blog: { kind: 'index', draft: false, imageSrc: null, hasFaq: false },
     });
+    // Page 2 and later are path-based files (/en/blog/page/2) with a self-canonical, so a crawler can read every page; `?page=N` is
+    // redirected to this form by the edge (src/edge/appRoutes.ts) and by the app.
+    const indexPages = bundle.blogListing(language, 1)?.totalPages ?? 1;
+    for (let blogPage = 2; blogPage <= indexPages; blogPage += 1) {
+      await emitBlogPage(language, `/blog/page/${String(blogPage)}`, bundle.BLOG_INDEX_MODULES, {
+        indexable: listed,
+        alternates: {},
+        blog: { kind: 'index', draft: false, imageSrc: null, hasFaq: false },
+      });
+    }
     const newest = published.filter((post) => post.lang === language).map((post) => post.updated).toSorted().at(-1);
     if (indexHtml !== undefined && listed && newest !== undefined) blogSitemap.push({ html: indexHtml, lastmod: newest });
 
@@ -343,14 +367,19 @@ async function main(): Promise<void> {
     hub: withStrings(bundle.resolvePageAssets(manifest, ['src/features/hubs/HubPage.tsx'], known)),
   };
 
-  // 3. 404.html: one file for every unknown URL, in the default language, never indexed.
-  const notFound = await bundle.renderAppPage(bundle.NOT_FOUND_URL);
-  if (notFound.kind !== 'page') throw new Error('The 404 page redirected.');
-  const notFoundHtml = bundle.assemblePage({ template, language: 'bg', page: notFound.page, assets: { stylesheets: [], scripts: [] } });
-  problems.push(
-    ...bundle.validatePage(notFoundHtml, { label: '404.html', language: 'bg', indexable: false, seoIndexable, origin, css: entryCssText }),
-  );
-  await write('404.html', notFoundHtml);
+  // 3. 404.html (default language) and {lang}/404.html: never indexed.
+  // Pages serves it for a URL with no file. The /{lang}/* Function (src/edge/appRoutes.ts) serves `/{lang}/404.html` instead, with
+  // status 404, for an unknown path under a language, so an English visitor never gets the Bulgarian page.
+  for (const language of bundle.PAGE_LANGUAGES) {
+    const seed = facetSeed(language);
+    const notFound = await bundle.renderAppPage(`/${language}/page-not-found`, seed);
+    if (notFound.kind !== 'page') throw new Error('The 404 page redirected.');
+    const notFoundHtml = bundle.assemblePage({ template, language, page: notFound.page, assets: { stylesheets: [], scripts: [] }, seed });
+    const label = `${language}/404.html`;
+    problems.push(...bundle.validatePage(notFoundHtml, { label, language, indexable: false, seoIndexable, origin, css: entryCssText }));
+    await write(label, notFoundHtml);
+    if (language === 'bg') await write('404.html', notFoundHtml);
+  }
 
   if (problems.length > 0) {
     console.error(`\nPrerender gate failed (${String(problems.length)}):\n${problems.map((p) => `  - ${p}`).join('\n')}\n`);
@@ -395,9 +424,19 @@ async function main(): Promise<void> {
   const llmsGuides = ['what-to-cook-with-whats-in-your-fridge', 'how-to-stop-wasting-food', 'meal-planning-for-beginners', 'manage-restaurant-kitchens', 'ai-food-photo-test', 'best-before-vs-use-by']
     .flatMap((id) => published.filter((post) => post.lang === 'en' && post.id === id))
     .map((post) => `- ${post.title}: ${origin}/en/blog/${post.slug}`);
-  if (llmsGuides.length > 0) {
+  // The recipe hubs (indexable, allowed by robots.txt) come from the facets snapshot: the course hubs and the biggest cuisine hubs.
+  const enFacets = facets.byLanguage.get('en') as { cuisines: { cuisine: string }[]; courses: { course: string }[] } | undefined;
+  const llmsHubs = [
+    ...(enFacets?.courses ?? []).map((entry) => `${origin}/en/recipes/course/${encodeURIComponent(entry.course)}`),
+    ...(enFacets?.cuisines ?? []).slice(0, 8).map((entry) => `${origin}/en/recipes/cuisine/${encodeURIComponent(entry.cuisine)}`),
+  ].map((url) => `- ${url}`);
+  if (llmsGuides.length > 0 || llmsHubs.length > 0) {
     const llms = await readFile(join(dist, 'llms.txt'), 'utf8');
-    await write('llms.txt', `${llms.trimEnd()}\n\n## Guides (English)\n\n${llmsGuides.join('\n')}\n`);
+    const sections = [
+      ...(llmsHubs.length > 0 ? [`## Recipe hubs (English)\n\n${llmsHubs.join('\n')}`] : []),
+      ...(llmsGuides.length > 0 ? [`## Guides (English)\n\n${llmsGuides.join('\n')}`] : []),
+    ];
+    await write('llms.txt', `${llms.trimEnd()}\n\n${sections.join('\n\n')}\n`);
   }
 
   // 6. _redirects and _routes.json. The SPA fallback is the `/{lang}/*` Function (src/edge/appRoutes.ts): the `/{lang}/{x}/* /index.html 200`
@@ -410,7 +449,8 @@ async function main(): Promise<void> {
     version: 1,
     include: ['/', '/sitemap.xml', '/sitemaps/*', ...bundle.PAGE_LANGUAGES.map((language) => `/${language}/*`)],
     // The blog: every article is a static file, and a blog URL with no file is a true 404 (404.html), never the SPA fallback.
-    exclude: [...staticPages, ...bundle.PAGE_LANGUAGES.flatMap((language) => [`/${language}/blog`, `/${language}/blog/*`])],
+    // `/{lang}/blog` itself stays with the Function, which redirects the old `?page=N` form and otherwise serves the static file.
+    exclude: [...staticPages, ...bundle.PAGE_LANGUAGES.map((language) => `/${language}/blog/*`)],
   };
   await write('_routes.json', `${JSON.stringify(routesJson, null, 2)}
 `);

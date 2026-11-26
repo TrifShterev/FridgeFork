@@ -64,3 +64,16 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Plain recipe links shown to crawlers and screen readers while the cards load (visually hidden, still in the document). */
+.fallbackLinks {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  list-style: none;
+}

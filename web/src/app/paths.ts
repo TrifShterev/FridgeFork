@@ -29,6 +29,8 @@ export const paths = {
   cuisineHub: (lang: Language, cuisine: string) => `/${lang}/recipes/cuisine/${encodeURIComponent(cuisine)}`,
   courseHub: (lang: Language, course: string) => `/${lang}/recipes/course/${encodeURIComponent(course)}`,
   blog: (lang: Language) => `/${lang}/blog`,
+  /** Page `page` of the blog index: `/blog` for page 1, `/blog/page/N` after that. */
+  blogPage: (lang: Language, page: number) => (page > 1 ? `/${lang}/blog/page/${String(page)}` : `/${lang}/blog`),
   blogPost: (lang: Language, slug: string) => `/${lang}/blog/${encodeURIComponent(slug)}`,
   shoppingListPrint: (lang: Language) => `/${lang}/shopping-list/print`,
   myRecipes: (lang: Language) => `/${lang}/my-recipes`,

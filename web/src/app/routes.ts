@@ -62,6 +62,8 @@ const publicRoutes: RouteObject[] = [
     lazy: async () => ({ Component: (await import('../features/hubs/HubPage')).CourseHubPage }),
   },
   { path: 'blog', lazy: async () => ({ Component: (await import('../features/blog/BlogIndexPage')).BlogIndexPage }) },
+  // Page 2 and later of the blog index are paths (not `?page=`), so each is a prerendered file with its own canonical.
+  { path: 'blog/page/:page', lazy: async () => ({ Component: (await import('../features/blog/BlogIndexPage')).BlogIndexPage }) },
   {
     // The article loads in the route loader, so the prerender and the browser both have it before the page renders.
     path: 'blog/:slug',

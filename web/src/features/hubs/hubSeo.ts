@@ -7,7 +7,7 @@ import { cuisineName } from '../../lib/cuisine';
 export type HubKind = 'cuisine' | 'course';
 
 /** Recipes per hub page. */
-export const HUB_PAGE_SIZE = 24;
+export const HUB_PAGE_SIZE = 48;
 
 /** Longest meta description we write (search engines cut at about 160 characters). */
 const DESCRIPTION_MAX = 160;
@@ -27,7 +27,7 @@ export function isHubCuisine(code: string): boolean {
 /** `?page=` as a whole number from 1, or null when it is anything else (such a URL is a 404, not a second copy of page 1). */
 export function parseHubPage(raw: string | null): number | null {
   if (raw === null) return 1;
-  return /^[1-9]d{0,5}$/.test(raw) ? Number(raw) : null;
+  return /^[1-9]\d{0,5}$/.test(raw) ? Number(raw) : null;
 }
 
 /** Route path without the language prefix, e.g. `/recipes/cuisine/italian`. Page 1 has no query; later pages get `?page=N`. */

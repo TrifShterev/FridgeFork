@@ -143,6 +143,23 @@ export async function appShellResponse(context: EdgeContext, language: string): 
   }
 }
 
+/**
+ * The prerendered 404 page of a language (`/{lang}/404.html`) with status 404, `noindex`, so an unknown `/en/...` URL gets English
+ * copy and `<html lang="en">`. Undefined when the file is missing (then the caller lets Pages serve its own 404.html).
+ */
+export async function languageNotFoundResponse(context: EdgeContext, language: string): Promise<Response | undefined> {
+  try {
+    const [shell, page] = await Promise.all([loadShell(context), fetchAsset(context.env, context.request.url, `/${language}/404.html`)]);
+    if (!page.ok || !(page.headers.get('Content-Type') ?? '').includes('html')) {
+      await page.body?.cancel();
+      return undefined;
+    }
+    return htmlResponse(await page.text(), 404, shell, { cacheControl: CACHE_NOT_FOUND, noindex: true, language });
+  } catch {
+    return undefined;
+  }
+}
+
 interface EdgeCache {
   match(request: Request): Promise<Response | undefined>;
   put(request: Request, response: Response): Promise<void>;
