@@ -73,7 +73,7 @@
     "lactoseFree": {
       "title": "Lactose free",
       "body": "No milk sugar (lactose) from cow's, sheep's or goat's milk.",
-      "eat": "Lactose-free milk, plant milks (oat, soya, almond), dairy-free spreads and hard cheeses like cheddar, which are very low in lactose.",
+      "eat": "Lactose-free milk,cheese,yogurt, butter, plant milks (oat, soya, almond), dairy-free spreads. If a chosen recipe contains dairy, always use lactose-free products.",
       "avoid": "Milk, cream, butter, ghee, regular yoghurt, whey and milk powder."
     },
     "keto": {
