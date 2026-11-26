@@ -37,7 +37,7 @@ export function TopBar({ session, onLogout }: TopBarProps) {
   return (
     <header className={styles.bar} data-cy="header">
       <Logo to={paths.home(lang)} className={styles.logo} data-cy="header-logo" />
-      <form role="search" className={styles.search} onSubmit={submit} data-cy="header-search">
+      <form role="search" aria-label={t('nav.searchLabel')} className={styles.search} onSubmit={submit} data-cy="header-search">
         <label htmlFor={inputId} className={styles.searchLabel}>
           <VisuallyHidden>{t('nav.searchLabel')}</VisuallyHidden>
           <SearchIcon size={20} className={styles.searchIcon} />

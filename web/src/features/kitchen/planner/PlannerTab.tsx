@@ -240,7 +240,7 @@ export function PlannerTab() {
                 type="button"
                 className={cx(styles.pill, day === selected && styles.pillOn, day === todayDate && styles.pillToday)}
                 aria-pressed={day === selected}
-                aria-label={formatDay(lang, day, { weekday: 'long', day: 'numeric', month: 'long' })}
+                aria-label={`${formatDay(lang, day, { weekday: 'short' })} ${formatDay(lang, day, { day: 'numeric' })}, ${formatDay(lang, day, { weekday: 'long', day: 'numeric', month: 'long' })}`}
                 onClick={() => {
                   setPicked(day);
                 }}

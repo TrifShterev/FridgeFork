@@ -111,13 +111,29 @@
   font-weight: var(--ff-weight-bold);
 }
 
+/* The chips load after the page: their rows are reserved (4 on a phone or tablet, where the longer Bulgarian and Finnish names need 5), so nothing below jumps. */
 .chips {
   display: flex;
+  min-height: calc(4 * var(--ff-control-md) + 3 * var(--ff-space-2));
   flex-wrap: wrap;
+  align-content: flex-start;
   gap: var(--ff-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Wide screens: the chips briefly wrap into one row too many while they arrive, so the box is a fixed 3 rows. The padding keeps the
+   focus rings inside the scroll box; the negative margin keeps the chips where they were. */
+@media (width >= 1101px) {
+  .chips {
+    height: calc(3 * var(--ff-control-md) + 2 * var(--ff-space-2) + 2 * var(--ff-space-1));
+    min-height: 0;
+    margin: calc(-1 * var(--ff-space-1));
+    padding: var(--ff-space-1);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
 }
 
 .actions {
@@ -196,6 +212,7 @@
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 1;
   border-radius: var(--ff-radius-xl);
 }
 
@@ -283,9 +300,8 @@
     padding-block: var(--ff-space-8);
   }
 
-  /* On a phone the bell and image sit above the copy, as in the design. */
+  /* On a phone the copy and the product field come first, then the bell and the image. */
   .stage {
-    grid-row: 1;
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
   }

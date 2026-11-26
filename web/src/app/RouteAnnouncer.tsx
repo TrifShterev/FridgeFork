@@ -9,7 +9,12 @@ import { VisuallyHidden } from '../ui/VisuallyHidden/VisuallyHidden';
 const ROUTE_TITLES = [
   [/^\/?$/, 'routeTitle.home'],
   [/^\/fridge\/scans\/?$/, 'routeTitle.scans'],
+  [/^\/fridge\/snap\/?$/, 'routeTitle.snap'],
   [/^\/fridge\/?$/, 'routeTitle.fridge'],
+  [/^\/snap-my-fridge\/?$/, 'routeTitle.snapMyFridge'],
+  [/^\/recipes\/(cuisine|course)\/[^/]+\/?$/, 'routeTitle.hub'],
+  [/^\/blog(\/|$)/, 'routeTitle.blog'],
+  [/^\/shopping-list\/?$/, 'routeTitle.shoppingList'],
   [/^\/recipes\/[^/]+\/?$/, 'routeTitle.recipe'],
   [/^\/recipes\/?$/, 'routeTitle.recipes'],
   [/^\/diets\/?$/, 'routeTitle.diets'],

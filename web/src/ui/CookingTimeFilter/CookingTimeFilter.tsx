@@ -12,6 +12,8 @@ export interface CookingTimeFilterProps {
   variant?: 'chips' | 'select';
   /** Hero placement: pills sit on a tinted surface. */
   onSurface?: boolean;
+  /** One line of chips with the label only for assistive tech (the Suggestions page). */
+  compact?: boolean;
   className?: string;
   /** Root selector. Chip options get `cooking-time-option-<bucket>`. */
   'data-cy'?: string;
@@ -23,6 +25,7 @@ export function CookingTimeFilter({
   onChange,
   variant = 'chips',
   onSurface = false,
+  compact = false,
   className,
   'data-cy': dataCy,
 }: CookingTimeFilterProps) {
@@ -49,7 +52,7 @@ export function CookingTimeFilter({
     <div
       role="radiogroup"
       aria-label={t('cookingTime.label')}
-      className={cx(styles.group, onSurface && styles.onSurface, className)}
+      className={cx(styles.group, onSurface && styles.onSurface, compact && styles.compact, className)}
       data-cy={dataCy}
     >
       <span className={styles.label} aria-hidden="true">

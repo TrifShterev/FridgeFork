@@ -20,6 +20,11 @@ import { useFridge } from '../fridge/useFridge';
 import { HandBell } from '../spin/HandBell';
 import styles from './LandingHero.module.css';
 
+/** The hero photo as WebP (React hoists the image preload of the high-priority <img> into the prerendered head): 420px for phones, 768px for wide screens and high-density displays. It is the LCP element, so it is never lazy. */
+const HERO_IMAGE_SRC = '/images/landing/fridge-hero-768.webp';
+const HERO_IMAGE_SRCSET = '/images/landing/fridge-hero-420.webp 420w, /images/landing/fridge-hero-768.webp 768w';
+const HERO_IMAGE_SIZES = '(max-width: 900px) min(420px, 80vw), 440px';
+
 const SEARCH_LIMIT = 8;
 const SEARCH_DELAY_MS = 200;
 
@@ -183,7 +188,17 @@ export function LandingHero() {
               aria-label={t('landing.imageLinkLabel')}
               data-cy="landing-fridge-image-link"
             >
-              <img className={styles.heroImage} src="/images/landing/fridge-hero.png" alt={t('landing.imageAlt')} />
+              <img
+                className={styles.heroImage}
+                src={HERO_IMAGE_SRC}
+                srcSet={HERO_IMAGE_SRCSET}
+                sizes={HERO_IMAGE_SIZES}
+                width={768}
+                height={768}
+                alt={t('landing.imageAlt')}
+                decoding="async"
+                fetchPriority="high"
+              />
             </Link>
             <div className={styles.snapAction}>
               <p className={styles.promoNote}>{t('landing.snapInvite')}</p>

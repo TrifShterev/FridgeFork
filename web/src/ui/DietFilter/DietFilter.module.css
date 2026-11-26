@@ -100,3 +100,29 @@
     color: HighlightText;
   }
 }
+
+/* Compact: a single line of chips, the label is kept for screen readers only. */
+.compact {
+  position: relative;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--ff-space-2) var(--ff-space-4);
+}
+
+.compact .label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (width <= 768px) {
+  .compact,
+  .compact .options {
+    flex-wrap: nowrap;
+  }
+}

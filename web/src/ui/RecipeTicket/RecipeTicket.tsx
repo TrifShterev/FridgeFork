@@ -22,6 +22,8 @@ export interface RecipeTicketProps {
    * related recipes, hubs). preview: no actions at all (the recipe editor).
    */
   variant?: 'spin' | 'browse' | 'preview';
+  /** column: the photo on top, full width (rails of dishes). row: a small photo on the left, the text beside it (Suggestions). */
+  layout?: 'column' | 'row';
   /** Plain text (never HTML). */
   title: string;
   /** Router path of the recipe. Omit for `preview` (the title is then plain text). */
@@ -68,6 +70,7 @@ export interface RecipeTicketProps {
 /** A recipe printed as an order ticket: berry clip, mono header, perforation, zigzag edge. Renders an `<li>`. */
 export function RecipeTicket({
   variant = 'browse',
+  layout = 'column',
   title,
   href,
   course,
@@ -120,7 +123,7 @@ export function RecipeTicket({
 
   return (
     <li className={styles.item}>
-      <article className={cx(styles.ticket, unavailable && styles.unavailable, className)} aria-labelledby={titleId} data-cy={dataCy}>
+      <article className={cx(styles.ticket, layout === 'row' && styles.row, unavailable && styles.unavailable, className)} aria-labelledby={titleId} data-cy={dataCy}>
         <span className={styles.clip} aria-hidden="true" />
         <div className={styles.paper}>
           <header className={styles.header} data-cy={sel('header')}>
@@ -138,6 +141,7 @@ export function RecipeTicket({
               data-cy={sel('photo')}
             />
 
+            <div className={styles.main}>
             <Heading id={titleId} className={styles.title} data-cy={sel('title')}>
               {linked ? (
                 <Link to={href} className={styles.link} data-cy={sel('link')}>
@@ -210,6 +214,7 @@ export function RecipeTicket({
                 {footerAction}
               </div>
             ) : null}
+            </div>
           </div>
 
           {!preview ? (

@@ -52,12 +52,30 @@
   text-underline-offset: 3px;
 }
 
-/* Time and diet chips, inside the spin hero. */
+/* Time and diet chips: one compact row under the hero (it scrolls sideways on a phone). */
 .filters {
   display: flex;
-  flex-direction: column;
-  gap: var(--ff-space-4);
-  padding-top: var(--ff-space-2);
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-2) var(--ff-space-4);
+}
+
+@media (width <= 768px) {
+  .filters {
+    flex-wrap: nowrap;
+    max-width: 100%;
+
+    /* The chips scroll inside the row; their total width must not widen the page. */
+    contain: inline-size;
+    padding-bottom: var(--ff-space-1);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .filters > * {
+    flex: none;
+  }
 }
 
 /* "Add all missing to list": a quiet action row above the tickets. */

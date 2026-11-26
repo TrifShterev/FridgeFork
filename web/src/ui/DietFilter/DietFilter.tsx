@@ -11,18 +11,20 @@ export interface DietFilterProps {
   onChange: (diets: DietId[]) => void;
   /** Hero placement: pills sit on a tinted surface. */
   onSurface?: boolean;
+  /** One line of chips with the legend only for assistive tech (the Suggestions page). */
+  compact?: boolean;
   className?: string;
   /** Root selector. Options get `diet-option-<id>`, the info link `diet-filter-info`. */
   'data-cy'?: string;
 }
 
 /** Multi-select diet pills: a recipe must fit every chosen diet. */
-export function DietFilter({ value, onChange, onSurface = false, className, 'data-cy': dataCy }: DietFilterProps) {
+export function DietFilter({ value, onChange, onSurface = false, compact = false, className, 'data-cy': dataCy }: DietFilterProps) {
   const { t } = useTranslation();
   const lang = useLanguage();
 
   return (
-    <fieldset className={cx(styles.group, onSurface && styles.onSurface, className)} data-cy={dataCy}>
+    <fieldset className={cx(styles.group, onSurface && styles.onSurface, compact && styles.compact, className)} data-cy={dataCy}>
       <legend className={styles.label}>{t('dietFilter.legend')}</legend>
       <div className={styles.options}>
         {DIETS.map((diet) => {

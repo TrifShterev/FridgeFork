@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useIsSignedIn } from "../../api/authToken";
 import {
@@ -8,8 +9,10 @@ import type { QuantityDto } from "../../api/generated/model/quantityDto";
 import type { RecipeIngredientDto } from "../../api/generated/model/recipeIngredientDto";
 import { useLanguage } from "../../i18n/useLanguage";
 import { formatQuantity } from "../../lib/quantity";
+import { Button } from "../../ui/Button/Button";
 import { cx } from "../../ui/cx";
-import { CheckIcon } from "../../ui/Icon/icons";
+import { CheckIcon, PlusIcon } from "../../ui/Icon/icons";
+import { useSaveGate } from "../auth/saveGateContext";
 import { useCapabilities } from "../auth/session";
 import { AddToListButton } from "./AddToListButton";
 import styles from "./RecipeShoppingList.module.css";
@@ -57,6 +60,8 @@ export function RecipeShoppingList({
   const { t } = useTranslation();
   const lang = useLanguage();
   const signedIn = useIsSignedIn();
+  const { requestAddToList } = useSaveGate();
+  const [pantryBusy, setPantryBusy] = useState<string | null>(null);
   const { canUseShoppingList } = useCapabilities();
   const query = useShoppingList(signedIn && canUseShoppingList);
   const { servings, isDefault } = useRecipeListServings(
@@ -91,12 +96,24 @@ export function RecipeShoppingList({
 
   // Signed in: the server's answer (the fridge amounts already taken off). Guests, and while it loads: local logic.
   let lines: ListLine[];
+  let pantryLines: ListLine[] = [];
   let coveredCount = 0;
   if (previewItems) {
     lines = [];
     for (const item of previewItems) {
       if (item.coverage === "covered") {
-        coveredCount += 1;
+        if (!item.isPantryStaple) coveredCount += 1;
+        continue;
+      }
+      // Pantry staples (salt, oil) count as at home, as the ingredients list says: they are offered below, one by one.
+      if (item.isPantryStaple) {
+        pantryLines.push({
+          productId: item.productId,
+          name: item.name,
+          amount: join(item.toBuy),
+          inFridge: "",
+          need: "",
+        });
         continue;
       }
       const partial = item.coverage === "partial" && item.inFridge !== null;
@@ -110,6 +127,15 @@ export function RecipeShoppingList({
     }
   } else {
     lines = recipeListLines(ingredients, fridgeIds).map((line) => ({
+      productId: line.productId,
+      name: line.name,
+      amount: join(line.amounts),
+      inFridge: "",
+      need: "",
+    }));
+  }
+  if (!previewItems) {
+    pantryLines = recipeListLines(ingredients, fridgeIds, true).map((line) => ({
       productId: line.productId,
       name: line.name,
       amount: join(line.amounts),
@@ -209,7 +235,8 @@ export function RecipeShoppingList({
           <div className={styles.action}>
             <AddToListButton
               recipeIds={[recipeId]}
-              onListIds={productIds}
+              // With pantry staples on the recipe the server's "add missing" would add them too: send the real missing products only.
+              {...(pantryLines.length > 0 ? { productIds } : { onListIds: productIds })}
               servings={servings}
               title={title}
               block={false}
@@ -219,6 +246,50 @@ export function RecipeShoppingList({
           </div>
         </>
       )}
+
+      {pantryLines.length > 0 ? (
+        <section className={styles.pantry} aria-labelledby="recipe-pantry-title" data-cy="recipe-pantry-staples">
+          <h3 id="recipe-pantry-title" className={styles.pantryTitle}>
+            {t("recipe.pantryTitle")}
+          </h3>
+          <p className={styles.pantryLead}>{t("recipe.pantryLead")}</p>
+          <ul className={styles.items}>
+            {pantryLines.map((line) => {
+              const onList = listed.has(line.productId);
+              return (
+                <li key={line.productId} className={styles.item} data-cy="recipe-pantry-item" data-on-list={onList}>
+                  <span className={styles.name}>{line.name}</span>
+                  {line.amount !== "" ? <span className={styles.amount}>{line.amount}</span> : null}
+                  {onList ? (
+                    <span className={styles.onList} data-cy={`recipe-pantry-on-list-${line.productId}`}>
+                      <CheckIcon size={14} />
+                      {t("recipe.listOnList")}
+                    </span>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className={styles.pantryAdd}
+                      iconStart={<PlusIcon size={14} />}
+                      loading={pantryBusy === line.productId}
+                      aria-label={t("recipe.pantryAddAria", { name: line.name })}
+                      onClick={() => {
+                        setPantryBusy(line.productId);
+                        void requestAddToList({ recipeIds: [recipeId], productIds: [line.productId], servings }).finally(() => {
+                          setPantryBusy(null);
+                        });
+                      }}
+                      data-cy={`recipe-pantry-add-${line.productId}`}
+                    >
+                      {t("recipe.pantryAdd")}
+                    </Button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
     </section>
   );
 }

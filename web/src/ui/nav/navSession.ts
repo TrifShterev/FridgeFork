@@ -111,7 +111,8 @@ export function isNavActive(key: NavKey, location: NavLocation): boolean {
     case 'fridge':
       return under(path, '/fridge');
     case 'recipes':
-      return under(path, '/recipes');
+      // Exact: a recipe page and the cuisine/course hubs under /recipes are not the Suggestions page.
+      return path === '/recipes' || path === '/recipes/';
     case 'search':
       return under(path, '/search');
     case 'shopping-list':

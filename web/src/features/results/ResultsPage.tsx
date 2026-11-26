@@ -286,6 +286,7 @@ export function ResultsPage() {
     <RecipeTicket
       key={recipe.recipeId}
       variant="spin"
+      layout="row"
       title={recipe.title}
       href={paths.recipe(lang, recipe.slug)}
       course={toCourse(recipe.course)}
@@ -500,11 +501,14 @@ export function ResultsPage() {
               }}
             />
           ) : null}
-          <div className={styles.filters}>
-            <CookingTimeFilter value={cookingTime} onChange={setCookingTime} onSurface data-cy="results-cooking-time" />
-            <DietFilter value={diets} onChange={setDiets} onSurface data-cy="results-diets" />
-          </div>
         </SpinHero>
+      ) : null}
+
+      {showIntro ? (
+        <div className={styles.filters} data-cy="results-filters">
+          <CookingTimeFilter value={cookingTime} onChange={setCookingTime} compact data-cy="results-cooking-time" />
+          <DietFilter value={diets} onChange={setDiets} compact data-cy="results-diets" />
+        </div>
       ) : null}
 
       {items.length === 0 ? (

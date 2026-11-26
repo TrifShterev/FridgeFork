@@ -166,7 +166,7 @@ export function WeekMatrix({ days, entriesByDate, todayDate, lastPlannable, remo
             <button
               type="button"
               className={styles.mDayButton}
-              aria-label={formatDay(lang, day, { weekday: 'long', day: 'numeric', month: 'long' })}
+              aria-label={`${formatDay(lang, day, { weekday: 'short' })} ${formatDay(lang, day, { day: 'numeric' })}, ${formatDay(lang, day, { weekday: 'long', day: 'numeric', month: 'long' })}`}
               onClick={() => {
                 onOpenDay(day);
               }}

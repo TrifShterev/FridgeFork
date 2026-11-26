@@ -191,7 +191,7 @@ export function SidebarNav({ session }: SidebarNavProps) {
         {t('nav.quote')}
       </p>
 
-      <nav aria-label={t('site.footer.nav')} className={styles.footerLinks} data-cy="sidebar-footer">
+      <nav aria-label={t('nav.footerLegal')} className={styles.footerLinks} data-cy="sidebar-footer">
         {session.showPlans ? (
           <Link to={paths.pro(lang)} className={styles.footerLink} data-cy="sidebar-footer-pro">
             {t('nav.pro')}

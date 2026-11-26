@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
 import { ButtonLink } from '../Button/ButtonLink';
@@ -27,11 +27,13 @@ export function PublicHeader({ session, onLogout }: PublicHeaderProps) {
   const { t } = useTranslation();
   const lang = useLanguage();
   const hubs = useHubLinks(lang);
+  const { pathname } = useLocation();
+  const onHub = /^\/(bg|en|fi)\/recipes\/(cuisine|course)\//.test(pathname);
   const [menuOpen, setMenuOpen] = useState(false);
 
   const links = [
     { key: 'fridge', to: paths.fridge(lang), label: t('nav.fridge') },
-    { key: 'recipes', to: paths.recipes(lang), label: t('nav.recipes') },
+    { key: 'recipes', to: paths.recipes(lang), label: t('nav.recipes'), end: true },
     { key: 'diets', to: paths.diets(lang), label: t('nav.diets') },
     { key: 'hubs', to: hubs.cuisine, label: t('nav.recipesHubs') },
     { key: 'blog', to: paths.blog(lang), label: t('nav.blog') },
@@ -43,11 +45,18 @@ export function PublicHeader({ session, onLogout }: PublicHeaderProps) {
       <div className={styles.inner}>
         <Logo to={paths.home(lang)} data-cy="header-logo" />
         <nav aria-label={t('nav.main')} className={styles.nav} data-cy="header-nav">
-          {links.map((link) => (
-            <NavLink key={link.key} to={link.to} className={styles.navLink} data-cy={`header-nav-${link.key}`}>
-              {link.label}
-            </NavLink>
-          ))}
+          {links.map((link) =>
+            link.key === 'hubs' ? (
+              // The hubs link points at one cuisine, but every cuisine and course hub is "Recipes": mark it current by route, not by href.
+              <Link key={link.key} to={link.to} className={styles.navLink} aria-current={onHub ? 'page' : undefined} data-cy="header-nav-hubs">
+                {link.label}
+              </Link>
+            ) : (
+              <NavLink key={link.key} to={link.to} end={'end' in link} className={styles.navLink} data-cy={`header-nav-${link.key}`}>
+                {link.label}
+              </NavLink>
+            ),
+          )}
         </nav>
         <div className={styles.end}>
           <LanguageSwitcher className={styles.lang} data-cy="header-lang" />

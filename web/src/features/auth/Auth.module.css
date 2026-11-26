@@ -60,7 +60,11 @@
   font-size: var(--ff-text-sm);
 }
 
+/* A text link: the hit area grows to the 40px minimum without moving the text. */
 .inlineLink {
+  display: inline-block;
+  padding-block: var(--ff-space-2-5);
+  margin-block: calc(-1 * var(--ff-space-2-5));
   color: var(--ff-color-berry);
   font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-semibold);

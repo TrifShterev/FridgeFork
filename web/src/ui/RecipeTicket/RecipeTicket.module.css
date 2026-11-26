@@ -76,6 +76,31 @@
   padding: var(--ff-space-3) var(--ff-space-4) var(--ff-space-4);
 }
 
+/* Everything beside the photo. In the column layout it is the same stack as before. */
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ff-space-2-5);
+  min-width: 0;
+}
+
+/* Row layout: a small square photo on the left, the text on the right (the Suggestions tickets of the design). */
+.row .body {
+  display: grid;
+  grid-template-columns: var(--ff-ticket-photo, 6.5rem) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--ff-space-3);
+}
+
+.row .main {
+  gap: var(--ff-space-2);
+}
+
+.row .footerAction > * {
+  align-self: flex-start;
+}
+
 .title {
   margin: 0;
   color: var(--ff-color-ink);
@@ -236,6 +261,10 @@
 
 /* Narrow screens: a long title is clamped to 3 lines (on desktop it always wraps in full). */
 @media (width <= 768px) {
+  .row {
+    --ff-ticket-photo: 5.5rem;
+  }
+
   .title {
     display: -webkit-box;
     overflow: hidden;
