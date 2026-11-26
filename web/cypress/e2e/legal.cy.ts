@@ -2,6 +2,7 @@
 // The legal pages (/terms and /privacy) in each language: the "draft - needs legal review" banner, the document version, the
 // contents list that jumps to its sections, the conduct and content-licence anchors the sign-up agreements link to, and
 // plain-text rendering (nothing from the texts becomes markup). The sign-up consents link here and open in a new tab.
+import { LEGAL_VERSION } from '../../src/features/legal/legalVersion';
 import { LANGS, t, type Lang } from '../support/i18n';
 import { fillAccountStep, fillProfileStep, nextStep, uniqueEmail } from '../support/signupFlow';
 
@@ -15,7 +16,7 @@ describe('Legal pages', () => {
 
         cy.dataCy(`legal-${doc}`).should('be.visible');
         cy.dataCy('legal-draft-banner').should('be.visible').and('have.text', t(lang, 'legal.draftBanner'));
-        cy.dataCy('legal-version').should('have.text', t(lang, 'legal.version', { version: '2026-11-19' }));
+        cy.dataCy('legal-version').should('have.text', t(lang, 'legal.version', { version: LEGAL_VERSION }));
         cy.dataCy(`legal-${doc}-title`).should('have.text', t(lang, `legal.${doc}.title`));
         cy.title().should('contain', t(lang, `legal.${doc}.title`));
         cy.get('html').should('have.attr', 'lang', lang);
@@ -181,5 +182,25 @@ describe('Sign-up page accessibility', () => {
     nextStep();
     cy.dataCy('signup-step-agreements').should('be.visible');
     cy.checkPageA11y();
+  });
+});
+
+describe('Privacy page: Google Analytics 4 behind consent (2026-11-26)', () => {
+  // Stable markers, not whole sentences: the product, the storage key, the cookie, and the retention in each language.
+  const RETENTION: Record<Lang, string> = { en: '2 months', bg: '2 месеца', fi: '2 kuukautta' };
+
+  it('the documented legal version is 2026-11-26 (Privacy only changed)', () => {
+    expect(LEGAL_VERSION).to.equal('2026-11-26');
+  });
+
+  LANGS.forEach((lang) => {
+    it(`/${lang}/privacy: names Google Analytics 4, ff.consent, the _ga cookie and the 2-month retention`, () => {
+      cy.visit(`/${lang}/privacy`);
+
+      cy.dataCy('legal-privacy-section-processors').invoke('text').should('contain', 'Google Analytics 4');
+      cy.dataCy('legal-privacy-section-purposes').invoke('text').should('contain', 'Google Analytics 4');
+      cy.dataCy('legal-privacy-section-storage').invoke('text').should('contain', 'ff.consent').and('contain', '_ga').and('contain', 'Google Analytics');
+      cy.dataCy('legal-privacy-section-retention').invoke('text').should('contain', 'Google Analytics 4').and('contain', RETENTION[lang]);
+    });
   });
 });

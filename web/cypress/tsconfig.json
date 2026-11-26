@@ -13,6 +13,7 @@
     "jsx": "react-jsx",
     "resolveJsonModule": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true
   },
   "include": ["**/*.ts", "../cypress.config.ts", "../src/vite-env.d.ts", "../src/blog/virtual.d.ts", "../src/i18n/i18next.d.ts"]

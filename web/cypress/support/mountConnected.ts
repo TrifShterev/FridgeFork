@@ -9,6 +9,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { setAccessToken } from '../../src/api/authToken';
 import type { CurrentUserDto } from '../../src/api/generated/model/currentUserDto';
 import type { ShoppingListResponse } from '../../src/api/generated/model/shoppingListResponse';
+import { LEGAL_VERSION } from '../../src/features/legal/legalVersion';
 import { SaveGateProvider } from '../../src/features/auth/SaveGateProvider';
 import { SaveGateContext, type SaveGateApi } from '../../src/features/auth/saveGateContext';
 import { activateLanguage } from '../../src/i18n/i18n';
@@ -71,8 +72,8 @@ export const USER: CurrentUserDto = {
   planRequestedAt: null,
   hasPassword: true,
   externalLogins: [],
-  legalVersion: '2026-11-19',
-  acceptedLegalVersion: '2026-11-19',
+  legalVersion: LEGAL_VERSION,
+  acceptedLegalVersion: LEGAL_VERSION,
   // Up to date: no changed legal document waits for an acceptance (the re-accept dialog stays closed).
   pendingLegal: null,
   // Not a company member (the company fixtures set it).

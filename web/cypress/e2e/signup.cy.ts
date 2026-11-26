@@ -73,7 +73,7 @@ describe('Sign-up', () => {
     cy.wait('@register').then(({ request, response }) => {
       expect(response?.statusCode, 'register status').to.equal(200);
       expect(request.body).to.include({ email, plan: 'proYearly', avatarPresetId: 'carrot', language: 'en', countryCode: 'BG' });
-      expect(request.body.consents).to.deep.equal({ terms: true, conduct: true, contentLicence: true, privacy: true, version: '2026-11-19' });
+      expect(request.body.consents).to.deep.equal({ terms: true, conduct: true, contentLicence: true, privacy: true, version: LEGAL_VERSION });
     });
 
     // Signed in at once: the dashboard, the avatar in the header and the banner.

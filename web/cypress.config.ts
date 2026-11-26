@@ -4,6 +4,8 @@ import path from 'node:path';
 import { defineConfig } from 'cypress';
 import { generate } from 'otplib';
 import { initPlugin as initVisualRegressionPlugin } from '@pixsame/cypress-plugin-visual-regression-diff/plugins';
+import { blogContent } from './scripts/blogContent.ts';
+import { i18nBundles } from './scripts/i18nBundles.ts';
 
 const usedTotpCodes = new Set<string>();
 
@@ -186,7 +188,15 @@ export default defineConfig({
       framework: 'react',
       bundler: 'vite',
       // strictPort false: if :5173 (the developer's dev server) is taken, Vite moves to the next free port instead of failing.
-      viteConfig: { cacheDir: 'node_modules/.vite-cypress', server: { strictPort: false } },
+      // Project plugins the app needs: `virtual:blog/links` (blogContent) and the i18n group bundles (i18nBundles).
+      // A dummy GA id switches the analytics module on for component specs only: nothing is sent until a spec grants
+      // consent, and those specs stub every Google host. The E2E build is configured by e2e-local.ps1 (analytics-free by default).
+      viteConfig: {
+        cacheDir: 'node_modules/.vite-cypress',
+        server: { strictPort: false },
+        plugins: [blogContent(), i18nBundles()],
+        define: { 'import.meta.env.VITE_GA_MEASUREMENT_ID': JSON.stringify('G-TEST000000') },
+      },
     },
     // Specs beside the components (src) and the ones qa-test owns (cypress/component).
     specPattern: ['src/**/*.cy.{ts,tsx}', 'cypress/component/**/*.cy.{ts,tsx}'],

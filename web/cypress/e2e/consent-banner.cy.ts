@@ -11,6 +11,8 @@ function storedConsent() {
 function expectNoAnalytics() {
   cy.get('@analytics.all').should('have.length', 0);
   cy.window().its('gtag').should('be.undefined');
+  // The default build has no GA id: the analytics module is a no-op, so not even the data layer exists (even after Accept).
+  cy.window().its('dataLayer').should('be.undefined');
   cy.document().then((doc) => {
     expect(doc.querySelectorAll('script[src*="googletagmanager"], script[src*="google-analytics"]').length, 'analytics scripts').to.eq(0);
   });

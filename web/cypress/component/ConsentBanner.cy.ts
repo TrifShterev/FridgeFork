@@ -41,6 +41,17 @@ describe('ConsentBanner', () => {
     });
   });
 
+  LANGS.forEach((lang) => {
+    it(`/${lang}: the whole copy (body, "more" link, footer label) is the translated text, naming Google Analytics`, () => {
+      mountApp(lang, createElement(Page));
+
+      dc('consent-banner').should('contain.text', t(lang, 'consent.body')).and('contain.text', 'Google Analytics');
+      dc('consent-more').should('have.text', t(lang, 'consent.more'));
+      dc('footer-cookie-settings').should('have.text', t(lang, 'consent.label'));
+      dc('consent-banner').invoke('text').should('not.match', /\{\{|consent\./);
+    });
+  });
+
   it('it is a labelled region, not a dialog: focus is never moved or trapped', () => {
     mountApp('en', createElement(Page));
 

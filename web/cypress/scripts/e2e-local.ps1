@@ -52,6 +52,13 @@
   step's process tree is killed, the run writes `setup failed: <step> timed out after N min` and exits 1. The output of
   every build step goes to .local/e2e/<step>.log (and .err.log), not to the console, so a blocked console cannot stall it.
 
+.PARAMETER Analytics
+  Build the web app with a dummy Google Analytics id (VITE_GA_MEASUREMENT_ID=G-TEST000000) so analytics-consent.cy.ts can
+  exercise the consent-gated GA4 loader. The default E2E build has no id and never loads analytics; use this switch only for
+  that spec. It always rebuilds (-SkipBuild is ignored): the normal web/dist is moved to web/dist.default for the run and put
+  back afterwards (also after a failure), so the next default run reuses its build. Requests to Google hosts are stubbed by
+  the spec itself (cy.intercept); nothing real is called.
+
 .PARAMETER NoRun
   Prepare everything and leave the servers running until you press Enter (for `cypress open`).
 
@@ -81,6 +88,7 @@ param(
   [string]$Configuration = 'Debug',
   [switch]$SkipBuild,
   [switch]$ForceBuild,
+  [switch]$Analytics,
   [switch]$NoRun,
   [switch]$Component,
   [int]$TimeoutMinutes = 25,
@@ -105,6 +113,19 @@ $emptyStdin = Join-Path $logs 'stdin-empty.txt'
 $stepTimeoutMinutes = 10
 
 $started = New-Object System.Collections.Generic.List[System.Diagnostics.Process]
+
+# -Analytics: the normal web/dist is parked in web/dist.default while the analytics build is served, then restored.
+$analyticsSwap = $false
+$defaultDist = Join-Path $web 'dist'
+$parkedDist = Join-Path $web 'dist.default'
+
+function Restore-DefaultDist {
+  if (-not $script:analyticsSwap) { return }
+  $script:analyticsSwap = $false
+  Remove-Item -LiteralPath $defaultDist -Recurse -Force -ErrorAction SilentlyContinue
+  if (Test-Path -LiteralPath $parkedDist) { Rename-Item -LiteralPath $parkedDist -NewName 'dist' }
+  Remove-Item Env:VITE_GA_MEASUREMENT_ID -ErrorAction SilentlyContinue
+}
 
 function Write-Step([string]$message) { Write-Host "[e2e] $message" -ForegroundColor Cyan }
 
@@ -396,7 +417,21 @@ CREATE DATABASE [$Database] COLLATE Latin1_General_100_CI_AI;
     }
   } finally { Pop-Location }
 
-  if (-not $SkipBuild) {
+  if ($Analytics) {
+    # A previous analytics run that died before restoring left the parked default build: keep it, drop the analytics one.
+    if (Test-Path -LiteralPath $parkedDist) {
+      Remove-Item -LiteralPath $defaultDist -Recurse -Force -ErrorAction SilentlyContinue
+    } elseif (Test-Path -LiteralPath $defaultDist) {
+      Rename-Item -LiteralPath $defaultDist -NewName 'dist.default'
+    }
+    $analyticsSwap = $true
+    $env:VITE_SEO_INDEXABLE = 'true'
+    $env:VITE_GA_MEASUREMENT_ID = 'G-TEST000000'
+    Write-Step "Building the web app WITH a dummy GA id (limit $BuildTimeoutMinutes min); the default dist is parked and restored afterwards"
+    Invoke-Bounded 'web build' 'web-build' 'cmd.exe' '/d /c npm run build --silent' $web $BuildTimeoutMinutes
+  } elseif (-not $SkipBuild) {
+    # The default E2E build is analytics-free, whatever the caller's shell holds.
+    Remove-Item Env:VITE_GA_MEASUREMENT_ID -ErrorAction SilentlyContinue
     # The web build is skipped when web/dist is newer than every source file (-ForceBuild overrides that).
     if (-not $ForceBuild -and (Test-WebBuildCurrent)) {
       Write-Step 'Web build is current (web/dist is newer than the sources); skipping it. Pass -ForceBuild to rebuild.'
@@ -477,6 +512,7 @@ catch {
   $exitCode = 1
 }
 finally {
+  Restore-DefaultDist
   # The API and vite this run started, and nothing else. Their ports are only checked when this run started them.
   if ($serversStarted) {
     Write-Step 'Stopping the API and the web app'

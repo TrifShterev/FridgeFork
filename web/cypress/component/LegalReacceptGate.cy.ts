@@ -12,13 +12,14 @@ import type { PendingLegalDto } from '../../src/api/generated/model/pendingLegal
 import { useUpdateMyPreferences } from '../../src/api/generated/endpoints/me/me';
 import { createQueryClient } from '../../src/api/queryClient';
 import { ApiError, isLegalAcceptanceRequired } from '../../src/api/problem';
+import { LEGAL_VERSION } from '../../src/features/legal/legalVersion';
 import { LegalReacceptGate } from '../../src/features/legal/LegalReacceptGate';
 import { activateLanguage } from '../../src/i18n/i18n';
 import { dc } from '../support/dc';
 import { LANGS, t, type Lang } from '../support/i18n';
 import { endSession, USER } from '../support/mountConnected';
 
-const CURRENT = '2026-11-19';
+const CURRENT = LEGAL_VERSION;
 const PROBLEM_BASE = 'https://fridgefork.app/problems/';
 
 const ALL_PENDING: PendingLegalDto = { version: CURRENT, documents: ['terms', 'conduct', 'contentLicence', 'privacy'] };

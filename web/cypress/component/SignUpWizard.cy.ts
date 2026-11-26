@@ -6,6 +6,7 @@
 import { createElement, Fragment } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
 import { SignUpPage } from '../../src/features/auth/signup/SignUpPage';
+import { LEGAL_VERSION } from '../../src/features/legal/legalVersion';
 import { NEW_USER, money, PLANS, PNG_1X1_BASE64, problemResponse, sessionOf, stubPlans, stubProviders } from '../support/accountFixtures';
 import { dc } from '../support/dc';
 import { LANGS, t, type Lang } from '../support/i18n';
@@ -603,7 +604,7 @@ describe('Sign-up wizard: submitting', () => {
       countryCode: 'BG',
       avatarPresetId: 'tomato',
       plan: 'proYearly',
-      consents: { terms: true, conduct: true, contentLicence: true, privacy: true, version: '2026-11-19' },
+      consents: { terms: true, conduct: true, contentLicence: true, privacy: true, version: LEGAL_VERSION },
       language: 'en',
       turnstileToken: 'turnstile-not-configured',
     });
