@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import type { ProductDto } from '../../api/generated/model/productDto';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
@@ -172,7 +172,15 @@ export function LandingHero() {
         </div>
 
         <div className={styles.stage}>
-          <HandBell onRing={ring} size="sm" data-cy="landing-bell" />
+          <HandBell onRing={ring} size="sm" note={t('landing.bellNote')} label={t('landing.bellLabel')} data-cy="landing-bell" />
+          <Link
+            className={styles.heroImageLink}
+            to={paths.fridge(lang)}
+            aria-label={t('landing.imageLinkLabel')}
+            data-cy="landing-fridge-image-link"
+          >
+            <img className={styles.heroImage} src="/images/landing/fridge-hero.png" alt={t('landing.imageAlt')} />
+          </Link>
         </div>
       </div>
     </section>

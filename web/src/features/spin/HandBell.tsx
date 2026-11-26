@@ -16,13 +16,17 @@ export interface HandBellProps {
   reason?: ReactNode;
   /** `lg` is the hero bell; `sm` is the 0.55 scale for mobile and the landing page. */
   size?: 'lg' | 'sm';
+  /** Override the decorative note for contexts with a distinct call to action. */
+  note?: string;
+  /** Override the screen-reader label for contexts with a distinct action. */
+  label?: string;
   className?: string;
   /** Root selector (default "spin-bell"). The reason line gets `<data-cy>-reason`. */
   'data-cy'?: string;
 }
 
-/** The golden hand bell that starts "Spin the Fork". A real button; the drawing and the "Ring it!" note are decorative. */
-export function HandBell({ onRing, disabled = false, reason, size = 'lg', className, 'data-cy': dataCy = 'spin-bell' }: HandBellProps) {
+/** The golden hand bell that starts "Spin the Fork". A real button; the drawing and note are decorative. */
+export function HandBell({ onRing, disabled = false, reason, size = 'lg', note, label, className, 'data-cy': dataCy = 'spin-bell' }: HandBellProps) {
   const { t } = useTranslation();
   const reasonId = useId();
   const reducedMotion = useReducedMotion();
@@ -76,8 +80,8 @@ export function HandBell({ onRing, disabled = false, reason, size = 'lg', classN
             <path className={styles.swish} d="M10 56c-4 8-4 16 0 24M110 56c4 8 4 16 0 24M2 50c-6 12-6 26 0 38M118 50c6 12 6 26 0 38" />
           </g>
         </svg>
-        <span className={styles.note}>{t('spin.bell.note')}</span>
-        <span className={styles.srOnly}> {t('spin.bell.label')}</span>
+        <span className={styles.note}>{note ?? t('spin.bell.note')}</span>
+        <span className={styles.srOnly}> {label ?? t('spin.bell.label')}</span>
       </button>
       {hasReason ? (
         <div id={reasonId} className={styles.reason} data-cy={`${dataCy}-reason`}>

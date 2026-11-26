@@ -16,6 +16,7 @@
   /* Ink */
   --ff-color-ink: #1f2a44;
   --ff-color-ink-muted: #5e6576;
+  --ff-color-landing-hero: #cfeef1;
 
   /* Berry: the one accent */
   --ff-color-berry: #a3325c;
@@ -25,7 +26,7 @@
   --ff-color-chip-blush: #fbd9e2;
 
   /* Surfaces */
-  --ff-color-surface-page: #fbf5f3;
+  --ff-color-surface-page: #d3f1d3;
   --ff-color-surface-side: #fdf9f7;
   --ff-color-surface-card: #fff;
   --ff-color-surface-blush: #fdecee;
