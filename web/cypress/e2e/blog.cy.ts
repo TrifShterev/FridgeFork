@@ -254,6 +254,45 @@ describe('Article parts', () => {
   });
 });
 
+describe('Article figures and contents numbering', () => {
+  const PHOTO_TIPS = { en: 'fridge-photo-tips', bg: 'kak-da-snimash-hladilnika-za-ai', fi: 'hyva-jaakaappikuva-tekoalylle' } as const;
+  const SOURCES = { en: 'Sources', bg: 'Източници', fi: 'Lähteet' } as const;
+  const SOURCES_ARTICLE = { en: 'best-before-vs-use-by', bg: 'kak-da-izhvarlyame-po-malko-hrana', fi: 'jaakaapin-jarjestaminen' } as const;
+
+  LANGS.forEach((lang) => {
+    describe(lang, () => {
+      it('the photo-tips article shows 4 lazy figures with alt, width and height', () => {
+        cy.visit(`/${lang}/blog/${PHOTO_TIPS[lang]}`);
+        cy.dataCy('blog-body').find('[data-cy="blog-figure"] img').should('have.length', 4);
+        cy.dataCy('blog-body')
+          .find('[data-cy="blog-figure"] img')
+          .each(($img) => {
+            expect($img.attr('alt') ?? '', 'alt').to.not.be.empty;
+            expect($img.attr('width'), 'width').to.match(/^\d+$/);
+            expect($img.attr('height'), 'height').to.match(/^\d+$/);
+            expect($img.attr('loading'), 'loading').to.eq('lazy');
+          });
+      });
+
+      it('no contents entry starts with a doubled number', () => {
+        cy.visit(`/${lang}/blog/${PHOTO_TIPS[lang]}`);
+        cy.dataCy('blog-contents-list')
+          .find('li')
+          .should('have.length.at.least', 2)
+          .each(($li) => expect($li.text().trim()).not.to.match(/^\d+[.)]\s+\d+[.)]\s/));
+      });
+
+      it('the Sources entry is unnumbered', () => {
+        cy.visit(`/${lang}/blog/${SOURCES_ARTICLE[lang]}`);
+        cy.dataCy('blog-contents-list')
+          .find('li')
+          .contains(SOURCES[lang])
+          .then(($a) => expect($a.text().trim()).to.not.match(/^\d/));
+      });
+    });
+  });
+});
+
 describe('Mobile and the sticky bar', () => {
   const fact = first('en', (entry) => entry.slug === 'how-to-stop-wasting-food' || entry.pillar);
 

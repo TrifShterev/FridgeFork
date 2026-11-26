@@ -245,15 +245,18 @@ describe('The edge Functions (wrangler pages dev)', () => {
     const MAX_LOCS = 5000;
     it('/sitemap.xml is the sitemap index: static, hubs, recipes and blog files', () => {
       get('/sitemap.xml').then((res) => {
-        // Known defect (2026-11-26): the /{lang}/* catch-all Function sorts before /sitemap.xml and passes the request on to a 404.
         expect(res.status, '/sitemap.xml status').to.eq(200);
-        expect(header(res, 'content-type')).to.contain('xml');
+        expect(header(res, 'content-type')).to.contain('application/xml');
         const files = locs(res).map(pathOf);
         expect(files).to.include('/sitemaps/static.xml');
         expect(files).to.include('/sitemaps/hubs.xml');
         expect(files).to.include('/sitemaps/blog.xml');
         expect(files.some((file) => /\/sitemaps\/recipes-\d+\.xml$/.test(file))).to.eq(true);
       });
+    });
+
+    it('/sitemaps/hubs.xml is 200', () => {
+      get('/sitemaps/hubs.xml').then((res) => expect(res.status).to.eq(200));
     });
 
     it('every file: no gotvach.bg slug, every URL on the site origin, self + x-default alternates, fewer than 5000 <loc>', () => {
