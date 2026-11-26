@@ -654,14 +654,14 @@ POST {{baseUrl}}/api/v1/me/legal-acceptance
 Authorization: Bearer {{proToken}}
 Content-Type: application/json
 
-{ "version": "2026-11-13.2", "documents": ["terms"] }
+{ "version": "2026-11-26", "documents": ["privacy"] }
 
 ### Accept with the wrong documents (400 validation, code = legal-documents-mismatch)
 POST {{baseUrl}}/api/v1/me/legal-acceptance
 Authorization: Bearer {{proToken}}
 Content-Type: application/json
 
-{ "version": "2026-11-13.2", "documents": ["privacy", "conduct"] }
+{ "version": "2026-11-26", "documents": ["terms", "conduct"] }
 
 ### List users (Admin and above; status=active|deleted|all)
 GET {{baseUrl}}/api/v1/admin/users?q=example&role=pro&status=active&page=1&pageSize=25

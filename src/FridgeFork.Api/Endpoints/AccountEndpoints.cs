@@ -68,7 +68,7 @@ internal static class AccountEndpoints
                 "Required: `email`, `password` (10–128 characters with a lower-case and an upper-case letter, a digit and a " +
                 "symbol), `displayName`, `phone` (`+`, digits, spaces, brackets, dashes; 7+ digits), `countryCode` (ISO " +
                 "3166-1 alpha-2, e.g. `FI`), all four `consents` `true` with `consents.version` = the current `legalVersion` " +
-                "(`2026-11-13.2`),`language` and `turnstileToken`. " +
+                $"(`{LegalDocuments.CurrentVersion}`), `language` and `turnstileToken`. " +
                 "Optional: `addressLine`, `city`, `postCode`, `avatarPresetId` (one of the 12 " +
                 "presets). `plan` = `proMonthly`/`proYearly`/`premiumMonthly`/`premiumYearly` is stored as a pending request " +
                 "(`requestedPlan`); the account " +

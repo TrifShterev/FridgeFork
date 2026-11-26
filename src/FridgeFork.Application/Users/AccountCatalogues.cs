@@ -14,7 +14,7 @@ public static class LegalDocuments
     /// The version of the documents in force: always the last entry of <see cref="History"/>. Sign-up and
     /// <c>POST /me/legal-acceptance</c> must send exactly this.
     /// </summary>
-    public const string CurrentVersion = "2026-11-19";
+    public const string CurrentVersion = "2026-11-26";
 
     /// <summary>Every agreement, each recorded separately (<c>UserConsent</c>).</summary>
     public static IReadOnlyList<ConsentKind> AllConsents { get; } =
@@ -35,6 +35,9 @@ public static class LegalDocuments
     /// ID 2757634-1, registered in Finland; Finnish law and courts) replaces the placeholders, the terms get a "Company
     /// accounts" section (and the personal-use clause an exception for company accounts), and the privacy notice says what
     /// a company's CompanyAdmin can see and change.</item>
+    /// <item><c>2026-11-26</c> (Kitchen redesign + SEO, W11): Privacy Notice only. Google Analytics 4 behind consent
+    /// (Consent Mode v2): processor Google Ireland, <c>_ga</c> cookies only after Accept, events and page views without
+    /// personal data, 2-month retention; withdraw via Cookie settings.</item>
     /// </list>
     /// To publish a change: append an entry naming only the documents whose text changed and set
     /// <see cref="CurrentVersion"/> to its version. A stored version that is not in this list (unknown, older) counts as
@@ -46,6 +49,7 @@ public static class LegalDocuments
         new("2026-11-13", [ConsentKind.Privacy]),
         new("2026-11-13.2", [ConsentKind.Terms]),
         new("2026-11-19", [ConsentKind.Terms, ConsentKind.Privacy]),
+        new("2026-11-26", [ConsentKind.Privacy]),
     ];
 
     /// <summary>
