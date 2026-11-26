@@ -4,6 +4,8 @@ import { Trans, useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import type { ProductDto } from '../../api/generated/model/productDto';
 import { paths } from '../../app/paths';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { blogArticlePath } from '../../blog/links';
 import { useLanguage } from '../../i18n/useLanguage';
 import { useDebouncedValue } from '../../lib/useDebouncedValue';
 import { Autocomplete, type AutocompleteOption } from '../../ui/Autocomplete/Autocomplete';
@@ -37,6 +39,7 @@ function toOption(product: ProductDto): AutocompleteOption {
 export function LandingHero() {
   const { t } = useTranslation();
   const lang = useLanguage();
+  const rouletteHref = blogArticlePath(lang, BLOG_ARTICLE.dinnerRoulette) ?? paths.blogPost(lang, BLOG_ARTICLE.dinnerRoulette);
   const navigate = useNavigate();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -172,15 +175,38 @@ export function LandingHero() {
         </div>
 
         <div className={styles.stage}>
-          <HandBell onRing={ring} size="sm" note={t('landing.bellNote')} label={t('landing.bellLabel')} data-cy="landing-bell" />
-          <Link
-            className={styles.heroImageLink}
-            to={paths.fridge(lang)}
-            aria-label={t('landing.imageLinkLabel')}
-            data-cy="landing-fridge-image-link"
-          >
-            <img className={styles.heroImage} src="/images/landing/fridge-hero.png" alt={t('landing.imageAlt')} />
-          </Link>
+          <div className={styles.stageMain}>
+            <HandBell onRing={ring} size="sm" note={t('landing.bellNote')} label={t('landing.bellLabel')} data-cy="landing-bell" />
+            <Link
+              className={styles.heroImageLink}
+              to={paths.fridge(lang)}
+              aria-label={t('landing.imageLinkLabel')}
+              data-cy="landing-fridge-image-link"
+            >
+              <img className={styles.heroImage} src="/images/landing/fridge-hero.png" alt={t('landing.imageAlt')} />
+            </Link>
+            <div className={styles.snapAction}>
+              <p className={styles.promoNote}>{t('landing.snapInvite')}</p>
+              <ButtonLink
+                to={paths.snapMyFridge(lang)}
+                variant="primary"
+                size="lg"
+                iconEnd={<ArrowRightIcon />}
+                data-cy="landing-hero-snap"
+              >
+                {t('landing.snapHeroCta')}
+              </ButtonLink>
+            </div>
+          </div>
+          <a className={styles.rouletteCard} href={rouletteHref} data-cy="landing-roulette-link">
+            <span className={styles.rouletteEyebrow}>{t('landing.rouletteEyebrow')}</span>
+            <h2 className={styles.rouletteTitle}>{t('landing.rouletteTitle')}</h2>
+            <p className={styles.rouletteBody}>{t('landing.rouletteBody')}</p>
+            <span className={styles.rouletteCta}>
+              {t('landing.rouletteCta')}
+              <ArrowRightIcon size={16} />
+            </span>
+          </a>
         </div>
       </div>
     </section>

@@ -41,7 +41,7 @@
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
   align-items: center;
   gap: var(--ff-space-10);
   max-width: var(--ff-content-max);
@@ -135,10 +135,16 @@
 }
 
 .stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(10rem, 1fr);
+  align-items: center;
+  gap: var(--ff-space-4);
+}
+
+.stageMain {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   gap: var(--ff-space-3);
 }
 
@@ -193,6 +199,83 @@
   border-radius: var(--ff-radius-xl);
 }
 
+.snapAction {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ff-space-2);
+  text-align: center;
+}
+
+.promoNote {
+  margin: 0;
+  color: inherit;
+  font-size: var(--ff-text-small);
+  font-weight: var(--ff-weight-bold);
+  text-wrap: balance;
+}
+
+.rouletteCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+  padding: var(--ff-space-5);
+  border: var(--ff-border-width-strong) solid var(--ff-color-berry-tint);
+  border-radius: var(--ff-radius-2xl);
+  background: var(--ff-color-surface-card);
+  color: var(--ff-color-ink);
+  box-shadow: var(--ff-shadow-card-hover);
+  text-decoration: none;
+  transition:
+    box-shadow var(--ff-duration-fast) var(--ff-ease),
+    transform var(--ff-duration-fast) var(--ff-ease);
+}
+
+.rouletteCard:hover {
+  box-shadow: var(--ff-shadow-float);
+  transform: translateY(-3px);
+}
+
+.rouletteCard:focus-visible {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-berry-deep);
+  outline-offset: 3px;
+}
+
+.rouletteEyebrow {
+  color: var(--ff-color-berry-deep);
+  font-size: var(--ff-text-label);
+  font-weight: var(--ff-weight-black);
+  letter-spacing: var(--ff-tracking-label);
+  line-height: var(--ff-leading-label);
+  text-transform: uppercase;
+}
+
+.rouletteTitle {
+  margin: 0;
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-display-m);
+  font-weight: var(--ff-weight-display);
+  line-height: var(--ff-leading-display-m);
+  text-wrap: balance;
+}
+
+.rouletteBody {
+  margin: 0;
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-small);
+  text-wrap: pretty;
+}
+
+.rouletteCta {
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-2);
+  margin-top: auto;
+  color: var(--ff-color-berry-deep);
+  font-size: var(--ff-text-small);
+  font-weight: var(--ff-weight-bold);
+}
+
 @media (width <= 900px) {
   .inner {
     grid-template-columns: minmax(0, 1fr);
@@ -200,9 +283,18 @@
     padding-block: var(--ff-space-8);
   }
 
-  /* On a phone the bell sits above the copy, as in the design. */
+  /* On a phone the bell and image sit above the copy, as in the design. */
   .stage {
     grid-row: 1;
-    justify-content: flex-start;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .stageMain {
+    width: 100%;
+  }
+
+  .rouletteCard {
+    width: min(100%, 28rem);
   }
 }
