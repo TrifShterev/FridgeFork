@@ -1,5 +1,5 @@
 import { redirect, type LoaderFunctionArgs } from 'react-router';
-import { activateLanguage } from '../i18n/i18n';
+import { activateRouteLanguage } from '../i18n/i18n';
 import { detectBrowserLanguage, isLanguage } from '../i18n/languages';
 import { paths } from './paths';
 
@@ -36,6 +36,6 @@ export async function languageLoader({ params, request }: LoaderFunctionArgs): P
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- React Router's redirect protocol throws a Response
     throw redirect(`${target}${url.search}${url.hash}`);
   }
-  await activateLanguage(segment);
+  await activateRouteLanguage(segment);
   return null;
 }

@@ -9,7 +9,7 @@
 //   - FRIDGEFORK_API_URL is not set / unreachable: a warning, unless BLOG_REQUIRE_API=1 (set it in CI and in the launch build),
 //     which turns it into a failure.
 // Hand-written fetch on purpose: this is a Node build script, outside the app (the Orval client needs the browser's token store).
-import type { BlogPostData } from '../src/blog/types.ts';
+import type { BlogPostSource } from '../src/blog/types.ts';
 
 const PAGE_SIZE = 5000;
 const TIMEOUT_MS = 15000;
@@ -25,13 +25,13 @@ interface FeedPage {
 }
 
 export interface RecipeReference {
-  post: BlogPostData;
+  post: BlogPostSource;
   slug: string;
   where: 'recipes' | 'body';
 }
 
 /** Every recipe slug a published article links, from the front-matter list and from body links. */
-export function recipeReferences(posts: readonly BlogPostData[]): RecipeReference[] {
+export function recipeReferences(posts: readonly BlogPostSource[]): RecipeReference[] {
   const found: RecipeReference[] = [];
   for (const post of posts) {
     if (post.draft) continue;
@@ -65,7 +65,7 @@ export interface RecipeCheckOptions {
 }
 
 /** Returns the problems found (an empty list passes). Warnings go to the console. */
-export async function checkBlogRecipes(posts: readonly BlogPostData[], options: RecipeCheckOptions): Promise<string[]> {
+export async function checkBlogRecipes(posts: readonly BlogPostSource[], options: RecipeCheckOptions): Promise<string[]> {
   const references = recipeReferences(posts).filter((reference) => !reference.post.allowNonIndexableRecipes);
   if (references.length === 0) return [];
 

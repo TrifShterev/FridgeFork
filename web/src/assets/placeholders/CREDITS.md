@@ -29,3 +29,5 @@ Each file is the original cropped to 3:2, resized to 800 px wide and converted t
 | `generic-3.webp` | https://www.foodiesfeed.com/free-food-photo/elegant-wine-experience-at-a-fine-dining-table | CC0 |
 
 `generic-*` is used for recipes with no course or an unknown one.
+
+`<name>-sm.webp` are the same photos, centre-cropped to 480x320 and re-encoded (webp, quality 72) for compact cards: about 55% smaller. They carry the licence of their source.

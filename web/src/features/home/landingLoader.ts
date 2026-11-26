@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import { stringsReady } from '../../i18n/i18n';
 
 interface LandingModule {
   default: ComponentType;
@@ -9,6 +10,7 @@ let loaded: ComponentType | undefined;
 /** Imports the landing page (once) and remembers it. */
 async function importLanding(): Promise<LandingModule> {
   const component = (await import('../landing/LandingPage')).LandingPage;
+  await stringsReady();
   loaded = component;
   return { default: component };
 }

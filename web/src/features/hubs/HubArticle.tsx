@@ -120,6 +120,7 @@ export function HubArticle({ kind, code, lang, title, intro, name, recipes, page
             isWebRecipe={recipe.origin === 'web'}
             isMachineTranslated={recipe.origin === 'web' && recipe.language !== lang}
             headingLevel={2}
+            priority={index === 0}
             data-cy="hub-recipe"
           />
         ))}

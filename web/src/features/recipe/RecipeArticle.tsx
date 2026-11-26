@@ -74,7 +74,7 @@ function Cover({ title, course, seed, photoUrl, onPhotoError, credit }: CoverPro
   if (photoUrl === undefined) {
     return (
       <div className={styles.cover}>
-        <PlaceholderPhoto course={course} seed={seed} data-cy="recipe-cover" />
+        <PlaceholderPhoto course={course} seed={seed} priority data-cy="recipe-cover" />
       </div>
     );
   }

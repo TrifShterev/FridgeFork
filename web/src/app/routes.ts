@@ -8,6 +8,7 @@ import { RouteErrorPage } from './RouteErrorPage';
 import { AUTH_PAGE, NOINDEX } from './routeHandles';
 import { adminIndexLoader, companyIndexLoader, languageLoader, rootRedirectLoader } from './routeLoaders';
 import { ShellSkeleton } from './ShellSkeleton';
+import { withStrings } from './withStrings';
 
 // Every page is a lazy route: its code loads in parallel with the language loader.
 //
@@ -225,7 +226,8 @@ const appRoutes: RouteObject[] = [
   },
 ];
 
-export const routes: RouteObject[] = [
+// withStrings: a lazy page renders only when the UI strings of its chunk are loaded (src/i18n/i18n.ts).
+export const routes: RouteObject[] = withStrings([
   {
     path: '/',
     loader: rootRedirectLoader,
@@ -254,4 +256,4 @@ export const routes: RouteObject[] = [
       { Component: AppLayout, children: [{ ErrorBoundary: RouteErrorPage, children: appRoutes }] },
     ],
   },
-];
+]);

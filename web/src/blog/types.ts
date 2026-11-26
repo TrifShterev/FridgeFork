@@ -59,13 +59,31 @@ export interface BlogPostMeta {
   allowNonIndexableRecipes: boolean;
 }
 
-export interface BlogPostData extends BlogPostMeta {
+/** One element of the compiled article body (see scripts/blogMarkdown.ts): a tag, its props and its children (text or elements). */
+export interface BlogElement {
+  t: string;
+  p?: Record<string, string | number | boolean | Record<string, string>>;
+  c?: BlogNode[];
+}
+export type BlogNode = string | BlogElement;
+
+/** Everything of an article except the body. The body is Markdown in the file (BlogPostSource) and a compiled tree in the browser (BlogPostData). */
+export interface BlogPostParts extends BlogPostMeta {
   takeaways: string[];
   faq: BlogFaq[];
   /** Recipe slugs for the cards. */
   recipes: string[];
   cta: BlogCta;
   headings: BlogHeading[];
+}
+
+/** An article as the browser gets it: the Markdown is compiled to a plain tree at build time, so no Markdown library ships to the client. */
+export interface BlogPostData extends BlogPostParts {
+  tree: BlogNode[];
+}
+
+/** An article as the build tools read it from the .md file. */
+export interface BlogPostSource extends BlogPostParts {
   /** Markdown, rendered as plain markdown without raw HTML. */
   body: string;
 }

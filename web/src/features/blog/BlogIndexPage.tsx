@@ -97,9 +97,9 @@ export function BlogIndexPage() {
             {t('blog.featuredTitle')}
           </h2>
           <ul className={styles.grid}>
-            {featured.map((post) => (
+            {featured.map((post, index) => (
               <li key={post.slug}>
-                <BlogCard post={post} showBadge headingLevel={3} data-cy="blog-featured-card" />
+                <BlogCard post={post} showBadge headingLevel={3} priority={index === 0} data-cy="blog-featured-card" />
               </li>
             ))}
           </ul>
@@ -112,9 +112,9 @@ export function BlogIndexPage() {
             {t('blog.allTitle')}
           </h2>
           <ul className={styles.grid}>
-            {items.map((post) => (
+            {items.map((post, index) => (
               <li key={post.slug}>
-                <BlogCard post={post} headingLevel={3} data-cy="blog-card" />
+                <BlogCard post={post} headingLevel={3} priority={index === 0 && featured.length === 0} data-cy="blog-card" />
               </li>
             ))}
           </ul>

@@ -2,7 +2,7 @@
 // plain nofollow cards) instead of skeletons. Read from the API when FRIDGEFORK_API_URL is set; without it, or when a recipe
 // does not answer, that card is simply left out of the snapshot and the browser loads it as before (a skeleton in the HTML).
 // Hand-written fetch on purpose: a Node build script, outside the app (same exception as scripts/blogRecipeCheck.ts).
-import type { BlogPostData } from '../src/blog/types.ts';
+import type { BlogPostSource } from '../src/blog/types.ts';
 
 const TIMEOUT_MS = 15000;
 
@@ -37,7 +37,7 @@ async function readCard(origin: string, slug: string, lang: string): Promise<Rec
   }
 }
 
-export async function snapshotBlogRecipes(posts: readonly BlogPostData[], apiOrigin: string | undefined): Promise<BlogRecipeSnapshot> {
+export async function snapshotBlogRecipes(posts: readonly BlogPostSource[], apiOrigin: string | undefined): Promise<BlogRecipeSnapshot> {
   const snapshot: BlogRecipeSnapshot = { byPost: new Map(), requested: 0, found: 0 };
   const origin = (apiOrigin ?? '').trim().replace(/\/+$/, '');
   const wanted = posts.filter((post) => post.recipes.length > 0);

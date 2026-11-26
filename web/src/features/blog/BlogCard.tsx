@@ -14,19 +14,21 @@ export interface BlogCardProps {
   headingLevel?: 2 | 3;
   /** Shows the "Guide" badge (a main article). */
   showBadge?: boolean;
+  /** The first card of the page: its image loads at once, with high priority (it can be the LCP element). */
+  priority?: boolean;
   className?: string;
   'data-cy'?: string;
 }
 
 /** An article teaser: the hero image, the title as the link, the summary and the reading time. Renders an `<li>`-ready `<article>`. */
-export function BlogCard({ post, headingLevel = 3, showBadge = false, className, 'data-cy': dataCy = 'blog-card' }: BlogCardProps) {
+export function BlogCard({ post, headingLevel = 3, showBadge = false, priority = false, className, 'data-cy': dataCy = 'blog-card' }: BlogCardProps) {
   const { t } = useTranslation();
   const Heading = `h${String(headingLevel)}` as 'h2' | 'h3';
   return (
     <Card as="article" flush className={cx(styles.card, className)} data-cy={dataCy}>
       {post.image ? (
         <span className={styles.media}>
-          <img className={styles.image} src={post.image.src} width={post.image.width} height={post.image.height} alt={post.imageAlt} loading="lazy" decoding="async" />
+          <img className={styles.image} src={post.image.src} width={post.image.width} height={post.image.height} alt={post.imageAlt} loading={priority ? 'eager' : 'lazy'} decoding="async" {...(priority ? { fetchPriority: 'high' as const } : {})} />
         </span>
       ) : null}
       <div className={styles.body}>

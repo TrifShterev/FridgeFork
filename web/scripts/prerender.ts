@@ -30,6 +30,7 @@ interface ManifestEntry {
 interface PageAssets {
   stylesheets: string[];
   scripts: string[];
+  i18n?: Record<string, string[]>;
 }
 interface SeedEntry {
   k: readonly unknown[];
@@ -201,6 +202,24 @@ async function main(): Promise<void> {
     }
     return css;
   };
+  // The UI strings a page needs (the groups its chunks use, see scripts/i18nBundles.ts) are preloaded with the page, in its
+  // language, so the browser does not find them only after the page chunk has run.
+  // Which UI-string groups each chunk uses, written by the build (scripts/i18nBundles.ts).
+  const groupsOfChunk = JSON.parse(await readFile(join(dist, '.vite', 'i18n-groups.json'), 'utf8')) as Record<string, string[]>;
+  const i18nFile = (language: string, group: string): string => {
+    const file = manifest[`src/i18n/${language}.json?raw&i18n=${group}`]?.file;
+    if (file === undefined) throw new Error(`The client build has no strings chunk for ${language}/${group}.`);
+    return file;
+  };
+  /** Adds the strings chunks the page's code waits for, for every language. */
+  const withStrings = (assets: PageAssets): PageAssets => {
+    const groups = new Set<string>();
+    for (const file of [...known, ...assets.scripts]) for (const group of groupsOfChunk[file] ?? []) groups.add(group);
+    const i18n: Record<string, string[]> = {};
+    for (const language of bundle.PAGE_LANGUAGES) i18n[language] = ['core', ...[...groups].sort()].map((group) => i18nFile(language, group));
+    return { ...assets, i18n };
+  };
+
   const entryCss = [...known].filter((file) => file.endsWith('.css'));
   const entryCssText = (await Promise.all(entryCss.map(readCss))).join('\n');
 
@@ -218,7 +237,7 @@ async function main(): Promise<void> {
         problems.push(`${url}: expected a 200 page, got ${got}`);
         continue;
       }
-      const assets = bundle.resolvePageAssets(manifest, spec.modules, known);
+      const assets = withStrings(bundle.resolvePageAssets(manifest, spec.modules, known));
       const home = spec.path === '';
       const html = bundle.assemblePage({
         template,
@@ -277,7 +296,7 @@ async function main(): Promise<void> {
       problems.push(`${url}: expected a 200 page`);
       return undefined;
     }
-    const assets = bundle.resolvePageAssets(manifest, modules, known);
+    const assets = withStrings(bundle.resolvePageAssets(manifest, modules, known));
     const html = bundle.assemblePage({ template, language, page: result.page, assets, seed });
     const label = bundle.pageFile(language, path);
     const css = `${entryCssText}\n${(await Promise.all(assets.stylesheets.map(readCss))).join('\n')}`;
@@ -320,8 +339,8 @@ async function main(): Promise<void> {
 
   // 2b. The edge Functions (recipe, hubs, sitemaps, root): one bundle, with the chunk assets of the two pages they render.
   const edgeAssets = {
-    recipe: bundle.resolvePageAssets(manifest, ['src/features/recipe/RecipePage.tsx'], known),
-    hub: bundle.resolvePageAssets(manifest, ['src/features/hubs/HubPage.tsx'], known),
+    recipe: withStrings(bundle.resolvePageAssets(manifest, ['src/features/recipe/RecipePage.tsx'], known)),
+    hub: withStrings(bundle.resolvePageAssets(manifest, ['src/features/hubs/HubPage.tsx'], known)),
   };
 
   // 3. 404.html: one file for every unknown URL, in the default language, never indexed.

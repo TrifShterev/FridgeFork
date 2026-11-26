@@ -11,7 +11,8 @@ import matter from 'gray-matter';
 import type { Plugin, ViteDevServer } from 'vite';
 import { BLOG_TEASER_IDS } from '../src/blog/articles.ts';
 import { extractHeadings } from '../src/blog/headings.ts';
-import type { BlogAuthor, BlogCta, BlogFaq, BlogImage, BlogLanguage, BlogPostData, BlogPostMeta } from '../src/blog/types.ts';
+import { compileMarkdown } from './blogMarkdown.ts';
+import type { BlogAuthor, BlogCta, BlogFaq, BlogImage, BlogLanguage, BlogPostSource, BlogPostMeta } from '../src/blog/types.ts';
 import { LANGUAGES } from '../src/i18n/languages.ts';
 
 export const SEO_TITLE_MAX = 60;
@@ -22,7 +23,7 @@ const WORDS_PER_MINUTE = 200;
 
 export interface BlogContent {
   /** Every article, drafts included, ordered by language, then newest first. */
-  posts: BlogPostData[];
+  posts: BlogPostSource[];
   authors: Record<string, BlogAuthor>;
   /** Problems that stop the build. */
   errors: string[];
@@ -121,7 +122,7 @@ function loadAuthors(dir: string, errors: string[]): Record<string, BlogAuthor> 
   return authors;
 }
 
-function parseFile(root: string, lang: BlogLanguage, file: string, source: string, authors: Record<string, BlogAuthor>): { post?: BlogPostData; errors: string[] } {
+function parseFile(root: string, lang: BlogLanguage, file: string, source: string, authors: Record<string, BlogAuthor>): { post?: BlogPostSource; errors: string[] } {
   const slug = file.replace(/\.md$/, '');
   const where = `content/blog/${lang}/${file}`;
   const errors: string[] = [];
@@ -247,7 +248,7 @@ export function loadBlogContent(root: string): BlogContent {
   const dir = join(root, 'content', 'blog');
   const errors: string[] = [];
   const authors = loadAuthors(dir, errors);
-  const posts: BlogPostData[] = [];
+  const posts: BlogPostSource[] = [];
 
   for (const lang of LANGUAGES) {
     const langDir = join(dir, lang);
@@ -277,7 +278,7 @@ export function loadBlogContent(root: string): BlogContent {
   return { posts, authors, errors };
 }
 
-function metaOf(post: BlogPostData): BlogPostMeta {
+function metaOf(post: BlogPostSource): BlogPostMeta {
   return {
     id: post.id,
     lang: post.lang,
@@ -378,7 +379,15 @@ export function blogContent(): Plugin {
         const key = name.slice(VIRTUAL_POST.length);
         const post = content.posts.find((entry) => `${entry.lang}/${entry.slug}` === key);
         if (!post) this.error(`Unknown blog article "${key}"`);
-        return `export default ${JSON.stringify(post)};`;
+        // The browser gets the compiled tree, never the Markdown (see scripts/blogMarkdown.ts).
+        const { body, ...rest } = post;
+        let tree;
+        try {
+          tree = compileMarkdown(body);
+        } catch (error) {
+          this.error(`content/blog/${key}.md: ${error instanceof Error ? error.message : String(error)}`);
+        }
+        return `export default ${JSON.stringify({ ...rest, tree })};`;
       }
       return null;
     },

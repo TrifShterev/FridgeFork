@@ -7,11 +7,12 @@ import { RouteErrorPage } from '../app/RouteErrorPage';
 import { NOINDEX } from '../app/routeHandles';
 import { languageLoader } from '../app/routeLoaders';
 import { ShellSkeleton } from '../app/ShellSkeleton';
+import { withStrings } from '../app/withStrings';
 
 // The route table of the edge Functions: the same shell and layouts as src/app/routes.ts, but only the pages a Function
 // renders (a recipe, the two hubs and the 404). The full table would pull every lazy page (admin included) into the
 // Functions bundle. Keep the layout nesting in step with routes.ts.
-export const edgeRoutes: RouteObject[] = [
+export const edgeRoutes: RouteObject[] = withStrings([
   {
     path: '/:lang',
     loader: languageLoader,
@@ -48,4 +49,4 @@ export const edgeRoutes: RouteObject[] = [
       },
     ],
   },
-];
+]);

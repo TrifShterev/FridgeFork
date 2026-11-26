@@ -164,7 +164,7 @@ export function BlogPostPage() {
               />
             ) : (
               <div className={styles.heroPlaceholder} role="img" aria-label={post.imageAlt}>
-                <PlaceholderPhoto seed={post.id} data-cy="blog-hero-placeholder" />
+                <PlaceholderPhoto seed={post.id} priority data-cy="blog-hero-placeholder" />
               </div>
             )}
           </figure>
@@ -187,7 +187,7 @@ export function BlogPostPage() {
             </details>
           ) : null}
 
-          <BlogBody body={post.body} lang={lang} cta={post.cta} nofollowRecipes={post.allowNonIndexableRecipes} />
+          <BlogBody tree={post.tree} lang={lang} cta={post.cta} nofollowRecipes={post.allowNonIndexableRecipes} />
 
           <BlogRecipes slugs={post.recipes} lang={lang} plain={post.allowNonIndexableRecipes} />
 

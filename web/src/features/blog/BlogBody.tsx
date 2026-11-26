@@ -1,10 +1,7 @@
-import { createContext, useContext, type ComponentProps } from 'react';
-import Markdown, { type Components, type ExtraProps } from 'react-markdown';
+import { createContext, createElement, useContext, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import remarkGfm from 'remark-gfm';
-import { createIdAllocator, slugifyHeading } from '../../blog/headings';
 import { resolveBlogHref } from '../../blog/ctaHref';
-import type { BlogCta } from '../../blog/types';
+import type { BlogCta, BlogElement, BlogNode } from '../../blog/types';
 import type { Language } from '../../i18n/languages';
 import { BlogFeatureCard } from './BlogFeatureCard';
 import styles from './BlogBody.module.css';
@@ -24,42 +21,18 @@ function useBody(): BodyContextValue {
   return value;
 }
 
-/** Structural hast node: only what the heading plugin reads. */
-interface HastNode {
-  type: string;
-  tagName?: string;
-  value?: string;
-  properties?: Record<string, unknown>;
-  children?: HastNode[];
+/** Void elements take no children. */
+const VOID_TAGS = new Set(['br', 'hr', 'input']);
+
+type Props = NonNullable<BlogElement['p']>;
+
+function stringProp(props: Props | undefined, name: string): string | undefined {
+  const value = props?.[name];
+  return typeof value === 'string' ? value : undefined;
 }
-
-function textOf(node: HastNode): string {
-  if (node.type === 'text') return node.value ?? '';
-  return (node.children ?? []).map(textOf).join('');
-}
-
-/** Gives every `<h2>` the id the contents list links to (same slug rules as `extractHeadings`). */
-function rehypeHeadingIds() {
-  return (tree: HastNode): void => {
-    const allocate = createIdAllocator();
-    const visit = (node: HastNode): void => {
-      if (node.type === 'element' && node.tagName === 'h2') {
-        const text = textOf(node).trim();
-        if (text !== '') node.properties = { ...node.properties, id: allocate(slugifyHeading(text)) };
-      }
-      node.children?.forEach(visit);
-    };
-    visit(tree);
-  };
-}
-
-const REHYPE_PLUGINS = [rehypeHeadingIds];
-const REMARK_PLUGINS = [remarkGfm];
-
-type AnchorProps = ComponentProps<'a'> & ExtraProps;
 
 /** Links: internal paths go through the router (and the pre-launch rewrite), https links are plain anchors, anything else is text. */
-function BodyLink({ href, children, title }: AnchorProps) {
+function BodyLink({ href, title, children }: { href: string | undefined; title: string | undefined; children: ReactNode }) {
   const { lang, nofollowRecipes } = useBody();
   if (href === undefined || href === '') return children;
   if (href.startsWith('#') || /^mailto:/i.test(href)) {
@@ -89,45 +62,64 @@ function BodyLink({ href, children, title }: AnchorProps) {
 }
 
 /** A paragraph that holds only the call-to-action link becomes the inline feature card. */
-function BodyParagraph({ node, children }: ComponentProps<'p'> & ExtraProps) {
+function BodyParagraph({ node, children }: { node: BlogElement; children: ReactNode }) {
   const { lang, cta } = useBody();
-  const only = node?.children.length === 1 ? node.children[0] : undefined;
-  if (only?.type === 'element' && only.tagName === 'a' && only.properties.href === cta.href) {
+  const only = node.c?.length === 1 ? node.c[0] : undefined;
+  if (typeof only === 'object' && only.t === 'a' && only.p?.href === cta.href) {
     return <BlogFeatureCard cta={cta} lang={lang} variant="inline" />;
   }
   return <p>{children}</p>;
 }
 
-/** A level-1 heading in the body would be a second H1: it becomes an H2. */
-function BodyH1({ children }: ComponentProps<'h1'> & ExtraProps) {
-  return <h2>{children}</h2>;
+function renderChildren(nodes: BlogNode[] | undefined): ReactNode[] {
+  return (nodes ?? []).map((node, index) => renderNode(node, index));
 }
 
-/** Body images are not supported (the hero comes from the front-matter, where its size is known). */
-function BodyImage() {
-  return null;
+function renderNode(node: BlogNode, key: number): ReactNode {
+  if (typeof node === 'string') return node;
+  const children = renderChildren(node.c);
+  switch (node.t) {
+    case 'a':
+      return (
+        <BodyLink key={key} href={stringProp(node.p, 'href')} title={stringProp(node.p, 'title')}>
+          {children}
+        </BodyLink>
+      );
+    case 'p':
+      return (
+        <BodyParagraph key={key} node={node}>
+          {children}
+        </BodyParagraph>
+      );
+    // A level-1 heading in the body would be a second H1: it becomes an H2.
+    case 'h1':
+      return <h2 key={key}>{children}</h2>;
+    // Body images are not supported (the hero comes from the front-matter, where its size is known).
+    case 'img':
+      return null;
+    default:
+      return VOID_TAGS.has(node.t) ? createElement(node.t, { ...node.p, key }) : createElement(node.t, { ...node.p, key }, ...children);
+  }
 }
-
-const COMPONENTS: Components = { a: BodyLink, p: BodyParagraph, h1: BodyH1, img: BodyImage };
 
 export interface BlogBodyProps {
-  body: string;
+  /** The article body, compiled from Markdown at build time (scripts/blogMarkdown.ts). */
+  tree: BlogNode[];
   lang: Language;
   cta: BlogCta;
   nofollowRecipes: boolean;
 }
 
 /**
- * The article text. Markdown only: `skipHtml` drops any raw HTML, nothing is injected as markup, and the link and image
- * components above decide what may render. Safe for the server and the browser.
+ * The article text. The Markdown is compiled when the site is built (raw HTML is dropped there), so nothing is injected as
+ * markup and no Markdown library ships to the browser; the link and image rules above decide what may render.
+ * Safe for the server and the browser.
  */
-export function BlogBody({ body, lang, cta, nofollowRecipes }: BlogBodyProps) {
+export function BlogBody({ tree, lang, cta, nofollowRecipes }: BlogBodyProps) {
   return (
     <BodyContext value={{ lang, cta, nofollowRecipes }}>
       <div className={styles.body} data-cy="blog-body">
-        <Markdown skipHtml remarkPlugins={REMARK_PLUGINS} rehypePlugins={REHYPE_PLUGINS} components={COMPONENTS}>
-          {body}
-        </Markdown>
+        {renderChildren(tree)}
       </div>
     </BodyContext>
   );

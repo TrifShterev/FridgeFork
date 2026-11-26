@@ -15,6 +15,7 @@ import {
 import type { CurrentUserDto } from '../../api/generated/model/currentUserDto';
 import { paths } from '../../app/paths';
 import { QueryErrorView } from '../../app/QueryErrorView';
+import { stringsReady } from '../../i18n/i18n';
 import { useLanguage } from '../../i18n/useLanguage';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
@@ -42,8 +43,16 @@ import styles from './Dashboard.module.css';
 import { useDashboard } from './useDashboard';
 
 // The calendar and the cookbooks load when their tab opens.
-const CookbooksTab = lazy(async () => ({ default: (await import('../kitchen/cookbooks/CookbooksTab')).CookbooksTab }));
-const PlannerTab = lazy(async () => ({ default: (await import('../kitchen/planner/PlannerTab')).PlannerTab }));
+const CookbooksTab = lazy(async () => {
+  const { CookbooksTab: component } = await import('../kitchen/cookbooks/CookbooksTab');
+  await stringsReady();
+  return { default: component };
+});
+const PlannerTab = lazy(async () => {
+  const { PlannerTab: component } = await import('../kitchen/planner/PlannerTab');
+  await stringsReady();
+  return { default: component };
+});
 
 const TABS = ['recipes', 'menus', 'cookbooks', 'planner'] as const;
 type KitchenTab = (typeof TABS)[number];

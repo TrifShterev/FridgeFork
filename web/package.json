@@ -36,9 +36,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^17.1.8",
-    "react-markdown": "10.1.0",
-    "react-router": "^7.18.4",
-    "remark-gfm": "4.0.1"
+    "react-router": "^7.18.4"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
@@ -60,12 +58,16 @@
     "gray-matter": "4.0.3",
     "orval": "^8.44.0",
     "otplib": "^13.5.0",
+    "remark-gfm": "4.0.1",
+    "remark-parse": "11.0.0",
+    "remark-rehype": "11.1.2",
     "start-server-and-test": "^3.0.13",
     "stylelint": "^17.16.0",
     "stylelint-config-css-modules": "^4.6.0",
     "stylelint-config-standard": "^40.0.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.72.0",
+    "unified": "11.0.5",
     "vite": "^8.3.5",
     "wrangler": "4.158.0"
   },

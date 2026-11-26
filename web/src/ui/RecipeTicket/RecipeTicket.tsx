@@ -55,6 +55,8 @@ export interface RecipeTicketProps {
   unavailable?: boolean;
   /** Heading level of the title (default 3). */
   headingLevel?: 2 | 3 | 4;
+  /** The first card of a list the visitor lands on: its photo loads at once, with high priority (it is the page's LCP element). */
+  priority?: boolean;
   className?: string;
   /**
    * Root selector (default "recipe-ticket"). Children: `-header`, `-photo`, `-title`, `-link`, `-diets`, `-diet`, `-uses`,
@@ -86,6 +88,7 @@ export function RecipeTicket({
   isMachineTranslated = false,
   unavailable = false,
   headingLevel = 3,
+  priority = false,
   className,
   'data-cy': dataCy = 'recipe-ticket',
 }: RecipeTicketProps) {
@@ -131,6 +134,7 @@ export function RecipeTicket({
               alt={title}
               course={course}
               seed={seed ?? href ?? title}
+              priority={priority}
               data-cy={sel('photo')}
             />
 

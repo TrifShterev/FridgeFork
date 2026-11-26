@@ -23,6 +23,8 @@ export interface PageAssets {
   stylesheets: string[];
   /** Hashed JS chunks (`assets/x.js`) to modulepreload. */
   scripts: string[];
+  /** The UI strings the page needs, per language (the core and the groups its chunks wait for): preloaded in the language of the page. */
+  i18n?: Record<string, string[]>;
 }
 
 /**
@@ -73,18 +75,32 @@ export function assemblePage(options: AssembleOptions): string {
   let html = stripFallbackTags(options.template);
   html = html.replace(/<html lang="[^"]*"/, `<html lang="${escapeAttr(options.language)}"`);
 
-  const links = [
-    ...assets.stylesheets.map((file) => `<link rel="stylesheet" crossorigin href="/${escapeAttr(file)}">`),
-    ...assets.scripts.map((file) => `<link rel="modulepreload" crossorigin href="/${escapeAttr(file)}">`),
-  ];
+  const strings = assets.i18n?.[options.language] ?? [];
+  // The LCP photo of the page (React hoists its preload hint into the head tags) goes first in the head, before every script and
+  // module preload: the browser starts requests in document order, and on a slow link a photo that comes after the 30 to 70
+  // module preloads waits for every one of them.
+  const isImagePreload = (tag: string): boolean => /^<link\b/.test(tag) && /\brel="preload"/.test(tag) && /\bas="image"/.test(tag);
+  // React writes the hint twice (the <link> of the component and the one it adds for a high-priority <img>): once is enough.
+  const imagePreloads = [...new Set(page.headTags.filter(isImagePreload))];
+  const otherHeadTags = page.headTags.filter((tag) => !isImagePreload(tag));
+  const stylesheets = assets.stylesheets.map((file) => `<link rel="stylesheet" crossorigin href="/${escapeAttr(file)}">`);
+  const modulePreloads = [...assets.scripts, ...strings].map((file) => `<link rel="modulepreload" crossorigin href="/${escapeAttr(file)}">`);
   // A JSON data block is never executed (so the CSP does not apply), and every `<`, `>` and `&` in it is escaped.
   const seed =
     options.seed && options.seed.length > 0
       ? [`<script id="${SEED_ID}" type="application/json" ${PRERENDER_ATTR}>${serializeJsonLd(options.seed)}</script>`]
       : [];
-  const head = [...links, ...page.headTags, ...page.jsonLd, ...seed].map((tag) => `    ${tag}\n`).join('');
+  const lines = (tags: string[]): string => tags.map((tag) => `    ${tag}\n`).join('');
+  const head = lines([...stylesheets, ...modulePreloads, ...otherHeadTags, ...page.jsonLd, ...seed]);
   if (!html.includes('</head>')) throw new Error('The template has no </head>');
   html = html.replace('</head>', () => `${head}  </head>`);
+  // The photo goes in front of the template's own scripts and module preloads (the entry and its 30 dependencies).
+  if (imagePreloads.length > 0) {
+    const firstScript = html.indexOf('<script');
+    const at = firstScript !== -1 && firstScript < html.indexOf('</head>') ? firstScript : html.indexOf('</head>');
+    const lineStart = html.lastIndexOf('\n', at) + 1;
+    html = `${html.slice(0, lineStart)}${lines(imagePreloads)}${html.slice(lineStart)}`;
+  }
 
   const homeAttr = options.home === true ? ' data-ff-home' : '';
   const boot = options.bootSkeleton ? `<div id="ff-boot" aria-hidden="true" ${PRERENDER_ATTR}>${options.bootSkeleton}</div>\n    ` : '';

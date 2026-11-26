@@ -16,5 +16,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["vite.config.ts", "vite.functions.config.ts", "orval.config.ts", "scripts/prerender.ts", "scripts/blogContent.ts", "scripts/blogRecipeCheck.ts", "functions/**/*.ts", "types/*.d.ts"]
+  "include": ["vite.config.ts", "vite.functions.config.ts", "orval.config.ts", "scripts/prerender.ts", "scripts/blogContent.ts", "scripts/blogMarkdown.ts", "scripts/i18nBundles.ts", "scripts/blogRecipeCheck.ts", "functions/**/*.ts", "types/*.d.ts"]
 }

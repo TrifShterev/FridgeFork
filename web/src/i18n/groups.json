@@ -1,0 +1,36 @@
+{
+  "coreExtra": [
+    "legal.nav",
+    "legal.terms.title",
+    "legal.privacy.title",
+    "legal.reaccept",
+    "auth.signup.consents",
+    "auth.signup.consentLinks",
+    "kitchen.errors",
+    "fridge.mergeFull",
+    "fridge.mergeFailed",
+    "fridge.merged_one",
+    "fridge.merged_other",
+    "fridge.nameDialog",
+    "fridge.renamed",
+    "fridge.savedToast",
+    "fridge.switchToIt",
+    "fridge.switchedTo"
+  ],
+  "groups": {
+    "admin": ["admin"],
+    "company": ["company"],
+    "legal": ["legal"],
+    "auth": ["auth"],
+    "account": ["account", "plans"],
+    "snap": ["snap", "snapPage", "snapLanding"],
+    "kitchen": ["kitchen", "kitchenHome", "dashboard", "userRecipes"],
+    "fridge": ["fridge", "search"],
+    "landing": ["landing"],
+    "pro": ["pro", "proGate"],
+    "info": ["about", "contact"],
+    "hub": ["hub"],
+    "comments": ["comments"],
+    "spin": ["spin"]
+  }
+}
