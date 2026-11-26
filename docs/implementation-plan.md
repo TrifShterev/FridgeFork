@@ -375,6 +375,7 @@ All routes are under `/api/v1`, except `/health`, which stays at the root as in 
   3. `git diff --exit-code openapi web/src/api/generated` fails the job on any difference.
 - Cypress component tests.
 - Cypress E2E: a SQL Server 2025 service container, then migrations and seed, then the API and `vite preview`.
+  - **GA4 consent spec gets its own job.** `cypress/e2e/analytics-consent.cy.ts` needs a build with a dummy measurement ID. Run it in a separate job with `web/cypress/scripts/e2e-local.ps1 -Analytics` (or the same steps with `VITE_GA_MEASUREMENT_ID=G-TEST000000`). The normal E2E job must **leave that spec out**: its build has no measurement ID, so the spec fails there on purpose. That default build stays analytics-free; `consent-banner.cy.ts` checks this.
 - CodeQL for C# and JS/TS, `dotnet list package --vulnerable` and `npm audit`.
 - `.github/dependabot.yml` covering NuGet, npm and Actions.
 
