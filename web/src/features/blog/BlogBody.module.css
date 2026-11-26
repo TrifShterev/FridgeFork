@@ -112,3 +112,15 @@
     font-size: var(--ff-text-base);
   }
 }
+
+.body figure {
+  margin: var(--ff-space-6) 0;
+}
+
+.body figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: var(--ff-border-width) solid var(--ff-color-line);
+  border-radius: var(--ff-radius-md);
+}

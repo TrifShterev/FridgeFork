@@ -68,6 +68,7 @@ function BodyParagraph({ node, children }: { node: BlogElement; children: ReactN
   if (typeof only === 'object' && only.t === 'a' && only.p?.href === cta.href) {
     return <BlogFeatureCard cta={cta} lang={lang} variant="inline" />;
   }
+  if (typeof only === 'object' && only.t === 'img') return <figure data-cy="blog-figure">{children}</figure>;
   return <p>{children}</p>;
 }
 
@@ -94,9 +95,9 @@ function renderNode(node: BlogNode, key: number): ReactNode {
     // A level-1 heading in the body would be a second H1: it becomes an H2.
     case 'h1':
       return <h2 key={key}>{children}</h2>;
-    // Body images are not supported (the hero comes from the front-matter, where its size is known).
+    // Only local /images/blog/ images with a known size get here (checked by scripts/blogMarkdown.ts).
     case 'img':
-      return null;
+      return <img key={key} src={stringProp(node.p, 'src')} alt={stringProp(node.p, 'alt') ?? ''} width={Number(node.p?.width)} height={Number(node.p?.height)} loading="lazy" decoding="async" />;
     default:
       return VOID_TAGS.has(node.t) ? createElement(node.t, { ...node.p, key }) : createElement(node.t, { ...node.p, key }, ...children);
   }

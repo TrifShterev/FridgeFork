@@ -55,6 +55,8 @@ SnapMyFridge tekee yhdestä kuvasta listan ruoista, joita sinulla on. Listan laa
 
 Aloita avaamalla Jääkaappini ja painamalla ”Kuvaa jääkaappini”. Vedä sitten kuva sivulle tai valitse ”Ota kuva” tai ”Valitse kuva”.
 
+![SnapMyFridge-sivu, jossa ”Vinkkejä hyvään kuvaan” -paneeli on auki kuvan pudotusalueen yläpuolella sekä painikkeet ”Ota kuva” ja ”Valitse kuva”](/images/blog/fridge-photo-tips/fi/drop-zone-with-tips.webp)
+
 ## 1. Ota ruoat esiin
 
 Kuva avoimesta jääkaapista piilottaa paljon: jogurtin maitopurkin takana, juuston vihanneslaatikossa. Parhaan tuloksen saat, kun otat tuotteet esiin ja levität ne pöydälle tai muulle leveälle, tasaiselle alustalle. Se vie minuutin ja tunnistaa paljon enemmän.
@@ -94,7 +96,11 @@ Muutaman sekunnin kuluttua näet näkymän ”Tarkista löydetyt tuotteet” ryh
 - **Ei valikoimassa**: etsi oikea tuote tai ohita se.
 - **Jäikö jotain huomaamatta?** Lisää tuote, jota kuva ei tunnistanut.
 
-Jo jääkaapissa olevat tuotteet on merkitty ”On jo jääkaapissasi”. ”Määrä (valinnainen)” ja ”Parasta ennen (valinnainen)” ovat sinun täytettäviäsi: sovellus ei koskaan arvaa niitä. Laskettaville tuotteille se voi ehdottaa lukumäärää, kuten ”3 kpl?”, jonka hyväksyt napautuksella.
+![Tarkistusvaihe ”Tarkista mitä löysimme”, jossa kaksi tuotetta ryhmässä ”Tarkista nämä” ja kummallakin ”Miksi tarkistaa” -selitys](/images/blog/fridge-photo-tips/fi/check-these-row.webp)
+
+Jo jääkaapissa olevat tuotteet on merkitty ”On jo jääkaapissasi”. ”Määrä (valinnainen)” ja ”Parasta ennen (valinnainen)” ovat sinun täytettäviäsi: sovellus ei koskaan arvaa niitä. Laskettaville tuotteille se voi ehdottaa lukumäärää, kuten ”6 kpl?”, jonka hyväksyt napautuksella.
+
+![”Valmiina lisättäväksi” -ryhmän tuote Muna rastitettuna, tyhjät kentät ”Määrä (valinnainen)” ja ”Parasta ennen (valinnainen)” sekä ehdotus ”6 kpl?”](/images/blog/fridge-photo-tips/fi/ready-to-add-row.webp)
 
 Mitään ei lisätä ennen kuin painat alareunan painiketta, esimerkiksi ”Lisää 5 tuotetta jääkaappiini”. Jos sinulla on useampi jääkaappi, näkymä kertoo, mihin olet lisäämässä.
 
@@ -105,6 +111,8 @@ Mitään ei lisätä ennen kuin painat alareunan painiketta, esimerkiksi ”Lis�
 - **Epäonnistunut skannaus** ei myöskään kuluta rajaa.
 - **Kuvarajat**: SnapMyFridge kuuluu Pro-pakettiin, jossa on tietty määrä kuvia 24 tunnin aikana, ja Premium-pakettiin, jossa rajaa ei ole. Ajantasaiset määrät näet [palvelupakettisivulta](/fi/pro). Niin kauan kuin SnapMyFridge on betavaiheessa, se ei välttämättä ole vielä auki kaikille tileille.
 - **Historia**: viimeisimmät skannauksesi näkyvät SnapMyFridge-historiassa 90 päivän ajan. Itse kuvia ei koskaan tallenneta. ([Mitä kuvallesi tapahtuu](/fi/blog/jaakaappikuvan-tietosuoja).)
+
+![SnapMyFridge-historiasivu, jossa yksi skannaus on avattu ja listattuna viisi löydettyä tuotetta sekä se, mitkä niistä lisättiin](/images/blog/fridge-photo-tips/fi/scan-history.webp)
 
 [Kokeile SnapMyFridgeä](/fi/fridge/snap)
 

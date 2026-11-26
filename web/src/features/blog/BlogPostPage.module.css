@@ -139,6 +139,11 @@
   padding-left: var(--ff-space-5);
 }
 
+.contentsPlain {
+  list-style: none;
+  padding-left: 0;
+}
+
 .contentsLink {
   display: inline-flex;
   min-height: var(--ff-touch-target);

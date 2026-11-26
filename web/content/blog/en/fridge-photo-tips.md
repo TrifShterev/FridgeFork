@@ -66,6 +66,8 @@ SnapMyFridge turns one photo into a list of the food you have. How good that lis
 
 To start, open *My fridge* and press *Snap my fridge*. Then drag a photo onto the page, or use *Take a photo* or *Choose a photo*.
 
+![The SnapMyFridge page with the "Tips for a good photo" panel open above the drop zone and the "Take a photo" and "Choose a photo" buttons](/images/blog/fridge-photo-tips/en/drop-zone-with-tips.webp)
+
 ## 1. Take the food out
 
 A photo of the open fridge hides a lot: the yoghurt behind the milk, the cheese in the drawer. For the best result, take the products out and lay them on a table or another wide, flat surface. It takes a minute and catches far more.
@@ -105,7 +107,11 @@ After a few seconds you'll see *Check what we found*, in groups:
 - **Not in the catalogue**: search for the right product, or skip it.
 - **Did we miss something?** Add any product the photo didn't catch.
 
-Products you already have are marked *Already in your fridge*. *Amount (optional)* and *Best before (optional)* are yours to fill in: the app never guesses them. For countable items it may suggest a number, like "3 pieces?", which you can tap to accept.
+![The review step "Check what we found" with two items under "Check this", each showing "Why check this: confidence medium"](/images/blog/fridge-photo-tips/en/check-these-row.webp)
+
+Products you already have are marked *Already in your fridge*. *Amount (optional)* and *Best before (optional)* are yours to fill in: the app never guesses them. For countable items it may suggest a number, like "6 pieces?", which you can tap to accept.
+
+![A "Ready to add" item, Egg, ticked, with the empty "Amount (optional)" and "Best before (optional)" fields and a "6 pieces?" suggestion](/images/blog/fridge-photo-tips/en/ready-to-add-row.webp)
 
 Nothing is added until you press the button at the bottom, for example *Add 5 products to my fridge*. If you keep more than one fridge, the review shows which one you're adding to.
 
@@ -116,6 +122,8 @@ Nothing is added until you press the button at the bottom, for example *Add 5 pr
 - **A scan that fails** doesn't count towards your limit either.
 - **Photo limits**: SnapMyFridge is part of Pro, with a set number of photos every 24 hours, and Premium, with no limit. See [the plans](/en/pro) for the current numbers. While SnapMyFridge is in beta, it may not be open on every account yet.
 - **History**: your recent scans are listed under *SnapMyFridge history* for 90 days. The photos themselves are never stored. ([What happens to your photo](/en/blog/fridge-photo-privacy).)
+
+![The "SnapMyFridge history" page with one scan opened, listing five products found and which of them were added](/images/blog/fridge-photo-tips/en/scan-history.webp)
 
 [Try SnapMyFridge](/en/fridge/snap)
 

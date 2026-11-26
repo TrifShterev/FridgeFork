@@ -21,9 +21,14 @@ import type { blogPostLoader } from './blogPostLoader';
 import { BlogStickyBar } from './BlogStickyBar';
 import styles from './BlogPostPage.module.css';
 
+/** Headings that carry their own number ("1. Check the fridge") would be numbered twice by an <ol>, so such a list is plain. */
+const OWN_NUMBER = /^\d+[.)]\s/;
+
 function ContentsList({ post, dataCy }: { post: BlogPostData; dataCy: string }) {
+  const numbered = post.headings.some((heading) => OWN_NUMBER.test(heading.text));
+  const List = numbered ? 'ul' : 'ol';
   return (
-    <ol className={styles.contentsList} data-cy={dataCy}>
+    <List className={numbered ? `${styles.contentsList} ${styles.contentsPlain}` : styles.contentsList} data-cy={dataCy}>
       {post.headings.map((heading) => (
         <li key={heading.id}>
           <a href={`#${heading.id}`} className={styles.contentsLink}>
@@ -31,7 +36,7 @@ function ContentsList({ post, dataCy }: { post: BlogPostData; dataCy: string }) 
           </a>
         </li>
       ))}
-    </ol>
+    </List>
   );
 }
 

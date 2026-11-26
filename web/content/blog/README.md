@@ -44,6 +44,19 @@ Internal links in the body use the language prefix of the article (`/en/blog/oth
 3. `npm --prefix web run build` (with `VITE_SEO_INDEXABLE=true` for the launch build). The Vite plugin checks the front-matter (lengths, author, image, dates) and the prerender gate checks the generated pages (one title, description and canonical, hreflang, JSON-LD, image sizes, working internal links).
 4. A published article appears in the blog index (main articles first, then newest first, 12 per page), in related posts, in `sitemaps/blog.xml`, and in the places that link it (the landing page, the SnapMyFridge landing, the plan rows, the hubs and the in-app help links, see `docs/blog-drafts/README.md` sections 3 and 4). A link is shown only in a language where the article exists and is published; otherwise it is hidden (there is no fallback to another language).
 
+## Figures (images in the body)
+
+A Markdown image on its own line becomes a `<figure>` with the image:
+
+```
+![What the screenshot shows, in the article's language](/images/blog/{article}/{lang}/{name}.webp)
+```
+
+- Only local paths under `/images/blog/` are accepted (no external URLs, no `..`). Raw HTML is still refused.
+- The file must exist under `web/public/`. The build reads width and height from the WebP, PNG or JPEG file and renders `width`, `height`, `loading="lazy"` and `decoding="async"`, so nothing shifts while it loads.
+- The alt text is required and must be in the article's language. A missing file, a bad path or an empty alt fails the build (`loadBlogContent` reports it per article).
+- Use WebP, 1200 px wide at most. Keep a folder per article and language, for example `public/images/blog/fridge-photo-tips/en/check-these-row.webp`.
+
 ## Recipe slugs
 
 Every slug in `recipes` and every `/{lang}/recipes/{slug}` link in a body must be an indexable recipe shown in the article's language. The build checks them against `GET /api/v1/recipes/sitemap-feed` of the API named by `FRIDGEFORK_API_URL` (for example `http://localhost:5180`):

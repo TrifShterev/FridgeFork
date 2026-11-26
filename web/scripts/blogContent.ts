@@ -93,6 +93,13 @@ function loadImage(root: string, src: string): BlogImage | null {
   return { src, ...size };
 }
 
+/** Pixel size of a file under public/ (body figures), or null when it is missing or unreadable. */
+export function imageSizeOf(root: string, src: string): { width: number; height: number } | null {
+  if (!src.startsWith('/') || src.includes('..')) return null;
+  const file = join(root, 'public', src);
+  return existsSync(file) ? readImageSize(readFileSync(file)) : null;
+}
+
 function wordCount(markdown: string): number {
   return markdown.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
 }
@@ -240,6 +247,14 @@ function parseFile(root: string, lang: BlogLanguage, file: string, source: strin
     draft,
     allowNonIndexableRecipes,
   };
+  // The build gate for body figures: same checks as the compiler, reported as content errors.
+  for (const match of body.matchAll(/!\[([^\]]*)\]\(([^)\s]*)/g)) {
+    const alt = (match[1] ?? '').trim();
+    const src = match[2] ?? '';
+    if (!/^\/images\/blog\/[\w./-]+$/.test(src) || src.includes('..')) fail(`figure "${src}" must be a local /images/blog/ path`);
+    else if (imageSizeOf(root, src) === null) fail(`figure "${src}" is missing under public/ or its size cannot be read`);
+    if (alt === '') fail(`figure "${src}" needs alt text`);
+  }
   return { post: { ...meta, takeaways, faq, recipes: slugs, cta, headings: extractHeadings(body), body }, errors };
 }
 
@@ -383,7 +398,7 @@ export function blogContent(): Plugin {
         const { body, ...rest } = post;
         let tree;
         try {
-          tree = compileMarkdown(body);
+          tree = compileMarkdown(body, (src) => imageSizeOf(root, src));
         } catch (error) {
           this.error(`content/blog/${key}.md: ${error instanceof Error ? error.message : String(error)}`);
         }
