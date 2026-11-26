@@ -16,8 +16,8 @@ id: how-to-stop-wasting-food
 title: "How to stop wasting food at home: 8 habits that actually work"
 seoTitle: "How to Stop Wasting Food at Home: 8 Habits | FridgeFork"
 description: "EU households throw away about 69 kg of food per person a year. Eight practical habits, from shopping to storing to cooking, that cut waste with little effort."
-date: 2026-12-02
-updated: 2026-12-02
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/how-to-stop-wasting-food.webp
 ogImage: /images/blog/how-to-stop-wasting-food-og.jpg

@@ -19,8 +19,8 @@ id: fridge-photo-privacy
 title: "Your fridge photo and your privacy: what happens to the image"
 seoTitle: "SnapMyFridge Photo Privacy Explained | FridgeFork"
 description: "Where your SnapMyFridge photo goes, what is kept and for how long, and what is never stored. A plain-language guide to your privacy when you scan your food."
-date: 2026-12-12
-updated: 2026-12-12
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/fridge-photo-privacy.webp
 ogImage: /images/blog/fridge-photo-privacy-og.jpg

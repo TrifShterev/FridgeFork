@@ -13,8 +13,8 @@ id: what-should-i-eat-tonight
 title: "Не можеш да решиш какво да ядеш довечера? Звънни със звънеца и остави вилицата да избере"
 seoTitle: "Какво да хапна довечера? Остави вилицата | FridgeFork"
 description: "Твърде уморен, за да избереш вечеря? Три бързи въпроса, които решават въпроса, и как звънецът завърта три нови рецепти или менюта от твоя хладилник за секунди."
-date: 2026-12-22
-updated: 2026-12-22
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/what-should-i-eat-tonight.webp
 ogImage: /images/blog/what-should-i-eat-tonight-og.jpg

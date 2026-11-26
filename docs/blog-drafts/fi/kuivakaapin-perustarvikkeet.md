@@ -11,8 +11,8 @@ id: pantry-staples-list
 title: "Kuivakaapin perustarvikkeet: pohja, josta syntyy useimmat reseptit"
 seoTitle: "Kuivakaapin perustarvikkeet: lista | FridgeFork"
 description: "Kuivakaapin perustarvikkeet hylly kerrallaan: öljyt, viljat, säilykkeet, mausteet ja jääkaapin perusasiat, ja mitkä niistä FridgeFork laskee jo valmiiksi."
-date: 2026-12-08
-updated: 2026-12-08
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/pantry-staples-list.webp
 ogImage: /images/blog/pantry-staples-list-og.jpg

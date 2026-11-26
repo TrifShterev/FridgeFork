@@ -20,8 +20,8 @@ id: pantry-staples-list
 title: "Pantry staples list: the kitchen basics that unlock most recipes"
 seoTitle: "Pantry Staples List: Kitchen Basics to Keep | FridgeFork"
 description: "The pantry staples worth keeping, shelf by shelf: oils, grains, tins, spices and fridge basics, plus the ones FridgeFork already counts when it matches recipes."
-date: 2026-12-08
-updated: 2026-12-08
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/pantry-staples-list.webp
 ogImage: /images/blog/pantry-staples-list-og.jpg

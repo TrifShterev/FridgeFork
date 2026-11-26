@@ -13,8 +13,8 @@ id: what-to-cook-with-whats-in-your-fridge
 title: "Какво да сготвя от това, което има в хладилника: практично ръководство"
 seoTitle: "Какво да сготвя от това в хладилника | FridgeFork"
 description: "Гледаш в хладилника и нищо не ти идва наум? Лесен метод в четири стъпки как да превърнеш наличните продукти във вечеря и как три продукта дават три рецепти."
-date: 2026-12-01
-updated: 2026-12-01
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/what-to-cook-with-whats-in-your-fridge.webp
 ogImage: /images/blog/what-to-cook-with-whats-in-your-fridge-og.jpg

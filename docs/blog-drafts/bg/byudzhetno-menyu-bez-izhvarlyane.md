@@ -13,8 +13,8 @@ id: budget-meal-plan
 title: "Бюджетно меню, в което се изяжда всичко купено"
 seoTitle: "Бюджетно меню без изхвърляне на храна | FridgeFork"
 description: "Храни се добре с по-малко пари, като планираш около наличното: седем правила за бюджетно меню, евтини основни продукти и списък, който знае какво имаш."
-date: 2027-01-21
-updated: 2027-01-21
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/budget-meal-plan.webp
 ogImage: /images/blog/budget-meal-plan-og.jpg

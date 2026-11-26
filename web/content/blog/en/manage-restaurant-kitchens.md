@@ -30,8 +30,8 @@ id: manage-restaurant-kitchens
 title: "Running several restaurant kitchens? Keep stock, expiry dates and shopping lists in one place"
 seoTitle: "Manage Stock Across Restaurant Kitchens | FridgeFork"
 description: "One manager, several kitchens: how to track stock and expiry dates in each one, build every kitchen's shopping list from its menus, and waste less food."
-date: 2026-12-04
-updated: 2026-12-04
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/manage-restaurant-kitchens.webp
 ogImage: /images/blog/manage-restaurant-kitchens-og.jpg

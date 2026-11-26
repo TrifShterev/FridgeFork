@@ -13,8 +13,8 @@ id: meal-planning-for-beginners
 title: "Седмично планиране на менюто за начинаещи: прост метод в 6 стъпки"
 seoTitle: "Планиране на менюто за начинаещи: прост метод | FridgeFork"
 description: "Планиране на храненето в шест стъпки: започни от хладилника, планирай три-четири вечери, пазарувай веднъж. Плюс календар, който пише списъка вместо теб."
-date: 2027-01-05
-updated: 2027-01-05
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/meal-planning-for-beginners.webp
 ogImage: /images/blog/meal-planning-for-beginners-og.jpg

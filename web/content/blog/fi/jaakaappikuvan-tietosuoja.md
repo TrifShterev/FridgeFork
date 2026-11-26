@@ -15,8 +15,8 @@ id: fridge-photo-privacy
 title: "Jääkaappikuvasi ja tietosuoja: mitä kuvalle tapahtuu"
 seoTitle: "SnapMyFridge ja kuvan tietosuoja | FridgeFork"
 description: "Minne SnapMyFridge-kuvasi menee, mitä säilytetään ja kuinka kauan, ja mitä ei tallenneta koskaan. Selkokielinen opas tietosuojaan, kun kuvaat ruokasi."
-date: 2026-12-12
-updated: 2026-12-12
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/fridge-photo-privacy.webp
 ogImage: /images/blog/fridge-photo-privacy-og.jpg

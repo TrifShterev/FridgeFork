@@ -14,8 +14,8 @@ id: three-course-menus-from-your-fridge
 title: "Готови менюта: как FridgeFork превръща хладилника ти във вечеря от три ястия"
 seoTitle: "Менюта от три ястия от това в хладилника | FridgeFork"
 description: "Добави шест продукта и FridgeFork прави три менюта с предястие, основно и десерт около една кухня. Как се избират и как ги запазваш, планираш и създаваш."
-date: 2027-01-07
-updated: 2027-01-07
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/three-course-menus-from-your-fridge.webp
 ogImage: /images/blog/three-course-menus-from-your-fridge-og.jpg

@@ -13,8 +13,8 @@ id: use-it-up-recipes
 title: "Рецепти за храна, която изтича: какво да сготвиш, преди да е станало късно"
 seoTitle: "Рецепти за храна с изтичащ срок | FridgeFork"
 description: "Осем гъвкави рецепти за омекнали зеленчуци, изсъхнал хляб, останал ориз и презрели банани, плюс как да разбереш коя храна още става и коя трябва да се изхвърли."
-date: 2026-12-19
-updated: 2026-12-19
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/use-it-up-recipes.webp
 ogImage: /images/blog/use-it-up-recipes-og.jpg

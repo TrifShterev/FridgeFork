@@ -11,8 +11,8 @@ id: ai-food-photo-test
 title: "Testasimme 6 tekoälymallia 240 ruokakuvalla. Tässä, missä ne onnistuvat ja missä eivät"
 seoTitle: "Testasimme 6 tekoälymallia 240 ruokakuvalla | FridgeFork"
 description: "Kuinka hyvin tekoäly tunnistaa ruoan kuvasta? Testasimme kuutta mallia 240 kuvalla ennen SnapMyFridgeä. Mikä toimi, mikä ei ja mitä se muutti sovelluksessa."
-date: 2026-12-15
-updated: 2026-12-15
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/ai-food-photo-test.webp
 ogImage: /images/blog/ai-food-photo-test-og.jpg

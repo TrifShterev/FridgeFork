@@ -18,8 +18,8 @@ id: best-before-vs-use-by
 title: "„Най-добър до“ или „Използвай преди“: какво всъщност означават сроковете на храните"
 seoTitle: "„Най-добър до“ или „Използвай преди“? | FridgeFork"
 description: "„Използвай преди“ е за безопасността, „Най-добър до“ за качеството. Какво значи всеки срок по правилата на ЕС и кога храната е годна за ядене и след датата."
-date: 2026-12-03
-updated: 2026-12-03
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/best-before-vs-use-by.webp
 ogImage: /images/blog/best-before-vs-use-by-og.jpg

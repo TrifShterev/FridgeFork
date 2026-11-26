@@ -12,8 +12,8 @@ id: how-to-organize-your-fridge
 title: "Jääkaapin järjestäminen: näin ruoka säilyy pidempään"
 seoTitle: "Jääkaapin järjestäminen hylly hyllyltä | FridgeFork"
 description: "Mihin mikin ruoka kuuluu jääkaapissa hylly hyllyltä, mikä on oikea lämpötila ja kolme helppoa tapaa, joilla ruoka säilyy tuoreena eikä jää unohduksiin."
-date: 2026-12-10
-updated: 2026-12-10
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/how-to-organize-your-fridge.webp
 ogImage: /images/blog/how-to-organize-your-fridge-og.jpg

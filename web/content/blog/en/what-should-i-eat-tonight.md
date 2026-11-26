@@ -19,8 +19,8 @@ id: what-should-i-eat-tonight
 title: "Can't decide what to eat tonight? Ring the bell and let the fork decide"
 seoTitle: "What Should I Eat Tonight? Let the Fork Decide | FridgeFork"
 description: "Too tired to choose dinner? Three quick questions that settle it, and how one ring of the FridgeFork bell spins three fresh recipes or menus from your fridge."
-date: 2026-12-22
-updated: 2026-12-22
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/what-should-i-eat-tonight.webp
 ogImage: /images/blog/what-should-i-eat-tonight-og.jpg

@@ -30,8 +30,8 @@ id: fridge-photo-tips
 title: "How to take a fridge photo the AI reads correctly"
 seoTitle: "How to Take a Food Photo AI Can Read: 7 Tips | FridgeFork"
 description: "Seven tips for a SnapMyFridge photo that gets your food right the first time: light, layout and labels, plus what to do when the app can't read a photo."
-date: 2026-12-17
-updated: 2026-12-17
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/fridge-photo-tips.webp
 ogImage: /images/blog/fridge-photo-tips-og.jpg

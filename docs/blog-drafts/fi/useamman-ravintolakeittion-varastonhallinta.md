@@ -15,8 +15,8 @@ id: manage-restaurant-kitchens
 title: "Useampi ravintolakeittiö? Varastot, päiväykset ja ostoslistat yhdessä paikassa"
 seoTitle: "Ravintolakeittiöiden varastonhallinta | FridgeFork"
 description: "Yksi esihenkilö, monta keittiötä: näin pidät jokaisen keittiön varaston ja päiväykset hallussa, teet ostoslistan menuista ja vähennät ruokahävikkiä samalla."
-date: 2026-12-04
-updated: 2026-12-04
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/manage-restaurant-kitchens.webp
 ogImage: /images/blog/manage-restaurant-kitchens-og.jpg

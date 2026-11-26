@@ -18,8 +18,8 @@ id: fridge-photo-tips
 title: "Как да снимаш хладилника, така че AI да разпознае храната"
 seoTitle: "Как да снимаш храната, за да я разпознае AI | FridgeFork"
 description: "Седем съвета за снимка в SnapMyFridge, която разпознава храната ти от първия път: светлина, подредба и етикети, плюс какво да правиш, когато снимката не става."
-date: 2026-12-17
-updated: 2026-12-17
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/fridge-photo-tips.webp
 ogImage: /images/blog/fridge-photo-tips-og.jpg

@@ -13,8 +13,8 @@ id: fridge-photo-privacy
 title: "Снимката на хладилника и поверителността ти: какво става с изображението"
 seoTitle: "SnapMyFridge и поверителността на снимката | FridgeFork"
 description: "Къде отива снимката ти в SnapMyFridge, какво се пази и колко време и какво никога не се съхранява. Ясно ръководство за поверителността, когато сканираш."
-date: 2026-12-12
-updated: 2026-12-12
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/fridge-photo-privacy.webp
 ogImage: /images/blog/fridge-photo-privacy-og.jpg

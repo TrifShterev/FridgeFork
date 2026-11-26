@@ -21,8 +21,8 @@ id: bulgarian-classics-from-your-fridge
 title: "Български класики от това, което има в хладилника"
 seoTitle: "Български класики от хладилника | FridgeFork"
 description: "Шопска салата, таратор, миш-маш и пълнени чушки: домашни български класики от продуктите, които вече имаш, с лесни замени за всичко, което липсва в хладилника."
-date: 2027-02-04
-updated: 2027-02-04
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/bulgarian-classics-from-your-fridge.webp
 ogImage: /images/blog/bulgarian-classics-from-your-fridge-og.jpg

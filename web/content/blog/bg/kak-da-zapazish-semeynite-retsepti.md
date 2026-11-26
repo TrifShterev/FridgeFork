@@ -15,8 +15,8 @@ id: digitize-family-recipes
 title: "Запази рецептите на баба: как да пренесеш семейната готварска книга в дигитален вид"
 seoTitle: "Как да запазим семейните рецепти дигитално | FridgeFork"
 description: "Семейните рецепти често живеят само в нечия памет. Как да ги запишеш, да превърнеш „една шепа“ в истински мерки и да ги запазиш за цялото семейство завинаги."
-date: 2027-01-26
-updated: 2027-01-26
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/digitize-family-recipes.webp
 ogImage: /images/blog/digitize-family-recipes-og.jpg

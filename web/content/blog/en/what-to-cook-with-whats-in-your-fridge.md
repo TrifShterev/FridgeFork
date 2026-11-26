@@ -15,8 +15,8 @@ id: what-to-cook-with-whats-in-your-fridge
 title: "What to cook with what's in your fridge: a practical guide"
 seoTitle: "What to Cook With What's in Your Fridge | FridgeFork"
 description: "Stuck staring into the fridge? A simple four-step method to turn the food you already have into dinner, plus how to get three recipes from just three products."
-date: 2026-12-01
-updated: 2026-12-01
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/what-to-cook-with-whats-in-your-fridge.webp
 ogImage: /images/blog/what-to-cook-with-whats-in-your-fridge-og.jpg

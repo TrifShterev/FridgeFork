@@ -13,8 +13,8 @@ id: organize-your-recipes
 title: "Reseptien järjestäminen: yksi keittiö kaikille lempiruoillesi"
 seoTitle: "Reseptien järjestäminen digitaalisesti | FridgeFork"
 description: "Kuvakaappauksia, kirjanmerkkejä, korttipino laatikossa: reseptit leviävät kaikkialle. Näin kokoat ne yhteen, järjestät keittokirjoihin ja löydät ne nopeasti."
-date: 2027-01-12
-updated: 2027-01-12
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/organize-your-recipes.webp
 ogImage: /images/blog/organize-your-recipes-og.jpg

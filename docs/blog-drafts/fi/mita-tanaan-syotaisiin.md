@@ -12,8 +12,8 @@ id: what-should-i-eat-tonight
 title: "Mitä tänään syötäisiin? Soita kelloa ja anna haarukan päättää"
 seoTitle: "Mitä tänään syötäisiin? Anna haarukan päättää | FridgeFork"
 description: "Liian väsynyt päättämään päivällisestä? Kolme nopeaa kysymystä, jotka ratkaisevat asian, ja miten kellon soitto tuo jääkaapistasi kolme uutta reseptiä."
-date: 2026-12-22
-updated: 2026-12-22
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/what-should-i-eat-tonight.webp
 ogImage: /images/blog/what-should-i-eat-tonight-og.jpg

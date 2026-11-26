@@ -14,8 +14,8 @@ id: digitize-family-recipes
 title: "Mummon reseptit talteen: näin digitoit suvun keittokirjan"
 seoTitle: "Suvun reseptien tallentaminen digitaalisesti | FridgeFork"
 description: "Suvun reseptit ovat usein vain jonkun muistissa. Näin kirjaat ne ylös, muutat ”kourallisen” oikeiksi mitoiksi ja säilytät ne koko suvulle tuleviksi vuosiksi."
-date: 2027-01-26
-updated: 2027-01-26
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/digitize-family-recipes.webp
 ogImage: /images/blog/digitize-family-recipes-og.jpg

@@ -18,8 +18,8 @@ id: use-it-up-recipes
 title: "Use-it-up recipes: what to cook when food is about to expire"
 seoTitle: "Use-It-Up Recipes for Food About to Expire | FridgeFork"
 description: "Eight flexible recipes for soft vegetables, stale bread, leftover rice and ripe bananas, plus how to tell which food can still be used and which should go."
-date: 2026-12-19
-updated: 2026-12-19
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/use-it-up-recipes.webp
 ogImage: /images/blog/use-it-up-recipes-og.jpg

@@ -13,8 +13,8 @@ id: how-to-stop-wasting-food
 title: "Как да изхвърляме по-малко храна вкъщи: 8 навика, които наистина работят"
 seoTitle: "Как да изхвърляме по-малко храна: 8 навика | FridgeFork"
 description: "Домакинствата в ЕС изхвърлят около 69 кг храна на човек годишно. Осем практични навика за пазаруването, съхранението и готвенето, които намаляват отпадъка."
-date: 2026-12-02
-updated: 2026-12-02
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/how-to-stop-wasting-food.webp
 ogImage: /images/blog/how-to-stop-wasting-food-og.jpg

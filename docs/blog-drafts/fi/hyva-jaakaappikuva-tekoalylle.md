@@ -19,8 +19,8 @@ id: fridge-photo-tips
 title: "Hyvä jääkaappikuva: näin tekoäly tunnistaa ruokasi oikein"
 seoTitle: "Näin otat ruokakuvan, jonka tekoäly tunnistaa | FridgeFork"
 description: "Seitsemän vinkkiä SnapMyFridge-kuvaan, joka tunnistaa ruokasi oikein ensimmäisellä kerralla: valo, asettelu ja etiketit, sekä mitä tehdä, jos kuva ei onnistu."
-date: 2026-12-17
-updated: 2026-12-17
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/fridge-photo-tips.webp
 ogImage: /images/blog/fridge-photo-tips-og.jpg

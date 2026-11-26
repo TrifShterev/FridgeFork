@@ -13,8 +13,8 @@ id: dinner-roulette-family-night
 title: "Illallisruletti: arki-illan leikki, joka saa koko perheen kokkaamaan"
 seoTitle: "Illallisruletti: hauska perheillan idea | FridgeFork"
 description: "Tee ”mitä syötäisiin?” -kysymyksestä viikoittainen perhepeli: helpot säännöt, keittiötehtäviä joka ikäiselle ja näin pelaat FridgeForkin kellon kanssa."
-date: 2027-01-19
-updated: 2027-01-19
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/dinner-roulette-family-night.webp
 ogImage: /images/blog/dinner-roulette-family-night-og.jpg

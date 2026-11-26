@@ -21,8 +21,8 @@ id: digitize-family-recipes
 title: "Save grandma's recipes: how to digitize your family cookbook"
 seoTitle: "How to Digitize Family Recipes | FridgeFork"
 description: "Family recipes often live only in someone's memory. How to capture them, turn 'a handful' into real measurements and keep them safe for the whole family."
-date: 2027-01-26
-updated: 2027-01-26
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/digitize-family-recipes.webp
 ogImage: /images/blog/digitize-family-recipes-og.jpg

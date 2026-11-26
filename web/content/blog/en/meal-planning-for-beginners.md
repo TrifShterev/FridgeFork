@@ -18,8 +18,8 @@ id: meal-planning-for-beginners
 title: "Weekly meal planning for beginners: a simple 6-step method"
 seoTitle: "Meal Planning for Beginners: A Simple Method | FridgeFork"
 description: "Meal planning in six simple steps: start from your fridge, plan three or four dinners, reuse ingredients and shop once. Plus a calendar that writes your list."
-date: 2027-01-05
-updated: 2027-01-05
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/meal-planning-for-beginners.webp
 ogImage: /images/blog/meal-planning-for-beginners-og.jpg

@@ -12,8 +12,8 @@ id: three-course-menus-from-your-fridge
 title: "Valmiit menut: näin FridgeFork tekee jääkaapistasi kolmen ruokalajin aterian"
 seoTitle: "Kolmen ruokalajin menu jääkaapin ruoista | FridgeFork"
 description: "Lisää kuusi tuotetta, niin FridgeFork kokoaa kolme menua alku-, pää- ja jälkiruokineen yhden keittiön ympärille. Näin menut valitaan, tallennetaan ja kootaan."
-date: 2027-01-07
-updated: 2027-01-07
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/three-course-menus-from-your-fridge.webp
 ogImage: /images/blog/three-course-menus-from-your-fridge-og.jpg

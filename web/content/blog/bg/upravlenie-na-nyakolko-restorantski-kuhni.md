@@ -14,8 +14,8 @@ id: manage-restaurant-kitchens
 title: "Управлявате няколко ресторантски кухни? Наличности, срокове и списъци за пазаруване на едно място"
 seoTitle: "Наличности в няколко ресторантски кухни | FridgeFork"
 description: "Един управител, няколко кухни: как да следите наличностите и сроковете във всяка, да правите списъка за пазаруване от менютата и да изхвърляте по-малко храна."
-date: 2026-12-04
-updated: 2026-12-04
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/manage-restaurant-kitchens.webp
 ogImage: /images/blog/manage-restaurant-kitchens-og.jpg

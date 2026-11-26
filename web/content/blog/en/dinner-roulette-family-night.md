@@ -17,8 +17,8 @@ id: dinner-roulette-family-night
 title: "Dinner roulette: a weeknight game that gets the family cooking"
 seoTitle: "Dinner Roulette: A Fun Family Dinner Idea | FridgeFork"
 description: "Turn 'what's for dinner?' into a weekly family game: simple rules for dinner roulette, kitchen jobs for every age, and how to play with the FridgeFork bell."
-date: 2027-01-19
-updated: 2027-01-19
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/dinner-roulette-family-night.webp
 ogImage: /images/blog/dinner-roulette-family-night-og.jpg

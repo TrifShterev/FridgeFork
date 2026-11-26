@@ -20,8 +20,8 @@ id: finnish-classics-from-your-fridge
 title: "Pohjoismaiset klassikot jääkaapin antimista"
 seoTitle: "Pohjoismaiset klassikot jääkaapin ruoista | FridgeFork"
 description: "Lihapullat, lohikeitto, graavilohi ja kardemummapullat: pohjoismaiset kotiruoan klassikot siitä, mitä jääkaapissa jo on, ja helpot korvaajat puuttuville."
-date: 2027-02-02
-updated: 2027-02-02
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/finnish-classics-from-your-fridge.webp
 ogImage: /images/blog/finnish-classics-from-your-fridge-og.jpg

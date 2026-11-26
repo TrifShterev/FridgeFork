@@ -17,8 +17,8 @@ id: best-before-vs-use-by
 title: "Best before vs use by: what food date labels really mean"
 seoTitle: "Best Before vs Use By: What Date Labels Mean | FridgeFork"
 description: "Use by is about safety, best before is about quality. What each food date label means under EU rules, and when food is still fine to eat after the date."
-date: 2026-12-03
-updated: 2026-12-03
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/best-before-vs-use-by.webp
 ogImage: /images/blog/best-before-vs-use-by-og.jpg

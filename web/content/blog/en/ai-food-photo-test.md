@@ -20,8 +20,8 @@ id: ai-food-photo-test
 title: "We tested 6 AI models on 240 food photos. Here's what they get right and wrong"
 seoTitle: "We Tested 6 AI Models on 240 Food Photos | FridgeFork"
 description: "How well can AI recognise food in a photo? We tested six models on 240 photos before building SnapMyFridge. What worked, what failed, and what it changed."
-date: 2026-12-15
-updated: 2026-12-15
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/ai-food-photo-test.webp
 ogImage: /images/blog/ai-food-photo-test-og.jpg

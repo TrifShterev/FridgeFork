@@ -12,8 +12,8 @@ id: pantry-staples-list
 title: "Основни продукти за всеки килер: базата, от която стават повечето рецепти"
 seoTitle: "Основни продукти за килера: какво да държим | FridgeFork"
 description: "Основните продукти, които си струва да държиш, рафт по рафт: олио, зърнени, консерви, подправки и хладилник, плюс кои от тях FridgeFork вече брои за налични."
-date: 2026-12-08
-updated: 2026-12-08
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/pantry-staples-list.webp
 ogImage: /images/blog/pantry-staples-list-og.jpg

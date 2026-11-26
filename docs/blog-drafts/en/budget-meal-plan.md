@@ -17,8 +17,8 @@ id: budget-meal-plan
 title: "A budget meal plan that uses everything you buy"
 seoTitle: "Budget Meal Plan: Use Everything You Buy | FridgeFork"
 description: "Eat well for less by planning around what you already have: seven rules for a budget meal plan, cheap staples that stretch, and a list that skips what you own."
-date: 2027-01-21
-updated: 2027-01-21
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/budget-meal-plan.webp
 ogImage: /images/blog/budget-meal-plan-og.jpg

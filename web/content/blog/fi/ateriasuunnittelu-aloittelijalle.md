@@ -14,8 +14,8 @@ id: meal-planning-for-beginners
 title: "Ateriasuunnittelu aloittelijalle: yksinkertainen 6 askeleen tapa"
 seoTitle: "Ateriasuunnittelu aloittelijalle: helppo tapa | FridgeFork"
 description: "Ateriasuunnittelu kuudessa askeleessa: aloita jääkaapista, suunnittele 3–4 päivällistä, käytä raaka-aineet kahdesti ja käy kaupassa kerran. Lista syntyy itse."
-date: 2027-01-05
-updated: 2027-01-05
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/meal-planning-for-beginners.webp
 ogImage: /images/blog/meal-planning-for-beginners-og.jpg

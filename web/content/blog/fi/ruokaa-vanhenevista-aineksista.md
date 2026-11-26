@@ -12,8 +12,8 @@ id: use-it-up-recipes
 title: "Ruokaa vanhenevista aineksista: mitä tehdä, kun päiväys lähestyy"
 seoTitle: "Ruokaa vanhenevista raaka-aineista: 8 ideaa | FridgeFork"
 description: "Kahdeksan joustavaa reseptiä pehmenneille kasviksille, kuivahtaneelle leivälle, tähderiisille ja kypsille banaaneille, ja miten tunnistat, mikä vielä kelpaa."
-date: 2026-12-19
-updated: 2026-12-19
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/use-it-up-recipes.webp
 ogImage: /images/blog/use-it-up-recipes-og.jpg

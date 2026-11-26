@@ -13,8 +13,8 @@ id: what-to-cook-with-whats-in-your-fridge
 title: "Mitä tehdä jääkaapin ruoista: käytännön opas arki-iltaan"
 seoTitle: "Mitä tehdä jääkaapin ruoista? Helppo opas | FridgeFork"
 description: "Tuijotatko jääkaappia ideattomana? Neljän askeleen tapa tehdä päivällinen siitä, mitä kotona jo on, ja näin saat kolme reseptiä jo kolmesta raaka-aineesta."
-date: 2026-12-01
-updated: 2026-12-01
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/what-to-cook-with-whats-in-your-fridge.webp
 ogImage: /images/blog/what-to-cook-with-whats-in-your-fridge-og.jpg

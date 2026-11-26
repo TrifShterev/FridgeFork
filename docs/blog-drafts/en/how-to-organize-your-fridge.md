@@ -17,8 +17,8 @@ id: how-to-organize-your-fridge
 title: "How to organize your fridge so food lasts longer"
 seoTitle: "How to Organize Your Fridge (Shelf by Shelf) | FridgeFork"
 description: "Where each food belongs in the fridge, shelf by shelf, the right temperature, and three simple habits that keep food fresh longer and stop it getting forgotten."
-date: 2026-12-10
-updated: 2026-12-10
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/how-to-organize-your-fridge.webp
 ogImage: /images/blog/how-to-organize-your-fridge-og.jpg

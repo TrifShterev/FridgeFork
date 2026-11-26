@@ -12,8 +12,8 @@ id: budget-meal-plan
 title: "Edullinen ruokalista, jossa kaikki ostettu tulee syödyksi"
 seoTitle: "Edullinen ruokalista ilman hävikkiä | FridgeFork"
 description: "Syö hyvin pienemmällä rahalla suunnittelemalla sen varaan, mitä jo on: seitsemän sääntöä edulliseen ruokalistaan, halvat perusaineet ja fiksu ostoslista."
-date: 2027-01-21
-updated: 2027-01-21
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/budget-meal-plan.webp
 ogImage: /images/blog/budget-meal-plan-og.jpg

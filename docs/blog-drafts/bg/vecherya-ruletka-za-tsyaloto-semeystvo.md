@@ -12,8 +12,8 @@ id: dinner-roulette-family-night
 title: "Вечеря рулетка: делнична игра, която кара цялото семейство да готви"
 seoTitle: "Вечеря рулетка: забавна идея за семейна вечеря | FridgeFork"
 description: "Превърни „какво ще ядем?“ в седмична семейна игра: прости правила за вечеря рулетка, задачи в кухнята за всяка възраст и как се играе със звънеца на FridgeFork."
-date: 2027-01-19
-updated: 2027-01-19
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/dinner-roulette-family-night.webp
 ogImage: /images/blog/dinner-roulette-family-night-og.jpg

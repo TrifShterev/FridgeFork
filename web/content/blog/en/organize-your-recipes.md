@@ -17,8 +17,8 @@ id: organize-your-recipes
 title: "How to organize your recipes: one kitchen for everything you love to cook"
 seoTitle: "How to Organize Your Recipes Digitally | FridgeFork"
 description: "Screenshots, bookmarks, a drawer of cards: recipes end up everywhere. How to collect them in one place, sort them into cookbooks and find any dish in seconds."
-date: 2027-01-12
-updated: 2027-01-12
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/organize-your-recipes.webp
 ogImage: /images/blog/organize-your-recipes-og.jpg

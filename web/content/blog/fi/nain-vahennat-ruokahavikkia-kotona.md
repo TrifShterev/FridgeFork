@@ -12,8 +12,8 @@ id: how-to-stop-wasting-food
 title: "Näin vähennät ruokahävikkiä kotona: 8 tapaa, jotka oikeasti toimivat"
 seoTitle: "Ruokahävikin vähentäminen kotona: 8 tapaa | FridgeFork"
 description: "EU:n kotitaloudet heittävät pois noin 69 kiloa ruokaa henkeä kohden vuodessa. Kahdeksan käytännön tapaa ostoksiin, säilytykseen ja kokkaamiseen kotona."
-date: 2026-12-02
-updated: 2026-12-02
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/how-to-stop-wasting-food.webp
 ogImage: /images/blog/how-to-stop-wasting-food-og.jpg

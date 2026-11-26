@@ -19,8 +19,8 @@ id: three-course-menus-from-your-fridge
 title: "Auto-built menus: how FridgeFork turns your fridge into three-course meals"
 seoTitle: "Three-Course Menus From What's in Your Fridge | FridgeFork"
 description: "Add six products and FridgeFork builds three menus with a starter, main and dessert around one cuisine. How menus are chosen, saved, planned and built by you."
-date: 2027-01-07
-updated: 2027-01-07
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/three-course-menus-from-your-fridge.webp
 ogImage: /images/blog/three-course-menus-from-your-fridge-og.jpg
