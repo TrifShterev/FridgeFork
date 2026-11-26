@@ -127,6 +127,9 @@ function Invoke-CypressProcess([string[]]$SpecPaths, [string]$LogPath) {
   try {
     $extra = @()
     if ($UpdateImages) { $extra = @('--expose', 'pluginVisualRegressionUpdateImages=true') }
+    # Native output is decoded with the console code page; Cypress writes UTF-8 box glyphs, which otherwise arrive as
+    # multi-character mojibake and break the summary parsing (a green run was reported as CRASH).
+    [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
     & node $cypressCli run --component --spec $list --reporter spec @extra 2>&1 | ForEach-Object {
       $text = "$_"
       $writer.WriteLine($text)
@@ -160,13 +163,13 @@ function Read-CypressLog([string]$LogPath) {
       continue
     }
     # Per-spec row of the "Run Finished" box: glyph, spec, duration, tests, passing, failing, pending, skipped.
-    if ($line -match ('^\s*' + $boxEdge + '\s*\S\s+(\S+\.cy\.tsx?)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s*' + $boxEdge)) {
+    if ($line -match ('^\s*' + $boxEdge + '\s*\S+\s+(\S+\.cy\.tsx?)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s*' + $boxEdge)) {
       $specRows++
       if ((ConvertTo-Count $Matches[5]) -gt 0) { $failedSpecs += $Matches[1] }
       continue
     }
     # Totals row: "All specs passed!" or "N of M failed (P%)".
-    if ($line -match '^\s*\S\s+(All specs passed!|\d+ of \d+ failed.*?)\s{2,}(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s*$') {
+    if ($line -match '^\s*\S+\s+(All specs passed!|\d+ of \d+ failed.*?)\s{2,}(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s*$') {
       $summary = [pscustomobject]@{
         Label    = $Matches[1]
         Tests    = ConvertTo-Count $Matches[3]

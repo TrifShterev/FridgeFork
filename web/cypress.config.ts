@@ -1,13 +1,60 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { defineConfig } from 'cypress';
+import matter from 'gray-matter';
 import { generate } from 'otplib';
 import { initPlugin as initVisualRegressionPlugin } from '@pixsame/cypress-plugin-visual-regression-diff/plugins';
 import { blogContent } from './scripts/blogContent.ts';
 import { i18nBundles } from './scripts/i18nBundles.ts';
 
 const usedTotpCodes = new Set<string>();
+
+interface BlogFact {
+  id: string;
+  lang: string;
+  slug: string;
+  title: string;
+  pillar: boolean;
+  draft: boolean;
+  /** The body has a Markdown table / a list / a paragraph that is only the call-to-action link (the inline card). */
+  table: boolean;
+  list: boolean;
+  inlineCta: boolean;
+  faq: number;
+}
+
+/**
+ * The blog articles on disk (web/content/blog/{lang}/*.md), read at config time and handed to the specs as
+ * `Cypress.expose("blogFacts")`, so no spec hard-codes the article list. Owner: qa-test.
+ */
+function readBlogFacts(): BlogFact[] {
+  const root = path.resolve(process.cwd(), 'content', 'blog');
+  const out: BlogFact[] = [];
+  for (const lang of ['bg', 'en', 'fi']) {
+    const dir = path.join(root, lang);
+    if (!existsSync(dir)) continue;
+    for (const file of readdirSync(dir).filter((name) => name.endsWith('.md'))) {
+      const parsed = matter(readFileSync(path.join(dir, file), 'utf8'));
+      const data = parsed.data as Record<string, unknown>;
+      const cta = (data.cta as { href?: string } | undefined)?.href ?? '';
+      const lines = parsed.content.split(/\r?\n/).map((line) => line.trim());
+      out.push({
+        id: String(data.id ?? ''),
+        lang,
+        slug: file.replace(/\.md$/, ''),
+        title: String(data.title ?? ''),
+        pillar: data.pillar === true,
+        draft: data.draft === true,
+        table: lines.some((line) => /^\|.*\|$/.test(line)),
+        list: lines.some((line) => /^([-*]|\d+\.)\s+\S/.test(line)),
+        inlineCta: cta !== '' && lines.some((line) => line.startsWith('[') && line.endsWith('](' + cta + ')') && !line.slice(1, line.length - cta.length - 3).includes('](')),
+        faq: Array.isArray(data.faq) ? data.faq.length : 0,
+      });
+    }
+  }
+  return out;
+}
 
 /** A guid's 16 bytes in .NET's `Guid.TryWriteBytes` layout (the first three fields little-endian). */
 function dotnetGuidBytes(guid: string): Buffer {
@@ -98,6 +145,16 @@ export default defineConfig({
     setupNodeEvents(on, config) {
       // `cy.matchImage()` for the page-level baselines (cypress/e2e/visual-cooking-time.cy.ts).
       initVisualRegressionPlugin(on, config);
+      config.expose = { ...config.expose, blogFacts: readBlogFacts() };
+      // Screenshots named `b2/<lang>/<file>` (cypress/e2e/b2-screenshots.cy.ts) are also copied to the folder the frontend
+      // reads them from: <repo>/.local/redesign/b2-screenshots/<lang>/<file>.png.
+      on('after:screenshot', (details) => {
+        const match = /[\\/]b2[\\/]([a-z]{2})[\\/]([^\\/]+\.png)$/i.exec(details.path);
+        if (!match?.[1] || !match[2]) return;
+        const target = path.resolve(process.cwd(), '..', '.local', 'redesign', 'b2-screenshots', match[1]);
+        mkdirSync(target, { recursive: true });
+        copyFileSync(details.path, path.join(target, match[2]));
+      });
       on('task', {
         // Prints accessibility violations (and other diagnostics) to the terminal.
         log(messages: string | string[]) {

@@ -75,6 +75,15 @@ function stage(width: number, ...children: ReturnType<typeof createElement>[]) {
 
 function ready() {
   cy.document().its('fonts.status').should('eq', 'loaded');
+  // The placeholder photos are lazy images: load every one, wait until it is complete and decoded.
+  // A capture taken before that shows the flat placeholder colour instead of the picture (a different baseline every run).
+  cy.document().should((doc) => {
+    doc.querySelectorAll('img').forEach((img) => {
+      if (img.loading === 'lazy') img.loading = 'eager';
+      expect(img.complete && img.naturalWidth > 0, `image ${img.currentSrc} loaded`).to.eq(true);
+    });
+  });
+  cy.document().then((doc) => Cypress.Promise.all(Array.from(doc.querySelectorAll('img')).map((img) => img.decode().catch(() => undefined))));
   freezeAnimations();
 }
 

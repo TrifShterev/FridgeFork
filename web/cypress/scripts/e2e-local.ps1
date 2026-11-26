@@ -59,6 +59,12 @@
   back afterwards (also after a failure), so the next default run reuses its build. Requests to Google hosts are stubbed by
   the spec itself (cy.intercept); nothing real is called.
 
+.PARAMETER Edge
+  Also start `wrangler pages dev dist` (the Cloudflare Pages Functions: recipe pages, hubs, sitemaps, the root redirect) on -EdgePort
+  (default 8788, bound to 127.0.0.1) with API_ORIGIN pointing at the E2E API, and run Cypress against it instead of vite preview.
+  For cypress/e2e/seo-edge.cy.ts only (cy.request specs: the SPA's own /api proxy is not there). Needs web/dist and
+  web/functions-dist from the web build. The default path (vite preview) is unchanged.
+
 .PARAMETER NoRun
   Prepare everything and leave the servers running until you press Enter (for `cypress open`).
 
@@ -89,6 +95,8 @@ param(
   [switch]$SkipBuild,
   [switch]$ForceBuild,
   [switch]$Analytics,
+  [switch]$Edge,
+  [int]$EdgePort = 8788,
   [switch]$NoRun,
   [switch]$Component,
   [int]$TimeoutMinutes = 25,
@@ -381,6 +389,7 @@ try {
   if (-not (Get-Command sqlcmd -ErrorAction SilentlyContinue)) { throw 'sqlcmd was not found on the PATH.' }
   Assert-PortFree $ApiPort 'API'
   Assert-PortFree $WebPort 'vite preview'
+  if ($Edge) { Assert-PortFree $EdgePort 'wrangler pages dev' }
 
   $connection = "Server=$Server;Database=$Database;Integrated Security=true;TrustServerCertificate=true"
 
@@ -502,8 +511,24 @@ CREATE DATABASE [$Database] COLLATE Latin1_General_100_CI_AI;
     exit 0
   }
 
+  $runUrl = "http://localhost:$WebPort"
+  if ($Edge) {
+    # The Cloudflare Functions (recipe pages, hubs, sitemaps, root redirect) only run under `wrangler pages dev`; vite preview
+    # does not run them. It serves web/dist on $EdgePort, with the Functions reading the API at API_ORIGIN. Specs that need
+    # it (seo-edge.cy.ts) use cy.request against this base URL. vite preview above stays up for the SPA specs.
+    Write-Step "Starting wrangler pages dev on http://localhost:$EdgePort (API_ORIGIN http://localhost:$ApiPort)"
+    $wrangler = Join-Path $web 'node_modules\wrangler\bin\wrangler.js'
+    $edgeProc = Start-Process -FilePath 'node' `
+      -ArgumentList @($wrangler, 'pages', 'dev', 'dist', '--compatibility-date=2026-11-01', '--port', $EdgePort, '--ip', '127.0.0.1', '--binding', "API_ORIGIN=http://localhost:$ApiPort") `
+      -WorkingDirectory $web -PassThru -WindowStyle Hidden -RedirectStandardInput $emptyStdin `
+      -RedirectStandardOutput (Join-Path $logs 'edge.log') -RedirectStandardError (Join-Path $logs 'edge.err.log')
+    $started.Add($edgeProc)
+    Wait-Http "http://127.0.0.1:$EdgePort/robots.txt" 120 'wrangler pages dev'
+    $runUrl = "http://127.0.0.1:$EdgePort"
+  }
+
   $cypressRan = $true
-  $ok = Invoke-CypressRun 'e2e' $Spec "http://localhost:$WebPort"
+  $ok = Invoke-CypressRun 'e2e' $Spec $runUrl
   $exitCode = if ($ok) { 0 } else { 1 }
 }
 catch {
@@ -517,7 +542,7 @@ finally {
   if ($serversStarted) {
     Write-Step 'Stopping the API and the web app'
     Stop-Started
-    try { Wait-PortsFree @($ApiPort, $WebPort) 20 } catch {
+    try { Wait-PortsFree @($ApiPort, $WebPort, $EdgePort) 20 } catch {
       Write-Host "[e2e] $($_.Exception.Message)" -ForegroundColor Red
       $exitCode = 1
     }
