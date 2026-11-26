@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { trackBlogCtaClick } from '../../analytics/events';
 import { resolveBlogHref } from '../../blog/ctaHref';
 import type { BlogCta } from '../../blog/types';
 import type { Language } from '../../i18n/languages';
@@ -35,7 +36,16 @@ export function BlogStickyBar({ cta, lang }: { cta: BlogCta; lang: Language }) {
   if (!passed || dismissed) return null;
   return (
     <div className={styles.bar} role="region" aria-label={t('blog.barOpen')} data-cy="blog-sticky-bar" data-feature={cta.feature}>
-      <ButtonLink to={resolveBlogHref(cta.href, lang)} variant="primary" size="md" block data-cy="blog-sticky-bar-link">
+      <ButtonLink
+        to={resolveBlogHref(cta.href, lang)}
+        variant="primary"
+        size="md"
+        block
+        onClick={() => {
+          trackBlogCtaClick('sticky', cta.feature);
+        }}
+        data-cy="blog-sticky-bar-link"
+      >
         {t('blog.barOpen')}
       </ButtonLink>
       <IconButton

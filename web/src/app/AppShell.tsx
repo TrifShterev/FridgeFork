@@ -13,6 +13,7 @@ import { ColdStartNotice } from './ColdStartNotice';
 import { ComingSoonPage } from './ComingSoonPage';
 import { PublicLayout } from './PublicLayout';
 import { trackRoute } from './previousRoute';
+import { AnalyticsTracker } from '../analytics/AnalyticsTracker';
 import { RouteAnnouncer } from './RouteAnnouncer';
 import { isNoIndexHandle } from './routeHandles';
 
@@ -68,6 +69,7 @@ export function AppShell() {
           </a>
           {navigating ? <div className={styles.navProgress} aria-hidden="true" data-cy="nav-progress" /> : null}
           <RouteAnnouncer />
+          <AnalyticsTracker />
           {closed ? (
             <PublicLayout>
               <NoIndexHead />

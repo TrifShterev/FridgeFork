@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { trackSnapConfirmed, trackSnapReviewed, trackSnapStart } from '../../analytics/events';
 import {
   getGetMyFridgeQueryKey,
   getGetMyScanQuotaQueryKey,
@@ -64,6 +65,8 @@ export function useScanUploader(): ScanUploader {
       if (prepared.current?.source !== file) {
         prepared.current = { source: file, compressed: await compressPhoto(file) };
       }
+      // A retry with the same key is the same photo: count the start once per key.
+      if (attempt.current.key !== key) trackSnapStart();
       const controller = new AbortController();
       attempt.current = { key, controller };
       const timer = window.setTimeout(() => {
@@ -73,6 +76,7 @@ export function useScanUploader(): ScanUploader {
         const scan = await mutateAsync({ data: { file: prepared.current.compressed } });
         // The scan response carries the quota after this scan: no extra request needed.
         queryClient.setQueryData(getGetMyScanQuotaQueryKey(), scan.quota);
+        trackSnapReviewed(scan.detections.length);
         return scan;
       } catch (error) {
         // A used-up or changed quota is worth re-reading after any scan failure.
@@ -101,7 +105,9 @@ export function useScanConfirmer(): ScanConfirmer {
   const confirm = useCallback(
     async (scanId: string, items: ConfirmScanItem[]): Promise<ConfirmScanResponse> => {
       try {
-        return await mutateAsync({ id: scanId, data: { items } });
+        const result = await mutateAsync({ id: scanId, data: { items } });
+        trackSnapConfirmed(items.length);
+        return result;
       } finally {
         // Success or a 409 (confirmed elsewhere, fridge full): either way the fridge may have changed.
         void queryClient.invalidateQueries({ queryKey: getGetMyFridgeQueryKey() });

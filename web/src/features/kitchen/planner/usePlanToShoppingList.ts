@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { trackShoppingListCreated } from '../../../analytics/events';
 import { getGetDashboardQueryKey, getGetShoppingListQueryKey, useAddMyMealPlanToShoppingList } from '../../../api/generated/endpoints/me/me';
 import { paths } from '../../../app/paths';
 import { useLanguage } from '../../../i18n/useLanguage';
@@ -21,6 +22,7 @@ export function usePlanToShoppingList(): { run: (range: DateRange) => void; pend
       { data: range },
       {
         onSuccess: (result) => {
+          trackShoppingListCreated('planner');
           void queryClient.invalidateQueries({ queryKey: getGetShoppingListQueryKey() });
           void queryClient.invalidateQueries({ queryKey: getGetDashboardQueryKey() });
           toast.show({

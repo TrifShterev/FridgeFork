@@ -3,9 +3,10 @@
 #   VITE_API_BASE_URL  -> %API_ORIGIN%  (connect-src, and img-src: recipe photos are served from /api/v1/media)
 #   VITE_IMG_ORIGIN    -> %IMG_ORIGIN%  (img-src; the photo CDN, e.g. https://img.example.com)
 # An empty value removes the placeholder, so the policy falls back to 'self' only.
-# challenges.cloudflare.com is the one deliberate third-party exception: Cloudflare Turnstile (login).
+# Third-party exceptions: challenges.cloudflare.com (Cloudflare Turnstile, login) and Google Analytics 4, which loads only after the
+# visitor accepts analytics cookies (src/analytics/ga.ts; the gtag bootstrap is bundled, so no inline script is allowed).
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; font-src 'self'; img-src 'self' data: blob: %IMG_ORIGIN% %API_ORIGIN%; connect-src 'self' %API_ORIGIN%; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self'; font-src 'self'; img-src 'self' data: blob: %IMG_ORIGIN% %API_ORIGIN% https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' %API_ORIGIN% https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin

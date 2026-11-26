@@ -3720,7 +3720,7 @@
   "consent": {
     "label": "Cookie settings",
     "title": "Cookies, your call",
-    "body": "We would like to count visits so we can improve FridgeFork. Nothing is switched on until you say so. What the app needs to work (your fridge, your language, your login) is always on.",
+    "body": "We would like to count visits so we can improve FridgeFork. If you accept, Google Analytics counts which pages are opened and which features are used. It sends no name, e-mail or text you type. Nothing is switched on until you say so, and you can change your mind any time in Cookie settings. What the app needs to work (your fridge, your language, your login) is always on.",
     "accept": "Accept",
     "reject": "Reject",
     "more": "Read the privacy policy"

@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { trackSubscriptionStarted } from '../../analytics/events';
 import { refreshAccessToken } from '../../api/http';
 import {
   getGetCurrentUserQueryKey,
@@ -109,6 +110,7 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
       { data: { plan } },
       {
         onSuccess: (updated) => {
+          trackSubscriptionStarted(plan);
           queryClient.setQueryData(getGetCurrentUserQueryKey(), updated);
           toast.show({ message, tone: 'success', 'data-cy': 'account-plan-toast' });
         },

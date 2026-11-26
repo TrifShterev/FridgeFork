@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { trackBlogCtaClick } from '../../analytics/events';
 import { resolveBlogHref } from '../../blog/ctaHref';
 import type { BlogCta } from '../../blog/types';
 import type { Language } from '../../i18n/languages';
@@ -37,6 +38,9 @@ export function BlogFeatureCard({ cta, lang, variant }: BlogFeatureCardProps) {
         variant="primary"
         size={variant === 'end' ? 'lg' : 'md'}
         iconEnd={<ArrowRightIcon />}
+        onClick={() => {
+          trackBlogCtaClick(variant, cta.feature);
+        }}
         data-cy={`blog-cta-${variant}-link`}
       >
         {cta.label}

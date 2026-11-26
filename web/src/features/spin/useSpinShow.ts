@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { trackSpinSkipped, trackSpinStarted } from '../../analytics/events';
 import { useReducedMotion } from '../../ui/useReducedMotion';
 
 /**
@@ -19,9 +20,9 @@ const SKIP_KEYS: readonly string[] = ['Escape', 'Enter', ' '];
 export interface SpinShowOptions {
   kind?: SpinKind;
   minMs?: number;
-  /** Hook-point for the analytics events (a no-op until they are wired). */
+  /** Extra hook, called with the analytics event (spin_started is always reported by the hook itself). */
   onSpinStarted?: (kind: SpinKind) => void;
-  /** Hook-point for the analytics events (a no-op until they are wired). */
+  /** Extra hook, called with the analytics event (spin_skipped is always reported by the hook itself). */
   onSpinSkipped?: (kind: SpinKind) => void;
 }
 
@@ -107,9 +108,11 @@ export function useSpinShow(options: SpinShowOptions = {}): SpinShow {
       const id = counter.current;
       const { options: opts, reducedMotion: reduced } = latest.current;
       opts.onSpinStarted?.(opts.kind ?? 'recipes');
+      trackSpinStarted(opts.kind ?? 'recipes');
 
       if (reduced) {
-        // No show at all: results appear as soon as they arrive.
+        // No show at all: results appear as soon as they arrive. Counts as a skipped show.
+        trackSpinSkipped(opts.kind ?? 'recipes', 'reduced_motion');
         session.current = null;
         setProgress(0);
         setPhase('spinning');
@@ -161,6 +164,7 @@ export function useSpinShow(options: SpinShowOptions = {}): SpinShow {
     current.skipped = true;
     const { options: opts } = latest.current;
     opts.onSpinSkipped?.(opts.kind ?? 'recipes');
+    trackSpinSkipped(opts.kind ?? 'recipes', 'user');
     evaluate();
   }, [evaluate]);
 

@@ -11,6 +11,8 @@ interface ImportMetaEnv {
   readonly VITE_SITE_ORIGIN?: string;
   /** The string true lets search engines index the site. Anything else (default) renders noindex on every page (pre-launch). */
   readonly VITE_SEO_INDEXABLE?: string;
+  /** GA4 measurement id (G-XXXXXXXXXX). Empty or unset: analytics is a no-op everywhere (dev, E2E, staging). */
+  readonly VITE_GA_MEASUREMENT_ID?: string;
 }
 
 interface ImportMeta {

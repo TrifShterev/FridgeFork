@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
+import { trackRecipeSaved } from '../../analytics/events';
 import { useIsSignedIn } from '../../api/authToken';
 import {
   getGetDashboardQueryKey,
@@ -208,6 +209,7 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
         switch (pending.kind) {
           case 'recipe':
             await saveRecipe({ recipeId: pending.recipeId });
+            trackRecipeSaved('recipe');
             message = t('saved.recipeSaved');
             dataCy = 'saved-recipe-toast';
             listRecipeIds = [pending.recipeId];
@@ -222,6 +224,7 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
               menuId: pending.menuId,
               data: { starterId, mainId, dessertId, theme: pending.theme },
             });
+            trackRecipeSaved('menu');
             message = t('saved.menuSaved');
             dataCy = 'saved-menu-toast';
             listRecipeIds = pending.recipeIds;

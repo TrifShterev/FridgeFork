@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { trackSignUpComplete, trackSignUpStart } from '../../../analytics/events';
 import { useIsSignedIn } from '../../../api/authToken';
 import { useReadExternalSignUpTicket, useRegister, useRegisterExternal } from '../../../api/generated/endpoints/auth/auth';
 import { getGetCurrentUserQueryKey, useUploadMyAvatar } from '../../../api/generated/endpoints/me/me';
@@ -84,6 +85,11 @@ export function SignUpPage() {
   const [turnstileReset, setTurnstileReset] = useState(0);
   const requested = useRef(false);
 
+  // The sign-up form was opened (once; StrictMode runs effects twice in development).
+  useEffect(() => {
+    trackSignUpStart();
+  }, []);
+
   useEffect(() => {
     if (window.location.search !== '') void navigate(pathname, { replace: true });
   }, [navigate, pathname]);
@@ -124,6 +130,7 @@ export function SignUpPage() {
   }
 
   const onRegistered = async (session: SessionResponse, draft: SignUpDraft, social: boolean) => {
+    trackSignUpComplete(social ? 'social' : 'email');
     setFinished(true);
     completeSignIn(session);
     if (draft.avatarFile) {
