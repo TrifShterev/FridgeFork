@@ -5,21 +5,24 @@
 # Role:         Supporting article → links up to C1 (main)
 # Linked from:  Fridge page: small "What do these dates mean?" link inside the expiry date
 #               editor ("Add expiry date") · SnapMyFridge review step next to "Best before
-#               (optional)" · C1 · A1 · A3 · C3 · landing page "From the blog" (slot 3)
+#               (optional)" · C1 · A1 · A3 · C3 · landing page "From the blog" (slot 3) · llms.txt
+# Hub link:     /en/recipes/course/dessert (in the body)
 # EDITOR NOTE:  BG version: insert the exact Bulgarian label wording used on packs (from the BG
 #               text of Regulation (EU) No 1169/2011, Annex X) and cite BFSA. FI version: the
-#               label words are "Parasta ennen" and "Viimeinen käyttöpäivä".
+#               label words are "Parasta ennen" and "Viimeinen käyttöpäivä"; cite Ruokavirasto.
+# Checked:      2026-11-22 against en.json (fridge.expiry.*, fridge.useFirst.*, snap.review.*)
 # ──────────────────────────────────────────────────────────────────────────
-draft: true
+draft: false
 id: best-before-vs-use-by
 title: "Best before vs use by: what food date labels really mean"
 seoTitle: "Best Before vs Use By: What Date Labels Mean | FridgeFork"
 description: "Use by is about safety, best before is about quality. What each food date label means under EU rules, and when food is still fine to eat after the date."
-date: 2026-12-01 # TODO: set on publish
-updated: 2026-12-01
+date: 2026-12-03
+updated: 2026-12-03
 author: fridgefork-team
 image: /images/blog/best-before-vs-use-by.webp
-imageAlt: "Close-up of two food packs, one printed with a best before date and one with a use by date"
+ogImage: /images/blog/best-before-vs-use-by-og.jpg
+imageAlt: "Brown eggs in a grey cardboard egg tray on a white table, photographed close up from the side"
 tags: [food-waste]
 features: [expiry]
 pillar: how-to-stop-wasting-food
@@ -36,8 +39,10 @@ faq:
   - q: "Can I freeze food before the use by date?"
     a: "Often yes, if the pack says it is suitable for freezing. Freeze it before the date and follow the pack's instructions for thawing and using it."
   - q: "Why does the same product have a different label in another country?"
-    a: "Producers choose the date mark, and a European Commission study found that some identical product types carry 'use by' in one country and 'best before' in another. Always follow the label on your pack."
-recipes: []
+    a: "Producers choose the date mark, and a study for the European Commission found that some identical product types carry 'use by' in one country and 'best before' in another. Always follow the label on your pack."
+recipes:
+  - aunt-holly-s-banana-bread
+  - garlic-brown-butter-croutons
 cta:
   feature: expiry
   label: "Add expiry dates to your fridge"
@@ -46,7 +51,7 @@ cta:
 
 **Use by** is about safety: don't eat the food after this date. **Best before** is about quality: the food is usually still fine after it, as long as it was stored correctly and the pack is unopened. That one difference decides whether something belongs in the bin or on your plate.
 
-Both dates are set out in EU food labelling law (Regulation (EU) No 1169/2011). Mixing them up wastes a lot of good food: the European Commission estimates that up to 10% of the 88 million tonnes of food wasted in the EU each year is linked to date labels.
+Both dates are set out in EU food labelling law (Regulation (EU) No 1169/2011). Mixing them up wastes a lot of good food: the European Commission estimates that up to 10% of the 88 million tonnes of food wasted in the EU each year is linked to date marking.
 
 ## "Use by": the safety date
 
@@ -66,6 +71,8 @@ After the date, use your senses:
 - **Smell**: anything sour or off.
 - **Taste a little**: crackers may be soft, crisps stale. Unpleasant, but not dangerous.
 
+Food that is past its best is often perfect for cooking: soft bananas for banana bread, a dry loaf for croutons. There's a recipe for each below, and more bakes among our [desserts](/en/recipes/course/dessert).
+
 ## The small print matters too
 
 The date only holds if you follow the rest of the label:
@@ -82,11 +89,13 @@ On packs in Finland you'll see *Parasta ennen* (best before) and *Viimeinen käy
 
 ## Keep track without reading every pack
 
-You can't act on a date you've forgotten. In FridgeFork, add an expiry date to any product in your fridge. Your fridge then shows what expires and when, and what has already expired, so you can cook the food that needs using first. When you add products from a photo with SnapMyFridge, the date is yours to fill in: FridgeFork never guesses one.
+You can't act on a date you've forgotten. In FridgeFork (with a free account), tap *Add expiry date* on any product in your fridge. The product then shows *Expires* with the date, or *Expired* once it has passed, and the *Use these first* panel lists what needs eating today, tomorrow and soon.
+
+When you add products from a photo with SnapMyFridge, the *Best before (optional)* field is yours to fill in: FridgeFork never guesses a date.
 
 [Add expiry dates to your fridge](/en/fridge)
 
-Something about to reach its date? Turn it into dinner with our [use-it-up recipes](/en/blog/use-it-up-recipes), or read the main guide on [how to stop wasting food at home](/en/blog/how-to-stop-wasting-food).
+Something about to reach its date? Turn it into dinner with our [use-it-up recipes](/en/blog/use-it-up-recipes), keep it fresh longer with [how to organize your fridge](/en/blog/how-to-organize-your-fridge), or read the main guide on [how to stop wasting food at home](/en/blog/how-to-stop-wasting-food).
 
 ## Sources
 

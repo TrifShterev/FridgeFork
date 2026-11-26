@@ -86,7 +86,7 @@ Leipä, keitetty riisi, liha, raastettu juusto ja useimmat tähteet pakastuvat h
 Kaikki yllä olevat tavat nojaavat yhteen asiaan: tiedät, mitä jääkaapissa on, ilman että sitä täytyy kaivaa. FridgeFork pitää listan puolestasi.
 
 - **Lisää tuotteita** kirjoittamalla Jääkaappini-sivulle tai (Pro- ja Premium-paketeissa) kuvaamalla ne SnapMyFridgellä.
-- **Lisää viimeinen käyttöpäivä** kaikkeen tärkeään. Päiväyksiin tarvitset ilmaisen tilin.
+- **Lisää parasta ennen -päivä** kaikkeen tärkeään. Päiväyksiin tarvitset ilmaisen tilin.
 - **Vilkaise Käytä nämä ensin -paneelia.** Se näyttää, mikä vanhenee tänään, huomenna ja pian ja mikä on jo vanhentunut, joten tiedät, mistä päivällinen alkaa.
 
 [Aloita jääkaappilista](/fi/fridge)

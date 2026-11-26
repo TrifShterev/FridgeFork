@@ -88,7 +88,7 @@ Valmistaja päättää, kumpaa merkintää käytetään. Euroopan komission teet
 
 ## Pidä päiväykset kirjassa lukematta jokaista pakkausta
 
-Unohtunutta päiväystä ei voi noudattaa. FridgeForkissa (ilmaisella tilillä) napauta jääkaappisi tuotteessa ”Lisää viimeinen käyttöpäivä”. Tuotteessa näkyy sen jälkeen ”Käytettävä … mennessä” tai päiväyksen mentyä ”Vanhentui”, ja Käytä nämä ensin -paneeli kokoaa, mitä pitää syödä tänään, huomenna ja pian.
+Unohtunutta päiväystä ei voi noudattaa. FridgeForkissa (ilmaisella tilillä) napauta jääkaappisi tuotteessa ”Lisää parasta ennen -päivä”. Tuotteessa näkyy sen jälkeen ”Parasta ennen …” tai päiväyksen mentyä ”Vanhentui”, ja Käytä nämä ensin -paneeli kokoaa, mitä pitää syödä tänään, huomenna ja pian.
 
 Kun lisäät tuotteita kuvasta SnapMyFridgellä, kentän ”Parasta ennen (valinnainen)” täytät itse: FridgeFork ei koskaan arvaa päiväystä.
 

@@ -78,7 +78,7 @@ Kylmä ilma tarvitsee tilaa kiertää. Ahdetussa jääkaapissa on lämpimiä koh
 
 ## Tiedä, mitä sisällä on, ovi kiinni
 
-Suurin osa ruokahävikistä alkaa unohtamisesta. FridgeForkissa pidät listaa jääkaappisi sisällöstä, ja ilmaisella tilillä voit napauttaa mihin tahansa tuotteeseen ”Lisää viimeinen käyttöpäivä”. Käytä nämä ensin -paneeli näyttää sen jälkeen, mikä vanhenee tänään, huomenna ja pian ja mikä on jo vanhentunut, joten voit suunnitella ateriat ensin käytettävän ruoan ympärille.
+Suurin osa ruokahävikistä alkaa unohtamisesta. FridgeForkissa pidät listaa jääkaappisi sisällöstä, ja ilmaisella tilillä voit napauttaa mihin tahansa tuotteeseen ”Lisää parasta ennen -päivä”. Käytä nämä ensin -paneeli näyttää sen jälkeen, mikä vanhenee tänään, huomenna ja pian ja mikä on jo vanhentunut, joten voit suunnitella ateriat ensin käytettävän ruoan ympärille.
 
 Onko sinulla toinen jääkaappi, arkkupakastin tai jääkaappi mökillä? Pro- ja Premium-paketeissa voit pitää lisäjääkaappeja, joilla kullakin on omat tuotteensa ja päiväyksensä. Luo uusi painamalla ”Tallenna jääkaappi” ja vaihda niiden välillä Jääkaappi-valikosta. Montako lisäjääkaappia kuhunkin pakettiin kuuluu, näet [palvelupakettisivulta](/fi/pro).
 

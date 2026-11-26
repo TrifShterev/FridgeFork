@@ -3,14 +3,14 @@
     "type": "Organization",
     "name": "FridgeFork",
     "role": {
-      "bg": "Екипът на FridgeFork",
-      "en": "The FridgeFork team",
-      "fi": "FridgeForkin tiimi"
+      "bg": "Редакционният екип на FridgeFork",
+      "en": "The FridgeFork editorial team",
+      "fi": "FridgeForkin toimitus"
     },
     "bio": {
-      "bg": "Екипът зад FridgeFork: готвим, планираме и се учим да изхвърляме по-малко храна.",
-      "en": "The team behind FridgeFork: we cook, plan and learn to waste less food.",
-      "fi": "FridgeForkin takana oleva tiimi: kokkaamme, suunnittelemme ja opettelemme heittämään vähemmän ruokaa pois."
+      "bg": "Екипът, който прави FridgeFork. Всяка статия е проверена спрямо приложението и цитираните източници, преди да бъде публикувана.",
+      "en": "The team that builds FridgeFork. Every article is checked against the app and against the sources it cites before it is published.",
+      "fi": "FridgeForkia rakentava tiimi. Jokainen artikkeli tarkistetaan sovellusta ja siinä mainittuja lähteitä vasten ennen julkaisua."
     },
     "href": "/about"
   }

@@ -375,12 +375,12 @@
     "mergeFull": "Tilisi jääkaappi on täynnä, joten tämän selaimen tuotteet jäivät tänne. Poista muutama tuote ja kirjaudu uudelleen sisään lisätäksesi ne.",
     "mergeFailed": "Tämän selaimen tuotteita ei voitu lisätä jääkaappiisi. Ne ovat edelleen tallessa täällä.",
     "expiry": {
-      "add": "Lisää viimeinen käyttöpäivä",
-      "label": "Tuotteen {{name}} viimeinen käyttöpäivä",
+      "add": "Lisää parasta ennen -päivä",
+      "label": "Tuotteen {{name}} parasta ennen -päivä",
       "clear": "Poista päivämäärä",
-      "expires": "Käytettävä {{date}} mennessä",
+      "expires": "Parasta ennen {{date}}",
       "expired": "Vanhentui {{date}}",
-      "error": "Viimeistä käyttöpäivää ei voitu tallentaa. Yritä uudelleen.",
+      "error": "Parasta ennen -päivää ei voitu tallentaa. Yritä uudelleen.",
       "invalid": "Anna täydellinen päivämäärä väliltä 1.1.2000 – kymmenen vuotta eteenpäin.",
       "today": "Vanhenee tänään",
       "tomorrow": "Vanhenee huomenna"
@@ -442,7 +442,7 @@
     },
     "newFridge": "Uusi jääkaappi",
     "snapCta": "Kuvaa jääkaappini",
-    "expiryField": "Viimeinen käyttöpäivä (valinnainen)",
+    "expiryField": "Parasta ennen -päivä (valinnainen)",
     "moreProducts": "+ {{count}} tuotetta lisää",
     "fewerProducts": "Näytä vähemmän",
     "stepper": {
@@ -459,8 +459,8 @@
     },
     "useFirst": {
       "title": "Käytä nämä ensin",
-      "empty": "Lisää viimeiset käyttöpäivät, niin muistutamme sinua täällä.",
-      "guest": "Käyttöpäivät vaativat tilin. Luo ilmainen tili, niin voit lisätä niitä.",
+      "empty": "Lisää parasta ennen -päivät, niin muistutamme sinua täällä.",
+      "guest": "Parasta ennen -päivät vaativat tilin. Luo ilmainen tili, niin voit lisätä niitä.",
       "today": "Tänään",
       "tomorrow": "Huomenna",
       "expired": "Vanhentunut"
@@ -1915,7 +1915,7 @@
       "makePublic": "Tee julkiseksi",
       "makePrivate": "Tee yksityiseksi",
       "print": "Tulosta",
-      "addToKitchen": "Lisää Keittiööni",
+      "addToKitchen": "Lisää Omaan keittiööni",
       "inKitchen": "Keittiössäni"
     },
     "delete": {
@@ -1930,7 +1930,7 @@
       "retried": "Käännös on valmis.",
       "deleted": "Resepti poistettu.",
       "visibilityRequested": "Pyyntö lähetetty. Tarkastaja käsittelee sen.",
-      "addedToKitchen": "Lisätty Keittiööni."
+      "addedToKitchen": "Lisätty Omaan keittiööni."
     },
     "form": {
       "back": "Takaisin omiin resepteihin",
@@ -1990,7 +1990,7 @@
       "visibility": {
         "legend": "Kuka näkee tämän reseptin hyväksynnän jälkeen?",
         "private": "Yksityinen",
-        "privateHint": "Vain sinä näet sen. Se ilmestyy Keittiööni-näkymään, kun tarkastaja hyväksyy sen.",
+        "privateHint": "Vain sinä näet sen. Se ilmestyy Omaan keittiöösi, kun tarkastaja hyväksyy sen.",
         "public": "Julkinen",
         "publicHint": "Kuka tahansa voi löytää ja valmistaa sen. Se näytetään nimelläsi."
       },
@@ -2853,7 +2853,7 @@
     "slot": {
       "breakfast": "Aamiainen",
       "lunch": "Lounas",
-      "dinner": "Illallinen",
+      "dinner": "Päivällinen",
       "snack": "Välipala"
     },
     "search": {
