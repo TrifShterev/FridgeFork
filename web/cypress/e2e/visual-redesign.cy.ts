@@ -12,6 +12,7 @@
 import { apiLogin, signInThroughForm } from '../support/auth';
 import { E2E_PRO, POTATO_EGG_RECIPE, PRODUCTS, THREE_PRODUCTS } from '../support/e2eData';
 import { freezeAnimations } from '../support/freezeAnimations';
+import { stubQuickAddProducts } from '../support/quickAddStub';
 import { guardVisualRetries } from '../support/visualRetryGuard';
 import { fillList, freshAccount } from '../support/shoppingListApi';
 
@@ -105,6 +106,8 @@ SIZES.forEach(({ name, width, height }) => {
     });
 
     it('the landing hero', () => {
+      // The chips are fixed: the real category lists follow usage counts that other specs change.
+      stubQuickAddProducts();
       cy.visit('/en');
       // The quick-add chips come from the catalogue: wait for them.
       cy.dataCy('landing-quick-add').find('li').should('have.length.greaterThan', 2);

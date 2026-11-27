@@ -4,9 +4,10 @@
 // list opening the stepper at the listed servings, the debounced PUT, the 404 that stays silent, the guest replay, Save and
 // menu adds that send no servings, the "· 8 servings" note, copy and print using server totals, and bg / en / fi.
 //
-// Real app, API and seeded database. Sweet pancakes (4 servings) with an empty fridge: "Add missing" and the panel count
-// pantry staples and optional lines as missing, so all seven ingredients are on the panel: Egg 2 pc, Milk 300 ml, Flour,
-// Sugar, Sunflower oil and Salt (pantry staples), and Honey (optional).
+// Real app, API and seeded database. Sweet pancakes (4 servings) with an empty fridge: the panel lists the non-staple lines
+// (Egg 2 pc, Milk 300 ml and Honey, optional) and shows the pantry staples (Flour, Sugar, Sunflower oil, Salt) in their own
+// "recipe-pantry-staples" section. "Add missing" still adds all seven (the bulk add includes the staples), says so with the
+// "recipe-add-includes-pantry" note and reminds the user in the pantry toast.
 import { enterCredentials, signInThroughForm } from '../support/auth';
 import { E2E_USER, SIX_PRODUCTS } from '../support/e2eData';
 import { LANGS, t, type Lang } from '../support/i18n';
@@ -16,9 +17,12 @@ const SLUG = 'sweet-pancakes';
 const BASE = 4;
 const OTHER = 8;
 
-/** The seven ingredients of the pancakes that an empty fridge leaves to buy, in the panel's order. */
-const MISSING_EN = ['Egg', 'Milk', 'Flour', 'Sugar', 'Sunflower oil', 'Salt', 'Honey'] as const;
-const MISSING_COUNT = MISSING_EN.length;
+/** The non-staple lines the panel lists, and the pantry staples it shows in the separate section. */
+const PANEL_EN = ['Egg', 'Milk', 'Honey'] as const;
+const PANTRY_EN = ['Flour', 'Sugar', 'Sunflower oil', 'Salt'] as const;
+const PANEL_COUNT = PANEL_EN.length;
+/** What a bulk "Add missing" puts on the list: the panel lines and the staples (seven). */
+const MISSING_COUNT = PANEL_COUNT + PANTRY_EN.length;
 
 /**
  * Puts every ingredient of the recipe (pantry staples and optional ones included) in the account's fridge, then opens the
@@ -63,22 +67,37 @@ describe('Shopping list servings (signed in as the e2e user)', () => {
   });
 
   describe('the recipe page panel', () => {
-    it('lists what the fridge lacks, pantry staples and optional lines included, and not what the fridge holds', () => {
+    it('lists what the fridge lacks (optional lines included) with the pantry staples in their own section, and not what the fridge holds', () => {
       signInThroughForm('en');
       cy.visit(`/en/recipes/${SLUG}`);
 
       cy.dataCy('recipe-list-title').should('have.text', t('en', 'recipe.listTitle'));
       cy.dataCy('recipe-list-item-name').then(($names) => {
-        expect([...$names].map((name) => name.textContent)).to.have.members([...MISSING_EN]);
+        expect([...$names].map((name) => name.textContent)).to.have.members([...PANEL_EN]);
+      });
+      cy.dataCy('recipe-pantry-staples').should('be.visible');
+      cy.dataCy('recipe-pantry-item').should('have.length', PANTRY_EN.length);
+      cy.dataCy('recipe-pantry-item').then(($rows) => {
+        const text = [...$rows].map((row) => row.textContent ?? '');
+        PANTRY_EN.forEach((name) => {
+          expect(text.some((line) => line.includes(name)), `pantry row "${name}"`).to.eq(true);
+        });
       });
       cy.dataCy('recipe-list-servings').should('have.text', t('en', 'recipeCard.servings', { count: BASE }));
       cy.dataCy('recipe-add-to-list').should('contain.text', t('en', 'recipe.listAdd'));
 
-      // With the six-product fridge, the Greek salad lacks olive oil, olives and salt (the last two are not in the fridge).
+      // With the six-product fridge, the Greek salad lacks olives (listed) and olive oil and salt (pantry staples, shown in their own section).
       visitWithAccountFridge(token, '/en/recipes/greek-salad', 'en', SIX_PRODUCTS);
-      cy.dataCy('recipe-list-item').should('have.length', 3);
+      cy.dataCy('recipe-list-item').should('have.length', 1);
       cy.dataCy('recipe-list-item-name').then(($names) => {
-        expect([...$names].map((name) => name.textContent)).to.have.members(['Olive oil', 'Olives', 'Salt']);
+        expect([...$names].map((name) => name.textContent)).to.have.members(['Olives']);
+      });
+      cy.dataCy('recipe-pantry-item').should('have.length', 2);
+      cy.dataCy('recipe-pantry-item').then(($rows) => {
+        const text = [...$rows].map((row) => row.textContent ?? '');
+        ['Olive oil', 'Salt'].forEach((name) => {
+          expect(text.some((line) => line.includes(name)), `pantry row "${name}"`).to.eq(true);
+        });
       });
     });
 
@@ -94,7 +113,7 @@ describe('Shopping list servings (signed in as the e2e user)', () => {
     it('the stepper changes the amounts on the panel to the ones the server scales for those servings', () => {
       signInThroughForm('en');
       cy.visit(`/en/recipes/${SLUG}`);
-      cy.dataCy('recipe-list-item').should('have.length', MISSING_COUNT);
+      cy.dataCy('recipe-list-item').should('have.length', PANEL_COUNT);
       cy.dataCy('recipe-list-panel').should('have.attr', 'data-default-servings', 'true');
 
       stepTo(BASE, OTHER);
@@ -131,7 +150,9 @@ describe('Shopping list servings (signed in as the e2e user)', () => {
     it('at the recipe\'s own servings the request carries no servings, and the list shows no servings note', () => {
       signInThroughForm('en');
       cy.visit(`/en/recipes/${SLUG}`);
-      cy.dataCy('recipe-list-item').should('have.length', MISSING_COUNT);
+      cy.dataCy('recipe-list-item').should('have.length', PANEL_COUNT);
+
+      cy.dataCy('recipe-add-includes-pantry').should('have.text', t('en', 'recipe.listIncludesPantry'));
 
       cy.dataCy('recipe-add-to-list').click();
 
@@ -139,6 +160,12 @@ describe('Shopping list servings (signed in as the e2e user)', () => {
         expect(response?.statusCode).to.eq(200);
         expect(request.body).not.to.have.property('servings');
         expect(request.body.recipeIds).to.have.length(1);
+        const staples = ((response?.body as { pantryStaplesAdded: { name: string }[] | null }).pantryStaplesAdded ?? []).map((staple) => staple.name);
+        expect(staples, 'the server names the staples it added').to.have.members([...PANTRY_EN]);
+        cy.dataCy('shopping-list-pantry-toast').should(
+          'contain.text',
+          t('en', 'shoppingList.pantryAdded', { count: staples.length, names: new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(staples) }),
+        );
       });
       cy.dataCy('recipe-add-to-list-on-list').should('be.visible');
       readList(token).then((list) => {
@@ -153,7 +180,7 @@ describe('Shopping list servings (signed in as the e2e user)', () => {
     it('at other servings the request carries them, the list shows the scaled amounts and the "· 8 servings" note', () => {
       signInThroughForm('en');
       cy.visit(`/en/recipes/${SLUG}`);
-      cy.dataCy('recipe-list-item').should('have.length', MISSING_COUNT);
+      cy.dataCy('recipe-list-item').should('have.length', PANEL_COUNT);
       stepTo(BASE, OTHER);
       cy.dataCy('recipe-list-item').filter(':contains("Milk")').find('[data-cy="recipe-list-item-amount"]').should('have.text', amount(600, 'millilitre'));
 
@@ -179,7 +206,7 @@ describe('Shopping list servings (signed in as the e2e user)', () => {
     it('Save on the recipe page sends no servings, even when the stepper was moved', () => {
       signInThroughForm('en');
       cy.visit(`/en/recipes/${SLUG}`);
-      cy.dataCy('recipe-list-item').should('have.length', MISSING_COUNT);
+      cy.dataCy('recipe-list-item').should('have.length', PANEL_COUNT);
       stepTo(BASE, BASE + 2);
 
       cy.dataCy('recipe-save').click();
@@ -337,7 +364,7 @@ describe('Shopping list servings for a guest', () => {
   // login from that page replays it with the servings after sign-in.
   it('add at non-default servings → the plans gate and no request; after login the replayed add carries the servings', () => {
     cy.visit(`/en/recipes/${SLUG}`);
-    cy.dataCy('recipe-list-item').should('have.length', MISSING_COUNT);
+    cy.dataCy('recipe-list-item').should('have.length', PANEL_COUNT);
     stepTo(BASE, OTHER);
     // Wait until the panel shows the scaled amounts (the scaled recipe has loaded), then add.
     cy.dataCy('recipe-list-item').filter(':contains("Milk")').find('[data-cy="recipe-list-item-amount"]').should('have.text', amount(600, 'millilitre'));
@@ -360,7 +387,7 @@ describe('Shopping list servings for a guest', () => {
 
   it('add at the recipe\'s own servings → the replayed add carries none', () => {
     cy.visit(`/en/recipes/${SLUG}`);
-    cy.dataCy('recipe-list-item').should('have.length', MISSING_COUNT);
+    cy.dataCy('recipe-list-item').should('have.length', PANEL_COUNT);
 
     cy.dataCy('recipe-add-to-list').click();
     cy.location('pathname').should('eq', '/en/pro');
@@ -372,12 +399,12 @@ describe('Shopping list servings for a guest', () => {
 
   it('the recipe page with its parchment panel passes axe on a desktop and on a 390 px phone without sideways scrolling', () => {
     cy.visit(`/en/recipes/${SLUG}`);
-    cy.dataCy('recipe-list-item').should('have.length', MISSING_COUNT);
+    cy.dataCy('recipe-list-item').should('have.length', PANEL_COUNT);
     cy.checkPageA11y();
 
     cy.viewport(390, 844);
     cy.visit(`/en/recipes/${SLUG}`);
-    cy.dataCy('recipe-list-item').should('have.length', MISSING_COUNT);
+    cy.dataCy('recipe-list-item').should('have.length', PANEL_COUNT);
     cy.document().then((doc) => {
       expect(doc.documentElement.scrollWidth, 'page width').to.be.at.most(390);
     });
