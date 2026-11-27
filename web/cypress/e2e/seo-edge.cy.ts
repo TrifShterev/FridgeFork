@@ -316,8 +316,36 @@ describe('The edge Functions (wrangler pages dev)', () => {
       });
     });
 
-    it('/foo is a 404', () => {
-      get('/foo').then((res) => expect(res.status).to.eq(404));
+    it('/foo is a 404 with the default-language 404 page', () => {
+      get('/foo').then((res) => {
+        expect(res.status).to.eq(404);
+        expect(dom(res).documentElement.getAttribute('lang') ?? '').to.match(/^(bg|en)$/);
+      });
+    });
+
+    LANGS.forEach((lang) => {
+      it(`/${lang}/nope-404 is a 404 in <html lang="${lang}">`, () => {
+        get(`/${lang}/nope-404`).then((res) => {
+          expect(res.status).to.eq(404);
+          expect(dom(res).documentElement.getAttribute('lang')).to.eq(lang);
+        });
+      });
+    });
+  });
+
+  describe('Blog paging', () => {
+    it('/en/blog?page=2 is a 301 to the path form /en/blog/page/2', () => {
+      get('/en/blog?page=2').then((res) => {
+        expect(res.status).to.eq(301);
+        expect(header(res, 'location')).to.match(/\/en\/blog\/page\/2$/);
+      });
+    });
+
+    it('/en/blog/page/2 is a 200 with a self-canonical', () => {
+      get('/en/blog/page/2').then((res) => {
+        expect(res.status).to.eq(200);
+        expect(dom(res).head.querySelector('link[rel="canonical"]')?.getAttribute('href')).to.eq(`${SITE_ORIGIN}/en/blog/page/2`);
+      });
     });
   });
 

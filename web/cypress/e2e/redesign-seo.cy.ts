@@ -88,9 +88,9 @@ describe('A Kaggle recipe (indexable)', () => {
 });
 
 describe('Recipe hubs', () => {
-  // The seed has at most 10 indexable EN recipes per hub (page size 24), so the real API has no second page. The browse answer
-  // is therefore stubbed from the real one: the same items, but a totalCount of 30 and the page echoed. The head, pager and
-  // links under test are all front-end rules.
+  // The seed has at most 10 indexable EN recipes per hub (page size 48), so the real API has no second page. The browse answer
+  // is therefore stubbed from the real one: the same items, but a totalCount of 300 (7 pages, enough for the page index, which
+  // needs more than 5) and the page echoed. The head, pager and links under test are all front-end rules.
   it('a hub with a second page (stubbed total): page 1 has the bare canonical, page 2 has ?page=2, and the pager links are real', () => {
     cy.intercept({ method: 'GET', pathname: '/api/v1/recipes/browse' }, (req) => {
       const page = Number(new URL(req.url).searchParams.get('page') ?? '1');
@@ -99,7 +99,7 @@ describe('Recipe hubs', () => {
       req.continue((res) => {
         const body = res.body as { page: number; totalCount: number };
         body.page = page;
-        body.totalCount = 30;
+        body.totalCount = 300;
       });
     }).as('browse');
 
@@ -109,6 +109,12 @@ describe('Recipe hubs', () => {
     cy.dataCy('hub-next').should('have.attr', 'href', '/en/recipes/cuisine/bulgarian?page=2');
     cy.dataCy('hub-page-2').should('have.attr', 'href', '/en/recipes/cuisine/bulgarian?page=2');
     cy.dataCy('hub-sibling').should('have.length.greaterThan', 0);
+
+    // The full page index is plain links in the DOM even while the <details> is closed (crawlable).
+    cy.dataCy('hub-page-index').should('exist');
+    cy.dataCy('hub-index-page').should('have.length', 6);
+    cy.dataCy('hub-index-page').first().should('have.attr', 'href', '/en/recipes/cuisine/bulgarian?page=2');
+    cy.dataCy('hub-index-page').last().should('have.attr', 'href', '/en/recipes/cuisine/bulgarian?page=7');
 
     cy.dataCy('hub-next').click();
     cy.location('search').should('eq', '?page=2');

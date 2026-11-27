@@ -81,7 +81,10 @@ describe('The blog index', () => {
         if (pages > 1) {
           cy.dataCy('blog-pager').should('be.visible');
           cy.dataCy('blog-card-link').first().should('be.visible');
+          // The old query form redirects on the client to the path form (the edge does the 301, see seo-edge).
           cy.visit(`/${lang}/blog?page=2`);
+          cy.location('pathname').should('eq', `/${lang}/blog/page/2`);
+          cy.location('search').should('eq', '');
           cy.dataCy('blog-card').should('have.length', Math.min(PAGE_SIZE, rest.length - PAGE_SIZE));
         } else {
           cy.dataCy('blog-pager').should('not.exist');
@@ -212,6 +215,20 @@ describe('Recipe cards under an article (stubbed recipes)', () => {
     cy.dataCy('blog-recipes').find('a[href*="gotvach.bg"]').should('not.exist');
   });
 });
+describe('Recipe links in the static HTML (no snapshot)', () => {
+  // The E2E build has no API at prerender time, so no recipe snapshot exists: the article HTML must still carry plain links.
+  it('an article with recipes has the plain-link fallback in the HTML a crawler gets', () => {
+    const fact = first('en', (entry) => entry.slug === 'pantry-staples-list');
+    cy.request<string>(articlePath(fact)).then((res) => {
+      const doc = new DOMParser().parseFromString(res.body, 'text/html');
+      expect(doc.querySelector('[data-cy="blog-recipes-fallback"]'), 'blog-recipes-fallback').to.not.be.null;
+      const links = doc.querySelectorAll('[data-cy="blog-recipe-fallback-link"]');
+      expect(links.length, 'fallback links').to.be.greaterThan(0);
+      links.forEach((a) => expect(a.getAttribute('href') ?? '').to.match(/^\/en\/recipes\/[^/]+$/));
+    });
+  });
+});
+
 describe('Article parts', () => {
   LANGS.forEach((lang) => {
     describe(lang, () => {
