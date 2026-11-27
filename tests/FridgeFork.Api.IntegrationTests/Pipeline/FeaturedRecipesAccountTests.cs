@@ -10,7 +10,8 @@ namespace FridgeFork.Api.IntegrationTests.Pipeline;
 /// an admin (a reviewer in the pre-launch environment) gets 200 with no-store, a normal signed-in user gets 403
 /// <c>prelaunch</c> (the featured list is a guest endpoint, not one signed-in accounts may use before launch).
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class FeaturedRecipesAccountTests(SqlServerFixture database) : DatabaseTest(database)
 {

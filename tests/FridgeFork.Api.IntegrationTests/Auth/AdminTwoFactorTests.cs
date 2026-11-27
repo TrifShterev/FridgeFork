@@ -6,7 +6,8 @@ using FridgeFork.Domain.Common;
 namespace FridgeFork.Api.IntegrationTests.Auth;
 
 /// <summary>Admins sign in with a TOTP code, enrol an authenticator at first sign-in, and are locked out like everyone else.</summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class AdminTwoFactorTests(SqlServerFixture database) : DatabaseTest(database)
 {

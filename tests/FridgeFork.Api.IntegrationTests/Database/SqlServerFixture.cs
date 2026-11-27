@@ -2,58 +2,57 @@ using FridgeFork.Infrastructure.Persistence;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Respawn;
-using Testcontainers.MsSql;
 
 namespace FridgeFork.Api.IntegrationTests.Database;
 
 /// <summary>
-/// One throwaway SQL Server 2025 database shared by every test class in <see cref="DatabaseCollection"/>.
-/// xUnit creates a collection fixture only when a test in that collection runs, so test classes outside the
-/// collection (and filtered runs without it) never start Docker.
+/// One throwaway database on SQL Server 2025, shared by every test class of one collection (<see cref="DatabaseCollection"/>).
+/// xUnit creates a collection fixture only when a test in that collection runs, so test classes outside the collections
+/// (and filtered runs without them) never start Docker.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Default: a <c>mcr.microsoft.com/mssql/server:2025-latest</c> container (Docker Desktop must be running). The
-/// schema comes from the real EF migrations, applied as <c>sa</c>. The API under test then connects as the runtime
-/// login <see cref="RuntimeUser"/>, which holds <c>db_datareader</c> + <c>db_datawriter</c> only, exactly like the
-/// production runtime user, so every integration test also proves the API needs no DDL rights.
+/// Default: a database on the process-wide <see cref="SharedSqlServerContainer"/> (<c>mcr.microsoft.com/mssql/server:2025-CU11-ubuntu-24.04</c>;
+/// Docker must be running), named <c>FridgeFork_Tests_&lt;collection&gt;</c> (<c>FridgeFork_Tests_A</c> ...). The schema comes from
+/// the real EF migrations, applied as <c>sa</c>. The API under test then connects as the server login <see cref="RuntimeUser"/>
+/// (created once per container) through a database user that holds <c>db_datareader</c> + <c>db_datawriter</c> only, exactly like
+/// the production runtime user, so every integration test also proves the API needs no DDL rights.
 /// </para>
 /// <para>
 /// Escape hatch for machines without Docker: set <c>FRIDGEFORK_TESTS_SQLSERVER</c> to a connection string (to master) of
-/// a SQL Server 2022+ instance, e.g. <c>Server=.;Integrated Security=true;TrustServerCertificate=true</c>. A throwaway
-/// database is created on it and dropped at the end. A Windows-authentication-only instance cannot host a SQL login, so
-/// there <see cref="RuntimeUser"/> is a user without login and the API uses the admin connection
-/// (<see cref="ApiRunsAsRuntimeUser"/> is false); <see cref="RuntimeConnectionAsync"/> still lets a test prove the
-/// runtime user cannot run DDL.
+/// a SQL Server 2022+ instance, e.g. <c>Server=.;Integrated Security=true;TrustServerCertificate=true</c>. Each collection then
+/// creates its own database with a unique name (<c>FridgeFork_Tests_&lt;collection&gt;_&lt;8 hex&gt;</c>) and drops it at the end. A
+/// Windows-authentication-only instance cannot host a SQL login, so there <see cref="RuntimeUser"/> is a user without login and
+/// the API uses the admin connection (<see cref="ApiRunsAsRuntimeUser"/> is false); <see cref="RuntimeConnectionAsync"/> still lets a
+/// test prove the runtime user cannot run DDL.
 /// </para>
 /// </remarks>
 public sealed class SqlServerFixture : IAsyncLifetime
 {
-    public const string Image = "mcr.microsoft.com/mssql/server:2025-latest";
+    public const string Image = SharedSqlServerContainer.Image;
     public const string DatabaseNamePrefix = "FridgeFork_Tests";
 
     /// <summary>Environment variable that points the tests at an existing SQL Server instead of a container.</summary>
     public const string ServerOverrideVariable = "FRIDGEFORK_TESTS_SQLSERVER";
 
     /// <summary>The database user the API runs as in production: data reader and writer, no schema rights.</summary>
-    public const string RuntimeUser = "ff_runtime";
+    public const string RuntimeUser = SharedSqlServerContainer.RuntimeLogin;
 
-    // A throwaway password for a container that lives for the test run; not a secret.
-    private const string RuntimePassword = "Rt!" + "Test-0nly-Passw0rd";
+    private const string RuntimePassword = SharedSqlServerContainer.RuntimePassword;
 
     // Same collation as the real FridgeFork databases (accent-insensitive admin search).
     public const string Collation = "Latin1_General_100_CI_AI";
 
     private static readonly string? ServerOverride = Environment.GetEnvironmentVariable(ServerOverrideVariable);
 
-    private readonly MsSqlContainer? _container = ServerOverride is null ? new MsSqlBuilder(Image).Build() : null;
+    // Fixtures of a collection that xUnit gave no name (never expected): still get distinct databases.
+    private static int _unnamed;
+
     private readonly SemaphoreSlim _respawnLock = new(1, 1);
     private string _masterConnectionString = string.Empty;
 
-    /// <summary>The database name: fixed in a container, unique on a shared instance.</summary>
-    public string DatabaseName { get; } = ServerOverride is null
-        ? DatabaseNamePrefix
-        : DatabaseNamePrefix + "_" + Guid.NewGuid().ToString("N")[..8];
+    /// <summary>The database name: <c>FridgeFork_Tests_&lt;collection&gt;</c> in a container, with a unique suffix on a shared instance.</summary>
+    public string DatabaseName { get; } = BuildDatabaseName();
 
     /// <summary>Connection string to <see cref="DatabaseName"/> as the administrator (schema changes, seeding, assertions).</summary>
     public string ConnectionString { get; private set; } = string.Empty;
@@ -64,18 +63,22 @@ public sealed class SqlServerFixture : IAsyncLifetime
     /// <summary>True when the API connects as <see cref="RuntimeUser"/> (a container); false on a Windows-auth-only instance.</summary>
     public bool ApiRunsAsRuntimeUser { get; private set; }
 
+    private static string BuildDatabaseName()
+    {
+        // The collection's name ("Database.A" -> "A"), as far as the identifier allows; the unique suffix keeps two runs
+        // against one developer instance apart.
+        var collection = TestContext.Current.TestCollection?.TestCollectionDisplayName;
+        var label = string.IsNullOrWhiteSpace(collection)
+            ? "N" + Interlocked.Increment(ref _unnamed)
+            : new string([.. collection.Replace("Database.", string.Empty, StringComparison.Ordinal).Where(char.IsAsciiLetterOrDigit)]);
+        var name = $"{DatabaseNamePrefix}_{label}";
+        return ServerOverride is null ? name : name + "_" + Guid.NewGuid().ToString("N")[..8];
+    }
+
     public async ValueTask InitializeAsync()
     {
         var token = TestContext.Current.CancellationToken;
-        if (_container is not null)
-        {
-            await _container.StartAsync(token);
-            _masterConnectionString = _container.GetConnectionString();
-        }
-        else
-        {
-            _masterConnectionString = ServerOverride!;
-        }
+        _masterConnectionString = ServerOverride ?? await SharedSqlServerContainer.MasterConnectionStringAsync();
 
         await using (var master = new SqlConnection(_masterConnectionString))
         {
@@ -103,14 +106,9 @@ public sealed class SqlServerFixture : IAsyncLifetime
         await using var admin = new SqlConnection(ConnectionString);
         await admin.OpenAsync(token);
 
-        if (_container is not null)
+        if (ServerOverride is null)
         {
-            await using (var master = new SqlConnection(_masterConnectionString))
-            {
-                await master.OpenAsync(token);
-                await ExecuteAsync(master, $"CREATE LOGIN [{RuntimeUser}] WITH PASSWORD = N'{RuntimePassword}', CHECK_POLICY = OFF;", token);
-            }
-
+            // The server login exists already (SharedSqlServerContainer); each database only needs its own user.
             await ExecuteAsync(admin, $"CREATE USER [{RuntimeUser}] FOR LOGIN [{RuntimeUser}];", token);
             ApiConnectionString = new SqlConnectionStringBuilder(ConnectionString)
             {
@@ -186,20 +184,25 @@ public sealed class SqlServerFixture : IAsyncLifetime
     public async ValueTask DisposeAsync()
     {
         _respawnLock.Dispose();
-        if (_container is not null)
+        Console.WriteLine($"[memory] {DatabaseName} done: {Hosting.HostLeakProbe.Report()}");
+        if (ServerOverride is null || _masterConnectionString.Length == 0)
         {
-            await _container.DisposeAsync();
-            return;
-        }
-
-        if (_masterConnectionString.Length == 0)
-        {
+            // In a container the whole server goes away with the process; nothing to drop.
             return;
         }
 
         try
         {
-            SqlConnection.ClearAllPools();
+            // Only this database's pools: other collections are still running on the same instance.
+            foreach (var connectionString in new[] { ConnectionString, ApiConnectionString })
+            {
+                if (connectionString.Length > 0)
+                {
+                    using var pooled = new SqlConnection(connectionString);
+                    SqlConnection.ClearPool(pooled);
+                }
+            }
+
             await using var master = new SqlConnection(_masterConnectionString);
             await master.OpenAsync();
             await ExecuteAsync(

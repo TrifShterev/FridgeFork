@@ -15,7 +15,8 @@ namespace FridgeFork.Api.IntegrationTests.Company;
 /// <c>company-public-approval-forbidden</c>), other companies' recipes (404), the audit rows with the company scope, and the
 /// Admins' unchanged global powers over the same recipes.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class CompanySubmissionsTests(SqlServerFixture database) : CompanyApiTestBase(database)
 {

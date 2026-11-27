@@ -9,6 +9,7 @@ namespace FridgeFork.Api.IntegrationTests.Pipeline;
 /// <c>POST /api/v1/suggestions</c> with the cooking-time bounds (<c>minMinutes</c>/<c>maxMinutes</c>), through the real
 /// pipeline on the in-memory guest catalogue (no database): tomato soup takes 30 minutes, the web pasta 40.
 /// </summary>
+[Trait("DbGroup", "NonDb")]
 public sealed class CookingTimeSuggestionsTests(GuestTestingApiFactory factory) : IClassFixture<GuestTestingApiFactory>
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

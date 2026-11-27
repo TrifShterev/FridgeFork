@@ -8,7 +8,7 @@ namespace FridgeFork.Api.IntegrationTests.Hosting;
 /// <summary>
 /// Base of the database-backed tests: every test starts its own API over a freshly reset database
 /// (<see cref="StartAsync"/>) and stops it afterwards. Concrete classes carry
-/// <c>[Collection(DatabaseCollection.Name)]</c> and <c>[Trait("Category", "Database")]</c> themselves.
+/// a <c>[Collection(DatabaseCollection.X)]</c> + <c>[Trait("DbGroup", "X")]</c> pair (X = A, B, C, D or Serial) and <c>[Trait("Category", "Database")]</c> themselves.
 /// </summary>
 public abstract class DatabaseTest(SqlServerFixture database) : IAsyncLifetime
 {

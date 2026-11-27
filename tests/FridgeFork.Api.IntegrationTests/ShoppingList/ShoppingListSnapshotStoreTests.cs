@@ -10,7 +10,8 @@ namespace FridgeFork.Api.IntegrationTests.ShoppingList;
 /// against SQL Server: set by a new item, set on an existing item only when a new recipe line is inserted, never
 /// overwritten or cleared by an add, not counted in the outcome, returned by <c>ListAsync</c>, and gone with the item.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class ShoppingListSnapshotStoreTests(SqlServerFixture database) : ShoppingListTestBase(database)
 {

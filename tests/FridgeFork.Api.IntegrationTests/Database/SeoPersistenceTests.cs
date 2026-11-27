@@ -11,7 +11,8 @@ namespace FridgeFork.Api.IntegrationTests.Database;
 /// The persistence side of the SEO round: <see cref="CatalogueReader"/> projects <c>ContentSource</c> and the
 /// <c>UpdatedAt</c> max rule, and <see cref="RecipeCommentCountReader"/> counts public comments.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class SeoPersistenceTests(SqlServerFixture database)
 {

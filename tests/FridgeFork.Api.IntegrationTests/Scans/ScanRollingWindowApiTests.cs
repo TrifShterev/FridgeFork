@@ -16,7 +16,8 @@ namespace FridgeFork.Api.IntegrationTests.Scans;
 /// frees up 24 h after it was made, and the daily purge removes the spin ledger rows of the old days with the old scans.
 /// Moving the test clock ends the host's sessions, so an account that spans a clock jump signs in again.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.D)]
+[Trait("DbGroup", "D")]
 [Trait("Category", "Database")]
 public sealed class ScanRollingWindowApiTests(SqlServerFixture database) : ScanTestBase(database)
 {

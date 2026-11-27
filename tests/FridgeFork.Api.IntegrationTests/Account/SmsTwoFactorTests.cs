@@ -19,7 +19,8 @@ namespace FridgeFork.Api.IntegrationTests.Account;
 /// the role rule, the send limits, the lockout, the phone-change guard and the localized problems. A capturing
 /// <see cref="ISmsSender"/> replaces the transport: no text message and no AI call ever leaves the process.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.A)]
+[Trait("DbGroup", "A")]
 [Trait("Category", "Database")]
 public sealed class SmsTwoFactorTests(SqlServerFixture database) : AccountTestBase(database)
 {

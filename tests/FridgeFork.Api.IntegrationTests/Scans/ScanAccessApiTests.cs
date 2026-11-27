@@ -9,7 +9,8 @@ namespace FridgeFork.Api.IntegrationTests.Scans;
 /// Who may scan and how often (plan section 18, criteria 1–3; section 12 limits): the guest and User refusals, the feature
 /// switch, the Pro daily quota with its race, the levels with no daily limit, and the burst limit every tier shares.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.D)]
+[Trait("DbGroup", "D")]
 [Trait("Category", "Database")]
 public sealed class ScanAccessApiTests(SqlServerFixture database) : ScanTestBase(database)
 {

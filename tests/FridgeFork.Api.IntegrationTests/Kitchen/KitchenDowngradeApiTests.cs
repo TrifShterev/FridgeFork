@@ -14,7 +14,8 @@ namespace FridgeFork.Api.IntegrationTests.Kitchen;
 /// may still delete a hidden menu, and gets the rest back on an upgrade to Pro (the Pro cap of 3 menus applies to what
 /// is visible; the plan's planner entries were never deleted).
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class KitchenDowngradeApiTests(SqlServerFixture database) : KitchenApiTestBase(database)
 {

@@ -14,7 +14,8 @@ namespace FridgeFork.Api.IntegrationTests.Company;
 /// added, <c>guestMerge</c> refused), hidden and foreign fridges are 404, fridges themselves cannot be created, renamed or
 /// deleted, and every edit is audited with the company scope.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class CompanyFridgeTests(SqlServerFixture database) : CompanyApiTestBase(database)
 {

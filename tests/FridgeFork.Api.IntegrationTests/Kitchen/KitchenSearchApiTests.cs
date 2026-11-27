@@ -10,7 +10,8 @@ namespace FridgeFork.Api.IntegrationTests.Kitchen;
 /// My Kitchen search over HTTP: Cyrillic matching in the request language (<c>lang=bg</c>), the <c>kind</c> filter (cookbooks
 /// only), the query bounds (2–80 characters, 400), an unknown kind (400) and a guest (401).
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class KitchenSearchApiTests(SqlServerFixture database) : KitchenApiTestBase(database)
 {

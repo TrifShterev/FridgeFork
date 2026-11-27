@@ -5,7 +5,8 @@ using FridgeFork.Api.IntegrationTests.Hosting;
 namespace FridgeFork.Api.IntegrationTests.Auth;
 
 /// <summary>POST /auth/refresh (rotation, reuse detection, Origin check) and POST /auth/logout.</summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class RefreshAndLogoutTests(SqlServerFixture database) : DatabaseTest(database)
 {

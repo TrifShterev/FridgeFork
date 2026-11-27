@@ -18,7 +18,8 @@ namespace FridgeFork.Api.IntegrationTests.Fridge;
 /// (delete falls back to main, activate is idempotent, the item routes follow it), parallel creates at the limit and the
 /// hide and restore on a plan change.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.D)]
+[Trait("DbGroup", "D")]
 [Trait("Category", "Database")]
 public sealed class FridgesEndpointTests(SqlServerFixture database) : PlanApiTestBase(database)
 {

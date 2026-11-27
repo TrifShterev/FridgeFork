@@ -8,6 +8,7 @@ namespace FridgeFork.Api.IntegrationTests.Pipeline;
 /// <summary>
 /// Errors are RFC 7807 Problem Details with a traceId and no stack trace (AGENTS.md, API conventions).
 /// </summary>
+[Trait("DbGroup", "NonDb")]
 public sealed class ProblemDetailsTests(TestingApiFactory factory) : IClassFixture<TestingApiFactory>
 {
     [Theory]

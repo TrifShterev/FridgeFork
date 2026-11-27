@@ -9,7 +9,8 @@ namespace FridgeFork.Api.IntegrationTests.ShoppingList;
 /// AGENTS.md rule 5: ids in URLs and bodies are never trusted. User B can neither see nor change user A's list,
 /// whatever product ids B names.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class ShoppingListOwnershipTests(SqlServerFixture database) : ShoppingListTestBase(database)
 {

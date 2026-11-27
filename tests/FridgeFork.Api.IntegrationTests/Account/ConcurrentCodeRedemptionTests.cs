@@ -17,7 +17,8 @@ namespace FridgeFork.Api.IntegrationTests.Account;
 /// failed sign-ins, the account's own changes (confirm, disable, regenerate) racing wrong passwords, and a recovery code
 /// presented while the account is locked. Every round uses a fresh account.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.A)]
+[Trait("DbGroup", "A")]
 [Trait("Category", "Database")]
 public sealed class ConcurrentCodeRedemptionTests(SqlServerFixture database) : AccountTestBase(database)
 {

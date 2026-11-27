@@ -19,7 +19,8 @@ namespace FridgeFork.Api.IntegrationTests.Admin;
 /// folder: the access matrix, the preconditions (428 / 412), the size and type limits (413 / 415), the upload's effect on the
 /// public recipe, the suggestion card and the media route, the removal, the audit rows and the shared upload rate limit.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.A)]
+[Trait("DbGroup", "A")]
 [Trait("Category", "Database")]
 public sealed partial class AdminRecipePhotoApiTests(SqlServerFixture database) : AccountTestBase(database)
 {

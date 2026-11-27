@@ -9,6 +9,7 @@ namespace FridgeFork.Api.IntegrationTests.Pipeline;
 /// TestServer never writes a <c>Server</c> header, so the "no Server header" rule is only meaningful on the real
 /// Kestrel listener (Program sets <c>AddServerHeader = false</c>).
 /// </summary>
+[Trait("DbGroup", "NonDb")]
 public sealed class KestrelServerHeaderTests(KestrelApiFactory factory) : IClassFixture<KestrelApiFactory>
 {
     [Fact]

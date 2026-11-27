@@ -17,7 +17,8 @@ namespace FridgeFork.Api.IntegrationTests.Account;
 /// (<c>POST /me/legal-acceptance</c>) and its 400 answers, and the paths the gate leaves alone (reads, <c>/auth</c>, guests).
 /// An account with no consent rows (<c>consented: false</c>) has every document pending.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.A)]
+[Trait("DbGroup", "A")]
 [Trait("Category", "Database")]
 public sealed class LegalReacceptanceTests(SqlServerFixture database) : AccountTestBase(database)
 {

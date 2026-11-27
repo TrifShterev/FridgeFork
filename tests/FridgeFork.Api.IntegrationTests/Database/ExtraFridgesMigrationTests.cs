@@ -12,7 +12,8 @@ namespace FridgeFork.Api.IntegrationTests.Database;
 /// every user (a soft-deleted one too) gets one main, active fridge; items move into their user's main fridge; an orphan
 /// item is dropped; the drop of the product list tables refuses to run over data; Down for both keeps the main fridge's items.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class ExtraFridgesMigrationTests(SqlServerFixture database) : DatabaseTest(database)
 {

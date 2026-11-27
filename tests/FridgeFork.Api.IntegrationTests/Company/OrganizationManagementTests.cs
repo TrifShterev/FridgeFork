@@ -10,7 +10,8 @@ namespace FridgeFork.Api.IntegrationTests.Company;
 /// and reactivate, delete (blocked by members, soft-deleted ones included), validation, the audit rows, and the refusals of
 /// every other role.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class OrganizationManagementTests(SqlServerFixture database) : CompanyApiTestBase(database)
 {

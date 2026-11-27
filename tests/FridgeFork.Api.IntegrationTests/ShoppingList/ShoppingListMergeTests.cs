@@ -11,7 +11,8 @@ namespace FridgeFork.Api.IntegrationTests.ShoppingList;
 /// Adding, merging and summing end to end: what is added or merged, what un-checks an item, and the amounts the list
 /// shows (200 g + 150 g = 350 g, 600 ml + 0.4 l = 1 l, mixed units have no total).
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class ShoppingListMergeTests(SqlServerFixture database) : ShoppingListTestBase(database)
 {

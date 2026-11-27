@@ -12,7 +12,8 @@ namespace FridgeFork.Api.IntegrationTests.Account;
 /// ten recovery codes shown once, the sign-in step that accepts a TOTP or a recovery code, turning it off, and the rule that
 /// Admin and above keep it on. Enabling and disabling end the user's other sessions.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.A)]
+[Trait("DbGroup", "A")]
 [Trait("Category", "Database")]
 public sealed partial class TwoFactorTests(SqlServerFixture database) : AccountTestBase(database)
 {

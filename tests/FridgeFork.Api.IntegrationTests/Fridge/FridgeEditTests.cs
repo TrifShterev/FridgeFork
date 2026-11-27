@@ -10,7 +10,8 @@ namespace FridgeFork.Api.IntegrationTests.Fridge;
 /// removes and clears, the list order (oldest first, then product id), the names in the request language (an English
 /// draft falls back to the Bulgarian name), and the expiry round trip.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.D)]
+[Trait("DbGroup", "D")]
 [Trait("Category", "Database")]
 public sealed class FridgeEditTests(SqlServerFixture database) : FridgeTestBase(database)
 {

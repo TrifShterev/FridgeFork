@@ -79,7 +79,8 @@ public abstract class PlanApiTestBase(SqlServerFixture database) : DatabaseTest(
     protected static readonly Guid[] FridgeB = [ShoppingSeed.Milk, ShoppingSeed.Salt, ShoppingSeed.Basil];
 }
 
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.D)]
+[Trait("DbGroup", "D")]
 [Trait("Category", "Database")]
 public sealed class SpinApiTests(SqlServerFixture database) : PlanApiTestBase(database)
 {

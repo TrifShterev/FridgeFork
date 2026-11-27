@@ -13,7 +13,8 @@ namespace FridgeFork.Api.IntegrationTests.Auth;
 /// Who may call what: guests get 401 on <c>/me</c> and <c>/admin/*</c>, a normal user gets 403 on <c>/admin/*</c>,
 /// the deploy pipeline reaches <c>go-live-status</c> with its ops key and nothing else.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class AccessControlTests(SqlServerFixture database) : DatabaseTest(database)
 {

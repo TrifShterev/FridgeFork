@@ -16,6 +16,7 @@ namespace FridgeFork.Api.IntegrationTests.RecipeImages;
 /// of sleeps, so the test is deterministic and never waits in real time. The worker is internal to FridgeFork.Api; the
 /// Api grants this assembly InternalsVisibleTo.
 /// </summary>
+[Trait("DbGroup", "NonDb")]
 public sealed class RecipeImageWorkerRunTests
 {
     private static readonly TimeSpan Cooldown = TimeSpan.FromMinutes(30);

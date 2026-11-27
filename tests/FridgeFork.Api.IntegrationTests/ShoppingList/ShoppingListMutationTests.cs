@@ -5,7 +5,8 @@ using FridgeFork.Api.IntegrationTests.Hosting;
 namespace FridgeFork.Api.IntegrationTests.ShoppingList;
 
 /// <summary>Check, remove one, remove many, delete the list: counts, idempotency, and what the database keeps.</summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class ShoppingListMutationTests(SqlServerFixture database) : ShoppingListTestBase(database)
 {

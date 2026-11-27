@@ -11,7 +11,8 @@ namespace FridgeFork.Api.IntegrationTests.Kitchen;
 /// cards in order, the cap (Pro: 2, 409 <c>saved-limit-reached</c> with <c>kind</c> = <c>cookbook</c>), ownership of every
 /// entry (404), duplicate entries (400), a replace, and a delete that keeps the recipes and menus it held.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class CookbooksApiTests(SqlServerFixture database) : KitchenApiTestBase(database)
 {

@@ -11,7 +11,7 @@ namespace FridgeFork.Api.IntegrationTests.ShoppingList;
 
 /// <summary>
 /// The shared plumbing of the shopping-list integration tests: start the API on <see cref="ShoppingSeed"/>, sign users
-/// in, call the six routes, read the list. Each test class carries <c>[Collection(DatabaseCollection.Name)]</c> and
+/// in, call the six routes, read the list. Each test class carries a <c>[Collection(DatabaseCollection.X)]</c> + <c>[Trait("DbGroup", "X")]</c> pair (X = A, B, C, D or Serial) and
 /// <c>[Trait("Category", "Database")]</c> itself.
 /// </summary>
 public abstract class ShoppingListTestBase(SqlServerFixture database) : DatabaseTest(database)

@@ -11,7 +11,8 @@ namespace FridgeFork.Api.IntegrationTests.Fridge;
 /// that writes nothing; an add that only touches existing items never hits it. The guest merge leaves the server's
 /// items untouched, marks new ones <c>guestMerge</c>, and can be repeated safely.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.D)]
+[Trait("DbGroup", "D")]
 [Trait("Category", "Database")]
 public sealed class FridgeCapAndMergeTests(SqlServerFixture database) : FridgeTestBase(database)
 {

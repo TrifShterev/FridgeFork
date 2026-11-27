@@ -12,6 +12,8 @@
     <PackageReference Include="Testcontainers.MsSql" />
     <PackageReference Include="Respawn" />
     <PackageReference Include="Microsoft.Data.SqlClient" />
+    <!-- The hangdump option (timeout 15m): a dump of a stuck run, so a CI hang is diagnosable. -->
+    <PackageReference Include="Microsoft.Testing.Extensions.HangDump" />
   </ItemGroup>
 
   <ItemGroup>

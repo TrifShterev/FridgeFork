@@ -11,7 +11,8 @@ namespace FridgeFork.Api.IntegrationTests.ShoppingList;
 /// <see cref="IShoppingListStore"/> against SQL Server, called directly (the handlers are covered through the API in the
 /// other classes): the contract of the port's XML docs, one statement at a time.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.D)]
+[Trait("DbGroup", "D")]
 [Trait("Category", "Database")]
 public sealed class ShoppingListStoreTests(SqlServerFixture database) : ShoppingListTestBase(database)
 {

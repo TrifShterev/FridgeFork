@@ -7,6 +7,7 @@ namespace FridgeFork.Api.IntegrationTests.Pipeline;
 /// HSTS (1 year, includeSubDomains) outside Development. The HSTS middleware skips plain HTTP and localhost,
 /// so the request goes over https to a non-local host name.
 /// </summary>
+[Trait("DbGroup", "NonDb")]
 public sealed class ProductionHstsTests(ProductionApiFactory factory) : IClassFixture<ProductionApiFactory>
 {
     [Fact]
@@ -26,6 +27,7 @@ public sealed class ProductionHstsTests(ProductionApiFactory factory) : IClassFi
     }
 }
 
+[Trait("DbGroup", "NonDb")]
 public sealed class DevelopmentHstsTests(DevelopmentApiFactory factory) : IClassFixture<DevelopmentApiFactory>
 {
     [Fact]

@@ -13,7 +13,8 @@ namespace FridgeFork.Api.IntegrationTests.Company;
 /// member, another company (404), a role revoked in the database, the legal gate. Every write leaves an audit row with the
 /// company scope.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class CompanyUserManagementTests(SqlServerFixture database) : CompanyApiTestBase(database)
 {

@@ -12,7 +12,8 @@ namespace FridgeFork.Api.IntegrationTests.Database;
 /// and on a database that already holds fridge rows it backfills <c>AddedAt</c> from <c>UpdatedAt</c> and gives every row
 /// the source <c>Manual</c>. The backfill runs on a throwaway database migrated up to the step before S1.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class PremiumMigrationTests(SqlServerFixture database) : DatabaseTest(database)
 {

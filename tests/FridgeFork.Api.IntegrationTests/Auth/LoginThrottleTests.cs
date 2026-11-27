@@ -17,7 +17,8 @@ namespace FridgeFork.Api.IntegrationTests.Auth;
 /// and lasts 24 h; a complete sign-in or a password reset resets it; locked attempts are answered 429 and not counted.
 /// Lockout is judged on the injected clock, so <c>App.Clock.Advance</c> plays the waiting.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class LoginThrottleTests(SqlServerFixture database) : DatabaseTest(database)
 {

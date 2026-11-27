@@ -12,7 +12,8 @@ namespace FridgeFork.Api.IntegrationTests.Account;
 /// public media route serves, replacing and removing deleting the old file, presets, the media route's refusal of any path
 /// trick, and the upload / account rate limits.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.A)]
+[Trait("DbGroup", "A")]
 [Trait("Category", "Database")]
 public sealed partial class AvatarTests(SqlServerFixture database) : AccountTestBase(database)
 {

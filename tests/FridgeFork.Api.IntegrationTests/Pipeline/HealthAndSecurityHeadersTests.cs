@@ -6,6 +6,7 @@ namespace FridgeFork.Api.IntegrationTests.Pipeline;
 /// <summary>
 /// GET /health and the baseline security headers every response carries (application-api, Wave 1.1).
 /// </summary>
+[Trait("DbGroup", "NonDb")]
 public sealed class HealthAndSecurityHeadersTests(TestingApiFactory factory) : IClassFixture<TestingApiFactory>
 {
     [Fact]

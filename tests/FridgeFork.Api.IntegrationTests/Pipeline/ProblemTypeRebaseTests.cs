@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 namespace FridgeFork.Api.IntegrationTests.Pipeline;
 
 /// <summary>Problem Details <c>type</c> is rebased onto <c>App:PublicWebBaseUrl</c> when set, and keeps the default when not.</summary>
+[Trait("DbGroup", "NonDb")]
 public sealed class ProblemTypeRebaseTests(GuestTestingApiFactory factory) : IClassFixture<GuestTestingApiFactory>
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

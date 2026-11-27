@@ -18,7 +18,8 @@ namespace FridgeFork.Api.IntegrationTests.Saved;
 /// with its <c>kind</c>, the dashboard counts, the hiding of saves on a downgrade (an admin's change, the self-service
 /// <c>PUT /me/plan</c> or an expired plan) and their return on an upgrade, and the rules of <c>PUT /me/plan</c>.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.D)]
+[Trait("DbGroup", "D")]
 [Trait("Category", "Database")]
 public sealed class SavedLimitsApiTests(SqlServerFixture database) : PlanApiTestBase(database)
 {

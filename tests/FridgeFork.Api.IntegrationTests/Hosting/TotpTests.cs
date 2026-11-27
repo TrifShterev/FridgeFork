@@ -1,6 +1,7 @@
 namespace FridgeFork.Api.IntegrationTests.Hosting;
 
 /// <summary>The test authenticator against the RFC 6238 test vectors (secret "12345678901234567890", SHA-1, last 6 digits).</summary>
+[Trait("DbGroup", "NonDb")]
 public sealed class TotpTests
 {
     private const string Rfc6238Secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";

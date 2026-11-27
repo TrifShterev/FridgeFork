@@ -16,7 +16,8 @@ namespace FridgeFork.Api.IntegrationTests.Kitchen;
 /// means a pending recipe of the caller's can never enter a menu. Discarding such a recipe (<c>DELETE /me/recipes/{id}</c>)
 /// keeps the menus, cookbooks and plans that held it, with the recipe unavailable.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class KitchenUnlistedTargetsApiTests(SqlServerFixture database) : KitchenApiTestBase(database)
 {

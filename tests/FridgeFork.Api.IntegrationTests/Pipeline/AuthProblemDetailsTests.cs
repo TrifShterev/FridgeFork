@@ -10,7 +10,8 @@ namespace FridgeFork.Api.IntegrationTests.Pipeline;
 /// Every error of the auth and admin endpoints is RFC 7807 Problem Details: a stable <c>type</c> URI, a localized
 /// <c>title</c>, the <c>status</c>, the request path as <c>instance</c>, a <c>traceId</c>, and never a stack trace.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class AuthProblemDetailsTests(SqlServerFixture database) : DatabaseTest(database)
 {

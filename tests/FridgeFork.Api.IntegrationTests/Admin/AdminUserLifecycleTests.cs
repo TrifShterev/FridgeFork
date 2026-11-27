@@ -20,7 +20,8 @@ namespace FridgeFork.Api.IntegrationTests.Admin;
 /// its other recipes and saves go), the status filter, and the 403 and 409 answers of the target rules. Audit rows are
 /// written for each action, without personal data.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class AdminUserLifecycleTests(SqlServerFixture database) : DatabaseTest(database)
 {

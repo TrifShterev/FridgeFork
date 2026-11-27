@@ -15,7 +15,8 @@ namespace FridgeFork.Api.IntegrationTests.UserRecipes;
 /// submission limit; a decline keeps the recipe in My Kitchen; own recipes do not count against the saved-recipe cap; account
 /// self-deletion. Each test starts its own host on a freshly seeded database.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.D)]
+[Trait("DbGroup", "D")]
 [Trait("Category", "Database")]
 public sealed class UserRecipeVisibilityApiTests(SqlServerFixture database) : PlanApiTestBase(database)
 {

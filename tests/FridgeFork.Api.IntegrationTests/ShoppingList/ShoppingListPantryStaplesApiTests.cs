@@ -11,7 +11,8 @@ namespace FridgeFork.Api.IntegrationTests.ShoppingList;
 /// list, for the "check your pantry" reminder. The shopping seed has one staple, salt (Soup and Pasta use it "to taste");
 /// the ordering test makes basil one too. Null (never <c>[]</c>) when there is none, in chosen and manual mode, and on a 409.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class ShoppingListPantryStaplesApiTests(SqlServerFixture database) : ShoppingListTestBase(database)
 {

@@ -13,7 +13,8 @@ namespace FridgeFork.Api.IntegrationTests.Kitchen;
 /// cap, the replace and its <c>updatedAt</c>, another user's menu (404 for read and edit), a recipe only someone else saved
 /// (404), the rename of a saved menu (<c>PATCH</c>, null clears), and the cascade of a menu's delete into cookbooks and plan.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class KitchenMenusApiTests(SqlServerFixture database) : KitchenApiTestBase(database)
 {

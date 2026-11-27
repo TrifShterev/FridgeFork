@@ -8,6 +8,7 @@ namespace FridgeFork.Api.IntegrationTests.Pipeline;
 /// <c>GET /api/v1/recipes/featured</c> through the real pipeline on <see cref="FeaturedCatalogue"/> (in memory, no database):
 /// the pool per language, the card shape, the <c>count</c> rules, the language rules, the headers and the routing.
 /// </summary>
+[Trait("DbGroup", "NonDb")]
 public sealed class FeaturedRecipesTests(FeaturedTestingApiFactory factory) : IClassFixture<FeaturedTestingApiFactory>
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -193,6 +194,7 @@ public sealed class FeaturedRecipesTests(FeaturedTestingApiFactory factory) : IC
 }
 
 /// <summary>Featured recipes when the catalogue has no listed recipe: 200 with an empty list.</summary>
+[Trait("DbGroup", "NonDb")]
 public sealed class FeaturedRecipesEmptyPoolTests(FeaturedEmptyApiFactory factory) : IClassFixture<FeaturedEmptyApiFactory>
 {
     [Fact]
@@ -209,6 +211,7 @@ public sealed class FeaturedRecipesEmptyPoolTests(FeaturedEmptyApiFactory factor
 }
 
 /// <summary>Featured recipes before launch: guests get 403 <c>prelaunch</c>.</summary>
+[Trait("DbGroup", "NonDb")]
 public sealed class FeaturedRecipesPrelaunchTests(FeaturedPrelaunchApiFactory factory) : IClassFixture<FeaturedPrelaunchApiFactory>
 {
     [Fact]
@@ -223,6 +226,7 @@ public sealed class FeaturedRecipesPrelaunchTests(FeaturedPrelaunchApiFactory fa
 }
 
 /// <summary>Featured recipes while the catalogue index is not loaded: 503 <c>catalogue-not-ready</c>.</summary>
+[Trait("DbGroup", "NonDb")]
 public sealed class FeaturedRecipesUnloadedTests(UnloadedCatalogueApiFactory factory) : IClassFixture<UnloadedCatalogueApiFactory>
 {
     [Fact]

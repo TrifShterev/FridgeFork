@@ -14,7 +14,8 @@ namespace FridgeFork.Api.IntegrationTests.Scans;
 /// answer the same, a free User still gets <c>feature-requires-pro</c>, an Admin scans. <c>GET /me</c> and <c>GET /plans</c>
 /// report the beta, and the default configuration reports the feature open from Pro.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.D)]
+[Trait("DbGroup", "D")]
 [Trait("Category", "Database")]
 public sealed class SnapFridgeBetaApiTests(SqlServerFixture database) : ScanTestBase(database)
 {

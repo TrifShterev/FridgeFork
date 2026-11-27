@@ -17,7 +17,8 @@ namespace FridgeFork.Api.IntegrationTests.Account;
 /// pass the Premium policy, and an expired Premium plan drops both paid roles at the next sign-in, so the account gets
 /// the User features. <c>GET /me</c> reports the level and the capabilities.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.A)]
+[Trait("DbGroup", "A")]
 [Trait("Category", "Database")]
 public sealed class PremiumAccessTests(SqlServerFixture database) : DatabaseTest(database)
 {

@@ -14,7 +14,8 @@ namespace FridgeFork.Api.IntegrationTests.Account;
 /// 500. A correct code racing wrong ones is never a 500, and a correct recovery or authenticator code succeeds when the
 /// throttle has not locked yet. Every round uses a fresh account, from a count of zero.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.A)]
+[Trait("DbGroup", "A")]
 [Trait("Category", "Database")]
 public sealed class ConcurrentSecondFactorTests(SqlServerFixture database) : AccountTestBase(database)
 {

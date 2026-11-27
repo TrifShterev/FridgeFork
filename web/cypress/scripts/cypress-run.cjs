@@ -11,7 +11,8 @@
 //   (--spec is optional: without it every spec of the testing type runs. --base-url is e2e only.)
 //
 // Results file (written atomically, `complete: true` last):
-//   { complete, testingType, spec, runs: [{ spec, relative, tests, passes, failures, pending, skipped, error }],
+//   { complete, testingType, spec, runs: [{ spec, relative, tests, passes, failures, pending, skipped, error, duration,
+//                                           attempts: [{ title, state, attempts }] }],
 //     totals: { tests, passed, failed, pending, skipped }, ok, exitCode, message }
 // Exit code: 0 when every spec ran and nothing failed, 1 otherwise.
 
@@ -85,6 +86,14 @@ async function main() {
         pending: run.stats.pending,
         skipped: run.stats.skipped,
         error: run.error ?? null,
+        // Added for the Docker runner: spec duration (ms) and, per test, its final state and how many attempts it took
+        // (attempts > 1 and state "passed" = passed only on retry).
+        duration: run.stats.duration ?? null,
+        attempts: (run.tests ?? []).map((test) => ({
+          title: Array.isArray(test.title) ? test.title.join(' > ') : String(test.title),
+          state: test.state,
+          attempts: Array.isArray(test.attempts) ? test.attempts.length : 1,
+        })),
       }));
       outcome.totals = {
         tests: result.totalTests,

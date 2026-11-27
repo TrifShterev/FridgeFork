@@ -9,6 +9,7 @@ namespace FridgeFork.Api.IntegrationTests.Pipeline;
 /// The Phase 2 guest endpoints through the real pipeline, on an in-memory catalogue (no database):
 /// product search, suggestions, the recipe page, localized titles and camelCase validation keys.
 /// </summary>
+[Trait("DbGroup", "NonDb")]
 public sealed class GuestEndpointTests(GuestTestingApiFactory factory) : IClassFixture<GuestTestingApiFactory>
 {
     private const string ValidationType = "https://fridgefork.app/problems/validation";

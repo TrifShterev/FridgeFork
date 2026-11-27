@@ -16,7 +16,8 @@ namespace FridgeFork.Api.IntegrationTests.Kitchen;
 /// does not match its column), the cascades (a cookbook's entries; a user's whole kitchen), and the content eraser, which
 /// removes a recipe that sits in another user's menu, cookbook and plan without a foreign-key error.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class KitchenSchemaTests(SqlServerFixture database) : KitchenApiTestBase(database)
 {

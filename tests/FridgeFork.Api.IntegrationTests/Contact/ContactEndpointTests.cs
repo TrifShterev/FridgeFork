@@ -13,7 +13,8 @@ namespace FridgeFork.Api.IntegrationTests.Contact;
 /// with the visitor in Reply-To, the field rules, 503 when the mail transport fails, the per-IP limit, the launch switch,
 /// and <c>no-store</c>. The mail is read from the in-memory sender (<see cref="CapturingEmailSender"/>); no SMTP.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class ContactEndpointTests(SqlServerFixture database) : DatabaseTest(database)
 {

@@ -13,7 +13,8 @@ namespace FridgeFork.Api.IntegrationTests.Spins;
 /// charge outcomes, the null limit, the repeat of a charged spin at the limit, the rolling window, the per-kind counts, the
 /// race at the last slot, the argument checks and the purge in batches.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.D)]
+[Trait("DbGroup", "D")]
 [Trait("Category", "Database")]
 public sealed class SpinUsageStoreTests(SqlServerFixture database) : IAsyncLifetime
 {

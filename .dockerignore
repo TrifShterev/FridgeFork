@@ -1,0 +1,41 @@
+# Build context for the API image (src/FridgeFork.Api/Dockerfile) and the test images (tests/env/*.Dockerfile).
+# Everything the images do not need stays out: build output, dependencies, local runtime data, source data, docs.
+
+**/bin/
+**/obj/
+**/node_modules/
+**/.vite/
+**/.vite-cypress/
+web/dist/
+web/dist.default/
+web/functions-dist/
+web/.wrangler/
+web/.lighthouseci/
+web/cypress/screenshots/
+web/cypress/videos/
+**/__image_snapshots__/**/*.actual.png
+**/__image_snapshots__/**/*.diff.png
+
+.git/
+.github/
+.claude/
+.ulpi/
+.local/
+.vs/
+.vscode/
+.idea/
+.playwright-mcp/
+**/TestResults/
+
+# Source data and documents (the E2E seed is self-contained)
+DataInit/
+db/
+*.pdf
+*.docx
+FridgeFork — Recipe Web App.html
+
+# Secrets never belong in an image
+**/*.user
+**/secrets.json
+**/.env
+**/.env.*

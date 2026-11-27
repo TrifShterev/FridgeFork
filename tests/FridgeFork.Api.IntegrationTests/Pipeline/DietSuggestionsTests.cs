@@ -5,6 +5,7 @@ using FridgeFork.Api.IntegrationTests.Hosting;
 
 namespace FridgeFork.Api.IntegrationTests.Pipeline;
 
+[Trait("DbGroup", "NonDb")]
 public sealed class DietSuggestionsTests(GuestTestingApiFactory factory) : IClassFixture<GuestTestingApiFactory>
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

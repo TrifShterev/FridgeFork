@@ -7,7 +7,8 @@ using FridgeFork.Api.IntegrationTests.Hosting;
 namespace FridgeFork.Api.IntegrationTests.Auth;
 
 /// <summary>POST /auth/login for users without 2FA: the session, the refresh cookie, failures, lockout and audit.</summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class LoginTests(SqlServerFixture database) : DatabaseTest(database)
 {

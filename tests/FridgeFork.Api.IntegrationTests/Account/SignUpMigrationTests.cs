@@ -12,7 +12,8 @@ namespace FridgeFork.Api.IntegrationTests.Account;
 /// The sign-up migration (<c>20261106_SignUp</c>) on a clean SQL Server 2025 database, the model matching the migrations,
 /// and the <c>UserConsent</c> rows following their user into the grave.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.A)]
+[Trait("DbGroup", "A")]
 [Trait("Category", "Database")]
 public sealed class SignUpMigrationTests(SqlServerFixture database) : AccountTestBase(database)
 {

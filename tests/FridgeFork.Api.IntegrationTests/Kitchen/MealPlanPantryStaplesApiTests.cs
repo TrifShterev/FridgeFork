@@ -13,7 +13,8 @@ namespace FridgeFork.Api.IntegrationTests.Kitchen;
 /// of the shopping list. Salt is the seed's staple (Soup, Pasta); null (never <c>[]</c>) when none, when the fridge covers it,
 /// when the range adds nothing new, and on a 409.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class MealPlanPantryStaplesApiTests(SqlServerFixture database) : KitchenApiTestBase(database)
 {

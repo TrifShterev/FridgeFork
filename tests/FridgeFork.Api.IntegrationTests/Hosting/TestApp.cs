@@ -97,6 +97,7 @@ public sealed class TestApp : IAsyncDisposable
         }
 
         var app = new TestApp(database, new DbApiFactory(database, settings, configureServices));
+        HostLeakProbe.Track(app.Factory);
         await app.WaitUntilReadyAsync();
         return app;
     }

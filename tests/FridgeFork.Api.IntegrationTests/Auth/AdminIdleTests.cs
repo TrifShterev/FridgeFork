@@ -9,7 +9,8 @@ namespace FridgeFork.Api.IntegrationTests.Auth;
 /// Admin sessions end after 30 minutes without a request. The API's clock is moved with <see cref="MutableTimeProvider"/>
 /// (the JWT itself stays valid for its 15 minutes on the real clock, so the idle rule is what answers 401).
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class AdminIdleTests(SqlServerFixture database) : DatabaseTest(database)
 {

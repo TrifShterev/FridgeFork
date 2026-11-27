@@ -40,3 +40,10 @@ Thumbs.db
 
 # Blog image originals (credits in docs/blog-drafts/images/CREDITS.md)
 docs/blog-drafts/images/source/
+
+# Visual-regression run output (the baselines themselves are tracked)
+**/__image_snapshots__/**/*.actual.png
+**/__image_snapshots__/**/*.diff.png
+
+# Playwright MCP browser session output
+.playwright-mcp/

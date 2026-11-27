@@ -8,7 +8,8 @@ using FridgeFork.Domain.Common;
 namespace FridgeFork.Api.IntegrationTests.ShoppingList;
 
 /// <summary>Per-recipe servings through the API: add with and without servings, scaled reads, and the PUT route.</summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class ShoppingListServingsApiTests(SqlServerFixture database) : ShoppingListTestBase(database)
 {

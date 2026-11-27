@@ -9,6 +9,7 @@ namespace FridgeFork.Api.IntegrationTests.Pipeline;
 /// The SEO feeds (sitemap feed, browse hubs, facets) and the recipe page's <c>related</c> / <c>isIndexable</c>, on the
 /// in-memory <see cref="SeoCatalogue"/> (no database): exclusions, ordering, paging, validators and headers.
 /// </summary>
+[Trait("DbGroup", "NonDb")]
 public sealed class SeoFeedEndpointTests(SeoTestingApiFactory factory) : IClassFixture<SeoTestingApiFactory>
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

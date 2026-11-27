@@ -14,7 +14,8 @@ namespace FridgeFork.Api.IntegrationTests.ShoppingList;
 /// user's private recipe is 404 on the add; an author's deleted recipe stays on the list with no title. The own recipe is
 /// submitted and approved through the real routes.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class ShoppingListOwnRecipeApiTests(SqlServerFixture database) : KitchenApiTestBase(database)
 {

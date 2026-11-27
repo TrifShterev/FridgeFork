@@ -13,7 +13,8 @@ namespace FridgeFork.Api.IntegrationTests.Admin;
 /// Bulk approve, unapprove, preview and undo with <c>scope: filter</c> plus a cooking-time range
 /// (<c>TranslationApprovalStore</c>), against a real SQL Server.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class CookingTimeBulkApprovalTests(SqlServerFixture database) : DatabaseTest(database)
 {

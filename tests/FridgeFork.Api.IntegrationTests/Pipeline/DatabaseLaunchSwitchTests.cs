@@ -10,7 +10,8 @@ namespace FridgeFork.Api.IntegrationTests.Pipeline;
 /// reviewers working in the pre-launch environment) get through, and sign-in, site-status, health and
 /// <c>/admin/*</c> are never behind it.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class DatabaseLaunchSwitchTests(SqlServerFixture database) : DatabaseTest(database)
 {
