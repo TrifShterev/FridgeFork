@@ -7,6 +7,7 @@
 //   $env:FRIDGEFORK_UPDATE_IMAGES='1'; & web/cypress/scripts/e2e-local.ps1 -Configuration QA -ApiPort 5190 -Spec cypress/e2e/visual-blog.cy.ts
 // Owner: qa-test.
 import { freezeAnimations } from '../support/freezeAnimations';
+import { guardVisualRetries } from '../support/visualRetryGuard';
 
 const MATCH = {
   deterministicRendering: true,
@@ -65,6 +66,7 @@ function settleAndSnap(readyCy: string): void {
 
 SIZES.forEach(({ name, width, height }) => {
   describe(`Blog visual baselines (${name})`, { responseTimeout: 60000, retries: { runMode: 2, openMode: 0 } }, () => {
+    guardVisualRetries();
     beforeEach(() => {
       cy.viewport(width, height);
     });

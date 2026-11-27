@@ -12,6 +12,7 @@
 import { apiLogin, signInThroughForm } from '../support/auth';
 import { E2E_PRO, POTATO_EGG_RECIPE, PRODUCTS, THREE_PRODUCTS } from '../support/e2eData';
 import { freezeAnimations } from '../support/freezeAnimations';
+import { guardVisualRetries } from '../support/visualRetryGuard';
 import { fillList, freshAccount } from '../support/shoppingListApi';
 
 const MATCH = {
@@ -98,6 +99,7 @@ function paintFrames(): void {
 
 SIZES.forEach(({ name, width, height }) => {
   describe(`Redesign visual baselines: public pages (${name})`, { responseTimeout: 60000, retries: { runMode: 2, openMode: 0 } }, () => {
+    guardVisualRetries();
     beforeEach(() => {
       cy.viewport(width, height);
     });
@@ -142,6 +144,7 @@ SIZES.forEach(({ name, width, height }) => {
   });
 
   describe(`Redesign visual baselines: signed in as Pro (${name})`, { testIsolation: true, responseTimeout: 60000, retries: { runMode: 2, openMode: 0 } }, () => {
+    guardVisualRetries();
     let bookId = '';
 
     before(() => {

@@ -144,16 +144,27 @@ export default defineConfig({
     retries: { runMode: 1, openMode: 0 },
     setupNodeEvents(on, config) {
       // `cy.matchImage()` for the page-level baselines (cypress/e2e/visual-cooking-time.cy.ts).
-      initVisualRegressionPlugin(on, config);
+      // The plugin registers its own `after:screenshot` hook: it moves a matchImage capture next to its baseline, which is what
+      // gets compared. Cypress keeps one handler per event, so ours below would replace it and the committed baselines were never
+      // compared (a capture was compared with the leftovers of an earlier run, and a diff passed on a retry). Capture the plugin's
+      // handler here and call it first from ours.
+      let visualAfterScreenshot: ((details: Cypress.ScreenshotDetails) => unknown) | undefined;
+      initVisualRegressionPlugin(((event: string, handler: never) => {
+        if (event === 'after:screenshot') visualAfterScreenshot = handler;
+        else (on as (name: string, fn: never) => void)(event, handler);
+      }) as unknown as typeof on, config);
       config.expose = { ...config.expose, blogFacts: readBlogFacts() };
       // Screenshots named `b2/<lang>/<file>` (cypress/e2e/b2-screenshots.cy.ts) are also copied to the folder the frontend
       // reads them from: <repo>/.local/redesign/b2-screenshots/<lang>/<file>.png.
-      on('after:screenshot', (details) => {
+      on('after:screenshot', async (details): Promise<Cypress.AfterScreenshotReturnObject> => {
+        const moved = (await visualAfterScreenshot?.(details)) as Cypress.AfterScreenshotReturnObject | undefined;
+        if (moved) return moved;
         const match = /[\\/]b2[\\/]([a-z]{2})[\\/]([^\\/]+\.png)$/i.exec(details.path);
-        if (!match?.[1] || !match[2]) return;
+        if (!match?.[1] || !match[2]) return { path: details.path };
         const target = path.resolve(process.cwd(), '..', '.local', 'redesign', 'b2-screenshots', match[1]);
         mkdirSync(target, { recursive: true });
         copyFileSync(details.path, path.join(target, match[2]));
+        return { path: details.path };
       });
       on('task', {
         // Prints accessibility violations (and other diagnostics) to the terminal.

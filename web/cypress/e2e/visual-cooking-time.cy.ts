@@ -8,6 +8,7 @@
 import { signInAsAdminThroughForm } from '../support/auth';
 import { THREE_PRODUCTS } from '../support/e2eData';
 import { freezeAnimations } from '../support/freezeAnimations';
+import { guardVisualRetries } from '../support/visualRetryGuard';
 
 const MATCH = {
   deterministicRendering: true,
@@ -66,6 +67,8 @@ function fontsReady() {
 }
 
 describe('Cooking time: visual baselines (guest pages)', { responseTimeout: 60000, retries: { runMode: 2, openMode: 0 } }, () => {
+  guardVisualRetries();
+
   it('results with a recipe, "Up to 1 hour" chosen', () => {
     stubSuggestions([STUB_RECIPE]);
     cy.viewport(...DESKTOP);
@@ -105,7 +108,9 @@ describe('Cooking time: visual baselines (guest pages)', { responseTimeout: 6000
   });
 });
 
-describe('Cooking time: visual baselines (admin filter cards)', { testIsolation: false, retries: 0 }, () => {
+describe('Cooking time: visual baselines (admin filter cards)', { testIsolation: false, retries: { runMode: 2, openMode: 0 } }, () => {
+  guardVisualRetries();
+
   before(() => {
     signInAsAdminThroughForm('en');
     cy.visit('/en/admin/recipes');

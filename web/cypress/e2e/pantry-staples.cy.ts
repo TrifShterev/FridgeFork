@@ -77,6 +77,42 @@ describe('Pantry staples reminder (signed in as the e2e user)', () => {
     cy.dataCy('shopping-list-pantry-remove-them').should('have.text', t('en', 'shoppingList.pantryRemoveThem'));
   });
 
+  it('at 390x844 the reminder and the "removed" toast clear the tab bar and their button is clickable', () => {
+    cy.viewport(390, 844);
+    cy.intercept('POST', REMOVE).as('remove');
+    signInThroughForm('en');
+    visitWithAccountFridge(token, '/en/recipes/greek-salad', 'en', SIX_PRODUCTS);
+    cy.dataCy('tabbar').should('be.visible');
+    cy.dataCy('recipe-add-to-list').click();
+
+    const clearsTabBar = (toastCy: string) => {
+      cy.dataCy(toastCy).should('be.visible');
+      cy.dataCy(toastCy).then(($toast) => {
+        cy.dataCy('tabbar').then(($bar) => {
+          const toast = $toast[0]!.getBoundingClientRect();
+          const bar = $bar[0]!.getBoundingClientRect();
+          expect(toast.bottom, `toast bottom ${String(toast.bottom)} vs tab bar top ${String(bar.top)}`).to.be.at.most(bar.top);
+          expect(toast.left, 'toast left').to.be.at.least(0);
+          expect(toast.right, 'toast right').to.be.at.most(390);
+        });
+      });
+    };
+    clearsTabBar('shopping-list-pantry-toast');
+    cy.dataCy('shopping-list-pantry-remove-them').then(($button) => {
+      const rect = $button[0]!.getBoundingClientRect();
+      expect(rect.left, 'button left').to.be.at.least(0);
+      expect(rect.right, 'button right').to.be.at.most(390);
+      expect(rect.top, 'button top').to.be.at.least(0);
+      expect(rect.bottom, 'button bottom').to.be.at.most(844);
+      const hit = $button[0]!.ownerDocument.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      expect($button[0]!.contains(hit), 'the button is what sits at its centre').to.equal(true);
+    });
+
+    cy.dataCy('shopping-list-pantry-remove-them').click();
+    cy.wait('@remove');
+    clearsTabBar('shopping-list-pantry-removed-toast');
+  });
+
   it('the pantry toast stays at least 8 seconds (and does not steal focus)', () => {
     signInThroughForm('en');
     visitWithAccountFridge(token, '/en/recipes/greek-salad', 'en', SIX_PRODUCTS);
