@@ -1,3 +1,4 @@
+using FridgeFork.Application.ShoppingList;
 using FridgeFork.Application.Suggestions;
 using FridgeFork.Domain.Recipes;
 using FridgeFork.Domain.Users;
@@ -342,6 +343,11 @@ public sealed record MealPlanEntryIdCommand(Guid EntryId);
 /// Distinct ingredients added with the fridge amount subtracted (some in the fridge, not enough); also counted in
 /// <c>added</c>/<c>updated</c>.
 /// </param>
+/// <param name="PantryStaplesAdded">
+/// Optional: the pantry staples (salt, oil, ...) this call put on the list, new or with a new recipe source, names in
+/// the request language, ordered by name; exactly like <c>pantryStaplesAdded</c> of
+/// <c>POST /me/shopping-list/items</c> in missing mode. Null (or absent) when none.
+/// </param>
 public sealed record MealPlanShoppingListResponse(
     int RecipeCount,
     int SkippedCount,
@@ -351,7 +357,40 @@ public sealed record MealPlanShoppingListResponse(
     int TotalCount,
     int Limit,
     int InFridgeCount,
-    int PartlyInFridgeCount);
+    int PartlyInFridgeCount,
+    IReadOnlyList<PantryStapleAddedDto>? PantryStaplesAdded = null)
+{
+    /// <summary>Value equality, <see cref="PantryStaplesAdded"/> compared element by element (not by list reference).</summary>
+    public bool Equals(MealPlanShoppingListResponse? other) =>
+        other is not null
+        && RecipeCount == other.RecipeCount
+        && SkippedCount == other.SkippedCount
+        && Added == other.Added
+        && Updated == other.Updated
+        && AlreadyOnList == other.AlreadyOnList
+        && TotalCount == other.TotalCount
+        && Limit == other.Limit
+        && InFridgeCount == other.InFridgeCount
+        && PartlyInFridgeCount == other.PartlyInFridgeCount
+        && PantryStapleAddedDto.SameList(PantryStaplesAdded, other.PantryStaplesAdded);
+
+    /// <inheritdoc />
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(RecipeCount);
+        hash.Add(SkippedCount);
+        hash.Add(Added);
+        hash.Add(Updated);
+        hash.Add(AlreadyOnList);
+        hash.Add(TotalCount);
+        hash.Add(Limit);
+        hash.Add(InFridgeCount);
+        hash.Add(PartlyInFridgeCount);
+        hash.Add(PantryStaplesAdded?.Count ?? -1);
+        return hash.ToHashCode();
+    }
+}
 
 /// <summary>Fixed rules of the meal planner.</summary>
 public static class MealPlanRules

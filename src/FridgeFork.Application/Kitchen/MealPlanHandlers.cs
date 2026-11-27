@@ -215,7 +215,12 @@ public sealed class AddMealPlanToShoppingListHandler(
     PlanLimitsOptions limits,
     ShoppingListOptions shoppingListOptions)
 {
-    public async Task<MealPlanShoppingListResponse> HandleAsync(MealPlanRange range, CancellationToken cancellationToken)
+    /// <summary>The push, with <see cref="MealPlanShoppingListResponse.PantryStaplesAdded"/> names in Bulgarian (the source language).</summary>
+    public Task<MealPlanShoppingListResponse> HandleAsync(MealPlanRange range, CancellationToken cancellationToken) =>
+        HandleAsync(range, Language.Bg, cancellationToken);
+
+    /// <summary>The push, with <see cref="MealPlanShoppingListResponse.PantryStaplesAdded"/> names in <paramref name="language"/>.</summary>
+    public async Task<MealPlanShoppingListResponse> HandleAsync(MealPlanRange range, Language language, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(range);
         var (userId, level) = await planSync.SyncAsync(cancellationToken);
@@ -253,7 +258,8 @@ public sealed class AddMealPlanToShoppingListHandler(
             outcome.TotalCount,
             shoppingListOptions.Limit,
             inFridgeCount,
-            partlyInFridgeCount);
+            partlyInFridgeCount,
+            RecipeShoppingLines.PantryStaplesTouched(plan, data, language));
     }
 }
 

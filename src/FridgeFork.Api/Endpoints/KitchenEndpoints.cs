@@ -410,7 +410,7 @@ internal static class KitchenEndpoints
                     return invalid;
                 }
 
-                return TypedResults.Ok(await handler.HandleAsync(body, cancellationToken));
+                return TypedResults.Ok(await handler.HandleAsync(body, context.GetRequestLanguage(), cancellationToken));
             })
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -428,7 +428,9 @@ internal static class KitchenEndpoints
                 "the entry's `servings`, or the recipe's own; a recipe planned more than once adds its servings up (at " +
                 "most 50). Entries that are no longer available are skipped (`skippedCount`). `recipeCount` recipes were " +
                 "added; `added`, `updated`, `alreadyOnList`, `totalCount` and `limit` as `POST /me/shopping-list/items`. " +
-                "Over the list's cap: 409 `shopping-list-full` and nothing is added.");
+                "Over the list's cap: 409 `shopping-list-full` and nothing is added. `pantryStaplesAdded` (optional, " +
+                "names in the request language): the pantry staples this call added or gave a new recipe source, as " +
+                "`POST /me/shopping-list/items` in missing mode; null when none.");
     }
 
     /// <summary>Query string of <c>GET /me/kitchen/search</c>.</summary>

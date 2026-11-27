@@ -45,7 +45,7 @@ internal static class ShoppingListEndpoints
                     return invalid;
                 }
 
-                return TypedResults.Ok(await handler.HandleAsync(body, cancellationToken));
+                return TypedResults.Ok(await handler.HandleAsync(body, context.GetRequestLanguage(), cancellationToken));
             })
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -75,7 +75,10 @@ internal static class ShoppingListEndpoints
                 "already on the list are merged: a new recipe or the manual mark un-checks them (`updated`); anything " +
                 "else changes nothing (`alreadyOnList`). Nothing is ever trimmed: when the new products would take the " +
                 "list over its cap (`limit`, default 200) the answer is 409 with `code` = `shopping-list-full` and " +
-                "nothing is added.");
+                "nothing is added. Missing mode also returns `pantryStaplesAdded` (names in the request language, " +
+                "`?lang=` or `Accept-Language`): the pantry staples this call added or gave a new recipe source, for " +
+                "the \"check your pantry\" reminder; remove them with `POST /me/shopping-list/items/remove`. Null when " +
+                "there are none, and in the other modes.");
 
         list.MapGet("/preview", async Task<Results<Ok<ShoppingListPreviewResponse>, ValidationProblem>> (
                 [FromQuery] Guid recipeId,

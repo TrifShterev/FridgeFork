@@ -514,7 +514,9 @@ Authorization: Bearer {{userToken}}
 ### Missing mode: no productIds -> the server adds what /me/fridge does not cover, quantity-aware -> 200
 # Works for any card (results, saved, cookbook, menu): up to 300 recipe ids. 3 bananas needed, 1 in the fridge -> the
 # item's total reads 2 (inFridge = 1). inFridgeCount = fully covered (left out), partlyInFridgeCount = fridge subtracted.
-POST {{baseUrl}}/api/v1/me/shopping-list/items
+# pantryStaplesAdded: [{ productId, name }] (names in ?lang) = staples this call added or gave a new recipe source,
+# null when none; "Remove them" -> POST .../items/remove with those productIds.
+POST {{baseUrl}}/api/v1/me/shopping-list/items?lang=en
 Authorization: Bearer {{userToken}}
 Content-Type: application/json
 

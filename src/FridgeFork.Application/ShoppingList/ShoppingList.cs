@@ -168,6 +168,13 @@ public sealed record AddShoppingListItemsRequest(IReadOnlyList<Guid> RecipeIds, 
 /// Missing mode only: distinct ingredients that were added with the fridge amount subtracted (the fridge has some, but
 /// not enough); they are also counted in <c>added</c>/<c>updated</c>. 0 in the other modes.
 /// </param>
+/// <param name="PantryStaplesAdded">
+/// Missing mode only, optional: the pantry staples (salt, oil, ...) this call put on the list, so the app can remind the
+/// user to check the pantry and offer "Remove them". Each one is either a new item (counted in <c>added</c>) or an item
+/// already on the list that gained a recipe source from this call (counted in <c>updated</c>); a staple the call left
+/// unchanged (<c>alreadyOnList</c>) or that the fridge covers is not listed. Ordered by name. Null (or absent) when the
+/// call touched no pantry staple, and always null in chosen and manual mode (the user picked those products).
+/// </param>
 public sealed record AddShoppingListItemsResponse(
     int Added,
     int Updated,
@@ -175,7 +182,38 @@ public sealed record AddShoppingListItemsResponse(
     int TotalCount,
     int Limit,
     int InFridgeCount,
-    int PartlyInFridgeCount);
+    int PartlyInFridgeCount,
+    IReadOnlyList<PantryStapleAddedDto>? PantryStaplesAdded = null)
+{
+    /// <summary>Value equality, <see cref="PantryStaplesAdded"/> compared element by element (not by list reference).</summary>
+    public bool Equals(AddShoppingListItemsResponse? other) =>
+        other is not null
+        && Added == other.Added
+        && Updated == other.Updated
+        && AlreadyOnList == other.AlreadyOnList
+        && TotalCount == other.TotalCount
+        && Limit == other.Limit
+        && InFridgeCount == other.InFridgeCount
+        && PartlyInFridgeCount == other.PartlyInFridgeCount
+        && PantryStapleAddedDto.SameList(PantryStaplesAdded, other.PantryStaplesAdded);
+
+    /// <inheritdoc />
+    public override int GetHashCode() =>
+        HashCode.Combine(Added, Updated, AlreadyOnList, TotalCount, Limit, InFridgeCount, PartlyInFridgeCount, PantryStaplesAdded?.Count ?? -1);
+}
+
+/// <summary>A pantry staple an "add missing" put on the shopping list (new, or with a new recipe source).</summary>
+/// <param name="ProductId">
+/// The product, which is also the shopping-list item's id: remove it with <c>DELETE /me/shopping-list/items/{productId}</c>,
+/// or several at once with <c>POST /me/shopping-list/items/remove</c>.
+/// </param>
+/// <param name="Name">The product name in the request language (the Bulgarian name when it has none there).</param>
+public sealed record PantryStapleAddedDto(Guid ProductId, string Name)
+{
+    /// <summary>Both null, or the same staples in the same order (the response records' value equality).</summary>
+    internal static bool SameList(IReadOnlyList<PantryStapleAddedDto>? a, IReadOnlyList<PantryStapleAddedDto>? b) =>
+        ReferenceEquals(a, b) || (a is not null && b is not null && a.SequenceEqual(b));
+}
 
 /// <summary>The query of <c>GET /api/v1/me/shopping-list/preview</c>.</summary>
 /// <param name="RecipeId">The recipe (listed, or the caller's own approved recipe; 404 otherwise).</param>
@@ -800,6 +838,34 @@ internal static class RecipeShoppingLines
 
         return FridgeShortfall.Plan(lines, ServingsOf, inFridge, records.ToDictionary(record => record.ProductId));
     }
+
+    /// <summary>
+    /// The pantry staples a missing plan puts on the list (<see cref="AddShoppingListItemsResponse.PantryStaplesAdded"/>):
+    /// every product of the plan that is a pantry staple and that the add inserts or gives a new recipe source, i.e.
+    /// every outcome but <see cref="MissingOutcome.Covered"/> (left out) and <see cref="MissingOutcome.AlreadyOnList"/>
+    /// (unchanged). The plan was computed against the list it merges with, applying the store's own merge rule (lines of a
+    /// recipe the item already has are ignored), so no extra read is needed. Ordered by name in
+    /// <paramref name="language"/>, then id; null when there is none.
+    /// </summary>
+    public static IReadOnlyList<PantryStapleAddedDto>? PantryStaplesTouched(
+        IReadOnlyList<MissingProduct> plan,
+        CatalogueData data,
+        Language language)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        ArgumentNullException.ThrowIfNull(data);
+        var nameOrder = StringComparer.Create(CultureInfo.GetCultureInfo(language.ToCode()), ignoreCase: true);
+        var staples = plan
+            .Where(p => p.Outcome is not (MissingOutcome.Covered or MissingOutcome.AlreadyOnList))
+            .Select(p => data.Products.TryGetValue(p.ProductId, out var product) && product.IsPantryStaple
+                ? new PantryStapleAddedDto(p.ProductId, product.NameIn(language))
+                : null)
+            .OfType<PantryStapleAddedDto>()
+            .OrderBy(s => s.Name, nameOrder)
+            .ThenBy(s => s.ProductId)
+            .ToList();
+        return staples.Count == 0 ? null : staples;
+    }
 }
 
 /// <summary>
@@ -838,7 +904,15 @@ public sealed class AddShoppingListItemsHandler(
     ICurrentUser caller,
     ShoppingListOptions options)
 {
-    public async Task<AddShoppingListItemsResponse> HandleAsync(AddShoppingListItemsRequest request, CancellationToken cancellationToken)
+    /// <summary>The add, with <see cref="AddShoppingListItemsResponse.PantryStaplesAdded"/> names in Bulgarian (the source language).</summary>
+    public Task<AddShoppingListItemsResponse> HandleAsync(AddShoppingListItemsRequest request, CancellationToken cancellationToken) =>
+        HandleAsync(request, Language.Bg, cancellationToken);
+
+    /// <summary>The add, with <see cref="AddShoppingListItemsResponse.PantryStaplesAdded"/> names in <paramref name="language"/>.</summary>
+    public async Task<AddShoppingListItemsResponse> HandleAsync(
+        AddShoppingListItemsRequest request,
+        Language language,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         var userId = caller.RequireLevel(RoleLevel.User);
@@ -877,6 +951,7 @@ public sealed class AddShoppingListItemsHandler(
             : null;
 
         int inFridgeCount = 0, partlyInFridgeCount = 0;
+        IReadOnlyList<PantryStapleAddedDto>? pantryStaples = null;
         List<ShoppingListAddition> additions;
         if (request.ProductIds is null)
         {
@@ -890,6 +965,7 @@ public sealed class AddShoppingListItemsHandler(
             var plan = await RecipeShoppingLines.PlanMissingAsync(
                 ingredients, fridge, store, userId, data, own, request.RecipeIds, servingsByRecipe, cancellationToken);
             (additions, inFridgeCount, partlyInFridgeCount) = FridgeShortfall.Additions(plan);
+            pantryStaples = RecipeShoppingLines.PantryStaplesTouched(plan, data, language);
         }
         else if (isManual)
         {
@@ -914,7 +990,8 @@ public sealed class AddShoppingListItemsHandler(
             outcome.TotalCount,
             options.Limit,
             inFridgeCount,
-            partlyInFridgeCount);
+            partlyInFridgeCount,
+            pantryStaples);
     }
 
     /// <summary>Exactly the chosen products, each with every line (required or optional) of the recipes that names it.</summary>

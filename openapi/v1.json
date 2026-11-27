@@ -5512,7 +5512,7 @@
           "Me"
         ],
         "summary": "Add a planned range to the shopping list",
-        "description": "Needs `capabilities.canUsePlanner` and `canUseShoppingList` (403 otherwise). `from`, `to` (both included, at most 100 days). Every planned recipe in the range, menus expanded into their recipes, is added to the shopping list with every ingredient (required, optional and pantry staples) the caller's fridge does not cover, quantity-aware like `POST /me/shopping-list/items` without `productIds`: the need at the planned servings, summed over the recipes, minus the fridge amount once (`inFridgeCount` were left out as fully covered, `partlyInFridgeCount` went on with the fridge amount subtracted), and its servings: the entry's `servings`, or the recipe's own; a recipe planned more than once adds its servings up (at most 50). Entries that are no longer available are skipped (`skippedCount`). `recipeCount` recipes were added; `added`, `updated`, `alreadyOnList`, `totalCount` and `limit` as `POST /me/shopping-list/items`. Over the list's cap: 409 `shopping-list-full` and nothing is added.",
+        "description": "Needs `capabilities.canUsePlanner` and `canUseShoppingList` (403 otherwise). `from`, `to` (both included, at most 100 days). Every planned recipe in the range, menus expanded into their recipes, is added to the shopping list with every ingredient (required, optional and pantry staples) the caller's fridge does not cover, quantity-aware like `POST /me/shopping-list/items` without `productIds`: the need at the planned servings, summed over the recipes, minus the fridge amount once (`inFridgeCount` were left out as fully covered, `partlyInFridgeCount` went on with the fridge amount subtracted), and its servings: the entry's `servings`, or the recipe's own; a recipe planned more than once adds its servings up (at most 50). Entries that are no longer available are skipped (`skippedCount`). `recipeCount` recipes were added; `added`, `updated`, `alreadyOnList`, `totalCount` and `limit` as `POST /me/shopping-list/items`. Over the list's cap: 409 `shopping-list-full` and nothing is added. `pantryStaplesAdded` (optional, names in the request language): the pantry staples this call added or gave a new recipe source, as `POST /me/shopping-list/items` in missing mode; null when none.",
         "operationId": "AddMyMealPlanToShoppingList",
         "requestBody": {
           "content": {
@@ -5674,7 +5674,7 @@
           "Me"
         ],
         "summary": "Add products to the shopping list",
-        "description": "User level and above (403 below). `recipeIds`: 0–300 recipes, each listed or the caller's own approved recipe (404 otherwise). Three modes. **Missing** (`recipeIds` given, `productIds` omitted): the server adds every ingredient of the recipes, required, optional and pantry staples alike, that the caller's fridge (`/me/fridge`) does not cover, quantity-aware: per product the need (lines scaled to the servings the list will hold, summed over the recipes) is compared once with the fridge amount (grams with kilograms, millilitres with litres, other units only with themselves). Enough in the fridge, a fridge item without an amount, or a \"to taste\" ingredient that is there: left out (`inFridgeCount`). Less than needed: added with the fridge amount stored as the item's `inFridge`, so its `total` reads need − fridge, e.g. 3 bananas needed, 1 in the fridge → 2 (`partlyInFridgeCount`). Amounts that cannot be compared (pieces vs grams): added in full. A product already on the list whose fridge amount was already subtracted gets the new recipes in full (the fridge counts once). **Chosen** (`recipeIds` and `productIds`, 1–500, no duplicates): exactly those products, each an ingredient (required or optional) of at least one of the recipes (400 on `productIds[i]` otherwise); the fridge is not consulted. **Manual** (`recipeIds` empty, `productIds` required): active catalogue products (404 otherwise). With recipes each item remembers every given recipe that uses it, with its amount. Optional `servings` (1–50) is allowed only with exactly one recipe (400 on `servings` otherwise) and sets that recipe's servings on the list, also when it was already there; without it a recipe new to the list starts at its base servings and one already there keeps its servings. Products already on the list are merged: a new recipe or the manual mark un-checks them (`updated`); anything else changes nothing (`alreadyOnList`). Nothing is ever trimmed: when the new products would take the list over its cap (`limit`, default 200) the answer is 409 with `code` = `shopping-list-full` and nothing is added.",
+        "description": "User level and above (403 below). `recipeIds`: 0–300 recipes, each listed or the caller's own approved recipe (404 otherwise). Three modes. **Missing** (`recipeIds` given, `productIds` omitted): the server adds every ingredient of the recipes, required, optional and pantry staples alike, that the caller's fridge (`/me/fridge`) does not cover, quantity-aware: per product the need (lines scaled to the servings the list will hold, summed over the recipes) is compared once with the fridge amount (grams with kilograms, millilitres with litres, other units only with themselves). Enough in the fridge, a fridge item without an amount, or a \"to taste\" ingredient that is there: left out (`inFridgeCount`). Less than needed: added with the fridge amount stored as the item's `inFridge`, so its `total` reads need − fridge, e.g. 3 bananas needed, 1 in the fridge → 2 (`partlyInFridgeCount`). Amounts that cannot be compared (pieces vs grams): added in full. A product already on the list whose fridge amount was already subtracted gets the new recipes in full (the fridge counts once). **Chosen** (`recipeIds` and `productIds`, 1–500, no duplicates): exactly those products, each an ingredient (required or optional) of at least one of the recipes (400 on `productIds[i]` otherwise); the fridge is not consulted. **Manual** (`recipeIds` empty, `productIds` required): active catalogue products (404 otherwise). With recipes each item remembers every given recipe that uses it, with its amount. Optional `servings` (1–50) is allowed only with exactly one recipe (400 on `servings` otherwise) and sets that recipe's servings on the list, also when it was already there; without it a recipe new to the list starts at its base servings and one already there keeps its servings. Products already on the list are merged: a new recipe or the manual mark un-checks them (`updated`); anything else changes nothing (`alreadyOnList`). Nothing is ever trimmed: when the new products would take the list over its cap (`limit`, default 200) the answer is 409 with `code` = `shopping-list-full` and nothing is added. Missing mode also returns `pantryStaplesAdded` (names in the request language, `?lang=` or `Accept-Language`): the pantry staples this call added or gave a new recipe source, for the \"check your pantry\" reminder; remove them with `POST /me/shopping-list/items/remove`. Null when there are none, and in the other modes.",
         "operationId": "AddShoppingListItems",
         "requestBody": {
           "content": {
@@ -13843,6 +13843,16 @@
             "type": "integer",
             "description": "Missing mode only: distinct ingredients that were added with the fridge amount subtracted (the fridge has some, but\r\nnot enough); they are also counted in `added`/`updated`. 0 in the other modes.",
             "format": "int32"
+          },
+          "pantryStaplesAdded": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PantryStapleAddedDto"
+            },
+            "description": "Missing mode only, optional: the pantry staples (salt, oil, ...) this call put on the list, so the app can remind the\r\nuser to check the pantry and offer \"Remove them\". Each one is either a new item (counted in `added`) or an item\r\nalready on the list that gained a recipe source from this call (counted in `updated`); a staple the call left\r\nunchanged (`alreadyOnList`) or that the fridge covers is not listed. Ordered by name. Null (or absent) when the\r\ncall touched no pantry staple, and always null in chosen and manual mode (the user picked those products)."
           }
         },
         "description": "What an add did (`POST /api/v1/me/shopping-list/items`)."
@@ -20084,6 +20094,16 @@
             "type": "integer",
             "description": "Distinct ingredients added with the fridge amount subtracted (some in the fridge, not enough); also counted in\r\n`added`/`updated`.",
             "format": "int32"
+          },
+          "pantryStaplesAdded": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PantryStapleAddedDto"
+            },
+            "description": "Optional: the pantry staples (salt, oil, ...) this call put on the list, new or with a new recipe source, names in\r\nthe request language, ordered by name; exactly like `pantryStaplesAdded` of\r\n`POST /me/shopping-list/items` in missing mode. Null (or absent) when none."
           }
         },
         "description": "What \"Add to shopping list\" did for a planned range (`POST /api/v1/me/meal-plan/shopping-list`)."
@@ -20778,6 +20798,25 @@
           "user"
         ],
         "type": "string"
+      },
+      "PantryStapleAddedDto": {
+        "required": [
+          "productId",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "The product, which is also the shopping-list item's id: remove it with `DELETE /me/shopping-list/items/{productId}`,\r\nor several at once with `POST /me/shopping-list/items/remove`.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The product name in the request language (the Bulgarian name when it has none there)."
+          }
+        },
+        "description": "A pantry staple an \"add missing\" put on the shopping list (new, or with a new recipe source)."
       },
       "PendingLegalDto": {
         "required": [
