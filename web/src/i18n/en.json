@@ -531,8 +531,8 @@
     "listCovered_one": "{{count}} product is already in your fridge",
     "listCovered_other": "{{count}} products are already in your fridge",
     "listOnList": "On your list",
-    "pantryTitle": "Pantry staples, check you have them",
-    "pantryLead": "Basics like salt and oil are not counted as missing. Add the ones you need.",
+    "pantryTitle": "Pantry staples",
+    "pantryLead": "Added with the rest. Remove any you already have.",
     "pantryAdd": "Add",
     "pantryAddAria": "Add {{name}} to the shopping list",
     "author": "By {{name}}",
@@ -595,7 +595,11 @@
     "attributionWeb": "Found on the web. We translated it, the original stays with its author.",
     "attributionSite": "This recipe comes from another site. You can follow the link to the original.",
     "metaIntro": "{{title}}: {{course}} recipe, ready in {{time}}, for {{servings}} servings. Ingredients and a step-by-step method.",
-    "topBarLabel": "Recipe"
+    "topBarLabel": "Recipe",
+    "pantryRemove": "Remove",
+    "pantryRemoveAria": "Remove {{name}} from the shopping list",
+    "pantryRemoveAll": "Remove pantry staples from my list",
+    "listIncludesPantry": "Pantry staples are included."
   },
   "unit": {
     "unspecified": "as needed",
@@ -1779,7 +1783,12 @@
     "bought": "Bought",
     "itemsLeft": "{{count}} to buy",
     "moveToFridgeShort": "Move {{count}} bought to my fridge",
-    "moveToFridgeNone": "Move bought to my fridge"
+    "moveToFridgeNone": "Move bought to my fridge",
+    "pantryAdded_one": "Added pantry staple: {{names}}. Check your pantry and remove it if you already have it.",
+    "pantryAdded_other": "Added pantry staples: {{names}}. Check your pantry and remove any you already have.",
+    "pantryRemoveThem": "Remove them",
+    "pantryRemoved_one": "Pantry staple removed from your list.",
+    "pantryRemoved_other": "Pantry staples removed from your list."
   },
   "search": {
     "title": "Search recipes",

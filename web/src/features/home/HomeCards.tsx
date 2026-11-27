@@ -27,6 +27,7 @@ import { useCapabilities } from '../auth/session';
 import { useDashboard } from '../dashboard/useDashboard';
 import { useMealPlan, useMyCookbooks } from '../kitchen/kitchenData';
 import { addDays } from '../kitchen/planner/plannerDates';
+import { usePantryReminder } from '../shoppingList/usePantryReminder';
 import { useKitchenFailure } from '../kitchen/useKitchenFailure';
 import { UpsellCta } from '../pro/UpsellPrompt';
 import { useShoppingList, useShoppingListActions } from '../shoppingList/useShoppingList';
@@ -160,6 +161,7 @@ function PlannerCard() {
   const from = todayIso();
   const to = addDays(from, 6);
   const plan = useMealPlan(from, to, canUsePlanner);
+  const remindPantry = usePantryReminder();
   const toList = useAddMyMealPlanToShoppingList();
   const dinners = useMemo(() => {
     const byDate = new Map<string, MealPlanEntryDto>();
@@ -191,6 +193,7 @@ function PlannerCard() {
             action: { label: t('shoppingList.viewList'), to: paths.shoppingList(lang) },
             'data-cy': 'home-planner-list-toast',
           });
+          remindPantry(result.pantryStaplesAdded);
         },
         onError: failed,
       },

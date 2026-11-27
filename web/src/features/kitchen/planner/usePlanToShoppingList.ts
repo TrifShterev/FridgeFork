@@ -5,6 +5,7 @@ import { getGetDashboardQueryKey, getGetShoppingListQueryKey, useAddMyMealPlanTo
 import { paths } from '../../../app/paths';
 import { useLanguage } from '../../../i18n/useLanguage';
 import { useToast } from '../../../ui/Toast/toastContext';
+import { usePantryReminder } from '../../shoppingList/usePantryReminder';
 import { useKitchenFailure } from '../useKitchenFailure';
 import type { DateRange } from './plannerDates';
 
@@ -15,6 +16,7 @@ export function usePlanToShoppingList(): { run: (range: DateRange) => void; pend
   const toast = useToast();
   const queryClient = useQueryClient();
   const failed = useKitchenFailure();
+  const remindPantry = usePantryReminder();
   const toList = useAddMyMealPlanToShoppingList();
 
   const run = (range: DateRange) => {
@@ -43,6 +45,7 @@ export function usePlanToShoppingList(): { run: (range: DateRange) => void; pend
             action: { label: t('shoppingList.viewList'), to: paths.shoppingList(lang) },
             'data-cy': 'kitchen-planner-list-toast',
           });
+          remindPantry(result.pantryStaplesAdded);
         },
         onError: failed,
       },

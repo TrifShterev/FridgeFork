@@ -531,8 +531,8 @@
     "listCovered_one": "{{count}} tuote on jo jääkaapissasi",
     "listCovered_other": "{{count}} tuotetta on jo jääkaapissasi",
     "listOnList": "Listallasi",
-    "pantryTitle": "Kaapista – tarkista, että ne löytyvät",
-    "pantryLead": "Perusraaka-aineita, kuten suolaa ja öljyä, ei lasketa puuttuviksi. Lisää ne, joita tarvitset.",
+    "pantryTitle": "Kaapin perustarvikkeet",
+    "pantryLead": "Lisätään muiden mukana. Poista ne, jotka sinulla jo on.",
     "pantryAdd": "Lisää",
     "pantryAddAria": "Lisää {{name}} ostoslistalle",
     "author": "Tekijä: {{name}}",
@@ -595,7 +595,11 @@
     "attributionWeb": "Löytyi verkosta. Käänsimme sen, alkuperäinen pysyy tekijällään.",
     "attributionSite": "Tämä resepti on toiselta sivustolta. Alkuperäisen näet linkistä.",
     "metaIntro": "{{title}}: {{course}}, valmis ajassa {{time}}, {{servings}} annokselle. Ainekset ja vaiheittainen ohje.",
-    "topBarLabel": "Resepti"
+    "topBarLabel": "Resepti",
+    "pantryRemove": "Poista",
+    "pantryRemoveAria": "Poista {{name}} ostoslistalta",
+    "pantryRemoveAll": "Poista kaapin perustarvikkeet listaltani",
+    "listIncludesPantry": "Kaapin perustarvikkeet ovat mukana."
   },
   "unit": {
     "unspecified": "tarvittaessa",
@@ -1779,7 +1783,12 @@
     "bought": "Ostettu",
     "itemsLeft": "{{count}} ostettavaa",
     "moveToFridgeShort": "Siirrä ostetut ({{count}}) jääkaappiin",
-    "moveToFridgeNone": "Siirrä ostetut jääkaappiin"
+    "moveToFridgeNone": "Siirrä ostetut jääkaappiin",
+    "pantryAdded_one": "Lisättiin kaapin perustarvike: {{names}}. Tarkista kaappisi ja poista se, jos se on jo sinulla.",
+    "pantryAdded_other": "Lisättiin kaapin perustarvikkeita: {{names}}. Tarkista kaappisi ja poista ne, jotka sinulla jo on.",
+    "pantryRemoveThem": "Poista ne",
+    "pantryRemoved_one": "Kaapin perustarvike poistettiin listaltasi.",
+    "pantryRemoved_other": "Kaapin perustarvikkeet poistettiin listaltasi."
   },
   "search": {
     "title": "Reseptihaku",

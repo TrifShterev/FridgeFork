@@ -5,6 +5,7 @@
  * FridgeFork REST API. All routes live under /api/v1. The response language comes from `?lang=bg|en|fi`, then `Accept-Language`, then `bg`, and is echoed in `Content-Language`. Errors are RFC 7807 Problem Details with a stable `type` URI under `{App:PublicWebBaseUrl}/problems/` (default https://fridgefork.app/problems/; branch on its last segment) and a `traceId`. Every response carries `X-Robots-Tag: noindex`.
  * OpenAPI spec version: v1
  */
+import type { PantryStapleAddedDto } from './pantryStapleAddedDto';
 
 /**
  * What an add did (`POST /api/v1/me/shopping-list/items`).
@@ -31,4 +32,13 @@ export interface AddShoppingListItemsResponse {
      * not enough); they are also counted in `added`/`updated`. 0 in the other modes.
      */
   partlyInFridgeCount: number;
+  /**
+     * Missing mode only, optional: the pantry staples (salt, oil, ...) this call put on the list, so the app can remind the
+     * user to check the pantry and offer "Remove them". Each one is either a new item (counted in `added`) or an item
+     * already on the list that gained a recipe source from this call (counted in `updated`); a staple the call left
+     * unchanged (`alreadyOnList`) or that the fridge covers is not listed. Ordered by name. Null (or absent) when the
+     * call touched no pantry staple, and always null in chosen and manual mode (the user picked those products).
+     * @nullable
+     */
+  pantryStaplesAdded?: PantryStapleAddedDto[] | null;
 }

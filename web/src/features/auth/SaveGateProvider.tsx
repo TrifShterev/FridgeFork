@@ -27,6 +27,7 @@ import { useToast } from '../../ui/Toast/toastContext';
 import { FridgeNameDialog } from '../fridge/FridgeNameDialog';
 import { whenFridgeIdle } from '../fridge/useFridge';
 import { addSummary } from '../shoppingList/shoppingListText';
+import { usePantryReminder } from '../shoppingList/usePantryReminder';
 import { useAddToShoppingList, useShoppingListFailure } from '../shoppingList/useShoppingList';
 import styles from './SaveGate.module.css';
 import { LIMIT_MESSAGE_KEY } from './limitMessages';
@@ -70,6 +71,7 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
   const { mutateAsync: removeMenu } = useRemoveSavedMenu();
   const { mutateAsync: addItems } = useAddToShoppingList();
   const listFailure = useShoppingListFailure();
+  const remindPantry = usePantryReminder();
 
   const failed = useCallback(
     (error: unknown, pending: PendingSave | null) => {
@@ -153,8 +155,9 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
         },
         'data-cy': 'shopping-list-added-toast',
       });
+      remindPantry(result.pantryStaplesAdded);
     },
-    [lang, t, toast],
+    [lang, remindPantry, t, toast],
   );
 
   const listFailed = useCallback(

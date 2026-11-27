@@ -90,6 +90,9 @@
 
 .action {
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ff-space-1);
 }
 
 .root[aria-busy="true"] .items {
@@ -114,7 +117,7 @@
   }
 }
 
-/* Pantry staples: not "missing", offered on their own one by one. */
+/* Pantry staples: added with the rest, removable one by one or all at once. */
 .pantry {
   display: flex;
   flex-direction: column;
@@ -137,4 +140,21 @@
 
 .pantryAdd {
   margin-inline-start: auto;
+}
+
+.pantryNote {
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-small);
+}
+
+.pantryRemoveAll {
+  align-self: flex-start;
+}
+
+.pantryOnList {
+  margin-inline-start: auto;
+}
+
+.pantryOnList + .pantryAdd {
+  margin-inline-start: 0;
 }
