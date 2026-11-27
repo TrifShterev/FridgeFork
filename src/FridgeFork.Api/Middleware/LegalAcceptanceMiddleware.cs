@@ -97,7 +97,7 @@ internal sealed class AllowPendingLegalAcceptance
 
 internal static class LegalAcceptanceMiddlewareExtensions
 {
-    /// <summary>Adds the legal re-acceptance gate (after <c>UseAuthorization</c> and <c>UseRateLimiter</c>).</summary>
+    /// <summary>Adds the legal re-acceptance gate (after <c>UseAuthorization</c> and <c>UseFridgeForkRateLimits</c>).</summary>
     public static IApplicationBuilder UseLegalAcceptanceGate(this IApplicationBuilder app) =>
         app.UseMiddleware<LegalAcceptanceMiddleware>();
 

@@ -219,7 +219,7 @@ try
     // protected endpoint names, rate limits on /auth/*, and the Origin check of the refresh endpoint.
     builder.Services.AddAuth(builder.Configuration, builder.Environment);  // application-api: FridgeFork.Infrastructure.Auth
     builder.Services.AddFridgeForkAuthorization();
-    builder.Services.AddFridgeForkRateLimits(builder.Configuration, builder.Environment);
+    builder.Services.AddFridgeForkRateLimits();  // our own limiter, disposed with the host (see Http/RateLimits.cs)
     builder.Services.AddSingleton<OriginCheck>();
     // The legal re-acceptance gate caches "this account is up to date" per user (LegalAcceptanceMiddleware).
     builder.Services.AddMemoryCache();
@@ -287,7 +287,9 @@ try
     // ApiExceptionHandler maps (400, 401, 403, 404, 409, 412, 428, 503) log at their real status, at Information
     // below 500, and only true unhandled exceptions (500) log as errors. The exception itself is logged once, by the
     // exception handler middleware, and only when no IExceptionHandler handled it.
-    app.UseSerilogRequestLogging();
+    // The host's own logger, explicitly: with preserveStaticLogger the middleware would otherwise fall back to the static
+    // bootstrap logger, which ignores the Serilog:* configuration and is shared by every host in the process.
+    app.UseSerilogRequestLogging(options => options.Logger = app.Services.GetRequiredService<Serilog.ILogger>());
     // Language next: it sets the UI culture, so every Problem Details below is localized.
     app.UseRequestLanguage();
     app.UseExceptionHandler();
@@ -303,7 +305,7 @@ try
 
     app.UseAuthentication();
     app.UseAuthorization();
-    app.UseRateLimiter();
+    app.UseFridgeForkRateLimits();
     // Changed Terms / Privacy not yet accepted: /me and /admin writes answer 403 legal-acceptance-required (reads and
     // POST /me/legal-acceptance stay open).
     app.UseLegalAcceptanceGate();
