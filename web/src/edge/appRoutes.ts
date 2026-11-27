@@ -24,7 +24,7 @@ export const handleAppRoute: EdgeHandler = async (context) => {
   // The blog index keeps one address per page: the old `/en/blog?page=2` goes to `/en/blog/page/2` (page 1 is `/en/blog`).
   if (first === 'blog' && (rest.length === 0 || (rest.length === 1 && rest[0] === ''))) {
     const page = new URL(context.request.url).searchParams.get('page');
-    if (page !== null && /^[1-9]d{0,5}$/.test(page)) return redirectResponse(Number(page) > 1 ? `/${lang}/blog/page/${page}` : `/${lang}/blog`, 301);
+    if (page !== null && /^[1-9]\d{0,5}$/.test(page)) return redirectResponse(Number(page) > 1 ? `/${lang}/blog/page/${page}` : `/${lang}/blog`, 301);
     return context.next();
   }
   if (__APP_PREFIXES__.includes(first)) return appShellResponse(context, lang);

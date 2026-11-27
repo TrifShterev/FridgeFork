@@ -26,7 +26,10 @@
   min-width: 0;
 }
 
+/* The Add button can wrap under the product field at any width (longer Bulgarian strings); keep it above the open suggestion list so it stays clickable. */
 .add {
+  position: relative;
+  z-index: 11;
   flex: none;
   min-width: 6rem;
 }
@@ -80,10 +83,3 @@
   }
 }
 
-/* On a phone the Add button wraps under the product field; keep it above the open suggestion list so it stays clickable. */
-@media (width <= 768px) {
-  .add {
-    position: relative;
-    z-index: 11;
-  }
-}

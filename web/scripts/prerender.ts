@@ -286,6 +286,8 @@ async function main(): Promise<void> {
   const hasArticles = (language: Language): boolean => published.some((post) => post.lang === language);
   const indexLanguages = bundle.PAGE_LANGUAGES.filter(hasArticles);
   const blogSitemap: { html: string; lastmod: string }[] = [];
+  /** URLs of the prerendered files below `/{lang}/blog` (pages and articles), excluded one by one from the Functions in _routes.json. */
+  const blogFileUrls: string[] = [];
 
   /** The hreflang set of a page: every listed version (self included) and x-default (Bulgarian when it exists, else the first). */
   const alternatesOf = (versions: readonly { language: Language; path: string }[]): Record<string, string> => {
@@ -333,6 +335,7 @@ async function main(): Promise<void> {
     // redirected to this form by the edge (src/edge/appRoutes.ts) and by the app.
     const indexPages = bundle.blogListing(language, 1)?.totalPages ?? 1;
     for (let blogPage = 2; blogPage <= indexPages; blogPage += 1) {
+      blogFileUrls.push(`/${language}/blog/page/${String(blogPage)}`);
       await emitBlogPage(language, `/blog/page/${String(blogPage)}`, bundle.BLOG_INDEX_MODULES, {
         indexable: listed,
         alternates: {},
@@ -343,6 +346,7 @@ async function main(): Promise<void> {
     if (indexHtml !== undefined && listed && newest !== undefined) blogSitemap.push({ html: indexHtml, lastmod: newest });
 
     for (const post of blog.posts.filter((entry) => entry.lang === language)) {
+      blogFileUrls.push(`/${language}/blog/${post.slug}`);
       const versions = published.filter((entry) => entry.id === post.id);
       const html = await emitBlogPage(language, `/blog/${post.slug}`, bundle.BLOG_POST_MODULES, {
         indexable: !post.draft,
@@ -448,10 +452,16 @@ async function main(): Promise<void> {
   const routesJson = {
     version: 1,
     include: ['/', '/sitemap.xml', '/sitemaps/*', ...bundle.PAGE_LANGUAGES.map((language) => `/${language}/*`)],
-    // The blog: every article is a static file, and a blog URL with no file is a true 404 (404.html), never the SPA fallback.
-    // `/{lang}/blog` itself stays with the Function, which redirects the old `?page=N` form and otherwise serves the static file.
-    exclude: [...staticPages, ...bundle.PAGE_LANGUAGES.map((language) => `/${language}/blog/*`)],
+    // The blog: every page and article is a static file, so each is excluded by its own URL. A `/{lang}/blog/*` wildcard would also
+    // match `/{lang}/blog` itself (Pages and wrangler both), and that index must reach the Function, which redirects the old
+    // `?page=N` form (src/edge/appRoutes.ts) and otherwise serves the static file.
+    exclude: [...staticPages, ...blogFileUrls],
   };
+  // _routes.json allows 100 rules at most. Past that, fall back to the wildcard: articles stay static, `?page=N` is then only redirected by the app.
+  if (routesJson.include.length + routesJson.exclude.length > 100) {
+    routesJson.exclude = [...staticPages, ...bundle.PAGE_LANGUAGES.map((language) => `/${language}/blog/*`)];
+    console.warn('_routes.json: more than 100 rules, the blog uses /{lang}/blog/* wildcards (the edge ?page=N redirect is off).');
+  }
   await write('_routes.json', `${JSON.stringify(routesJson, null, 2)}
 `);
 
