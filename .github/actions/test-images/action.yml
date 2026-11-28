@@ -1,0 +1,55 @@
+name: Build test images
+description: >-
+  Builds the test images of tests/env/compose.e2e.yml (db-init, api, web, cypress) once, from the compose file itself, with
+  the GitHub Actions layer cache, and loads them into the runner's Docker; run.ps1 then starts its environments with -NoBuild.
+  Same images and tags as `run.ps1` builds locally.
+inputs:
+  variant:
+    description: default | analytics (the GA build of web and its Cypress image)
+    required: false
+    default: default
+runs:
+  using: composite
+  steps:
+    - uses: docker/setup-buildx-action@v3
+
+    # Mirrors Build-TestImages in tests/env/run.ps1: the FF_TEST_* values only satisfy the compose file's required variables;
+    # no build step uses them. The GA id is a fixed fake (G-TEST000000), never a real property.
+    - name: Compose variables
+      shell: bash
+      run: |
+        {
+          echo "FF_TEST_RUN_ID=build"
+          echo "FF_TEST_SA_PASSWORD=build-only"
+          echo "FF_TEST_RUNTIME_PASSWORD=build-only"
+          echo "FF_TEST_OUT=${RUNNER_TEMP}"
+          if [ "${{ inputs.variant }}" = "analytics" ]; then
+            echo "FF_TEST_WEB_TAG=analytics"; echo "FF_TEST_GA_ID=G-TEST000000"
+          else
+            echo "FF_TEST_WEB_TAG=default"; echo "FF_TEST_GA_ID="
+          fi
+        } >> "$GITHUB_ENV"
+
+    - name: Bake
+      uses: docker/bake-action@v6
+      with:
+        source: .
+        workdir: tests/env
+        files: compose.e2e.yml
+        targets: db-init,api,web,cypress
+        load: true
+        # One cache scope per image (and per web build). The Cypress image is ~5 GB of base layers: min mode keeps only its
+        # own layers' cache small.
+        set: |
+          db-init.cache-from=type=gha,scope=test-db-init
+          db-init.cache-to=type=gha,scope=test-db-init,mode=max
+          api.cache-from=type=gha,scope=test-api
+          api.cache-to=type=gha,scope=test-api,mode=max
+          web.cache-from=type=gha,scope=test-web-${{ inputs.variant }}
+          web.cache-to=type=gha,scope=test-web-${{ inputs.variant }},mode=max
+          cypress.cache-from=type=gha,scope=test-cypress-${{ inputs.variant }}
+          cypress.cache-to=type=gha,scope=test-cypress-${{ inputs.variant }},mode=min
+
+    - name: Images
+      shell: bash
+      run: docker image ls --filter label=com.fridgefork.test=1
