@@ -6,6 +6,8 @@ Branch `test/docker-disposable`, draft PR #9. Work done on 2026-11-27/28. All nu
 
 - Every automated suite now runs in an environment created for one run and removed afterwards, locally and in GitHub Actions, through one entry point: `tests/env/run.ps1`.
 - **CI run 3 (`46095715132`) passed all 17 jobs in 30 min of wall clock.** That covers unit, importer, 5 integration shards, web, component, 4 E2E shards, the analytics and edge legs, and the production image build.
+- **CI run 5 (`46118286948`), after the flake fixes, passed 17 of 17 jobs with 0 `FLAKY` tests,** i.e. no test needed its retry.
+- **Run 4 had one failure,** a test racing the account login lockout (fixed in `418a434`, test only).
 - **Integration tests: before and after.**
   - Before, the integration suite did not finish locally: it stalled at 14 GB and was killed after 2 h 50 min. The PR #8 CI job hung for 60–150 min.
   - Now all 2,095 tests run in one local process in 22 min 07 s, with an 823 MB peak. In CI each shard takes 3–15 min.
