@@ -147,6 +147,39 @@ describe('Company: create a user', () => {
     dc('company-users-create-error').should('contain.text', t('en', 'company.errors.company-inactive'));
   });
 
+  it('shows the user limit refusal in the form with the numbers from the server, keeps the e-mail, clears the password', () => {
+    cy.intercept(
+      { method: 'POST', pathname: '/api/v1/company/users' },
+      problemResponse(409, 'conflict', { code: 'company-user-limit-reached', limit: 5, used: 5 }),
+    ).as('create');
+    mountCreate();
+
+    fillCreate('late@example.com');
+    dc('company-users-create-submit').click();
+
+    cy.wait('@create');
+    dc('company-users-create-error').should('contain.text', t('en', 'company.errors.company-user-limit-reached', { limit: 5, used: 5 }));
+    dc('company-users-create-email').should('have.value', 'late@example.com');
+    dc('company-users-create-password').should('have.value', '');
+    cy.get('@done').should('not.have.been.called');
+  });
+
+  for (const lang of LANGS) {
+    it(`shows the user limit refusal in ${lang}`, () => {
+      cy.intercept(
+        { method: 'POST', pathname: '/api/v1/company/users' },
+        problemResponse(409, 'conflict', { code: 'company-user-limit-reached', limit: 3, used: 4 }),
+      ).as('create');
+      mountCreate(lang);
+
+      fillCreate();
+      dc('company-users-create-submit').click();
+
+      cy.wait('@create');
+      dc('company-users-create-error').should('contain.text', t(lang, 'company.errors.company-user-limit-reached', { limit: 3, used: 4 }));
+    });
+  }
+
   for (const lang of LANGS) {
     it(`labels the form in ${lang}`, () => {
       mountCreate(lang);

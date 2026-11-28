@@ -12,7 +12,7 @@ import { useModalDirty } from '../../../ui/Modal/modalContext';
 import { useToast } from '../../../ui/Toast/toastContext';
 import { PasswordInput } from '../../auth/PasswordInput';
 import styles from '../AdminUsers.module.css';
-import { describeOrganizationError, invalidateOrganizations } from './organizationErrors';
+import { describeOrganizationError, invalidateOrganizations, parseUserLimit } from './organizationErrors';
 
 export interface CompanyAdminFormProps {
   organizationId: string;
@@ -24,6 +24,7 @@ interface Errors {
   email?: string;
   password?: string;
   displayName?: string;
+  userLimit?: string;
 }
 
 function describeError(t: TFunction, error: unknown): Errors {
@@ -36,6 +37,7 @@ function describeError(t: TFunction, error: unknown): Errors {
         if (key.includes('email')) out.email = t('admin.users.errors.emailInvalid');
         else if (key.includes('password')) out.password = t('admin.users.errors.passwordWeak');
         else if (key.includes('displayname')) out.displayName = t('admin.users.errors.displayNameInvalid');
+        else if (key.includes('userlimit')) out.userLimit = t('admin.organizations.admins.userLimit.invalid');
       }
       if (Object.keys(out).length > 0) return out;
     }
@@ -52,8 +54,9 @@ export function CompanyAdminForm({ organizationId, onDone }: CompanyAdminFormPro
   const [email, setEmail] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
+  const [userLimit, setUserLimit] = useState('');
   const [errors, setErrors] = useState<Errors>({});
-  useModalDirty(email !== '' || displayName !== '' || password !== '');
+  useModalDirty(email !== '' || displayName !== '' || password !== '' || userLimit !== '');
 
   const submit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
@@ -61,11 +64,17 @@ export function CompanyAdminForm({ organizationId, onDone }: CompanyAdminFormPro
     const trimmed = email.trim();
     if (!EMAIL_PATTERN.test(trimmed)) next.email = t('admin.users.errors.emailInvalid');
     if (password === '') next.password = t('admin.users.errors.passwordRequired');
+    const limit = parseUserLimit(userLimit);
+    if (limit === null) {
+      next.userLimit = t(
+        userLimit.trim() === '' ? 'admin.organizations.admins.userLimit.required' : 'admin.organizations.admins.userLimit.invalid',
+      );
+    }
     setErrors(next);
-    if (Object.keys(next).length > 0) return;
+    if (Object.keys(next).length > 0 || limit === null) return;
 
     create.mutate(
-      { id: organizationId, data: { email: trimmed, displayName: displayName.trim() === '' ? null : displayName.trim(), password } },
+      { id: organizationId, data: { email: trimmed, displayName: displayName.trim() === '' ? null : displayName.trim(), password, userLimit: limit } },
       {
         onSuccess: (user) => {
           toast.show({
@@ -119,6 +128,22 @@ export function CompanyAdminForm({ organizationId, onDone }: CompanyAdminFormPro
         hint={t('admin.users.passwordHint')}
         {...(errors.password ? { error: errors.password } : {})}
         data-cy="admin-org-admin-password"
+      />
+      <Input
+        label={t('admin.organizations.admins.userLimit.label')}
+        type="number"
+        inputMode="numeric"
+        min={0}
+        max={10000}
+        step={1}
+        value={userLimit}
+        onChange={(event) => {
+          setUserLimit(event.target.value);
+        }}
+        autoComplete="off"
+        hint={t('admin.organizations.admins.userLimit.hint')}
+        {...(errors.userLimit ? { error: errors.userLimit } : {})}
+        data-cy="org-company-admin-user-limit"
       />
       {errors.form ? (
         <p className={styles.formError} role="alert" data-cy="admin-org-admin-error">

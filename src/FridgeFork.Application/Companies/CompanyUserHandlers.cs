@@ -10,21 +10,33 @@ using FridgeFork.Domain.Common;
 
 namespace FridgeFork.Application.Companies;
 
-/// <summary>Use case: the company admin's organization (<c>GET /company</c>), with its member counts.</summary>
-public sealed class GetMyCompanyHandler(IOrganizationStore organizations, ICompanyDirectory directory, ICurrentUser caller)
+/// <summary>
+/// Use case: the company admin's organization (<c>GET /company</c>), with its member counts and the caller's own seat
+/// quota (limit, live accounts created, whether another may be created).
+/// </summary>
+public sealed class GetMyCompanyHandler(
+    IOrganizationStore organizations,
+    ICompanyDirectory directory,
+    ICompanyAdminRoles companyAdmins,
+    ICurrentUser caller)
 {
     public async Task<CompanyDto> HandleAsync(CancellationToken cancellationToken)
     {
         var actor = await caller.RequireCompanyAdminAsync(directory, cancellationToken);
         var organization = await organizations.GetAsync(actor.OrganizationId, cancellationToken)
             ?? throw new EntityNotFoundException("Organization", actor.OrganizationId.ToString());
+        var quotas = await companyAdmins.GetCompanyUserQuotasAsync([actor.ActorId], cancellationToken);
+        var quota = quotas.TryGetValue(actor.ActorId, out var found) ? found : CompanyUserQuota.None;
         return new CompanyDto(
             organization.Id,
             organization.Name,
             organization.RegistryId,
             organization.CountryCode,
             organization.MemberCount,
-            organization.CompanyAdmins.Count(a => !a.IsDeleted));
+            organization.CompanyAdmins.Count(a => !a.IsDeleted),
+            quota.Limit,
+            quota.Used,
+            quota.CanCreate);
     }
 }
 
@@ -67,7 +79,9 @@ public sealed class GetCompanyUserHandler(IUserAdministration users, ICompanyDir
 
 /// <summary>
 /// Use case: a company admin creates an account in their own company: a confirmed e-mail, the chosen plan (User, Pro or
-/// Premium) with <b>no expiry</b>, and the organization set. 409 <c>email-taken</c>; 400 on <c>password</c> when the policy
+/// Premium) with <b>no expiry</b>, and the organization set. The caller is recorded as its creator, and the creation
+/// counts against the caller's user limit atomically (409 <c>company-user-limit-reached</c> with <c>limit</c> and
+/// <c>used</c> when all seats are taken; nothing is written). 409 <c>email-taken</c>; 400 on <c>password</c> when the policy
 /// rejects it. Existing accounts can never be attached to a company. Audited (<c>company.users.create</c>; never the
 /// e-mail or password).
 /// </summary>
@@ -85,7 +99,15 @@ public sealed class CreateCompanyUserHandler(
         var level = request.Plan.ToLevel();
         var displayName = string.IsNullOrWhiteSpace(request.DisplayName) ? null : request.DisplayName.Trim();
         var result = await users.CreateAsync(
-            new NewManagedUser(request.Email.Trim(), displayName, level, request.Password, null, actor.OrganizationId),
+            new NewManagedUser(
+                request.Email.Trim(),
+                displayName,
+                level,
+                request.Password,
+                null,
+                actor.OrganizationId,
+                CreatedBy: actor.ActorId,
+                EnforceCreatorLimit: true),
             cancellationToken);
         var user = CompanyUserCreation.Require(result);
 

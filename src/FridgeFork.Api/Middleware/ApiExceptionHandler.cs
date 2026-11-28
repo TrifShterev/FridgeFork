@@ -6,6 +6,7 @@ using FridgeFork.Application.Admin.Users;
 using FridgeFork.Application.Admin.Recipes;
 using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Companies;
 using FridgeFork.Application.Kitchen;
 using FridgeFork.Application.MyFridge;
 using FridgeFork.Application.MyFridge.Scans;
@@ -65,6 +66,7 @@ internal sealed partial class ApiExceptionHandler(
             ScanQuotaExceededException scanQuota => ScanQuota(scanQuota, extensions),
             SpinQuotaExceededException spinQuota => SpinQuota(spinQuota, extensions),
             SavedLimitReachedException savedLimit => SavedLimit(savedLimit, extensions),
+            CompanyUserLimitReachedException companyLimit => CompanyUserLimit(companyLimit, extensions),
             PlannerHorizonExceededException horizon => PlannerHorizon(horizon, extensions),
             ScanUnavailableException scanUnavailable => ScanUnavailable(scanUnavailable.RetryAfter, extensions),
             FridgeVisionUnavailableException => ScanUnavailable(TimeSpan.FromSeconds(ScanRetryAfterSeconds), extensions),
@@ -263,6 +265,14 @@ internal sealed partial class ApiExceptionHandler(
         extensions["kind"] = limit.KindName;
         extensions["limit"] = limit.Limit;
         return (StatusCodes.Status409Conflict, ProblemTypes.Conflict, ProblemMessages.TitleSavedLimitReached, null);
+    }
+
+    private static (int, string, string, string?) CompanyUserLimit(CompanyUserLimitReachedException limit, Dictionary<string, object?> extensions)
+    {
+        extensions["code"] = CompanyProblemCodes.CompanyUserLimitReached;
+        extensions["limit"] = limit.Limit;
+        extensions["used"] = limit.Used;
+        return (StatusCodes.Status409Conflict, ProblemTypes.Conflict, ProblemMessages.TitleCompanyUserLimitReached, null);
     }
 
     private static (int, string, string, string?) PlannerHorizon(PlannerHorizonExceededException horizon, Dictionary<string, object?> extensions)

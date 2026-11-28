@@ -100,11 +100,103 @@ internal sealed class FakeUserDirectory(params ManagedUser[] users) : IUserAdmin
 
     public Task<ManagedUserPage> ListAsync(ManagedUserQuery query, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-    public Task<CreateUserResult> CreateAsync(NewManagedUser user, CancellationToken cancellationToken) => throw new NotSupportedException();
+    /// <summary>What <see cref="CreateAsync"/> answers; null means "created" (an account built from the request).</summary>
+    public CreateUserResult? CreateResult { get; set; }
+
+    public List<NewManagedUser> CreateCalls { get; } = [];
+
+    public Task<CreateUserResult> CreateAsync(NewManagedUser user, CancellationToken cancellationToken)
+    {
+        CreateCalls.Add(user);
+        var created = new ManagedUser(
+            Guid.NewGuid(),
+            user.Email,
+            user.DisplayName,
+            user.CompanyAdmin ? [.. Roles.StoredRolesFor(user.Level), Roles.CompanyAdmin] : Roles.StoredRolesFor(user.Level),
+            user.ProExpiresAt,
+            TwoFactorEnabled: false,
+            CreatedAt: new DateTime(2026, 11, 28, 0, 0, 0, DateTimeKind.Utc),
+            LockoutEnd: null,
+            OrganizationId: user.OrganizationId,
+            OrganizationName: "E2E Company");
+        return Task.FromResult(CreateResult ?? CreateUserResult.Created(created));
+    }
 
     public Task<ManagedUser?> SoftDeleteAsync(Guid userId, Guid deletedBy, DateTime nowUtc, CancellationToken cancellationToken) => throw new NotSupportedException();
 
     public Task<ManagedUser?> RestoreAsync(Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
     public Task<EraseUserResult> EraseAsync(Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
+}
+
+/// <summary>An <see cref="ICompanyAdminRoles"/> over a dictionary of quotas; records every limit it is asked to store.</summary>
+internal sealed class FakeCompanyAdminRoles : ICompanyAdminRoles
+{
+    public Dictionary<Guid, CompanyUserQuota> Quotas { get; } = [];
+
+    public List<(Guid UserId, int Limit)> SetLimitCalls { get; } = [];
+
+    public Task<ManagedUser?> SetCompanyAdminAsync(Guid userId, bool isCompanyAdmin, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<int?> SetCompanyUserLimitAsync(Guid userId, int limit, CancellationToken cancellationToken)
+    {
+        SetLimitCalls.Add((userId, limit));
+        if (!Quotas.TryGetValue(userId, out var before))
+        {
+            return Task.FromResult<int?>(null);
+        }
+
+        Quotas[userId] = before with { Limit = limit };
+        return Task.FromResult<int?>(before.Limit);
+    }
+
+    public Task<IReadOnlyDictionary<Guid, CompanyUserQuota>> GetCompanyUserQuotasAsync(IEnumerable<Guid> companyAdminIds, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, CompanyUserQuota>>(
+            companyAdminIds.Where(Quotas.ContainsKey).Distinct().ToDictionary(id => id, id => Quotas[id]));
+}
+
+/// <summary>Collects the audit rows the handler writes.</summary>
+internal sealed class RecordingAuditLog : FridgeFork.Application.Abstractions.Auditing.IAuditLogWriter
+{
+    public List<FridgeFork.Application.Abstractions.Auditing.AuditEntry> Entries { get; } = [];
+
+    public Task WriteAsync(FridgeFork.Application.Abstractions.Auditing.AuditEntry entry, CancellationToken cancellationToken)
+    {
+        Entries.Add(entry);
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>An <see cref="IOrganizationStore"/> that only serves <c>GetAsync</c> (what the company-admin handlers read).</summary>
+internal sealed class FakeOrganizationStore(params OrganizationDetail[] organizations) : IOrganizationStore
+{
+    private readonly Dictionary<Guid, OrganizationDetail> _organizations = organizations.ToDictionary(o => o.Id);
+
+    public static OrganizationDetail Detail(Guid id, params CompanyAdminRecord[] admins) => new(
+        id,
+        "E2E Company",
+        "REG-1",
+        "REG1",
+        null,
+        new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc),
+        null,
+        new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc),
+        null,
+        null,
+        MemberCount: 3,
+        DeletedMemberCount: 0,
+        admins);
+
+    public Task<OrganizationDetail?> GetAsync(Guid organizationId, CancellationToken cancellationToken) =>
+        Task.FromResult(_organizations.TryGetValue(organizationId, out var found) ? found : null);
+
+    public Task<OrganizationPage> ListAsync(OrganizationQuery query, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<OrganizationWriteOutcome> CreateAsync(NewOrganization organization, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<OrganizationWriteOutcome> UpdateAsync(OrganizationUpdate update, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<OrganizationWriteOutcome> SetActiveAsync(Guid organizationId, bool active, Guid actorId, DateTime nowUtc, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<OrganizationWriteOutcome> DeleteIfEmptyAsync(Guid organizationId, CancellationToken cancellationToken) => throw new NotSupportedException();
 }

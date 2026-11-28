@@ -11466,7 +11466,7 @@
           "Admin"
         ],
         "summary": "Create a company admin (SuperAdmin)",
-        "description": "A new account in the organization: the Premium plan without expiry, the `CompanyAdmin` role and a confirmed e-mail. It signs in like any user (no forced 2FA, no admin idle timeout) and gets the Company area (`capabilities.canManageCompanyUsers`). `password` 10–128 characters (400 on `password` when the policy rejects it), never echoed, logged or audited. 404 unknown organization; 409 `email-taken`. Audited (`company-admins.create`). 201 with `Location` and the account.",
+        "description": "A new account in the organization: the Premium plan without expiry, the `CompanyAdmin` role and a confirmed e-mail. It signs in like any user (no forced 2FA, no admin idle timeout) and gets the Company area (`capabilities.canManageCompanyUsers`). `password` 10–128 characters (400 on `password` when the policy rejects it), never echoed, logged or audited. `userLimit` (required, 0–10000) is how many live accounts this company admin may create; change it with `PUT .../company-admins/{userId}/user-limit`. 404 unknown organization; 409 `email-taken`. Audited (`company-admins.create`, with `userLimit`). 201 with `Location` and the account.",
         "operationId": "CreateCompanyAdmin",
         "parameters": [
           {
@@ -11516,6 +11516,113 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AdminUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/organizations/{id}/company-admins/{userId}/user-limit": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Change a company admin's user limit (SuperAdmin)",
+        "description": "`userLimit` 0–10000: how many live (not soft-deleted) accounts this company admin may create. A value below the current count is allowed: it only blocks new creations (`POST /company/users` answers 409 `company-user-limit-reached`). Sessions stay. 404 unless the account is a company admin of this organization; 409 `code` = `user-deleted` when it is soft-deleted. Audited (`company-admins.user-limit-changed`, `from` and `to`) only when the value changed. Returns the company admin with `userLimit` and `usersCreated`.",
+        "operationId": "SetCompanyUserLimit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCompanyUserLimitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyAdminDto"
                 }
               }
             }
@@ -11644,7 +11751,7 @@
           "Company"
         ],
         "summary": "My company",
-        "description": "The caller's organization: name, registry id, country and member counts.",
+        "description": "The caller's organization: name, registry id, country and member counts, plus the caller's own seats: `userLimit`, `usersCreated` (live accounts the caller created) and `canCreateUsers` (`usersCreated < userLimit`).",
         "operationId": "GetMyCompany",
         "responses": {
           "401": {
@@ -11778,7 +11885,7 @@
           "Company"
         ],
         "summary": "Create an account in the company",
-        "description": "A new account in the caller's company with a confirmed e-mail and `plan` = `user`, `pro` or `premium` (no expiry while in the company; the member cannot change it). `password` 10–128 characters (400 on `password` when the policy rejects it), never echoed, logged or audited. Existing accounts cannot be attached. 409 `email-taken`. Audited (`company.users.create`). 201 with `Location`.",
+        "description": "A new account in the caller's company with a confirmed e-mail and `plan` = `user`, `pro` or `premium` (no expiry while in the company; the member cannot change it). `password` 10–128 characters (400 on `password` when the policy rejects it), never echoed, logged or audited. Existing accounts cannot be attached. Counts against the caller's user limit: 409 `code` = `company-user-limit-reached` (extensions `limit`, `used`) when all seats are taken (see `GET /company`); soft-deleting a member frees a seat. 409 `email-taken`. Audited (`company.users.create`). 201 with `Location`.",
         "operationId": "CreateCompanyUser",
         "requestBody": {
           "content": {
@@ -15938,7 +16045,9 @@
           "userId",
           "email",
           "displayName",
-          "deletedAt"
+          "deletedAt",
+          "userLimit",
+          "usersCreated"
         ],
         "type": "object",
         "properties": {
@@ -15965,6 +16074,16 @@
             ],
             "description": "When the account was soft-deleted (UTC), or null.",
             "format": "date-time"
+          },
+          "userLimit": {
+            "type": "integer",
+            "description": "How many live accounts this company admin may create (0–10000; change it with `PUT .../user-limit`).",
+            "format": "int32"
+          },
+          "usersCreated": {
+            "type": "integer",
+            "description": "Live (not soft-deleted) accounts this company admin created. May be above `userLimit` after a restore or a\nlowered limit; that only blocks new creations.",
+            "format": "int32"
           }
         },
         "description": "A company admin of an organization."
@@ -15976,7 +16095,10 @@
           "registryId",
           "countryCode",
           "memberCount",
-          "companyAdminCount"
+          "companyAdminCount",
+          "userLimit",
+          "usersCreated",
+          "canCreateUsers"
         ],
         "type": "object",
         "properties": {
@@ -16009,6 +16131,20 @@
             "type": "integer",
             "description": "Company admins that are not soft-deleted.",
             "format": "int32"
+          },
+          "userLimit": {
+            "type": "integer",
+            "description": "How many live accounts the caller may create (set by the SuperAdmin, 0–10000).",
+            "format": "int32"
+          },
+          "usersCreated": {
+            "type": "integer",
+            "description": "Live (not soft-deleted) accounts the caller created. May be above `userLimit`; soft-deleting a member frees a seat.",
+            "format": "int32"
+          },
+          "canCreateUsers": {
+            "type": "boolean",
+            "description": "True while `usersCreated` is below `userLimit`: `POST /company/users` may succeed (otherwise it answers\n409 `company-user-limit-reached`)."
           }
         },
         "description": "The company admin's organization (`GET /api/v1/company`)."
@@ -16910,7 +17046,8 @@
         "required": [
           "email",
           "displayName",
-          "password"
+          "password",
+          "userLimit"
         ],
         "type": "object",
         "properties": {
@@ -16928,6 +17065,11 @@
           "password": {
             "type": "string",
             "description": "The first password: 10–128 characters, checked against the password policy. Never echoed, logged or audited; hand it\nover on a secure channel."
+          },
+          "userLimit": {
+            "type": "integer",
+            "description": "Required: how many live accounts this company admin may create, 0–10000. Soft-deleting a member frees a seat. Change\nit later with `PUT .../company-admins/{userId}/user-limit`.",
+            "format": "int32"
           }
         },
         "description": "A new company admin account (`POST /api/v1/admin/organizations/{id}/company-admins`)."
@@ -22710,6 +22852,20 @@
           }
         },
         "description": "A preset avatar (`PUT /api/v1/me/avatar/preset`)."
+      },
+      "SetCompanyUserLimitRequest": {
+        "required": [
+          "userLimit"
+        ],
+        "type": "object",
+        "properties": {
+          "userLimit": {
+            "type": "integer",
+            "description": "How many live accounts the company admin may create, 0–10000. A value below the current count is allowed: it only\nblocks new creations.",
+            "format": "int32"
+          }
+        },
+        "description": "The body of `PUT /api/v1/admin/organizations/{id}/company-admins/{userId}/user-limit`."
       },
       "SetShoppingListItemCheckedRequest": {
         "required": [

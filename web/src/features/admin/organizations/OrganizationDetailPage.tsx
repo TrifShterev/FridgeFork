@@ -27,6 +27,7 @@ import { useCapabilities } from '../../auth/session';
 import styles from '../Admin.module.css';
 import userStyles from '../AdminUsers.module.css';
 import { CompanyAdminForm } from './CompanyAdminForm';
+import { CompanyAdminQuota } from './CompanyAdminQuota';
 import { OrganizationForm } from './OrganizationForm';
 import { describeOrganizationError, invalidateOrganizations } from './organizationErrors';
 
@@ -260,6 +261,7 @@ function OrganizationDetail({ organization }: { organization: OrganizationDetail
                       {t('admin.users.deletedOn', { date: formatDate(lang, admin.deletedAt) })}
                     </Tag>
                   ) : null}
+                  <CompanyAdminQuota key={`${admin.userId}-${admin.userLimit}`} organizationId={organization.id} admin={admin} />
                 </div>
                 <div className={userStyles.rowActions}>
                   <Button

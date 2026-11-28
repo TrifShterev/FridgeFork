@@ -84,7 +84,18 @@ public sealed record OrganizationListResponse(IReadOnlyList<OrganizationDto> Ite
 /// <param name="Email">The e-mail.</param>
 /// <param name="DisplayName">The display name, or null.</param>
 /// <param name="DeletedAt">When the account was soft-deleted (UTC), or null.</param>
-public sealed record CompanyAdminDto(Guid UserId, string Email, string? DisplayName, DateTimeOffset? DeletedAt);
+/// <param name="UserLimit">
+/// How many live accounts this company admin may create (0–10000; change it with <c>PUT .../user-limit</c>).
+/// </param>
+/// <param name="UsersCreated">
+/// Live (not soft-deleted) accounts this company admin created. May be above <c>userLimit</c> after a restore or a
+/// lowered limit; that only blocks new creations.
+/// </param>
+public sealed record CompanyAdminDto(Guid UserId, string Email, string? DisplayName, DateTimeOffset? DeletedAt, int UserLimit, int UsersCreated)
+{
+    internal static CompanyAdminDto From(CompanyAdminRecord admin, CompanyUserQuota quota) =>
+        new(admin.UserId, admin.Email, admin.DisplayName, Utc.From(admin.DeletedAt), quota.Limit, quota.Used);
+}
 
 /// <summary>One organization in full (<c>GET /api/v1/admin/organizations/{id}</c>).</summary>
 /// <param name="Id">The organization id.</param>
@@ -113,7 +124,7 @@ public sealed record OrganizationDetailDto(
     int DeletedMemberCount,
     IReadOnlyList<CompanyAdminDto> CompanyAdmins)
 {
-    internal static OrganizationDetailDto From(OrganizationDetail detail) => new(
+    internal static OrganizationDetailDto From(OrganizationDetail detail, IReadOnlyDictionary<Guid, CompanyUserQuota> quotas) => new(
         detail.Id,
         detail.Name,
         detail.RegistryId,
@@ -125,7 +136,7 @@ public sealed record OrganizationDetailDto(
         detail.IsActive,
         detail.MemberCount,
         detail.DeletedMemberCount,
-        [.. detail.CompanyAdmins.Select(a => new CompanyAdminDto(a.UserId, a.Email, a.DisplayName, Utc.From(a.DeletedAt)))]);
+        [.. detail.CompanyAdmins.Select(a => CompanyAdminDto.From(a, quotas.TryGetValue(a.UserId, out var quota) ? quota : CompanyUserQuota.None))]);
 }
 
 /// <summary>A new organization, or its new values (<c>POST</c> / <c>PUT /api/v1/admin/organizations</c>).</summary>
@@ -193,10 +204,18 @@ public sealed class OrganizationIdCommandValidator : AbstractValidator<Organizat
 /// The first password: 10–128 characters, checked against the password policy. Never echoed, logged or audited; hand it
 /// over on a secure channel.
 /// </param>
-public sealed record CreateCompanyAdminRequest(string Email, string? DisplayName, string Password)
+/// <param name="UserLimit">
+/// Required: how many live accounts this company admin may create, 0–10000. Soft-deleting a member frees a seat. Change
+/// it later with <c>PUT .../company-admins/{userId}/user-limit</c>.
+/// </param>
+public sealed record CreateCompanyAdminRequest(
+    string Email,
+    string? DisplayName,
+    string Password,
+    [property: System.Text.Json.Serialization.JsonRequired] int UserLimit)
 {
     /// <summary>Keeps the password out of logs and debugger views.</summary>
-    public override string ToString() => "CreateCompanyAdminRequest { }";
+    public override string ToString() => $"CreateCompanyAdminRequest {{ UserLimit = {UserLimit} }}";
 }
 
 /// <summary>Rules for <see cref="CreateCompanyAdminRequest"/>.</summary>
@@ -210,6 +229,42 @@ public sealed class CreateCompanyAdminRequestValidator : AbstractValidator<Creat
         RuleFor(r => r.Password).NotEmpty()
             .MinimumLength(CreateUserRequestValidator.MinPasswordLength)
             .MaximumLength(CreateUserRequestValidator.MaxPasswordLength);
+        RuleFor(r => r.UserLimit).InclusiveBetween(CompanyUserLimits.Min, CompanyUserLimits.Max);
+    }
+}
+
+/// <summary>The body of <c>PUT /api/v1/admin/organizations/{id}/company-admins/{userId}/user-limit</c>.</summary>
+/// <param name="UserLimit">
+/// How many live accounts the company admin may create, 0–10000. A value below the current count is allowed: it only
+/// blocks new creations.
+/// </param>
+public sealed record SetCompanyUserLimitRequest([property: System.Text.Json.Serialization.JsonRequired] int UserLimit);
+
+/// <summary>Rules for <see cref="SetCompanyUserLimitRequest"/>.</summary>
+public sealed class SetCompanyUserLimitRequestValidator : AbstractValidator<SetCompanyUserLimitRequest>
+{
+    public SetCompanyUserLimitRequestValidator()
+    {
+        RuleFor(r => r.UserLimit).InclusiveBetween(CompanyUserLimits.Min, CompanyUserLimits.Max);
+    }
+}
+
+/// <summary>A company admin's new user limit: the route's ids and the body.</summary>
+/// <param name="OrganizationId">The organization (route).</param>
+/// <param name="UserId">The company admin (route; never trusted).</param>
+/// <param name="Body">The new limit.</param>
+public sealed record SetCompanyUserLimitCommand(Guid OrganizationId, Guid UserId, SetCompanyUserLimitRequest Body);
+
+/// <summary>Rules for <see cref="SetCompanyUserLimitCommand"/> (the body is validated on its own).</summary>
+public sealed class SetCompanyUserLimitCommandValidator : AbstractValidator<SetCompanyUserLimitCommand>
+{
+    public SetCompanyUserLimitCommandValidator()
+    {
+        RuleFor(c => c.OrganizationId).NotEmpty();
+        RuleFor(c => c.UserId).NotEmpty();
+        RuleFor(c => c.Body).NotNull();
+        RuleFor(c => c.Body.UserLimit).InclusiveBetween(CompanyUserLimits.Min, CompanyUserLimits.Max)
+            .OverridePropertyName("userLimit").When(c => c.Body is not null);
     }
 }
 
@@ -272,9 +327,18 @@ internal static class OrganizationWrites
 
     public static string Json(Dictionary<string, object?> details) => JsonSerializer.Serialize(details);
 
-    public static async Task<OrganizationDetailDto> ReadAsync(IOrganizationStore store, Guid organizationId, CancellationToken cancellationToken) =>
-        OrganizationDetailDto.From(await store.GetAsync(organizationId, cancellationToken)
-            ?? throw new EntityNotFoundException("Organization", organizationId.ToString()));
+    /// <summary>The organization in full, with each company admin's seat quota (one batch read), or 404.</summary>
+    public static async Task<OrganizationDetailDto> ReadAsync(
+        IOrganizationStore store,
+        ICompanyAdminRoles companyAdmins,
+        Guid organizationId,
+        CancellationToken cancellationToken)
+    {
+        var detail = await store.GetAsync(organizationId, cancellationToken)
+            ?? throw new EntityNotFoundException("Organization", organizationId.ToString());
+        var quotas = await companyAdmins.GetCompanyUserQuotasAsync(detail.CompanyAdmins.Select(a => a.UserId), cancellationToken);
+        return OrganizationDetailDto.From(detail, quotas);
+    }
 }
 
 /// <summary>Use case: list organizations (SuperAdmin), filtered by text and status, paged.</summary>
@@ -295,13 +359,13 @@ public sealed class ListOrganizationsHandler(IOrganizationStore store, ICurrentU
 }
 
 /// <summary>Use case: one organization with its company admins (SuperAdmin). 404 when unknown.</summary>
-public sealed class GetOrganizationHandler(IOrganizationStore store, ICurrentUser caller)
+public sealed class GetOrganizationHandler(IOrganizationStore store, ICompanyAdminRoles companyAdmins, ICurrentUser caller)
 {
     public async Task<OrganizationDetailDto> HandleAsync(OrganizationIdCommand query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         caller.RequireSuperAdmin();
-        return await OrganizationWrites.ReadAsync(store, query.OrganizationId, cancellationToken);
+        return await OrganizationWrites.ReadAsync(store, companyAdmins, query.OrganizationId, cancellationToken);
     }
 }
 
@@ -309,7 +373,7 @@ public sealed class GetOrganizationHandler(IOrganizationStore store, ICurrentUse
 /// Use case: create an organization (SuperAdmin). 409 <c>registry-id-taken</c> when another organization has the same
 /// normalized registry id. Audited (<c>organizations.create</c>). Returns the new organization.
 /// </summary>
-public sealed class CreateOrganizationHandler(IOrganizationStore store, IAuditLogWriter audit, ICurrentUser caller, TimeProvider timeProvider)
+public sealed class CreateOrganizationHandler(IOrganizationStore store, ICompanyAdminRoles companyAdmins, IAuditLogWriter audit, ICurrentUser caller, TimeProvider timeProvider)
 {
     public async Task<OrganizationDetailDto> HandleAsync(OrganizationWriteRequest request, CancellationToken cancellationToken)
     {
@@ -339,7 +403,7 @@ public sealed class CreateOrganizationHandler(IOrganizationStore store, IAuditLo
                 })),
             cancellationToken);
 
-        return await OrganizationWrites.ReadAsync(store, id, cancellationToken);
+        return await OrganizationWrites.ReadAsync(store, companyAdmins, id, cancellationToken);
     }
 }
 
@@ -347,7 +411,7 @@ public sealed class CreateOrganizationHandler(IOrganizationStore store, IAuditLo
 /// Use case: change an organization's name, registry id and country (SuperAdmin), active or deactivated. 404 unknown; 409
 /// <c>registry-id-taken</c>. Audited (<c>organizations.update</c>, values before and after) when something changed.
 /// </summary>
-public sealed class UpdateOrganizationHandler(IOrganizationStore store, IAuditLogWriter audit, ICurrentUser caller, TimeProvider timeProvider)
+public sealed class UpdateOrganizationHandler(IOrganizationStore store, ICompanyAdminRoles companyAdmins, IAuditLogWriter audit, ICurrentUser caller, TimeProvider timeProvider)
 {
     public async Task<OrganizationDetailDto> HandleAsync(UpdateOrganizationCommand command, CancellationToken cancellationToken)
     {
@@ -388,7 +452,7 @@ public sealed class UpdateOrganizationHandler(IOrganizationStore store, IAuditLo
                 cancellationToken);
         }
 
-        return await OrganizationWrites.ReadAsync(store, command.OrganizationId, cancellationToken);
+        return await OrganizationWrites.ReadAsync(store, companyAdmins, command.OrganizationId, cancellationToken);
     }
 }
 
@@ -397,6 +461,7 @@ internal static class OrganizationActivation
 {
     public static async Task<OrganizationDetailDto> SetAsync(
         IOrganizationStore store,
+        ICompanyAdminRoles companyAdmins,
         IAuditLogWriter audit,
         ActorContext actor,
         Guid organizationId,
@@ -420,7 +485,7 @@ internal static class OrganizationActivation
                 cancellationToken);
         }
 
-        return await OrganizationWrites.ReadAsync(store, organizationId, cancellationToken);
+        return await OrganizationWrites.ReadAsync(store, companyAdmins, organizationId, cancellationToken);
     }
 }
 
@@ -429,14 +494,14 @@ internal static class OrganizationActivation
 /// members, their plans and shared recipes stay. Idempotent (no audit row when it already was). 404 unknown. Audited
 /// (<c>organizations.deactivate</c>).
 /// </summary>
-public sealed class DeactivateOrganizationHandler(IOrganizationStore store, IAuditLogWriter audit, ICurrentUser caller, TimeProvider timeProvider)
+public sealed class DeactivateOrganizationHandler(IOrganizationStore store, ICompanyAdminRoles companyAdmins, IAuditLogWriter audit, ICurrentUser caller, TimeProvider timeProvider)
 {
     public async Task<OrganizationDetailDto> HandleAsync(OrganizationIdCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         var actor = caller.RequireSuperAdmin();
         return await OrganizationActivation.SetAsync(
-            store, audit, actor, command.OrganizationId, active: false, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
+            store, companyAdmins, audit, actor, command.OrganizationId, active: false, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
     }
 }
 
@@ -444,14 +509,14 @@ public sealed class DeactivateOrganizationHandler(IOrganizationStore store, IAud
 /// Use case: reactivate an organization (SuperAdmin). Idempotent (no audit row when it already was active). 404 unknown.
 /// Audited (<c>organizations.reactivate</c>).
 /// </summary>
-public sealed class ReactivateOrganizationHandler(IOrganizationStore store, IAuditLogWriter audit, ICurrentUser caller, TimeProvider timeProvider)
+public sealed class ReactivateOrganizationHandler(IOrganizationStore store, ICompanyAdminRoles companyAdmins, IAuditLogWriter audit, ICurrentUser caller, TimeProvider timeProvider)
 {
     public async Task<OrganizationDetailDto> HandleAsync(OrganizationIdCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         var actor = caller.RequireSuperAdmin();
         return await OrganizationActivation.SetAsync(
-            store, audit, actor, command.OrganizationId, active: true, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
+            store, companyAdmins, audit, actor, command.OrganizationId, active: true, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
     }
 }
 
@@ -489,7 +554,8 @@ public sealed class DeleteOrganizationHandler(IOrganizationStore store, IAuditLo
 /// Use case: create a company admin account in an organization (SuperAdmin). The account is a member of the organization
 /// with the Premium plan (no expiry) and the <c>CompanyAdmin</c> role, and a confirmed e-mail. It signs in like any user
 /// (no forced 2FA, no admin idle timeout). 404 unknown organization; 409 <c>email-taken</c>; 400 on <c>password</c> when
-/// the policy rejects it. Audited (<c>company-admins.create</c>; never the e-mail or password).
+/// the policy rejects it. The required user limit (0–10000) is stored on the account, and the account records the
+/// SuperAdmin as its creator. Audited (<c>company-admins.create</c> with <c>userLimit</c>; never the e-mail or password).
 /// </summary>
 public sealed class CreateCompanyAdminHandler(
     IOrganizationStore organizations,
@@ -508,7 +574,16 @@ public sealed class CreateCompanyAdminHandler(
         var body = command.Body;
         var displayName = string.IsNullOrWhiteSpace(body.DisplayName) ? null : body.DisplayName.Trim();
         var result = await users.CreateAsync(
-            new NewManagedUser(body.Email.Trim(), displayName, RoleLevel.Premium, body.Password, null, organization.Id, CompanyAdmin: true),
+            new NewManagedUser(
+                body.Email.Trim(),
+                displayName,
+                RoleLevel.Premium,
+                body.Password,
+                null,
+                organization.Id,
+                CompanyAdmin: true,
+                CreatedBy: actor.ActorId,
+                CompanyUserLimit: body.UserLimit),
             cancellationToken);
         var user = CompanyUserCreation.Require(result);
 
@@ -523,6 +598,7 @@ public sealed class CreateCompanyAdminHandler(
                 {
                     ["organizationId"] = organization.Id,
                     ["role"] = "premium",
+                    ["userLimit"] = body.UserLimit,
                 })),
             cancellationToken);
 
@@ -581,6 +657,68 @@ public sealed class RevokeCompanyAdminHandler(
     }
 }
 
+/// <summary>
+/// Use case: change how many live accounts a company admin may create (SuperAdmin). 404 unless the account is a company
+/// admin of this organization; 409 <c>user-deleted</c> when it is soft-deleted. Any value 0–10000 is allowed, also one
+/// below the current count (that only blocks new creations). Sessions stay. Audited
+/// (<c>company-admins.user-limit-changed</c>, <c>from</c> and <c>to</c>) only when the value changed. Returns the company
+/// admin with its quota.
+/// </summary>
+public sealed class SetCompanyUserLimitHandler(
+    ICompanyDirectory directory,
+    IUserAdministration users,
+    ICompanyAdminRoles companyAdmins,
+    IAuditLogWriter audit,
+    ICurrentUser caller)
+{
+    public async Task<CompanyAdminDto> HandleAsync(SetCompanyUserLimitCommand command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var actor = caller.RequireSuperAdmin();
+        if (!await directory.IsMemberAsync(command.OrganizationId, command.UserId, cancellationToken))
+        {
+            throw new EntityNotFoundException("User", command.UserId.ToString());
+        }
+
+        var target = await users.FindAsync(command.UserId, cancellationToken);
+        if (target is null || target.OrganizationId != command.OrganizationId || !target.IsCompanyAdmin)
+        {
+            throw new EntityNotFoundException("User", command.UserId.ToString());
+        }
+
+        if (target.IsDeleted)
+        {
+            throw new StateConflictException(UserProblemCodes.UserDeleted, "The account is soft-deleted.");
+        }
+
+        var limit = command.Body.UserLimit;
+        var before = await companyAdmins.SetCompanyUserLimitAsync(command.UserId, limit, cancellationToken)
+            ?? throw new EntityNotFoundException("User", command.UserId.ToString());
+
+        if (before != limit)
+        {
+            await audit.WriteAsync(
+                new AuditEntry(
+                    actor.ActorId,
+                    AuditActions.CompanyAdminUserLimitChanged,
+                    "User",
+                    command.UserId.ToString(),
+                    actor.Ip,
+                    OrganizationWrites.Json(new(StringComparer.Ordinal)
+                    {
+                        ["organizationId"] = command.OrganizationId,
+                        ["from"] = before,
+                        ["to"] = limit,
+                    })),
+                cancellationToken);
+        }
+
+        var quotas = await companyAdmins.GetCompanyUserQuotasAsync([command.UserId], cancellationToken);
+        var quota = quotas.TryGetValue(command.UserId, out var found) ? found : new CompanyUserQuota(limit, 0);
+        return new CompanyAdminDto(target.Id, target.Email, target.DisplayName, Utc.From(target.DeletedAt), quota.Limit, quota.Used);
+    }
+}
+
 /// <summary>The outcome of creating a company account: the account, or the problem to answer.</summary>
 internal static class CompanyUserCreation
 {
@@ -595,6 +733,9 @@ internal static class CompanyUserCreation
                     result.ErrorCodes.Select(code => new ValidationFailure("password", $"The password does not meet the password rules ({code}).")));
             case CreateUserFailure.InvalidEmail:
                 throw new ValidationException([new ValidationFailure("email", "The e-mail cannot be used as a sign-in name.")]);
+            case CreateUserFailure.CompanyUserLimitReached:
+                var quota = result.Quota ?? CompanyUserQuota.None;
+                throw new CompanyUserLimitReachedException(quota.Limit, quota.Used);
         }
 
         return result.User ?? throw new InvalidOperationException("The account was not created.");

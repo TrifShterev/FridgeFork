@@ -147,8 +147,8 @@ internal static class E2eSeeder
         var companyId = await EnsureOrganizationAsync(db, SeedIds.For("org:e2e-company"), "E2E Company", "E2E-0001", "BG", ct);
         var otherId = await EnsureOrganizationAsync(db, SeedIds.For("org:e2e-other-co"), "E2E Other Co", "E2E-0002", "FI", ct);
         string[] companyAdminRoles = [.. Roles.StoredRolesFor(RoleLevel.Premium), Roles.CompanyAdmin];
-        changed += await EnsureUserAsync(users, keyStore, options.CompanyAdminEmail, options.CompanyAdminPassword, "E2E Company Admin", companyAdminRoles, null, ct, companyId);
-        changed += await EnsureUserAsync(users, keyStore, options.CompanyUserEmail, options.CompanyUserPassword, "E2E Company User", Roles.StoredRolesFor(RoleLevel.Pro), null, ct, companyId);
+        changed += await EnsureUserAsync(users, keyStore, options.CompanyAdminEmail, options.CompanyAdminPassword, "E2E Company Admin", companyAdminRoles, null, ct, companyId, companyUserLimit: 25);
+        changed += await EnsureUserAsync(users, keyStore, options.CompanyUserEmail, options.CompanyUserPassword, "E2E Company User", Roles.StoredRolesFor(RoleLevel.Pro), null, ct, companyId, createdBy: SeedIds.User(options.CompanyAdminEmail));
         changed += await EnsureUserAsync(users, keyStore, options.OtherCoEmail, options.OtherCoPassword, "E2E Other Co User", Roles.StoredRolesFor(RoleLevel.User), null, ct, otherId);
         return changed;
     }
@@ -229,7 +229,7 @@ internal static class E2eSeeder
     }
 
     private static async Task<int> EnsureUserAsync(
-        UserManager<ApplicationUser> users, IUserAuthenticatorKeyStore<ApplicationUser> store, string email, string password, string displayName, IReadOnlyList<string> roleNames, string? totpKey, CancellationToken ct, Guid? organizationId = null)
+        UserManager<ApplicationUser> users, IUserAuthenticatorKeyStore<ApplicationUser> store, string email, string password, string displayName, IReadOnlyList<string> roleNames, string? totpKey, CancellationToken ct, Guid? organizationId = null, Guid? createdBy = null, int? companyUserLimit = null)
     {
         var changed = false;
         var user = await users.FindByEmailAsync(email);
@@ -245,13 +245,15 @@ internal static class E2eSeeder
                 PreferredLanguage = Language.En,
                 CreatedAt = DateTime.UtcNow,
                 OrganizationId = organizationId,
+                CreatedBy = createdBy,
+                CompanyUserLimit = companyUserLimit,
             };
             IdentitySupport.Throw(await users.CreateAsync(user, password), "create user " + email);
             changed = true;
         }
         else
         {
-            if (!user.EmailConfirmed || user.DisplayName != displayName || user.OrganizationId != organizationId || user.LockoutEnd is not null || user.AccessFailedCount != 0
+            if (!user.EmailConfirmed || user.DisplayName != displayName || user.OrganizationId != organizationId || user.CreatedBy != createdBy || user.CompanyUserLimit != companyUserLimit || user.LockoutEnd is not null || user.AccessFailedCount != 0
                 || user.FailedLoginWindowStartedAt is not null || user.DeletedAt is not null || user.DeletedBy is not null)
             {
                 user.DeletedAt = null;
@@ -259,6 +261,8 @@ internal static class E2eSeeder
                 user.EmailConfirmed = true;
                 user.DisplayName = displayName;
                 user.OrganizationId = organizationId;
+                user.CreatedBy = createdBy;
+                user.CompanyUserLimit = companyUserLimit;
                 user.LockoutEnd = null;
                 user.AccessFailedCount = 0;
                 user.FailedLoginWindowStartedAt = null;

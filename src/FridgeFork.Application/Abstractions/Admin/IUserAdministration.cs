@@ -211,6 +211,21 @@ public sealed record ManagedUser(
 /// <param name="ProExpiresAt">When the plan ends (UTC) for a Pro or Premium account, else null.</param>
 /// <param name="OrganizationId">The organization the account belongs to from the start (company accounts), or null.</param>
 /// <param name="CompanyAdmin">Also give the <c>CompanyAdmin</c> role (needs <paramref name="OrganizationId"/>).</param>
+/// <param name="CreatedBy">
+/// The account that creates this one (the acting Admin, SuperAdmin or company admin, from the access token); stored as
+/// <c>ApplicationUser.CreatedBy</c>. Null only for accounts no one creates on someone's behalf.
+/// </param>
+/// <param name="CompanyUserLimit">
+/// For a company admin (<paramref name="CompanyAdmin"/> true) only: how many live accounts it may create
+/// (0..<see cref="Companies.CompanyUserLimits.Max"/>). Ignored for any other account.
+/// </param>
+/// <param name="EnforceCreatorLimit">
+/// Enforce the seat limit of <paramref name="CreatedBy"/> atomically with the insert: inside the transaction the creator's
+/// row is locked, its stored <c>CompanyUserLimit</c> is read (null counts as 0) and its live created accounts are
+/// counted; when the count is at or above the limit nothing is written and the result is
+/// <see cref="CreateUserFailure.CompanyUserLimitReached"/> with <see cref="CreateUserResult.Quota"/>. Needs
+/// <paramref name="CreatedBy"/>.
+/// </param>
 public sealed record NewManagedUser(
     string Email,
     string? DisplayName,
@@ -218,7 +233,10 @@ public sealed record NewManagedUser(
     string Password,
     DateTime? ProExpiresAt,
     Guid? OrganizationId = null,
-    bool CompanyAdmin = false)
+    bool CompanyAdmin = false,
+    Guid? CreatedBy = null,
+    int? CompanyUserLimit = null,
+    bool EnforceCreatorLimit = false)
 {
     /// <summary>Keeps the password out of logs and debugger views.</summary>
     public override string ToString() => $"NewManagedUser {{ Email = {Email}, Level = {Level} }}";
@@ -235,15 +253,30 @@ public enum CreateUserFailure
 
     /// <summary>Identity rejected the e-mail or user name format.</summary>
     InvalidEmail = 2,
+
+    /// <summary>
+    /// The creator (<see cref="NewManagedUser.CreatedBy"/>) already has as many live accounts as its company user limit
+    /// allows (<see cref="NewManagedUser.EnforceCreatorLimit"/>); nothing was written (<see cref="CreateUserResult.Quota"/>).
+    /// </summary>
+    CompanyUserLimitReached = 3,
 }
 
 /// <summary>The outcome of <see cref="IUserAdministration.CreateAsync"/>.</summary>
 /// <param name="User">The new account, when created.</param>
 /// <param name="Failure">Why it was not created, or null.</param>
 /// <param name="ErrorCodes">Identity error codes (e.g. <c>PasswordTooShort</c>), never the password.</param>
-public sealed record CreateUserResult(ManagedUser? User, CreateUserFailure? Failure, IReadOnlyList<string> ErrorCodes)
+/// <param name="Quota">The creator's seat quota when <see cref="CreateUserFailure.CompanyUserLimitReached"/>, else null.</param>
+public sealed record CreateUserResult(
+    ManagedUser? User,
+    CreateUserFailure? Failure,
+    IReadOnlyList<string> ErrorCodes,
+    Companies.CompanyUserQuota? Quota = null)
 {
     public static CreateUserResult Created(ManagedUser user) => new(user, null, []);
 
     public static CreateUserResult Failed(CreateUserFailure failure, IReadOnlyList<string> errorCodes) => new(null, failure, errorCodes);
+
+    /// <summary>The creator's seat limit is reached; nothing was written.</summary>
+    public static CreateUserResult LimitReached(Companies.CompanyUserQuota quota) =>
+        new(null, CreateUserFailure.CompanyUserLimitReached, [], quota);
 }

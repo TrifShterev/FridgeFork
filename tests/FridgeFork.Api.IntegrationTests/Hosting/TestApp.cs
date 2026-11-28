@@ -270,14 +270,17 @@ public sealed class TestApp : IAsyncDisposable
     /// A company admin of <paramref name="organizationId"/>: the stored roles of <paramref name="level"/> (Premium by default) plus
     /// <c>CompanyAdmin</c>, the organization set, no 2FA, current legal documents accepted.
     /// </summary>
-    public Task<TestUser> CreateCompanyAdminAsync(Guid organizationId, RoleLevel level = RoleLevel.Premium) =>
-        CreateOrganizationAccountAsync(organizationId, level, companyAdmin: true);
+    public Task<TestUser> CreateCompanyAdminAsync(Guid organizationId, RoleLevel level = RoleLevel.Premium, int? companyUserLimit = DefaultCompanyUserLimit) =>
+        CreateOrganizationAccountAsync(organizationId, level, companyAdmin: true, companyUserLimit);
+
+    /// <summary>The seat limit test company admins get unless a test says otherwise: roomy, so only the limit tests ever hit it.</summary>
+    public const int DefaultCompanyUserLimit = 1000;
 
     /// <summary>An ordinary member of <paramref name="organizationId"/> at <paramref name="level"/> (no 2FA, consents accepted).</summary>
     public Task<TestUser> CreateOrganizationMemberAsync(Guid organizationId, RoleLevel level = RoleLevel.User) =>
         CreateOrganizationAccountAsync(organizationId, level, companyAdmin: false);
 
-    private async Task<TestUser> CreateOrganizationAccountAsync(Guid organizationId, RoleLevel level, bool companyAdmin)
+    private async Task<TestUser> CreateOrganizationAccountAsync(Guid organizationId, RoleLevel level, bool companyAdmin, int? companyUserLimit = null)
     {
         var stored = Roles.StoredRolesFor(level);
         var user = await CreateUserAsync(stored[0], enrolled: false);
@@ -296,6 +299,7 @@ public sealed class TestApp : IAsyncDisposable
         }
 
         entity.OrganizationId = organizationId;
+        entity.CompanyUserLimit = companyAdmin ? companyUserLimit : null;
         Check(await users.UpdateAsync(entity));
         return user;
     }

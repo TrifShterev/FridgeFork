@@ -24,6 +24,48 @@ public static class CompanyProblemCodes
 
     /// <summary>The organization still has members, soft-deleted ones included (409).</summary>
     public const string OrganizationNotEmpty = "organization-not-empty";
+
+    /// <summary>
+    /// The company admin already has as many live accounts as its user limit allows (409, extensions <c>limit</c> and
+    /// <c>used</c>).
+    /// </summary>
+    public const string CompanyUserLimitReached = "company-user-limit-reached";
+}
+
+/// <summary>
+/// The company admin's seats are all taken: it already has <see cref="Used"/> live accounts it created and its limit is
+/// <see cref="Limit"/>. Maps to <b>409</b> <c>company-user-limit-reached</c> with the extensions <c>code</c>,
+/// <c>limit</c> and <c>used</c>. Nothing was written.
+/// </summary>
+public sealed class CompanyUserLimitReachedException : Exception
+{
+    public CompanyUserLimitReachedException(int limit, int used)
+        : base($"The company user limit ({limit}) is reached ({used} used).")
+    {
+        Limit = limit;
+        Used = used;
+    }
+
+    public CompanyUserLimitReachedException()
+        : base("The company user limit is reached.")
+    {
+    }
+
+    public CompanyUserLimitReachedException(string message)
+        : base(message)
+    {
+    }
+
+    public CompanyUserLimitReachedException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+
+    /// <summary>The company admin's limit.</summary>
+    public int Limit { get; }
+
+    /// <summary>Live accounts it created.</summary>
+    public int Used { get; }
 }
 
 /// <summary>

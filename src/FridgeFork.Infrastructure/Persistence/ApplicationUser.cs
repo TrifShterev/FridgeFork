@@ -73,4 +73,17 @@ public class ApplicationUser : IdentityUser<Guid>
 
     /// <summary>The organization (company) the account belongs to; null for ordinary accounts.</summary>
     public Guid? OrganizationId { get; set; }
+
+    /// <summary>
+    /// The account that created this one (a company admin, Admin or SuperAdmin). Null for self sign-up, accounts made
+    /// without a creator (importer, seed) and when the creator was permanently erased. No foreign key (a self-reference
+    /// cannot be SET NULL on SQL Server); <c>UserContentEraser</c> nulls it when the creator is erased.
+    /// </summary>
+    public Guid? CreatedBy { get; set; }
+
+    /// <summary>
+    /// How many live accounts (<see cref="DeletedAt"/> null) this company admin may have created (0 to 10000). Meaningful
+    /// only for CompanyAdmin accounts; null for everyone else.
+    /// </summary>
+    public int? CompanyUserLimit { get; set; }
 }

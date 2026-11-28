@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { BLOG_ARTICLE } from '../../blog/articles';
 import { BlogLink } from '../blog/BlogLink';
 import { Link, useSearchParams } from 'react-router';
-import { useListCompanyUsers } from '../../api/generated/endpoints/company/company';
+import { useGetMyCompany, useListCompanyUsers } from '../../api/generated/endpoints/company/company';
 import type { CompanyUserDto } from '../../api/generated/model/companyUserDto';
 import type { ListCompanyUsersParams } from '../../api/generated/model/listCompanyUsersParams';
 import { UserStatusFilter } from '../../api/generated/model/userStatusFilter';
@@ -84,6 +84,9 @@ export function CompanyUsersPage() {
     ...(status !== UserStatusFilter.active ? { status } : {}),
   };
   const list = useListCompanyUsers(params, { query: { placeholderData: keepPreviousData, staleTime: 15_000 } });
+  // Same query as the company layout, so it is already cached. The server decides; `canCreateUsers` is only displayed.
+  const company = useGetMyCompany({ query: { staleTime: 15_000 } });
+  const limitReached = company.data?.canCreateUsers === false;
   const totalPages = list.data ? Math.max(1, Math.ceil(list.data.totalCount / list.data.pageSize)) : 1;
 
   let body: ReactNode;
@@ -153,12 +156,26 @@ export function CompanyUsersPage() {
           onClick={() => {
             setCreating(true);
           }}
+          disabled={limitReached}
+          aria-describedby={limitReached ? 'company-user-limit-reached' : undefined}
           data-cy="company-users-create"
         >
           {t('company.create.open')}
         </Button>
       </div>
       <p className={styles.lead}>{t('company.users.lead')}</p>
+      {company.data ? (
+        <div className={styles.rowMain} data-cy="company-user-quota-region">
+          <p className={styles.hint} data-cy="company-user-quota">
+            {t('company.users.quota', { used: company.data.usersCreated, limit: company.data.userLimit })}
+          </p>
+          {limitReached ? (
+            <p id="company-user-limit-reached" className={styles.bannerInfo} role="status" data-cy="company-user-limit-reached">
+              {t('company.users.limitReached')}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       <BlogLink article={BLOG_ARTICLE.restaurantKitchens} textKey="blogLinks.companyTips" data-cy="company-users-blog-link" />
 
       <div className={styles.filters} role="search" data-cy="company-users-filters">

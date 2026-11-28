@@ -23,6 +23,8 @@ export function describeCompanyError(t: TFunction, error: unknown): string {
         return t('company.errors.cannot-manage-self');
       case 'user-deleted':
         return t('company.errors.user-deleted');
+      case 'company-user-limit-reached':
+        return t('company.errors.company-user-limit-reached', { limit: error.problem.limit ?? 0, used: error.problem.used ?? 0 });
       case 'email-taken':
         return t('company.errors.email-taken');
       case 'shopping-list-full':

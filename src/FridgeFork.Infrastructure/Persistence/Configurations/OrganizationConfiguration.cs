@@ -30,5 +30,9 @@ internal sealed class ApplicationUserOrganizationConfiguration : IEntityTypeConf
     {
         builder.HasOne<Organization>().WithMany().HasForeignKey(u => u.OrganizationId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(u => new { u.OrganizationId, u.DeletedAt });
+
+        // CreatedBy has no FK: a SET NULL self-reference on AspNetUsers hits SQL Server's multiple-cascade-paths error.
+        builder.HasIndex(u => new { u.CreatedBy, u.DeletedAt }).HasFilter("[CreatedBy] IS NOT NULL");
+        builder.ToTable(t => t.HasCheckConstraint("CK_AspNetUsers_CompanyUserLimit", "[CompanyUserLimit] IS NULL OR ([CompanyUserLimit] >= 0 AND [CompanyUserLimit] <= 10000)"));
     }
 }

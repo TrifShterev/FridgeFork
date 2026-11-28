@@ -24,4 +24,11 @@ export interface CompanyAdminDto {
      * @nullable
      */
   deletedAt: string | null;
+  /** How many live accounts this company admin may create (0–10000; change it with `PUT .../user-limit`). */
+  userLimit: number;
+  /**
+     * Live (not soft-deleted) accounts this company admin created. May be above `userLimit` after a restore or a
+     * lowered limit; that only blocks new creations.
+     */
+  usersCreated: number;
 }

@@ -156,11 +156,14 @@ public static class AuditActions
     /// <summary>A SuperAdmin deleted an empty organization.</summary>
     public const string OrganizationDelete = "organizations.delete";
 
-    /// <summary>A SuperAdmin created a company admin account (details: the organization; never the e-mail or password).</summary>
+    /// <summary>A SuperAdmin created a company admin account (details: the organization, its user limit; never the e-mail or password).</summary>
     public const string CompanyAdminCreate = "company-admins.create";
 
     /// <summary>A SuperAdmin took the CompanyAdmin role away (the account stays a member; its sessions end).</summary>
     public const string CompanyAdminRevoke = "company-admins.revoke";
+
+    /// <summary>A SuperAdmin changed a company admin's user limit (details: organization, <c>from</c>, <c>to</c>).</summary>
+    public const string CompanyAdminUserLimitChanged = "company-admins.user-limit-changed";
 
     /// <summary>A company admin created an account in their company (details: organization, plan).</summary>
     public const string CompanyUserCreate = "company.users.create";
