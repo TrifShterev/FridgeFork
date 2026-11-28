@@ -15,6 +15,7 @@ import { t } from '../support/i18n';
 const RUN = Date.now();
 const NEW_ORG = { name: `Spec Co ${RUN}`, registryId: `SPEC-${RUN}` };
 const NEW_ADMIN = { email: `ca-${RUN}@spec.fridgefork.test`, password: 'Spec-Company-Passw0rd!' };
+const NEW_ADMIN_LIMIT = 5;
 const NEW_MEMBER = { email: `staff-${RUN}@spec.fridgefork.test`, password: 'Spec-Member-Passw0rd!' };
 const MENU_NAME = `E2E Dinner ${RUN}`;
 
@@ -63,9 +64,14 @@ describe('CompanyAdmin: from the organization to the member shopping list', { te
     cy.dataCy('admin-org-admin-dialog').should('be.visible');
     cy.dataCy('admin-org-admin-email').type(NEW_ADMIN.email);
     cy.dataCy('admin-org-admin-password').type(NEW_ADMIN.password);
+    // The user limit is required: the form refuses to send without it.
+    cy.dataCy('admin-org-admin-submit').click();
+    cy.dataCy('org-company-admin-user-limit-error').should('have.text', t('en', 'admin.organizations.admins.userLimit.required'));
+    cy.dataCy('org-company-admin-user-limit').type(String(NEW_ADMIN_LIMIT));
     cy.dataCy('admin-org-admin-submit').click();
 
     cy.dataCy('admin-org-admins-row-email').should('have.text', NEW_ADMIN.email);
+    cy.dataCy('org-ca-quota').should('have.text', t('en', 'admin.organizations.admins.userLimit.used', { used: 0, limit: NEW_ADMIN_LIMIT }));
   });
 
   it('a registry ID that normalizes to an existing one is refused on the registry field', () => {
@@ -119,7 +125,8 @@ describe('CompanyAdmin: from the organization to the member shopping list', { te
   it('creates a Pro user in the company and then changes the plan to Premium', () => {
     cy.dataCy('company-nav-users').click();
     cy.location('pathname').should('eq', '/en/company/users');
-    cy.dataCy('company-users-create').click();
+    cy.dataCy('company-user-quota').should('have.text', t('en', 'company.users.quota', { used: 0, limit: NEW_ADMIN_LIMIT }));
+    cy.dataCy('company-users-create').should('not.be.disabled').click();
     cy.dataCy('company-users-create-dialog').should('be.visible');
     cy.dataCy('company-users-create-email').type(NEW_MEMBER.email);
     cy.dataCy('company-users-create-password').type(NEW_MEMBER.password);
@@ -127,6 +134,7 @@ describe('CompanyAdmin: from the organization to the member shopping list', { te
     cy.dataCy('company-users-create-submit').click();
 
     cy.dataCy('company-users-created-toast').should('be.visible');
+    cy.dataCy('company-user-quota').should('have.text', t('en', 'company.users.quota', { used: 1, limit: NEW_ADMIN_LIMIT }));
     memberRow(NEW_MEMBER.email).find('[data-cy="company-users-row-plan"]').should('contain.text', t('en', 'company.plan.pro'));
 
     memberRow(NEW_MEMBER.email).find('[data-cy="company-users-row-change-plan"]').click();

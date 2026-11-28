@@ -156,7 +156,7 @@ export const getGetMyCompanyUrl = () => {
 }
 
 /**
- * The caller's organization: name, registry id, country and member counts.
+ * The caller's organization: name, registry id, country and member counts, plus the caller's own seats: `userLimit`, `usersCreated` (live accounts the caller created) and `canCreateUsers` (`usersCreated < userLimit`).
  * @summary My company
  */
 export const getMyCompany = async ( options?: Parameters<typeof apiFetch>[1]): Promise<CompanyDto> => {
@@ -365,7 +365,7 @@ export const getCreateCompanyUserUrl = () => {
 }
 
 /**
- * A new account in the caller's company with a confirmed e-mail and `plan` = `user`, `pro` or `premium` (no expiry while in the company; the member cannot change it). `password` 10–128 characters (400 on `password` when the policy rejects it), never echoed, logged or audited. Existing accounts cannot be attached. 409 `email-taken`. Audited (`company.users.create`). 201 with `Location`.
+ * A new account in the caller's company with a confirmed e-mail and `plan` = `user`, `pro` or `premium` (no expiry while in the company; the member cannot change it). `password` 10–128 characters (400 on `password` when the policy rejects it), never echoed, logged or audited. Existing accounts cannot be attached. Counts against the caller's user limit: 409 `code` = `company-user-limit-reached` (extensions `limit`, `used`) when all seats are taken (see `GET /company`); soft-deleting a member frees a seat. 409 `email-taken`. Audited (`company.users.create`). 201 with `Location`.
  * @summary Create an account in the company
  */
 export const createCompanyUser = async (createCompanyUserRequest: CreateCompanyUserRequest, options?: Parameters<typeof apiFetch>[1]): Promise<CompanyUserDto> => {

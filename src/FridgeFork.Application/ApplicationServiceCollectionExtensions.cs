@@ -315,6 +315,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<DeleteOrganizationHandler>();
         services.TryAddScoped<CreateCompanyAdminHandler>();
         services.TryAddScoped<RevokeCompanyAdminHandler>();
+        services.TryAddScoped<SetCompanyUserLimitHandler>();
 
         // Company admin tools (/company/*). Every handler re-reads the caller's organization (CompanyAccess);
         // IFridgeItemStore, ICompanySubmissionReader and ICompanyRecipeReader come from AddPersistence().
@@ -351,6 +352,8 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<CreateCompanyAdminRequest>, CreateCompanyAdminRequestValidator>();
         services.TryAddSingleton<IValidator<CreateCompanyAdminCommand>, CreateCompanyAdminCommandValidator>();
         services.TryAddSingleton<IValidator<RevokeCompanyAdminCommand>, RevokeCompanyAdminCommandValidator>();
+        services.TryAddSingleton<IValidator<SetCompanyUserLimitRequest>, SetCompanyUserLimitRequestValidator>();
+        services.TryAddSingleton<IValidator<SetCompanyUserLimitCommand>, SetCompanyUserLimitCommandValidator>();
         services.TryAddSingleton<IValidator<CompanyUserListRequest>, CompanyUserListRequestValidator>();
         services.TryAddSingleton<IValidator<CompanyMemberQuery>, CompanyMemberQueryValidator>();
         services.TryAddSingleton<IValidator<CreateCompanyUserRequest>, CreateCompanyUserRequestValidator>();

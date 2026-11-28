@@ -20,12 +20,12 @@ public sealed class CompanyAdminProvisioningTests(SqlServerFixture database) : C
 {
     private const string Password = "Company-Admin-Passw0rd!";
 
-    private async Task<(Guid UserId, string Email, JsonOrg Org)> CreateCompanyAdminAsync(string superAdminBearer, Guid organizationId, string? email = null)
+    private async Task<(Guid UserId, string Email, JsonOrg Org)> CreateCompanyAdminAsync(string superAdminBearer, Guid organizationId, string? email = null, int userLimit = 5)
     {
         email ??= $"ca-{Guid.NewGuid():N}@example.test";
         using var response = await App.PostAsync(
             $"{OrganizationsUrl}/{organizationId}/company-admins",
-            new { email, displayName = "Company Boss", password = Password },
+            new { email, displayName = "Company Boss", password = Password, userLimit },
             superAdminBearer);
         var json = await JsonOkAsync(response, HttpStatusCode.Created);
         return (json.GetProperty("id").GetGuid(), email, new JsonOrg(json));
@@ -59,6 +59,7 @@ public sealed class CompanyAdminProvisioningTests(SqlServerFixture database) : C
         var audit = (await AuditDetailsAsync("company-admins.create")).ShouldHaveSingleItem();
         audit.Row.ActorId.ShouldBe(superAdmin.UserId);
         audit.Row.TargetId.ShouldBe(userId.ToString());
+        audit.Details.GetProperty("userLimit").GetInt32().ShouldBe(5);
         audit.Row.DetailsJson.ShouldNotBeNull().ShouldNotContain(Password);
         audit.Row.DetailsJson.ShouldNotContain(email);
     }
@@ -127,7 +128,7 @@ public sealed class CompanyAdminProvisioningTests(SqlServerFixture database) : C
 
         using var again = await App.PostAsync(
             $"{OrganizationsUrl}/{organizationId}/company-admins",
-            new { email = email.ToUpperInvariant(), displayName = "Again", password = Password },
+            new { email = email.ToUpperInvariant(), displayName = "Again", password = Password, userLimit = 5 },
             superAdmin.AccessToken);
 
         await AssertConflictAsync(again, "email-taken");

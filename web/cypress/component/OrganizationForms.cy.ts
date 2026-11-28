@@ -176,12 +176,13 @@ describe('Admin: edit an organization', () => {
 });
 
 describe('Admin: add a company admin', () => {
-  function fill(email = 'boss@example.com', password = 'Company-Passw0rd-Long!') {
+  function fill(email = 'boss@example.com', password = 'Company-Passw0rd-Long!', userLimit = '5') {
     dc('admin-org-admin-email').type(email);
     dc('admin-org-admin-password').type(password);
+    if (userLimit !== '') dc('org-company-admin-user-limit').type(userLimit);
   }
 
-  it('refuses an invalid e-mail and an empty password before any request', () => {
+  it('refuses an invalid e-mail, an empty password and an empty user limit before any request', () => {
     cy.intercept({ method: 'POST', pathname: '/api/v1/admin/organizations/org-1/company-admins' }, { statusCode: 201, body: { id: 'u-1', email: 'x@example.com' } }).as('create');
     mountAdmin();
 
@@ -190,7 +191,59 @@ describe('Admin: add a company admin', () => {
 
     cy.contains(t('en', 'admin.users.errors.emailInvalid')).should('be.visible');
     cy.contains(t('en', 'admin.users.errors.passwordRequired')).should('be.visible');
+    dc('org-company-admin-user-limit-error').should('have.text', t('en', 'admin.organizations.admins.userLimit.required'));
     cy.get('@create.all').should('have.length', 0);
+  });
+
+  it('starts with an empty user limit field (no silent default) and the hint under it', () => {
+    mountAdmin();
+
+    dc('org-company-admin-user-limit').should('have.value', '');
+    dc('admin-org-admin-form').should('contain.text', t('en', 'admin.organizations.admins.userLimit.hint'));
+  });
+
+  for (const bad of ['-1', '10001', '99999', '1.5']) {
+    it(`refuses the user limit "${bad}" with the range message and sends nothing`, () => {
+      cy.intercept({ method: 'POST', pathname: '/api/v1/admin/organizations/org-1/company-admins' }, { statusCode: 201, body: { id: 'u-1', email: 'x@example.com' } }).as('create');
+      mountAdmin();
+
+      fill('boss@example.com', 'Company-Passw0rd-Long!', bad);
+      dc('admin-org-admin-submit').click();
+
+      dc('org-company-admin-user-limit-error').should('have.text', t('en', 'admin.organizations.admins.userLimit.invalid'));
+      cy.get('@create.all').should('have.length', 0);
+    });
+  }
+
+  for (const [typed, sent] of [
+    ['0', 0],
+    ['10000', 10000],
+    ['  7 ', 7],
+  ] as const) {
+    it(`sends the user limit "${typed}" as the number ${sent}`, () => {
+      cy.intercept({ method: 'POST', pathname: '/api/v1/admin/organizations/org-1/company-admins' }, { statusCode: 201, body: { id: 'u-1', email: 'boss@example.com' } }).as('create');
+      mountAdmin();
+
+      fill('boss@example.com', 'Company-Passw0rd-Long!', typed);
+      dc('admin-org-admin-submit').click();
+
+      cy.wait('@create').its('request.body.userLimit').should('equal', sent);
+    });
+  }
+
+  it('maps a server 400 on userLimit to the range message on the field', () => {
+    cy.intercept(
+      { method: 'POST', pathname: '/api/v1/admin/organizations/org-1/company-admins' },
+      problemResponse(400, 'validation', { errors: { userLimit: ['out of range'] } }),
+    ).as('create');
+    mountAdmin();
+
+    fill();
+    dc('admin-org-admin-submit').click();
+
+    cy.wait('@create');
+    dc('org-company-admin-user-limit-error').should('have.text', t('en', 'admin.organizations.admins.userLimit.invalid'));
+    cy.get('@done').should('not.have.been.called');
   });
 
   it('creates the company admin in this organization (id from the page, never typed), toasts and closes', () => {
@@ -204,7 +257,9 @@ describe('Admin: add a company admin', () => {
     fill('  boss@example.com ');
     dc('admin-org-admin-submit').click();
 
-    cy.wait('@create').its('request.body').should('deep.equal', { email: 'boss@example.com', displayName: 'The Boss', password: 'Company-Passw0rd-Long!' });
+    cy.wait('@create')
+      .its('request.body')
+      .should('deep.equal', { email: 'boss@example.com', displayName: 'The Boss', password: 'Company-Passw0rd-Long!', userLimit: 5 });
     dc('admin-org-admin-created-toast').should('contain.text', 'boss@example.com');
     cy.get('@done').should('have.been.calledOnce');
   });

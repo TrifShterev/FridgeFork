@@ -384,7 +384,7 @@ public sealed class CreateUserHandler(IUserAdministration users, IAuditLogWriter
         var displayName = string.IsNullOrWhiteSpace(request.DisplayName) ? null : request.DisplayName.Trim();
 
         var result = await users.CreateAsync(
-            new NewManagedUser(request.Email.Trim(), displayName, level, request.Password, proExpiresAt),
+            new NewManagedUser(request.Email.Trim(), displayName, level, request.Password, proExpiresAt, CreatedBy: actor.ActorId),
             cancellationToken);
 
         switch (result.Failure)

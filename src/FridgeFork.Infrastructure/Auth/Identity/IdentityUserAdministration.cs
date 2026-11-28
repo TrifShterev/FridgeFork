@@ -109,6 +109,19 @@ public sealed class IdentityUserAdministration(
                 db.ChangeTracker.Clear();
                 await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
+                if (user.EnforceCreatorLimit)
+                {
+                    var creator = user.CreatedBy
+                        ?? throw new InvalidOperationException("Enforcing a creator's user limit needs CreatedBy.");
+                    var quota = await LockedQuotaAsync(creator, ct);
+                    if (!quota.CanCreate)
+                    {
+                        await transaction.RollbackAsync(ct);
+                        return CreateUserResult.LimitReached(quota);
+                    }
+                }
+
+                var isCompanyAdmin = user.CompanyAdmin && user.OrganizationId is not null;
                 var account = new ApplicationUser
                 {
                     Id = Guid.NewGuid(),
@@ -119,6 +132,8 @@ public sealed class IdentityUserAdministration(
                     CreatedAt = timeProvider.GetUtcNow().UtcDateTime,
                     ProExpiresAt = PlanLevels.HasPlanExpiry(user.Level) ? user.ProExpiresAt : null,
                     OrganizationId = user.OrganizationId,
+                    CreatedBy = user.CreatedBy,
+                    CompanyUserLimit = isCompanyAdmin ? user.CompanyUserLimit : null,
                 };
 
                 var created = await users.CreateAsync(account, user.Password);
@@ -129,7 +144,7 @@ public sealed class IdentityUserAdministration(
                 }
 
                 // A company admin also holds the CompanyAdmin role (outside the ladder), and only inside an organization.
-                IReadOnlyList<string> stored = user.CompanyAdmin && user.OrganizationId is not null
+                IReadOnlyList<string> stored = isCompanyAdmin
                     ? [.. Roles.StoredRolesFor(user.Level), Roles.CompanyAdmin]
                     : Roles.StoredRolesFor(user.Level);
                 await EnsureRolesExistAsync(stored);
@@ -334,6 +349,81 @@ public sealed class IdentityUserAdministration(
                 return await MapAsync(account);
             },
             cancellationToken);
+    }
+
+    public async Task<int?> SetCompanyUserLimitAsync(Guid userId, int limit, CancellationToken cancellationToken)
+    {
+        var strategy = db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(
+            async ct =>
+            {
+                db.ChangeTracker.Clear();
+                await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+                // The same row lock as the seat check of CreateAsync: a limit change and a creation never interleave.
+                var before = await LockAccountRowAsync(userId, ct);
+                if (before is null)
+                {
+                    return null;
+                }
+
+                await db.Users
+                    .Where(u => u.Id == userId)
+                    .ExecuteUpdateAsync(set => set.SetProperty(u => u.CompanyUserLimit, limit), ct);
+                await transaction.CommitAsync(ct);
+                return before;
+            },
+            cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, Application.Abstractions.Companies.CompanyUserQuota>> GetCompanyUserQuotasAsync(
+        IEnumerable<Guid> companyAdminIds,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(companyAdminIds);
+        var ids = companyAdminIds.Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            return new Dictionary<Guid, Application.Abstractions.Companies.CompanyUserQuota>();
+        }
+
+        // One query: the limit of each account and a correlated count of the live accounts it created
+        // (IX_AspNetUsers_CreatedBy_DeletedAt).
+        var rows = await db.Users.AsNoTracking()
+            .Where(u => ids.Contains(u.Id))
+            .Select(u => new
+            {
+                u.Id,
+                Limit = u.CompanyUserLimit ?? 0,
+                Used = db.Users.Count(m => m.CreatedBy == u.Id && m.DeletedAt == null),
+            })
+            .ToListAsync(cancellationToken);
+
+        return rows.ToDictionary(r => r.Id, r => new Application.Abstractions.Companies.CompanyUserQuota(r.Limit, r.Used));
+    }
+
+    /// <summary>
+    /// The creator's seat quota, read under an update lock on its <c>AspNetUsers</c> row held until the transaction ends,
+    /// so concurrent creations by the same creator (and limit changes) run one after another: the count below always sees
+    /// the accounts committed before. An unknown creator or a stored null limit counts as 0 (fail closed).
+    /// </summary>
+    private async Task<Application.Abstractions.Companies.CompanyUserQuota> LockedQuotaAsync(Guid creatorId, CancellationToken cancellationToken)
+    {
+        var limit = await LockAccountRowAsync(creatorId, cancellationToken) ?? 0;
+        var used = await db.Users.CountAsync(u => u.CreatedBy == creatorId && u.DeletedAt == null, cancellationToken);
+        return new Application.Abstractions.Companies.CompanyUserQuota(limit, used);
+    }
+
+    /// <summary>
+    /// Takes an update lock (UPDLOCK, ROWLOCK, HOLDLOCK; until the current transaction ends) on the account's row and
+    /// returns its <c>CompanyUserLimit</c> (null stored = 0), or null when the account does not exist. Parameterized SQL.
+    /// </summary>
+    private async Task<int?> LockAccountRowAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var limits = await db.Database
+            .SqlQuery<int>($"SELECT ISNULL([CompanyUserLimit], 0) AS [Value] FROM [AspNetUsers] WITH (UPDLOCK, ROWLOCK, HOLDLOCK) WHERE [Id] = {userId}")
+            .ToListAsync(cancellationToken);
+        return limits.Count == 0 ? null : limits[0];
     }
 
     /// <summary>

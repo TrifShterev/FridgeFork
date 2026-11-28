@@ -22,4 +22,9 @@ export interface CreateCompanyAdminRequest {
      * over on a secure channel.
      */
   password: string;
+  /**
+     * Required: how many live accounts this company admin may create, 0–10000. Soft-deleting a member frees a seat. Change
+     * it later with `PUT .../company-admins/{userId}/user-limit`.
+     */
+  userLimit: number;
 }

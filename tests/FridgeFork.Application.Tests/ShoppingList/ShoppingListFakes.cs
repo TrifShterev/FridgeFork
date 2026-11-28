@@ -6,7 +6,7 @@ using FridgeFork.Domain.Common;
 namespace FridgeFork.Application.Tests.ShoppingList;
 
 /// <summary>A caller: a guest, or a signed-in user holding the stored roles of a level.</summary>
-internal sealed class TestCaller(Guid? userId, IReadOnlyCollection<string> roles) : ICurrentUser
+internal sealed class TestCaller(Guid? userId, IReadOnlyCollection<string> roles, bool multiFactor = false) : ICurrentUser
 {
     public static readonly Guid DefaultUserId = Guid.Parse("11111111-1111-1111-1111-111111111111");
 
@@ -15,6 +15,10 @@ internal sealed class TestCaller(Guid? userId, IReadOnlyCollection<string> roles
     /// <summary>Signed in with the Identity roles an account of <paramref name="level"/> stores (Pro: Pro + User).</summary>
     public static TestCaller At(RoleLevel level, Guid? userId = null) =>
         new(userId ?? DefaultUserId, [.. Roles.StoredRolesFor(level)]);
+
+    /// <summary>A SuperAdmin signed in with TOTP (the check every SuperAdmin handler runs).</summary>
+    public static TestCaller SuperAdmin(Guid? userId = null) =>
+        new(userId ?? DefaultUserId, [.. Roles.StoredRolesFor(RoleLevel.SuperAdmin)], multiFactor: true);
 
     /// <summary>Signed in, but holding no ladder role at all (a half-created or downgraded account).</summary>
     public static TestCaller WithoutRoles() => new(DefaultUserId, []);
@@ -27,7 +31,7 @@ internal sealed class TestCaller(Guid? userId, IReadOnlyCollection<string> roles
 
     public bool IsInRole(string role) => roles.Contains(role);
 
-    public bool HasMultiFactor => false;
+    public bool HasMultiFactor => multiFactor;
 
     public bool HasOpsKey => false;
 

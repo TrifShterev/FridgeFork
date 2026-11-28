@@ -228,4 +228,7 @@
   <data name="Detail.LegalAcceptanceRequired" xml:space="preserve">
     <value>Условията за ползване или Политиката за поверителност са променени. Прочетете ги и ги приемете, за да продължите да правите промени.</value>
   </data>
+  <data name="Title.CompanyUserLimitReached" xml:space="preserve">
+    <value>Използвахте всички места за потребители, които позволява вашият фирмен администраторски акаунт. Изтрийте член или поискайте по-висок лимит.</value>
+  </data>
 </root>

@@ -1541,7 +1541,19 @@
         "lead": "Tili saa Premium-rajat ja yrityksen työkalut. Valitset ensimmäisen salasanan ja annat sen itse eteenpäin.",
         "created": "Yrityksen ylläpitäjä luotu osoitteelle {{email}}.",
         "revoked": "Yrityksen ylläpitäjän oikeudet poistettu.",
-        "revokeFor": "Poista yrityksen ylläpitäjän oikeudet: {{email}}"
+        "revokeFor": "Poista yrityksen ylläpitäjän oikeudet: {{email}}",
+        "userLimit": {
+          "label": "Käyttäjäraja",
+          "hint": "Kuinka monta käyttäjää tämä yrityksen ylläpitäjä saa luoda (0–10000).",
+          "required": "Anna käyttäjäraja.",
+          "invalid": "Anna kokonaisluku väliltä 0–10000.",
+          "used": "Käyttäjiä luotu: {{used}} / {{limit}}",
+          "full": "Täynnä",
+          "save": "Tallenna raja",
+          "saved": "Käyttäjäraja tallennettu: {{email}}.",
+          "belowUsed": "Käyttäjiä on jo luotu {{used}}. Tämä ylläpitäjä ei voi luoda lisää, ennen kuin tarpeeksi monta on poistettu.",
+          "deleted": "Tämä yrityksen ylläpitäjä on poistettu. Palauta tili ennen kuin muutat rajaa."
+        }
       },
       "errors": {
         "registry-id-taken": "Toinen yritys käyttää jo tätä rekisteritunnusta.",
@@ -3187,7 +3199,9 @@
       "selfTag": "Sinä",
       "disabledSelf": "Tämä on oma tilisi.",
       "disabledAdmin": "FridgeFork hallinnoi yritysten ylläpitäjiä.",
-      "disabledDeleted": "Tämä tili on poistettu."
+      "disabledDeleted": "Tämä tili on poistettu.",
+      "quota": "Käyttäjiä luotu: {{used}} / {{limit}}",
+      "limitReached": "Olet saavuttanut käyttäjärajasi. Pyydä FridgeForkin ylläpitäjää nostamaan sitä."
     },
     "plan": {
       "user": "Käyttäjä",
@@ -3325,6 +3339,7 @@
     },
     "errors": {
       "company-inactive": "Tämä yritys ei ole aktiivinen.",
+      "company-user-limit-reached": "Olet saavuttanut käyttäjärajasi ({{used}} / {{limit}} luotu). Pyydä FridgeForkin ylläpitäjää nostamaan sitä.",
       "user-not-manageable": "Et voi hallinnoida tätä käyttäjää.",
       "cannot-manage-self": "Et voi hallinnoida omaa tiliäsi täältä.",
       "user-deleted": "Tämä käyttäjä on poistettu.",

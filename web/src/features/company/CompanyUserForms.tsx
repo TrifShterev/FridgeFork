@@ -41,6 +41,9 @@ interface CreateErrors {
 function describeCreateError(t: TFunction, error: unknown): CreateErrors {
   if (isApiError(error)) {
     if (error.status === 409 && error.problem.code === 'email-taken') return { email: t('company.errors.email-taken') };
+    if (error.status === 409 && error.problem.code === 'company-user-limit-reached') {
+      return { form: t('company.errors.company-user-limit-reached', { limit: error.problem.limit ?? 0, used: error.problem.used ?? 0 }) };
+    }
     if (error.status === 400 && error.problem.errors) {
       const out: CreateErrors = {};
       for (const field of Object.keys(error.problem.errors)) {
@@ -92,6 +95,8 @@ export function CreateCompanyUserForm({ onDone }: CreateCompanyUserFormProps) {
         onError: (error) => {
           setPassword('');
           setErrors(describeCreateError(t, error));
+          // The seat count changed on the server: refresh the quota and the list.
+          if (isApiError(error) && error.problem.code === 'company-user-limit-reached') invalidateCompany(queryClient);
         },
       },
     );

@@ -67,7 +67,8 @@ public sealed class CompanyAccessControlTests(SqlServerFixture database) : Compa
         new("POST", $"/api/v1/admin/organizations/{Some}/deactivate"),
         new("POST", $"/api/v1/admin/organizations/{Some}/reactivate"),
         new("DELETE", $"/api/v1/admin/organizations/{Some}"),
-        new("POST", $"/api/v1/admin/organizations/{Some}/company-admins", new { email = "ca@example.test", displayName = "CA", password = "Long-Enough-Passw0rd!" }),
+        new("POST", $"/api/v1/admin/organizations/{Some}/company-admins", new { email = "ca@example.test", displayName = "CA", password = "Long-Enough-Passw0rd!", userLimit = 5 }),
+        new("PUT", $"/api/v1/admin/organizations/{Some}/company-admins/{Other}/user-limit", new { userLimit = 5 }),
         new("DELETE", $"/api/v1/admin/organizations/{Some}/company-admins/{Other}"),
     ];
 

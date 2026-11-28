@@ -215,8 +215,43 @@ internal static class OrganizationEndpoints
                 "A new account in the organization: the Premium plan without expiry, the `CompanyAdmin` role and a confirmed " +
                 "e-mail. It signs in like any user (no forced 2FA, no admin idle timeout) and gets the Company area " +
                 "(`capabilities.canManageCompanyUsers`). `password` 10–128 characters (400 on `password` when the policy " +
-                "rejects it), never echoed, logged or audited. 404 unknown organization; 409 `email-taken`. Audited " +
-                "(`company-admins.create`). 201 with `Location` and the account.");
+                "rejects it), never echoed, logged or audited. `userLimit` (required, 0–10000) is how many live accounts " +
+                "this company admin may create; change it with `PUT .../company-admins/{userId}/user-limit`. 404 unknown " +
+                "organization; 409 `email-taken`. Audited (`company-admins.create`, with `userLimit`). 201 with `Location` " +
+                "and the account.");
+
+        organizations.MapPut("/{id:guid}/company-admins/{userId:guid}/user-limit", async Task<Results<Ok<CompanyAdminDto>, ValidationProblem>> (
+                Guid id,
+                Guid userId,
+                SetCompanyUserLimitRequest body,
+                SetCompanyUserLimitHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                if (await ValidationFilter<SetCompanyUserLimitRequest>.CheckAsync(context, body) is { } invalidBody)
+                {
+                    return invalidBody;
+                }
+
+                var command = new SetCompanyUserLimitCommand(id, userId, body);
+                if (await ValidationFilter<SetCompanyUserLimitCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(command, cancellationToken));
+            })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("SetCompanyUserLimit")
+            .WithSummary("Change a company admin's user limit (SuperAdmin)")
+            .WithDescription(
+                "`userLimit` 0–10000: how many live (not soft-deleted) accounts this company admin may create. A value " +
+                "below the current count is allowed: it only blocks new creations (`POST /company/users` answers 409 " +
+                "`company-user-limit-reached`). Sessions stay. 404 unless the account is a company admin of this " +
+                "organization; 409 `code` = `user-deleted` when it is soft-deleted. Audited " +
+                "(`company-admins.user-limit-changed`, `from` and `to`) only when the value changed. Returns the company " +
+                "admin with `userLimit` and `usersCreated`.");
 
         organizations.MapDelete("/{id:guid}/company-admins/{userId:guid}", async Task<Results<NoContent, ValidationProblem>> (
                 Guid id,

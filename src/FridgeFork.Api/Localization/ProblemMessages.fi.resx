@@ -228,4 +228,7 @@
   <data name="Detail.LegalAcceptanceRequired" xml:space="preserve">
     <value>Käyttöehtomme tai tietosuojaselosteemme ovat muuttuneet. Lue ja hyväksy ne, jotta voit jatkaa muutosten tekemistä.</value>
   </data>
+  <data name="Title.CompanyUserLimitReached" xml:space="preserve">
+    <value>Olet käyttänyt kaikki yrityksen ylläpitäjätilisi sallimat käyttäjäpaikat. Poista jäsen tai pyydä suurempaa rajaa.</value>
+  </data>
 </root>

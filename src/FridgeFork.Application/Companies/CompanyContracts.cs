@@ -19,13 +19,24 @@ namespace FridgeFork.Application.Companies;
 /// <param name="CountryCode">The ISO 3166-1 alpha-2 country code, or null.</param>
 /// <param name="MemberCount">Members that are not soft-deleted (company admins included).</param>
 /// <param name="CompanyAdminCount">Company admins that are not soft-deleted.</param>
+/// <param name="UserLimit">How many live accounts the caller may create (set by the SuperAdmin, 0–10000).</param>
+/// <param name="UsersCreated">
+/// Live (not soft-deleted) accounts the caller created. May be above <c>userLimit</c>; soft-deleting a member frees a seat.
+/// </param>
+/// <param name="CanCreateUsers">
+/// True while <c>usersCreated</c> is below <c>userLimit</c>: <c>POST /company/users</c> may succeed (otherwise it answers
+/// 409 <c>company-user-limit-reached</c>).
+/// </param>
 public sealed record CompanyDto(
     Guid OrganizationId,
     string Name,
     string RegistryId,
     string? CountryCode,
     int MemberCount,
-    int CompanyAdminCount);
+    int CompanyAdminCount,
+    int UserLimit,
+    int UsersCreated,
+    bool CanCreateUsers);
 
 // ---------------------------------------------------------------- Users
 

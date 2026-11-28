@@ -38,7 +38,9 @@ internal static class CompanyEndpoints
                 TypedResults.Ok(await handler.HandleAsync(cancellationToken)))
             .WithName("GetMyCompany")
             .WithSummary("My company")
-            .WithDescription("The caller's organization: name, registry id, country and member counts.");
+            .WithDescription(
+                "The caller's organization: name, registry id, country and member counts, plus the caller's own seats: " +
+                "`userLimit`, `usersCreated` (live accounts the caller created) and `canCreateUsers` (`usersCreated < userLimit`).");
 
         MapUsers(company.MapGroup("/users"));
         MapFridges(company.MapGroup("/users/{userId:guid}/fridges"));
@@ -148,8 +150,10 @@ internal static class CompanyEndpoints
             .WithDescription(
                 "A new account in the caller's company with a confirmed e-mail and `plan` = `user`, `pro` or `premium` (no " +
                 "expiry while in the company; the member cannot change it). `password` 10–128 characters (400 on `password` " +
-                "when the policy rejects it), never echoed, logged or audited. Existing accounts cannot be attached. 409 " +
-                "`email-taken`. Audited (`company.users.create`). 201 with `Location`.");
+                "when the policy rejects it), never echoed, logged or audited. Existing accounts cannot be attached. Counts " +
+                "against the caller's user limit: 409 `code` = `company-user-limit-reached` (extensions `limit`, `used`) " +
+                "when all seats are taken (see `GET /company`); soft-deleting a member frees a seat. 409 `email-taken`. " +
+                "Audited (`company.users.create`). 201 with `Location`.");
 
         users.MapPut("/{userId:guid}/plan", async Task<Results<Ok<CompanyUserDto>, ValidationProblem>> (
                 Guid userId,

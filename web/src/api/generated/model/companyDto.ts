@@ -25,4 +25,13 @@ export interface CompanyDto {
   memberCount: number;
   /** Company admins that are not soft-deleted. */
   companyAdminCount: number;
+  /** How many live accounts the caller may create (set by the SuperAdmin, 0–10000). */
+  userLimit: number;
+  /** Live (not soft-deleted) accounts the caller created. May be above `userLimit`; soft-deleting a member frees a seat. */
+  usersCreated: number;
+  /**
+     * True while `usersCreated` is below `userLimit`: `POST /company/users` may succeed (otherwise it answers
+     * 409 `company-user-limit-reached`).
+     */
+  canCreateUsers: boolean;
 }

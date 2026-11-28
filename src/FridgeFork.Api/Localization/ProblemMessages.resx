@@ -228,4 +228,7 @@
   <data name="Detail.LegalAcceptanceRequired" xml:space="preserve">
     <value>Our Terms of Use or Privacy Notice have changed. Read and accept them to keep making changes.</value>
   </data>
+  <data name="Title.CompanyUserLimitReached" xml:space="preserve">
+    <value>You have used all the user seats your company admin account allows. Delete a member or ask for a higher limit.</value>
+  </data>
 </root>

@@ -70,6 +70,7 @@ internal sealed class ProblemMessages
     public const string TitleSpinQuotaExceeded = "Title.SpinQuotaExceeded";
     public const string DetailSpinQuotaExceeded = "Detail.SpinQuotaExceeded";
     public const string TitleSavedLimitReached = "Title.SavedLimitReached";
+    public const string TitleCompanyUserLimitReached = "Title.CompanyUserLimitReached";
     public const string TitlePlannerHorizonExceeded = "Title.PlannerHorizonExceeded";
     public const string TitleMealPlanDayFull = "Title.MealPlanDayFull";
     public const string TitleFridgeNameTaken = "Title.FridgeNameTaken";

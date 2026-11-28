@@ -18,6 +18,11 @@ public sealed class UserContentEraser(FridgeForkDbContext db) : IUserContentEras
             return UserContentErasure.AdminHistory;
         }
 
+        // Accounts this user created keep existing; CreatedBy has no FK, so it is cleared here.
+        await db.Users
+            .Where(u => u.CreatedBy == userId)
+            .ExecuteUpdateAsync(set => set.SetProperty(u => u.CreatedBy, (Guid?)null), cancellationToken);
+
         // 2. Public recipes (soft-deleted ones included) stay in the catalogue without an author.
         var anonymised = await db.Recipes
             .Where(r => r.AuthorId == userId && r.Visibility == Visibility.Public)

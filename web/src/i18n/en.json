@@ -1541,7 +1541,19 @@
         "lead": "The account gets Premium limits and the company tools. You choose the first password and share it yourself.",
         "created": "Company admin created for {{email}}.",
         "revoked": "Company admin rights revoked.",
-        "revokeFor": "Revoke company admin rights of {{email}}"
+        "revokeFor": "Revoke company admin rights of {{email}}",
+        "userLimit": {
+          "label": "User limit",
+          "hint": "How many users this company admin may create (0 to 10000).",
+          "required": "Enter a user limit.",
+          "invalid": "Enter a whole number from 0 to 10000.",
+          "used": "{{used}} of {{limit}} users created",
+          "full": "Full",
+          "save": "Save limit",
+          "saved": "User limit saved for {{email}}.",
+          "belowUsed": "{{used}} users are already created. This admin can't create more until enough are deleted.",
+          "deleted": "This company admin is deleted. Restore the account before changing the limit."
+        }
       },
       "errors": {
         "registry-id-taken": "This registry ID is already used by another company.",
@@ -3187,7 +3199,9 @@
       "selfTag": "You",
       "disabledSelf": "This is your own account.",
       "disabledAdmin": "Company admins are managed by FridgeFork.",
-      "disabledDeleted": "This account is deleted."
+      "disabledDeleted": "This account is deleted.",
+      "quota": "{{used}} of {{limit}} users created",
+      "limitReached": "You've reached your user limit. Ask the FridgeFork administrator to raise it."
     },
     "plan": {
       "user": "User",
@@ -3325,6 +3339,7 @@
     },
     "errors": {
       "company-inactive": "This company is not active.",
+      "company-user-limit-reached": "You've reached your user limit ({{used}} of {{limit}} created). Ask the FridgeFork administrator to raise it.",
       "user-not-manageable": "You cannot manage this user.",
       "cannot-manage-self": "You cannot manage your own account here.",
       "user-deleted": "This user has been deleted.",
