@@ -227,6 +227,7 @@ jobs:
         uses: ./.github/actions/test-images
         with:
           variant: default
+          targets: web,cypress
 
       - name: Component tests
         shell: pwsh

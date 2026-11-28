@@ -51,7 +51,7 @@ COPY src/FridgeFork.Application/FridgeFork.Application.csproj       src/FridgeFo
 COPY src/FridgeFork.Infrastructure/FridgeFork.Infrastructure.csproj src/FridgeFork.Infrastructure/
 COPY src/FridgeFork.Api/FridgeFork.Api.csproj                       src/FridgeFork.Api/
 COPY src/FridgeFork.Importer/FridgeFork.Importer.csproj             src/FridgeFork.Importer/
-RUN --mount=type=cache,id=fridgefork-nuget,target=/root/.nuget/packages \
+RUN --mount=type=cache,id=fridgefork-nuget,sharing=locked,target=/root/.nuget/packages \
     dotnet tool restore \
  && dotnet restore src/FridgeFork.Api/FridgeFork.Api.csproj \
  && dotnet restore src/FridgeFork.Importer/FridgeFork.Importer.csproj
@@ -59,7 +59,7 @@ RUN --mount=type=cache,id=fridgefork-nuget,target=/root/.nuget/packages \
 # 2. Build the API (the migrations bundle needs its design-time factory; OpenApiGenerateDocuments=false keeps the build from
 #    rewriting openapi/v1.json), bundle the migrations, publish the Importer.
 COPY src/ src/
-RUN --mount=type=cache,id=fridgefork-nuget,target=/root/.nuget/packages \
+RUN --mount=type=cache,id=fridgefork-nuget,sharing=locked,target=/root/.nuget/packages \
     set -eu; \
     case "${TARGETARCH:-amd64}" in amd64) rid=linux-x64 ;; arm64) rid=linux-arm64 ;; *) echo "unsupported architecture" >&2; exit 1 ;; esac; \
     dotnet tool restore \

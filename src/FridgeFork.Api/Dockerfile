@@ -30,7 +30,7 @@ COPY src/FridgeFork.Domain/FridgeFork.Domain.csproj                 src/FridgeFo
 COPY src/FridgeFork.Application/FridgeFork.Application.csproj       src/FridgeFork.Application/
 COPY src/FridgeFork.Infrastructure/FridgeFork.Infrastructure.csproj src/FridgeFork.Infrastructure/
 COPY src/FridgeFork.Api/FridgeFork.Api.csproj                       src/FridgeFork.Api/
-RUN --mount=type=cache,id=fridgefork-nuget,target=/root/.nuget/packages \
+RUN --mount=type=cache,id=fridgefork-nuget,sharing=locked,target=/root/.nuget/packages \
     dotnet restore src/FridgeFork.Api/FridgeFork.Api.csproj -a $TARGETARCH
 
 # 2. Publish: the four projects the API needs (not the Importer, tests or web).
@@ -41,7 +41,7 @@ COPY src/FridgeFork.Api/            src/FridgeFork.Api/
 # The packages live in the cache mount, not in a layer. The restore here is a no-op when the mount still holds them
 # (NuGet checks every expected package file) and refills it when it does not (a CI runner whose layer cache came back
 # without the mount), so `publish --no-restore` never meets a missing package.
-RUN --mount=type=cache,id=fridgefork-nuget,target=/root/.nuget/packages \
+RUN --mount=type=cache,id=fridgefork-nuget,sharing=locked,target=/root/.nuget/packages \
     dotnet restore src/FridgeFork.Api/FridgeFork.Api.csproj -a $TARGETARCH \
  && dotnet publish src/FridgeFork.Api/FridgeFork.Api.csproj -c Release -a $TARGETARCH --no-restore -o /app \
       -p:OpenApiGenerateDocuments=false \

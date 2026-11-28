@@ -24,7 +24,7 @@ WORKDIR /app
 
 # 1. Dependencies (this layer survives source-only changes).
 COPY web/package.json web/package-lock.json ./
-RUN --mount=type=cache,id=fridgefork-npm,target=/root/.npm \
+RUN --mount=type=cache,id=fridgefork-npm,sharing=locked,target=/root/.npm \
     npm ci
 
 # 2. Sources the build reads (not web/cypress: a spec edit must not rebuild the app).

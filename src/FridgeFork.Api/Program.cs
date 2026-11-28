@@ -128,6 +128,8 @@ try
         options.AddDocumentTransformer(OpenApiTransformers.DietCodeEnum);
         options.AddOperationTransformer(OpenApiTransformers.BearerRequirement);
         options.AddOperationTransformer(OpenApiTransformers.EnumParameters);
+        // Last: `\n` line endings in every description, so the contract is the same on Windows and Linux builds.
+        options.AddDocumentTransformer(OpenApiTransformers.NormalizeNewlines);
     });
 
     // ---------------------------------------------------------------- Modules

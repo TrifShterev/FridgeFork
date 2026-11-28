@@ -13683,7 +13683,7 @@
           },
           "guestMerge": {
             "type": "boolean",
-            "description": "True when merging the browser's guest fridge at sign-in: products already in the server fridge are left untouched and\r\nnew ones are marked `guestMerge`. False (default): a normal add; given values replace stored ones.",
+            "description": "True when merging the browser's guest fridge at sign-in: products already in the server fridge are left untouched and\nnew ones are marked `guestMerge`. False (default): a normal add; given values replace stored ones.",
             "default": false
           }
         },
@@ -13773,7 +13773,7 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "The recipes (0–300, no duplicates). Each must be listed, or be the caller's own approved recipe (Public or Private);\r\nanything else is 404. Empty only for a manual add (then `productIds` is required)."
+            "description": "The recipes (0–300, no duplicates). Each must be listed, or be the caller's own approved recipe (Public or Private);\nanything else is 404. Empty only for a manual add (then `productIds` is required)."
           },
           "productIds": {
             "type": [
@@ -13784,18 +13784,18 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "Optional. Omitted (or null) with recipes: add what is missing from the caller's fridge. Given: the products to add\r\n(1–500, no duplicates); with recipes each must be an ingredient of at least one of them (required or optional;\r\npantry staples are accepted), otherwise 400 on `productIds[i]`."
+            "description": "Optional. Omitted (or null) with recipes: add what is missing from the caller's fridge. Given: the products to add\n(1–500, no duplicates); with recipes each must be an ingredient of at least one of them (required or optional;\npantry staples are accepted), otherwise 400 on `productIds[i]`."
           },
           "servings": {
             "type": [
               "null",
               "integer"
             ],
-            "description": "Optional: the servings to buy for (1–50). Only with exactly one recipe in `recipeIds` (400 on `servings`\r\notherwise, also for a manual add). Given, it sets that recipe's servings on the list (also when the recipe was\r\nalready there); omitted, a recipe new to the list starts at its base servings and one already there keeps its value.",
+            "description": "Optional: the servings to buy for (1–50). Only with exactly one recipe in `recipeIds` (400 on `servings`\notherwise, also for a manual add). Given, it sets that recipe's servings on the list (also when the recipe was\nalready there); omitted, a recipe new to the list starts at its base servings and one already there keeps its value.",
             "format": "int32"
           }
         },
-        "description": "            The body of `POST /api/v1/me/shopping-list/items`. Three modes:\r\n            * Missing (recipeIds given, productIds omitted or null): the server adds every ingredient\r\n            of the recipes (required, optional and pantry staples alike) that the caller's account fridge (/me/fridge)\r\n            does not cover, quantity-aware: a product partly in the fridge goes on with the fridge amount subtracted from its\r\n            total (3 bananas needed, 1 in the fridge → 2).\r\n* Chosen (recipeIds and productIds): exactly those products, each an ingredient (any line)\r\n            of at least one of the recipes. The fridge is not consulted.\r\n* Manual (recipeIds empty, productIds given): active catalogue products added by hand."
+        "description": "            The body of `POST /api/v1/me/shopping-list/items`. Three modes:\n            * Missing (recipeIds given, productIds omitted or null): the server adds every ingredient\n            of the recipes (required, optional and pantry staples alike) that the caller's account fridge (/me/fridge)\n            does not cover, quantity-aware: a product partly in the fridge goes on with the fridge amount subtracted from its\n            total (3 bananas needed, 1 in the fridge → 2).\n* Chosen (recipeIds and productIds): exactly those products, each an ingredient (any line)\n            of at least one of the recipes. The fridge is not consulted.\n* Manual (recipeIds empty, productIds given): active catalogue products added by hand."
       },
       "AddShoppingListItemsResponse": {
         "required": [
@@ -13836,12 +13836,12 @@
           },
           "inFridgeCount": {
             "type": "integer",
-            "description": "Missing mode only: distinct ingredients of the recipes that were left out because the caller's fridge covers them\r\nfully (enough of it, an amount-less fridge item, or a \"to taste\" ingredient that is there); 0 in the other modes.\r\n`added + updated + alreadyOnList` = 0 with `inFridgeCount` &gt; 0 means \"you have everything\".",
+            "description": "Missing mode only: distinct ingredients of the recipes that were left out because the caller's fridge covers them\nfully (enough of it, an amount-less fridge item, or a \"to taste\" ingredient that is there); 0 in the other modes.\n`added + updated + alreadyOnList` = 0 with `inFridgeCount` &gt; 0 means \"you have everything\".",
             "format": "int32"
           },
           "partlyInFridgeCount": {
             "type": "integer",
-            "description": "Missing mode only: distinct ingredients that were added with the fridge amount subtracted (the fridge has some, but\r\nnot enough); they are also counted in `added`/`updated`. 0 in the other modes.",
+            "description": "Missing mode only: distinct ingredients that were added with the fridge amount subtracted (the fridge has some, but\nnot enough); they are also counted in `added`/`updated`. 0 in the other modes.",
             "format": "int32"
           },
           "pantryStaplesAdded": {
@@ -13852,7 +13852,7 @@
             "items": {
               "$ref": "#/components/schemas/PantryStapleAddedDto"
             },
-            "description": "Missing mode only, optional: the pantry staples (salt, oil, ...) this call put on the list, so the app can remind the\r\nuser to check the pantry and offer \"Remove them\". Each one is either a new item (counted in `added`) or an item\r\nalready on the list that gained a recipe source from this call (counted in `updated`); a staple the call left\r\nunchanged (`alreadyOnList`) or that the fridge covers is not listed. Ordered by name. Null (or absent) when the\r\ncall touched no pantry staple, and always null in chosen and manual mode (the user picked those products)."
+            "description": "Missing mode only, optional: the pantry staples (salt, oil, ...) this call put on the list, so the app can remind the\nuser to check the pantry and offer \"Remove them\". Each one is either a new item (counted in `added`) or an item\nalready on the list that gained a recipe source from this call (counted in `updated`); a staple the call left\nunchanged (`alreadyOnList`) or that the fridge covers is not listed. Ordered by name. Null (or absent) when the\ncall touched no pantry staple, and always null in chosen and manual mode (the user picked those products)."
           }
         },
         "description": "What an add did (`POST /api/v1/me/shopping-list/items`)."
@@ -14357,7 +14357,7 @@
             "$ref": "#/components/schemas/Origin"
           },
           "sourceLang": {
-            "description": "The language the recipe was written in: the translation with status `source` (bg for the catalogue; the\r\nauthor's language for a user recipe, e.g. en with bg/fi machine translations). Edit its text with\r\n`PUT /admin/recipes/{id}`; the other languages are translations.",
+            "description": "The language the recipe was written in: the translation with status `source` (bg for the catalogue; the\nauthor's language for a user recipe, e.g. en with bg/fi machine translations). Edit its text with\n`PUT /admin/recipes/{id}`; the other languages are translations.",
             "$ref": "#/components/schemas/Language"
           },
           "visibility": {
@@ -14370,7 +14370,7 @@
                 "type": "null"
               },
               {
-                "description": "User recipes: what the author asked for (`private` or `public`), or null. On a pending or rejected recipe it\r\nis the visibility the recipe gets when approved (a rejection keeps it); on a public or private one it is an open change\r\nrequest (approve or decline it in the submissions queue). Setting another visibility here closes the request.",
+                "description": "User recipes: what the author asked for (`private` or `public`), or null. On a pending or rejected recipe it\nis the visibility the recipe gets when approved (a rejection keeps it); on a public or private one it is an open change\nrequest (approve or decline it in the submissions queue). Setting another visibility here closes the request.",
                 "$ref": "#/components/schemas/Visibility"
               }
             ]
@@ -14472,14 +14472,14 @@
               "null",
               "string"
             ],
-            "description": "The photo's URL path (`/api/v1/media/recipes/{32 hex}.webp`), or null when there is no photo. Set, replace or\r\nremove it with `PUT` / `DELETE /admin/recipes/{id}/photo`."
+            "description": "The photo's URL path (`/api/v1/media/recipes/{32 hex}.webp`), or null when there is no photo. Set, replace or\nremove it with `PUT` / `DELETE /admin/recipes/{id}/photo`."
           },
           "imageCredit": {
             "type": [
               "null",
               "string"
             ],
-            "description": "The photo credit name as stored (a stock source such as `FoodiesFeed`, or the name an admin gave with an upload),\r\nor null. Raw, for editing; at most 50 characters."
+            "description": "The photo credit name as stored (a stock source such as `FoodiesFeed`, or the name an admin gave with an upload),\nor null. Raw, for editing; at most 50 characters."
           },
           "imageCreditUrl": {
             "type": [
@@ -14489,7 +14489,7 @@
             "description": "The credit link (absolute https), or null."
           },
           "imageSource": {
-            "description": "Where the photo came from: `uploaded` (an admin upload; the stock-photo worker never replaces it), `stock`\r\n(a stock or imported photo), or `none` (no photo).",
+            "description": "Where the photo came from: `uploaded` (an admin upload; the stock-photo worker never replaces it), `stock`\n(a stock or imported photo), or `none` (no photo).",
             "$ref": "#/components/schemas/AdminRecipeImageSource"
           },
           "moderationNote": {
@@ -14527,7 +14527,7 @@
           },
           "etag": {
             "type": "string",
-            "description": "The recipe's version as a quoted entity tag (also the `ETag` header): send it as `If-Match` with\r\n`PUT`, `DELETE` and restore. It changes whenever the recipe or any of its translations changes."
+            "description": "The recipe's version as a quoted entity tag (also the `ETag` header): send it as `If-Match` with\n`PUT`, `DELETE` and restore. It changes whenever the recipe or any of its translations changes."
           },
           "translations": {
             "type": "array",
@@ -14551,7 +14551,7 @@
             "description": "Steps in order, with every language's text."
           }
         },
-        "description": "A recipe on the admin recipe page: every field needed to edit it, the source language (`sourceLang`) beside the other translations,\r\nand the two kinds of entity tags (the recipe's `etag` for full updates, delete and restore; each\r\ntranslation's `etag` for translation edits)."
+        "description": "A recipe on the admin recipe page: every field needed to edit it, the source language (`sourceLang`) beside the other translations,\nand the two kinds of entity tags (the recipe's `etag` for full updates, delete and restore; each\ntranslation's `etag` for translation edits)."
       },
       "AdminRecipeSort": {
         "enum": [
@@ -14726,7 +14726,7 @@
           },
           "approve": {
             "type": "boolean",
-            "description": "Mark this draft (or machine) translation reviewed. Ignored for the source language; a reviewed translation stays\r\nreviewed (and is re-stamped with the editor when its text changed) whatever this says.",
+            "description": "Mark this draft (or machine) translation reviewed. Ignored for the source language; a reviewed translation stays\nreviewed (and is re-stamped with the editor when its text changed) whatever this says.",
             "default": false
           }
         },
@@ -14833,7 +14833,7 @@
                 "type": "null"
               },
               {
-                "description": "private or public. Create: null = public (pending/rejected → 400). Update: null or the current value = unchanged;\r\npending/rejected are never a new value, and a pending or rejected user recipe keeps its visibility (publish it with\r\napprove, not here).",
+                "description": "private or public. Create: null = public (pending/rejected → 400). Update: null or the current value = unchanged;\npending/rejected are never a new value, and a pending or rejected user recipe keeps its visibility (publish it with\napprove, not here).",
                 "$ref": "#/components/schemas/Visibility"
               }
             ]
@@ -14850,7 +14850,7 @@
             "items": {
               "$ref": "#/components/schemas/AdminRecipeTextRequest"
             },
-            "description": "One entry per language (1..3, distinct). Create needs bg (the source of an admin-created recipe). Update must list\r\nevery language the recipe already has (a translation cannot be removed) and may add new ones; the source language\r\nstays the stored one (`sourceLang` on the response: bg for the catalogue, the author's language for a user recipe)."
+            "description": "One entry per language (1..3, distinct). Create needs bg (the source of an admin-created recipe). Update must list\nevery language the recipe already has (a translation cannot be removed) and may add new ones; the source language\nstays the stored one (`sourceLang` on the response: bg for the catalogue, the author's language for a user recipe)."
           },
           "ingredients": {
             "type": "array",
@@ -14867,7 +14867,7 @@
             "description": "1..100 steps, in order. Each has a text for exactly the languages in Translations."
           }
         },
-        "description": "A whole recipe as the admin writes it (`POST /api/v1/admin/recipes` and `PUT /api/v1/admin/recipes/{id}`).\r\nPlain text only. Ingredient lines and steps are given in order and replace the stored ones as a whole."
+        "description": "A whole recipe as the admin writes it (`POST /api/v1/admin/recipes` and `PUT /api/v1/admin/recipes/{id}`).\nPlain text only. Ingredient lines and steps are given in order and replace the stored ones as a whole."
       },
       "AdminStepDto": {
         "required": [
@@ -15006,7 +15006,7 @@
             "description": "Display name, or null."
           },
           "roleLevel": {
-            "description": "The stored level. A Pro or Premium account whose `proExpiresAt` has passed is still `pro` / `premium`\r\nhere but gets User features.",
+            "description": "The stored level. A Pro or Premium account whose `proExpiresAt` has passed is still `pro` / `premium`\nhere but gets User features.",
             "$ref": "#/components/schemas/RoleLevel"
           },
           "proExpiresAt": {
@@ -15031,7 +15031,7 @@
             "description": "Locked out right now (too many failed sign-ins, or soft-deleted)."
           },
           "requestedPlan": {
-            "description": "A pending plan request (`none`, `proMonthly`, `proYearly`, `premiumMonthly`, `premiumYearly`):\r\ngrant it with `PUT /admin/users/{id}/role` (`pro` or `premium`).",
+            "description": "A pending plan request (`none`, `proMonthly`, `proYearly`, `premiumMonthly`, `premiumYearly`):\ngrant it with `PUT /admin/users/{id}/role` (`pro` or `premium`).",
             "$ref": "#/components/schemas/RequestedPlan"
           },
           "planRequestedAt": {
@@ -15067,7 +15067,7 @@
           },
           "isCompanyAdmin": {
             "type": "boolean",
-            "description": "True for a company admin (the `CompanyAdmin` role, outside the ladder): only the SuperAdmin manages these accounts\r\n(403 `user-not-manageable` for an Admin)."
+            "description": "True for a company admin (the `CompanyAdmin` role, outside the ladder): only the SuperAdmin manages these accounts\n(403 `user-not-manageable` for an Admin)."
           }
         },
         "description": "An account in user management."
@@ -15287,7 +15287,7 @@
           },
           "expectedCount": {
             "type": "integer",
-            "description": "The number of translations the admin confirmed (from `POST /admin/translations/preview` or the queue counts).\r\nWhen the server counts differently, nothing changes and the answer is 409 `count-mismatch` with\r\n`expectedCount` and `actualCount`.",
+            "description": "The number of translations the admin confirmed (from `POST /admin/translations/preview` or the queue counts).\nWhen the server counts differently, nothing changes and the answer is 409 `count-mismatch` with\n`expectedCount` and `actualCount`.",
             "format": "int32"
           }
         },
@@ -15359,7 +15359,7 @@
               "null",
               "string"
             ],
-            "description": "When `kind` is `upload`: the image's path on the API, `/api/v1/media/avatars/{id}.webp` (a 256 px\r\nWebP; immutable: a new upload gets a new URL)."
+            "description": "When `kind` is `upload`: the image's path on the API, `/api/v1/media/avatars/{id}.webp` (a 256 px\nWebP; immutable: a new upload gets a new URL)."
           }
         },
         "description": "The avatar to show. With `none` (or an unknown preset) the web app shows the user's initial."
@@ -15495,7 +15495,7 @@
             "format": "int32"
           },
           "recipePrint": {
-            "description": "Which recipes may be printed: `none` (Free), `saved` (Pro: saved recipes only), `any` (Premium and above).\r\nWhatever the rule, the author's own approved recipes (the recipe page's `isMine` with `visibility` public or\r\nprivate) are always printable, on every plan.",
+            "description": "Which recipes may be printed: `none` (Free), `saved` (Pro: saved recipes only), `any` (Premium and above).\nWhatever the rule, the author's own approved recipes (the recipe page's `isMine` with `visibility` public or\nprivate) are always printable, on every plan.",
             "$ref": "#/components/schemas/RecipePrintRule"
           },
           "canPrintShoppingList": {
@@ -15608,18 +15608,18 @@
           },
           "canManageCompanyUsers": {
             "type": "boolean",
-            "description": "The Company area (`/company/*`): create the company's accounts, change their plans, soft-delete them, view and edit\r\ntheir fridges, view their menus and meal plans and build their shopping lists. Only a company admin (the\r\n`CompanyAdmin` role, outside the ladder) of an <b>active</b> organization; never derived from the level."
+            "description": "The Company area (`/company/*`): create the company's accounts, change their plans, soft-delete them, view and edit\ntheir fridges, view their menus and meal plans and build their shopping lists. Only a company admin (the\n`CompanyAdmin` role, outside the ladder) of an <b>active</b> organization; never derived from the level."
           },
           "canModerateCompanyRecipes": {
             "type": "boolean",
-            "description": "Company → Submissions: approve or reject the company members' <b>private</b> recipes (the company admin's own\r\nincluded). The same rule as CanManageCompanyUsers."
+            "description": "Company → Submissions: approve or reject the company members' <b>private</b> recipes (the company admin's own\nincluded). The same rule as CanManageCompanyUsers."
           },
           "canManageOrganizations": {
             "type": "boolean",
             "description": "Admin → Organizations: create, edit, deactivate and delete companies and their company admins. SuperAdmin only."
           }
         },
-        "description": "What the signed-in user may do. Computed on the server from the role level (`Capabilities.For`), so the\r\nweb app never re-derives the rules; the server checks them again on every request. Every limit is per account;\r\n<b>null</b> means unlimited."
+        "description": "What the signed-in user may do. Computed on the server from the role level (`Capabilities.For`), so the\nweb app never re-derives the rules; the server checks them again on every request. Every limit is per account;\n<b>null</b> means unlimited."
       },
       "CatalogueReloadResponse": {
         "required": [
@@ -15815,7 +15815,7 @@
               "null",
               "string"
             ],
-            "description": "The display name of the answered comment's author, for \"replying to name\"; null for a root, when the answered comment\r\nis removed (deleted or hidden), or when that account was erased or has no display name (show a generic \"replying to a\r\ncomment\")."
+            "description": "The display name of the answered comment's author, for \"replying to name\"; null for a root, when the answered comment\nis removed (deleted or hidden), or when that account was erased or has no display name (show a generic \"replying to a\ncomment\")."
           },
           "authorName": {
             "type": [
@@ -15865,7 +15865,7 @@
             "description": "The caller may delete it (`DELETE /me/comments/{id}`): their own comment, not removed."
           }
         },
-        "description": "A comment as the public recipe page shows it. Bodies are plain text (render with `white-space: pre-wrap`, never as\r\nHTML). A removed comment (deleted or hidden) appears only as a placeholder that keeps its replies in place:\r\n`isRemoved` = true and `body`, `authorName` and `editedAt` null."
+        "description": "A comment as the public recipe page shows it. Bodies are plain text (render with `white-space: pre-wrap`, never as\nHTML). A removed comment (deleted or hidden) appears only as a placeholder that keeps its replies in place:\n`isRemoved` = true and `body`, `authorName` and `editedAt` null."
       },
       "CommentPageResponse": {
         "required": [
@@ -16406,7 +16406,7 @@
             ]
           }
         },
-        "description": "What to build a member's shopping list from (`POST /api/v1/company/users/{userId}/shopping-list` and\r\n`.../shopping-list/preview`). At least one source is required."
+        "description": "What to build a member's shopping list from (`POST /api/v1/company/users/{userId}/shopping-list` and\n`.../shopping-list/preview`). At least one source is required."
       },
       "CompanyUserDto": {
         "required": [
@@ -16602,7 +16602,7 @@
             "description": "0–100 items; no product twice, no detection twice."
           }
         },
-        "description": "The body of `POST /api/v1/me/fridge/scans/{id}/confirm`: the ticked items only. Detections not listed are recorded as\r\nrejected. May be empty (everything rejected)."
+        "description": "The body of `POST /api/v1/me/fridge/scans/{id}/confirm`: the ticked items only. Detections not listed are recorded as\nrejected. May be empty (everything rejected)."
       },
       "ConfirmScanResponse": {
         "required": [
@@ -16701,7 +16701,7 @@
           "admin"
         ],
         "type": "string",
-        "description": "Where a recipe's content comes from. Finer than Origin: it tells the gotvach.bg import apart from the\r\nKaggle import and from admin-written recipes, because gotvach.bg recipes must never be indexed by search engines.\r\nStored by name. ContentSource.Gotvach is deliberately the zero value: a recipe whose source was never set fails\r\nclosed (not indexable) instead of open."
+        "description": "Where a recipe's content comes from. Finer than Origin: it tells the gotvach.bg import apart from the\nKaggle import and from admin-written recipes, because gotvach.bg recipes must never be indexed by search engines.\nStored by name. ContentSource.Gotvach is deliberately the zero value: a recipe whose source was never set fails\nclosed (not indexable) instead of open."
       },
       "CookbookDto": {
         "required": [
@@ -16833,7 +16833,7 @@
             "items": {
               "type": "string"
             },
-            "description": "The photos of its first available recipes with a photo, in entry order (a menu contributes its courses in order),\r\ndistinct, at most 3; empty when none has a photo (show a placeholder)."
+            "description": "The photos of its first available recipes with a photo, in entry order (a menu contributes its courses in order),\ndistinct, at most 3; empty when none has a photo (show a placeholder)."
           },
           "createdAt": {
             "type": "string",
@@ -16927,7 +16927,7 @@
           },
           "password": {
             "type": "string",
-            "description": "The first password: 10–128 characters, checked against the password policy. Never echoed, logged or audited; hand it\r\nover on a secure channel."
+            "description": "The first password: 10–128 characters, checked against the password policy. Never echoed, logged or audited; hand it\nover on a secure channel."
           }
         },
         "description": "A new company admin account (`POST /api/v1/admin/organizations/{id}/company-admins`)."
@@ -16958,7 +16958,7 @@
           },
           "password": {
             "type": "string",
-            "description": "The first password: 10–128 characters, checked against the password policy. Never echoed, logged or audited; hand it\r\nover on a secure channel."
+            "description": "The first password: 10–128 characters, checked against the password policy. Never echoed, logged or audited; hand it\nover on a secure channel."
           }
         },
         "description": "A new member account (`POST /api/v1/company/users`)."
@@ -17003,7 +17003,7 @@
           },
           "password": {
             "type": "string",
-            "description": "The first password: 10–128 characters, checked against the password policy. It is never echoed back, logged or\r\naudited; hand it to the person over a secure channel."
+            "description": "The first password: 10–128 characters, checked against the password policy. It is never echoed back, logged or\naudited; hand it to the person over a secure channel."
           },
           "proExpiresAt": {
             "type": [
@@ -17081,7 +17081,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Effective role names (\"User\", \"Pro\", \"Premium\", \"Admin\", \"SuperAdmin\"). SuperAdmin accounts also hold \"Admin\",\r\nPremium accounts also \"Pro\" and \"User\", Pro accounts also \"User\"; an expired Pro or Premium plan leaves out both\r\n\"Premium\" and \"Pro\"."
+            "description": "Effective role names (\"User\", \"Pro\", \"Premium\", \"Admin\", \"SuperAdmin\"). SuperAdmin accounts also hold \"Admin\",\nPremium accounts also \"Pro\" and \"User\", Pro accounts also \"User\"; an expired Pro or Premium plan leaves out both\n\"Premium\" and \"Pro\"."
           },
           "twoFactorEnabled": {
             "type": "boolean",
@@ -17116,7 +17116,7 @@
             "$ref": "#/components/schemas/AvatarDto"
           },
           "requestedPlan": {
-            "description": "A pending plan request (`none`, `proMonthly`, `proYearly`, `premiumMonthly`, `premiumYearly`);\r\na SuperAdmin (later, payment) activates it.",
+            "description": "A pending plan request (`none`, `proMonthly`, `proYearly`, `premiumMonthly`, `premiumYearly`);\na SuperAdmin (later, payment) activates it.",
             "$ref": "#/components/schemas/RequestedPlan"
           },
           "planRequestedAt": {
@@ -17155,7 +17155,7 @@
                 "type": "null"
               },
               {
-                "description": "Changed legal documents the user has not accepted yet, or null when up to date. While it is set, every write under\r\n`/me` and `/admin` answers 403 `code` = `legal-acceptance-required`: show the documents and send\r\n`POST /me/legal-acceptance` with this `version` and `documents`.",
+                "description": "Changed legal documents the user has not accepted yet, or null when up to date. While it is set, every write under\n`/me` and `/admin` answers 403 `code` = `legal-acceptance-required`: show the documents and send\n`POST /me/legal-acceptance` with this `version` and `documents`.",
                 "$ref": "#/components/schemas/PendingLegalDto"
               }
             ]
@@ -17166,7 +17166,7 @@
                 "type": "null"
               },
               {
-                "description": "The organization (company) the account belongs to, or null for an ordinary account. A member's plan is managed by the\r\ncompany (`PUT /me/plan` and `POST /me/plan-request` answer 403 `plan-managed-by-company`).",
+                "description": "The organization (company) the account belongs to, or null for an ordinary account. A member's plan is managed by the\ncompany (`PUT /me/plan` and `POST /me/plan-request` answer 403 `plan-managed-by-company`).",
                 "$ref": "#/components/schemas/CompanyMembershipDto"
               }
             ]
@@ -17200,7 +17200,7 @@
             "items": {
               "$ref": "#/components/schemas/SavedRecipeDto"
             },
-            "description": "Visible saved recipes that can be shown, newest first, in the request language: listed catalogue recipes and the\r\ncaller's own approved recipes (public or private; `isMine`)."
+            "description": "Visible saved recipes that can be shown, newest first, in the request language: listed catalogue recipes and the\ncaller's own approved recipes (public or private; `isMine`)."
           },
           "unavailableRecipeIds": {
             "type": "array",
@@ -17219,7 +17219,7 @@
           },
           "savedRecipeCount": {
             "type": "integer",
-            "description": "Visible saved recipes that are not the caller's own, unavailable ones included (what the recipe cap counts; own\r\nrecipes never count).",
+            "description": "Visible saved recipes that are not the caller's own, unavailable ones included (what the recipe cap counts; own\nrecipes never count).",
             "format": "int32"
           },
           "savedRecipeLimit": {
@@ -17244,7 +17244,7 @@
             "format": "int32"
           },
           "hiddenCount": {
-            "description": "Saves hidden by a downgrade, per kind and in total. They are kept, not listed and not counted toward a cap, and come\r\nback when the account is again on at least the plan it had when they were hidden.",
+            "description": "Saves hidden by a downgrade, per kind and in total. They are kept, not listed and not counted toward a cap, and come\nback when the account is again on at least the plan it had when they were hidden.",
             "$ref": "#/components/schemas/HiddenSavedCountDto"
           }
         },
@@ -17283,7 +17283,7 @@
               "null",
               "string"
             ],
-            "description": "The current password; required when the account has one (`hasPassword`). Google- and Facebook-only accounts send\r\nnothing but must have signed in within the last 10 minutes (403 `reauthentication-required` otherwise)."
+            "description": "The current password; required when the account has one (`hasPassword`). Google- and Facebook-only accounts send\nnothing but must have signed in within the last 10 minutes (403 `reauthentication-required` otherwise)."
           }
         },
         "description": "Delete my account (`DELETE /api/v1/me`)."
@@ -18027,7 +18027,7 @@
               "null",
               "string"
             ],
-            "description": "The name of the organization (company) the account belongs to, or null for an ordinary account. Filled by the store\r\nfrom `ApplicationUser.OrganizationId`; defaults to null."
+            "description": "The name of the organization (company) the account belongs to, or null for an ordinary account. Filled by the store\nfrom `ApplicationUser.OrganizationId`; defaults to null."
           },
           "isCompanyAdmin": {
             "type": "boolean",
@@ -18807,7 +18807,7 @@
             "items": {
               "$ref": "#/components/schemas/RecipeCardDto"
             },
-            "description": "Up to `count` distinct recipe cards in random order (fewer when the catalogue has fewer eligible recipes; empty\r\nwhen it has none). Cards carry no fridge match (`coverage` 0) and always have an `imageUrl`."
+            "description": "Up to `count` distinct recipe cards in random order (fewer when the catalogue has fewer eligible recipes; empty\nwhen it has none). Cards carry no fridge match (`coverage` 0) and always have an `imageUrl`."
           }
         },
         "description": "A random handful of recipes with a photo, for the landing page."
@@ -19560,7 +19560,7 @@
             "items": {
               "$ref": "#/components/schemas/MissingProductDto"
             },
-            "description": "What the menu's listed recipes need that the caller's <b>active</b> fridge lacks: required products that are neither\r\nin it nor pantry staples (optional ingredients never count), without duplicates, in course order. Empty means\r\n\"Nothing missing\". Computed per request against the fridge as it is now; recipes no longer listed, and the caller's\r\nown private recipes, add nothing. Always empty in the Company area's read-only view of a member."
+            "description": "What the menu's listed recipes need that the caller's <b>active</b> fridge lacks: required products that are neither\nin it nor pantry staples (optional ingredients never count), without duplicates, in course order. Empty means\n\"Nothing missing\". Computed per request against the fridge as it is now; recipes no longer listed, and the caller's\nown private recipes, add nothing. Always empty in the Company area's read-only view of a member."
           }
         },
         "description": "A menu in My Kitchen: a saved (generated) menu or a custom one, in one shape."
@@ -19758,7 +19758,7 @@
           },
           "isAvailable": {
             "type": "boolean",
-            "description": "False when the target can no longer be shown: a recipe no longer listed, or a menu removed or hidden by a downgrade.\r\nShow \"No longer available\" and offer to remove the entry."
+            "description": "False when the target can no longer be shown: a recipe no longer listed, or a menu removed or hidden by a downgrade.\nShow \"No longer available\" and offer to remove the entry."
           },
           "recipe": {
             "oneOf": [
@@ -19783,7 +19783,7 @@
             ]
           }
         },
-        "description": "A resolved cookbook or meal-plan entry. Exactly one of Recipe and Menu is set\r\nwhen IsAvailable is true; both are null when it is not."
+        "description": "A resolved cookbook or meal-plan entry. Exactly one of Recipe and Menu is set\nwhen IsAvailable is true; both are null when it is not."
       },
       "KitchenTargetKind": {
         "enum": [
@@ -19807,7 +19807,7 @@
           },
           "id": {
             "type": "string",
-            "description": "The recipe id (a recipe the caller saved or wrote, and listed), the saved menu's `menuId` (saved by the caller)\r\nor the custom menu's id (the caller's). Anything else answers 404.",
+            "description": "The recipe id (a recipe the caller saved or wrote, and listed), the saved menu's `menuId` (saved by the caller)\nor the custom menu's id (the caller's). Anything else answers 404.",
             "format": "uuid"
           }
         },
@@ -19917,7 +19917,7 @@
           "admin"
         ],
         "type": "string",
-        "description": "A role user management can give through the API. Admins give `user`, `pro` and `premium`; only the\r\nSuperAdmin also gives `admin`. SuperAdmin is not one of them: it is created only with the importer\r\n(`create-admin --role SuperAdmin`)."
+        "description": "A role user management can give through the API. Admins give `user`, `pro` and `premium`; only the\nSuperAdmin also gives `admin`. SuperAdmin is not one of them: it is created only with the importer\n(`create-admin --role SuperAdmin`)."
       },
       "MealPlanEntryDto": {
         "required": [
@@ -20092,7 +20092,7 @@
           },
           "partlyInFridgeCount": {
             "type": "integer",
-            "description": "Distinct ingredients added with the fridge amount subtracted (some in the fridge, not enough); also counted in\r\n`added`/`updated`.",
+            "description": "Distinct ingredients added with the fridge amount subtracted (some in the fridge, not enough); also counted in\n`added`/`updated`.",
             "format": "int32"
           },
           "pantryStaplesAdded": {
@@ -20103,7 +20103,7 @@
             "items": {
               "$ref": "#/components/schemas/PantryStapleAddedDto"
             },
-            "description": "Optional: the pantry staples (salt, oil, ...) this call put on the list, new or with a new recipe source, names in\r\nthe request language, ordered by name; exactly like `pantryStaplesAdded` of\r\n`POST /me/shopping-list/items` in missing mode. Null (or absent) when none."
+            "description": "Optional: the pantry staples (salt, oil, ...) this call put on the list, new or with a new recipe source, names in\nthe request language, ordered by name; exactly like `pantryStaplesAdded` of\n`POST /me/shopping-list/items` in missing mode. Null (or absent) when none."
           }
         },
         "description": "What \"Add to shopping list\" did for a planned range (`POST /api/v1/me/meal-plan/shopping-list`)."
@@ -20371,7 +20371,7 @@
                 "type": "null"
               },
               {
-                "description": "What the author asked for (`private` or `public`), or null. On a pending or rejected recipe: the visibility\r\nit gets when approved (a rejection keeps it). On a public or private one: an open change request. Preselect the edit form's visibility with it\r\n(else the current status).",
+                "description": "What the author asked for (`private` or `public`), or null. On a pending or rejected recipe: the visibility\nit gets when approved (a rejection keeps it). On a public or private one: an open change request. Preselect the edit form's visibility with it\n(else the current status).",
                 "$ref": "#/components/schemas/Visibility"
               }
             ]
@@ -20381,7 +20381,7 @@
             "description": "True when approved (public or private) with no open request; always false for pending and rejected."
           }
         },
-        "description": "The author's recipe with everything the edit form needs (`GET`, `POST`, `PUT /api/v1/me/recipes…`, the\r\nvisibility request). Texts are in the source language. Same status fields as MyRecipeSummaryDto."
+        "description": "The author's recipe with everything the edit form needs (`GET`, `POST`, `PUT /api/v1/me/recipes…`, the\nvisibility request). Texts are in the source language. Same status fields as MyRecipeSummaryDto."
       },
       "MyRecipeIngredientDto": {
         "required": [
@@ -20559,7 +20559,7 @@
                 "type": "null"
               },
               {
-                "description": "What the author asked for (`private` or `public`), or null. On a pending or rejected recipe: the visibility it\r\ngets when approved (a rejection keeps it). On a public or private one: an open change request.",
+                "description": "What the author asked for (`private` or `public`), or null. On a pending or rejected recipe: the visibility it\ngets when approved (a rejection keeps it). On a public or private one: an open change request.",
                 "$ref": "#/components/schemas/Visibility"
               }
             ]
@@ -20779,7 +20779,7 @@
           },
           "registryId": {
             "type": "string",
-            "description": "The official registry id (EIK, VAT number or Y-tunnus): 1–32 characters of one-line plain text, stored as typed.\r\nUnique after normalization (upper case; spaces, `-` and `.` removed): 409 `registry-id-taken`."
+            "description": "The official registry id (EIK, VAT number or Y-tunnus): 1–32 characters of one-line plain text, stored as typed.\nUnique after normalization (upper case; spaces, `-` and `.` removed): 409 `registry-id-taken`."
           },
           "countryCode": {
             "type": [
@@ -20808,7 +20808,7 @@
         "properties": {
           "productId": {
             "type": "string",
-            "description": "The product, which is also the shopping-list item's id: remove it with `DELETE /me/shopping-list/items/{productId}`,\r\nor several at once with `POST /me/shopping-list/items/remove`.",
+            "description": "The product, which is also the shopping-list item's id: remove it with `DELETE /me/shopping-list/items/{productId}`,\nor several at once with `POST /me/shopping-list/items/remove`.",
             "format": "uuid"
           },
           "name": {
@@ -20848,7 +20848,7 @@
           "premiumYearly"
         ],
         "type": "string",
-        "description": "The plan chosen at sign-up or in the account. On the wire: `free`, `proMonthly`, `proYearly`,\r\n`premiumMonthly`, `premiumYearly`."
+        "description": "The plan chosen at sign-up or in the account. On the wire: `free`, `proMonthly`, `proYearly`,\n`premiumMonthly`, `premiumYearly`."
       },
       "PlanLimitsDto": {
         "required": [
@@ -20984,7 +20984,7 @@
           "premiumYearly"
         ],
         "type": "string",
-        "description": "The pending-plan-request filter of the user list. On the wire: `any`, `proMonthly`, `proYearly`,\r\n`premiumMonthly`, `premiumYearly`. Every value except PlanRequestFilter.Any has the name of the\r\nRequestedPlan it selects."
+        "description": "The pending-plan-request filter of the user list. On the wire: `any`, `proMonthly`, `proYearly`,\n`premiumMonthly`, `premiumYearly`. Every value except PlanRequestFilter.Any has the name of the\nRequestedPlan it selects."
       },
       "PlanRequestRequest": {
         "required": [
@@ -20993,7 +20993,7 @@
         "type": "object",
         "properties": {
           "plan": {
-            "description": "`proMonthly` or `proYearly` to ask for Pro, `premiumMonthly` or `premiumYearly` to ask for Premium\r\n        (replaces a pending request); `free` cancels the request.",
+            "description": "`proMonthly` or `proYearly` to ask for Pro, `premiumMonthly` or `premiumYearly` to ask for Premium\n        (replaces a pending request); `free` cancels the request.",
             "$ref": "#/components/schemas/PlanChoice"
           }
         },
@@ -21056,7 +21056,7 @@
           },
           "snapFridgeAvailable": {
             "type": "boolean",
-            "description": "True when Pro (and so Premium) includes SnapMyFridge today: the feature is on and open from Pro. False while it is off\r\nor in a limited beta (`SnapFridge:MinLevel` above Pro): then do not list it as a plan benefit."
+            "description": "True when Pro (and so Premium) includes SnapMyFridge today: the feature is on and open from Pro. False while it is off\nor in a limited beta (`SnapFridge:MinLevel` above Pro): then do not list it as a plan benefit."
           },
           "limits": {
             "description": "The limits of each plan (spins and SnapMyFridge photos per rolling 24 hours, saved items, extra fridges), so every benefit text reads its numbers from here.",
@@ -21421,11 +21421,11 @@
             "items": {
               "$ref": "#/components/schemas/DietCode"
             },
-            "description": "Diet codes the recipe fits (DietCode values, DietCodes.All order) for the card's diet chips; empty when none or unknown\r\n(and for the caller's own private recipes, which are not in the catalogue index). In memory."
+            "description": "Diet codes the recipe fits (DietCode values, DietCodes.All order) for the card's diet chips; empty when none or unknown\n(and for the caller's own private recipes, which are not in the catalogue index). In memory."
           },
           "commentCount": {
             "type": "integer",
-            "description": "Public comments on the recipe (not deleted or hidden), from the in-memory comment-count cache (refreshed after each\r\ncomment change and every 10 minutes); 0 when none or not loaded yet.",
+            "description": "Public comments on the recipe (not deleted or hidden), from the in-memory comment-count cache (refreshed after each\ncomment change and every 10 minutes); 0 when none or not loaded yet.",
             "format": "int32"
           },
           "imageUrl": {
@@ -21440,7 +21440,7 @@
               "null",
               "number"
             ],
-            "description": "The recipe's average rating (\"Fork-o-meter\", 1..5, one decimal), or null when nobody has voted: show the badge only\r\nwhen RatingCount is 1 or more. From the in-memory rating cache (refreshed after each vote and every\r\n10 minutes), never a database query per search.",
+            "description": "The recipe's average rating (\"Fork-o-meter\", 1..5, one decimal), or null when nobody has voted: show the badge only\nwhen RatingCount is 1 or more. From the in-memory rating cache (refreshed after each vote and every\n10 minutes), never a database query per search.",
             "format": "double"
           },
           "ratingCount": {
@@ -21608,7 +21608,7 @@
             "description": "The numbered method."
           },
           "visibility": {
-            "description": "`public` for every recipe a guest can open. Only the author of a user recipe (and admins) can open one that is\r\n        `private`, `pending` or `rejected`: show a tag; comments are closed on it (404); print it when\r\n        `isMine` and it is public or private.",
+            "description": "`public` for every recipe a guest can open. Only the author of a user recipe (and admins) can open one that is\n        `private`, `pending` or `rejected`: show a tag; comments are closed on it (404); print it when\n        `isMine` and it is public or private.",
             "$ref": "#/components/schemas/Visibility"
           },
           "authorName": {
@@ -21616,7 +21616,7 @@
               "null",
               "string"
             ],
-            "description": "The byline of a user recipe: the author's display name, or null (not a user recipe, no name, or the author's account was\r\ndeleted). Plain text."
+            "description": "The byline of a user recipe: the author's display name, or null (not a user recipe, no name, or the author's account was\ndeleted). Plain text."
           },
           "isMine": {
             "type": "boolean",
@@ -21624,20 +21624,20 @@
           },
           "commentCount": {
             "type": "integer",
-            "description": "Public comments (not deleted or hidden) on the recipe, from the in-memory comment-count cache; 0 when none, not loaded\r\nyet, or the recipe is not listed (comments are closed then).",
+            "description": "Public comments (not deleted or hidden) on the recipe, from the in-memory comment-count cache; 0 when none, not loaded\nyet, or the recipe is not listed (comments are closed then).",
             "format": "int32"
           },
           "updatedAt": {
             "type": "string",
-            "description": "When the recipe or its text in Language last changed (UTC). Shown as \"Updated {date}\" and used as\r\nthe page's `dateModified` / sitemap `lastmod`.",
+            "description": "When the recipe or its text in Language last changed (UTC). Shown as \"Updated {date}\" and used as\nthe page's `dateModified` / sitemap `lastmod`.",
             "format": "date-time"
           },
           "isIndexable": {
             "type": "boolean",
-            "description": "True when search engines may index the page: the recipe is listed (public, shown) and its content is not from\r\ngotvach.bg (`contentSource` ≠ `gotvach`). When false, render `noindex`, no canonical or hreflang, and no\r\nJSON-LD. The API response itself always carries `X-Robots-Tag: noindex`."
+            "description": "True when search engines may index the page: the recipe is listed (public, shown) and its content is not from\ngotvach.bg (`contentSource` ≠ `gotvach`). When false, render `noindex`, no canonical or hreflang, and no\nJSON-LD. The API response itself always carries `X-Robots-Tag: noindex`."
           },
           "contentSource": {
-            "description": "Where the content comes from: `gotvach` (gotvach.bg; link the source, never indexable), `kaggle` (dataset\r\nlicensed CC BY-SA 3.0: show the attribution and licence link), `web` (found by the web engine), `user`,\r\n`admin`.",
+            "description": "Where the content comes from: `gotvach` (gotvach.bg; link the source, never indexable), `kaggle` (dataset\nlicensed CC BY-SA 3.0: show the attribution and licence link), `web` (found by the web engine), `user`,\n`admin`.",
             "$ref": "#/components/schemas/ContentSource"
           },
           "related": {
@@ -21645,7 +21645,7 @@
             "items": {
               "$ref": "#/components/schemas/RecipeCardDto"
             },
-            "description": "Up to 6 indexable recipes for the \"related recipes\" block, shown in Language itself: the same cuisine\r\nfirst (same course before other courses), then the same course from other cuisines; never this recipe and never a\r\ngotvach.bg one. Each recipe page gets its own stable mix. Empty when the recipe has neither cuisine nor course. From\r\nthe in-memory index (no query)."
+            "description": "Up to 6 indexable recipes for the \"related recipes\" block, shown in Language itself: the same cuisine\nfirst (same course before other courses), then the same course from other cuisines; never this recipe and never a\ngotvach.bg one. Each recipe page gets its own stable mix. Empty when the recipe has neither cuisine nor course. From\nthe in-memory index (no query)."
           },
           "imageUrl": {
             "type": [
@@ -21671,14 +21671,14 @@
                 "type": "null"
               },
               {
-                "description": "The Fork-o-meter: average, vote count and the signed-in caller's own vote (`myStars`). Present only when the\r\nrecipe is public and listed (where comments are open); null otherwise. Signed-in users vote with\r\n`PUT /me/recipe-ratings/{id}`, except on their own recipe (`isMine`).",
+                "description": "The Fork-o-meter: average, vote count and the signed-in caller's own vote (`myStars`). Present only when the\nrecipe is public and listed (where comments are open); null otherwise. Signed-in users vote with\n`PUT /me/recipe-ratings/{id}`, except on their own recipe (`isMine`).",
                 "$ref": "#/components/schemas/RecipeRatingDto"
               }
             ]
           },
           "isCompanyShared": {
             "type": "boolean",
-            "description": "True when the recipe is a colleague's approved `private` recipe, shown because the caller and its author belong to\r\nthe same company. It is not in search or suggestions, has no rating and no comments; show a \"Company recipe\" tag.",
+            "description": "True when the recipe is a colleague's approved `private` recipe, shown because the caller and its author belong to\nthe same company. It is not in search or suggestions, has no rating and no comments; show a \"Company recipe\" tag.",
             "default": false
           }
         },
@@ -21796,7 +21796,7 @@
           "any"
         ],
         "type": "string",
-        "description": "Which recipes the caller may print. On the wire: `none`, `saved`, `any`. Under every rule the author's\r\nown approved recipes (public or private) are always printable (the recipe page's `isMine`)."
+        "description": "Which recipes the caller may print. On the wire: `none`, `saved`, `any`. Under every rule the author's\nown approved recipes (public or private) are always printable (the recipe page's `isMine`)."
       },
       "RecipeRatingDto": {
         "required": [
@@ -22039,7 +22039,7 @@
           "premiumYearly"
         ],
         "type": "string",
-        "description": "The Pro plan a user asked for at sign-up (or later). Pro is not activated by this; a SuperAdmin or a payment\r\nprovider does that and clears the request."
+        "description": "The Pro plan a user asked for at sign-up (or later). Pro is not activated by this; a SuperAdmin or a payment\nprovider does that and clears the request."
       },
       "ResetPasswordRequest": {
         "required": [
@@ -22171,7 +22171,7 @@
             "format": "int32"
           },
           "counts": {
-            "description": "Translations per status over the recipes matching every filter except `status` (only `reviewLang` when\r\nset): the numbers on the status tabs, and the `expectedCount` for \"approve all matching\".",
+            "description": "Translations per status over the recipes matching every filter except `status` (only `reviewLang` when\nset): the numbers on the status tabs, and the `expectedCount` for \"approve all matching\".",
             "$ref": "#/components/schemas/StatusCountsDto"
           }
         },
@@ -22219,7 +22219,7 @@
           "superAdmin"
         ],
         "type": "string",
-        "description": "The role levels, ordered: each level inherits everything below it (SuperAdmin ⊃ Admin ⊃ Premium ⊃ Pro ⊃ User).\r\nRoleLevel.None is a caller with no recognised role (a guest)."
+        "description": "The role levels, ordered: each level inherits everything below it (SuperAdmin ⊃ Admin ⊃ Premium ⊃ Pro ⊃ User).\nRoleLevel.None is a caller with no recognised role (a guest)."
       },
       "SavedMenuDto": {
         "required": [
@@ -22307,7 +22307,7 @@
             "items": {
               "$ref": "#/components/schemas/MissingProductDto"
             },
-            "description": "What the menu's listed courses need that the caller's <b>active</b> fridge lacks: required products that are neither in\r\nit nor pantry staples (optional ingredients never count), without duplicates, in course order. Empty means \"Nothing\r\nmissing\". Computed per request against the fridge as it is now."
+            "description": "What the menu's listed courses need that the caller's <b>active</b> fridge lacks: required products that are neither in\nit nor pantry staples (optional ingredients never count), without duplicates, in course order. Empty means \"Nothing\nmissing\". Computed per request against the fridge as it is now."
           }
         },
         "description": "A saved menu on the dashboard."
@@ -22331,7 +22331,7 @@
           },
           "isMine": {
             "type": "boolean",
-            "description": "True when the caller wrote it (show a \"My recipe\" tag): it is not counted toward the cap, a downgrade never hides it,\r\nand removing it from My Kitchen keeps it in My Recipes (add it back from there)."
+            "description": "True when the caller wrote it (show a \"My recipe\" tag): it is not counted toward the cap, a downgrade never hides it,\nand removing it from My Kitchen keeps it in My Recipes (add it back from there)."
           }
         },
         "description": "A saved recipe on the dashboard."
@@ -22427,7 +22427,7 @@
             "description": "Also approve the translation (and its draft product names, and the course and cuisine)."
           }
         },
-        "description": "The edited text of one translation, i.e. any language but the recipe's source\r\n(`PUT /api/v1/admin/recipes/{id}/translations/{lang}`, with `If-Match`)."
+        "description": "The edited text of one translation, i.e. any language but the recipe's source\n(`PUT /api/v1/admin/recipes/{id}/translations/{lang}`, with `If-Match`)."
       },
       "ScanDetectionDto": {
         "required": [
@@ -22536,7 +22536,7 @@
             ]
           }
         },
-        "description": "One product the AI proposes. Plain text only. The AI never supplies product ids, brands, weights, volumes or dates:\r\n`match` and `alternatives` come from the catalogue, and quantity and expiry stay empty until the user sets them."
+        "description": "One product the AI proposes. Plain text only. The AI never supplies product ids, brands, weights, volumes or dates:\n`match` and `alternatives` come from the catalogue, and quantity and expiry stay empty until the user sets them."
       },
       "ScanImageQuality": {
         "enum": [
@@ -22603,7 +22603,7 @@
             "format": "date-time"
           }
         },
-        "description": "The caller's SnapMyFridge quota over a <b>rolling 24-hour window</b> (not a calendar day): a scan counts for 24 hours\r\nafter it was made. The field names stay from the earlier per-day quota."
+        "description": "The caller's SnapMyFridge quota over a <b>rolling 24-hour window</b> (not a calendar day): a scan counts for 24 hours\nafter it was made. The field names stay from the earlier per-day quota."
       },
       "SendContactMessageRequest": {
         "required": [
@@ -22682,7 +22682,7 @@
             "$ref": "#/components/schemas/CurrentUserDto"
           }
         },
-        "description": "A signed-in session. The access token goes in the `Authorization: Bearer` header and is kept in memory only;\r\nthe refresh token travels in the HttpOnly `ff_refresh` cookie (path `/api/v1/auth/refresh`), never in JSON."
+        "description": "A signed-in session. The access token goes in the `Authorization: Bearer` header and is kept in memory only;\nthe refresh token travels in the HttpOnly `ff_refresh` cookie (path `/api/v1/auth/refresh`), never in JSON."
       },
       "SetActiveFridgeRequest": {
         "required": [
@@ -22789,7 +22789,7 @@
                 "type": "null"
               },
               {
-                "description": "The amount to buy: every source line scaled to its recipe's chosen `servings` and summed, minus `inFridge`\r\nwhen there is one (each bound clamped at 0, so an amount of 0 means the fridge snapshot covers it now, e.g. after\r\nlowering the servings). Null when the lines have no amounts or their units cannot be added up (then show each\r\nsource's `quantities`, and `inFridge` next to them).",
+                "description": "The amount to buy: every source line scaled to its recipe's chosen `servings` and summed, minus `inFridge`\nwhen there is one (each bound clamped at 0, so an amount of 0 means the fridge snapshot covers it now, e.g. after\nlowering the servings). Null when the lines have no amounts or their units cannot be added up (then show each\nsource's `quantities`, and `inFridge` next to them).",
                 "$ref": "#/components/schemas/QuantityDto"
               }
             ]
@@ -22800,7 +22800,7 @@
                 "type": "null"
               },
               {
-                "description": "What the caller had in the fridge when \"add missing\" put the item on the list and the fridge did not cover it fully\r\n(a single amount with a unit), already subtracted from `total`; null when nothing was subtracted. A snapshot:\r\nlater fridge changes do not alter it; servings changes rescale the sources and `total` = scaled sum − this.",
+                "description": "What the caller had in the fridge when \"add missing\" put the item on the list and the fridge did not cover it fully\n(a single amount with a unit), already subtracted from `total`; null when nothing was subtracted. A snapshot:\nlater fridge changes do not alter it; servings changes rescale the sources and `total` = scaled sum − this.",
                 "$ref": "#/components/schemas/QuantityDto"
               }
             ]
@@ -22810,7 +22810,7 @@
             "items": {
               "$ref": "#/components/schemas/ShoppingListSourceDto"
             },
-            "description": "The recipes it is on the list for, listed recipes first (by title in the request language), then recipes that are\r\nno longer listed. Empty for an item added only by hand. Their `quantities` are each recipe's full need (the\r\nfridge is subtracted only from `total`)."
+            "description": "The recipes it is on the list for, listed recipes first (by title in the request language), then recipes that are\nno longer listed. Empty for an item added only by hand. Their `quantities` are each recipe's full need (the\nfridge is subtracted only from `total`)."
           }
         },
         "description": "One product on the shopping list."
@@ -22859,7 +22859,7 @@
             "items": {
               "$ref": "#/components/schemas/QuantityDto"
             },
-            "description": "What the recipe needs at `servings`: its lines scaled like the recipe page and summed per unit (grams and\r\nkilograms, millilitres and litres add up); empty when the lines carry no amount (\"to taste\")."
+            "description": "What the recipe needs at `servings`: its lines scaled like the recipe page and summed per unit (grams and\nkilograms, millilitres and litres add up); empty when the lines carry no amount (\"to taste\")."
           },
           "inFridge": {
             "oneOf": [
@@ -22877,7 +22877,7 @@
             "items": {
               "$ref": "#/components/schemas/QuantityDto"
             },
-            "description": "What \"add missing\" would put on the list for this recipe alone: empty when `covered`, `need − inFridge`\r\n(one amount) when `partial`, otherwise the whole `need`."
+            "description": "What \"add missing\" would put on the list for this recipe alone: empty when `covered`, `need − inFridge`\n(one amount) when `partial`, otherwise the whole `need`."
           }
         },
         "description": "One product of a recipe and how much of it is left to buy."
@@ -22932,7 +22932,7 @@
             "format": "int32"
           }
         },
-        "description": "What one recipe needs and what of it the caller's fridge covers (`GET /api/v1/me/shopping-list/preview`): the\r\nrecipe page's \"shopping list for this recipe\", computed with the same rule as \"add missing\", so the client does no\r\nunit math."
+        "description": "What one recipe needs and what of it the caller's fridge covers (`GET /api/v1/me/shopping-list/preview`): the\nrecipe page's \"shopping list for this recipe\", computed with the same rule as \"add missing\", so the client does no\nunit math."
       },
       "ShoppingListResponse": {
         "required": [
@@ -22991,7 +22991,7 @@
               "null",
               "string"
             ],
-            "description": "The recipe page slug, or null when the recipe is no longer listed (hidden or deleted since). The caller's own approved\r\nrecipes, Private ones included, count as listed."
+            "description": "The recipe page slug, or null when the recipe is no longer listed (hidden or deleted since). The caller's own approved\nrecipes, Private ones included, count as listed."
           },
           "title": {
             "type": [
@@ -23005,7 +23005,7 @@
             "items": {
               "$ref": "#/components/schemas/QuantityDto"
             },
-            "description": "What this recipe needs of the product at `servings`: each line scaled exactly like the recipe page's\r\n`?servings=` (linear, rounded per unit; \"to taste\" unscaled), then one amount per unit (grams and kilograms,\r\nmillilitres and litres are added up); empty when its lines carry no amount (\"to taste\")."
+            "description": "What this recipe needs of the product at `servings`: each line scaled exactly like the recipe page's\n`?servings=` (linear, rounded per unit; \"to taste\" unscaled), then one amount per unit (grams and kilograms,\nmillilitres and litres are added up); empty when its lines carry no amount (\"to taste\")."
           },
           "servings": {
             "type": "integer",
@@ -23022,14 +23022,14 @@
               "null",
               "string"
             ],
-            "description": "The name of the caller's menu this recipe came with (\"For Carrot bake · Mediterranean menu\"), or null. Derived when the\r\nlist is read, not stored: the newest of the caller's visible menus (saved or custom) whose recipes are <b>all</b> on\r\nthe list and that includes this recipe. Its user-given name (a custom menu's name, or a renamed saved menu's); null\r\nwhen no such menu exists or the menu is an unnamed saved menu (then MenuTheme is set). Plain text."
+            "description": "The name of the caller's menu this recipe came with (\"For Carrot bake · Mediterranean menu\"), or null. Derived when the\nlist is read, not stored: the newest of the caller's visible menus (saved or custom) whose recipes are <b>all</b> on\nthe list and that includes this recipe. Its user-given name (a custom menu's name, or a renamed saved menu's); null\nwhen no such menu exists or the menu is an unnamed saved menu (then MenuTheme is set). Plain text."
           },
           "menuTheme": {
             "type": [
               "null",
               "string"
             ],
-            "description": "The theme (usually a cuisine code, e.g. `mediterranean`) of that menu when it is an unnamed saved menu, so the\r\napp can say \"Mediterranean menu\"; null otherwise."
+            "description": "The theme (usually a cuisine code, e.g. `mediterranean`) of that menu when it is an unnamed saved menu, so the\napp can say \"Mediterranean menu\"; null otherwise."
           }
         },
         "description": "A recipe a shopping-list item was added for."
@@ -23051,7 +23051,7 @@
             "items": {
               "$ref": "#/components/schemas/Language"
             },
-            "description": "The languages the recipe is shown in itself (bg, en, fi order; never empty): one URL per language, each listing the\r\nothers as `hreflang` alternates."
+            "description": "The languages the recipe is shown in itself (bg, en, fi order; never empty): one URL per language, each listing the\nothers as `hreflang` alternates."
           },
           "updatedAt": {
             "type": [
@@ -23224,7 +23224,7 @@
               "null",
               "string"
             ],
-            "description": "The current password; required when the account has one (`hasPassword`). Google- and Facebook-only accounts send\r\nnothing but must have signed in within the last 10 minutes (403 `reauthentication-required` otherwise)."
+            "description": "The current password; required when the account has one (`hasPassword`). Google- and Facebook-only accounts send\nnothing but must have signed in within the last 10 minutes (403 `reauthentication-required` otherwise)."
           }
         },
         "description": "Start turning on 2FA (`POST /api/v1/me/2fa/start`)."
@@ -23336,7 +23336,7 @@
           },
           "submittedAt": {
             "type": "string",
-            "description": "For a new recipe: the author's last submit or edit (admin edits do not change it). For a visibility change: when the\r\nauthor asked. The queue is ordered by it.",
+            "description": "For a new recipe: the author's last submit or edit (admin edits do not change it). For a visibility change: when the\nauthor asked. The queue is ordered by it.",
             "format": "date-time"
           },
           "languages": {
@@ -23380,7 +23380,7 @@
                 "type": "null"
               },
               {
-                "description": "For a new recipe: the visibility it gets when approved (`private` or `public`); null only on older pending\r\nrecipes (approval makes them public). For a visibility change: the open request (the visibility an approval gives).",
+                "description": "For a new recipe: the visibility it gets when approved (`private` or `public`); null only on older pending\nrecipes (approval makes them public). For a visibility change: the open request (the visibility an approval gives).",
                 "$ref": "#/components/schemas/Visibility"
               }
             ]
@@ -23465,7 +23465,7 @@
               "null",
               "integer"
             ],
-            "description": "Cooking time lower bound in minutes (inclusive, 1..1440), or null: filters on the recipe's total time\r\n(prep + cook). When `minMinutes` or `maxMinutes` is set, recipes with an unknown time (0 minutes) are\r\nleft out, and menus are built only from recipes in the range.",
+            "description": "Cooking time lower bound in minutes (inclusive, 1..1440), or null: filters on the recipe's total time\n(prep + cook). When `minMinutes` or `maxMinutes` is set, recipes with an unknown time (0 minutes) are\nleft out, and menus are built only from recipes in the range.",
             "format": "int32"
           },
           "maxMinutes": {
@@ -23473,7 +23473,7 @@
               "null",
               "integer"
             ],
-            "description": "Cooking time upper bound in minutes (inclusive, 1..1440, not below `minMinutes`), or null. See\r\n`minMinutes`.",
+            "description": "Cooking time upper bound in minutes (inclusive, 1..1440, not below `minMinutes`), or null. See\n`minMinutes`.",
             "format": "int32"
           },
           "diets": {
@@ -23484,16 +23484,16 @@
             "items": {
               "$ref": "#/components/schemas/DietCode"
             },
-            "description": "Diets the suggestions must fit, or null/empty for none: `vegetarian`, `vegan`, `glutenFree`,\r\n`lactoseFree`, `keto`, `mediterranean`, `pescatarian` (case-sensitive, no duplicates, at most\r\n7). Only recipes that fit every chosen diet are suggested or put in a menu; a recipe fits a diet only when\r\nevery required ingredient (pantry staples included) is classified and allowed. The response is a normal 200 even\r\nwhen the filter leaves both lists empty."
+            "description": "Diets the suggestions must fit, or null/empty for none: `vegetarian`, `vegan`, `glutenFree`,\n`lactoseFree`, `keto`, `mediterranean`, `pescatarian` (case-sensitive, no duplicates, at most\n7). Only recipes that fit every chosen diet are suggested or put in a menu; a recipe fits a diet only when\nevery required ingredient (pantry staples included) is classified and allowed. The response is a normal 200 even\nwhen the filter leaves both lists empty."
           },
           "recipeRound": {
             "type": "integer",
-            "description": "\"Spin the fork!\" on recipes, 0..20 (default 0 = the best set). Round k excludes every recipe shown in\r\nrounds 0..k−1, so \"Rewind\" is round − 1 (same request, same answer). Above 0 is a recipe spin: it needs a\r\nsigned-in user (401 for guests) and counts toward the plan's recipe spins per rolling 24 hours (429\r\n`spin-quota-exceeded` when used up; the same fridge search and round is counted once).",
+            "description": "\"Spin the fork!\" on recipes, 0..20 (default 0 = the best set). Round k excludes every recipe shown in\nrounds 0..k−1, so \"Rewind\" is round − 1 (same request, same answer). Above 0 is a recipe spin: it needs a\nsigned-in user (401 for guests) and counts toward the plan's recipe spins per rolling 24 hours (429\n`spin-quota-exceeded` when used up; the same fridge search and round is counted once).",
             "format": "int32"
           },
           "menuRound": {
             "type": "integer",
-            "description": "\"Spin the fork!\" on menus, 0..20 (default 0). Round k excludes every recipe used in the menus of rounds\r\n0..k−1; independent of `recipeRound`. Above 0 is a menu spin: it needs a signed-in user (401 for guests)\r\nand counts toward the plan's menu spins per rolling 24 hours (429 `spin-quota-exceeded` when used up).",
+            "description": "\"Spin the fork!\" on menus, 0..20 (default 0). Round k excludes every recipe used in the menus of rounds\n0..k−1; independent of `recipeRound`. Above 0 is a menu spin: it needs a signed-in user (401 for guests)\nand counts toward the plan's menu spins per rolling 24 hours (429 `spin-quota-exceeded` when used up).",
             "format": "int32"
           }
         },
@@ -23590,7 +23590,7 @@
           "machine"
         ],
         "type": "string",
-        "description": "Review state of one translation. A translation is shown only when it is TranslationStatus.Source,\r\nTranslationStatus.Reviewed, or TranslationStatus.Machine on a Web or User recipe."
+        "description": "Review state of one translation. A translation is shown only when it is TranslationStatus.Source,\nTranslationStatus.Reviewed, or TranslationStatus.Machine on a Web or User recipe."
       },
       "TwoFactorCodeRequest": {
         "required": [
@@ -23605,10 +23605,10 @@
           },
           "code": {
             "type": "string",
-            "description": "The 6-digit code from the authenticator app (or from the text message, for accounts with SMS two-factor). At the sign-in step (`/auth/login/2fa`) a recovery code\r\n(`XXXXX-XXXXX`, the dash optional, any case) works too, once."
+            "description": "The 6-digit code from the authenticator app (or from the text message, for accounts with SMS two-factor). At the sign-in step (`/auth/login/2fa`) a recovery code\n(`XXXXX-XXXXX`, the dash optional, any case) works too, once."
           }
         },
-        "description": "The TOTP step of a sign-in (`POST /api/v1/auth/login/2fa`) and the enrolment confirmation\r\n(`POST /api/v1/auth/2fa/enrol/confirm`)."
+        "description": "The TOTP step of a sign-in (`POST /api/v1/auth/login/2fa`) and the enrolment confirmation\n(`POST /api/v1/auth/2fa/enrol/confirm`)."
       },
       "TwoFactorMethod": {
         "enum": [
@@ -23648,7 +23648,7 @@
           "bottle"
         ],
         "type": "string",
-        "description": "Units for ingredient and fridge amounts. Bulgarian kitchen measures keep their own units\r\n(a \"чаена чаша\" is not exactly a US cup), so the import loses no precision.\r\nStored by name, so the numeric values may change without a migration."
+        "description": "Units for ingredient and fridge amounts. Bulgarian kitchen measures keep their own units\n(a \"чаена чаша\" is not exactly a US cup), so the import loses no precision.\nStored by name, so the numeric values may change without a migration."
       },
       "UnmatchedLabelDto": {
         "required": [
@@ -23702,7 +23702,7 @@
             "default": false
           }
         },
-        "description": "The body of `PATCH /api/v1/me/fridge/items/{productId}`. Quantity and expiry change independently; a field left\r\nout (or null) with its `clear*` flag false stays as it is. At least one change is required."
+        "description": "The body of `PATCH /api/v1/me/fridge/items/{productId}`. Quantity and expiry change independently; a field left\nout (or null) with its `clear*` flag false stays as it is. At least one change is required."
       },
       "UpdateMealPlanEntryRequest": {
         "required": [
@@ -23904,7 +23904,7 @@
             "items": {
               "$ref": "#/components/schemas/ExportRating"
             },
-            "description": "The user's recipe ratings (Fork-o-meter votes, `RecipeRating` rows), newest `UpdatedAt` first, then recipe\r\nid. Every vote of the user, on any recipe, whatever its visibility now. Never null (empty when none)."
+            "description": "The user's recipe ratings (Fork-o-meter votes, `RecipeRating` rows), newest `UpdatedAt` first, then recipe\nid. Every vote of the user, on any recipe, whatever its visibility now. Never null (empty when none)."
           }
         },
         "description": "Everything a user owns (see IUserDataExportStore)."
@@ -23937,7 +23937,7 @@
             "$ref": "#/components/schemas/UserDataExport"
           }
         },
-        "description": "The \"Download my data\" file (`GET /api/v1/me/export`; GDPR Art. 15 access and Art. 20 portability): everything\r\nthe account owns, as JSON. No credentials (password hash, authenticator key, recovery codes, tokens) are ever in it."
+        "description": "The \"Download my data\" file (`GET /api/v1/me/export`; GDPR Art. 15 access and Art. 20 portability): everything\nthe account owns, as JSON. No credentials (password hash, authenticator key, recovery codes, tokens) are ever in it."
       },
       "UserFridgeItemDto": {
         "required": [
@@ -24134,11 +24134,11 @@
             "description": "1..30 steps in order, each 1..1,000 chars (line breaks allowed)."
           },
           "visibility": {
-            "description": "What the author asks for once an admin approves it: `private` (only the author sees it; the default) or\r\n`public` (everyone). Any other value is 400. Either way the approved recipe is added to the author's My Kitchen.",
+            "description": "What the author asks for once an admin approves it: `private` (only the author sees it; the default) or\n`public` (everyone). Any other value is 400. Either way the approved recipe is added to the author's My Kitchen.",
             "$ref": "#/components/schemas/Visibility"
           }
         },
-        "description": "A recipe as its author writes it (`POST /api/v1/me/recipes` and `PUT /api/v1/me/recipes/{id}`), in one language.\r\nPlain text only. The language is checked by the AI: a recipe written in bg, en or fi is stored in that language even\r\nwhen it differs from Lang, and translated into the two others; any other language is refused (422)."
+        "description": "A recipe as its author writes it (`POST /api/v1/me/recipes` and `PUT /api/v1/me/recipes/{id}`), in one language.\nPlain text only. The language is checked by the AI: a recipe written in bg, en or fi is stored in that language even\nwhen it differs from Lang, and translated into the two others; any other language is refused (422)."
       },
       "UserStatusFilter": {
         "enum": [
@@ -24170,7 +24170,7 @@
             "$ref": "#/components/schemas/Visibility"
           }
         },
-        "description": "The author asks to switch an approved recipe between private and public (`POST /api/v1/me/recipes/{id}/visibility-request`).\r\nAn admin decides; until then the recipe keeps its visibility."
+        "description": "The author asks to switch an approved recipe between private and public (`POST /api/v1/me/recipes/{id}/visibility-request`).\nAn admin decides; until then the recipe keeps its visibility."
       },
       "WeeklyApprovalsDto": {
         "required": [

@@ -8,6 +8,10 @@ inputs:
     description: default | analytics (the GA build of web and its Cypress image)
     required: false
     default: default
+  targets:
+    description: comma list of compose services to build (the component suite needs only web and cypress)
+    required: false
+    default: db-init,api,web,cypress
 runs:
   using: composite
   steps:
@@ -36,7 +40,7 @@ runs:
         source: .
         workdir: tests/env
         files: compose.e2e.yml
-        targets: db-init,api,web,cypress
+        targets: ${{ inputs.targets }}
         load: true
         # One cache scope per image (and per web build). The Cypress image is ~5 GB of base layers: min mode keeps only its
         # own layers' cache small.

@@ -25,7 +25,7 @@ ENV CI=1 \
 WORKDIR /repo/web
 
 COPY web/package.json web/package-lock.json ./
-RUN --mount=type=cache,id=fridgefork-npm,target=/root/.npm \
+RUN --mount=type=cache,id=fridgefork-npm,sharing=locked,target=/root/.npm \
     npm ci
 
 # Everything else of web/ except what .dockerignore leaves out (node_modules, dist, functions-dist, screenshots, actual/diff images).
