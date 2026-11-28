@@ -9,13 +9,13 @@ name: CI
 #   web                   ESLint + Stylelint + i18n parity, tsc, vite build, Orval client drift
 #   component             Cypress component specs + visual baselines, in the Cypress container
 #   e2e                   4 shards of the default build + the analytics and edge variant legs, each a whole Compose environment
-#   api-image             the production API image: built on every PR, pushed to GHCR on main (no deploy)
+#   api-image             the production API image: built on every PR, pushed to GHCR only by a manual run on main (no deploy)
 # No secrets are used by any test job: SQL passwords are random per environment, AI/Turnstile/email/SMS are fakes.
 
+# Pull requests only (one developer: no second full run after the merge). Run it by hand from the Actions tab
+# ("Run workflow" on main) to publish the API image to GHCR.
 on:
   pull_request:
-    branches: [main]
-  push:
     branches: [main]
   workflow_dispatch:
 
@@ -323,21 +323,21 @@ jobs:
             type=raw,value=main,enable=${{ github.ref == 'refs/heads/main' }}
 
       - name: Log in to GHCR
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # The production `runtime` target; pushed only from main, after every test job passed.
+      # The production `runtime` target; pushed only by a manual run on main, after every test job passed.
       - name: Build (and push on main)
         uses: docker/build-push-action@v6
         with:
           context: .
           file: src/FridgeFork.Api/Dockerfile
           target: runtime
-          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          push: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=api-runtime

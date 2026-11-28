@@ -131,9 +131,9 @@ The run prints its `-Suite clean -RunId <id>` command. Run it when you are done.
 
 ## CI
 
-`.github/workflows/ci.yml` runs on pull requests to `main`, pushes to `main`, and manual dispatch.
+`.github/workflows/ci.yml` runs on pull requests to `main` and on manual dispatch (Actions → CI → Run workflow). There is no run on push, to save CI minutes.
 - `concurrency` cancels superseded runs.
-- The default permission is `contents: read`. Only the image job gets `packages: write`, and it pushes only on `main`.
+- The default permission is `contents: read`. Only the image job gets `packages: write`, and it pushes only in a manual run on `main`.
 
 | Job | What it runs |
 |---|---|
@@ -144,7 +144,7 @@ The run prints its `-Suite clean -RunId <id>` command. Run it when you are done.
 | `web` | lint (ESLint, Stylelint, i18n parity), typecheck, build, Orval client drift |
 | `component` | `run.ps1 -Suite component` |
 | `e2e (1-4 … 4-4, analytics, edge)` | `run.ps1 -Suite e2e -Shard k/4`, `-Variant analytics`, `-Variant edge` |
-| `api-image` | builds the production `runtime` target; on `main` pushes `ghcr.io/<owner>/fridgefork-api:<sha>` and `:main` |
+| `api-image` | builds the production `runtime` target; a manual run on `main` also pushes `ghcr.io/<owner>/fridgefork-api:<sha>` and `:main` |
 
 - **Images:** the composite actions in `.github/actions/` free runner disk and pre-build the test images with `docker buildx bake` straight from `compose.e2e.yml`, using the GitHub Actions layer cache. `run.ps1` then runs with `-NoBuild`.
 - **Artifacts:** results are uploaded for every job, also on failure.
