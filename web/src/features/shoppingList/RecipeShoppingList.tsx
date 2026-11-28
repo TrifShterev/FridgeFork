@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useIsSignedIn } from "../../api/authToken";
 import {
@@ -8,14 +9,16 @@ import type { QuantityDto } from "../../api/generated/model/quantityDto";
 import type { RecipeIngredientDto } from "../../api/generated/model/recipeIngredientDto";
 import { useLanguage } from "../../i18n/useLanguage";
 import { formatQuantity } from "../../lib/quantity";
+import { Button } from "../../ui/Button/Button";
 import { cx } from "../../ui/cx";
-import { CheckIcon } from "../../ui/Icon/icons";
+import { CheckIcon, CloseIcon, PlusIcon } from "../../ui/Icon/icons";
+import { useSaveGate } from "../auth/saveGateContext";
 import { useCapabilities } from "../auth/session";
 import { AddToListButton } from "./AddToListButton";
 import styles from "./RecipeShoppingList.module.css";
 import { listedForRecipe, recipeListLines } from "./shoppingListModel";
 import { useRecipeListServings } from "./useRecipeListServings";
-import { useShoppingList } from "./useShoppingList";
+import { useShoppingList, useShoppingListActions } from "./useShoppingList";
 
 interface ListLine {
   productId: string;
@@ -57,6 +60,9 @@ export function RecipeShoppingList({
   const { t } = useTranslation();
   const lang = useLanguage();
   const signedIn = useIsSignedIn();
+  const { requestAddToList } = useSaveGate();
+  const { remove, removeMany } = useShoppingListActions();
+  const [pantryBusy, setPantryBusy] = useState<string | null>(null);
   const { canUseShoppingList } = useCapabilities();
   const query = useShoppingList(signedIn && canUseShoppingList);
   const { servings, isDefault } = useRecipeListServings(
@@ -91,12 +97,25 @@ export function RecipeShoppingList({
 
   // Signed in: the server's answer (the fridge amounts already taken off). Guests, and while it loads: local logic.
   let lines: ListLine[];
+  let pantryLines: ListLine[] = [];
   let coveredCount = 0;
   if (previewItems) {
     lines = [];
     for (const item of previewItems) {
       if (item.coverage === "covered") {
-        coveredCount += 1;
+        if (!item.isPantryStaple) coveredCount += 1;
+        continue;
+      }
+      // Pantry staples (salt, oil) are not counted as missing, as the ingredients list says, but "add all" includes them
+      // (the user removes what is already at home): they are listed below, one by one.
+      if (item.isPantryStaple) {
+        pantryLines.push({
+          productId: item.productId,
+          name: item.name,
+          amount: join(item.toBuy),
+          inFridge: "",
+          need: "",
+        });
         continue;
       }
       const partial = item.coverage === "partial" && item.inFridge !== null;
@@ -117,8 +136,40 @@ export function RecipeShoppingList({
       need: "",
     }));
   }
+  if (!previewItems) {
+    pantryLines = recipeListLines(ingredients, fridgeIds, true).map((line) => ({
+      productId: line.productId,
+      name: line.name,
+      amount: join(line.amounts),
+      inFridge: "",
+      need: "",
+    }));
+  }
   const listed = listedForRecipe(signedIn ? query.data : undefined, recipeId);
   const productIds = lines.map((line) => line.productId);
+  const pantryIds = pantryLines.map((line) => line.productId);
+  const listedPantryIds = pantryIds.filter((id) => listed.has(id));
+
+  // Missing mode: the server adds the missing products and the staples and takes the fridge amounts off. "On your
+  // list" follows the real missing products, so removing a staple does not bring the button back.
+  const addAll = (
+    <div className={styles.action}>
+      <AddToListButton
+        recipeIds={[recipeId]}
+        onListIds={productIds.length > 0 ? productIds : pantryIds}
+        servings={servings}
+        title={title}
+        block={false}
+        label="recipe"
+        data-cy="recipe-add-to-list"
+      />
+      {pantryLines.length > 0 ? (
+        <p className={styles.pantryNote} data-cy="recipe-add-includes-pantry">
+          {t("recipe.listIncludesPantry")}
+        </p>
+      ) : null}
+    </div>
+  );
 
   return (
     <section
@@ -146,6 +197,7 @@ export function RecipeShoppingList({
           <p className={styles.nothing} data-cy="recipe-list-nothing">
             {t("recipe.listNothing")}
           </p>
+          {pantryLines.length > 0 ? addAll : null}
           {coveredCount > 0 ? (
             <p className={styles.covered} data-cy="recipe-list-covered">
               {t("recipe.listCovered", { count: coveredCount })}
@@ -206,19 +258,81 @@ export function RecipeShoppingList({
               {t("recipe.listCovered", { count: coveredCount })}
             </p>
           ) : null}
-          <div className={styles.action}>
-            <AddToListButton
-              recipeIds={[recipeId]}
-              onListIds={productIds}
-              servings={servings}
-              title={title}
-              block={false}
-              label="recipe"
-              data-cy="recipe-add-to-list"
-            />
-          </div>
+          {addAll}
         </>
       )}
+
+      {pantryLines.length > 0 ? (
+        <section className={styles.pantry} aria-labelledby="recipe-pantry-title" data-cy="recipe-pantry-staples">
+          <h3 id="recipe-pantry-title" className={styles.pantryTitle}>
+            {t("recipe.pantryTitle")}
+          </h3>
+          <p className={styles.pantryLead}>{t("recipe.pantryLead")}</p>
+          <ul className={styles.items}>
+            {pantryLines.map((line) => {
+              const onList = listed.has(line.productId);
+              return (
+                <li key={line.productId} className={styles.item} data-cy="recipe-pantry-item" data-on-list={onList}>
+                  <span className={styles.name}>{line.name}</span>
+                  {line.amount !== "" ? <span className={styles.amount}>{line.amount}</span> : null}
+                  {onList ? (
+                    <>
+                      <span className={cx(styles.onList, styles.pantryOnList)} data-cy={`recipe-pantry-on-list-${line.productId}`}>
+                        <CheckIcon size={14} />
+                        {t("recipe.listOnList")}
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className={styles.pantryAdd}
+                        iconStart={<CloseIcon size={14} />}
+                        aria-label={t("recipe.pantryRemoveAria", { name: line.name })}
+                        onClick={() => {
+                          remove(line.productId);
+                        }}
+                        data-cy={`recipe-pantry-remove-${line.productId}`}
+                      >
+                        {t("recipe.pantryRemove")}
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className={styles.pantryAdd}
+                      iconStart={<PlusIcon size={14} />}
+                      loading={pantryBusy === line.productId}
+                      aria-label={t("recipe.pantryAddAria", { name: line.name })}
+                      onClick={() => {
+                        setPantryBusy(line.productId);
+                        void requestAddToList({ recipeIds: [recipeId], productIds: [line.productId], servings }).finally(() => {
+                          setPantryBusy(null);
+                        });
+                      }}
+                      data-cy={`recipe-pantry-add-${line.productId}`}
+                    >
+                      {t("recipe.pantryAdd")}
+                    </Button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {listedPantryIds.length > 0 ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className={styles.pantryRemoveAll}
+              onClick={() => {
+                removeMany(listedPantryIds);
+              }}
+              data-cy="recipe-pantry-remove-all"
+            >
+              {t("recipe.pantryRemoveAll")}
+            </Button>
+          ) : null}
+        </section>
+      ) : null}
     </section>
   );
 }

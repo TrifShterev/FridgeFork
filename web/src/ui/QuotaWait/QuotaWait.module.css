@@ -1,23 +1,23 @@
 .line {
   margin: 0;
-  color: var(--ff-color-text-soft);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
   line-height: var(--ff-leading-snug);
 }
 
 .link {
-  color: var(--ff-color-link);
+  color: var(--ff-color-berry);
   font-weight: var(--ff-weight-semibold);
   text-decoration: underline;
   text-underline-offset: var(--ff-space-0-5);
 }
 
 .link:hover {
-  color: var(--ff-color-accent-hover);
+  color: var(--ff-color-berry-hover);
 }
 
 .timer {
-  color: var(--ff-color-text);
+  color: var(--ff-color-ink);
   font-variant-numeric: tabular-nums;
   font-weight: var(--ff-weight-semibold);
 }

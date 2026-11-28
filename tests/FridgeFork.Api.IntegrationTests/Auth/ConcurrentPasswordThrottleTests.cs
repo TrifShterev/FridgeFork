@@ -13,7 +13,8 @@ namespace FridgeFork.Api.IntegrationTests.Auth;
 /// once (exactly the policy's number), a burst answers only 401 or the lockout answer, an expired window restarts at one, and
 /// a password reset racing failed sign-ins is never a 500 and leaves the throttle cleared unless a failure came after it.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class ConcurrentPasswordThrottleTests(SqlServerFixture database) : DatabaseTest(database)
 {

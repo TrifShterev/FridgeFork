@@ -1,5 +1,6 @@
 using FridgeFork.Application.Abstractions.Ratings;
 using FridgeFork.Application.Abstractions.Saved;
+using FridgeFork.Application.Comments;
 using FridgeFork.Application.Ratings;
 using FridgeFork.Application.Recipes;
 using FridgeFork.Application.Users;
@@ -15,9 +16,14 @@ public static class RecipeCards
     /// A card without a fridge match (catalogue search, the dashboard): title in the served language (rule 7: the
     /// requested one when shown, else a shown fallback), <c>coverage</c> 0, <c>matchedCount</c> 0, no used or
     /// missing products. <c>requiredCount</c> is the recipe's distinct required products. The rating badge comes from
-    /// <paramref name="ratings"/> (in memory; none when null).
+    /// <paramref name="ratings"/> and the comment count from <paramref name="comments"/> (both in memory; none when null);
+    /// the diets from the index.
     /// </summary>
-    public static RecipeCardDto Plain(IndexedRecipe recipe, Language language, RecipeRatingCache? ratings = null)
+    public static RecipeCardDto Plain(
+        IndexedRecipe recipe,
+        Language language,
+        RecipeRatingCache? ratings = null,
+        RecipeCommentCountCache? comments = null)
     {
         ArgumentNullException.ThrowIfNull(recipe);
         var served = recipe.ServedLanguage(language);
@@ -37,6 +43,8 @@ public static class RecipeCards
             0,
             [],
             [],
+            recipe.DietCodeList,
+            comments?.Get(recipe.Id) ?? 0,
             MediaKeys.PublicPathOrNull(recipe.ImageKey),
             RatingMath.Average(rating),
             rating.Count);
@@ -45,7 +53,8 @@ public static class RecipeCards
     /// <summary>
     /// The same plain card for the caller's own approved recipe read from the database (a Private recipe is never in the
     /// index). The title is in the served language (rule 7 for a User recipe: the requested language when shown, else
-    /// the source, else the first shown); null when no translation is shown.
+    /// the source, else the first shown); null when no translation is shown. No diets (they come from the index) and no
+    /// comments (they are closed on a recipe that is not listed).
     /// </summary>
     public static RecipeCardDto? Own(OwnRecipeCard recipe, Language language)
     {
@@ -73,6 +82,49 @@ public static class RecipeCards
             0,
             [],
             [],
+            [],
+            0,
             MediaKeys.PublicPathOrNull(recipe.ImageKey));
+    }
+
+    /// <summary>
+    /// What the given recipes need that the fridge lacks (the matching engine's rule: required products that are neither
+    /// in <paramref name="fridge"/> nor pantry staples; optional ingredients never count), distinct, in recipe order and
+    /// then ingredient order, named in <paramref name="language"/>. Recipes the index does not hold (no longer listed, or
+    /// the caller's own private ones) add nothing.
+    /// </summary>
+    public static IReadOnlyList<MissingProductDto> MissingFor(
+        IEnumerable<Guid> recipeIds,
+        CatalogueData data,
+        IReadOnlySet<Guid> fridge,
+        Language language)
+    {
+        ArgumentNullException.ThrowIfNull(recipeIds);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(fridge);
+        var seen = new HashSet<Guid>();
+        var missing = new List<MissingProductDto>();
+        foreach (var recipeId in recipeIds)
+        {
+            if (!data.RecipesById.TryGetValue(recipeId, out var recipe))
+            {
+                continue;
+            }
+
+            foreach (var productId in recipe.Required)
+            {
+                if (fridge.Contains(productId)
+                    || !data.Products.TryGetValue(productId, out var product)
+                    || product.IsPantryStaple
+                    || !seen.Add(productId))
+                {
+                    continue;
+                }
+
+                missing.Add(new MissingProductDto(product.Id, product.NameIn(language), product.Category));
+            }
+        }
+
+        return missing;
     }
 }

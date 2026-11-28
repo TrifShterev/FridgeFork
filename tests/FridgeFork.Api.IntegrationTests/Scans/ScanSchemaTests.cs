@@ -8,7 +8,8 @@ namespace FridgeFork.Api.IntegrationTests.Scans;
 /// their indexes exist, and the delete rules are the planned ones (history follows the user and the scan; catalogue products
 /// are never cascaded).
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.D)]
+[Trait("DbGroup", "D")]
 [Trait("Category", "Database")]
 public sealed class ScanSchemaTests(SqlServerFixture database) : IAsyncLifetime
 {

@@ -8,7 +8,8 @@ using Microsoft.EntityFrameworkCore;
 namespace FridgeFork.Api.IntegrationTests.Admin;
 
 /// <summary>PUT /admin/recipes/{id}/translations/{lang}: If-Match concurrency, validation, approval and audit.</summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class TranslationEditTests(SqlServerFixture database) : DatabaseTest(database)
 {

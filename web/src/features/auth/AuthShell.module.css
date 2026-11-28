@@ -1,0 +1,258 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: var(--ff-space-8);
+  align-items: start;
+  max-width: var(--ff-content-max);
+  margin: 0 auto;
+  padding: var(--ff-space-8) var(--ff-gutter) var(--ff-space-16);
+}
+
+/* ---------- Brand panel ---------- */
+.panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ff-space-4);
+  padding: var(--ff-space-8);
+  border-radius: var(--ff-radius-2xl);
+  background: var(--ff-color-surface-blush);
+}
+
+.bell {
+  width: 5.5rem;
+  height: auto;
+  overflow: visible;
+}
+
+.handle,
+.grip {
+  fill: var(--ff-color-peach-ink);
+  stroke: var(--ff-color-ink);
+  stroke-width: 2.5;
+}
+
+.dome,
+.lip,
+.knob {
+  fill: var(--ff-color-gold);
+  stroke: var(--ff-color-ink);
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+.lip {
+  fill: var(--ff-color-gold-deep);
+}
+
+.shine {
+  fill: none;
+  stroke: var(--ff-color-surface-card);
+  stroke-linecap: round;
+  stroke-width: 4;
+}
+
+/* Hand-written note: decorative, never a UI label. */
+.note {
+  margin: 0;
+  color: var(--ff-color-berry-deep);
+  font-family: var(--ff-font-script);
+  font-size: var(--ff-text-3xl);
+  font-weight: var(--ff-weight-bold);
+  line-height: var(--ff-leading-script);
+  transform: rotate(-3deg);
+  transform-origin: left center;
+}
+
+.panelTitle {
+  margin: 0;
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-display-l);
+  font-weight: var(--ff-weight-black);
+  line-height: var(--ff-leading-display-l);
+  letter-spacing: var(--ff-tracking-display);
+  text-wrap: balance;
+}
+
+.benefits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.benefit {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ff-space-3);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.tick {
+  display: inline-flex;
+  flex: none;
+  width: var(--ff-icon-lg);
+  height: var(--ff-icon-lg);
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-mint);
+  color: var(--ff-color-mint-ink);
+}
+
+/* Two decorative mini tickets: mono header, dashed perforation. They only echo the spin result; they are not links. */
+.tickets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-3);
+  margin: var(--ff-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ticket {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  min-width: 9rem;
+  padding: var(--ff-space-3) var(--ff-space-4);
+  border-radius: var(--ff-radius-md);
+  background: var(--ff-color-surface-ticket);
+  filter: drop-shadow(var(--ff-shadow-ticket));
+  transform: rotate(var(--ff-tilt-a));
+}
+
+.ticketTwo {
+  transform: rotate(var(--ff-tilt-b));
+}
+
+.ticketHeader {
+  padding-bottom: var(--ff-space-2);
+  border-bottom: var(--ff-border-width-strong) dashed var(--ff-color-ticket-dash);
+  color: var(--ff-color-ink-muted);
+  font-family: var(--ff-font-mono);
+  font-size: var(--ff-text-ticket);
+  font-weight: var(--ff-weight-semibold);
+  letter-spacing: var(--ff-tracking-ticket);
+  text-transform: uppercase;
+}
+
+.ticketTitle {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-base);
+  font-weight: var(--ff-weight-black);
+}
+
+/* ---------- Form card ---------- */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-5);
+  width: 100%;
+  max-width: 560px;
+  min-width: 0;
+  justify-self: center;
+  padding: var(--ff-space-8);
+  border: var(--ff-border-width) solid var(--ff-color-line);
+  border-radius: var(--ff-radius-2xl);
+  background: var(--ff-color-surface-card);
+  box-shadow: var(--ff-shadow-card);
+}
+
+.wide {
+  max-width: 680px;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ff-space-1);
+  padding: var(--ff-space-1);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-surface-page);
+}
+
+.tab {
+  display: flex;
+  min-height: var(--ff-touch-target);
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--ff-radius-pill);
+  color: var(--ff-color-ink-muted);
+  font-weight: var(--ff-weight-bold);
+  text-decoration: none;
+}
+
+.tab:hover {
+  color: var(--ff-color-berry);
+}
+
+.tab[aria-current="page"] {
+  background: var(--ff-color-surface-card);
+  box-shadow: var(--ff-shadow-card);
+  color: var(--ff-color-berry-deep);
+}
+
+.guest {
+  margin: 0;
+  text-align: center;
+}
+
+.guestLink {
+  display: inline-flex;
+  min-height: var(--ff-touch-target);
+  align-items: center;
+  color: var(--ff-color-berry);
+  font-weight: var(--ff-weight-bold);
+}
+
+.tab:focus-visible,
+.guestLink:focus-visible {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
+@media (width <= 1024px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .card {
+    max-width: 680px;
+  }
+}
+
+@media (width <= 768px) {
+  .page {
+    gap: var(--ff-space-4);
+    padding-top: var(--ff-space-4);
+  }
+
+  /* The panel shrinks to the small bell and the note. */
+  .panel {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--ff-space-4);
+    padding: var(--ff-space-3) var(--ff-space-4);
+  }
+
+  .bell {
+    width: 2.75rem;
+  }
+
+  .note {
+    font-size: var(--ff-text-2xl);
+  }
+
+  .panelTitle,
+  .benefits,
+  .tickets {
+    display: none;
+  }
+
+  .card {
+    padding: var(--ff-space-5) var(--ff-space-4);
+  }
+}

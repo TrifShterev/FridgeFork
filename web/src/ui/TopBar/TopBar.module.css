@@ -1,0 +1,178 @@
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: var(--ff-z-header);
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-4);
+  box-sizing: border-box;
+  min-height: var(--ff-header-height);
+  padding: 0 var(--ff-gutter);
+  background: var(--ff-color-surface-page);
+}
+
+/* The sidebar carries the logo on desktop; the top bar shows it only on a phone. */
+.logo {
+  display: none;
+}
+
+.search {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--ff-space-2);
+  box-sizing: border-box;
+  max-width: 640px;
+  height: calc(var(--ff-control-lg) - var(--ff-space-1));
+  padding: 0 var(--ff-space-2) 0 var(--ff-space-4);
+  border: var(--ff-border-width-strong) solid var(--ff-color-line-strong);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-surface-card);
+}
+
+.search:focus-within {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
+.searchLabel {
+  display: inline-flex;
+  flex: none;
+  color: var(--ff-color-ink-muted);
+}
+
+.searchIcon {
+  flex: none;
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ff-color-ink);
+  font: inherit;
+  font-size: var(--ff-text-base);
+}
+
+.searchInput:focus-visible {
+  outline: none;
+}
+
+.searchInput::placeholder {
+  color: var(--ff-color-ink-muted);
+}
+
+.searchSubmit {
+  flex: none;
+  min-height: var(--ff-control-sm);
+  padding: 0 var(--ff-space-4);
+  border: 0;
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-berry-tint);
+  color: var(--ff-color-berry-deep);
+  font: inherit;
+  font-size: var(--ff-text-body);
+  font-weight: var(--ff-weight-black);
+  cursor: pointer;
+}
+
+.searchSubmit:hover {
+  background: var(--ff-color-chip-blush);
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-3);
+  margin-inline-start: auto;
+}
+
+.auth {
+  display: flex;
+  gap: var(--ff-space-2);
+}
+
+/* Stands in for the avatar while the session is being restored. */
+.pending {
+  width: var(--ff-avatar-md);
+  height: var(--ff-avatar-md);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-line);
+}
+
+/* ---------- Avatar menu ---------- */
+.menuRoot {
+  position: relative;
+  display: inline-flex;
+}
+
+.avatarButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--ff-touch-target);
+  min-height: var(--ff-touch-target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ff-radius-pill);
+  background: transparent;
+  cursor: pointer;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + var(--ff-space-3));
+  inset-inline-end: 0;
+  z-index: var(--ff-z-float);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-0-5);
+  min-width: 200px;
+  padding: var(--ff-space-2);
+  border: var(--ff-border-width) solid var(--ff-color-line);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-surface-card);
+  box-shadow: var(--ff-shadow-float);
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  min-height: var(--ff-touch-target);
+  padding: 0 var(--ff-space-3);
+  border: 0;
+  border-radius: var(--ff-radius-md);
+  background: transparent;
+  color: var(--ff-color-ink);
+  font: inherit;
+  font-size: var(--ff-text-body);
+  font-weight: var(--ff-weight-black);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.menuItem:hover {
+  background: var(--ff-color-berry-tint);
+  color: var(--ff-color-berry-deep);
+}
+
+@media (width <= 768px) {
+  .logo {
+    display: inline-flex;
+  }
+
+  .search,
+  .signup {
+    display: none;
+  }
+}
+
+@media print {
+  .bar {
+    display: none;
+  }
+}

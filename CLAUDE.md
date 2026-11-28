@@ -1,3 +1,7 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 @AGENTS.md
 
 ## Orchestration
@@ -8,3 +12,47 @@ The main session is the orchestrator. It does not write feature code itself. Ins
 2. Runs independent agents in parallel with `isolation: "worktree"`, then merges their worktrees.
 3. Relays every `## Handoff` block to its receivers, in contract order: domain-data → application-api / ai-integration → frontend → qa-test.
 4. Advances to the next build phase only when the current phase's gate in `AGENTS.md` is met.
+
+## Running a subset of tests
+
+The full command table is in `AGENTS.md`. To narrow it down:
+
+```powershell
+# One .NET test project / class / method
+dotnet test tests\FridgeFork.Application.Tests\FridgeFork.Application.Tests.csproj
+dotnet test tests\FridgeFork.Application.Tests\FridgeFork.Application.Tests.csproj --filter "FullyQualifiedName~GuestValidatorTests"
+
+# Integration + importer tests without Docker: point the fixtures at the native instance (connection string to master)
+$env:FRIDGEFORK_TESTS_SQLSERVER = "Server=.;Integrated Security=true;TrustServerCertificate=true"
+#   creates and drops a throwaway FridgeFork_Tests* database; the suite is slow (minutes per group), not hung
+
+# Local E2E: drops and reseeds FridgeFork_E2E, builds, starts API (Testing env) + vite preview, runs Cypress, stops everything
+powershell -File web/cypress/scripts/e2e-local.ps1 -Spec cypress/e2e/guest-smoke.cy.ts
+#   -SkipBuild reuses builds; -Configuration QA -ApiPort 5190 avoids a running API that locks bin/Debug; -NoRun leaves servers up
+# Per-spec results: .local/e2e/summary.log; build output: .local/e2e/<step>.log
+
+# Component specs (they live in web/cypress/component/*.cy.ts, not next to the components)
+powershell -File web/cypress/scripts/component.ps1 -Spec <pattern>
+
+# Disposable Docker environments (what CI runs; docs/testing/docker-disposable-testing.md). Results: .local/test-results/<runid>/
+powershell -File tests/env/run.ps1 -Suite api -DbGroup A -Configuration QA      # one integration group: A|B|C|D|Serial|NonDb
+powershell -File tests/env/run.ps1 -Suite e2e -Spec guest-smoke,signup           # own SQL Server + API + web + Cypress, torn down after
+powershell -File tests/env/run.ps1 -Suite e2e -Shards 4 -MaxParallelShards 1     # full E2E, one environment at a time
+powershell -File tests/env/run.ps1 -Suite component -Spec 'Snap*'
+powershell -File tests/env/run.ps1 -Suite clean -RunId <id>                      # after a crash: removes only that run's ff-test-* resources
+#   FF_TEST_NO_RETRIES=1 turns Cypress retries off (surfaces flakes); -UpdateImages rewrites baselines (container-made = canonical)
+```
+
+Visual baselines are made in the Linux Cypress container. Native component/E2E runs show about 1 % font diffs against them; refresh baselines only through `tests/env/run.ps1 ... -UpdateImages`.
+
+Electron-based terminals (VS Code) export `ELECTRON_RUN_AS_NODE=1`, which breaks Cypress. The scripts above clear it; clear it yourself before calling `cypress` directly.
+
+## Cross-cutting mechanics
+
+- **OpenAPI is a build artifact.** `dotnet build` of `FridgeFork.Api` writes `openapi/v1.json` (see `FridgeFork.Api.csproj`). After an endpoint/DTO change: build, then `npm --prefix web run generate:api`. Because the build runs `Program.cs` without a database, start-up code must make **no** database or AI calls.
+- **Options are read lazily** from configuration in `Program.cs` (`Limits:*`, `SnapFridge:*`, `Fridge:*`, `ShoppingList:*`, ...), so integration-test hosts override them per test. Keep that pattern for new limits.
+- **Environments.** `appsettings.Testing.json` is the E2E/integration profile (fake AI, fake Turnstile, high rate limits). `Ai:Provider` defaults to `Fake`; a real provider needs user-secrets.
+- **Frontend HTTP.** `web/src/api/http.ts` is the Orval mutator and the only hand-written `fetch`; it handles the in-memory access token (`authToken.ts`) and Problem Details (`problem.ts`). Routing lives in `web/src/app/router.ts` + `paths.ts`; features in `web/src/features/<feature>`, shared kit in `web/src/ui`.
+- **Lint includes i18n.** `npm --prefix web run lint` runs ESLint, Stylelint and `scripts/check-i18n.mjs` (bg/en/fi key parity).
+- **Importer** (`System.CommandLine` verbs in `src/FridgeFork.Importer/Program.cs`): `inventory`, `map`, `classify`, `select`, `translate [--instant]`, `load`, `import-ids`, `import-csv`, `classify-diets`, `status`, `seed --profile e2e`, `create-admin`, `parse-quantity`. AI stages are resumable with staged state under `.local/importer/`; loads are idempotent by `ExternalId`.
+- **New migrations** must also be applied to the `FridgeFork_E2E` database (or `e2e-local.ps1` reseeds it), or the E2E seed fails.

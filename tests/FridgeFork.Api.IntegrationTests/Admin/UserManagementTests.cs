@@ -8,7 +8,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FridgeFork.Api.IntegrationTests.Admin;
 
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class UserManagementTests(SqlServerFixture database) : DatabaseTest(database)
 {

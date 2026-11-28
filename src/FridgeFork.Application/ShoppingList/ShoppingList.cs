@@ -3,6 +3,7 @@ using FluentValidation;
 using FluentValidation.Results;
 using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Abstractions.Fridge;
+using FridgeFork.Application.Abstractions.Kitchen;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Abstractions.Recipes;
 using FridgeFork.Application.Abstractions.Saved;
@@ -104,13 +105,25 @@ public sealed record ShoppingListItemDto(
 /// </param>
 /// <param name="Servings">The servings the user wants of this recipe (1–50; change it with <c>PUT .../recipes/{recipeId}/servings</c>).</param>
 /// <param name="BaseServings">The servings the recipe is written for (equal to <c>servings</c> when the amounts are unscaled).</param>
+/// <param name="MenuName">
+/// The name of the caller's menu this recipe came with ("For Carrot bake · Mediterranean menu"), or null. Derived when the
+/// list is read, not stored: the newest of the caller's visible menus (saved or custom) whose recipes are <b>all</b> on
+/// the list and that includes this recipe. Its user-given name (a custom menu's name, or a renamed saved menu's); null
+/// when no such menu exists or the menu is an unnamed saved menu (then <paramref name="MenuTheme"/> is set). Plain text.
+/// </param>
+/// <param name="MenuTheme">
+/// The theme (usually a cuisine code, e.g. <c>mediterranean</c>) of that menu when it is an unnamed saved menu, so the
+/// app can say "Mediterranean menu"; null otherwise.
+/// </param>
 public sealed record ShoppingListSourceDto(
     Guid RecipeId,
     string? Slug,
     string? Title,
     IReadOnlyList<QuantityDto> Quantities,
     int Servings,
-    int BaseServings);
+    int BaseServings,
+    string? MenuName,
+    string? MenuTheme);
 
 /// <summary>
 /// The body of <c>POST /api/v1/me/shopping-list/items</c>. Three modes:
@@ -155,6 +168,13 @@ public sealed record AddShoppingListItemsRequest(IReadOnlyList<Guid> RecipeIds, 
 /// Missing mode only: distinct ingredients that were added with the fridge amount subtracted (the fridge has some, but
 /// not enough); they are also counted in <c>added</c>/<c>updated</c>. 0 in the other modes.
 /// </param>
+/// <param name="PantryStaplesAdded">
+/// Missing mode only, optional: the pantry staples (salt, oil, ...) this call put on the list, so the app can remind the
+/// user to check the pantry and offer "Remove them". Each one is either a new item (counted in <c>added</c>) or an item
+/// already on the list that gained a recipe source from this call (counted in <c>updated</c>); a staple the call left
+/// unchanged (<c>alreadyOnList</c>) or that the fridge covers is not listed. Ordered by name. Null (or absent) when the
+/// call touched no pantry staple, and always null in chosen and manual mode (the user picked those products).
+/// </param>
 public sealed record AddShoppingListItemsResponse(
     int Added,
     int Updated,
@@ -162,7 +182,38 @@ public sealed record AddShoppingListItemsResponse(
     int TotalCount,
     int Limit,
     int InFridgeCount,
-    int PartlyInFridgeCount);
+    int PartlyInFridgeCount,
+    IReadOnlyList<PantryStapleAddedDto>? PantryStaplesAdded = null)
+{
+    /// <summary>Value equality, <see cref="PantryStaplesAdded"/> compared element by element (not by list reference).</summary>
+    public bool Equals(AddShoppingListItemsResponse? other) =>
+        other is not null
+        && Added == other.Added
+        && Updated == other.Updated
+        && AlreadyOnList == other.AlreadyOnList
+        && TotalCount == other.TotalCount
+        && Limit == other.Limit
+        && InFridgeCount == other.InFridgeCount
+        && PartlyInFridgeCount == other.PartlyInFridgeCount
+        && PantryStapleAddedDto.SameList(PantryStaplesAdded, other.PantryStaplesAdded);
+
+    /// <inheritdoc />
+    public override int GetHashCode() =>
+        HashCode.Combine(Added, Updated, AlreadyOnList, TotalCount, Limit, InFridgeCount, PartlyInFridgeCount, PantryStaplesAdded?.Count ?? -1);
+}
+
+/// <summary>A pantry staple an "add missing" put on the shopping list (new, or with a new recipe source).</summary>
+/// <param name="ProductId">
+/// The product, which is also the shopping-list item's id: remove it with <c>DELETE /me/shopping-list/items/{productId}</c>,
+/// or several at once with <c>POST /me/shopping-list/items/remove</c>.
+/// </param>
+/// <param name="Name">The product name in the request language (the Bulgarian name when it has none there).</param>
+public sealed record PantryStapleAddedDto(Guid ProductId, string Name)
+{
+    /// <summary>Both null, or the same staples in the same order (the response records' value equality).</summary>
+    internal static bool SameList(IReadOnlyList<PantryStapleAddedDto>? a, IReadOnlyList<PantryStapleAddedDto>? b) =>
+        ReferenceEquals(a, b) || (a is not null && b is not null && a.SequenceEqual(b));
+}
 
 /// <summary>The query of <c>GET /api/v1/me/shopping-list/preview</c>.</summary>
 /// <param name="RecipeId">The recipe (listed, or the caller's own approved recipe; 404 otherwise).</param>
@@ -394,12 +445,71 @@ public sealed class GetShoppingListHandler(
     CatalogueIndex index,
     IOwnRecipeCardReader ownRecipes,
     ICurrentUser caller,
-    ShoppingListOptions options)
+    ShoppingListOptions options,
+    ISavedItemsStore? savedItems = null,
+    IKitchenMenuStore? kitchenMenus = null)
 {
     public async Task<ShoppingListResponse> HandleAsync(Language language, CancellationToken cancellationToken)
     {
         var userId = caller.RequireSignedIn();
-        return await ShoppingListView.BuildAsync(store, index, ownRecipes, options, userId, language, cancellationToken);
+        return await ShoppingListView.BuildAsync(
+            store, index, ownRecipes, options, userId, language, cancellationToken, new ShoppingListMenus(savedItems, kitchenMenus));
+    }
+}
+
+/// <summary>
+/// Which of the user's menus a shopping-list source recipe came with (<see cref="ShoppingListSourceDto.MenuName"/>),
+/// derived when the list is read: the newest visible menu (saved or custom) whose recipes are all on the list and that
+/// includes the recipe. Two reads (saved menus, custom menus), only when the list has recipe sources and the stores are
+/// given; none otherwise.
+/// </summary>
+internal sealed class ShoppingListMenus(ISavedItemsStore? savedItems, IKitchenMenuStore? kitchenMenus)
+{
+    /// <summary>Recipe id → (name, theme) of its menu; recipes that came with no whole menu are absent.</summary>
+    public async Task<IReadOnlyDictionary<Guid, (string? Name, string? Theme)>> ResolveAsync(
+        Guid userId,
+        IReadOnlySet<Guid> recipesOnList,
+        CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<Guid, (string? Name, string? Theme)>();
+        if (recipesOnList.Count == 0)
+        {
+            return result;
+        }
+
+        var menus = new List<(DateTime At, IReadOnlyList<Guid> Recipes, string? Name, string? Theme)>();
+        if (savedItems is not null)
+        {
+            foreach (var menu in (await savedItems.ListAsync(userId, cancellationToken)).Menus)
+            {
+                var name = string.IsNullOrWhiteSpace(menu.Name) ? null : menu.Name.Trim();
+                var theme = name is null && !string.IsNullOrWhiteSpace(menu.Theme) ? menu.Theme.Trim() : null;
+                menus.Add((menu.SavedAt, [menu.StarterId, menu.MainId, menu.DessertId], name, theme));
+            }
+        }
+
+        if (kitchenMenus is not null)
+        {
+            foreach (var menu in (await kitchenMenus.ListAsync(userId, cancellationToken)).Menus)
+            {
+                menus.Add((menu.UpdatedAt, [.. menu.Items.Select(i => i.RecipeId).Distinct()], menu.Name.Trim(), null));
+            }
+        }
+
+        foreach (var menu in menus.OrderByDescending(m => m.At))
+        {
+            if (menu.Recipes.Count == 0 || !menu.Recipes.All(recipesOnList.Contains))
+            {
+                continue;
+            }
+
+            foreach (var recipeId in menu.Recipes)
+            {
+                result.TryAdd(recipeId, (menu.Name, menu.Theme));
+            }
+        }
+
+        return result;
     }
 }
 
@@ -416,7 +526,8 @@ internal static class ShoppingListView
         ShoppingListOptions options,
         Guid userId,
         Language language,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        ShoppingListMenus? menus = null)
     {
         var data = index.Current;
         var records = await store.ListAsync(userId, cancellationToken);
@@ -446,6 +557,13 @@ internal static class ShoppingListView
                 ownSources[card.Id] = (dto.Slug, dto.Title);
             }
         }
+
+        IReadOnlyDictionary<Guid, (string? Name, string? Theme)> menuOf = menus is null
+            ? new Dictionary<Guid, (string? Name, string? Theme)>()
+            : await menus.ResolveAsync(
+                userId,
+                records.SelectMany(r => r.Lines).Select(line => line.RecipeId).ToHashSet(),
+                cancellationToken);
 
         // A recipe without a servings row (not expected: every add writes one) reads at its base servings, unscaled.
         (int Servings, int BaseServings) ServingsOf(Guid recipeId)
@@ -482,14 +600,16 @@ internal static class ShoppingListView
                 {
                     var quantities = ShoppingQuantities.Combine(lines.Select(Scaled)).Select(QuantityDto.From).ToList();
                     var (servings, baseServings) = ServingsOf(lines.Key);
+                    var (menuName, menuTheme) = menuOf.TryGetValue(lines.Key, out var menu) ? menu : (null, null);
                     if (data.RecipesById.TryGetValue(lines.Key, out var recipe))
                     {
-                        return new ShoppingListSourceDto(lines.Key, recipe.Slug, recipe.TitleIn(language), quantities, servings, baseServings);
+                        return new ShoppingListSourceDto(
+                            lines.Key, recipe.Slug, recipe.TitleIn(language), quantities, servings, baseServings, menuName, menuTheme);
                     }
 
                     return ownSources.TryGetValue(lines.Key, out var own)
-                        ? new ShoppingListSourceDto(lines.Key, own.Slug, own.Title, quantities, servings, baseServings)
-                        : new ShoppingListSourceDto(lines.Key, null, null, quantities, servings, baseServings);
+                        ? new ShoppingListSourceDto(lines.Key, own.Slug, own.Title, quantities, servings, baseServings, menuName, menuTheme)
+                        : new ShoppingListSourceDto(lines.Key, null, null, quantities, servings, baseServings, menuName, menuTheme);
                 })
                 .OrderBy(source => source.Title is null)
                 .ThenBy(source => source.Title, titleOrder)
@@ -718,6 +838,34 @@ internal static class RecipeShoppingLines
 
         return FridgeShortfall.Plan(lines, ServingsOf, inFridge, records.ToDictionary(record => record.ProductId));
     }
+
+    /// <summary>
+    /// The pantry staples a missing plan puts on the list (<see cref="AddShoppingListItemsResponse.PantryStaplesAdded"/>):
+    /// every product of the plan that is a pantry staple and that the add inserts or gives a new recipe source, i.e.
+    /// every outcome but <see cref="MissingOutcome.Covered"/> (left out) and <see cref="MissingOutcome.AlreadyOnList"/>
+    /// (unchanged). The plan was computed against the list it merges with, applying the store's own merge rule (lines of a
+    /// recipe the item already has are ignored), so no extra read is needed. Ordered by name in
+    /// <paramref name="language"/>, then id; null when there is none.
+    /// </summary>
+    public static IReadOnlyList<PantryStapleAddedDto>? PantryStaplesTouched(
+        IReadOnlyList<MissingProduct> plan,
+        CatalogueData data,
+        Language language)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        ArgumentNullException.ThrowIfNull(data);
+        var nameOrder = StringComparer.Create(CultureInfo.GetCultureInfo(language.ToCode()), ignoreCase: true);
+        var staples = plan
+            .Where(p => p.Outcome is not (MissingOutcome.Covered or MissingOutcome.AlreadyOnList))
+            .Select(p => data.Products.TryGetValue(p.ProductId, out var product) && product.IsPantryStaple
+                ? new PantryStapleAddedDto(p.ProductId, product.NameIn(language))
+                : null)
+            .OfType<PantryStapleAddedDto>()
+            .OrderBy(s => s.Name, nameOrder)
+            .ThenBy(s => s.ProductId)
+            .ToList();
+        return staples.Count == 0 ? null : staples;
+    }
 }
 
 /// <summary>
@@ -756,7 +904,15 @@ public sealed class AddShoppingListItemsHandler(
     ICurrentUser caller,
     ShoppingListOptions options)
 {
-    public async Task<AddShoppingListItemsResponse> HandleAsync(AddShoppingListItemsRequest request, CancellationToken cancellationToken)
+    /// <summary>The add, with <see cref="AddShoppingListItemsResponse.PantryStaplesAdded"/> names in Bulgarian (the source language).</summary>
+    public Task<AddShoppingListItemsResponse> HandleAsync(AddShoppingListItemsRequest request, CancellationToken cancellationToken) =>
+        HandleAsync(request, Language.Bg, cancellationToken);
+
+    /// <summary>The add, with <see cref="AddShoppingListItemsResponse.PantryStaplesAdded"/> names in <paramref name="language"/>.</summary>
+    public async Task<AddShoppingListItemsResponse> HandleAsync(
+        AddShoppingListItemsRequest request,
+        Language language,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         var userId = caller.RequireLevel(RoleLevel.User);
@@ -795,6 +951,7 @@ public sealed class AddShoppingListItemsHandler(
             : null;
 
         int inFridgeCount = 0, partlyInFridgeCount = 0;
+        IReadOnlyList<PantryStapleAddedDto>? pantryStaples = null;
         List<ShoppingListAddition> additions;
         if (request.ProductIds is null)
         {
@@ -808,6 +965,7 @@ public sealed class AddShoppingListItemsHandler(
             var plan = await RecipeShoppingLines.PlanMissingAsync(
                 ingredients, fridge, store, userId, data, own, request.RecipeIds, servingsByRecipe, cancellationToken);
             (additions, inFridgeCount, partlyInFridgeCount) = FridgeShortfall.Additions(plan);
+            pantryStaples = RecipeShoppingLines.PantryStaplesTouched(plan, data, language);
         }
         else if (isManual)
         {
@@ -832,7 +990,8 @@ public sealed class AddShoppingListItemsHandler(
             outcome.TotalCount,
             options.Limit,
             inFridgeCount,
-            partlyInFridgeCount);
+            partlyInFridgeCount,
+            pantryStaples);
     }
 
     /// <summary>Exactly the chosen products, each with every line (required or optional) of the recipes that names it.</summary>

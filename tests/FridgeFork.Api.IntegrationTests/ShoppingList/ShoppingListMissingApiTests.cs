@@ -12,7 +12,8 @@ namespace FridgeFork.Api.IntegrationTests.ShoppingList;
 /// seed: Cake needs flour 200 g + 50 g, 3 eggs and milk 0.4 l; Pasta needs tomato 150 g, flour 300 g, milk 600 ml and
 /// salt; Soup needs tomato 200 g, salt and basil (optional). Eggs stand in for bananas here (the seed has no banana).
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class ShoppingListMissingApiTests(SqlServerFixture database) : ShoppingListTestBase(database)
 {

@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { trackSignUpComplete, trackSignUpStart } from '../../../analytics/events';
 import { useIsSignedIn } from '../../../api/authToken';
 import { useReadExternalSignUpTicket, useRegister, useRegisterExternal } from '../../../api/generated/endpoints/auth/auth';
 import { getGetCurrentUserQueryKey, useUploadMyAvatar } from '../../../api/generated/endpoints/me/me';
@@ -10,6 +11,7 @@ import type { SessionResponse } from '../../../api/generated/model/sessionRespon
 import { paths } from '../../../app/paths';
 import { useLanguage } from '../../../i18n/useLanguage';
 import { useToast } from '../../../ui/Toast/toastContext';
+import { AuthShell } from '../AuthShell';
 import styles from '../Auth.module.css';
 import { useProviderHrefs } from '../externalProviders';
 import { useSaveGate } from '../saveGateContext';
@@ -83,6 +85,11 @@ export function SignUpPage() {
   const [turnstileReset, setTurnstileReset] = useState(0);
   const requested = useRef(false);
 
+  // The sign-up form was opened (once; StrictMode runs effects twice in development).
+  useEffect(() => {
+    trackSignUpStart();
+  }, []);
+
   useEffect(() => {
     if (window.location.search !== '') void navigate(pathname, { replace: true });
   }, [navigate, pathname]);
@@ -114,17 +121,16 @@ export function SignUpPage() {
 
   if (ticket !== null && external === null && !ticketFailed) {
     return (
-      <section className={styles.page} aria-labelledby="signup-checking" data-cy="signup-page">
-        <div className={styles.card}>
+      <AuthShell labelledBy="signup-checking" data-cy="signup-page" tab="signup">
           <p id="signup-checking" className={styles.hint} role="status" data-cy="signup-external-checking">
             {t('auth.signup.externalChecking')}
           </p>
-        </div>
-      </section>
+      </AuthShell>
     );
   }
 
   const onRegistered = async (session: SessionResponse, draft: SignUpDraft, social: boolean) => {
+    trackSignUpComplete(social ? 'social' : 'email');
     setFinished(true);
     completeSignIn(session);
     if (draft.avatarFile) {

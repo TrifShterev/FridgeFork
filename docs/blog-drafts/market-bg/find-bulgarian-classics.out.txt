@@ -1,0 +1,58 @@
+﻿Dish|Matches|Rn|Listed|Visibility|HasPhoto|Origin|Cuisine|Course|Minutes|Ingredients|StBg|StEn|StFi|Slug|TitleBg|TitleEn
+----|-------|--|------|----------|--------|------|-------|------|-------|-----------|----|----|----|----|-------|-------
+banitsa|252|1|1|Public|1|Catalogue|bulgarian|Dessert|60|6|Source|Reviewed|Reviewed|mlechna-banitsa|Млечна баница|Milk Banitsa
+banitsa|252|2|1|Public|1|Catalogue|bulgarian|Starter|65|5|Source|Reviewed|Reviewed|parzhena-banitsa|Пържена баница|Fried Banitsa
+banitsa|252|3|1|Public|1|Catalogue|bulgarian|Main|40|5|Source|Reviewed|Reviewed|banitsa-s-palnezh|Баница с пълнеж|Bake with Filling
+banitsa|252|4|1|Public|1|Catalogue|bulgarian|Dessert|50|8|Source|Reviewed|Reviewed|lokumena-banitsa|Локумена баница|Turkish Delight Banitsa
+banitsa|252|5|1|Public|1|Catalogue|bulgarian|Main|30|8|Source|Reviewed|Reviewed|banitsa-byurek-na-tigan|Баница бюрек на тиган|Burek Banitsa in a Pan
+bob|9|1|1|Public|1|Catalogue|bulgarian|Starter|150|11|Source|Reviewed|Reviewed|bob-chorba|Боб чорба|Bean Soup
+bob|9|2|1|Public|1|Catalogue|bulgarian|Starter|110|4|Source|Reviewed|Reviewed|bob-chorba-po-selski|Боб чорба по селски|Country Bean Soup
+bob|9|3|1|Public|1|Catalogue|bulgarian|Starter|80|9|Source|Reviewed|Reviewed|bob-chorba-s-kopriva|Боб чорба с коприва|Bean Soup with Nettle
+bob|9|4|1|Public|1|Catalogue|bulgarian|Starter|140|11|Source|Reviewed|Reviewed|bob-chorba-sas-zaprazhka|Боб чорба със запръжка|Bean Soup with Roux
+bob|9|5|1|Public|0|Catalogue|bulgarian|Starter|75|9|Source|Reviewed|Reviewed|voynishka-bob-chorba|Войнишка боб чорба|Soldier's Bean Soup
+gyuvech|189|1|1|Public|1|Catalogue|bulgarian|Main|200|10|Source|Reviewed|Reviewed|sarna-v-gyuvech|Сърна в гювеч|Venison in a Clay Pot
+gyuvech|189|2|1|Public|1|Catalogue|bulgarian|Main|40|6|Source|Reviewed|Reviewed|byurek-v-gyuveche|Бюрек в гювече|Burek in a Clay Pot
+gyuvech|189|3|1|Public|1|Catalogue|bulgarian|Main|90|7|Source|Reviewed|Reviewed|musaka-v-gyuvech|Мусака в гювеч|Musaka in a Clay Pot
+gyuvech|189|4|1|Public|1|Catalogue|bulgarian|Main|60|12|Source|Reviewed|Reviewed|dietichno-gyuveche|Диетично гювече|Dietary Clay Pot
+gyuvech|189|5|1|Public|1|Catalogue|bulgarian|Main|140|13|Source|Reviewed|Reviewed|gyuvech-ot-esetra|Гювеч от есетра|Sturgeon Gyuvech
+kavarma|21|1|1|Public|1|Catalogue|bulgarian|Main|70|8|Source|Reviewed|Reviewed|kavarma-kebap|Кавърма-кебап|Kavarma Kebab
+kavarma|21|2|1|Public|1|Catalogue|bulgarian|Main|70|11|Source|Reviewed|Reviewed|pileshka-kavarma-s-oriz|Пилешка кавърма с ориз|Chicken Kavarma with Rice
+kavarma|21|3|1|Public|1|Catalogue|bulgarian|Main|90|13|Source|Reviewed|Reviewed|kavarma-s-teleshko-meso|Кавърма с телешко месо|Kavarma with Beef
+kavarma|21|4|1|Public|1|Catalogue|bulgarian|Main|75|3|Source|Reviewed|Reviewed|kavarma-sas-svinsko-meso|Кавърма със свинско месо|Pork Kavarma
+kavarma|21|5|1|Public|1|Catalogue|bulgarian|Main|60|8|Source|Reviewed|Reviewed|pileshka-kavarma-po-selski|Пилешка кавърма по селски|Country Style Chicken Kavarma
+leshta|165|1|1|Public|1|Catalogue|middleeastern|Starter|40|12|Source|Reviewed|Reviewed|humus-ot-leshta|Хумус от леща|Lentil Hummus
+leshta|165|2|1|Public|1|Catalogue|italian|Main|55|12|Reviewed|Source|Reviewed|lentil-bolognese|Леща Болонезе|Lentil Bolognese
+leshta|165|3|1|Public|1|Catalogue|french|Main|50|6|Source|Reviewed|Reviewed|ratatuy-s-leshta|Рататуй с леща|Ratatouille with Lentils
+leshta|165|4|1|Public|1|Catalogue|american|Main|40|12|Reviewed|Source|Reviewed|lentil-burgers|Бургери от леща|Lentil Burgers
+leshta|165|5|1|Public|1|Catalogue|italian|Main|110|15|Reviewed|Source|Reviewed|lentils-san-stefano|Леща Сан Стефано|Lentils San Stefano
+mishmash|19|1|1|Public|1|Catalogue|bulgarian|Main|45|9|Source|Reviewed|Reviewed|mish-mash-s-debartsini|Миш-маш с дебърцини|Mish-Mash with Debercini Sausages
+mishmash|19|2|1|Public|0|Catalogue|bulgarian|Main|40|6|Source|Reviewed|Reviewed|bash-mish-mash|Баш миш-маш|Real Mish-Mash
+mishmash|19|3|1|Public|0|Catalogue|bulgarian|Starter|45|7|Source|Reviewed|Reviewed|mish-mash-ot-lapad|Миш-маш от лапад|Dock Mish-Mash
+mishmash|19|4|1|Public|0|Catalogue|bulgarian|Main|65|7|Source|Reviewed|Reviewed|mish-mash-po-selski|Миш-маш по селски|Country-style mish-mash
+mishmash|19|5|1|Public|0|Catalogue|bulgarian|Main|90|7|Source|Reviewed|Reviewed|klasicheski-mish-mash|Класически миш-маш|Classic Mish-Mash
+musaka|267|1|1|Public|1|Catalogue|balkan|Main|90|7|Source|Reviewed|Reviewed|musaka-niki|Мусака Ники|Niki's Moussaka
+musaka|267|2|1|Public|1|Catalogue|international|Main|60|10|Source|Reviewed|Reviewed|vegan-musaka|Веган мусака|Vegan Moussaka
+musaka|267|3|1|Public|1|Catalogue|bulgarian|Main|75|5|Source|Reviewed|Reviewed|musaka-s-meso|Мусака с месо|Meat Moussaka
+musaka|267|4|1|Public|1|Catalogue|bulgarian|Main|105|10|Source|Reviewed|Reviewed|blazhna-musaka|Блажна Мусака|Blazhna Moussaka
+musaka|267|5|1|Public|1|Catalogue|bulgarian|Main|120|10|Source|Reviewed|Reviewed|redena-musaka|Редена мусака|Layered Moussaka
+peppers|66|1|1|Public|1|Catalogue|international|Main|45|9|Source|Reviewed|Reviewed|golemi-palneni-chushki|Големи пълнени чушки|Large stuffed peppers
+peppers|66|2|1|Public|1|Catalogue|bulgarian|Main|120|11|Source|Reviewed|Reviewed|palneni-chushki-v-tava|Пълнени чушки в тава|Stuffed Peppers in a Tray
+peppers|66|3|1|Public|1|Catalogue|bulgarian|Main|60|12|Source|Reviewed|Reviewed|vareni-palneni-chushki|Варени пълнени чушки|Boiled Stuffed Peppers
+peppers|66|4|1|Public|1|Catalogue|balkan|Main|90|9|Source|Reviewed|Reviewed|palneni-chushki-s-limets|Пълнени чушки с лимец|Stuffed peppers with einkorn
+peppers|66|5|1|Public|1|Catalogue|bulgarian|Main|70|10|Source|Reviewed|Reviewed|palneni-chushki-sas-sos|Пълнени чушки със сос|Stuffed Peppers with Sauce
+sarmi|54|1|1|Public|1|Catalogue|balkan|Main|590|8|Source|Reviewed|Reviewed|sarmi-v-krokpot|Сарми в крокпот|Cabbage Rolls in a Crockpot
+sarmi|54|2|1|Public|1|Catalogue|balkan|Main|150|8|Source|Reviewed|Reviewed|moldovski-sarmi|Молдовски сарми|Moldovan Sarma
+sarmi|54|3|1|Public|1|Catalogue|bulgarian|Main|55|6|Source|Reviewed|Reviewed|sarmi-s-bob-i-oriz|Сарми с боб и ориз|Sarma with Beans and Rice
+sarmi|54|4|1|Public|1|Catalogue|bulgarian|Main|55|10|Source|Reviewed|Reviewed|zelevi-sarmi-s-bob|Зелеви сарми с боб|Cabbage Sarma with Beans
+sarmi|54|5|1|Public|1|Catalogue|bulgarian|Starter|95|8|Source|Reviewed|Reviewed|lozovi-sarmi-s-limon|Лозови сарми с лимон|Vine Leaf Sarma with Lemon
+shopska|3|1|1|Public|1|Catalogue|bulgarian|Starter|12|7|Source|Reviewed|Reviewed|shopska-salata-s-gabi|Шопска салата с гъби|Shopska Salad with Mushrooms
+shopska|3|2|1|Public|1|Catalogue|bulgarian|Starter|15|5|Source|Reviewed|Reviewed|shopska-salata-v-domat|Шопска салата в домат|Shopska Salad in Tomato
+shopska|3|3|1|Public|1|Catalogue|bulgarian|Starter|25|5|Source|Reviewed|Reviewed|klasicheska-shopska-salata|Класическа шопска салата|Classic Shopska Salad
+snezhanka|3|1|1|Public|0|Catalogue|bulgarian|Starter|30|5|Source|Reviewed|Reviewed|2-v-1-katak-snezhanka|2 в 1 Катък - Снежанка|2 in 1 Katyk - Snezhanka
+snezhanka|3|2|1|Public|0|Catalogue|bulgarian|Starter|20|3|Source|Reviewed|Reviewed|domashna-salata-snezhanka|Домашна салата Снежанка|Homemade Snezhanka Salad
+snezhanka|3|3|1|Public|0|Catalogue|international|Dessert|90|9|Source|Reviewed|Reviewed|torta-snezhanka-s-bonboni-rafaelo|Торта Снежанка с бонбони Рафаело|Snow White Cake with Raffaello Candies
+tarator|10|1|1|Public|1|Catalogue|american|Starter|35|14|Reviewed|Source|Reviewed|crispy-rice-cakes-with-tarator-sauce|Хрупкави оризови кексчета със сос Таратор|Crispy Rice Cakes With Tarator Sauce
+tarator|10|2|1|Public|1|Catalogue|international|Main|70|20|Reviewed|Source|Reviewed|roast-half-chicken-with-cashew-tarator-and-celery|Печено половин пиле с кашу-таратор и целина|Roast Half Chicken With Cashew Tarator and Celery
+tarator|10|3|1|Public|0|Catalogue|bulgarian|Starter|20|5|Source|Reviewed|Reviewed|zheliran-tarator|Желиран таратор|Jellied Tarator
+tarator|10|4|1|Public|0|Catalogue|bulgarian|Starter|15|7|Source|Reviewed|Reviewed|polezen-tarator|Полезен таратор|Healthy Tarator
+tarator|10|5|1|Public|0|Catalogue|bulgarian|Starter|20|8|Source|Reviewed|Reviewed|tarator-po-selski|Таратор по селски|Country-style Tarator

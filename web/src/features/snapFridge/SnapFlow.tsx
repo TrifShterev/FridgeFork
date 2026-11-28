@@ -138,13 +138,12 @@ export function SnapFlow({ userId }: { userId: string }) {
   };
 
   return (
-    <section className={styles.card} aria-labelledby="snap-title" data-cy="snap-card" aria-busy={stage === 'scanning'}>
+    <section className={styles.flow} aria-label={t('snap.title')} data-cy="snap-card" aria-busy={stage === 'scanning'}>
       <header className={styles.header}>
         <div className={styles.headerText}>
-          <h2 id="snap-title" className={styles.title} data-cy="snap-title">
-            {t('snap.title')}
-          </h2>
-          <p className={styles.lead}>{t('snap.lead')}</p>
+          <p className={styles.lead} data-cy="snap-lead">
+            {t('snap.lead')}
+          </p>
           <QuotaLine
             quota={quota}
             onElapsed={() => {
@@ -160,7 +159,7 @@ export function SnapFlow({ userId }: { userId: string }) {
       </header>
 
       {stage === 'scanning' ? (
-        <SnapScanning photoUrl={photoUrl} onCancel={cancelScan} />
+        <SnapScanning onCancel={cancelScan} />
       ) : null}
 
       {stage === 'review' && scan ? (
@@ -189,21 +188,29 @@ export function SnapFlow({ userId }: { userId: string }) {
           <p className={styles.doneText} data-cy="snap-done-text">
             {result ? t('snap.done.summary', { added: result.added, updated: result.updated, total: result.fridgeCount }) : t('snap.alreadyConfirmed')}
           </p>
-          <Button
-            variant="dark"
-            size="md"
-            onClick={() => {
-              setStage('capture');
-            }}
-            data-cy="snap-scan-another"
-          >
-            {t('snap.done.another')}
-          </Button>
+          <div className={styles.noticeActions}>
+            <ButtonLink to={paths.fridge(lang)} variant="primary" size="md" data-cy="snap-done-fridge">
+              {t('snap.done.toFridge')}
+            </ButtonLink>
+            <Button
+              variant="outline"
+              size="md"
+              onClick={() => {
+                setStage('capture');
+              }}
+              data-cy="snap-scan-another"
+            >
+              {t('snap.done.another')}
+            </Button>
+          </div>
         </div>
       ) : null}
 
       {stage === 'capture' ? (
-        <>
+        <div className={styles.card} data-cy="snap-capture">
+          <h2 id="snap-title" className={styles.title} data-cy="snap-title">
+            {t('snap.captureTitle')}
+          </h2>
           {showTips ? (
             <SnapTips quality={poor} />
           ) : (
@@ -267,7 +274,7 @@ export function SnapFlow({ userId }: { userId: string }) {
               }}
             />
           )}
-        </>
+        </div>
       ) : null}
     </section>
   );

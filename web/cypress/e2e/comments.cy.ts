@@ -144,7 +144,7 @@ describe('Recipe comments (one story)', { testIsolation: false, retries: 0 }, ()
   it('1a. a guest sees the comments section with "Log in to comment" and no form', () => {
     openRecipe();
 
-    cy.dataCy('recipe-comments').find('h2').should('have.text', t('en', 'comments.title'));
+    cy.dataCy('recipe-comments').find('h2').should('have.text', t('en', 'recipe.commentsTitle', { count: 0 }));
     cy.dataCy('recipe-comment-login').should('be.visible').and('have.text', t('en', 'comments.loginToComment'));
     cy.dataCy('recipe-comment-form').should('not.exist');
     cy.dataCy('recipe-comment-input').should('not.exist');
@@ -244,7 +244,7 @@ describe('Recipe comments (one story)', { testIsolation: false, retries: 0 }, ()
   });
 
   it('log out ends the first user\'s session', () => {
-    cy.dataCy('header-logout').click();
+    cy.logOut();
     cy.dataCy('header-login').should('be.visible');
   });
 
@@ -287,7 +287,7 @@ describe('Recipe comments (one story)', { testIsolation: false, retries: 0 }, ()
   });
 
   it('log out ends the second user\'s session', () => {
-    cy.dataCy('header-logout').click();
+    cy.logOut();
     cy.dataCy('header-login').should('be.visible');
   });
 
@@ -349,7 +349,7 @@ describe('Recipe comments (one story)', { testIsolation: false, retries: 0 }, ()
   });
 
   it('log out ends the first user\'s session again', () => {
-    cy.dataCy('header-logout').click();
+    cy.logOut();
     cy.dataCy('header-login').should('be.visible');
   });
 
@@ -533,7 +533,7 @@ describe('Recipe comments (one story)', { testIsolation: false, retries: 0 }, ()
   });
 
   it('log out ends the admin session', () => {
-    cy.dataCy('header-logout').click();
+    cy.logOut();
     cy.dataCy('admin').should('not.exist');
   });
 
@@ -567,7 +567,7 @@ describe('Recipe comments (one story)', { testIsolation: false, retries: 0 }, ()
   });
 
   it('log out ends the second user\'s session', () => {
-    cy.dataCy('header-logout').click();
+    cy.logOut();
     cy.dataCy('header-login').should('be.visible');
   });
 
@@ -588,7 +588,7 @@ describe('Recipe comments (one story)', { testIsolation: false, retries: 0 }, ()
     it(`7b. ${lang}: the section, the placeholder-free list and the login link are in ${lang}`, () => {
       openRecipe(RECIPE_PATH(lang));
 
-      cy.dataCy('recipe-comments').find('h2').should('have.text', t(lang, 'comments.title'));
+      cy.dataCy('recipe-comments').find('h2').should('have.text', t(lang, 'recipe.commentsTitle', { count: 4 }));
       cy.dataCy('recipe-comment-login').should('have.text', t(lang, 'comments.loginToComment')).and('have.attr', 'href').and('contain', `/${lang}/login`);
       commentOf(TEXT.replyToReply).find('[data-cy="recipe-comment-replying-to"]').should('contain.text', t(lang, 'comments.replyingTo', { name: NAME_TWO }));
       cy.dataCy('recipe-comment-time').first().should('not.be.empty');

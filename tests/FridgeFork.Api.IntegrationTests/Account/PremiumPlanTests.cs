@@ -10,7 +10,8 @@ namespace FridgeFork.Api.IntegrationTests.Account;
 /// <c>PUT /me/plan-request</c> accepting <c>premiumMonthly</c> and <c>premiumYearly</c>, and an admin being refused a
 /// paid plan request (403 <c>plan-not-applicable</c>).
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.A)]
+[Trait("DbGroup", "A")]
 [Trait("Category", "Database")]
 public sealed class PremiumPlanTests(SqlServerFixture database) : AccountTestBase(database)
 {

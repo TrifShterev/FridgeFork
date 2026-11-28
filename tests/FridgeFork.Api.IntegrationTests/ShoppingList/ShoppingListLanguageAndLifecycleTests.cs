@@ -11,7 +11,8 @@ namespace FridgeFork.Api.IntegrationTests.ShoppingList;
 /// The list in each language, and what happens to a source when its recipe is hidden, soft-deleted or hard-deleted
 /// after the product was added (names, titles and slugs come live from the catalogue index).
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class ShoppingListLanguageAndLifecycleTests(SqlServerFixture database) : ShoppingListTestBase(database)
 {

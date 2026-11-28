@@ -63,8 +63,9 @@ describe('Fork-o-meter', () => {
       cy.visit('/en/recipes');
       cy.dataCy('results-recipes').should('be.visible');
       cy.contains('[data-cy="results-recipe"]', POTATO_EGG_RECIPE.titles.en)
-        .find('[data-cy="results-recipe-rating"]')
-        .should('contain.text', '4.0 (1)');
+        .find('[data-cy="results-recipe-score"]')
+        .should('contain.text', '4.0')
+        .and('have.attr', 'aria-label', t('en', 'recipeCard.rating', { average: '4.0', count: 1 }));
 
       // Clean-up: take the vote back through the UI; the next run starts unrated.
       cy.visit(RECIPE_URL);

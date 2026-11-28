@@ -37,12 +37,13 @@
   gap: var(--ff-space-4);
   padding: var(--ff-space-5);
   border-radius: var(--ff-radius-xl);
-  background: var(--ff-color-surface);
+  background: var(--ff-color-surface-card);
   box-shadow: var(--ff-shadow-card);
 }
 
 .sectionTitle {
-  font-size: var(--ff-text-lg);
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-xl);
   font-weight: var(--ff-weight-bold);
 }
 
@@ -92,8 +93,9 @@
   flex-direction: column;
   gap: var(--ff-space-3);
   padding: var(--ff-space-4);
+  border: var(--ff-border-width) solid var(--ff-color-line);
   border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-surface-subtle);
+  background: var(--ff-color-surface-side);
 }
 
 .itemHead {
@@ -105,7 +107,7 @@
 }
 
 .itemNumber {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-weight: var(--ff-weight-bold);
 }
 

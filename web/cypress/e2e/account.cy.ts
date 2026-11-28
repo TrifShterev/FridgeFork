@@ -7,6 +7,7 @@ import { restorePlan } from '../support/planRestore';
 import { apiLogin, signInThroughForm } from '../support/auth';
 import { freshAccount, saveRecipes } from '../support/shoppingListApi';
 import { t } from '../support/i18n';
+import { typeStable } from '../support/typeStable';
 import { registerViaApi, SIGNUP_PASSWORD, type RegisteredAccount } from '../support/signupFlow';
 
 const PNG_1X1 =
@@ -33,7 +34,7 @@ function enableTwoFactorViaApi(account: RegisteredAccount): Cypress.Chainable<{ 
 }
 
 function logOut() {
-  cy.dataCy('header-logout').click();
+  cy.logOut();
   cy.dataCy('header-login').should('be.visible');
 }
 
@@ -253,12 +254,15 @@ describe('Account: asking for Pro', () => {
 describe('Account: guests and the header', () => {
   it('a guest opening /account is sent to log in and comes back to the account after signing in', () => {
     registerViaApi().then((account) => {
+      cy.intercept({ method: 'GET', pathname: '/api/v1/auth/providers' }).as('providers');
       cy.visit('/en/account?tab=security');
       cy.location('pathname').should('eq', '/en/login');
       cy.location('search').should('contain', 'next=');
+      // The form re-renders when the providers arrive: typing before that drops characters (seen in a loaded container run).
+      cy.wait('@providers');
 
-      cy.dataCy('auth-login-email').type(account.email);
-      cy.dataCy('auth-login-password').type(SIGNUP_PASSWORD);
+      typeStable('[data-cy="auth-login-email"]', account.email);
+      typeStable('[data-cy="auth-login-password"]', SIGNUP_PASSWORD);
       cy.dataCy('auth-login-submit').click();
 
       cy.location('pathname').should('eq', '/en/account');
@@ -266,7 +270,7 @@ describe('Account: guests and the header', () => {
     });
   });
 
-  it('the header avatar of a signed-in user links to the account; guests see Log in and Sign up', () => {
+  it('the header avatar of a signed-in user opens a menu with the account link; guests see Log in and Sign up', () => {
     cy.visit('/en');
     cy.dataCy('header-login').should('be.visible');
     cy.dataCy('header-signup').should('have.attr', 'href', '/en/signup');
@@ -274,7 +278,9 @@ describe('Account: guests and the header', () => {
     registerViaApi().then((account) => {
       signInThroughForm('en', account);
       cy.visit('/en');
-      cy.dataCy('header-avatar').should('have.attr', 'href', '/en/account').click();
+      // The avatar opens a menu; its Account entry is the link.
+      cy.dataCy('header-avatar').click();
+      cy.dataCy('header-menu-account').should('have.attr', 'href', '/en/account').click();
       cy.location('pathname').should('eq', '/en/account');
       cy.dataCy('account-page').should('be.visible');
     });

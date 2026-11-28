@@ -3,14 +3,35 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#fbf4ea" />
+    <meta data-ff-fallback name="description" content="FridgeFork turns what is in your fridge into recipes you can cook tonight. Add your products, spin the fork and cook. In Bulgarian, English and Finnish." />
+    <meta data-ff-fallback property="og:site_name" content="FridgeFork" />
+    <meta data-ff-fallback property="og:type" content="website" />
+    <meta name="theme-color" content="#fbf5f3" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>FridgeFork</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/node_modules/@fontsource-variable/nunito-sans/files/nunito-sans-latin-wght-normal.woff2"
+    />
+    <!-- The display face too: headings (and the wordmark) are the LCP text of every page, and a late swap shifts them. -->
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/node_modules/@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2"
+    />
+    <title data-ff-fallback>FridgeFork</title>
+    <script src="/lang.js"></script>
   </head>
   <body>
     <div id="root"></div>
-    <script src="/lang.js"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

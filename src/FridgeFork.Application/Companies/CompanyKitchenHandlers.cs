@@ -32,7 +32,7 @@ public sealed class ListCompanyUserMenusHandler(
         var member = await members.ResolveAsync(query.UserId, forWrite: false, cancellationToken);
         var saved = await savedItems.ListAsync(member.UserId, cancellationToken);
         var custom = await kitchenMenus.ListAsync(member.UserId, cancellationToken);
-        var view = await views.WithAsync(member.UserId, language, saved.Menus, custom.Menus, null, cancellationToken);
+        var view = await views.WithAsync(member.UserId, language, saved.Menus, custom.Menus, null, cancellationToken, matchFridge: false);
         return new KitchenMenuListResponse(
             view.AllMenus(),
             saved.Menus.Count,
@@ -60,7 +60,7 @@ public sealed class GetCompanyUserMealPlanHandler(
         KitchenAccess.RequirePlanner(member.Tier);
 
         var entries = await store.ListAsync(member.UserId, query.From, query.To, cancellationToken);
-        var view = await MealPlanViews.LoadAsync(views, member.UserId, entries, language, cancellationToken);
+        var view = await MealPlanViews.LoadAsync(views, member.UserId, entries, language, cancellationToken, matchFridge: false);
         return new MealPlanResponse(
             query.From,
             query.To,
@@ -76,13 +76,16 @@ public sealed class GetCompanyUserShoppingListHandler(
     IShoppingListStore store,
     CatalogueIndex index,
     IOwnRecipeCardReader ownRecipes,
-    ShoppingListOptions options)
+    ShoppingListOptions options,
+    ISavedItemsStore? savedItems = null,
+    IKitchenMenuStore? kitchenMenus = null)
 {
     public async Task<ShoppingListResponse> HandleAsync(CompanyMemberQuery query, Language language, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         var member = await members.ResolveAsync(query.UserId, forWrite: false, cancellationToken);
-        return await ShoppingListView.BuildAsync(store, index, ownRecipes, options, member.UserId, language, cancellationToken);
+        return await ShoppingListView.BuildAsync(
+            store, index, ownRecipes, options, member.UserId, language, cancellationToken, new ShoppingListMenus(savedItems, kitchenMenus));
     }
 }
 
@@ -142,7 +145,7 @@ public sealed class CompanyShoppingListPlanner(
             targets.AddRange(entries.Select(e => new PlannedTarget(e.Kind, e.TargetId, e.Servings)));
         }
 
-        var view = await views.LoadAsync(member.UserId, Language.Bg, targets.Select(t => (t.Kind, t.TargetId)), cancellationToken);
+        var view = await views.LoadAsync(member.UserId, Language.Bg, targets.Select(t => (t.Kind, t.TargetId)), cancellationToken, matchFridge: false);
         foreach (var id in body.CustomMenuIds ?? [])
         {
             if (!view.CustomById.ContainsKey(id))

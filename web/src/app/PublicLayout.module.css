@@ -1,0 +1,17 @@
+.layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+}
+
+.main:focus,
+.main :global(h1[tabindex="-1"]:focus) {
+  /* Programmatic focus after a route change: the heading is a target, not a control. */
+  outline: none;
+}

@@ -1,0 +1,93 @@
+.banner {
+  position: fixed;
+  inset-inline: var(--ff-gutter);
+  bottom: calc(var(--ff-space-4) + env(safe-area-inset-bottom, 0px));
+  z-index: var(--ff-z-float);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ff-space-4) var(--ff-space-8);
+  max-width: var(--ff-content-max);
+  margin-inline: auto;
+  padding: var(--ff-space-4) var(--ff-space-6);
+  border: var(--ff-border-width) solid var(--ff-color-line);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface-card);
+  box-shadow: var(--ff-shadow-float);
+  color: var(--ff-color-ink);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-1);
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-title);
+  font-weight: var(--ff-weight-black);
+  line-height: var(--ff-leading-title);
+}
+
+.body {
+  max-width: var(--ff-measure);
+  margin: 0;
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-small);
+  line-height: var(--ff-leading-small);
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-2) var(--ff-space-4);
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ff-touch-target);
+  color: var(--ff-color-berry);
+  font-size: var(--ff-text-small);
+  font-weight: var(--ff-weight-bold);
+  text-decoration: underline;
+  text-underline-offset: var(--ff-space-1);
+}
+
+.more:hover {
+  color: var(--ff-color-berry-hover);
+}
+
+@media (width <= 768px) {
+  .banner {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--ff-space-4);
+  }
+
+  .aboveTabBar {
+    bottom: calc(var(--ff-tabbar-height) + 2 * var(--ff-tabbar-inset) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .more {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+}
+
+@media print {
+  .banner {
+    display: none;
+  }
+}

@@ -8,6 +8,7 @@ namespace FridgeFork.Api.IntegrationTests.Pipeline;
 /// Response language: <c>?lang=</c>, then <c>Accept-Language</c> (q-values, region subtags), then Bulgarian. Echoed in
 /// <c>Content-Language</c>; <c>Vary: Accept-Language</c> on every response. No database.
 /// </summary>
+[Trait("DbGroup", "NonDb")]
 public sealed class RequestLanguageTests(GuestTestingApiFactory factory) : IClassFixture<GuestTestingApiFactory>
 {
     private const string SiteStatus = "/api/v1/site-status";

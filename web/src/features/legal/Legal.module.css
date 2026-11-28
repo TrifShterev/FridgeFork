@@ -2,18 +2,19 @@
   display: flex;
   flex-direction: column;
   gap: var(--ff-space-6);
-  max-width: 800px;
+  max-width: var(--ff-content-max);
   margin: 0 auto;
   padding: var(--ff-space-8) var(--ff-gutter) var(--ff-space-16);
 }
 
 .banner {
+  max-width: var(--ff-measure);
   margin: 0;
   padding: var(--ff-space-3) var(--ff-space-4);
-  border: var(--ff-border-width-strong) solid var(--ff-color-gold);
   border-radius: var(--ff-radius-md);
-  background: var(--ff-color-surface-notice);
-  color: var(--ff-color-text);
+  background: var(--ff-color-peach);
+  color: var(--ff-color-peach-ink);
+  font-size: var(--ff-text-small);
   font-weight: var(--ff-weight-bold);
 }
 
@@ -21,34 +22,50 @@
   display: flex;
   flex-direction: column;
   gap: var(--ff-space-3);
+  max-width: var(--ff-measure);
 }
 
 .title {
   font-family: var(--ff-font-display);
-  font-size: var(--ff-text-display-sm);
-  font-weight: var(--ff-weight-medium);
+  font-size: var(--ff-text-display-l);
+  font-weight: var(--ff-weight-display);
   line-height: var(--ff-leading-tight);
   letter-spacing: var(--ff-tracking-display);
 }
 
 .version {
   margin: 0;
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-semibold);
 }
 
 .lead {
   margin: 0;
-  color: var(--ff-color-text-soft);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-lead);
   line-height: var(--ff-leading-body);
 }
 
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--ff-space-6);
+}
+
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-6);
+  min-width: 0;
+}
+
 .toc {
   padding: var(--ff-space-4) var(--ff-space-5);
-  border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-surface-subtle);
+  border: var(--ff-border-width) solid var(--ff-color-line);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface-card);
 }
 
 .tocTitle {
@@ -67,14 +84,15 @@
 .tocLink,
 .top,
 .link {
-  color: var(--ff-color-link);
+  color: var(--ff-color-berry);
   font-weight: var(--ff-weight-semibold);
   text-decoration: underline;
 }
 
 .tocLink {
-  display: inline-block;
-  padding-block: var(--ff-space-1);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ff-touch-target);
 }
 
 .section {
@@ -90,7 +108,7 @@
   margin: 0;
   font-family: var(--ff-font-display);
   font-size: var(--ff-text-2xl);
-  font-weight: var(--ff-weight-medium);
+  font-weight: var(--ff-weight-display);
   line-height: var(--ff-leading-snug);
 }
 
@@ -118,7 +136,7 @@
   justify-content: space-between;
   gap: var(--ff-space-4);
   padding-block-start: var(--ff-space-5);
-  border-block-start: var(--ff-border-width) solid var(--ff-color-border);
+  border-block-start: var(--ff-border-width) solid var(--ff-color-line);
 }
 
 .links {
@@ -131,6 +149,21 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--ff-control-md);
+}
+
+/* A wide screen: the contents list stays in view beside the text while you read. */
+@media (width >= 1025px) {
+  .layout {
+    grid-template-columns: 260px minmax(0, var(--ff-measure));
+    gap: var(--ff-space-12);
+  }
+
+  .toc {
+    position: sticky;
+    top: calc(var(--ff-header-height) + var(--ff-space-4));
+    max-height: calc(100vh - var(--ff-header-height) - 2 * var(--ff-space-4));
+    overflow-y: auto;
+  }
 }
 
 @media print {

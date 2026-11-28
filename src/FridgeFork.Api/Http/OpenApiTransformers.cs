@@ -169,6 +169,7 @@ internal static class OpenApiTransformers
     [
         ("SuggestionsRequest", "diets"),
         ("RecipeDetailDto", "diets"),
+        ("RecipeCardDto", "diets"),
     ];
 
     /// <summary>
@@ -252,6 +253,131 @@ internal static class OpenApiTransformers
             [new OpenApiSecuritySchemeReference(BearerSchemeName, context.Document)] = [],
         });
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Makes the contract independent of the OS that builds it. Descriptions from XML doc comments keep the line endings
+    /// of the source checkout (<c>\r\n</c> on Windows, <c>\n</c> on Linux), so this rewrites <c>\r\n</c> and a lone
+    /// <c>\r</c> to <c>\n</c> in every title, summary and description of the document: info, servers, tags, paths,
+    /// operations, parameters, request bodies, responses, headers, examples, links, security schemes and every schema
+    /// (properties, items, compositions, enums), including the overriding description on a <c>$ref</c>. Register it
+    /// last, so it also sees text added by the other transformers.
+    /// </summary>
+    public static Task NormalizeNewlines(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        new OpenApiWalker(new NewlineNormalizer()).Walk(document);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The visitor behind <see cref="NormalizeNewlines"/>.</summary>
+    private sealed class NewlineNormalizer : OpenApiVisitorBase
+    {
+        public override void Visit(OpenApiInfo info)
+        {
+            ArgumentNullException.ThrowIfNull(info);
+            info.Description = Normalize(info.Description);
+            info.Summary = Normalize(info.Summary);
+            info.Title = Normalize(info.Title)!;
+        }
+
+        public override void Visit(OpenApiServer server) => Text(server);
+
+        public override void Visit(OpenApiServerVariable serverVariable) => Text(serverVariable);
+
+        public override void Visit(OpenApiTag tag) => Text(tag);
+
+        public override void Visit(OpenApiTagReference tag) => Text(tag);
+
+        public override void Visit(OpenApiExternalDocs externalDocs) => Text(externalDocs);
+
+        public override void Visit(IOpenApiPathItem pathItem) => Text(pathItem);
+
+        public override void Visit(OpenApiOperation operation) => Text(operation);
+
+        public override void Visit(IOpenApiParameter parameter) => Text(parameter);
+
+        public override void Visit(IOpenApiRequestBody requestBody) => Text(requestBody);
+
+        public override void Visit(IOpenApiResponse response) => Text(response);
+
+        public override void Visit(IOpenApiHeader header) => Text(header);
+
+        public override void Visit(IOpenApiExample example) => Text(example);
+
+        public override void Visit(IOpenApiLink link) => Text(link);
+
+        public override void Visit(IOpenApiSecurityScheme securityScheme) => Text(securityScheme);
+
+        public override void Visit(IOpenApiSchema schema)
+        {
+            Text(schema);
+            if (schema is OpenApiSchema concrete)
+            {
+                concrete.Title = Normalize(concrete.Title);
+            }
+            else if (schema is OpenApiSchemaReference reference)
+            {
+                reference.Reference.Title = Normalize(reference.Reference.Title);
+            }
+        }
+
+        public override void Visit(IOpenApiReferenceHolder referenceHolder) => Text(referenceHolder);
+
+        /// <summary>
+        /// Normalizes an element's own summary and description. A reference's getters fall back to its target, and its
+        /// setters write an override onto the <c>$ref</c>, so a reference is changed only through its own
+        /// <see cref="BaseOpenApiReference"/> (the target is normalized where it is defined).
+        /// </summary>
+        private static void Text(object element)
+        {
+            var target = ReferenceOf(element) ?? element;
+            if (target is OpenApiReferenceWithDescription withDescription)
+            {
+                withDescription.Description = Normalize(withDescription.Description);
+            }
+
+            if (target is OpenApiReferenceWithDescriptionAndSummary withSummary)
+            {
+                withSummary.Summary = Normalize(withSummary.Summary);
+            }
+
+            if (target is IOpenApiReferenceHolder)
+            {
+                return; // an unknown reference kind: never write through it
+            }
+
+            if (target is IOpenApiDescribedElement described)
+            {
+                described.Description = Normalize(described.Description);
+            }
+
+            if (target is IOpenApiSummarizedElement summarized)
+            {
+                summarized.Summary = Normalize(summarized.Summary);
+            }
+        }
+
+        private static BaseOpenApiReference? ReferenceOf(object element) => element switch
+        {
+            OpenApiSchemaReference r => r.Reference,
+            OpenApiParameterReference r => r.Reference,
+            OpenApiRequestBodyReference r => r.Reference,
+            OpenApiResponseReference r => r.Reference,
+            OpenApiHeaderReference r => r.Reference,
+            OpenApiExampleReference r => r.Reference,
+            OpenApiLinkReference r => r.Reference,
+            OpenApiSecuritySchemeReference r => r.Reference,
+            OpenApiTagReference r => r.Reference,
+            OpenApiPathItemReference r => r.Reference,
+            OpenApiCallbackReference r => r.Reference,
+            _ => null,
+        };
+
+        private static string? Normalize(string? text) =>
+            text is null || !text.Contains('\r', StringComparison.Ordinal)
+                ? text
+                : text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
     }
 }
 

@@ -1,6 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
 import { Navigate, useLocation, useSearchParams } from 'react-router';
 import { mediaUrl } from '../../api/http';
 import { useIsBootstrapping, useIsSignedIn } from '../../api/authToken';
@@ -13,6 +15,7 @@ import {
 import type { CurrentUserDto } from '../../api/generated/model/currentUserDto';
 import { paths } from '../../app/paths';
 import { QueryErrorView } from '../../app/QueryErrorView';
+import { stringsReady } from '../../i18n/i18n';
 import { useLanguage } from '../../i18n/useLanguage';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
@@ -20,7 +23,6 @@ import { PlusIcon } from '../../ui/Icon/icons';
 import { toCourse } from '../../ui/catalogue';
 import { cx } from '../../ui/cx';
 import { formatDate } from '../../ui/format';
-import { RecipeCard } from '../../ui/RecipeCard/RecipeCard';
 import { Tag } from '../../ui/Tag/Tag';
 import { RecipeCardSkeleton, Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { Tabs } from '../../ui/Tabs/Tabs';
@@ -34,16 +36,23 @@ import { MenusTab } from '../kitchen/menus/MenusTab';
 import { KitchenAddToList } from '../kitchen/KitchenAddToList';
 import { RecipeKitchenActions } from '../kitchen/RecipeKitchenActions';
 import { CompanyRecipesSection } from '../company/CompanyRecipesSection';
-import { ShoppingList } from '../shoppingList/ShoppingList';
-import { ShoppingListFloat } from '../shoppingList/ShoppingListFloat';
 import { UpsellPrompt } from '../pro/UpsellPrompt';
+import { MyRecipeRows } from './MyRecipeRows';
+import { SavedCard } from './SavedCard';
 import styles from './Dashboard.module.css';
-import { readListCollapsed, writeListCollapsed } from './listCollapseStorage';
 import { useDashboard } from './useDashboard';
 
 // The calendar and the cookbooks load when their tab opens.
-const CookbooksTab = lazy(async () => ({ default: (await import('../kitchen/cookbooks/CookbooksTab')).CookbooksTab }));
-const PlannerTab = lazy(async () => ({ default: (await import('../kitchen/planner/PlannerTab')).PlannerTab }));
+const CookbooksTab = lazy(async () => {
+  const { CookbooksTab: component } = await import('../kitchen/cookbooks/CookbooksTab');
+  await stringsReady();
+  return { default: component };
+});
+const PlannerTab = lazy(async () => {
+  const { PlannerTab: component } = await import('../kitchen/planner/PlannerTab');
+  await stringsReady();
+  return { default: component };
+});
 
 const TABS = ['recipes', 'menus', 'cookbooks', 'planner'] as const;
 type KitchenTab = (typeof TABS)[number];
@@ -82,7 +91,7 @@ function TabFallback({ label }: { label: string }) {
 
 /**
  * My Kitchen: the signed-in user's saved recipes, menus, cookbooks and meal planner, with a search across them. The
- * shopping list, the banners and the search sit above the tabs (`?tab=recipes|menus|cookbooks|planner`). Guests are sent to the
+ * banners and the search sit above the tabs (`?tab=recipes|menus|cookbooks|planner`). Guests are sent to the
  * login page and come back here. Recipes and menus each show a count and the plan's cap; saves hidden by a
  * downgrade are kept and announced in a banner; recipes that were taken off the site are listed so they can be removed.
  */
@@ -99,28 +108,12 @@ export function DashboardPage() {
   const query = useDashboard(signedIn);
   const removeRecipe = useRemoveSavedRecipe();
   const saveRecipeAgain = useSaveRecipe();
-  const listRef = useRef<HTMLDivElement>(null);
   const myRecipes = useListMyRecipes({ query: { enabled: signedIn && capabilities.canSubmitRecipes, staleTime: 30_000 } });
   const [searchParams, setSearchParams] = useSearchParams();
   const search = useKitchenSearchState();
   const tab = toTabId(searchParams.get('tab'));
-  // Shopping list show/hide. A #shopping-list deep link opens it (the choice stored in the browser is not changed).
-  const [storedCollapsed, setStoredCollapsed] = useState(readListCollapsed);
-  // The deep link opens the list once per arrival (session-only override); the user's toggle always wins afterwards.
-  const [openedForKey, setOpenedForKey] = useState<string | null>(null);
-  const [override, setOverride] = useState<boolean | null>(null);
-  const deepLinked = location.hash === '#shopping-list';
-  if (deepLinked && openedForKey !== location.key) {
-    setOpenedForKey(location.key);
-    setOverride(false);
-  }
-  const listCollapsed = override ?? storedCollapsed;
-  const toggleList = () => {
-    const next = !listCollapsed;
-    setOverride(null);
-    setStoredCollapsed(next);
-    writeListCollapsed(next);
-  };
+  // The shopping list has its own page now; an old #shopping-list link lands there.
+  if (location.hash === '#shopping-list') return <Navigate to={paths.shoppingList(lang)} replace />;
 
   if (bootstrapping) return <DashboardSkeleton label={t('common.loading')} />;
   if (!signedIn) {
@@ -143,7 +136,7 @@ export function DashboardPage() {
   const name = greetingName(user);
   const recipeRemovingId = removeRecipe.isPending ? removeRecipe.variables.recipeId : null;
   const limit = data.savedRecipeLimit;
-  const atLimit = limit !== null && data.savedRecipeCount >= limit;
+  const atLimit = limit !== null && limit > 0 && data.savedRecipeCount >= limit;
   const nothingSaved = data.recipes.length === 0 && data.unavailableRecipeIds.length === 0 && data.menus.length === 0;
   // Searching replaces the tabs once there is enough to look for.
   const searching = search.text.trim().length >= MIN_SEARCH_LENGTH;
@@ -187,34 +180,6 @@ export function DashboardPage() {
 
   const recipesTab = (
     <div className={styles.tabBody}>
-      {capabilities.canSubmitRecipes ? (
-        <section
-          className={cx(styles.myRecipes, styles.noPrint)}
-          aria-labelledby="dashboard-my-recipes-title"
-          data-cy="dashboard-my-recipes"
-        >
-          <div className={styles.myRecipesText}>
-            <h2 id="dashboard-my-recipes-title" className={styles.myRecipesTitle}>
-              {t('dashboard.myRecipesTitle')}
-            </h2>
-            <p className={styles.sectionLead}>{t('dashboard.myRecipesBody')}</p>
-            {myRecipes.data ? (
-              <p className={styles.savedOn} data-cy="dashboard-my-recipes-count">
-                {t('dashboard.myRecipesCount', { count: myRecipes.data.items.length })}
-              </p>
-            ) : null}
-          </div>
-          <div className={styles.myRecipesActions}>
-            <ButtonLink to={paths.myRecipeNew(lang)} variant="primary" size="lg" iconStart={<PlusIcon />} data-cy="dashboard-add-recipe">
-              {t('dashboard.addRecipe')}
-            </ButtonLink>
-            <ButtonLink to={paths.myRecipes(lang)} variant="outline" size="lg" data-cy="dashboard-my-recipes-link">
-              {t('dashboard.myRecipesLink')}
-            </ButtonLink>
-          </div>
-        </section>
-      ) : null}
-
       {user?.company ? <CompanyRecipesSection company={user.company.name} /> : null}
 
       {nothingSaved ? (
@@ -224,6 +189,7 @@ export function DashboardPage() {
           <ButtonLink to={paths.fridge(lang)} variant="primary" size="lg" data-cy="dashboard-empty-cta">
             {t('dashboard.emptyCta')}
           </ButtonLink>
+          <BlogLink article={BLOG_ARTICLE.organizeRecipes} textKey="blogLinks.kitchenEmpty" data-cy="dashboard-empty-blog-link" />
         </section>
       ) : null}
 
@@ -232,51 +198,47 @@ export function DashboardPage() {
           <h2 id="dashboard-recipes-title" className={styles.h2}>
             {t('dashboard.recipesTitle')}
           </h2>
-          <ul className={styles.grid}>
+          <ul className={styles.savedGrid}>
             {data.recipes.map(({ recipe, savedAt, isMine }) => (
               <li key={recipe.recipeId} className={styles.item}>
-                <RecipeCard
+                <SavedCard
                   title={recipe.title}
                   href={paths.recipe(lang, recipe.slug)}
                   course={toCourse(recipe.course)}
                   seed={recipe.slug}
                   imageUrl={mediaUrl(recipe.imageUrl)}
+                  eyebrow={t('dashboard.savedOn', { date: formatDate(lang, savedAt) })}
+                  eyebrowExtra={
+                    isMine ? (
+                      <Tag tone="pantry" data-cy="dashboard-recipe-mine">
+                        {t('dashboard.mineTag')}
+                      </Tag>
+                    ) : null
+                  }
                   totalMinutes={recipe.minutes}
                   {...cardRating(recipe)}
                   {...(recipe.difficulty ? { difficulty: recipe.difficulty } : {})}
-                  isWebRecipe={recipe.origin === 'web'}
-                  isMachineTranslated={recipe.origin === 'web' && recipe.language !== lang}
+                  cookLabel={t('recipeTicket.cook')}
+                  actions={
+                    <div className={cx(styles.itemActions, styles.noPrint)}>
+                      <KitchenAddToList recipeIds={[recipe.recipeId]} title={recipe.title} data-cy="dashboard-recipe-add-to-list" />
+                      <RecipeKitchenActions recipeId={recipe.recipeId} title={recipe.title} />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        loading={recipeRemovingId === recipe.recipeId}
+                        aria-label={t('dashboard.removeRecipe', { title: recipe.title })}
+                        onClick={() => {
+                          onRemoveRecipe(recipe.recipeId, isMine, true);
+                        }}
+                        data-cy="dashboard-recipe-remove"
+                      >
+                        {t('dashboard.remove')}
+                      </Button>
+                    </div>
+                  }
                   data-cy="dashboard-recipe"
                 />
-                <div className={styles.itemFoot}>
-                  <span className={styles.savedOn}>
-                    {t('dashboard.savedOn', { date: formatDate(lang, savedAt) })}
-                    {isMine ? (
-                      <>
-                        {' '}
-                        <Tag tone="pantry" data-cy="dashboard-recipe-mine">
-                          {t('dashboard.mineTag')}
-                        </Tag>
-                      </>
-                    ) : null}
-                  </span>
-                  <div className={cx(styles.itemActions, styles.noPrint)}>
-                    <KitchenAddToList recipeIds={[recipe.recipeId]} title={recipe.title} data-cy="dashboard-recipe-add-to-list" />
-                    <RecipeKitchenActions recipeId={recipe.recipeId} title={recipe.title} />
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      loading={recipeRemovingId === recipe.recipeId}
-                      aria-label={t('dashboard.removeRecipe', { title: recipe.title })}
-                      onClick={() => {
-                        onRemoveRecipe(recipe.recipeId, isMine, true);
-                      }}
-                      data-cy="dashboard-recipe-remove"
-                    >
-                      {t('dashboard.remove')}
-                    </Button>
-                  </div>
-                </div>
               </li>
             ))}
           </ul>
@@ -311,6 +273,37 @@ export function DashboardPage() {
               </li>
             ))}
           </ul>
+        </section>
+      ) : null}
+
+      {capabilities.canSubmitRecipes ? (
+        <section
+          className={cx(styles.section, styles.noPrint)}
+          aria-labelledby="dashboard-my-recipes-title"
+          data-cy="dashboard-my-recipes"
+        >
+          <div className={styles.myRecipesHead}>
+            <div className={styles.myRecipesText}>
+              <h2 id="dashboard-my-recipes-title" className={styles.h2}>
+                {t('dashboard.myRecipesTitle')}
+              </h2>
+              <p className={styles.sectionLead}>{t('dashboard.myRecipesBody')}</p>
+              {myRecipes.data ? (
+                <p className={styles.savedOn} data-cy="dashboard-my-recipes-count">
+                  {t('dashboard.myRecipesCount', { count: myRecipes.data.items.length })}
+                </p>
+              ) : null}
+            </div>
+            <div className={styles.myRecipesActions}>
+              <ButtonLink to={paths.myRecipeNew(lang)} variant="primary" size="lg" iconStart={<PlusIcon />} data-cy="dashboard-add-recipe">
+                {t('dashboard.addRecipe')}
+              </ButtonLink>
+              <ButtonLink to={paths.myRecipes(lang)} variant="outline" size="lg" data-cy="dashboard-my-recipes-link">
+                {t('dashboard.myRecipesLink')}
+              </ButtonLink>
+            </div>
+          </div>
+          {myRecipes.data && myRecipes.data.items.length > 0 ? <MyRecipeRows items={myRecipes.data.items} /> : null}
         </section>
       ) : null}
     </div>
@@ -349,16 +342,6 @@ export function DashboardPage() {
           ) : null}
         </div>
       </header>
-
-      {/* The shopping list, first: the "View list" toast and the fridge link land here (#shopping-list). */}
-      <div id="shopping-list" ref={listRef} className={styles.noPrint} data-cy="dashboard-shopping-list">
-        <ShoppingList
-          variant="section"
-          collapse={{ collapsed: listCollapsed, onToggle: toggleList }}
-          {...(deepLinked ? { focusToken: location.key } : {})}
-        />
-      </div>
-      <ShoppingListFloat anchorRef={listRef} />
 
       {data.hiddenCount.total > 0 ? (
         <div className={styles.noPrint}>

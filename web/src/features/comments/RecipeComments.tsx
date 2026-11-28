@@ -159,6 +159,8 @@ function CommentsPage({ recipeId, page, isLast, canComment, onMore }: PageProps)
 
 export interface RecipeCommentsProps {
   recipeId: string;
+  /** Public comment count from the recipe (shown in the heading as "Comments · N"). Undefined: the plain heading. */
+  count?: number;
   className?: string;
 }
 
@@ -166,7 +168,7 @@ export interface RecipeCommentsProps {
  * The comments section of the recipe page. Everyone can read; signed-in users can write, reply, edit and delete their
  * own comments; guests get a "Log in to comment" link that brings them back here.
  */
-export function RecipeComments({ recipeId, className }: RecipeCommentsProps) {
+export function RecipeComments({ recipeId, count, className }: RecipeCommentsProps) {
   const { t } = useTranslation();
   const lang = useLanguage();
   const location = useLocation();
@@ -208,7 +210,7 @@ export function RecipeComments({ recipeId, className }: RecipeCommentsProps) {
   return (
     <section id={SECTION_ID} className={cx(styles.section, className)} aria-labelledby="recipe-comments-title" data-cy="recipe-comments">
       <h2 id="recipe-comments-title" className={styles.title}>
-        {t('comments.title')}
+        {count === undefined ? t('comments.title') : t('recipe.commentsTitle', { count })}
       </h2>
       {composer}
       {Array.from({ length: pages }, (_, index) => index + 1).map((page) => (

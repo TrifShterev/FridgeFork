@@ -1,0 +1,109 @@
+.card {
+  display: grid;
+  grid-template-columns: calc(var(--ff-space-10) * 3) minmax(0, 1fr);
+  gap: var(--ff-space-4);
+  padding: var(--ff-space-4);
+  border: var(--ff-border-width) solid var(--ff-color-line);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface-card);
+  box-shadow: var(--ff-shadow-card);
+}
+
+.photo {
+  align-self: start;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-1-5);
+  min-width: 0;
+}
+
+.eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-2);
+  margin: 0;
+  color: var(--ff-color-ink-muted);
+  font-family: var(--ff-font-mono);
+  font-size: var(--ff-text-ticket);
+  letter-spacing: var(--ff-tracking-ticket);
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-title);
+  font-weight: var(--ff-weight-black);
+  line-height: var(--ff-leading-title);
+  overflow-wrap: anywhere;
+}
+
+.titleLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.titleLink:hover {
+  color: var(--ff-color-berry);
+  text-decoration: underline;
+}
+
+.meta {
+  margin: 0;
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-small);
+}
+
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ff-space-1);
+}
+
+.rating svg {
+  color: var(--ff-color-gold);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-2);
+  margin-top: auto;
+  padding-top: var(--ff-space-2);
+}
+
+.cook {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ff-control-sm);
+  padding: 0 var(--ff-space-4);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-berry-tint);
+  color: var(--ff-color-berry-deep);
+  font-weight: var(--ff-weight-bold);
+  text-decoration: none;
+}
+
+.cook:hover {
+  background: var(--ff-color-chip-blush);
+}
+
+@media (width <= 768px) {
+  .card {
+    grid-template-columns: calc(var(--ff-space-10) * 2) minmax(0, 1fr);
+    gap: var(--ff-space-3);
+    padding: var(--ff-space-3);
+  }
+}
+
+@media print {
+  .card {
+    break-inside: avoid;
+    box-shadow: none;
+  }
+}

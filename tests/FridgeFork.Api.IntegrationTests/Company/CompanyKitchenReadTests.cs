@@ -11,7 +11,8 @@ namespace FridgeFork.Api.IntegrationTests.Company;
 /// limited to the company (404 elsewhere), cannot be written through, and the planner needs Pro or Premium
 /// (403 <c>feature-requires-pro</c> for a free member).
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class CompanyKitchenReadTests(SqlServerFixture database) : CompanyApiTestBase(database)
 {

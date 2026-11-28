@@ -1,0 +1,114 @@
+.layout {
+  position: relative;
+  display: flex;
+  isolation: isolate;
+  align-items: flex-start;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+}
+
+.main:focus,
+.main :global(h1[tabindex="-1"]:focus) {
+  /* Programmatic focus after a route change: the heading is a target, not a control. */
+  outline: none;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--ff-space-5);
+  padding: var(--ff-space-4) var(--ff-gutter);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-small);
+}
+
+.footerLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--ff-space-4);
+}
+
+/* Shared by the footer links and the legal links (a descendant selector). */
+.footerLink,
+.footerLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ff-touch-target);
+  color: var(--ff-color-ink-muted);
+  font-weight: var(--ff-weight-semibold);
+  text-decoration: underline;
+}
+
+button.footerLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: var(--ff-weight-semibold);
+  cursor: pointer;
+}
+
+.footerLink:hover,
+.footerLinks a:hover {
+  color: var(--ff-color-berry);
+}
+
+.copyright {
+  margin-inline-start: auto;
+}
+
+/* The floating tab bar covers the bottom of the page: leave room for it and the safe area. */
+@media (width <= 768px) {
+  .column {
+    padding-bottom: calc(var(--ff-tabbar-height) + 2 * var(--ff-tabbar-inset) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media print {
+  .footer {
+    display: none;
+  }
+
+  .column {
+    padding-bottom: 0;
+  }
+}
+
+/* The sidebar background runs the full page height, even though the sidebar itself is sticky and viewport tall. */
+.layout::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: var(--ff-sidebar-width);
+  border-inline-end: var(--ff-border-width) solid var(--ff-color-line);
+  background: var(--ff-color-surface-side);
+  z-index: -1;
+  content: "";
+}
+
+@media (769px <= width <= 1023px) {
+  .layout::before {
+    width: var(--ff-rail-width);
+  }
+}
+
+@media (width <= 768px), print {
+  .layout::before {
+    display: none;
+  }
+}

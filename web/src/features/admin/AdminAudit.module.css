@@ -2,9 +2,10 @@
 .scroll {
   margin-top: var(--ff-space-3);
   overflow-x: auto;
-  border: var(--ff-border-width) solid var(--ff-color-border);
-  border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-surface);
+  max-height: 70vh;
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface-card);
+  box-shadow: var(--ff-shadow-card);
 }
 
 .scroll:focus-visible {
@@ -21,16 +22,23 @@
 .table th,
 .table td {
   padding: var(--ff-space-2) var(--ff-space-3);
-  border-bottom: var(--ff-border-width) solid var(--ff-color-divider);
+  border-bottom: var(--ff-border-width) solid var(--ff-color-line);
   text-align: left;
   vertical-align: top;
 }
 
 .table thead th {
-  background: var(--ff-color-surface-subtle);
-  color: var(--ff-color-text-soft);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--ff-color-surface-side);
+  color: var(--ff-color-ink-muted);
   font-weight: var(--ff-weight-bold);
   white-space: nowrap;
+}
+
+.table tbody tr:hover td {
+  background: var(--ff-color-hover-soft);
 }
 
 .table tbody tr:last-child td {

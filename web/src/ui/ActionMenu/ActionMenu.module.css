@@ -1,0 +1,88 @@
+.root {
+  position: relative;
+  display: inline-flex;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ff-control-md);
+  height: var(--ff-control-md);
+  border: 0;
+  border-radius: var(--ff-radius-pill);
+  background: transparent;
+  color: var(--ff-color-ink-muted);
+  cursor: pointer;
+  transition: background-color var(--ff-duration-fast) var(--ff-ease);
+}
+
+/* Still a 44px target: the smaller look keeps the hit area. */
+.sm {
+  width: var(--ff-control-sm);
+  height: var(--ff-control-sm);
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.trigger:hover,
+.trigger[aria-expanded="true"] {
+  background: var(--ff-color-line);
+  color: var(--ff-color-ink);
+}
+
+.panel {
+  position: absolute;
+  inset-block-start: 100%;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 14rem;
+  padding: var(--ff-space-1-5);
+  border: var(--ff-border-width) solid var(--ff-color-line);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-surface-card);
+  box-shadow: var(--ff-shadow-float);
+}
+
+.end {
+  inset-inline-end: 0;
+}
+
+.start {
+  inset-inline-start: 0;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-2-5);
+  min-height: 44px;
+  padding: 0 var(--ff-space-3);
+  border: 0;
+  border-radius: var(--ff-radius-sm);
+  background: transparent;
+  color: var(--ff-color-ink);
+  font: inherit;
+  font-weight: var(--ff-weight-bold);
+  text-align: start;
+  cursor: pointer;
+}
+
+.item:disabled {
+  color: var(--ff-color-disabled-text);
+  cursor: not-allowed;
+}
+
+.item:hover:not(:disabled) {
+  background: var(--ff-color-line);
+}
+
+.danger {
+  color: var(--ff-color-berry-deep);
+}
+
+.icon {
+  display: inline-flex;
+  color: var(--ff-color-ink-muted);
+}

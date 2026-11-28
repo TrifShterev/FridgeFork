@@ -8,7 +8,8 @@ namespace FridgeFork.Api.IntegrationTests.Account;
 /// The confirmation e-mail: sent at sign-up in the user's language, one link, confirmed without a session, and what it unlocks
 /// (writing recipes). The mail is read from the in-memory sender (the pickup-folder transport is covered end to end in Cypress).
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.A)]
+[Trait("DbGroup", "A")]
 [Trait("Category", "Database")]
 public sealed class EmailConfirmationTests(SqlServerFixture database) : AccountTestBase(database)
 {

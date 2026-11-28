@@ -9,7 +9,8 @@ namespace FridgeFork.Api.IntegrationTests.Company;
 /// The GDPR export (<c>GET /me/export</c>) names the company an account belongs to and whether it is the company admin, so
 /// the person can see that the company can reach their account. An ordinary account has neither.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class CompanyDataExportTests(SqlServerFixture database) : CompanyApiTestBase(database)
 {

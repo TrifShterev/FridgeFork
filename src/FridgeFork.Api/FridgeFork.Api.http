@@ -93,6 +93,28 @@ Accept-Language: en
 ### Featured recipes: count out of 1..12 -> 400 validation
 GET {{baseUrl}}/api/v1/recipes/featured?count=13&lang=fi
 
+### Sitemap feed: indexable recipes only (no gotvach.bg), by slug, with languages and updatedAt; Cache-Control public, max-age=3600
+GET {{baseUrl}}/api/v1/recipes/sitemap-feed?page=1&pageSize=1000
+
+### Sitemap feed: pageSize out of 1..5000 -> 400 validation
+GET {{baseUrl}}/api/v1/recipes/sitemap-feed?pageSize=5001
+
+### Cuisine hub: indexable recipes shown in English, 24 per page
+GET {{baseUrl}}/api/v1/recipes/browse?cuisine=italian&page=1&pageSize=24
+Accept-Language: en
+
+### Course hub
+GET {{baseUrl}}/api/v1/recipes/browse?course=dessert&lang=fi
+
+### Browse: unknown course -> 400 validation (course)
+GET {{baseUrl}}/api/v1/recipes/browse?course=brunch
+
+### Browse: bad cuisine code -> 400 validation (cuisine)
+GET {{baseUrl}}/api/v1/recipes/browse?cuisine=Not%20A%20Code
+
+### Facets: cuisines and courses with at least 3 indexable recipes in English
+GET {{baseUrl}}/api/v1/recipes/facets?minCount=3&lang=en
+
 ### Recipe page, scaled to 6 servings
 GET {{baseUrl}}/api/v1/recipes/shopska-salata?servings=6
 Accept-Language: en
@@ -492,7 +514,9 @@ Authorization: Bearer {{userToken}}
 ### Missing mode: no productIds -> the server adds what /me/fridge does not cover, quantity-aware -> 200
 # Works for any card (results, saved, cookbook, menu): up to 300 recipe ids. 3 bananas needed, 1 in the fridge -> the
 # item's total reads 2 (inFridge = 1). inFridgeCount = fully covered (left out), partlyInFridgeCount = fridge subtracted.
-POST {{baseUrl}}/api/v1/me/shopping-list/items
+# pantryStaplesAdded: [{ productId, name }] (names in ?lang) = staples this call added or gave a new recipe source,
+# null when none; "Remove them" -> POST .../items/remove with those productIds.
+POST {{baseUrl}}/api/v1/me/shopping-list/items?lang=en
 Authorization: Bearer {{userToken}}
 Content-Type: application/json
 
@@ -632,14 +656,14 @@ POST {{baseUrl}}/api/v1/me/legal-acceptance
 Authorization: Bearer {{proToken}}
 Content-Type: application/json
 
-{ "version": "2026-11-13.2", "documents": ["terms"] }
+{ "version": "2026-11-26", "documents": ["privacy"] }
 
 ### Accept with the wrong documents (400 validation, code = legal-documents-mismatch)
 POST {{baseUrl}}/api/v1/me/legal-acceptance
 Authorization: Bearer {{proToken}}
 Content-Type: application/json
 
-{ "version": "2026-11-13.2", "documents": ["privacy", "conduct"] }
+{ "version": "2026-11-26", "documents": ["terms", "conduct"] }
 
 ### List users (Admin and above; status=active|deleted|all)
 GET {{baseUrl}}/api/v1/admin/users?q=example&role=pro&status=active&page=1&pageSize=25

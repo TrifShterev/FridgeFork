@@ -18,7 +18,7 @@ public sealed class ImporterDatabaseCollection : ICollectionFixture<ImporterData
 /// </summary>
 public sealed class ImporterDatabaseFixture : IAsyncLifetime
 {
-    public const string Image = "mcr.microsoft.com/mssql/server:2025-latest";
+    public const string Image = "mcr.microsoft.com/mssql/server:2025-CU11-ubuntu-24.04";
     public const string DatabaseName = "FridgeFork_ImporterTests";
     public const string Collation = "Latin1_General_100_CI_AI";
 

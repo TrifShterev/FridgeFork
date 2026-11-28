@@ -1,8 +1,11 @@
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { EXPIRY_MIN, expiryMaxIso, formatIsoDate, isBeforeToday, isValidExpiry } from '../../lib/dates';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
+import { EXPIRY_MIN, daysFromToday, expiryMaxIso, formatIsoDate, isValidExpiry } from '../../lib/dates';
 import { cx } from '../../ui/cx';
 import { DateInput } from '../../ui/DateInput/DateInput';
+import { ClockIcon } from '../../ui/Icon/icons';
 import { useToast } from '../../ui/Toast/toastContext';
 import styles from './ExpiryEditor.module.css';
 
@@ -119,18 +122,35 @@ export function ExpiryEditor({ name, lang, expiresOn, onChange }: ExpiryEditorPr
             {t('fridge.expiry.clear')}
           </button>
         ) : null}
+        <BlogLink article={BLOG_ARTICLE.dateLabels} textKey="blogLinks.dateMeaning" data-cy="fridge-expiry-blog-link" />
       </div>
     );
   }
 
-  const expired = expiresOn !== undefined && isBeforeToday(expiresOn);
-  const label = expiresOn
-    ? t(expired ? 'fridge.expiry.expired' : 'fridge.expiry.expires', { date: formatIsoDate(lang, expiresOn) })
-    : t('fridge.expiry.add');
+  // Spelled out, never colour alone: "Expired", "Expires today", "Expires tomorrow" (danger), within a week (peach), later (plain).
+  const days = expiresOn ? daysFromToday(expiresOn) : null;
+  const date = expiresOn ? formatIsoDate(lang, expiresOn) : '';
+  let label = t('fridge.expiry.add');
+  let tone: 'none' | 'danger' | 'soon' | 'later' = 'none';
+  if (expiresOn) {
+    if (days !== null && days < 0) {
+      label = t('fridge.expiry.expired', { date });
+      tone = 'danger';
+    } else if (days === 0) {
+      label = t('fridge.expiry.today');
+      tone = 'danger';
+    } else if (days === 1) {
+      label = t('fridge.expiry.tomorrow');
+      tone = 'danger';
+    } else {
+      label = t('fridge.expiry.expires', { date });
+      tone = days !== null && days <= 7 ? 'soon' : 'later';
+    }
+  }
   return (
     <button
       type="button"
-      className={cx(styles.link, expired && styles.expired)}
+      className={cx(styles.toggle, tone === 'none' ? styles.link : styles.chip, tone === 'danger' && styles.danger, tone === 'soon' && styles.soon)}
       aria-label={`${label}: ${name}`}
       onClick={() => {
         doneRef.current = false;
@@ -141,6 +161,7 @@ export function ExpiryEditor({ name, lang, expiresOn, onChange }: ExpiryEditorPr
       }}
       data-cy="fridge-expiry-toggle"
     >
+      {tone === 'danger' || tone === 'soon' ? <ClockIcon size={14} /> : null}
       {label}
     </button>
   );

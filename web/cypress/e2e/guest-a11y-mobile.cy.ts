@@ -1,6 +1,6 @@
 // Accessibility (axe: serious and critical violations fail) and the 390 px mobile layout for the guest screens.
-import { POTATO_EGG_RECIPE, SIX_PRODUCTS, THREE_PRODUCTS } from '../support/e2eData';
-import { LANGS, t } from '../support/i18n';
+import { POTATO_EGG_RECIPE, PRODUCTS, SIX_PRODUCTS, THREE_PRODUCTS } from '../support/e2eData';
+import { LANGS } from '../support/i18n';
 
 /** iPhone 12-14 portrait: the width the mobile boards are drawn for. */
 const MOBILE = [390, 844] as const;
@@ -93,23 +93,23 @@ describe(`Mobile layout at ${MOBILE[0]} px`, () => {
   });
 
   LANGS.forEach((lang) => {
-    it(`/${lang}: the bottom tab bar replaces the header navigation, and the pages do not scroll sideways`, () => {
+    it(`/${lang}: the landing page has no tab bar; app pages have it, replacing the sidebar, and nothing scrolls sideways`, () => {
       cy.visit(`/${lang}`);
+      cy.dataCy('landing').should('be.visible');
+      cy.dataCy('tabbar').should('not.exist');
+      cy.dataCy('public-menu-open').should('be.visible');
+      cy.document().then((doc) => {
+        expect(doc.documentElement.scrollWidth, 'landing page width').to.be.at.most(MOBILE[0]);
+      });
 
+      cy.visit(`/${lang}/fridge`);
       cy.dataCy('tabbar').should('be.visible');
       cy.dataCy('header-nav').should('not.be.visible');
-      cy.dataCy('tabbar-home').should('have.attr', 'aria-current', 'page');
       cy.dataCy('tabbar-more').click();
       cy.dataCy('more-login').should('have.attr', 'href', `/${lang}/login`);
       cy.dataCy('more-dashboard').should('not.exist');
       cy.dataCy('more-sheet-close').click();
       cy.dataCy('more-sheet').should('not.have.attr', 'open');
-      cy.document().then((doc) => {
-        expect(doc.documentElement.scrollWidth, 'landing page width').to.be.at.most(MOBILE[0]);
-      });
-
-      cy.dataCy('tabbar-fridge').click();
-      cy.location('pathname').should('eq', `/${lang}/fridge`);
       cy.dataCy('tabbar-fridge').should('have.attr', 'aria-current', 'page');
       cy.document().then((doc) => {
         expect(doc.documentElement.scrollWidth, 'fridge page width').to.be.at.most(MOBILE[0]);
@@ -120,15 +120,27 @@ describe(`Mobile layout at ${MOBILE[0]} px`, () => {
     });
   });
 
+  it('on a phone the Add button stays clickable while the suggestion list is open', () => {
+    cy.visit('/en/fridge');
+    cy.dataCy('tabbar-fridge').click();
+    cy.dataCy('fridge-product-input').type(PRODUCTS.egg.en);
+    cy.dataCy('fridge-product-listbox').should('be.visible');
+
+    // Cypress clicks the centre of Add: when an option sat over it, the click would pick the option and the field would keep its text.
+    cy.dataCy('fridge-add-product').click();
+    cy.dataCy('fridge-item').should('have.length', 1);
+    cy.dataCy('fridge-item-name').should('contain.text', PRODUCTS.egg.en);
+  });
+
   it('smoke on a phone: tab bar → fridge → three products → recipes → a recipe', () => {
-    cy.visit('/en');
+    cy.visit('/en/fridge');
     cy.dataCy('tabbar-fridge').click();
 
     cy.addProducts('en', THREE_PRODUCTS);
     cy.dataCy('fridge-find').scrollIntoView().click();
 
     cy.dataCy('results-recipe').should('have.length', 3);
-    cy.dataCy('results-recipe-view').first().click();
+    cy.dataCy('results-recipe-link').first().click();
     cy.dataCy('recipe-page').should('be.visible');
     cy.dataCy('recipe-step').should('have.length.greaterThan', 0);
     cy.dataCy('tabbar').should('be.visible');
@@ -184,10 +196,9 @@ describe(`Mobile layout at ${MOBILE[0]} px`, () => {
 
   it('on desktop the tab bar is not shown', () => {
     cy.viewport(1280, 800);
-    cy.visit('/en');
+    cy.visit('/en/fridge');
 
     cy.dataCy('tabbar').should('not.be.visible');
     cy.dataCy('header-nav').should('be.visible');
-    cy.dataCy('landing-cta').should('contain.text', t('en', 'landing.cta'));
   });
 });

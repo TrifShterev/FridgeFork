@@ -9,6 +9,7 @@ namespace FridgeFork.Api.IntegrationTests.Pipeline;
 /// <c>EnumParameter.TryParse</c> (internal to FridgeFork.Api, reached by reflection until the API grants the test
 /// project <c>InternalsVisibleTo</c>): route and query enums use the camelCase names of the contract, never numbers.
 /// </summary>
+[Trait("DbGroup", "NonDb")]
 public sealed class EnumParameterTests
 {
     private static readonly MethodInfo TryParseDefinition =

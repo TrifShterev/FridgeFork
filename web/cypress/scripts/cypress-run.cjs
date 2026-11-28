@@ -11,7 +11,8 @@
 //   (--spec is optional: without it every spec of the testing type runs. --base-url is e2e only.)
 //
 // Results file (written atomically, `complete: true` last):
-//   { complete, testingType, spec, runs: [{ spec, relative, tests, passes, failures, pending, skipped, error }],
+//   { complete, testingType, spec, runs: [{ spec, relative, tests, passes, failures, pending, skipped, error, duration,
+//                                           attempts: [{ title, state, attempts }] }],
 //     totals: { tests, passed, failed, pending, skipped }, ok, exitCode, message }
 // Exit code: 0 when every spec ran and nothing failed, 1 otherwise.
 
@@ -60,12 +61,20 @@ async function main() {
   try {
     const cypress = require('cypress');
     const config = options['base-url'] ? { baseUrl: options['base-url'] } : {};
+    // FRIDGEFORK_NO_RETRIES=1: no test retries at all (to catch a flake instead of absorbing it). Specs that set their own `retries` keep them.
+    if (process.env.FRIDGEFORK_NO_RETRIES === '1') {
+      const none = { runMode: 0, openMode: 0 };
+      config.retries = none;
+      config[testingType] = { ...(config[testingType] ?? {}), retries: none };
+    }
     const result = await cypress.run({
       project: webDir,
       testingType,
       browser: options.browser ?? 'electron',
       spec,
       config,
+      // FRIDGEFORK_UPDATE_IMAGES=1 rewrites the visual baselines (pluginVisualRegressionUpdateImages); set it only for a refresh.
+      ...(process.env.FRIDGEFORK_UPDATE_IMAGES === '1' ? { expose: { pluginVisualRegressionUpdateImages: true } } : {}),
       quiet: false,
     });
 
@@ -83,6 +92,16 @@ async function main() {
         pending: run.stats.pending,
         skipped: run.stats.skipped,
         error: run.error ?? null,
+        // Added for the Docker runner: spec duration (ms) and, per test, its final state and how many attempts it took
+        // (attempts > 1 and state "passed" = passed only on retry).
+        duration: run.stats.duration ?? null,
+        attempts: (run.tests ?? []).map((test) => ({
+          title: Array.isArray(test.title) ? test.title.join(' > ') : String(test.title),
+          state: test.state,
+          attempts: Array.isArray(test.attempts) ? test.attempts.length : 1,
+          // The first line of each failed attempt's error (what a retry hid).
+          failedAttempts: (Array.isArray(test.attempts) ? test.attempts : []).filter((attempt) => attempt.state === 'failed').map((attempt) => String((attempt.error && attempt.error.message) || '').split(/\r?\n/)[0].slice(0, 300)),
+        })),
       }));
       outcome.totals = {
         tests: result.totalTests,

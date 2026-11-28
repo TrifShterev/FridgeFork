@@ -1,7 +1,7 @@
 import { keepPreviousData } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { mediaUrl } from '../../api/http';
 import { useIsBootstrapping, useIsSignedIn } from '../../api/authToken';
 import { getSearchCatalogueQueryKey, useSearchCatalogue } from '../../api/generated/endpoints/recipes/recipes';
@@ -15,15 +15,20 @@ import { cuisineName } from '../../lib/cuisine';
 import { parseDiets } from '../../lib/diets';
 import { useDebouncedValue } from '../../lib/useDebouncedValue';
 import { Button } from '../../ui/Button/Button';
+import { cx } from '../../ui/cx';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { toCourse } from '../../ui/catalogue';
+import { ChoiceChips } from '../../ui/ChoiceChips/ChoiceChips';
 import { DietFilter } from '../../ui/DietFilter/DietFilter';
-import { SearchIcon } from '../../ui/Icon/icons';
+import { FilterIcon, SearchIcon } from '../../ui/Icon/icons';
 import { Input } from '../../ui/Input/Input';
 import { LockedFeature } from '../../ui/LockedFeature/LockedFeature';
+import { Modal } from '../../ui/Modal/Modal';
 import { RecipeCard } from '../../ui/RecipeCard/RecipeCard';
 import { Select } from '../../ui/Select/Select';
 import { RecipeCardSkeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
+import { useIsPhone } from '../../ui/useIsPhone';
+import { pageWindow } from '../hubs/hubSeo';
 import { cardRating } from '../results/cardRating';
 import { CUISINE_CODES } from '../admin/cuisines';
 import { useSaveGate } from '../auth/saveGateContext';
@@ -37,6 +42,7 @@ const ANY = '';
 const COURSES = Object.values(Course);
 /** Upper bounds offered for the total time (minutes); the API takes `maxMinutes`. */
 const MAX_MINUTES = ['15', '30', '60', '120'] as const;
+type MaxMinutes = (typeof MAX_MINUTES)[number];
 
 function oneOf<T extends string>(values: readonly T[], value: string | null): T | undefined {
   return values.find((candidate) => candidate === value);
@@ -119,13 +125,117 @@ export function SearchPage() {
   return <CatalogueSearch />;
 }
 
+/** The filters that live in the bottom sheet on phones and inline on desktop: course, cuisine, diets. */
+interface FilterFieldsProps {
+  course: Course | undefined;
+  cuisine: string;
+  cuisineCodes: readonly string[];
+  diets: ReturnType<typeof parseDiets>;
+  update: (changes: Record<string, string | null>, nextDiets?: readonly string[]) => void;
+  idPrefix: string;
+}
+
+function FilterFields({ course, cuisine, cuisineCodes, diets, update, idPrefix }: FilterFieldsProps) {
+  const { t, i18n } = useTranslation();
+  return (
+    <>
+      <div className={styles.selects}>
+        <Select
+          label={t('search.course')}
+          value={course ?? ANY}
+          options={[
+            { value: ANY, label: t('search.anyCourse') },
+            ...COURSES.map((value) => ({ value, label: t(`course.${value}`) })),
+          ]}
+          onChange={(event) => {
+            update({ course: event.target.value });
+          }}
+          data-cy={`${idPrefix}-course`}
+        />
+        <Select
+          label={t('search.cuisine')}
+          value={cuisine}
+          options={[
+            { value: ANY, label: t('search.anyCuisine') },
+            ...cuisineCodes.map((value) => ({ value, label: cuisineName(i18n, t, value) })),
+          ]}
+          onChange={(event) => {
+            update({ cuisine: event.target.value });
+          }}
+          data-cy={`${idPrefix}-cuisine`}
+        />
+      </div>
+      <DietFilter
+        value={diets}
+        onChange={(next) => {
+          update({}, next);
+        }}
+        data-cy={`${idPrefix}-diets`}
+      />
+    </>
+  );
+}
+
+/** Numbered pages: real links with the current page marked, plus Previous and Next. */
+function Pager({ page, totalPages, hrefFor }: { page: number; totalPages: number; hrefFor: (page: number) => string }) {
+  const { t } = useTranslation();
+  if (totalPages <= 1) return null;
+  return (
+    <nav className={styles.pager} aria-label={t('pager.label')} data-cy="search-pager">
+      <ul className={styles.pages}>
+        <li>
+          {page > 1 ? (
+            <Link to={hrefFor(page - 1)} replace rel="prev" className={styles.pageLink} data-cy="search-prev">
+              {t('pager.prev')}
+            </Link>
+          ) : (
+            <span className={cx(styles.pageLink, styles.pageDisabled)} aria-disabled="true" data-cy="search-prev">
+              {t('pager.prev')}
+            </span>
+          )}
+        </li>
+        {pageWindow(page, totalPages).map(({ key, page: entry }) => (
+          <li key={key}>
+            {entry === null ? (
+              <span className={styles.gap} aria-hidden="true">
+                …
+              </span>
+            ) : entry === page ? (
+              <span className={cx(styles.pageLink, styles.pageCurrent)} aria-current="page" data-cy="search-page-number">
+                {entry}
+              </span>
+            ) : (
+              <Link to={hrefFor(entry)} replace className={styles.pageLink} aria-label={t('hub.goToPage', { page: entry })} data-cy={`search-page-${entry}`}>
+                {entry}
+              </Link>
+            )}
+          </li>
+        ))}
+        <li>
+          {page < totalPages ? (
+            <Link to={hrefFor(page + 1)} replace rel="next" className={styles.pageLink} data-cy="search-next">
+              {t('pager.next')}
+            </Link>
+          ) : (
+            <span className={cx(styles.pageLink, styles.pageDisabled)} aria-disabled="true" data-cy="search-next">
+              {t('pager.next')}
+            </span>
+          )}
+        </li>
+      </ul>
+    </nav>
+  );
+}
+
 /** The search form and the paged results. State lives in the URL, so a search can be shared and reloaded. */
 function CatalogueSearch() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const lang = useLanguage();
+  const phone = useIsPhone();
   const { requestSave, requestUnsave } = useSaveGate();
   const saved = useSavedIds();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const q = searchParams.get('q')?.trim() ?? '';
   const course = oneOf(COURSES, searchParams.get('course'));
@@ -137,6 +247,8 @@ function CatalogueSearch() {
   // The text box keeps its own value so typing does not hit the API per key.
   const [text, setText] = useState(q);
   const debounced = useDebouncedValue(text, 300);
+  /** The last query this page wrote to the URL: a different `q` came from elsewhere (the top bar search pill). */
+  const writtenQuery = useRef(q);
 
   const update = (changes: Record<string, string | null>, nextDiets?: readonly string[]) => {
     setSearchParams(
@@ -160,10 +272,17 @@ function CatalogueSearch() {
   useEffect(() => {
     const trimmed = debounced.trim();
     if (trimmed === q) return;
+    writtenQuery.current = trimmed;
     update({ q: trimmed });
     // Only the debounced text should trigger this; the URL value is what it is compared with.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debounced]);
+
+  useEffect(() => {
+    if (q === writtenQuery.current) return;
+    writtenQuery.current = q;
+    setText(q);
+  }, [q]);
 
   const params: SearchCatalogueParams = {
     page,
@@ -184,6 +303,14 @@ function CatalogueSearch() {
   const data = result.data;
   const totalPages = data ? Math.max(1, Math.ceil(data.totalCount / data.pageSize)) : 1;
   const cuisineCodes = [...new Set([...CUISINE_CODES, ...(cuisine ? [cuisine] : [])])];
+  const sheetFilterCount = (course ? 1 : 0) + (cuisine ? 1 : 0) + diets.length;
+  const hrefFor = (target: number) => {
+    const next = new URLSearchParams(searchParams);
+    if (target <= 1) next.delete('page');
+    else next.set('page', String(target));
+    const query = next.toString();
+    return query ? `?${query}` : '?';
+  };
 
   // 403 means the role lost Pro while the page was open.
   if (result.isError && isApiError(result.error) && result.error.status === 403) {
@@ -203,6 +330,11 @@ function CatalogueSearch() {
     );
   }
 
+  const timeOptions: { value: MaxMinutes | typeof ANY; label: string; 'data-cy': string }[] = [
+    { value: ANY, label: t('cookingTime.option.any'), 'data-cy': 'search-time-any' },
+    ...MAX_MINUTES.map((value) => ({ value, label: t(`cookingTime.option.${value}`), 'data-cy': `search-time-${value}` })),
+  ];
+
   return (
     <div className={styles.page} data-cy="search-page">
       <header className={styles.intro}>
@@ -213,63 +345,92 @@ function CatalogueSearch() {
       </header>
 
       <div className={styles.filters} role="search" data-cy="search-filters">
-        <Input
-          className={styles.filterQuery}
-          label={t('search.query')}
-          type="search"
-          value={text}
-          onChange={(event) => {
-            setText(event.target.value);
-          }}
-          autoComplete="off"
-          maxLength={100}
-          data-cy="search-query"
-        />
-        <Select
-          label={t('search.course')}
-          value={course ?? ANY}
-          options={[
-            { value: ANY, label: t('search.anyCourse') },
-            ...COURSES.map((value) => ({ value, label: t(`course.${value}`) })),
-          ]}
-          onChange={(event) => {
-            update({ course: event.target.value });
-          }}
-          data-cy="search-course"
-        />
-        <Select
-          label={t('search.cuisine')}
-          value={cuisine}
-          options={[
-            { value: ANY, label: t('search.anyCuisine') },
-            ...cuisineCodes.map((value) => ({ value, label: cuisineName(i18n, t, value) })),
-          ]}
-          onChange={(event) => {
-            update({ cuisine: event.target.value });
-          }}
-          data-cy="search-cuisine"
-        />
-        <Select
+        <div className={styles.queryRow}>
+          <Input
+            className={styles.filterQuery}
+            label={t('search.query')}
+            type="search"
+            value={text}
+            onChange={(event) => {
+              setText(event.target.value);
+            }}
+            autoComplete="off"
+            maxLength={100}
+            data-cy="search-query"
+          />
+          {phone ? (
+            <Button
+              variant="outline"
+              size="lg"
+              iconStart={<FilterIcon />}
+              onClick={() => {
+                setSheetOpen(true);
+              }}
+              data-cy="search-filters-open"
+            >
+              {t('search.filters')}
+              {sheetFilterCount > 0 ? (
+                <span className={styles.badge} aria-label={t('search.filtersActive', { count: sheetFilterCount })} data-cy="search-filters-count">
+                  {sheetFilterCount}
+                </span>
+              ) : null}
+            </Button>
+          ) : null}
+        </div>
+        <ChoiceChips
           label={t('cookingTime.label')}
+          options={timeOptions}
           value={maxMinutes ?? ANY}
-          options={[
-            { value: ANY, label: t('cookingTime.option.any') },
-            ...MAX_MINUTES.map((value) => ({ value, label: t(`cookingTime.option.${value}`) })),
-          ]}
-          onChange={(event) => {
-            update({ max: event.target.value });
+          onChange={(value) => {
+            update({ max: value });
           }}
+          className={styles.timeChips}
           data-cy="search-time"
         />
-        <DietFilter
-          className={styles.filterDiets}
-          value={diets}
-          onChange={(next) => {
-            update({}, next);
-          }}
-          data-cy="search-diets"
-        />
+        {phone ? null : (
+          <FilterFields course={course} cuisine={cuisine} cuisineCodes={cuisineCodes} diets={diets} update={update} idPrefix="search" />
+        )}
       </div>
+
+      {phone ? (
+        <Modal
+          open={sheetOpen}
+          onClose={() => {
+            setSheetOpen(false);
+          }}
+          title={t('search.filters')}
+          className={styles.sheet}
+          data-cy="search-sheet"
+        >
+          <div className={styles.sheetBody}>
+            <FilterFields course={course} cuisine={cuisine} cuisineCodes={cuisineCodes} diets={diets} update={update} idPrefix="search-sheet" />
+            <div className={styles.sheetActions}>
+              {sheetFilterCount > 0 ? (
+                <Button
+                  variant="ghost"
+                  size="lg"
+                  onClick={() => {
+                    update({ course: null, cuisine: null }, []);
+                  }}
+                  data-cy="search-sheet-clear"
+                >
+                  {t('search.clear')}
+                </Button>
+              ) : null}
+              <Button
+                variant="primary"
+                size="lg"
+                onClick={() => {
+                  setSheetOpen(false);
+                }}
+                data-cy="search-sheet-apply"
+              >
+                {data ? t('search.show', { count: data.totalCount }) : t('search.showNone')}
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      ) : null}
 
       {result.isError ? (
         <QueryErrorView
@@ -294,12 +455,14 @@ function CatalogueSearch() {
             {data.items.map((recipe) => (
               <li key={recipe.recipeId}>
                 <RecipeCard
+                  variant="compact"
                   title={recipe.title}
                   href={paths.recipe(lang, recipe.slug)}
                   course={toCourse(recipe.course)}
                   seed={recipe.slug}
                   imageUrl={mediaUrl(recipe.imageUrl)}
                   totalMinutes={recipe.minutes}
+                  diets={recipe.diets}
                   {...cardRating(recipe)}
                   {...(recipe.difficulty ? { difficulty: recipe.difficulty } : {})}
                   isWebRecipe={recipe.origin === 'web'}
@@ -314,31 +477,7 @@ function CatalogueSearch() {
               </li>
             ))}
           </ul>
-          <nav className={styles.pager} aria-label={t('pager.label')} data-cy="search-pager">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => {
-                update({ page: String(page - 1) });
-              }}
-              data-cy="search-prev"
-            >
-              {t('pager.prev')}
-            </Button>
-            <span data-cy="search-page-number">{t('pager.pageOf', { page, total: totalPages })}</span>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= totalPages}
-              onClick={() => {
-                update({ page: String(page + 1) });
-              }}
-              data-cy="search-next"
-            >
-              {t('pager.next')}
-            </Button>
-          </nav>
+          <Pager page={page} totalPages={totalPages} hrefFor={hrefFor} />
         </section>
       )}
     </div>

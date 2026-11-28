@@ -34,6 +34,8 @@ function card(slug: string, title: string, course: Course): RecipeCardDto {
     matchedCount: 0,
     usedProductIds: [],
     missing: [],
+    diets: [],
+    commentCount: 0,
   };
 }
 
@@ -53,6 +55,7 @@ function menuEntry(): MealPlanEntryDto {
     isComplete: false,
     createdAt: '2026-11-01T12:00:00Z',
     updatedAt: '2026-11-01T12:00:00Z',
+    missing: [],
   };
   return {
     id: 'e-dinner',

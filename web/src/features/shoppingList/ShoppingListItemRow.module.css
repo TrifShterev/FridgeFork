@@ -3,26 +3,26 @@
   display: flex;
   align-items: flex-start;
   gap: var(--ff-space-1);
-  border-bottom: var(--ff-border-width) solid var(--ff-parchment-rule);
+  border-bottom: var(--ff-border-width) solid var(--ff-color-ticket-dash);
 }
 
 .check {
   flex: 1;
   min-width: 0;
-  color: var(--ff-ink-base);
+  color: var(--ff-color-ink);
 }
 
 /* The shared checkbox, re-inked: an empty square drawn in pen, ticked with a hand-written check. */
 .row .check input[type="checkbox"] + span {
-  border-color: var(--ff-ink-soft);
-  border-radius: var(--ff-radius-xs);
-  background: var(--ff-parchment-light);
+  border-color: var(--ff-color-ink-muted);
+  border-radius: var(--ff-radius-sm);
+  background: var(--ff-color-surface-ticket);
 }
 
 .row .check input[type="checkbox"]:checked + span {
-  border-color: var(--ff-ink-tick);
-  background: var(--ff-parchment-light);
-  color: var(--ff-ink-tick);
+  border-color: var(--ff-color-berry-deep);
+  background: var(--ff-color-surface-ticket);
+  color: var(--ff-color-berry-deep);
 }
 
 .row .check input[type="checkbox"]:checked + span svg {
@@ -36,7 +36,7 @@
 }
 
 .row .check label:hover input[type="checkbox"]:not(:checked) + span {
-  border-color: var(--ff-ink-base);
+  border-color: var(--ff-color-ink);
 }
 
 .line {
@@ -48,13 +48,13 @@
 
 .name {
   /* The ink strike-through is a line that is drawn left to right when the item is bought. */
-  background: linear-gradient(var(--ff-ink-tick), var(--ff-ink-tick)) no-repeat 0 58% / 0% var(--ff-border-width-strong);
+  background: linear-gradient(var(--ff-color-berry-deep), var(--ff-color-berry-deep)) no-repeat 0 58% / 0% var(--ff-border-width-strong);
   font-weight: var(--ff-weight-semibold);
   transition: background-size var(--ff-duration-slow) var(--ff-ease), color var(--ff-duration-base) var(--ff-ease);
 }
 
 .amount {
-  color: var(--ff-ink-soft);
+  color: var(--ff-color-ink-muted);
   font-family: var(--ff-font-display);
   font-style: italic;
   white-space: nowrap;
@@ -67,13 +67,13 @@
 
 .row[data-checked="true"] .name {
   background-size: 100% var(--ff-border-width-strong);
-  color: var(--ff-ink-faded);
+  color: var(--ff-color-ink-muted);
 }
 
 .row[data-checked="true"] .amount {
-  color: var(--ff-ink-faded);
+  color: var(--ff-color-ink-muted);
   text-decoration: line-through;
-  text-decoration-color: var(--ff-ink-tick);
+  text-decoration-color: var(--ff-color-berry-deep);
 }
 
 .meta {
@@ -81,7 +81,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ff-space-1) var(--ff-space-2);
-  color: var(--ff-ink-soft);
+  color: var(--ff-color-ink-muted);
 }
 
 .sources {
@@ -89,14 +89,14 @@
 }
 
 .servingsNote {
-  color: var(--ff-ink-faded);
+  color: var(--ff-color-ink-muted);
   font-family: var(--ff-font-display);
   font-size: var(--ff-text-sm);
   font-style: italic;
 }
 
 .sourceLink {
-  color: var(--ff-wax-base);
+  color: var(--ff-color-berry);
   font-weight: var(--ff-weight-semibold);
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -112,13 +112,13 @@
   border: 0;
   border-radius: var(--ff-radius-pill);
   background: transparent;
-  color: var(--ff-ink-soft);
+  color: var(--ff-color-ink-muted);
   cursor: pointer;
 }
 
 .remove:hover {
-  background: var(--ff-parchment-deep);
-  color: var(--ff-ink-base);
+  background: var(--ff-color-line);
+  color: var(--ff-color-ink);
 }
 
 .remove:focus-visible {
@@ -128,13 +128,12 @@
 
 /* A bought line drops into place; the tick is written with a small flourish. */
 @keyframes settle {
+  /* No opacity here: text must keep full contrast (WCAG AA) at every frame, not just when the animation ends. */
   from {
-    opacity: 0.4;
     transform: translateY(calc(var(--ff-space-2) * -1));
   }
 
   to {
-    opacity: 1;
     transform: translateY(0);
   }
 }
@@ -169,7 +168,7 @@
 }
 
 .fridgeNote {
-  color: var(--ff-ink-soft);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
   white-space: nowrap;
 }

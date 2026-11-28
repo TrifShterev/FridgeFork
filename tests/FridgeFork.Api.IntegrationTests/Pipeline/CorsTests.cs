@@ -6,6 +6,7 @@ namespace FridgeFork.Api.IntegrationTests.Pipeline;
 /// CORS allows only the configured web origin (Development: the Vite dev server), with credentials for the
 /// refresh cookie. Any other origin gets no CORS headers at all.
 /// </summary>
+[Trait("DbGroup", "NonDb")]
 public sealed class CorsTests(DevelopmentApiFactory factory) : IClassFixture<DevelopmentApiFactory>
 {
     private const string AllowedOrigin = "http://localhost:5173";

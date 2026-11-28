@@ -12,12 +12,6 @@ namespace FridgeFork.Api.IntegrationTests.Hosting;
 /// </summary>
 public abstract class ApiFactory(string environment) : WebApplicationFactory<Program>
 {
-    // Program.cs assigns a static Serilog bootstrap logger (Log.Logger) and AddSerilog(...) freezes it during
-    // Build(). Two hosts building at the same time race on that static and one fails with
-    // "The logger is already frozen". Serialising host creation keeps parallel test classes safe.
-    // Reported to application-api; drop this lock once Program no longer freezes a shared static logger.
-    private static readonly Lock HostCreationLock = new();
-
     public string EnvironmentName { get; } = environment;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -30,14 +24,6 @@ public abstract class ApiFactory(string environment) : WebApplicationFactory<Pro
             // A Production host refuses to start without a JWT signing key and a Turnstile provider choice.
             builder.UseSetting("Auth:Jwt:SigningKey", TestSecrets.SigningKey);
             builder.UseSetting("Turnstile:Provider", "Fake");
-        }
-    }
-
-    protected override IHost CreateHost(IHostBuilder builder)
-    {
-        lock (HostCreationLock)
-        {
-            return base.CreateHost(builder);
         }
     }
 }

@@ -1,0 +1,228 @@
+.panel {
+  --ff-snap-cycles: 3;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ff-space-4);
+  padding: var(--ff-space-6);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-lavender);
+  color: var(--ff-color-lavender-ink);
+}
+
+/* An active scan loops for as long as it runs; a still use stops after 3 cycles. */
+.loop {
+  --ff-snap-cycles: infinite;
+}
+
+.threeTimes {
+  --ff-snap-cycles: 3;
+}
+
+.stage {
+  position: relative;
+  width: 12rem;
+  height: 11rem;
+}
+
+.polaroid {
+  position: absolute;
+  inset: 0 auto auto var(--ff-space-4);
+  display: flex;
+  width: 9rem;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  padding: var(--ff-space-2) var(--ff-space-2) var(--ff-space-3);
+  background: var(--ff-color-surface-card);
+  box-shadow: var(--ff-shadow-float);
+  transform: rotate(-4deg);
+}
+
+.shelf {
+  position: relative;
+  height: 6.5rem;
+  overflow: hidden;
+  background: var(--ff-color-surface-page);
+}
+
+.flash {
+  position: absolute;
+  inset: 0;
+  background: var(--ff-color-surface-card);
+  opacity: 0;
+}
+
+.caption {
+  color: var(--ff-color-berry-deep);
+  font-family: var(--ff-font-script);
+  font-size: var(--ff-text-xl);
+  font-weight: var(--ff-weight-bold);
+  line-height: var(--ff-leading-script);
+  text-align: center;
+}
+
+/* Generic stickers: a tick and nothing else, because no product is known yet. */
+.sticker {
+  position: absolute;
+  display: inline-flex;
+  width: var(--ff-space-8);
+  height: var(--ff-space-6);
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-surface-card);
+  box-shadow: var(--ff-shadow-tab);
+  color: var(--ff-color-mint-ink);
+  opacity: 0;
+}
+
+.stickerA {
+  top: var(--ff-space-2);
+  right: 0;
+}
+
+.stickerB {
+  top: 4.5rem;
+  right: var(--ff-space-2);
+}
+
+.stickerC {
+  bottom: var(--ff-space-4);
+  right: var(--ff-space-5);
+}
+
+/* Three lines take turns in the same spot. */
+.lines {
+  position: relative;
+  display: grid;
+  min-height: calc(var(--ff-text-body) * var(--ff-leading-body));
+  font-size: var(--ff-text-body);
+  font-weight: var(--ff-weight-bold);
+  text-align: center;
+}
+
+.lines > span {
+  grid-area: 1 / 1;
+  opacity: 0;
+}
+
+.lines > .lineA {
+  opacity: 1;
+}
+
+.bar {
+  position: relative;
+  width: 100%;
+  max-width: 16rem;
+  height: var(--ff-space-2);
+  overflow: hidden;
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-surface-card);
+}
+
+.bar::after {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 35%;
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-lavender-ink);
+  content: "";
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flash {
+    animation: snapFlash 2400ms var(--ff-ease) var(--ff-snap-cycles);
+  }
+
+  .sticker {
+    animation: stickerPop 2400ms var(--ff-ease) var(--ff-snap-cycles) both;
+  }
+
+  .stickerB {
+    animation-delay: 300ms;
+  }
+
+  .stickerC {
+    animation-delay: 600ms;
+  }
+
+  .lines > span {
+    animation: lineTurn 3600ms var(--ff-ease) var(--ff-snap-cycles) backwards;
+  }
+
+  .lines > .lineB {
+    animation-delay: 1200ms;
+  }
+
+  .lines > .lineC {
+    animation-delay: 2400ms;
+  }
+
+  .bar::after {
+    animation: barSlide 1600ms var(--ff-ease) var(--ff-snap-cycles);
+  }
+}
+
+@keyframes snapFlash {
+  0%,
+  60%,
+  100% {
+    opacity: 0;
+  }
+
+  66% {
+    opacity: 0.95;
+  }
+}
+
+@keyframes stickerPop {
+  0%,
+  55% {
+    opacity: 0;
+    transform: scale(0.6) rotate(-8deg);
+  }
+
+  70%,
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(4deg);
+  }
+}
+
+@keyframes lineTurn {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  8%,
+  30% {
+    opacity: 1;
+  }
+
+  38% {
+    opacity: 0;
+  }
+}
+
+@keyframes barSlide {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(300%);
+  }
+}
+
+/* Reduced motion: still picture, first line only, a full bar (no movement). */
+@media (prefers-reduced-motion: reduce) {
+  .sticker {
+    opacity: 1;
+  }
+
+  .bar::after {
+    width: 100%;
+  }
+}

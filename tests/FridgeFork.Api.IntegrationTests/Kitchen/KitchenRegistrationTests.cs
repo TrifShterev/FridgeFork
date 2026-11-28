@@ -13,7 +13,8 @@ namespace FridgeFork.Api.IntegrationTests.Kitchen;
 /// from a request scope of the running host (the development host also validates the container on build). A missing
 /// registration fails here, at the first request scope, instead of on the first kitchen call.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class KitchenRegistrationTests(SqlServerFixture database) : KitchenApiTestBase(database)
 {

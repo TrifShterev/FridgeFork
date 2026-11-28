@@ -1,3 +1,4 @@
+using FridgeFork.Application.ShoppingList;
 using FridgeFork.Application.Suggestions;
 using FridgeFork.Domain.Recipes;
 using FridgeFork.Domain.Users;
@@ -93,6 +94,12 @@ public sealed record KitchenMenuItemDto(Course Course, Guid RecipeId, RecipeCard
 /// <param name="IsComplete">True when every recipe of the menu is still listed.</param>
 /// <param name="CreatedAt">When it was saved or created (UTC).</param>
 /// <param name="UpdatedAt">When it was last changed (UTC; equal to <paramref name="CreatedAt"/> for saved menus).</param>
+/// <param name="Missing">
+/// What the menu's listed recipes need that the caller's <b>active</b> fridge lacks: required products that are neither
+/// in it nor pantry staples (optional ingredients never count), without duplicates, in course order. Empty means
+/// "Nothing missing". Computed per request against the fridge as it is now; recipes no longer listed, and the caller's
+/// own private recipes, add nothing. Always empty in the Company area's read-only view of a member.
+/// </param>
 public sealed record KitchenMenuDto(
     Guid Id,
     KitchenMenuKind Kind,
@@ -102,7 +109,8 @@ public sealed record KitchenMenuDto(
     int TotalMinutes,
     bool IsComplete,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    IReadOnlyList<MissingProductDto> Missing);
 
 /// <summary>
 /// A resolved cookbook or meal-plan entry. Exactly one of <paramref name="Recipe"/> and <paramref name="Menu"/> is set
@@ -198,7 +206,11 @@ public sealed record KitchenMenuIdCommand(Guid MenuId);
 /// <param name="Name">The name.</param>
 /// <param name="Description">The description, or null.</param>
 /// <param name="EntryCount">How many entries it holds (unavailable ones included).</param>
-/// <param name="CoverImageUrl">The photo of its first available recipe (directly, or the first recipe of its first menu), or null.</param>
+/// <param name="CoverImageUrl">The photo of its first available recipe (directly, or the first recipe of its first menu), or null. Equal to the first of <paramref name="CoverImageUrls"/>.</param>
+/// <param name="CoverImageUrls">
+/// The photos of its first available recipes with a photo, in entry order (a menu contributes its courses in order),
+/// distinct, at most 3; empty when none has a photo (show a placeholder).
+/// </param>
 /// <param name="CreatedAt">When it was created (UTC).</param>
 /// <param name="UpdatedAt">When it was last changed (UTC).</param>
 public sealed record CookbookSummaryDto(
@@ -207,8 +219,13 @@ public sealed record CookbookSummaryDto(
     string? Description,
     int EntryCount,
     string? CoverImageUrl,
+    IReadOnlyList<string> CoverImageUrls,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt)
+{
+    /// <summary>The most photos <see cref="CoverImageUrls"/> holds.</summary>
+    public const int MaxCoverImages = 3;
+}
 
 /// <summary>The caller's cookbooks (<c>GET /api/v1/me/cookbooks</c>).</summary>
 /// <param name="Cookbooks">Visible cookbooks, most recently updated first.</param>
@@ -326,6 +343,11 @@ public sealed record MealPlanEntryIdCommand(Guid EntryId);
 /// Distinct ingredients added with the fridge amount subtracted (some in the fridge, not enough); also counted in
 /// <c>added</c>/<c>updated</c>.
 /// </param>
+/// <param name="PantryStaplesAdded">
+/// Optional: the pantry staples (salt, oil, ...) this call put on the list, new or with a new recipe source, names in
+/// the request language, ordered by name; exactly like <c>pantryStaplesAdded</c> of
+/// <c>POST /me/shopping-list/items</c> in missing mode. Null (or absent) when none.
+/// </param>
 public sealed record MealPlanShoppingListResponse(
     int RecipeCount,
     int SkippedCount,
@@ -335,7 +357,40 @@ public sealed record MealPlanShoppingListResponse(
     int TotalCount,
     int Limit,
     int InFridgeCount,
-    int PartlyInFridgeCount);
+    int PartlyInFridgeCount,
+    IReadOnlyList<PantryStapleAddedDto>? PantryStaplesAdded = null)
+{
+    /// <summary>Value equality, <see cref="PantryStaplesAdded"/> compared element by element (not by list reference).</summary>
+    public bool Equals(MealPlanShoppingListResponse? other) =>
+        other is not null
+        && RecipeCount == other.RecipeCount
+        && SkippedCount == other.SkippedCount
+        && Added == other.Added
+        && Updated == other.Updated
+        && AlreadyOnList == other.AlreadyOnList
+        && TotalCount == other.TotalCount
+        && Limit == other.Limit
+        && InFridgeCount == other.InFridgeCount
+        && PartlyInFridgeCount == other.PartlyInFridgeCount
+        && PantryStapleAddedDto.SameList(PantryStaplesAdded, other.PantryStaplesAdded);
+
+    /// <inheritdoc />
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(RecipeCount);
+        hash.Add(SkippedCount);
+        hash.Add(Added);
+        hash.Add(Updated);
+        hash.Add(AlreadyOnList);
+        hash.Add(TotalCount);
+        hash.Add(Limit);
+        hash.Add(InFridgeCount);
+        hash.Add(PartlyInFridgeCount);
+        hash.Add(PantryStaplesAdded?.Count ?? -1);
+        return hash.ToHashCode();
+    }
+}
 
 /// <summary>Fixed rules of the meal planner.</summary>
 public static class MealPlanRules

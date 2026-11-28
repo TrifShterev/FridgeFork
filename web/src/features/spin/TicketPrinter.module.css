@@ -1,0 +1,133 @@
+.printer {
+  width: min(100%, 20rem);
+  margin-inline: auto;
+}
+
+/* Cream body with a berry trim (never black). */
+.body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--ff-space-3) var(--ff-space-4);
+  border: var(--ff-border-width) solid var(--ff-color-line);
+  border-bottom: var(--ff-space-1) solid var(--ff-color-berry);
+  border-radius: var(--ff-radius-md) var(--ff-radius-md) 0 0;
+  background: var(--ff-color-surface-card);
+  box-shadow: var(--ff-shadow-float);
+}
+
+.wordmark {
+  color: var(--ff-color-berry-deep);
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-title);
+  font-weight: var(--ff-weight-display);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ff-space-2);
+  color: var(--ff-color-ink-muted);
+  font-family: var(--ff-font-mono);
+  font-size: var(--ff-text-ticket);
+  font-weight: var(--ff-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.led {
+  width: var(--ff-space-2);
+  height: var(--ff-space-2);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-led-green);
+}
+
+.slot {
+  height: var(--ff-space-1);
+  background: var(--ff-color-ink);
+  opacity: 0.85;
+}
+
+/* The paper slides out of the slot. */
+.paperWindow {
+  overflow: hidden;
+  padding-inline: var(--ff-space-4);
+}
+
+.paper {
+  padding: var(--ff-space-3) var(--ff-space-4) var(--ff-space-4);
+  background: var(--ff-color-surface-ticket);
+  box-shadow: var(--ff-shadow-card);
+  color: var(--ff-color-ink);
+  font-family: var(--ff-font-mono);
+  font-size: var(--ff-text-label);
+  font-weight: var(--ff-weight-semibold);
+  line-height: var(--ff-leading-ticket);
+}
+
+.order {
+  margin: 0 0 var(--ff-space-2);
+  padding-bottom: var(--ff-space-2);
+  border-bottom: var(--ff-border-width-strong) dashed var(--ff-color-ticket-dash);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.lines {
+  display: grid;
+  gap: var(--ff-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  gap: var(--ff-space-3);
+  text-transform: uppercase;
+}
+
+/* A barcode drawn with stripes. */
+.barcode {
+  height: var(--ff-space-6);
+  margin-top: var(--ff-space-3);
+  background: repeating-linear-gradient(
+    90deg,
+    var(--ff-color-ink) 0 2px,
+    transparent 2px 4px,
+    var(--ff-color-ink) 4px 5px,
+    transparent 5px 9px
+  );
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .paper {
+    animation: paperOut 2500ms cubic-bezier(0.3, 0.1, 0.2, 1) 1 both;
+  }
+
+  .led {
+    animation: ledBlink 700ms steps(2, jump-none) infinite;
+  }
+}
+
+@keyframes paperOut {
+  from {
+    transform: translateY(-100%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes ledBlink {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.25;
+  }
+}

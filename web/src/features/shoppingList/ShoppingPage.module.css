@@ -1,0 +1,269 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--ff-space-3);
+}
+
+.headText {
+  flex: 1 1 22rem;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-display-l);
+  font-weight: var(--ff-weight-black);
+  line-height: var(--ff-leading-display-l);
+  letter-spacing: var(--ff-tracking-display);
+  text-wrap: balance;
+}
+
+.title:focus-visible {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 4px;
+}
+
+.lead {
+  margin: var(--ff-space-1) 0 0;
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-lead);
+}
+
+.headActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-2);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ff-space-5);
+  align-items: start;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+  min-width: 0;
+  padding: var(--ff-space-5) var(--ff-space-6) var(--ff-space-6);
+  border: var(--ff-border-width) solid var(--ff-color-line);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface-card);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The receipt header line: a bar, and "3 of 8 bought" in mono. */
+.progress {
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-3);
+}
+
+.bar {
+  flex: 1;
+  min-width: 0;
+  height: 12px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-rose);
+  appearance: none;
+}
+
+.bar::-webkit-progress-bar {
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-rose);
+}
+
+.bar::-webkit-progress-value {
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-berry);
+  transition: width var(--ff-duration-slow) var(--ff-ease);
+}
+
+.bar::-moz-progress-bar {
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-berry);
+}
+
+.count {
+  flex: none;
+  font-family: var(--ff-font-mono);
+  font-size: var(--ff-text-small);
+  font-weight: var(--ff-weight-semibold);
+  letter-spacing: var(--ff-tracking-ticket);
+  white-space: nowrap;
+}
+
+.full {
+  margin: 0;
+  padding: var(--ff-space-3) var(--ff-space-4);
+  border-radius: var(--ff-radius-md);
+  background: var(--ff-color-peach);
+  color: var(--ff-color-peach-ink);
+  font-size: var(--ff-text-small);
+}
+
+.add {
+  min-width: 0;
+}
+
+/* The list is a paper receipt: ticket paper, a zigzag tear at the bottom, dashed rules between products. */
+.receipt {
+  filter: var(--ff-shadow-ticket);
+}
+
+.paper {
+  padding: var(--ff-space-2) var(--ff-space-5) calc(var(--ff-space-5) + var(--ff-ticket-edge));
+  border-radius: var(--ff-radius-sm) var(--ff-radius-sm) 0 0;
+  background: var(--ff-color-surface-ticket);
+  mask: conic-gradient(from -45deg at bottom, transparent, var(--ff-color-ink) 1deg 89deg, transparent 90deg) 50% / calc(var(--ff-ticket-edge) * 2) 100%;
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.receiptActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-2);
+  justify-content: flex-end;
+  padding-top: var(--ff-space-3);
+  border-top: var(--ff-border-width-strong) dashed var(--ff-color-ticket-dash);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ff-space-2);
+  padding: var(--ff-space-5);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-rose);
+}
+
+.emptyTitle {
+  margin: 0;
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-display-m);
+  font-weight: var(--ff-weight-black);
+  line-height: var(--ff-leading-display-m);
+}
+
+.emptyBody {
+  margin: 0 0 var(--ff-space-2);
+  color: var(--ff-color-ink-muted);
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+  min-width: 0;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ff-space-3);
+  padding: var(--ff-space-5);
+  border: var(--ff-border-width) solid var(--ff-color-line);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface-card);
+}
+
+.card > :is(button, a, span) {
+  align-self: stretch;
+}
+
+.done {
+  background: var(--ff-color-peach);
+  border-color: transparent;
+}
+
+.cardTitle {
+  margin: 0;
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-title);
+  font-weight: var(--ff-weight-black);
+  line-height: var(--ff-leading-title);
+}
+
+.cardBody {
+  margin: 0;
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-small);
+}
+
+.modalActions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+}
+
+/* Phone: the bar sits in the page flow after the last product, and sticks above the tab bar while the list scrolls. */
+.sticky {
+  position: sticky;
+  inset-block-end: calc(var(--ff-tabbar-height) + 2 * var(--ff-tabbar-inset) + env(safe-area-inset-bottom, 0px));
+  z-index: var(--ff-z-tabbar);
+  padding: var(--ff-space-2) 0;
+  background: linear-gradient(to top, var(--ff-color-surface-page) 70%, transparent);
+}
+
+@media (width >= 1000px) {
+  .layout {
+    grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+  }
+}
+
+@media (width <= 768px) {
+  .head {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+
+  .headText {
+    flex-basis: 0;
+  }
+
+  .title {
+    font-size: calc(var(--ff-space-1) * 5.5);
+  }
+
+  .main {
+    padding: var(--ff-space-4) var(--ff-space-4) var(--ff-space-5);
+  }
+
+  .paper {
+    padding-inline: var(--ff-space-3);
+  }
+}
+
+@media print {
+  .headActions,
+  .side,
+  .receiptActions,
+  .sticky,
+  .add {
+    display: none;
+  }
+}

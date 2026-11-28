@@ -1,0 +1,24 @@
+# FridgeFork
+
+> FridgeFork turns the products in your fridge into recipes you can cook tonight. You add what you have, spin the fork, and get matching recipes and menus. It is available in Bulgarian, English and Finnish.
+
+## Languages
+
+- Bulgarian: https://fridgefork.com/bg
+- English: https://fridgefork.com/en
+- Finnish: https://fridgefork.com/fi
+
+## Public pages (replace the language code as needed)
+
+- Home: https://fridgefork.com/en
+- Diets and what FridgeFork does for each: https://fridgefork.com/en/diets
+- Blog: https://fridgefork.com/en/blog
+- SnapMyFridge, a photo of your fridge becomes a product list: https://fridgefork.com/en/snap-my-fridge
+- Plans: https://fridgefork.com/en/pro
+- About: https://fridgefork.com/en/about
+- Contact: https://fridgefork.com/en/contact
+
+## Notes
+
+- Recipe text is written for people. Each recipe page has Recipe structured data (JSON-LD). Recipes found on the web and translated automatically carry a "Found on the web" and an "Automatically translated" tag on the page.
+- Private pages (your fridge, saved recipes, account) are not for indexing.

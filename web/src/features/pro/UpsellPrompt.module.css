@@ -1,11 +1,11 @@
 .prompt {
   padding: var(--ff-space-4) var(--ff-space-5);
   border-radius: var(--ff-radius-xl);
-  background: var(--ff-color-surface-notice);
+  background: var(--ff-color-peach);
 }
 
 .link {
-  color: var(--ff-color-link);
+  color: var(--ff-color-berry);
   font-weight: var(--ff-weight-bold);
   text-decoration: underline;
 }
@@ -26,7 +26,7 @@
 }
 
 .price {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
 }
 

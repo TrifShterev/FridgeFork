@@ -16,7 +16,8 @@ namespace FridgeFork.Api.IntegrationTests.Kitchen;
 /// visible saved recipes and menus, the caller's own live recipes, and nothing hidden, deleted or someone else's. And the
 /// planner's day cap under concurrent writes: a burst of plans onto one day holding 19 entries lets exactly one through.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class KitchenTargetReaderAndDayCapTests(SqlServerFixture database) : KitchenApiTestBase(database)
 {

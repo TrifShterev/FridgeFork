@@ -1,5 +1,6 @@
 // Custom commands shared by the E2E specs. Owner: qa-test.
 import { PRODUCTS, type ProductKey } from './e2eData';
+import { typeStable } from './typeStable';
 import type { Lang } from './i18n';
 
 /** The localStorage entry of the guest fridge (web/src/features/fridge/fridgeStore.ts): schema-versioned envelope. */
@@ -40,6 +41,12 @@ declare global {
        * clicks the link `header-lang-<lang>`. The navigation keeps the page, its query and its hash.
        */
       switchLanguage(lang: Lang): Chainable<void>;
+
+      /** Signs out: opens the avatar menu (`header-avatar`) and clicks `header-logout`. */
+      logOut(): Chainable<void>;
+
+      /** Opens My Kitchen (`/dashboard`) from the sidebar: the Kitchen link goes to Kitchen Home, whose Kitchen card links on. */
+      openKitchen(): Chainable<void>;
     }
   }
 }
@@ -49,11 +56,12 @@ Cypress.Commands.add('dataCy', (name, options) => cy.get(`[data-cy="${name}"]`, 
 Cypress.Commands.add('addProducts', (lang, keys, alreadyInFridge = 0) => {
   keys.forEach((key, index) => {
     const name = PRODUCTS[key][lang];
-    cy.dataCy('fridge-product-input').clear();
-    cy.dataCy('fridge-product-input').type(name);
+    // The previous add empties the field when it settles; typing before that loses the text, and so does a re-render under the keystrokes.
+    typeStable('[data-cy="fridge-product-input"]', name);
     cy.dataCy('fridge-add-product').click();
     cy.dataCy('fridge-item').should('have.length', alreadyInFridge + index + 1);
     cy.dataCy('fridge-item-name').should('contain.text', name);
+    cy.dataCy('fridge-product-input').should('have.value', '');
   });
 });
 
@@ -84,17 +92,9 @@ Cypress.Commands.add('visitWithFridge', (path, lang, keys) => {
   });
 });
 
-/**
- * Open accessibility defects that axe found, each reported to the owner in a handoff. The rule is switched off for the
- * page checks until the owner fixes it (then delete the entry: the check starts guarding it again). Keep a reproducing
- * spec in guest-a11y-mobile.cy.ts while an entry is here. Empty: no open defects.
- */
-export const KNOWN_AXE_DEFECTS: Readonly<Record<string, string>> = {};
-
 Cypress.Commands.add('checkPageA11y', (context) => {
   cy.injectAxe();
-  const rules = Object.fromEntries(Object.keys(KNOWN_AXE_DEFECTS).map((id) => [id, { enabled: false }]));
-  cy.checkA11y(context, { includedImpacts: ['serious', 'critical'], rules }, (violations) => {
+  cy.checkA11y(context ?? undefined, { includedImpacts: ['serious', 'critical'] }, (violations) => {
     // One readable line per violation in the terminal; the assertion then fails with axe's own message.
     cy.task(
       'log',
@@ -110,6 +110,21 @@ Cypress.Commands.add('switchLanguage', (lang) => {
   });
   cy.dataCy('header-lang-toggle').should('have.attr', 'aria-expanded', 'true');
   cy.dataCy(`header-lang-${lang}`).click();
+});
+
+Cypress.Commands.add('logOut', () => {
+  // A sign-in shows the avatar before the login page has navigated away: a menu opened meanwhile is closed by that navigation.
+  // Wait for the login route to be left, and for the page that follows to finish loading.
+  cy.location('pathname').should('not.match', /\/(login|signup)(\/|$)/);
+  cy.get('[data-cy$="-loading"], [data-cy$="-skeleton"]', { timeout: 20000 }).should('not.exist');
+  cy.dataCy('header-avatar').click();
+  cy.dataCy('header-logout').click();
+});
+
+Cypress.Commands.add('openKitchen', () => {
+  cy.dataCy('header-nav-dashboard').click();
+  cy.dataCy('home-card-kitchen-link').click();
+  cy.dataCy('dashboard-page').should('be.visible');
 });
 
 export {};

@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BLOG_ARTICLE } from '../../../blog/articles';
+import { BlogLink } from '../../blog/BlogLink';
 import { QueryErrorView } from '../../../app/QueryErrorView';
-import { tierParams, usePlanLimits } from '../../../lib/planLimits';
+import { firstPlanWith, usePlanLimitsOrUndefined } from '../../../lib/planLimits';
 import { Button } from '../../../ui/Button/Button';
 import { PlusIcon } from '../../../ui/Icon/icons';
 import { LockedFeature } from '../../../ui/LockedFeature/LockedFeature';
@@ -10,6 +12,7 @@ import { useCapabilities } from '../../auth/session';
 import dashboardStyles from '../../dashboard/Dashboard.module.css';
 import { useMyMenus } from '../kitchenData';
 import { UpsellCta, UpsellPrompt } from '../../pro/UpsellPrompt';
+import { TicketRail } from '../../spin/TicketRail';
 import styles from '../Kitchen.module.css';
 import { KitchenMenuCard } from './KitchenMenuCard';
 import { MenuActions } from './MenuActions';
@@ -22,7 +25,7 @@ import { MenuEditorModal } from './MenuEditorModal';
 export function MenusTab() {
   const { t } = useTranslation();
   const { canBuildMenus } = useCapabilities();
-  const limits = usePlanLimits();
+  const offer = firstPlanWith(usePlanLimitsOrUndefined(), 'customMenus');
   const query = useMyMenus(true);
   const [creating, setCreating] = useState(false);
 
@@ -48,17 +51,19 @@ export function MenusTab() {
 
   const data = query.data;
   const savedLimit = data.savedMenuLimit;
-  const savedAtLimit = savedLimit !== null && data.savedMenuCount >= savedLimit;
+  const savedAtLimit = savedLimit !== null && savedLimit > 0 && data.savedMenuCount >= savedLimit;
   const customLimit = data.customMenuLimit;
-  const customAtLimit = customLimit !== null && data.customMenuCount >= customLimit;
+  const customAtLimit = customLimit !== null && customLimit > 0 && data.customMenuCount >= customLimit;
 
   return (
-    <section className={styles.stack} aria-labelledby="dashboard-menus-title" data-cy="dashboard-menus">
+    <section className={styles.stack} aria-labelledby={data.menus.length === 0 ? 'dashboard-menus-title' : 'kitchen-menus-rail-title'} data-cy="dashboard-menus">
       <div className={styles.toolbar}>
         <div className={styles.toolbarText}>
-          <h2 id="dashboard-menus-title" className={styles.h2}>
-            {t('dashboard.menusTitle')}
-          </h2>
+          {data.menus.length === 0 ? (
+            <h2 id="dashboard-menus-title" className={styles.h2}>
+              {t('dashboard.menusTitle')}
+            </h2>
+          ) : null}
           <p className={styles.muted} data-cy="dashboard-menus-count">
             {savedLimit === null
               ? t('dashboard.menusCount', { count: data.savedMenuCount })
@@ -92,9 +97,12 @@ export function MenusTab() {
         <LockedFeature
           icon={<PlusIcon size={22} />}
           title={t('kitchen.menus.lockedTitle')}
-          body={t('kitchen.menus.lockedBody', tierParams(limits.pro))}
+          body={offer ? t('kitchen.menus.lockedBody', { plan: t(`upsell.planName.${offer.plan}`), customMenus: offer.value }) : ''}
           actions={
-            <UpsellCta showPrice data-cy="kitchen-menus-locked-pro" />
+            <>
+              <UpsellCta showPrice plan={offer?.plan ?? 'pro'} data-cy="kitchen-menus-locked-pro" />
+              <BlogLink article={BLOG_ARTICLE.threeCourseMenus} textKey="blogLinks.menusWork" data-cy="kitchen-menus-locked-blog-link" />
+            </>
           }
           data-cy="kitchen-menus-locked"
         />
@@ -122,13 +130,20 @@ export function MenusTab() {
           {t('dashboard.menusEmpty')}
         </p>
       ) : (
-        <ul className={styles.grid} data-cy="kitchen-menus-list">
-          {data.menus.map((menu) => (
-            <li key={`${menu.kind}:${menu.id}`} className={styles.item}>
-              <KitchenMenuCard menu={menu} actions={<MenuActions menu={menu} />} />
-            </li>
+        <TicketRail
+          phase="idle"
+          headingId="kitchen-menus-rail-title"
+          title={t('dashboard.menusTitle')}
+          printingTitle=""
+          count={data.menus.length}
+          headingDataCy="kitchen-menus-rail-heading"
+          gridDataCy="kitchen-menus-list"
+          data-cy="kitchen-menus-rail"
+        >
+          {data.menus.map((menu, index) => (
+            <KitchenMenuCard key={`${menu.kind}:${menu.id}`} menu={menu} index={index + 1} inList actions={<MenuActions menu={menu} />} />
           ))}
-        </ul>
+        </TicketRail>
       )}
 
       {creating ? (

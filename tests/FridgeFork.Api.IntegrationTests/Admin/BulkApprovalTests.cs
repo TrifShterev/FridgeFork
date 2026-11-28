@@ -9,7 +9,8 @@ using Microsoft.EntityFrameworkCore;
 namespace FridgeFork.Api.IntegrationTests.Admin;
 
 /// <summary>Bulk approve and unapprove, the count confirmation, and undo of a batch.</summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class BulkApprovalTests(SqlServerFixture database) : DatabaseTest(database)
 {

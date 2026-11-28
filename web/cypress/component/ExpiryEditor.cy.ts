@@ -139,12 +139,21 @@ describe('ExpiryEditor: an expired date', () => {
     dc('fridge-expiry-toggle').should('have.text', t('en', 'fridge.expiry.expired', { date: formatted('en', 2020, 0, 1) }));
   });
 
-  it('a date today or later is not expired', () => {
+  it('today reads "Expires today", never "Expired"', () => {
     const today = new Date();
     const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     mountExpiry('en', iso);
 
-    dc('fridge-expiry-toggle').should('contain.text', t('en', 'fridge.expiry.expires', { date: formatted('en', today.getFullYear(), today.getMonth(), today.getDate()) }));
+    dc('fridge-expiry-toggle').should('contain.text', t('en', 'fridge.expiry.today')).and('not.contain.text', 'Expired');
+  });
+
+  it('a date after tomorrow is not expired and shows the date', () => {
+    const later = new Date();
+    later.setDate(later.getDate() + 10);
+    const iso = `${later.getFullYear()}-${String(later.getMonth() + 1).padStart(2, '0')}-${String(later.getDate()).padStart(2, '0')}`;
+    mountExpiry('en', iso);
+
+    dc('fridge-expiry-toggle').should('contain.text', t('en', 'fridge.expiry.expires', { date: formatted('en', later.getFullYear(), later.getMonth(), later.getDate()) }));
   });
 });
 

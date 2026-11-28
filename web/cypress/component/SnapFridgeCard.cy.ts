@@ -76,7 +76,7 @@ describe('SnapFridgeCard: unlocked for a user with the capability', () => {
 
     cy.get('[data-cy="snap-card"]').should('be.visible');
     cy.get('[data-cy="snap-locked"]').should('not.exist');
-    cy.get('[data-cy="snap-title"]').should('have.text', t('en', 'snap.title'));
+    cy.get('[data-cy="snap-title"]').should('have.text', t('en', 'snap.captureTitle'));
     cy.get('[data-cy="snap-quota"]').should('have.attr', 'data-state', 'left');
     cy.get('[data-cy="snap-privacy"]').should('be.visible');
     cy.get('[data-cy="snap-drop-zone"]').should('not.exist');
@@ -97,7 +97,7 @@ describe('SnapFridgeCard: unlocked for a user with the capability', () => {
       stubQuota(QUOTA_LEFT);
       mountConnected(lang, createElement(SnapFridgeCard), { user: SNAP_USER });
 
-      cy.get('[data-cy="snap-title"]').should('have.text', t(lang, 'snap.title'));
+      cy.get('[data-cy="snap-title"]').should('have.text', t(lang, 'snap.captureTitle'));
     });
   });
 });

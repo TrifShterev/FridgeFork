@@ -1,0 +1,23 @@
+.bar {
+  position: fixed;
+  z-index: var(--ff-z-float);
+  inset: auto var(--ff-space-3) calc(var(--ff-space-3) + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-2);
+  padding: var(--ff-space-2) var(--ff-space-2) var(--ff-space-2) var(--ff-space-3);
+  border: var(--ff-border-width) solid var(--ff-color-line-berry);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-surface-card);
+  box-shadow: var(--ff-shadow-float);
+}
+
+.bar > :first-child {
+  flex: 1;
+}
+
+@media (width >= 1024px) {
+  .bar {
+    display: none;
+  }
+}

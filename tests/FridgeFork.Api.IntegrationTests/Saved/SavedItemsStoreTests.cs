@@ -16,7 +16,8 @@ namespace FridgeFork.Api.IntegrationTests.Saved;
 /// idempotent saves, the un-hide of a hidden save, the visible-only reads, and every <c>SyncPlanAsync</c> transition
 /// (record, drop, rise, unchanged, expiry, the Premium → Pro → Premium round trip, a missing account, the None level).
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.D)]
+[Trait("DbGroup", "D")]
 [Trait("Category", "Database")]
 public sealed class SavedItemsStoreTests(SqlServerFixture database) : IAsyncLifetime
 {

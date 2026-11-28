@@ -9,6 +9,7 @@ namespace FridgeFork.Api.IntegrationTests.Pipeline;
 /// The launch switch (<c>Launch:Public</c>): guest endpoints answer 403 <c>prelaunch</c> while it is false;
 /// site-status and health are always open. The Testing environment defaults to launched. No database.
 /// </summary>
+[Trait("DbGroup", "NonDb")]
 public sealed class LaunchSwitchTests(
     GuestTestingApiFactory testing,
     PrelaunchTestingApiFactory prelaunch,

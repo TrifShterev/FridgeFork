@@ -13,7 +13,8 @@ namespace FridgeFork.Api.IntegrationTests.Scans;
 /// oversized and corrupt uploads answer before the AI and never use quota, and the confirm conflicts are 409 with localised
 /// titles.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.D)]
+[Trait("DbGroup", "D")]
 [Trait("Category", "Database")]
 public sealed class ScanErrorsApiTests(SqlServerFixture database) : ScanTestBase(database)
 {

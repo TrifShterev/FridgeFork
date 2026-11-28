@@ -219,7 +219,7 @@ describe('User recipe visibility: admin review and the author\'s My recipes', { 
   });
 
   it('7. the dashboard lists the private recipe R with the "My recipe" tag', () => {
-    cy.dataCy('header-nav-dashboard').click();
+    cy.openKitchen();
     cy.dataCy('dashboard-page').should('be.visible');
     dashboardItemOf(WORD_R).find('[data-cy="dashboard-recipe-mine"]').should('have.text', t('en', 'dashboard.mineTag'));
   });

@@ -15,13 +15,13 @@
   flex-direction: column;
   gap: var(--ff-space-1);
   padding: var(--ff-space-4);
-  border: var(--ff-border-width) solid var(--ff-color-border);
-  border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-surface);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface-card);
+  box-shadow: var(--ff-shadow-card);
 }
 
 .statLabel {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-semibold);
 }
@@ -45,16 +45,16 @@
 
 .hint,
 .empty {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
 }
 
 /* The wide daily table scrolls sideways on a phone instead of squeezing its columns. */
 .scroll {
   overflow-x: auto;
-  border: var(--ff-border-width) solid var(--ff-color-border);
+  border: var(--ff-border-width) solid var(--ff-color-line);
   border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-surface);
+  background: var(--ff-color-surface-card);
 }
 
 .scroll:focus-visible {
@@ -72,14 +72,17 @@
 .table th,
 .table td {
   padding: var(--ff-space-2) var(--ff-space-3);
-  border-bottom: var(--ff-border-width) solid var(--ff-color-divider);
+  border-bottom: var(--ff-border-width) solid var(--ff-color-line);
   text-align: right;
   white-space: nowrap;
 }
 
 .table thead th {
-  background: var(--ff-color-surface-subtle);
-  color: var(--ff-color-text-soft);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--ff-color-surface-side);
+  color: var(--ff-color-ink-muted);
   font-weight: var(--ff-weight-bold);
 }
 
@@ -91,12 +94,13 @@
 .table td:first-child {
   position: sticky;
   left: 0;
-  background: var(--ff-color-surface);
+  background: var(--ff-color-surface-card);
   text-align: left;
 }
 
 .table thead th:first-child {
-  background: var(--ff-color-surface-subtle);
+  z-index: 2;
+  background: var(--ff-color-surface-side);
 }
 
 .table tbody tr:last-child th,

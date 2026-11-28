@@ -12,7 +12,8 @@ namespace FridgeFork.Api.IntegrationTests.Scans;
 /// ticked items are saved, the AI never supplies ids, brands, weights or dates, confirm never removes or lowers, and an item
 /// already in the fridge stays a single row.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.D)]
+[Trait("DbGroup", "D")]
 [Trait("Category", "Database")]
 public sealed class ScanFridgeRulesApiTests(SqlServerFixture database) : ScanTestBase(database)
 {

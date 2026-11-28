@@ -9,7 +9,8 @@ using Microsoft.EntityFrameworkCore;
 namespace FridgeFork.Api.IntegrationTests.Admin;
 
 /// <summary>PATCH /admin/recipes/{id} (classification), POST /admin/catalogue/reload and GET /admin/go-live-status.</summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class ClassifyReloadAndGoLiveTests(SqlServerFixture database) : DatabaseTest(database)
 {

@@ -1,0 +1,344 @@
+name: CI
+
+# Every test suite in disposable environments, the same ones `tests/env/run.ps1` makes locally
+# (docs/testing/docker-disposable-testing.md):
+#   backend-unit          Release build, OpenAPI drift, Application + Architecture tests (no Docker)
+#   backend-importer      Importer.Tests (Testcontainers SQL Server)
+#   backend-integration   Api.IntegrationTests, one shard per DbGroup trait (Testcontainers: one container, a database per group)
+#   backend               aggregator of the three above (one stable check name)
+#   web                   ESLint + Stylelint + i18n parity, tsc, vite build, Orval client drift
+#   component             Cypress component specs + visual baselines, in the Cypress container
+#   e2e                   4 shards of the default build + the analytics and edge variant legs, each a whole Compose environment
+#   api-image             the production API image: built on every PR, pushed to GHCR on main (no deploy)
+# No secrets are used by any test job: SQL passwords are random per environment, AI/Turnstile/email/SMS are fakes.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
+  NODE_VERSION: "24"
+  # Test results of run.ps1 land in .local/test-results/<run id>/.
+  RESULTS_ROOT: .local/test-results
+
+jobs:
+  backend-unit:
+    name: backend-unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      # Building FridgeFork.Api writes openapi/v1.json; the committed contract must match it.
+      - name: Build
+        run: dotnet build FridgeFork.sln -c Release
+
+      - name: OpenAPI drift
+        run: git diff --exit-code -- openapi/
+
+      - name: Unit + architecture tests
+        shell: pwsh
+        run: ./tests/env/run.ps1 -Suite unit -Configuration Release -NoBuild -RunId "ci-${{ github.run_id }}-${{ github.run_attempt }}-unit"
+
+      - name: Summary
+        if: always()
+        shell: bash
+        run: cat "$RESULTS_ROOT"/*/summary.log >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-unit-results
+          path: ${{ env.RESULTS_ROOT }}/
+          if-no-files-found: ignore
+
+  backend-importer:
+    name: backend-importer
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Build
+        run: dotnet build tests/FridgeFork.Importer.Tests/FridgeFork.Importer.Tests.csproj -c Release
+
+      # The same switches run.ps1 passes (tests/env/lib/dotnet.ps1). The test executable is run directly: `dotnet test` with
+      # the xUnit report switches fails with an MTP handshake error.
+      - name: Importer tests
+        run: >-
+          dotnet tests/FridgeFork.Importer.Tests/bin/Release/net10.0/FridgeFork.Importer.Tests.dll
+          --results-directory "$RESULTS_ROOT/importer"
+          --report-xunit-xml --report-xunit-xml-filename FridgeFork.Importer.Tests.xml
+          --report-xunit-html --report-xunit-html-filename FridgeFork.Importer.Tests.html
+          --long-running 120 --max-threads 4
+          --hangdump --hangdump-timeout 15m
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-importer-results
+          path: ${{ env.RESULTS_ROOT }}/
+          if-no-files-found: ignore
+
+  backend-integration:
+    name: backend-integration (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: A, id: a, group: A }
+          - { name: B, id: b, group: B }
+          - { name: C, id: c, group: C }
+          - { name: D, id: d, group: D }
+          - { name: Serial+NonDb, id: serial-nondb, group: "Serial,NonDb" }
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      # One process per shard: a shared SQL Server container (Testcontainers, removed by Ryuk) and one database per
+      # Database.* collection; --hangdump writes a dump into the results if a test hangs for 15 min.
+      - name: API integration tests (DbGroup ${{ matrix.group }})
+        shell: pwsh
+        run: ./tests/env/run.ps1 -Suite api -DbGroup "${{ matrix.group }}" -Configuration Release -RunId "ci-${{ github.run_id }}-${{ github.run_attempt }}-api-${{ matrix.id }}"
+
+      - name: Summary
+        if: always()
+        shell: bash
+        run: cat "$RESULTS_ROOT"/*/summary.log >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-integration-${{ matrix.id }}-results
+          path: ${{ env.RESULTS_ROOT }}/
+          if-no-files-found: ignore
+
+  backend:
+    name: backend
+    if: always()
+    needs: [backend-unit, backend-importer, backend-integration]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: All backend jobs passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "backend jobs: $RESULTS"
+          for r in $RESULTS; do [ "$r" = "success" ] || exit 1; done
+
+  web:
+    name: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        run: npm ci
+        env:
+          CYPRESS_INSTALL_BINARY: "0"
+
+      - name: Lint (ESLint, Stylelint, i18n parity)
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+      # The Orval client must match the committed openapi/v1.json (backend-unit checks the API against that file).
+      - name: Orval client drift
+        run: |
+          npm run generate:api
+          git diff --exit-code -- src/api/generated
+
+  component:
+    name: component
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Free runner disk
+        uses: ./.github/actions/free-disk
+
+      - name: Build test images
+        uses: ./.github/actions/test-images
+        with:
+          variant: default
+          targets: web,cypress
+
+      - name: Component tests
+        shell: pwsh
+        run: ./tests/env/run.ps1 -Suite component -NoBuild -RunId "ci-${{ github.run_id }}-${{ github.run_attempt }}-component"
+
+      - name: Summary
+        if: always()
+        shell: bash
+        run: cat "$RESULTS_ROOT"/*/summary.log >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+
+      - name: Clean up
+        if: always()
+        shell: pwsh
+        run: ./tests/env/run.ps1 -Suite clean -RunId "ci-${{ github.run_id }}-${{ github.run_attempt }}-component"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: component-results
+          path: ${{ env.RESULTS_ROOT }}/
+          if-no-files-found: ignore
+
+  e2e:
+    name: e2e (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "1-4", variant: default, args: "-Shard 1/4" }
+          - { name: "2-4", variant: default, args: "-Shard 2/4" }
+          - { name: "3-4", variant: default, args: "-Shard 3/4" }
+          - { name: "4-4", variant: default, args: "-Shard 4/4" }
+          - { name: analytics, variant: analytics, args: "-Variant analytics" }
+          - { name: edge, variant: default, args: "-Variant edge" }
+    env:
+      RUN_ID: ci-${{ github.run_id }}-${{ github.run_attempt }}-e2e-${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Free runner disk
+        uses: ./.github/actions/free-disk
+
+      - name: Build test images
+        uses: ./.github/actions/test-images
+        with:
+          variant: ${{ matrix.variant }}
+
+      - name: E2E (${{ matrix.name }})
+        shell: pwsh
+        run: ./tests/env/run.ps1 -Suite e2e ${{ matrix.args }} -NoBuild -RunId $env:RUN_ID
+
+      - name: Summary
+        if: always()
+        shell: bash
+        run: cat "$RESULTS_ROOT"/*/summary.log >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+
+      - name: Clean up
+        if: always()
+        shell: pwsh
+        run: ./tests/env/run.ps1 -Suite clean -RunId $env:RUN_ID
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-${{ matrix.name }}-results
+          path: ${{ env.RESULTS_ROOT }}/
+          if-no-files-found: ignore
+
+  api-image:
+    name: api-image
+    needs: [backend, web, component, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Image name and tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/fridgefork-api
+          tags: |
+            type=sha,format=long,prefix=
+            type=raw,value=main,enable=${{ github.ref == 'refs/heads/main' }}
+
+      - name: Log in to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The production `runtime` target; pushed only from main, after every test job passed.
+      - name: Build (and push on main)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: src/FridgeFork.Api/Dockerfile
+          target: runtime
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=api-runtime
+          cache-to: type=gha,scope=api-runtime,mode=max

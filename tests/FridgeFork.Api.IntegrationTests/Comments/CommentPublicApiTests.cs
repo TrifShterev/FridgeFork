@@ -11,7 +11,8 @@ using Microsoft.EntityFrameworkCore;
 namespace FridgeFork.Api.IntegrationTests.Comments;
 
 /// <summary>Reading and posting comments: guests, threads, replies, availability and the plain-text rules.</summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.D)]
+[Trait("DbGroup", "D")]
 [Trait("Category", "Database")]
 public sealed class CommentPublicApiTests(SqlServerFixture database) : CommentTestBase(database)
 {

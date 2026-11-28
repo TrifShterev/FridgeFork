@@ -1,0 +1,20 @@
+# Debug-only override: publishes the stack on the loopback interface so a human can look at it. Owner: qa-test.
+# Never the default and never used in CI. `run.ps1 -KeepEnv` adds it; by hand:
+#   docker compose -p ff-test-manual -f tests/env/compose.e2e.yml -f tests/env/compose.debug.yml --profile e2e up -d --wait
+# Loopback only (127.0.0.1): nothing is reachable from the network.
+#   web   http://localhost:4173      the app (what Cypress loads)
+#   api   http://localhost:5190      the API (container port 8080)
+#   mssql localhost,14330            SQL Server (sa; the password is in the run's environment, never on disk)
+services:
+  web:
+    # vite preview listens on the container's loopback by default (--host localhost); a published port needs it on all
+    # container interfaces. Still reachable from the host only through the 127.0.0.1 mapping below.
+    command: ["node", "node_modules/vite/bin/vite.js", "preview", "--port", "4173", "--strictPort", "--host", "0.0.0.0"]
+    ports:
+      - "127.0.0.1:4173:4173"
+  api:
+    ports:
+      - "127.0.0.1:5190:8080"
+  mssql:
+    ports:
+      - "127.0.0.1:14330:1433"

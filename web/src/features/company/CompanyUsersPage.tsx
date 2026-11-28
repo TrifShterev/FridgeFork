@@ -1,6 +1,8 @@
 import { keepPreviousData } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
 import { Link, useSearchParams } from 'react-router';
 import { useListCompanyUsers } from '../../api/generated/endpoints/company/company';
 import type { CompanyUserDto } from '../../api/generated/model/companyUserDto';
@@ -157,6 +159,7 @@ export function CompanyUsersPage() {
         </Button>
       </div>
       <p className={styles.lead}>{t('company.users.lead')}</p>
+      <BlogLink article={BLOG_ARTICLE.restaurantKitchens} textKey="blogLinks.companyTips" data-cy="company-users-blog-link" />
 
       <div className={styles.filters} role="search" data-cy="company-users-filters">
         <Input

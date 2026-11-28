@@ -18,7 +18,8 @@ namespace FridgeFork.Api.IntegrationTests.Ratings;
 /// GDPR export show. The API runs on <see cref="ShoppingSeed"/> (listed catalogue recipes <c>tomato-soup</c> and
 /// <c>creamy-pasta</c>).
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class RecipeRatingApiTests(SqlServerFixture database) : DatabaseTest(database)
 {

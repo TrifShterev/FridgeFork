@@ -20,7 +20,8 @@ namespace FridgeFork.Api.IntegrationTests.Scans;
 /// confirm, ownership, cascades, the retention purge and the statistics. The routes are tested through the API in
 /// <c>ScanApiTests</c>.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.D)]
+[Trait("DbGroup", "D")]
 [Trait("Category", "Database")]
 public sealed class FridgeScanStoreTests(SqlServerFixture database) : IAsyncLifetime
 {

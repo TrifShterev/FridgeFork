@@ -12,7 +12,8 @@ namespace FridgeFork.Api.IntegrationTests.Database;
 /// (<c>20261116223052_ShoppingListItemFridgeQuantity</c>: <c>FridgeAmount</c>, <c>FridgeAmountMax</c>, <c>FridgeUnit</c> on
 /// <c>ShoppingListItems</c>, all nullable, so existing rows read as "no snapshot").
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class ShoppingFridgeSchemaTests(SqlServerFixture database) : DatabaseTest(database)
 {

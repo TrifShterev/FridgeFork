@@ -6,7 +6,7 @@
   border: 0;
   border-radius: var(--ff-radius-sm);
   background: transparent;
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   cursor: pointer;
   transition:
     background-color var(--ff-duration-fast) var(--ff-ease),
@@ -35,8 +35,8 @@
 }
 
 .button:hover:not(:disabled, [aria-disabled="true"]) {
-  background: var(--ff-color-surface-track);
-  color: var(--ff-color-text);
+  background: var(--ff-color-line);
+  color: var(--ff-color-ink);
 }
 
 .inverse {

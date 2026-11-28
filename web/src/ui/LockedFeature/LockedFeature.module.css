@@ -5,8 +5,8 @@
   gap: var(--ff-space-4);
   max-width: 640px;
   padding: var(--ff-space-8);
-  border-radius: var(--ff-radius-3xl);
-  background: var(--ff-color-surface-notice);
+  border-radius: var(--ff-radius-2xl);
+  background: var(--ff-color-peach);
 }
 
 .card {
@@ -20,17 +20,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--ff-control-xl);
-  height: var(--ff-control-xl);
+  width: var(--ff-control-lg);
+  height: var(--ff-control-lg);
   border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-surface);
-  color: var(--ff-color-accent);
+  background: var(--ff-color-surface-card);
+  color: var(--ff-color-berry);
 }
 
 .title {
   font-family: var(--ff-font-display);
-  font-size: var(--ff-text-display-md);
-  font-weight: var(--ff-weight-medium);
+  font-size: var(--ff-text-display-xl);
+  font-weight: var(--ff-weight-black);
   line-height: var(--ff-leading-tight);
   letter-spacing: var(--ff-tracking-display);
   text-wrap: balance;
@@ -41,7 +41,7 @@
 }
 
 .body {
-  color: var(--ff-color-text-soft);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-lead);
   text-wrap: pretty;
 }

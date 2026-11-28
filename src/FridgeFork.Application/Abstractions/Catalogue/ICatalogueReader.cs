@@ -79,6 +79,20 @@ public sealed record CatalogueRecipeRow(
     /// null when unclassified (treated as not Mediterranean). Defaults to null.
     /// </summary>
     public bool? IsMediterranean { get; init; }
+
+    /// <summary>
+    /// <see cref="Recipe.ContentSource"/>. Drives search-engine indexing (<c>RecipeIndexing.IsIndexable</c>): gotvach.bg
+    /// recipes are never indexable. Defaults to <see cref="ContentSource.Gotvach"/>, so a reader that does not project
+    /// it yet fails closed (nothing is indexable) instead of open.
+    /// </summary>
+    public ContentSource ContentSource { get; init; }
+
+    /// <summary>
+    /// When the recipe's content last changed (UTC): the latest of <see cref="Recipe.UpdatedAt"/> and the
+    /// <c>UpdatedAt</c> of its translation rows (any language). Feeds <c>lastmod</c> of the sitemap feed. Null when the
+    /// reader does not project it (the feed then sends <c>updatedAt</c> null).
+    /// </summary>
+    public DateTime? UpdatedAt { get; init; }
 }
 
 /// <summary>An ingredient line reduced to what matching needs.</summary>

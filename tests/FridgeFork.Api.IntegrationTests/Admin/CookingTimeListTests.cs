@@ -12,7 +12,8 @@ namespace FridgeFork.Api.IntegrationTests.Admin;
 /// The cooking-time filter on the admin recipe list (<c>GET /admin/recipes</c>) and the review queue
 /// (<c>GET /admin/review-queue</c>), against a real SQL Server. The seed holds recipes of 0, 10, 15, 16 and 30 minutes.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class CookingTimeListTests(SqlServerFixture database) : DatabaseTest(database)
 {

@@ -67,7 +67,7 @@ describe('RecipeCard with a photo', () => {
       cy.get('[data-cy="recipe-card-photo"]')
         .should('be.visible')
         .and('have.attr', 'src', PHOTO_PATH)
-        .and('have.attr', 'alt', '');
+        .and('have.attr', 'alt', 'Photo soup');
       cy.get('[data-cy="recipe-card-course"]').should('be.visible').and('have.text', t(lang, 'course.main'));
       cy.get('[data-cy="recipe-card-no-photo"]').should('not.exist');
     });

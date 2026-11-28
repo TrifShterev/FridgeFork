@@ -1,6 +1,7 @@
 import { useQueryClient, type Mutation, type QueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { trackShoppingListCreated } from '../../analytics/events';
 import { useIsSignedIn } from '../../api/authToken';
 import {
   getGetShoppingListQueryKey,
@@ -119,6 +120,9 @@ export function useAddToShoppingList() {
   return useAddShoppingListItems({
     mutation: {
       scope: SHOPPING_LIST_SCOPE,
+      onSuccess: () => {
+        trackShoppingListCreated('recipes');
+      },
       onSettled: () => {
         settle(queryClient);
       },

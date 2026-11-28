@@ -12,7 +12,8 @@ namespace FridgeFork.Api.IntegrationTests.Company;
 /// ladder), and <c>/admin/organizations/*</c> is for the SuperAdmin only (a company admin gets 403 on every row, so a company
 /// admin never passes an Admin policy). The legal gate must also cover the company writes.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class CompanyAccessControlTests(SqlServerFixture database) : CompanyApiTestBase(database)
 {

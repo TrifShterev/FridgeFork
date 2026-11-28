@@ -1,0 +1,254 @@
+.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+  box-sizing: border-box;
+  width: var(--ff-sidebar-width);
+  height: 100dvh;
+  padding: var(--ff-space-5) var(--ff-space-4);
+  overflow-y: auto;
+  border-inline-end: var(--ff-border-width) solid var(--ff-color-line);
+  background: var(--ff-color-surface-side);
+}
+
+.logo {
+  align-self: flex-start;
+  padding-inline: var(--ff-space-2);
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-0-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.group + .group {
+  padding-top: var(--ff-space-2);
+  border-top: var(--ff-border-width) solid var(--ff-color-line);
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-3);
+  min-height: var(--ff-control-md);
+  padding: 0 var(--ff-space-3-5);
+  border-radius: var(--ff-radius-md);
+  color: var(--ff-color-ink);
+  font-size: var(--ff-text-body);
+  font-weight: var(--ff-weight-semibold);
+  line-height: var(--ff-leading-snug);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.item:hover {
+  background: var(--ff-color-hover-soft);
+}
+
+.item[aria-current="page"] {
+  background: var(--ff-color-berry-tint);
+  color: var(--ff-color-berry-deep);
+  font-weight: var(--ff-weight-black);
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.label {
+  min-width: 0;
+}
+
+.lock {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--ff-color-ink-muted);
+}
+
+/* ---------- SnapCard teaser ---------- */
+.snap {
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-3);
+  padding: var(--ff-space-3) var(--ff-space-4);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-lavender);
+  color: var(--ff-color-lavender-ink);
+  text-decoration: none;
+  transition: transform var(--ff-duration-base) var(--ff-ease);
+}
+
+.snap:hover {
+  transform: translateY(calc(-1 * var(--ff-space-0-5)));
+}
+
+.snapIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--ff-space-10);
+  height: var(--ff-space-10);
+  border-radius: var(--ff-radius-md);
+  background: var(--ff-color-surface-card);
+}
+
+.snapText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.snapNote {
+  font-family: var(--ff-font-script);
+  font-size: var(--ff-text-2xl);
+  font-weight: var(--ff-weight-bold);
+  line-height: var(--ff-leading-script);
+}
+
+.snapLabel {
+  font-size: var(--ff-text-small);
+  font-weight: var(--ff-weight-black);
+}
+
+/* ---------- Quote card ---------- */
+.quote {
+  margin: 0;
+  padding: var(--ff-space-4) var(--ff-space-5);
+  border: var(--ff-border-width) solid var(--ff-color-line);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-surface-card);
+  color: var(--ff-color-ink);
+  font-family: var(--ff-font-script);
+  font-size: var(--ff-text-2xl);
+  font-weight: var(--ff-weight-bold);
+  line-height: 1.12;
+}
+
+/* ---------- Footer links ---------- */
+.footerLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--ff-space-3);
+  margin-top: auto;
+  padding: 0 var(--ff-space-2);
+}
+
+.footerLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ff-touch-target);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-small);
+  text-decoration: underline;
+}
+
+.footerLink:hover {
+  color: var(--ff-color-berry);
+}
+
+/* ---------- Icon rail (769 to 1023px) ---------- */
+@media (769px <= width <= 1023px) {
+  .sidebar {
+    --ff-logo-word: none;
+
+    align-items: center;
+    width: var(--ff-rail-width);
+    padding-inline: var(--ff-space-2);
+    overflow: visible;
+  }
+
+  .logo {
+    padding-inline: 0;
+  }
+
+  .nav,
+  .group {
+    align-items: center;
+  }
+
+  .item {
+    justify-content: center;
+    width: var(--ff-control-md);
+    padding: 0;
+  }
+
+  .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .lock {
+    position: absolute;
+    top: var(--ff-space-1);
+    right: var(--ff-space-1);
+    margin: 0;
+  }
+
+  /* The label as a tooltip beside the icon. */
+  .item:hover::after,
+  .item:focus-visible::after {
+    position: absolute;
+    top: 50%;
+    inset-inline-start: calc(100% + var(--ff-space-2));
+    z-index: var(--ff-z-float);
+    padding: var(--ff-space-1-5) var(--ff-space-3);
+    transform: translateY(-50%);
+    border-radius: var(--ff-radius-sm);
+    background: var(--ff-color-ink);
+    box-shadow: var(--ff-shadow-float);
+    color: var(--ff-color-on-ink);
+    font-size: var(--ff-text-small);
+    font-weight: var(--ff-weight-semibold);
+    white-space: nowrap;
+    content: attr(data-label);
+    pointer-events: none;
+  }
+
+  .snap,
+  .quote,
+  .footerLinks {
+    display: none;
+  }
+}
+
+@media (width <= 768px) {
+  .sidebar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snap {
+    transition: none;
+  }
+
+  .snap:hover {
+    transform: none;
+  }
+}
+
+@media print {
+  .sidebar {
+    display: none;
+  }
+}

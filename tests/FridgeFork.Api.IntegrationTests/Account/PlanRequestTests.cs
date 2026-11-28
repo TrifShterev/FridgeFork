@@ -11,7 +11,8 @@ namespace FridgeFork.Api.IntegrationTests.Account;
 /// The Pro request: a user asks for it (<c>PUT /me/plan-request</c>), changes the period or cancels; a SuperAdmin sees the
 /// requests in user management, filters them, and granting Pro clears the request and sets the default expiry (+1 month or +1 year).
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.A)]
+[Trait("DbGroup", "A")]
 [Trait("Category", "Database")]
 public sealed class PlanRequestTests(SqlServerFixture database) : AccountTestBase(database)
 {

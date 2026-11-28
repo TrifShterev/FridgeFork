@@ -14,7 +14,9 @@ import { ArrowDownIcon, ArrowUpIcon, BookIcon, ChevronLeftIcon, PlusIcon, TrashI
 import { Input } from '../../../ui/Input/Input';
 import { LockedFeature } from '../../../ui/LockedFeature/LockedFeature';
 import { Modal } from '../../../ui/Modal/Modal';
+import { TicketPhoto } from '../../../ui/RecipeTicket/TicketPhoto';
 import { Skeleton, SkeletonGroup } from '../../../ui/Skeleton/Skeleton';
+import { mediaUrl } from '../../../api/http';
 import { Textarea } from '../../../ui/Textarea/Textarea';
 import { useToast } from '../../../ui/Toast/toastContext';
 import { useUnsavedChangesGuard } from '../../../ui/UnsavedChanges/useUnsavedChangesGuard';
@@ -29,6 +31,7 @@ import { useKitchenFailure } from '../useKitchenFailure';
 import { MAX_COOKBOOK_DESCRIPTION, MAX_COOKBOOK_NAME } from './cookbookLimits';
 import { CookbookPickerModal } from './CookbookPickerModal';
 import pageStyles from '../../dashboard/Dashboard.module.css';
+import bookStyles from './CookbookPage.module.css';
 
 /** One cookbook of My Kitchen (`/:lang/dashboard/cookbooks/:cookbookId`). Guests are sent to log in and come back. */
 export function CookbookPage() {
@@ -198,7 +201,7 @@ function CookbookEditor({ book, lang }: { book: CookbookDto; lang: ReturnType<ty
       </Link>
       <header className={styles.toolbar}>
         <div className={styles.toolbarText}>
-          <h1 className={styles.h2} data-cy="kitchen-cookbook-title">
+          <h1 className={bookStyles.title} data-cy="kitchen-cookbook-title">
             {book.name}
           </h1>
           <p className={styles.muted} data-cy="kitchen-cookbook-count">
@@ -210,6 +213,7 @@ function CookbookEditor({ book, lang }: { book: CookbookDto; lang: ReturnType<ty
         </Button>
       </header>
 
+      <div className={bookStyles.open} data-cy="kitchen-cookbook-open">
       <form className={styles.form} onSubmit={onSaveDetails} noValidate data-cy="kitchen-cookbook-details">
         {detailsDirty ? (
           <p className={styles.muted} role="status" data-cy="kitchen-cookbook-unsaved">
@@ -245,7 +249,7 @@ function CookbookEditor({ book, lang }: { book: CookbookDto; lang: ReturnType<ty
 
       <section className={styles.section} aria-labelledby="kitchen-cookbook-entries-title" data-cy="kitchen-cookbook-entries">
         <div className={styles.toolbar}>
-          <h2 id="kitchen-cookbook-entries-title" className={styles.h3}>
+          <h2 id="kitchen-cookbook-entries-title" className={bookStyles.h2}>
             {t('kitchen.cookbook.entriesTitle')}
           </h2>
           <Button
@@ -265,12 +269,21 @@ function CookbookEditor({ book, lang }: { book: CookbookDto; lang: ReturnType<ty
             {t('kitchen.cookbook.empty')}
           </p>
         ) : (
-          <ul className={styles.rows}>
+          <ul className={bookStyles.entries}>
             {book.entries.map((entry, index) => {
               const title = entryTitle(entry, menuTitle);
               const shown = title ?? t('kitchen.cookbook.gone');
+              const photoRecipe = entry.recipe ?? entry.menu?.items.find((item) => item.recipe !== null)?.recipe ?? null;
+              const thumb = photoRecipe ? (
+                <div className={bookStyles.thumb}>
+                  <TicketPhoto imageUrl={mediaUrl(photoRecipe.imageUrl)} alt="" course={toCourse(photoRecipe.course)} seed={photoRecipe.slug} data-cy="kitchen-cookbook-entry-photo" />
+                </div>
+              ) : (
+                <div className={bookStyles.thumb} aria-hidden="true" />
+              );
               return (
-                <li key={`${entry.kind}:${entry.id}`} className={styles.row} data-cy="kitchen-cookbook-entry">
+                <li key={`${entry.kind}:${entry.id}`} className={bookStyles.entry} data-cy="kitchen-cookbook-entry">
+                  {thumb}
                   <div className={styles.rowMain}>
                     <span className={title === null ? styles.gone : styles.rowTitle} data-cy={title === null ? 'kitchen-cookbook-entry-unavailable' : 'kitchen-cookbook-entry-title'}>
                       {entry.recipe ? (
@@ -304,7 +317,7 @@ function CookbookEditor({ book, lang }: { book: CookbookDto; lang: ReturnType<ty
                       </span>
                     ) : null}
                   </div>
-                  <div className={styles.rowControls}>
+                  <div className={bookStyles.controls}>
                     <KitchenAddToList
                       recipeIds={entryRecipeIds(entry)}
                       title={shown}
@@ -377,6 +390,7 @@ function CookbookEditor({ book, lang }: { book: CookbookDto; lang: ReturnType<ty
           </ul>
         )}
       </section>
+      </div>
 
       {guard.dialog}
 

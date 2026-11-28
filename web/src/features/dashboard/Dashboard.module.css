@@ -29,15 +29,21 @@
 
 .title {
   font-family: var(--ff-font-display);
-  font-size: var(--ff-text-display-md);
-  font-weight: var(--ff-weight-medium);
-  line-height: var(--ff-leading-tight);
+  font-size: var(--ff-text-display-l);
+  font-weight: var(--ff-weight-black);
+  line-height: var(--ff-leading-display-l);
   letter-spacing: var(--ff-tracking-display);
   text-wrap: balance;
 }
 
+@media (width <= 768px) {
+  .title {
+    font-size: calc(var(--ff-space-1) * 5.5);
+  }
+}
+
 .lead {
-  color: var(--ff-color-text-soft);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-lead);
 }
 
@@ -45,7 +51,7 @@
   align-self: flex-start;
   padding: var(--ff-space-1) var(--ff-space-3);
   border-radius: var(--ff-radius-pill);
-  background: var(--ff-color-surface-highlight);
+  background: var(--ff-color-berry-tint);
   font-weight: var(--ff-weight-bold);
 }
 
@@ -55,17 +61,17 @@
   gap: var(--ff-space-2);
   padding: var(--ff-space-4) var(--ff-space-5);
   border-radius: var(--ff-radius-xl);
-  background: var(--ff-color-surface-notice);
+  background: var(--ff-color-peach);
 }
 
 .bannerTitle {
   font-family: var(--ff-font-display);
   font-size: var(--ff-text-2xl);
-  font-weight: var(--ff-weight-semibold);
+  font-weight: var(--ff-weight-black);
 }
 
 .bannerLink {
-  color: var(--ff-color-link);
+  color: var(--ff-color-berry);
   font-weight: var(--ff-weight-bold);
 }
 
@@ -78,11 +84,11 @@
 .h2 {
   font-family: var(--ff-font-display);
   font-size: var(--ff-text-5xl);
-  font-weight: var(--ff-weight-semibold);
+  font-weight: var(--ff-weight-black);
 }
 
 .sectionLead {
-  color: var(--ff-color-text-soft);
+  color: var(--ff-color-ink-muted);
 }
 
 .grid {
@@ -91,6 +97,24 @@
   gap: var(--ff-space-5);
   padding: 0;
   list-style: none;
+}
+
+/* Saved recipes: horizontal cards, two across on wide screens. */
+.savedGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: var(--ff-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.myRecipesHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ff-space-4);
 }
 
 .item {
@@ -127,12 +151,12 @@
 }
 
 .savedOn {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
 }
 
 .unavailableDish {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-style: italic;
 }
 
@@ -151,9 +175,9 @@
   justify-content: space-between;
   gap: var(--ff-space-3);
   padding: var(--ff-space-3) var(--ff-space-4);
-  border: var(--ff-border-width) solid var(--ff-color-border);
+  border: var(--ff-border-width) solid var(--ff-color-line);
   border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-surface);
+  background: var(--ff-color-surface-card);
 }
 
 .empty {
@@ -163,21 +187,21 @@
   gap: var(--ff-space-3);
   max-width: 640px;
   padding: var(--ff-space-8);
-  border: var(--ff-border-width) solid var(--ff-color-border);
-  border-radius: var(--ff-radius-3xl);
-  background: var(--ff-color-surface);
+  border: var(--ff-border-width) solid var(--ff-color-line);
+  border-radius: var(--ff-radius-2xl);
+  background: var(--ff-color-surface-card);
   box-shadow: var(--ff-shadow-card);
 }
 
 .emptyTitle {
   font-family: var(--ff-font-display);
   font-size: var(--ff-text-4xl);
-  font-weight: var(--ff-weight-semibold);
+  font-weight: var(--ff-weight-black);
   line-height: var(--ff-leading-snug);
 }
 
 .emptyBody {
-  color: var(--ff-color-text-soft);
+  color: var(--ff-color-ink-muted);
 }
 
 /* "My recipes": submit your own recipes and follow their approval. */
@@ -189,7 +213,7 @@
   gap: var(--ff-space-4);
   padding: var(--ff-space-5);
   border-radius: var(--ff-radius-xl);
-  background: var(--ff-color-surface);
+  background: var(--ff-color-surface-card);
   box-shadow: var(--ff-shadow-card);
 }
 
@@ -203,7 +227,7 @@
 .myRecipesTitle {
   font-family: var(--ff-font-display);
   font-size: var(--ff-text-2xl);
-  font-weight: var(--ff-weight-semibold);
+  font-weight: var(--ff-weight-black);
 }
 
 .myRecipesActions {

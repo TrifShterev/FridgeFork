@@ -17,7 +17,8 @@ namespace FridgeFork.Api.IntegrationTests.Account;
 /// (<c>POST /me/legal-acceptance</c>) and its 400 answers, and the paths the gate leaves alone (reads, <c>/auth</c>, guests).
 /// An account with no consent rows (<c>consented: false</c>) has every document pending.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.A)]
+[Trait("DbGroup", "A")]
 [Trait("Category", "Database")]
 public sealed class LegalReacceptanceTests(SqlServerFixture database) : AccountTestBase(database)
 {
@@ -419,6 +420,52 @@ public sealed class LegalReacceptanceTests(SqlServerFixture database) : AccountT
         var problem = await accept.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "validation");
         problem.GetProperty("code").GetString().ShouldBe("legal-documents-mismatch");
         (await ConsentRowsAsync(user.Id)).Count.ShouldBe(4, "only the old rows");
+    }
+
+    [Fact]
+    public async Task AnAccountAtThePreviousVersion_HasOnlyPrivacyPending_AcceptingItUnblocksWrites()
+    {
+        await StartAccountAsync();
+        var user = await UnconsentedAsync();
+        await App.RecordConsentsAsync(user.Id, version: "2026-11-19");
+        var token = await SignedInAsync(user);
+        DocumentsOf((await MeAsync(token)).GetProperty("pendingLegal")).ShouldBe(["privacy"]);
+        using (var blocked = await PreferencesWriteAsync(token))
+        {
+            await ShouldBeGatedAsync(blocked);
+        }
+
+        using var accept = await AcceptVersionAsync(token, "2026-11-26", "privacy");
+
+        accept.StatusCode.ShouldBe(HttpStatusCode.NoContent, await accept.Content.ReadAsStringAsync(Token));
+        (await MeAsync(token)).GetProperty("pendingLegal").ValueKind.ShouldBe(JsonValueKind.Null);
+        using var retry = await PreferencesWriteAsync(token);
+        retry.StatusCode.ShouldBe(HttpStatusCode.OK, await retry.Content.ReadAsStringAsync(Token));
+    }
+
+    [Fact]
+    public async Task AnAccountAtThePreviousVersion_AcceptingTermsInsteadOfPrivacy_IsAMismatch()
+    {
+        await StartAccountAsync();
+        var user = await UnconsentedAsync();
+        await App.RecordConsentsAsync(user.Id, version: "2026-11-19");
+        var token = await SignedInAsync(user);
+
+        using var accept = await AcceptVersionAsync(token, "2026-11-26", "terms");
+
+        var problem = await accept.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "validation");
+        problem.GetProperty("code").GetString().ShouldBe("legal-documents-mismatch");
+    }
+
+    [Fact]
+    public async Task AnAccountAtThePlansVersion_HasTermsAndPrivacyPending()
+    {
+        await StartAccountAsync();
+        var user = await UnconsentedAsync();
+        await App.RecordConsentsAsync(user.Id, version: "2026-11-13.2");
+        var token = await SignedInAsync(user);
+
+        DocumentsOf((await MeAsync(token)).GetProperty("pendingLegal")).ShouldBe(["terms", "privacy"]);
     }
 
     [Fact]

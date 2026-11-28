@@ -73,7 +73,7 @@ describe('Sign-up', () => {
     cy.wait('@register').then(({ request, response }) => {
       expect(response?.statusCode, 'register status').to.equal(200);
       expect(request.body).to.include({ email, plan: 'proYearly', avatarPresetId: 'carrot', language: 'en', countryCode: 'BG' });
-      expect(request.body.consents).to.deep.equal({ terms: true, conduct: true, contentLicence: true, privacy: true, version: '2026-11-19' });
+      expect(request.body.consents).to.deep.equal({ terms: true, conduct: true, contentLicence: true, privacy: true, version: LEGAL_VERSION });
     });
 
     // Signed in at once: the dashboard, the avatar in the header and the banner.
@@ -247,6 +247,27 @@ describe('Sign-up', () => {
     fillProfileStep('Phone Test', '(88) 12-345');
     nextStep();
     cy.dataCy('signup-step-plan').should('be.visible');
+  });
+
+  // Defect 4 (QA-1c): a late GET /auth/providers used to move the fields and drop typed characters. The social links now sit
+  // below the form, behind the divider, so the typed e-mail survives and the fields come first.
+  ['login', 'signup'].forEach((page) => {
+    it(`/${page}: a delayed /auth/providers keeps the typed e-mail and the social links come after the fields`, () => {
+      const email = 'late.providers@e2e.test';
+      cy.intercept('GET', '/api/v1/auth/providers', { delay: 1500, body: { providers: ['google', 'facebook'] } }).as('providers');
+      cy.visit(`/en/${page}`);
+      const field = page === 'login' ? 'auth-login-email' : 'signup-email';
+      const social = page === 'login' ? 'auth-login-social' : 'signup-social';
+      cy.dataCy(field).type(email, { delay: 60 });
+      cy.wait('@providers');
+      cy.dataCy(social).should('be.visible');
+      cy.dataCy(field).should('have.value', email);
+      cy.dataCy(field).then(($input) => {
+        cy.dataCy(social).then(($social) => {
+          expect($input[0]!.getBoundingClientRect().bottom, 'the e-mail field is above the social links').to.be.lessThan($social[0]!.getBoundingClientRect().top);
+        });
+      });
+    });
   });
 
   it('a signed-in user opening /signup goes straight to the dashboard', () => {

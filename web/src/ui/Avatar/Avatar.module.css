@@ -5,8 +5,8 @@
   justify-content: center;
   overflow: hidden;
   border-radius: var(--ff-radius-pill);
-  background: var(--ff-color-surface-track);
-  color: var(--ff-color-text);
+  background: var(--ff-color-line);
+  color: var(--ff-color-ink);
   font-weight: var(--ff-weight-black);
   line-height: 1;
   user-select: none;
@@ -21,7 +21,7 @@
 .md {
   width: var(--ff-avatar-md);
   height: var(--ff-avatar-md);
-  font-size: var(--ff-text-lg);
+  font-size: var(--ff-text-xl);
 }
 
 .lg {
@@ -33,12 +33,38 @@
 .xl {
   width: var(--ff-avatar-xl);
   height: var(--ff-avatar-xl);
-  font-size: var(--ff-text-display-sm);
+  font-size: var(--ff-text-display-l);
 }
 
 /* The initial keeps the gold circle the header always had. */
 .initial {
   background: var(--ff-color-gold);
+}
+
+.root {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+/* Plan badge (PRO / PREMIUM) pinned to the avatar's lower edge. */
+.badge {
+  position: absolute;
+  right: 50%;
+  bottom: calc(-1 * var(--ff-space-1));
+  padding: 0 var(--ff-space-1-5);
+  transform: translateX(50%);
+  border: var(--ff-border-width-strong) solid var(--ff-color-surface-card);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-berry);
+  color: var(--ff-color-on-berry);
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-ticket);
+  font-weight: var(--ff-weight-display);
+  letter-spacing: var(--ff-tracking-ticket);
+  line-height: var(--ff-leading-label);
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .image {

@@ -1,6 +1,7 @@
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { useIsBootstrapping, useIsSignedIn } from '../../api/authToken';
 import { getListMyScansQueryKey, useDeleteMyScan, useGetMyScan, useListMyScans } from '../../api/generated/endpoints/me/me';
 import type { FridgeScanSummaryDto } from '../../api/generated/model/fridgeScanSummaryDto';
@@ -12,7 +13,10 @@ import { usePlanLimitsOrUndefined } from '../../lib/planLimits';
 import { formatQuantity } from '../../lib/quantity';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
-import { LockIcon } from '../../ui/Icon/icons';
+import { CameraIcon, LockIcon } from '../../ui/Icon/icons';
+import { Card } from '../../ui/Card/Card';
+import { ProgressBar } from '../../ui/ProgressBar/ProgressBar';
+import { QuotaWait } from '../../ui/QuotaWait/QuotaWait';
 import { LockedFeature } from '../../ui/LockedFeature/LockedFeature';
 import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { Tag, type TagTone } from '../../ui/Tag/Tag';
@@ -20,7 +24,8 @@ import { useToast } from '../../ui/Toast/toastContext';
 import { useCapabilities, useCurrentUser } from '../auth/session';
 import { SnapBeta } from './SnapBeta';
 import { describeSnapFailure, isPoorPhoto } from './snapErrors';
-import { formatScanDate } from './scanTime';
+import { formatResetTime, formatScanStamp } from './scanTime';
+import { useScanQuota } from './useSnapScan';
 import styles from './SnapHistory.module.css';
 import { UpsellCta } from '../pro/UpsellPrompt';
 
@@ -95,6 +100,16 @@ function ScanDetail({ id }: { id: string }) {
   );
 }
 
+/** One sentence for a scan: what was found and kept, or why nothing was added. */
+function scanSentence(t: TFunction, scan: FridgeScanSummaryDto): string {
+  if (scan.status === 'processing') return t('snap.history.sentence.processing');
+  if (scan.status === 'failed') return t('snap.history.sentence.failed');
+  if (scan.status === 'discarded') return t('snap.history.sentence.discarded');
+  if (scan.detectionCount === 0) return t('snap.history.sentence.none');
+  const found = t('snap.history.sentence.found', { count: scan.detectionCount });
+  return scan.status === 'confirmed' ? `${found} · ${t('snap.history.sentence.added', { count: scan.addedCount })}` : found;
+}
+
 function ScanRow({ scan, onDeleted }: { scan: FridgeScanSummaryDto; onDeleted: () => void }) {
   const { t, i18n } = useTranslation();
   const lang = useLanguage();
@@ -128,13 +143,10 @@ function ScanRow({ scan, onDeleted }: { scan: FridgeScanSummaryDto; onDeleted: (
       <div className={styles.rowHead}>
         <div className={styles.rowTitle}>
           <span className={styles.date} data-cy="snap-history-date">
-            {formatScanDate(lang, scan.createdAt)}
+            {formatScanStamp(lang, scan.createdAt)}
           </span>
-          <span className={styles.muted} data-cy="snap-history-summary">
-            {t('snap.history.summary', {
-              found: scan.detectionCount,
-              added: scan.addedCount,
-            })}
+          <span className={styles.sentence} data-cy="snap-history-summary">
+            {scanSentence(t, scan)}
           </span>
         </div>
         <span className={styles.tags}>
@@ -292,6 +304,58 @@ function HistoryList() {
   );
 }
 
+/** The side column: the photo quota from the API, and what happens to photos (they are never kept). */
+function HistoryAside() {
+  const { t } = useTranslation();
+  const lang = useLanguage();
+  const quotaQuery = useScanQuota(true);
+  const quota = quotaQuery.data;
+  const limit = quota?.dailyLimit ?? null;
+  const left = quota === undefined || limit === null ? null : Math.max(0, quota.remaining ?? limit - quota.usedToday);
+  const time = quota ? formatResetTime(lang, quota.resetsAt) : '';
+  return (
+    <aside className={styles.aside}>
+      <Card tone="lavender" as="section" aria-labelledby="snap-history-quota-title" className={styles.asideCard} data-cy="snap-history-quota-card">
+        <h2 id="snap-history-quota-title" className={styles.asideTitle}>
+          <CameraIcon size={20} />
+          {t('snap.history.quotaTitle')}
+        </h2>
+        {quota === undefined ? (
+          <Skeleton shape="block" />
+        ) : limit === null || left === null ? (
+          <p className={styles.asideText} data-cy="snap-history-quota">
+            {t('snap.quota.unlimited')}
+          </p>
+        ) : (
+          <>
+            <p className={styles.bigNumber} data-cy="snap-history-quota">
+              <span className={styles.big}>{left}</span> {t('snap.history.quotaOf', { limit })}
+            </p>
+            <ProgressBar value={left} max={limit} label={t('snap.history.quotaTitle')} valueText="" tone="accent" data-cy="snap-history-quota-bar" />
+            {left === 0 ? (
+              <QuotaWait feature="photos" resetsAt={quota.resetsAt} showUpgrade onElapsed={() => void quotaQuery.refetch()} data-cy="snap-history-quota-wait" />
+            ) : time ? (
+              <p className={styles.asideText} data-cy="snap-history-quota-reset">
+                {t('snap.quota.resets', { time })}
+              </p>
+            ) : null}
+          </>
+        )}
+        <ButtonLink to={paths.snap(lang)} variant="primary" size="md" iconStart={<CameraIcon size={18} />} data-cy="snap-history-snap">
+          {t('snap.history.snapAgain')}
+        </ButtonLink>
+      </Card>
+      <Card as="section" aria-labelledby="snap-history-private-title" className={styles.asideCard} data-cy="snap-history-private">
+        <h2 id="snap-history-private-title" className={styles.asideTitle}>
+          <LockIcon size={20} />
+          {t('snap.history.neverKeptTitle')}
+        </h2>
+        <p className={styles.asideText}>{t('snap.history.neverKeptBody')}</p>
+      </Card>
+    </aside>
+  );
+}
+
 /** SnapMyFridge history: past scans with what was found and what was kept. Deleting removes history only. */
 export function SnapHistoryPage() {
   const { t } = useTranslation();
@@ -361,7 +425,12 @@ export function SnapHistoryPage() {
           </ButtonLink>
         </div>
       </header>
-      <HistoryList />
+      <div className={styles.layout}>
+        <div className={styles.main}>
+          <HistoryList />
+        </div>
+        <HistoryAside />
+      </div>
     </div>
   );
 }

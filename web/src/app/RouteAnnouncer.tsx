@@ -2,13 +2,19 @@ import { useLayoutEffect, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
 import { useLanguage } from '../i18n/useLanguage';
+import { setFallbackTitle } from '../seo/fallbackTitle';
 import { VisuallyHidden } from '../ui/VisuallyHidden/VisuallyHidden';
 
 /** Route (without the language prefix) → title key. First match wins; pages that set their own title override it afterwards. */
 const ROUTE_TITLES = [
   [/^\/?$/, 'routeTitle.home'],
   [/^\/fridge\/scans\/?$/, 'routeTitle.scans'],
+  [/^\/fridge\/snap\/?$/, 'routeTitle.snap'],
   [/^\/fridge\/?$/, 'routeTitle.fridge'],
+  [/^\/snap-my-fridge\/?$/, 'routeTitle.snapMyFridge'],
+  [/^\/recipes\/(cuisine|course)\/[^/]+\/?$/, 'routeTitle.hub'],
+  [/^\/blog(\/|$)/, 'routeTitle.blog'],
+  [/^\/shopping-list\/?$/, 'routeTitle.shoppingList'],
   [/^\/recipes\/[^/]+\/?$/, 'routeTitle.recipe'],
   [/^\/recipes\/?$/, 'routeTitle.recipes'],
   [/^\/diets\/?$/, 'routeTitle.diets'],
@@ -77,7 +83,7 @@ export function RouteAnnouncer() {
 
   // Layout effect: runs before the page's own passive effects, so pages that set a richer title (recipe, legal, about) win.
   useLayoutEffect(() => {
-    document.title = `${title} · ${appName}`;
+    setFallbackTitle(`${title} · ${appName}`);
   }, [title, appName, pathname]);
 
   const pathNoLang = pathname.replace(LANG_PREFIX, '') || '/';

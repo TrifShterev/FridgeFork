@@ -10,8 +10,8 @@
   padding: 0 var(--ff-space-2);
   border: var(--ff-border-width) solid var(--ff-color-control-border);
   border-radius: var(--ff-radius-md);
-  background: var(--ff-color-surface);
-  color: var(--ff-color-text);
+  background: var(--ff-color-surface-card);
+  color: var(--ff-color-ink);
   font: inherit;
   font-size: var(--ff-text-sm);
 }
@@ -26,7 +26,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -34,5 +34,5 @@
 }
 
 .link:hover {
-  color: var(--ff-color-text);
+  color: var(--ff-color-ink);
 }

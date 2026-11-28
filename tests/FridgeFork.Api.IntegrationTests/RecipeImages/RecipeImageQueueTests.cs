@@ -13,7 +13,8 @@ namespace FridgeFork.Api.IntegrationTests.RecipeImages;
 /// The photo work list and its writes against real SQL Server (Testcontainers): which recipes are pending, the retry
 /// window for NoMatch and Failed, the photo columns written by SetImageAsync, and MarkAsync never overwriting a photo.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.A)]
+[Trait("DbGroup", "A")]
 [Trait("Category", "Database")]
 public sealed class RecipeImageQueueTests(SqlServerFixture database) : IAsyncLifetime
 {

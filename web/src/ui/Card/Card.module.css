@@ -1,0 +1,39 @@
+.card {
+  min-width: 0;
+  padding: var(--ff-space-5);
+  border: var(--ff-border-width) solid var(--ff-color-line);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface-card);
+  color: var(--ff-color-ink);
+  box-shadow: var(--ff-shadow-card);
+}
+
+.blush {
+  background: var(--ff-color-surface-blush);
+}
+
+.lavender {
+  background: var(--ff-color-lavender);
+}
+
+.mint {
+  background: var(--ff-color-mint);
+}
+
+.peach {
+  background: var(--ff-color-peach);
+}
+
+.rose {
+  background: var(--ff-color-rose);
+}
+
+.compact {
+  padding: var(--ff-space-4);
+  border-radius: var(--ff-radius-lg);
+}
+
+.flush {
+  padding: 0;
+  overflow: hidden;
+}

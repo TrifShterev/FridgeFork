@@ -80,8 +80,8 @@ describe('Recipe page diet pills', () => {
     });
   });
 
-  it('the source link is gone, even when the recipe has a source URL', () => {
-    mountRecipe('en', recipeWith(['vegetarian'], { sourceUrl: 'https://example.com/tomato-soup' }));
+  it('a user recipe shows no source link, even with a source URL', () => {
+    mountRecipe('en', recipeWith(['vegetarian'], { sourceUrl: 'https://example.com/tomato-soup', contentSource: 'user' }));
 
     dc('recipe-source').should('not.exist');
     cy.get('a[href="https://example.com/tomato-soup"]').should('not.exist');

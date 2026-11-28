@@ -31,6 +31,8 @@ export function recipeCard(id: string, title: string, course: Course = 'main', m
     matchedCount: 1,
     usedProductIds: [],
     missing: [],
+    diets: [],
+    commentCount: 0,
     imageUrl: null,
   };
 }
@@ -60,6 +62,7 @@ export function customMenu(id: string, name: string, items: { recipe: RecipeCard
     isComplete: true,
     createdAt: '2026-11-01T09:00:00Z',
     updatedAt: '2026-11-01T09:00:00Z',
+    missing: [],
   };
 }
 
@@ -95,7 +98,7 @@ export function cookbook(id: string, name: string, entries: KitchenTargetDto[] =
 }
 
 export function cookbookSummary(id: string, name: string, entryCount = 0): CookbookSummaryDto {
-  return { id, name, description: null, entryCount, coverImageUrl: null, createdAt: '2026-11-01T09:00:00Z', updatedAt: '2026-11-01T09:00:00Z' };
+  return { id, name, description: null, entryCount, coverImageUrl: null, coverImageUrls: [], createdAt: '2026-11-01T09:00:00Z', updatedAt: '2026-11-01T09:00:00Z' };
 }
 
 /** GET /me/cookbooks. */

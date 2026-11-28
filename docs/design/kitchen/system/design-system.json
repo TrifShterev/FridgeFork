@@ -1,0 +1,106 @@
+{
+ "v": 3,
+ "layout": "files",
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-20T14:45:00Z"
+ },
+ "title": "FridgeFork Kitchen",
+ "namespace": "FridgeFork",
+ "libraries": [],
+ "sections": {},
+ "groups": [
+  "Food photos"
+ ],
+ "assetGroups": {
+  "Food photos": {
+   "name": "Food photos",
+   "tile": "m",
+   "order": [
+    "spaghetti.webp",
+    "bruschetta.webp",
+    "tiramisu.webp",
+    "kale.webp",
+    "strawberries.webp",
+    "lemons.webp",
+    "fridgecam.webp",
+    "tomatoes.webp",
+    "milk.webp",
+    "roastveg.webp"
+   ],
+   "files": {
+    "spaghetti.webp": {
+     "name": "spaghetti.webp",
+     "blob": "b938cb50a3e2c4b897f4e4d9e082f3c3",
+     "size": 15100,
+     "type": "image/webp"
+    },
+    "bruschetta.webp": {
+     "name": "bruschetta.webp",
+     "blob": "33ef108d59191810e736a5babb914b29",
+     "size": 76730,
+     "type": "image/webp"
+    },
+    "tiramisu.webp": {
+     "name": "tiramisu.webp",
+     "blob": "a1b8e033e9f131c59b6c2334d286d99a",
+     "size": 32608,
+     "type": "image/webp"
+    },
+    "kale.webp": {
+     "name": "kale.webp",
+     "blob": "711bf841d85bf08537f9ae4fd8791fd5",
+     "size": 13810,
+     "type": "image/webp"
+    },
+    "strawberries.webp": {
+     "name": "strawberries.webp",
+     "blob": "a66f0dc7d07e91f8aeb251ce35c758c8",
+     "size": 8624,
+     "type": "image/webp"
+    },
+    "lemons.webp": {
+     "name": "lemons.webp",
+     "blob": "72107c58767e8090fbd775c2aecfafa4",
+     "size": 3400,
+     "type": "image/webp"
+    },
+    "fridgecam.webp": {
+     "name": "fridgecam.webp",
+     "blob": "247c346925f67d10b83ee28dfac10dce",
+     "size": 67844,
+     "type": "image/webp"
+    },
+    "tomatoes.webp": {
+     "name": "tomatoes.webp",
+     "blob": "2603e434fb1d810f1c7661fdf9807da9",
+     "size": 11988,
+     "type": "image/webp"
+    },
+    "milk.webp": {
+     "name": "milk.webp",
+     "blob": "939a6ed297a9793d4de3c6f1574e2fcd",
+     "size": 1722,
+     "type": "image/webp"
+    },
+    "roastveg.webp": {
+     "name": "roastveg.webp",
+     "blob": "6ef09221b4ec5f9139d4892de7a9f97f",
+     "size": 77752,
+     "type": "image/webp"
+    }
+   }
+  }
+ },
+ "blobs": {},
+ "docs": {
+  "readme": "project/README.md",
+  "sections": []
+ },
+ "lastChange": {
+  "by": "Claude",
+  "at": "2026-11-20T14:45:00Z",
+  "via": "Claude chat",
+  "note": "First version, built from the FridgeFork design template."
+ }
+}

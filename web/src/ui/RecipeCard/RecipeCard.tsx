@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Button } from '../Button/Button';
@@ -9,6 +9,7 @@ import { cx } from '../cx';
 import { formatDuration } from '../format';
 import { BookmarkIcon, ForkRatingIcon } from '../Icon/icons';
 import { PlaceholderPhoto } from '../PlaceholderPhoto/PlaceholderPhoto';
+import { useImageFallback } from '../useImageFallback';
 import { SourceLink } from '../SourceLink/SourceLink';
 import { Tag } from '../Tag/Tag';
 import styles from './RecipeCard.module.css';
@@ -28,6 +29,8 @@ export interface RecipeCardProps {
   difficulty?: Difficulty;
   servings?: number;
   description?: string;
+  /** Diet codes (e.g. "vegan"): up to 2 chips, then "+N". */
+  diets?: readonly string[];
   /** Fridge products this recipe uses (shows "Uses N of your products" and green chips). */
   usedProducts?: readonly string[];
   missingProducts?: readonly string[];
@@ -59,6 +62,11 @@ export interface RecipeCardProps {
   'data-cy'?: string;
 }
 
+/** Intrinsic size of the photo (it is scaled by CSS); stops layout shift. */
+const PHOTO_SIZE = 480;
+/** Diet chips shown before "+N". */
+const MAX_DIETS = 2;
+
 const courseClass: Record<Course, string | undefined> = {
   starter: styles.courseStarter,
   main: styles.courseMain,
@@ -79,6 +87,7 @@ export function RecipeCard({
   difficulty,
   servings,
   description,
+  diets,
   usedProducts,
   missingProducts,
   optionalProducts,
@@ -100,8 +109,7 @@ export function RecipeCard({
   const sel = (suffix: string) => `${dataCy}-${suffix}`;
   // A photo that fails to load falls back to the placeholder photo. Remembering the failed URL (instead of a flag)
   // resets the fallback by itself when the card is given another image.
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const photoUrl = imageUrl && imageUrl !== failedUrl ? imageUrl : null;
+  const { photoUrl, imgProps } = useImageFallback(imageUrl);
 
   const meta = [
     totalMinutes === undefined ? null : formatDuration(t, totalMinutes),
@@ -124,12 +132,12 @@ export function RecipeCard({
             <img
               className={styles.photo}
               src={photoUrl}
-              alt=""
+              alt={title}
+              width={PHOTO_SIZE}
+              height={PHOTO_SIZE}
               loading="lazy"
               decoding="async"
-              onError={() => {
-                setFailedUrl(photoUrl);
-              }}
+              {...imgProps}
               data-cy={sel('photo')}
             />
             <span className={cx(styles.courseChip, courseClass[course])} data-cy={sel('course')}>
@@ -155,7 +163,7 @@ export function RecipeCard({
             onClick={onToggleSave}
             data-cy={sel('save')}
           >
-            {t('recipeCard.save')}
+            {compact ? null : t('recipeCard.save')}
           </Button>
         ) : null}
       </div>
@@ -173,7 +181,7 @@ export function RecipeCard({
             {rating ? (
               <>
                 {meta ? ' · ' : null}
-                <span className={styles.rating} data-cy={sel('rating')} aria-label={t('recipeCard.rating', { average: rating.average.toFixed(1), count: rating.count })}>
+                <span className={styles.rating} data-cy={sel('rating')} role="img" aria-label={t('recipeCard.rating', { average: rating.average.toFixed(1), count: rating.count })}>
                   <ForkRatingIcon size={14} fill={1} className={styles.ratingFork} />
                   <span aria-hidden="true">{`${rating.average.toFixed(1)} (${rating.count})`}</span>
                 </span>
@@ -182,7 +190,26 @@ export function RecipeCard({
           </p>
         ) : null}
 
-        {!compact && (isWebRecipe || isMachineTranslated) ? (
+        {diets && diets.length > 0 ? (
+          <ul className={styles.diets} data-cy={sel('diets')}>
+            {diets.slice(0, MAX_DIETS).map((diet) => (
+              <li key={diet}>
+                <Tag tone="diet" data-cy={sel('diet')}>
+                  {t(`diets.${diet as 'vegan'}.title`)}
+                </Tag>
+              </li>
+            ))}
+            {diets.length > MAX_DIETS ? (
+              <li>
+                <Tag tone="neutral" data-cy={sel('diet-more')}>
+                  {t('recipeTicket.moreCount', { count: diets.length - MAX_DIETS })}
+                </Tag>
+              </li>
+            ) : null}
+          </ul>
+        ) : null}
+
+        {isWebRecipe || isMachineTranslated ? (
           <div className={styles.tags}>
             {isWebRecipe ? (
               <Tag tone="notice" data-cy={sel('tag-web')}>

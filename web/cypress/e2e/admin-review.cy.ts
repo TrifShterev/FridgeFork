@@ -217,7 +217,7 @@ describe('Admin review flow (one admin login, ordered)', { testIsolation: false,
   });
 
   it('log out ends the admin session', () => {
-    cy.dataCy('header-logout').click();
+    cy.logOut();
 
     cy.location('pathname').should('not.contain', '/admin');
     cy.dataCy('admin').should('not.exist');

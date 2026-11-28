@@ -4,6 +4,7 @@ using FridgeFork.Api.IntegrationTests.Hosting;
 namespace FridgeFork.Api.IntegrationTests.Pipeline;
 
 /// <summary><c>GET /api/v1/recipes/{slug}</c>: <c>diets</c> is always a JSON array, filled from the loaded index.</summary>
+[Trait("DbGroup", "NonDb")]
 public sealed class RecipeDietsTests(GuestTestingApiFactory plain, DietedTestingApiFactory dieted)
     : IClassFixture<GuestTestingApiFactory>, IClassFixture<DietedTestingApiFactory>
 {

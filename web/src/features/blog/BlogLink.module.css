@@ -1,0 +1,24 @@
+.link {
+  display: inline-flex;
+  min-height: var(--ff-touch-target);
+  align-items: center;
+  gap: var(--ff-space-1);
+  color: var(--ff-color-berry-deep);
+  font-size: var(--ff-text-small);
+  font-weight: var(--ff-weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.link:hover {
+  color: var(--ff-color-berry);
+}
+
+.link:focus-visible {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
+.icon {
+  flex: none;
+}

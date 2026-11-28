@@ -6,7 +6,8 @@ namespace FridgeFork.Api.IntegrationTests.Database;
 /// Proves the Testcontainers plumbing: SQL Server 2025 starts, the test database has the FridgeFork collation,
 /// and Respawn resets data.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class SqlServerSmokeTests(SqlServerFixture database)
 {

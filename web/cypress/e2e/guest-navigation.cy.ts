@@ -84,7 +84,7 @@ describe('Navigation', () => {
     cy.location('pathname').should('eq', '/en/recipes');
     cy.dataCy('header-login').should('have.attr', 'href', '/en/login');
     cy.dataCy('header-signup').should('have.attr', 'href', '/en/signup');
-    cy.dataCy('header-logo').click();
+    cy.dataCy('sidebar-logo').click();
     cy.location('pathname').should('eq', '/en');
   });
 

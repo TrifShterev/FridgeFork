@@ -1,4 +1,5 @@
 using FridgeFork.Application.Abstractions.Ratings;
+using FridgeFork.Application.Comments;
 using FridgeFork.Application.Ratings;
 using FridgeFork.Application.Users;
 using FridgeFork.Domain.Common;
@@ -19,7 +20,8 @@ public sealed class LocalSuggestionEngine(
     CatalogueIndex index,
     MatchingEngine matching,
     MenuBuilder menus,
-    RecipeRatingCache? ratings = null) : ISuggestionEngine
+    RecipeRatingCache? ratings = null,
+    RecipeCommentCountCache? comments = null) : ISuggestionEngine
 {
     public SuggestionSource Source => SuggestionSource.Local;
 
@@ -51,14 +53,14 @@ public sealed class LocalSuggestionEngine(
         // The cooking-time and diet filters remove candidates before scoring, so recipe picks and menus both respect them.
         var ranked = matching.Rank(data, fridge, query.CookingTime, query.Diets);
         var (recipePicks, hasMoreRecipes) = RecipeRound(ranked, Math.Clamp(query.RecipeRound, 0, SuggestionRules.MaxRound));
-        var recipes = recipePicks.Select(m => ToCard(m, data, query.Language, ratings)).ToList();
+        var recipes = recipePicks.Select(m => ToCard(m, data, query.Language, ratings, comments)).ToList();
 
         List<MenuCardDto> menuCards = [];
         var hasMoreMenus = false;
         if (gate == SuggestionGate.RecipesAndMenus)
         {
             var (built, more) = MenuRound(ranked, Math.Clamp(query.MenuRound, 0, SuggestionRules.MaxRound));
-            menuCards = [.. built.Select(m => ToMenuCard(m, data, query.Language, ratings))];
+            menuCards = [.. built.Select(m => ToMenuCard(m, data, query.Language, ratings, comments))];
             hasMoreMenus = more;
         }
 
@@ -112,7 +114,12 @@ public sealed class LocalSuggestionEngine(
         return (built, hasMore);
     }
 
-    private static RecipeCardDto ToCard(RecipeMatch match, CatalogueData data, Language language, RecipeRatingCache? ratings)
+    private static RecipeCardDto ToCard(
+        RecipeMatch match,
+        CatalogueData data,
+        Language language,
+        RecipeRatingCache? ratings,
+        RecipeCommentCountCache? comments)
     {
         var recipe = match.Recipe;
         var rating = ratings?.Get(recipe.Id) ?? RatingTotals.None;
@@ -132,17 +139,24 @@ public sealed class LocalSuggestionEngine(
             match.MatchedRequired,
             match.UsedFridge,
             ToMissing(match.MissingRequired, data, served),
+            recipe.DietCodeList,
+            comments?.Get(recipe.Id) ?? 0,
             MediaKeys.PublicPathOrNull(recipe.ImageKey),
             RatingMath.Average(rating),
             rating.Count);
     }
 
-    private static MenuCardDto ToMenuCard(Menu menu, CatalogueData data, Language language, RecipeRatingCache? ratings) => new(
+    private static MenuCardDto ToMenuCard(
+        Menu menu,
+        CatalogueData data,
+        Language language,
+        RecipeRatingCache? ratings,
+        RecipeCommentCountCache? comments) => new(
         menu.MenuId,
         menu.Cuisine,
-        ToCard(menu.Starter, data, language, ratings),
-        ToCard(menu.Main, data, language, ratings),
-        ToCard(menu.Dessert, data, language, ratings),
+        ToCard(menu.Starter, data, language, ratings, comments),
+        ToCard(menu.Main, data, language, ratings, comments),
+        ToCard(menu.Dessert, data, language, ratings, comments),
         menu.BorrowedCourses,
         menu.TotalMinutes,
         Math.Round(menu.Coverage, 3),

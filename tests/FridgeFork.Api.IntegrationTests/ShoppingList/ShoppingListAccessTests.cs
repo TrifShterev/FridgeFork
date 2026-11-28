@@ -12,7 +12,8 @@ namespace FridgeFork.Api.IntegrationTests.ShoppingList;
 /// Who may use the six shopping-list routes: guests get 401 everywhere, signed-in accounts get <c>no-store</c> answers,
 /// the capability is on <c>GET /me</c>, a request that is wrong in shape is a 400 problem naming the field.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.D)]
+[Trait("DbGroup", "D")]
 [Trait("Category", "Database")]
 public sealed class ShoppingListAccessTests(SqlServerFixture database) : ShoppingListTestBase(database)
 {

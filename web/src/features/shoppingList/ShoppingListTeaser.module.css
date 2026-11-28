@@ -5,22 +5,22 @@
   align-items: flex-start;
   gap: var(--ff-space-3);
   padding: var(--ff-space-7);
-  border: var(--ff-border-width-strong) dashed var(--ff-parchment-border);
+  border: var(--ff-border-width-strong) dashed var(--ff-color-ticket-dash);
   border-radius: var(--ff-radius-md);
-  background: var(--ff-parchment-paper);
-  box-shadow: var(--ff-shadow-parchment);
-  color: var(--ff-ink-base);
+  background: var(--ff-color-surface-ticket);
+  box-shadow: var(--ff-shadow-card);
+  color: var(--ff-color-ink);
 }
 
 .head {
   display: flex;
   align-items: center;
   gap: var(--ff-space-3);
-  color: var(--ff-wax-base);
+  color: var(--ff-color-berry);
 }
 
 .title {
-  color: var(--ff-ink-base);
+  color: var(--ff-color-ink);
   font-family: var(--ff-font-display);
   font-size: var(--ff-text-3xl);
   font-style: italic;
@@ -29,7 +29,7 @@
 }
 
 .body {
-  color: var(--ff-ink-soft);
+  color: var(--ff-color-ink-muted);
 }
 
 @media (width <= 768px) {

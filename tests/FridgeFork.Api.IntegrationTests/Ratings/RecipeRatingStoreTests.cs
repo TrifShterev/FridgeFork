@@ -15,7 +15,8 @@ namespace FridgeFork.Api.IntegrationTests.Ratings;
 /// (timestamps, concurrency, foreign keys), the idempotent delete, the caller's own vote, the totals (soft-deleted
 /// accounts are left out, and counted again after a restore) and the cascades.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class RecipeRatingStoreTests(SqlServerFixture database) : IAsyncLifetime
 {

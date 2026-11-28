@@ -12,7 +12,8 @@ namespace FridgeFork.Api.IntegrationTests.Company;
 /// or rejected states never see it. It stays out of suggestions, counts against a colleague's saved cap, and survives an
 /// organization deactivation but not the author's deletion.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class CompanySharedRecipeFlowTests(SqlServerFixture database) : CompanyApiTestBase(database)
 {

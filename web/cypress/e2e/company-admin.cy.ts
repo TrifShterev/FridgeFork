@@ -105,7 +105,9 @@ describe('CompanyAdmin: from the organization to the member shopping list', { te
       const nameEl = $name[0];
       if (!nameEl) throw new Error('company-name element not found');
       const rect = nameEl.getBoundingClientRect();
-      expect(rect.width, 'company-name width').to.be.greaterThan(200);
+      // The name is as wide as its text in the redesigned top bar (it was a fixed column before): squeezed now means wrapped onto a second line.
+      const lineHeight = parseFloat(getComputedStyle(nameEl).lineHeight);
+      expect(rect.height, 'company-name stays on one line').to.be.lessThan(lineHeight * 1.5);
       cy.dataCy('company-nav').then(($nav) => {
         const navEl = $nav[0];
         if (!navEl) throw new Error('company-nav element not found');

@@ -11,7 +11,8 @@ namespace FridgeFork.Api.IntegrationTests.Fridge;
 /// user's product id names nothing of theirs: 404 on change, no effect on remove or clear), and every level of the
 /// ladder may use it.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.D)]
+[Trait("DbGroup", "D")]
 [Trait("Category", "Database")]
 public sealed class FridgeAccessTests(SqlServerFixture database) : FridgeTestBase(database)
 {

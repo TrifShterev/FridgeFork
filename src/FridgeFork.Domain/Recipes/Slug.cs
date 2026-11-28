@@ -15,7 +15,8 @@ public static class Slug
     private const string Fallback = "recipe";
 
     // Literal segments of the recipe routes; a recipe with one of these slugs would be unreachable by slug.
-    private static readonly HashSet<string> Reserved = new(StringComparer.Ordinal) { "search" };
+    // "cuisine" and "course" are the hub routes (/recipes/cuisine/{c}, /recipes/course/{c}).
+    private static readonly HashSet<string> Reserved = new(StringComparer.Ordinal) { "search", "cuisine", "course", "browse", "facets", "sitemap-feed", "featured" };
 
     private static readonly Dictionary<char, string> Cyrillic = new()
     {
@@ -113,9 +114,35 @@ public static class Slug
         ArgumentException.ThrowIfNullOrWhiteSpace(slug);
         ArgumentException.ThrowIfNullOrWhiteSpace(suffix);
 
+        suffix = Normalize(suffix);
+        if (suffix.Length == 0)
+        {
+            suffix = "x";
+        }
+
         var tail = "-" + suffix;
         var head = slug.Length + tail.Length > MaxLength ? slug[..(MaxLength - tail.Length)].TrimEnd('-') : slug;
         return head + tail;
+    }
+
+    /// <summary>Lowercases, maps anything outside [a-z0-9-] to "-", collapses repeated dashes and trims them.</summary>
+    public static string Normalize(string? value)
+    {
+        var builder = new StringBuilder();
+        foreach (var c in (value ?? string.Empty).ToLowerInvariant())
+        {
+            var ok = c is >= 'a' and <= 'z' or >= '0' and <= '9';
+            if (ok)
+            {
+                builder.Append(c);
+            }
+            else if (builder.Length > 0 && builder[^1] != '-')
+            {
+                builder.Append('-');
+            }
+        }
+
+        return builder.ToString().TrimEnd('-');
     }
 
     private static bool IsWordEnd(string text, int index) =>

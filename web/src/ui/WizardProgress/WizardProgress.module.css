@@ -20,20 +20,20 @@
   gap: var(--ff-space-2);
   min-width: 0;
   padding-block-start: var(--ff-space-3);
-  border-block-start: var(--ff-space-1) solid var(--ff-color-border-strong);
-  color: var(--ff-color-text-muted);
+  border-block-start: var(--ff-space-1) solid var(--ff-color-line-strong);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-semibold);
 }
 
 .complete {
-  border-block-start-color: var(--ff-color-success);
-  color: var(--ff-color-success-text);
+  border-block-start-color: var(--ff-color-mint-ink);
+  color: var(--ff-color-mint-ink);
 }
 
 .current {
-  border-block-start-color: var(--ff-color-accent);
-  color: var(--ff-color-text);
+  border-block-start-color: var(--ff-color-berry);
+  color: var(--ff-color-ink);
 }
 
 .marker {
@@ -43,23 +43,23 @@
   justify-content: center;
   width: var(--ff-space-6);
   height: var(--ff-space-6);
-  border: var(--ff-border-width-strong) solid var(--ff-color-border-strong);
+  border: var(--ff-border-width-strong) solid var(--ff-color-line-strong);
   border-radius: var(--ff-radius-pill);
-  background: var(--ff-color-surface);
-  font-size: var(--ff-text-xs);
+  background: var(--ff-color-surface-card);
+  font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-bold);
 }
 
 .complete .marker {
-  border-color: var(--ff-color-success);
-  background: var(--ff-color-success);
-  color: var(--ff-color-text-on-accent);
+  border-color: var(--ff-color-mint-ink);
+  background: var(--ff-color-mint-ink);
+  color: var(--ff-color-on-berry);
 }
 
 .current .marker {
-  border-color: var(--ff-color-accent);
-  background: var(--ff-color-accent);
-  color: var(--ff-color-text-on-accent);
+  border-color: var(--ff-color-berry);
+  background: var(--ff-color-berry);
+  color: var(--ff-color-on-berry);
 }
 
 .label {
@@ -70,7 +70,7 @@
 .counter {
   display: none;
   margin: 0;
-  color: var(--ff-color-text-soft);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
 }
 

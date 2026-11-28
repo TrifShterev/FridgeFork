@@ -59,55 +59,50 @@ function allMinutesWithin(answer: SuggestionsAnswer, within: { min?: number; max
   return minutes.length;
 }
 
-describe('Cooking time: landing → fridge → results', () => {
+describe('Cooking time: Suggestions', () => {
   LANGS.forEach((lang) => {
-    it(`/${lang}: pick "up to 30 min" on the landing page → the fridge shows it, a reload keeps it, and Find recipes sends maxMinutes 30 only`, () => {
+    it(`/${lang}: pick "up to 30 min" on Suggestions → only maxMinutes 30 is sent, a reload keeps it, and the fridge page has no time filter`, () => {
       cy.intercept('POST', '/api/v1/suggestions').as('suggest');
-      cy.visit(`/${lang}`);
-      cy.dataCy('landing').should('be.visible');
-      expectChecked('landing-cooking-time', 'any');
-      cy.dataCy('landing-cooking-time').should('have.attr', 'aria-label', t(lang, 'cookingTime.label'));
+      cy.visitWithFridge(`/${lang}/recipes`, lang, SIX_PRODUCTS);
+      expectRequest('@suggest', {});
+      expectChecked('results-cooking-time', 'any');
+      cy.dataCy('results-cooking-time').should('have.attr', 'aria-label', t(lang, 'cookingTime.label'));
 
-      pick('landing-cooking-time', '30');
-      cy.dataCy('landing-cta').click();
-
-      cy.location('pathname').should('eq', `/${lang}/fridge`);
-      expectChecked('fridge-cooking-time', '30');
-      cy.reload();
-      expectChecked('fridge-cooking-time', '30');
-      cy.window().then((win) => {
-        expect(JSON.parse(win.localStorage.getItem(STORAGE_KEY) ?? 'null')).to.deep.equal({ v: 1, data: '30' });
-      });
-
-      cy.addProducts(lang, SIX_PRODUCTS);
-      cy.dataCy('fridge-find').click();
-
-      cy.location('pathname').should('eq', `/${lang}/recipes`);
-      expectChecked('results-cooking-time', '30');
+      pick('results-cooking-time', '30');
       expectRequest('@suggest', { maxMinutes: 30 }).then((answer) => {
         expect(allMinutesWithin(answer, { max: 30 }), 'results in range').to.be.greaterThan(0);
       });
       cy.dataCy('results-recipe').should('have.length.greaterThan', 0);
       cy.dataCy('results-time-empty').should('not.exist');
+      cy.window().then((win) => {
+        expect(JSON.parse(win.localStorage.getItem(STORAGE_KEY) ?? 'null')).to.deep.equal({ v: 1, data: '30' });
+      });
+
+      cy.reload();
+      expectChecked('results-cooking-time', '30');
+      cy.visit(`/${lang}/fridge`);
+      cy.dataCy('fridge-page').should('be.visible');
+      cy.dataCy('fridge-cooking-time').should('not.exist');
+      cy.dataCy('landing-cooking-time').should('not.exist');
     });
   });
 
-  it('the choice made on the fridge page is the one the results page starts with, and a bucket can be changed back to any', () => {
+  it('the choice survives leaving Suggestions for the fridge and coming back, and a bucket can be changed back to any', () => {
     cy.intercept('POST', '/api/v1/suggestions').as('suggest');
-    cy.visitWithFridge('/en/fridge', 'en', SIX_PRODUCTS);
+    cy.visitWithFridge('/en/recipes', 'en', SIX_PRODUCTS);
+    expectRequest('@suggest', {});
 
-    pick('fridge-cooking-time', '60');
+    pick('results-cooking-time', '60');
+    expectRequest('@suggest', { maxMinutes: 60 });
+    cy.dataCy('header-nav-fridge').click();
+    cy.dataCy('fridge-page').should('be.visible');
     cy.dataCy('fridge-find').click();
 
     expectChecked('results-cooking-time', '60');
-    expectRequest('@suggest', { maxMinutes: 60 });
     pick('results-cooking-time', 'any');
-    expectRequest('@suggest', {});
     cy.window().then((win) => {
       expect(win.localStorage.getItem(STORAGE_KEY), '"any" is not stored').to.equal(null);
     });
-    cy.dataCy('header-nav-fridge').click();
-    expectChecked('fridge-cooking-time', 'any');
   });
 
   it('results: changing the time refetches with the new bounds (15, 120 → maxMinutes only, over120 → minMinutes 121 only)', () => {
@@ -175,28 +170,22 @@ describe('Cooking time: landing → fridge → results', () => {
     expectChecked('results-cooking-time', '30');
   });
 
-  it('fewer than 3 products is still the hint, with or without a time', () => {
-    cy.intercept('POST', '/api/v1/suggestions').as('suggest');
+  it('fewer than 3 products is still the hint and has no time filter', () => {
     cy.visitWithFridge('/en/recipes', 'en', ['egg', 'potato']);
-    cy.wait('@suggest');
 
-    pick('results-cooking-time', '15');
-
-    expectRequest('@suggest', { maxMinutes: 15 }).then((answer) => {
-      expect(answer.gate).to.equal('hint');
-    });
     cy.dataCy('results-hint').should('be.visible');
+    cy.dataCy('results-cooking-time').should('not.exist');
     cy.dataCy('results-time-empty').should('not.exist');
   });
 
   it('a stored cooking time that is not a bucket is ignored → any', () => {
-    cy.visit('/en', {
-      onBeforeLoad(win) {
-        win.localStorage.setItem(STORAGE_KEY, JSON.stringify({ v: 1, data: '45' }));
-      },
+    cy.visitWithFridge('/en/recipes', 'en', SIX_PRODUCTS);
+    cy.window().then((win) => {
+      win.localStorage.setItem(STORAGE_KEY, JSON.stringify({ v: 1, data: '45' }));
     });
+    cy.reload();
 
-    expectChecked('landing-cooking-time', 'any');
+    expectChecked('results-cooking-time', 'any');
   });
 });
 

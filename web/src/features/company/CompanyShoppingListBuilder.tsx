@@ -1,6 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
 import {
   useBuildCompanyShoppingList,
   useListCompanyUserFridges,
@@ -141,6 +143,7 @@ export function CompanyShoppingListBuilder({ userId }: CompanyShoppingListBuilde
         {t('company.shopping.title')}
       </h2>
       <p className={styles.hint}>{t('company.shopping.lead')}</p>
+      <BlogLink article={BLOG_ARTICLE.restaurantKitchens} textKey="blogLinks.companyLists" data-cy="company-shopping-blog-link" />
 
       <fieldset className={styles.fieldset} data-cy="company-shopping-custom">
         <legend className={styles.legend}>{t('company.shopping.chooseMenus')}</legend>

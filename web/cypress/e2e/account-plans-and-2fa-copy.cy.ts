@@ -29,7 +29,10 @@ describe('Plan prices: the monthly figure only, and no VAT note outside sign-up'
 
       cy.dataCy('pro-prices').should('be.visible');
       cy.dataCy('pro-price-monthly').should('have.text', t(lang, 'pro.priceMonthly', { price: money(lang, 4.99) }));
-      cy.dataCy('pro-price-yearly').should('contain.text', money(lang, 4.49)).and('contain.text', money(lang, 53.89));
+      // The page opens on Monthly: switch to Yearly for the per-month figure and the yearly total.
+      cy.dataCy('pro-billing-yearly').click();
+      cy.dataCy('pro-price-yearly').should('have.text', t(lang, 'pro.priceMonthly', { price: money(lang, 4.49) }));
+      cy.dataCy('pro-prices').should('contain.text', money(lang, 53.89));
       cy.dataCy('pro-vat-note').should('have.text', t(lang, 'plans.vatNote'));
       cy.dataCy('pro-pro-vat').should('be.visible');
       cy.dataCy('signup-plan-vat-note').should('not.exist');

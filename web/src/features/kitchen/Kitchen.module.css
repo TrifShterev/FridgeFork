@@ -14,21 +14,21 @@
 .h2 {
   font-family: var(--ff-font-display);
   font-size: var(--ff-text-4xl);
-  font-weight: var(--ff-weight-semibold);
+  font-weight: var(--ff-weight-black);
 }
 
 .h3 {
   font-family: var(--ff-font-display);
   font-size: var(--ff-text-2xl);
-  font-weight: var(--ff-weight-semibold);
+  font-weight: var(--ff-weight-black);
 }
 
 .lead {
-  color: var(--ff-color-text-soft);
+  color: var(--ff-color-ink-muted);
 }
 
 .muted {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
 }
 
@@ -53,11 +53,11 @@
   gap: var(--ff-space-2);
   padding: var(--ff-space-4) var(--ff-space-5);
   border-radius: var(--ff-radius-xl);
-  background: var(--ff-color-surface-notice);
+  background: var(--ff-color-peach);
 }
 
 .bannerLink {
-  color: var(--ff-color-link);
+  color: var(--ff-color-berry);
   font-weight: var(--ff-weight-bold);
 }
 
@@ -145,9 +145,9 @@
   justify-content: space-between;
   gap: var(--ff-space-3);
   padding: var(--ff-space-3) var(--ff-space-4);
-  border: var(--ff-border-width) solid var(--ff-color-border);
+  border: var(--ff-border-width) solid var(--ff-color-line);
   border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-surface);
+  background: var(--ff-color-surface-card);
 }
 
 .rowMain {
@@ -175,7 +175,7 @@
 }
 
 .gone {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-style: italic;
 }
 
@@ -192,7 +192,7 @@
   max-height: 16rem;
   padding: 0;
   overflow-y: auto;
-  border: var(--ff-border-width) solid var(--ff-color-border);
+  border: var(--ff-border-width) solid var(--ff-color-line);
   border-radius: var(--ff-radius-lg);
   list-style: none;
 }
@@ -203,19 +203,19 @@
   align-items: center;
   min-height: var(--ff-control-lg);
   padding: var(--ff-space-2) var(--ff-space-3);
-  border-bottom: var(--ff-border-width) solid var(--ff-color-divider);
+  border-bottom: var(--ff-border-width) solid var(--ff-color-line);
   cursor: pointer;
 }
 
 .pickLabel:hover {
-  background: var(--ff-color-surface-subtle);
+  background: var(--ff-color-surface-page);
 }
 
 .pickInput {
   flex: none;
   width: var(--ff-icon-md);
   height: var(--ff-icon-md);
-  accent-color: var(--ff-color-accent);
+  accent-color: var(--ff-color-berry);
 }
 
 .pickText {
@@ -226,13 +226,13 @@
 
 .pickKind {
   flex: none;
-  color: var(--ff-color-text-muted);
-  font-size: var(--ff-text-xs);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-sm);
 }
 
 .pickEmpty {
   padding: var(--ff-space-4);
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
 }
 
 /* Cookbook cards. */
@@ -241,9 +241,9 @@
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  border: var(--ff-border-width) solid var(--ff-color-border);
-  border-radius: var(--ff-radius-3xl);
-  background: var(--ff-color-surface);
+  border: var(--ff-border-width) solid var(--ff-color-line);
+  border-radius: var(--ff-radius-2xl);
+  background: var(--ff-color-surface-card);
   box-shadow: var(--ff-shadow-card);
 }
 
@@ -252,8 +252,8 @@
   align-items: center;
   justify-content: center;
   aspect-ratio: 16 / 9;
-  background: var(--ff-course-other-bg);
-  color: var(--ff-course-other-text);
+  background: var(--ff-color-lavender);
+  color: var(--ff-color-lavender-ink);
 }
 
 .bookCoverImage {
@@ -272,7 +272,7 @@
 .bookTitle {
   font-family: var(--ff-font-display);
   font-size: var(--ff-text-2xl);
-  font-weight: var(--ff-weight-semibold);
+  font-weight: var(--ff-weight-black);
   line-height: var(--ff-leading-snug);
   overflow-wrap: anywhere;
 }
@@ -290,7 +290,7 @@
 .bookDescription {
   display: -webkit-box;
   overflow: hidden;
-  color: var(--ff-color-text-soft);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
@@ -303,7 +303,7 @@
 
 .menuDishes {
   padding: 0;
-  color: var(--ff-color-text-soft);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
   list-style: none;
 }

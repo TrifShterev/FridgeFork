@@ -8,6 +8,10 @@ import { dc } from '../support/dc';
 import { LANGS, t } from '../support/i18n';
 import { endSession, mountConnected, USER } from '../support/mountConnected';
 
+beforeEach(() => {
+  cy.viewport(1280, 900);
+});
+
 afterEach(() => {
   endSession();
 });
@@ -19,12 +23,34 @@ describe('Pro page: the plan cards', () => {
       mountConnected(lang, createElement(ProPage));
       cy.wait('@getPlans');
 
-      dc('pro-free-row-customMenus').should('contain.text', t(lang, 'pro.compare.notIncluded'));
-      dc('pro-pro-row-savedRecipes').should('contain.text', '3');
-      dc('pro-premium-row-spins').should('contain.text', t(lang, 'pro.compare.unlimited'));
-      dc('pro-premium-row-snap').should('contain.text', t(lang, 'pro.compare.unlimited'));
-      dc('pro-pro-row-planner').should('contain.text', t(lang, 'pro.compare.days', { count: 14 }));
+      // The comparison table lists every row against every plan; the cards lead with at most four.
+      dc('pro-compare-customMenus-free').should('contain.text', t(lang, 'pro.compare.notIncluded'));
+      dc('pro-compare-savedRecipes-pro').should('contain.text', '3');
+      dc('pro-compare-spins-premium').should('contain.text', t(lang, 'pro.compare.unlimited'));
+      dc('pro-compare-snap-premium').should('contain.text', t(lang, 'pro.compare.unlimited'));
+      dc('pro-compare-planner-pro').should('contain.text', t(lang, 'pro.compare.days', { count: 14 }));
     });
+  });
+
+  it('a card shows at most four rows, and leaves out what the plan does not include', () => {
+    stubPlans({ ...PLANS, snapFridgeAvailable: true });
+    mountConnected('en', createElement(ProPage));
+    cy.wait('@getPlans');
+
+    (['free', 'pro', 'premium'] as const).forEach((plan) => {
+      dc(`pro-${plan}-bullets`).find('li').should('have.length.at.most', 4);
+    });
+    dc('pro-free-bullets').should('not.contain.text', t('en', 'pro.compare.notIncluded'));
+    dc('pro-premium-row-spins').should('contain.text', t('en', 'pro.compare.unlimited'));
+  });
+
+  it('the Free card shows its name once, with the price line "€0"', () => {
+    stubPlans();
+    mountConnected('en', createElement(ProPage));
+    cy.wait('@getPlans');
+
+    dc('pro-free-price').should('contain.text', t('en', 'pro.compare.freePrice'));
+    dc('pro-plan-name-free').should('have.length', 1);
   });
 
   it('every price surface says the prices exclude VAT', () => {

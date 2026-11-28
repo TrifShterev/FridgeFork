@@ -1,0 +1,83 @@
+.title {
+  margin: 0;
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-display-l);
+  font-weight: var(--ff-weight-display);
+  letter-spacing: var(--ff-tracking-display);
+  line-height: var(--ff-leading-display-l);
+  overflow-wrap: anywhere;
+}
+
+/* The open cookbook: a white page with a rose spine on its left edge. */
+.open {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-6);
+  padding: var(--ff-space-6) var(--ff-space-6) var(--ff-space-6) calc(var(--ff-space-6) + var(--ff-space-3));
+  overflow: hidden;
+  border: var(--ff-border-width) solid var(--ff-color-line);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface-card);
+  box-shadow: var(--ff-shadow-card);
+}
+
+.open::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: var(--ff-space-3);
+  background: var(--ff-color-rose);
+  content: '';
+}
+
+.h2 {
+  margin: 0;
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-display-m);
+  font-weight: var(--ff-weight-display);
+  line-height: var(--ff-leading-display-m);
+}
+
+.entries {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-3);
+  padding: var(--ff-space-3) 0;
+  border-bottom: var(--ff-border-width) solid var(--ff-color-line);
+}
+
+.entry:last-child {
+  border-bottom: none;
+}
+
+.thumb {
+  flex: none;
+  width: calc(var(--ff-space-10) + var(--ff-space-4));
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-2);
+}
+
+@media (width <= 768px) {
+  .open {
+    padding: var(--ff-space-4) var(--ff-space-4) var(--ff-space-4) calc(var(--ff-space-4) + var(--ff-space-3));
+  }
+
+  .controls {
+    flex-basis: 100%;
+  }
+}

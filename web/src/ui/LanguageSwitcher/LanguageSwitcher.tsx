@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
-import { LANGUAGES, switchLanguageInPath } from '../../i18n/languages';
+import { switchLanguageHref } from '../../blog/links';
 import { useLanguage } from '../../i18n/useLanguage';
 import { VisuallyHidden } from '../VisuallyHidden/VisuallyHidden';
 import { cx } from '../cx';
 import styles from './LanguageSwitcher.module.css';
+import { useAvailableLanguages } from './useAvailableLanguages';
 
 export interface LanguageSwitcherProps {
   /**
@@ -46,13 +47,14 @@ function LanguageInline({ onSurface, className, 'data-cy': dataCy }: InnerProps)
   const { t } = useTranslation();
   const current = useLanguage();
   const { pathname, search, hash } = useLocation();
+  const languages = useAvailableLanguages(pathname, current);
 
   return (
     <div role="group" aria-label={t('nav.language')} className={cx(styles.group, styles.long, onSurface && styles.onSurface, className)} data-cy={dataCy}>
-      {LANGUAGES.map((lang) => (
+      {languages.map((lang) => (
         <Link
           key={lang}
-          to={`${switchLanguageInPath(pathname, lang)}${search}${hash}`}
+          to={switchLanguageHref(pathname, search, hash, lang)}
           lang={lang}
           hrefLang={lang}
           aria-current={lang === current ? 'true' : undefined}
@@ -75,6 +77,7 @@ function LanguageDropdown({ onSurface, className, 'data-cy': dataCy }: InnerProp
   const { t } = useTranslation();
   const current = useLanguage();
   const { pathname, search, hash, key } = useLocation();
+  const languages = useAvailableLanguages(pathname, current);
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -121,10 +124,10 @@ function LanguageDropdown({ onSurface, className, 'data-cy': dataCy }: InnerProp
         <VisuallyHidden>{` ${t(`language.${current}`)} – ${t('nav.language')}`}</VisuallyHidden>
       </button>
       <ul id={panelId} className={styles.panel} hidden={!open} aria-label={t('nav.language')} data-cy={`${dataCy}-panel`}>
-        {LANGUAGES.map((lang) => (
+        {languages.map((lang) => (
           <li key={lang}>
             <Link
-              to={`${switchLanguageInPath(pathname, lang)}${search}${hash}`}
+              to={switchLanguageHref(pathname, search, hash, lang)}
               lang={lang}
               hrefLang={lang}
               aria-current={lang === current ? 'true' : undefined}

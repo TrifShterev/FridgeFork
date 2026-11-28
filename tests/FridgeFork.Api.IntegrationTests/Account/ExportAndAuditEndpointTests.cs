@@ -14,7 +14,8 @@ namespace FridgeFork.Api.IntegrationTests.Account;
 /// <c>GET /me/export</c> (headers, own data only, no credentials, hidden fridges included, audited, 5 an hour, 401 for a
 /// guest) and <c>GET /admin/audit</c> (access ladder, filters, ordering, bounds, paging, reading writes no row).
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.A)]
+[Trait("DbGroup", "A")]
 [Trait("Category", "Database")]
 public sealed class ExportAndAuditEndpointTests(SqlServerFixture database) : PlanApiTestBase(database)
 {

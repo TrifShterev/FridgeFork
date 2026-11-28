@@ -11,7 +11,8 @@ namespace FridgeFork.Api.IntegrationTests.Scans;
 /// What uses quota and what does not (plan sections 9, 12, 18 criteria 4 and 14): a failed scan, a repeated photo, a reused
 /// Idempotency-Key and the poor-photo allowance; and the fallback model answering once.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.D)]
+[Trait("DbGroup", "D")]
 [Trait("Category", "Database")]
 public sealed class ScanQuotaApiTests(SqlServerFixture database) : ScanTestBase(database)
 {

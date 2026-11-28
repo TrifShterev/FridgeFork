@@ -67,6 +67,8 @@ describe('Print rules for a Pro account (saved recipes only)', () => {
         saveRecipes(token, [slug]);
         cy.reload();
         stubPrint();
+        // Print decides from the saved list, which arrives after the page: click only once the page knows the recipe is saved.
+        cy.dataCy('recipe-save').should('have.attr', 'aria-pressed', 'true');
         cy.dataCy('recipe-print').should('be.visible').click();
         cy.dataCy('pro-upsell').should('not.exist');
         cy.get('@print').should('have.been.calledOnce');
@@ -91,7 +93,7 @@ describe('Print rules for an Admin account (every recipe)', () => {
     signInAsAdminThroughForm('en');
     cy.visitWithFridge('/en/recipes', 'en', SIX_PRODUCTS);
     // The card's own link opens the recipe (a click on the card body does not navigate).
-    cy.dataCy('results-recipe-view').first().click();
+    cy.dataCy('results-recipe-link').first().click();
     cy.dataCy('recipe-print').should('be.visible');
     stubPrint();
     cy.dataCy('recipe-print').click();

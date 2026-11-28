@@ -12,7 +12,7 @@ namespace FridgeFork.Api.IntegrationTests.Fridge;
 /// <summary>
 /// The shared plumbing of the server-fridge tests: start the API on the shopping seed (the same products: tomato, flour,
 /// milk, egg, salt, basil, sugar with an English draft name, and the pending "mystery"), sign users in, call the routes,
-/// read the answers. Each concrete class carries <c>[Collection(DatabaseCollection.Name)]</c> and
+/// read the answers. Each concrete class carries a <c>[Collection(DatabaseCollection.X)]</c> + <c>[Trait("DbGroup", "X")]</c> pair (X = A, B, C, D or Serial) and
 /// <c>[Trait("Category", "Database")]</c> itself.
 /// </summary>
 public abstract class FridgeTestBase(SqlServerFixture database) : DatabaseTest(database)

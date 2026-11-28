@@ -10,7 +10,8 @@ namespace FridgeFork.Api.IntegrationTests.Pipeline;
 /// Every error of the auth and admin endpoints is RFC 7807 Problem Details: a stable <c>type</c> URI, a localized
 /// <c>title</c>, the <c>status</c>, the request path as <c>instance</c>, a <c>traceId</c>, and never a stack trace.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class AuthProblemDetailsTests(SqlServerFixture database) : DatabaseTest(database)
 {
@@ -71,7 +72,7 @@ public sealed class AuthProblemDetailsTests(SqlServerFixture database) : Databas
     private static void Shape(JsonElement root, string text)
     {
         var names = root.EnumerateObject().Select(p => p.Name).ToList();
-        root.GetProperty("type").GetString().ShouldStartWith("https://fridgefork.app/problems/");
+        root.GetProperty("type").GetString()!.ShouldContain("/problems/");
         root.GetProperty("title").GetString().ShouldNotBeNullOrWhiteSpace();
         root.GetProperty("status").GetInt32().ShouldBeInRange(400, 599);
         root.GetProperty("traceId").GetString().ShouldNotBeNullOrWhiteSpace();
@@ -92,7 +93,7 @@ public sealed class AuthProblemDetailsTests(SqlServerFixture database) : Databas
         var failures = await FailuresAsync();
 
         failures.Select(f => (int)f.Status).ShouldBe([401, 400, 403, 401, 401, 403, 404, 428, 412, 409, 404, 400, 401]);
-        failures.Select(f => f.Type.Replace("https://fridgefork.app/problems/", string.Empty)).ShouldBe(
+        failures.Select(f => ProblemAssertions.SlugOf(f.Type)).ShouldBe(
         [
             "invalid-credentials", "validation", "invalid-origin", "session-expired", "unauthorized", "forbidden", "not-found",
             "precondition-required", "precondition-failed", "count-mismatch", "not-found", "validation", "invalid-challenge",

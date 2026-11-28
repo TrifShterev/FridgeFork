@@ -3,8 +3,10 @@ using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Abstractions.Companies;
 using FridgeFork.Application.Abstractions.Ratings;
 using FridgeFork.Application.Abstractions.Recipes;
+using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Ratings;
+using FridgeFork.Application.Suggestions;
 using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Application.Users;
 using FridgeFork.Domain.Catalogue;
@@ -60,6 +62,30 @@ public sealed class GetRecipeQueryValidator : AbstractValidator<GetRecipeQuery>
 /// deleted). Plain text.
 /// </param>
 /// <param name="IsMine">True when the signed-in caller wrote this recipe (always false for guests).</param>
+/// <param name="CommentCount">
+/// Public comments (not deleted or hidden) on the recipe, from the in-memory comment-count cache; 0 when none, not loaded
+/// yet, or the recipe is not listed (comments are closed then).
+/// </param>
+/// <param name="UpdatedAt">
+/// When the recipe or its text in <paramref name="Language"/> last changed (UTC). Shown as "Updated {date}" and used as
+/// the page's <c>dateModified</c> / sitemap <c>lastmod</c>.
+/// </param>
+/// <param name="IsIndexable">
+/// True when search engines may index the page: the recipe is listed (public, shown) and its content is not from
+/// gotvach.bg (<c>contentSource</c> ≠ <c>gotvach</c>). When false, render <c>noindex</c>, no canonical or hreflang, and no
+/// JSON-LD. The API response itself always carries <c>X-Robots-Tag: noindex</c>.
+/// </param>
+/// <param name="ContentSource">
+/// Where the content comes from: <c>gotvach</c> (gotvach.bg; link the source, never indexable), <c>kaggle</c> (dataset
+/// licensed CC BY-SA 3.0: show the attribution and licence link), <c>web</c> (found by the web engine), <c>user</c>,
+/// <c>admin</c>.
+/// </param>
+/// <param name="Related">
+/// Up to 6 indexable recipes for the "related recipes" block, shown in <paramref name="Language"/> itself: the same cuisine
+/// first (same course before other courses), then the same course from other cuisines; never this recipe and never a
+/// gotvach.bg one. Each recipe page gets its own stable mix. Empty when the recipe has neither cuisine nor course. From
+/// the in-memory index (no query).
+/// </param>
 /// <param name="ImageUrl">Path of the recipe's photo (<c>/api/v1/media/recipes/{key}.webp</c>), or null when it has none (the app shows a placeholder).</param>
 /// <param name="ImageCredit">Who to credit for the photo, or null when there is no photo or no usable credit.</param>
 /// <param name="Rating">
@@ -94,6 +120,11 @@ public sealed record RecipeDetailDto(
     Visibility Visibility,
     string? AuthorName,
     bool IsMine,
+    int CommentCount,
+    DateTimeOffset UpdatedAt,
+    bool IsIndexable,
+    ContentSource ContentSource,
+    IReadOnlyList<RecipeCardDto> Related,
     string? ImageUrl = null,
     ImageCreditDto? ImageCredit = null,
     RecipeRatingDto? Rating = null,
@@ -139,7 +170,9 @@ public sealed record RecipeStepDto(int Number, string Text);
 /// which leaves it null once the author's account is deleted. Diets come from the in-memory <see cref="CatalogueIndex"/>
 /// (no extra query); they are empty when the recipe is not indexed (never for a private one) or the index is not loaded yet.
 /// The rating of a listed recipe comes from the in-memory <see cref="RecipeRatingCache"/>; the caller's own vote is one
-/// keyed read, only when signed in and not the author.
+/// keyed read, only when signed in and not the author. <c>isIndexable</c> is <see cref="RecipeIndexing"/> over the
+/// listing rule and the reader's <c>ContentSource</c>; <c>related</c> (<see cref="RelatedRecipes"/>) and
+/// <c>commentCount</c> come from memory (no extra query).
 /// </summary>
 public sealed class GetRecipeHandler(
     IRecipeDetailReader reader,
@@ -147,7 +180,8 @@ public sealed class GetRecipeHandler(
     ICurrentUser caller,
     RecipeRatingCache? ratings = null,
     IRecipeRatingStore? ratingStore = null,
-    ICompanyDirectory? companies = null)
+    ICompanyDirectory? companies = null,
+    RecipeCommentCountCache? comments = null)
 {
     /// <summary>Returns the page, or null when the recipe does not exist or the caller may not see it.</summary>
     public async Task<RecipeDetailDto?> HandleAsync(GetRecipeQuery query, Language language, CancellationToken cancellationToken)
@@ -197,6 +231,7 @@ public sealed class GetRecipeHandler(
 
         var rating = await RatingOfAsync(record, isMine, cancellationToken);
         var imageUrl = MediaKeys.PublicPathOrNull(record.ImageKey);
+        var isListed = RecipeVisibility.IsListed(record.Origin, record.Visibility, record.Statuses);
         return new RecipeDetailDto(
             record.Id,
             record.Slug,
@@ -220,6 +255,11 @@ public sealed class GetRecipeHandler(
             record.Visibility,
             record.Origin == Origin.User && !string.IsNullOrWhiteSpace(record.AuthorName) ? record.AuthorName.Trim() : null,
             isMine,
+            isListed ? comments?.Get(record.Id) ?? 0 : 0,
+            Utc.From(record.UpdatedAt),
+            RecipeIndexing.IsIndexable(isListed, record.ContentSource),
+            record.ContentSource,
+            RelatedOf(record, text.Lang),
             imageUrl,
             imageUrl is null ? null : CreditOf(record.ImageAttribution, record.ImageSourceUrl),
             rating,
@@ -275,6 +315,16 @@ public sealed class GetRecipeHandler(
         && string.IsNullOrEmpty(url.UserInfo)
             ? new ImageCreditDto(attribution.Trim(), url.AbsoluteUri)
             : null;
+
+    /// <summary>
+    /// Up to <see cref="RelatedRecipes.Count"/> related indexable recipes shown in <paramref name="language"/>, as cards
+    /// (<see cref="RelatedRecipes.For"/>); empty when the index is not loaded (never throws).
+    /// </summary>
+    private IReadOnlyList<RecipeCardDto> RelatedOf(RecipeDetailRecord record, Language language) =>
+        index.Snapshot is { } data
+            ? [.. RelatedRecipes.For(data, record.Id, record.Cuisine, record.Course, language)
+                .Select(r => RecipeCards.Plain(r, language, ratings, comments))]
+            : [];
 
     /// <summary>The recipe's diet codes from the index snapshot; empty when not indexed or not loaded (never throws).</summary>
     private IReadOnlyList<string> DietsOf(Guid recipeId) =>

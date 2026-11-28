@@ -14,10 +14,10 @@
   padding: var(--ff-space-1-5);
   overflow-y: auto;
   list-style: none;
-  border: var(--ff-border-width) solid var(--ff-color-border);
+  border: var(--ff-border-width) solid var(--ff-color-line);
   border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-surface);
-  box-shadow: var(--ff-shadow-raised);
+  background: var(--ff-color-surface-card);
+  box-shadow: var(--ff-shadow-card-hover);
 }
 
 .option {
@@ -36,8 +36,8 @@
 
 /* The highlight is an accent outline (5.1:1 on white, 4.2:1 on the tint), so it does not rely on the pale tint. */
 .option[aria-selected="true"] {
-  background: var(--ff-color-surface-highlight);
-  outline: 2px solid var(--ff-color-accent);
+  background: var(--ff-color-berry-tint);
+  outline: 2px solid var(--ff-color-berry);
   outline-offset: -2px;
 }
 
@@ -53,12 +53,12 @@
 }
 
 .optionHint {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
 }
 
 .status {
   padding: var(--ff-space-2-5) var(--ff-space-3);
-  color: var(--ff-color-text-muted);
-  font-size: var(--ff-text-md);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-base);
 }

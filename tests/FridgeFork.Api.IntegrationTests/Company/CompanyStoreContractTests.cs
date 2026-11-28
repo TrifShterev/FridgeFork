@@ -20,7 +20,8 @@ namespace FridgeFork.Api.IntegrationTests.Company;
 /// directory (always the database now), the fridge item store (hidden or foreign fridge is not found, the active pointer stays),
 /// the submission scope and the own-recipe card reader (<c>IsOwn</c> and which colleague recipes qualify).
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class CompanyStoreContractTests(SqlServerFixture database) : CompanyApiTestBase(database)
 {

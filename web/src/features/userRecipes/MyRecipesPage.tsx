@@ -1,6 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
 import {
   getGetDashboardQueryKey,
   getListMyRecipesQueryKey,
@@ -189,6 +191,7 @@ function MyRecipes() {
           <ButtonLink to={paths.myRecipeNew(lang)} variant="primary" size="lg" data-cy="my-recipes-empty-add">
             {t('userRecipes.page.add')}
           </ButtonLink>
+          <BlogLink article={BLOG_ARTICLE.familyRecipes} textKey="blogLinks.familyRecipes" data-cy="my-recipes-empty-blog-link" />
         </section>
       ) : (
         <ul className={styles.list} aria-busy={query.isFetching} data-cy="my-recipes-list">

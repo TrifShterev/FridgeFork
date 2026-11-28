@@ -2,36 +2,46 @@
 # ── PLACEMENT ─────────────────────────────────────────────────────────────
 # URL:          /en/blog/organize-your-recipes
 # Wave:         Wave 2 (My Kitchen and Cookbooks are built)
-# Role:         Covers the "My Kitchen" and "Cookbooks" features; links to E2, D3, D4
+# Role:         Covers "My Kitchen" and "Cookbooks"; links to E2, D3, D4
 # Linked from:  My Kitchen empty state ("Nothing saved yet") · My Kitchen → Cookbooks tab when
 #               locked ("Keep recipes in cookbooks") and when empty ("No cookbooks yet") · Pro
 #               page row "Cookbooks" · E2 · D4
+# Hub link:     /en/recipes/course/dessert (in the body)
+# Checked:      2026-11-22 against en.json (kitchen.tabs.*, kitchen.search.*, kitchen.cookbooks.*,
+#               kitchen.cookbook.*, kitchenHome.*, upsell.print*), paths.ts (/dashboard,
+#               /dashboard?tab=cookbooks) and Capabilities.cs (RecipePrintRule: none / saved / any;
+#               own approved recipes always printable; cookbooks Pro and up).
 # ──────────────────────────────────────────────────────────────────────────
+draft: true
 id: organize-your-recipes
 title: "How to organize your recipes: one kitchen for everything you love to cook"
 seoTitle: "How to Organize Your Recipes Digitally | FridgeFork"
-description: "Screenshots, bookmarks, a drawer of cards: recipes end up everywhere. How to collect them in one place, sort them into cookbooks and find any dish fast."
-date: 2026-12-15 # TODO: set on publish
-updated: 2026-12-15
+description: "Screenshots, bookmarks, a drawer of cards: recipes end up everywhere. How to collect them in one place, sort them into cookbooks and find any dish in seconds."
+date: 2026-11-26
+updated: 2026-11-26
 author: fridgefork-team
 image: /images/blog/organize-your-recipes.webp
-imageAlt: "A tablet showing a list of recipe collections on a kitchen counter next to a stack of handwritten recipe cards"
+ogImage: /images/blog/organize-your-recipes-og.jpg
+imageAlt: "Two slices of upside-down apple cake with a spoonful of dark jam on a white plate and a red-and-white checked cloth"
 tags: [recipes-and-cookbooks]
 features: [my-kitchen, cookbooks, menus]
 pillar: false
 takeaways:
   - "Keep every recipe you love in one place, not across five apps."
   - "Sort by how you cook, not by ingredient: weeknights, guests, seasons."
-  - "My Kitchen holds your saved recipes, menus, cookbooks and meal plan, all searchable."
-  - "With Pro, cookbooks let you group recipes and menus in the order you like."
+  - "My Kitchen holds your saved and own recipes, menus, cookbooks and meal plan, with one search."
+  - "With Pro or Premium, cookbooks group recipes and menus in the order you like."
 faq:
   - q: "What's the best way to organize recipes?"
     a: "Collect them in one place, then group them by how you actually cook: quick weeknight meals, cooking for guests, seasonal dishes, family favourites."
   - q: "What is My Kitchen in FridgeFork?"
-    a: "Your personal space in FridgeFork, with tabs for saved and own recipes, menus, cookbooks and the meal planner, plus one search across all of them."
+    a: "Your personal space in FridgeFork, with Recipes, Menus, Cookbooks and Planner tabs, plus one search across your saved and own recipes, your menus and your cookbooks."
   - q: "If I delete a cookbook, do I lose the recipes?"
     a: "No. Deleting a cookbook removes only the cookbook. The recipes and menus in it stay saved."
-recipes: []
+recipes:
+  - everyday-pancakes
+  - paprika-roast-chicken-with-sweet-onion
+  - nonna-s-biscotti
 cta:
   feature: my-kitchen
   label: "Open My Kitchen"
@@ -55,7 +65,7 @@ Most people sort recipes by ingredient or course (chicken, desserts…). That's 
 - **Family favourites**
 - **To try**
 
-A recipe can belong in more than one.
+A recipe can belong in more than one. The cards below show the idea: weekend pancakes, a paprika roast chicken for a weeknight, and biscotti for when guests come over. For more sweet ideas, browse our [desserts](/en/recipes/course/dessert).
 
 ## Step 3: Keep it lean
 
@@ -69,23 +79,25 @@ Give recipes and collections clear names, and use a tool with search.
 
 **My Kitchen** is your personal space in FridgeFork. It has four tabs:
 
-- **Recipes**: everything you've saved, plus the recipes you've written yourself.
-- **Menus**: three-course menus you've saved from your results, and menus you've built.
+- **Recipes**: everything you've saved with the bookmark, plus the recipes you've written yourself.
+- **Menus**: three-course menus you've saved from your suggestions, and menus you've built.
 - **Cookbooks**: your own collections of recipes and menus.
 - **Planner**: your meal calendar.
 
-A single search covers your saved and own recipes, your menus and your cookbooks.
+*Search My Kitchen* covers your saved and own recipes, your menus and your cookbooks in one box. And when you sign in, your Kitchen Home shows your saved recipes, saved menus and cookbooks at a glance, next to your fridge, planner and shopping list.
 
-### Cookbooks (Pro)
+### Cookbooks (Pro and Premium)
 
 A cookbook gathers your saved recipes and menus in one place, in the order you choose:
 
-- Give it a **name** and an optional **description**.
-- **Add recipes or menus** in bulk, or use *Add to cookbook* on any saved recipe or menu.
+- Press *Create cookbook*, give it a **name** and an optional **description**.
+- **Add recipes or menus** several at a time, or use *Add to cookbook* on any saved recipe or menu.
 - **Reorder** entries with the up and down buttons.
 - **Deleting a cookbook** removes only the cookbook: the recipes and menus in it stay saved.
 
-Saving recipes and menus works with a free account. Cookbooks, building your own menus and the meal planner come with Pro. [Compare the plans](/en/pro).
+Saving recipes and menus works with a free account. Cookbooks, building your own menus and the meal planner come with Pro and Premium. Each plan keeps a different number of saved recipes, menus and cookbooks; [the plans page](/en/pro) has the numbers.
+
+**Printing:** the shopping list prints on every plan, and so do your own approved recipes. Pro also prints the recipes you've saved; Premium prints any recipe.
 
 [Open My Kitchen](/en/dashboard)
 

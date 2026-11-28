@@ -7,7 +7,8 @@ using Microsoft.EntityFrameworkCore;
 namespace FridgeFork.Api.IntegrationTests.Comments;
 
 /// <summary>The comment-email preference and the reply e-mails (captured in memory by <see cref="CapturingEmailSender"/>).</summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.D)]
+[Trait("DbGroup", "D")]
 [Trait("Category", "Database")]
 public sealed class CommentNotificationTests(SqlServerFixture database) : CommentTestBase(database)
 {

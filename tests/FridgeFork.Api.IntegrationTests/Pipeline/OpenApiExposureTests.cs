@@ -8,6 +8,7 @@ namespace FridgeFork.Api.IntegrationTests.Pipeline;
 /// The OpenAPI document is served in Development and Testing only; the Scalar UI in Development only.
 /// Production exposes neither.
 /// </summary>
+[Trait("DbGroup", "NonDb")]
 public sealed class ProductionOpenApiExposureTests(ProductionApiFactory factory) : IClassFixture<ProductionApiFactory>
 {
     [Theory]
@@ -34,6 +35,7 @@ public sealed class ProductionOpenApiExposureTests(ProductionApiFactory factory)
     }
 }
 
+[Trait("DbGroup", "NonDb")]
 public sealed class TestingOpenApiExposureTests(TestingApiFactory factory) : IClassFixture<TestingApiFactory>
 {
     [Fact]
@@ -64,6 +66,7 @@ public sealed class TestingOpenApiExposureTests(TestingApiFactory factory) : ICl
     }
 }
 
+[Trait("DbGroup", "NonDb")]
 public sealed class DevelopmentOpenApiExposureTests(DevelopmentApiFactory factory) : IClassFixture<DevelopmentApiFactory>
 {
     [Fact]

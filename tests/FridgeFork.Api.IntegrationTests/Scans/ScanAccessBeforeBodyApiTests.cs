@@ -14,7 +14,8 @@ namespace FridgeFork.Api.IntegrationTests.Scans;
 /// a Pro with the feature switched off, and 415 only for a Pro. A multipart body over 6 MB is 401 or 403 for a guest or a
 /// User, never 413. None of these reaches the AI or uses quota.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.D)]
+[Trait("DbGroup", "D")]
 [Trait("Category", "Database")]
 public sealed class ScanAccessBeforeBodyApiTests(SqlServerFixture database) : ScanTestBase(database)
 {

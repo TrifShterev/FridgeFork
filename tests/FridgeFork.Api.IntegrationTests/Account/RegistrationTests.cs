@@ -11,7 +11,8 @@ namespace FridgeFork.Api.IntegrationTests.Account;
 /// once, the Pro plan stored only as a request), the four consent rows, the audit row without personal data, duplicates,
 /// the launch switch, the profile, the public prices and the 401 every new <c>/me</c> route gives guests.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.A)]
+[Trait("DbGroup", "A")]
 [Trait("Category", "Database")]
 public sealed class RegistrationTests(SqlServerFixture database) : AccountTestBase(database)
 {

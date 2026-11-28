@@ -20,6 +20,9 @@ export function SocialButtons({ hrefs, prefix }: SocialButtonsProps) {
 
   return (
     <>
+      <p className={styles.divider} data-cy={`${prefix}-divider`}>
+        <span>{t('auth.login.or')}</span>
+      </p>
       <div className={styles.social} data-cy={`${prefix}-social`}>
         {hrefs.google ? (
           <a href={hrefs.google} className={look} data-cy={`${prefix}-google`}>
@@ -32,9 +35,6 @@ export function SocialButtons({ hrefs, prefix }: SocialButtonsProps) {
           </a>
         ) : null}
       </div>
-      <p className={styles.divider} data-cy={`${prefix}-divider`}>
-        <span>{t('auth.login.or')}</span>
-      </p>
     </>
   );
 }

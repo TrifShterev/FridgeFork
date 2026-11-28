@@ -6,7 +6,7 @@
 }
 
 .label {
-  font-size: var(--ff-text-md);
+  font-size: var(--ff-text-base);
   font-weight: var(--ff-weight-semibold);
 }
 
@@ -17,17 +17,17 @@
   padding: 0 var(--ff-space-3);
   border: var(--ff-border-width-strong) solid var(--ff-color-control-border);
   border-radius: var(--ff-radius-md);
-  background: var(--ff-color-surface);
-  color: var(--ff-color-text);
+  background: var(--ff-color-surface-card);
+  color: var(--ff-color-ink);
   font-size: var(--ff-text-base); /* 16px: iOS does not zoom on focus */
 }
 
 .input:hover {
-  border-color: var(--ff-color-text-muted);
+  border-color: var(--ff-color-ink-muted);
 }
 
 .input:focus-visible {
-  border-color: var(--ff-color-accent);
+  border-color: var(--ff-color-berry);
   outline-offset: 0;
 }
 
@@ -36,7 +36,7 @@
 }
 
 .hint {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
 }
 

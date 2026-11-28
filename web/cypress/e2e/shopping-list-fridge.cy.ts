@@ -6,7 +6,7 @@
 //   - the fridge covers the eggs fully: the toast reports one product in the fridge;
 //   - Save (not "Add missing") with one egg in the fridge: the save toast carries the same partly note and the list
 //     reads 2 eggs; Save with everything in the fridge shows the plain "Recipe saved" toast and leaves the list as it was;
-//   - a picker regression: the add-product listbox opens above the toolbar, the toolbar is locked while it is open, and
+//   - a picker regression: the add-product listbox opens above the toolbar, the list and its actions are inert while it is open, and
 //     it works again after Escape.
 // Deferred to the next E2E pass: "Add missing" from a cookbook menu entry and from a menu card, and an own private
 // recipe's ingredients added from its page (both need seeded menus and an approved private recipe per run).
@@ -99,7 +99,7 @@ describe('Shopping list: add missing with the fridge (signed in)', () => {
         .its('status')
         .should('eq', 200);
     });
-    cy.visit('/en/dashboard#shopping-list');
+    cy.visit('/en/shopping-list');
 
     rowOf(PRODUCTS.egg.en).within(() => {
       cy.dataCy('shopping-list-item-in-fridge').should('contain.text', t('en', 'shoppingList.inFridgeNote', { amount: '1' }));
@@ -140,7 +140,7 @@ describe('Shopping list: add missing with the fridge (signed in)', () => {
       expect(egg?.total?.amount, 'eggs still to buy').to.equal(2);
       expect(egg?.inFridge?.amount, 'eggs in the fridge').to.equal(1);
     });
-    cy.visit('/en/dashboard#shopping-list');
+    cy.visit('/en/shopping-list');
     rowOf(PRODUCTS.egg.en).within(() => {
       cy.dataCy('shopping-list-item-in-fridge').should('contain.text', t('en', 'shoppingList.inFridgeNote', { amount: '1' }));
     });
@@ -192,16 +192,17 @@ describe('Shopping list: the add-product picker stays above the toolbar', () => 
       });
   }
 
-  it('the listbox is what the pointer reaches at its first option, the toolbar is locked, and an option adds the product', () => {
+  it('the listbox is what the pointer reaches at its first option, the list and its actions are inert, and an option adds the product', () => {
     setFridge(token, 'en', 'egg', null);
-    // The toolbar (the one the picker locks) only renders for a list with products in it.
+    // The receipt (the part the picker makes inert) only renders for a list with products in it.
     fillList(token);
     signInThroughForm('en');
-    cy.visit('/en/dashboard#shopping-list');
+    cy.visit('/en/shopping-list');
 
     cy.dataCy('shopping-list-add').find('input').focus().type('Ci');
     cy.get('[role="listbox"]').should('be.visible');
-    cy.dataCy('shopping-list-toolbar').should('have.attr', 'data-locked', 'true').and('have.attr', 'inert');
+    cy.dataCy('shopping-list-receipt').should('have.attr', 'inert');
+    cy.dataCy('shopping-list-copy').closest('[inert]').should('exist');
 
     expectFirstOptionReachable();
 
@@ -220,7 +221,7 @@ describe('Shopping list: the add-product picker stays above the toolbar', () => 
     setFridge(token, 'en', 'egg', null);
     fillList(token);
     signInThroughForm('en');
-    cy.visit('/en/dashboard#shopping-list');
+    cy.visit('/en/shopping-list');
 
     cy.dataCy('shopping-list-add').find('input').focus().type('Ci');
     cy.get('[role="listbox"]').should('be.visible');
@@ -228,18 +229,18 @@ describe('Shopping list: the add-product picker stays above the toolbar', () => 
     expectFirstOptionReachable();
   });
 
-  it('after Escape the toolbar works again', () => {
+  it('after Escape the list and its actions work again', () => {
     // The toolbar only renders for a list with products in it.
     fillList(token);
     signInThroughForm('en');
-    cy.visit('/en/dashboard#shopping-list');
+    cy.visit('/en/shopping-list');
 
     cy.dataCy('shopping-list-add').find('input').focus().type('Ci');
     cy.get('[role="listbox"]').should('be.visible');
     cy.get('body').type('{esc}');
 
-    cy.dataCy('shopping-list-toolbar').should('not.have.attr', 'data-locked', 'true');
-    cy.dataCy('shopping-list-toolbar').should('not.have.attr', 'inert');
+    cy.dataCy('shopping-list-receipt').should('not.have.attr', 'inert');
+    
     cy.dataCy('shopping-list-copy').should('be.visible').and('not.be.disabled');
   });
 });

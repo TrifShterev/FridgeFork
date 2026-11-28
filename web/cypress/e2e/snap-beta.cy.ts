@@ -3,7 +3,7 @@
 //   $env:SnapFridge__MinLevel = 'Admin'
 //   powershell -File web/cypress/scripts/e2e-local.ps1 -Configuration QA -ApiPort 5190 -Spec cypress/e2e/snap-beta.cy.ts
 //   Remove-Item Env:SnapFridge__MinLevel
-// A Pro account (in the plan, held back by the beta) sees the beta note on the fridge page and on the history page: no
+// A Pro account (in the plan, held back by the beta) sees the beta note on the snap page and on the history page: no
 // photo flow, no Get Pro or Go Premium button, no list request. An Admin (the beta's opened level) sees the real flow.
 // Accounts are registered and granted their role through the API; the real app and API use the fake vision client, so the
 // run makes zero AI calls. Owner: qa-test.
@@ -27,9 +27,9 @@ describe('SnapMyFridge closed beta (SnapFridge:MinLevel = Admin)', () => {
     });
   });
 
-  it('a Pro account sees the beta note on the fridge page, with no photo flow and no purchase button', () => {
+  it('a Pro account sees the beta note on the snap page, with no photo flow and no purchase button', () => {
     signInThroughForm('en', pro);
-    cy.visit('/en/fridge');
+    cy.visit('/en/fridge/snap');
 
     cy.dataCy('snap-beta').should('be.visible');
     cy.dataCy('snap-beta-title').should('contain.text', t('en', 'snap.beta.title'));
@@ -61,9 +61,9 @@ describe('SnapMyFridge closed beta (SnapFridge:MinLevel = Admin)', () => {
     cy.dataCy('pro-pro-row-snap').should('be.visible');
   });
 
-  it('an Admin sees the real flow on the fridge page: the privacy notice, then the drop zone', () => {
+  it('an Admin sees the real flow on the snap page: the privacy notice, then the drop zone', () => {
     signInAsAdminThroughForm('en');
-    cy.visit('/en/fridge');
+    cy.visit('/en/fridge/snap');
 
     cy.dataCy('snap-card').should('be.visible');
     cy.dataCy('snap-beta').should('not.exist');

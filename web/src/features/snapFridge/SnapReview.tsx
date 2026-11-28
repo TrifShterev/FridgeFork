@@ -3,10 +3,16 @@ import { useTranslation } from 'react-i18next';
 import type { ConfirmScanResponse } from '../../api/generated/model/confirmScanResponse';
 import type { FridgeScanDto } from '../../api/generated/model/fridgeScanDto';
 import type { ProductDto } from '../../api/generated/model/productDto';
+import { Link } from 'react-router';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
+import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
 import { inYearsIso } from '../../lib/dates';
 import { parseQuantity } from '../../lib/quantity';
 import { Button } from '../../ui/Button/Button';
+import { cx } from '../../ui/cx';
+import { CheckIcon, LockIcon } from '../../ui/Icon/icons';
 import { UnsavedChangesDialog } from '../../ui/UnsavedChanges/UnsavedChangesDialog';
 import { useIsDirty } from '../../ui/UnsavedChanges/useIsDirty';
 import { useUnsavedChangesGuard } from '../../ui/UnsavedChanges/useUnsavedChangesGuard';
@@ -27,7 +33,9 @@ import {
   setSkipped,
   setTicked,
   tickedRows,
+  type ReviewGroup,
 } from './reviewModel';
+import { formatCaptionDate } from './scanTime';
 import { describeSnapFailure, type SnapFailure } from './snapErrors';
 import { SnapProductSearch } from './SnapProductSearch';
 import { SnapReviewRow } from './SnapReviewRow';
@@ -35,6 +43,14 @@ import styles from './SnapReview.module.css';
 import { useScanConfirmer } from './useSnapScan';
 
 const MAX_YEARS_AHEAD = 10;
+
+/** The coloured dot in front of each group's title (colour is only a cue: the title says it too). */
+const DOT_CLASS: Record<ReviewGroup, string | undefined> = {
+  ready: styles.dotReady,
+  check: styles.dotCheck,
+  unmatched: styles.dotUnmatched,
+  added: styles.dotAdded,
+};
 
 export interface SnapReviewProps {
   scan: FridgeScanDto;
@@ -66,6 +82,12 @@ export function SnapReview({ scan, photoUrl = null, onFinished, onCancel }: Snap
   const issues = useMemo(() => rowIssues(state, parseQuantity), [state]);
   const ticked = tickedRows(state).length;
   const ready = canConfirm(state, parseQuantity);
+  const caption = formatCaptionDate(lang, scan.createdAt);
+  // The stickers on the polaroid: what is ticked now, and the unticked "check these" rows as questions.
+  const stickers = state.rows
+    .filter((row) => row.ticked || (row.group === 'check' && row.label !== ''))
+    .map((row) => ({ key: row.key, name: row.chosen?.name ?? row.label, ticked: row.ticked }))
+    .filter((sticker) => sticker.name !== '');
 
   const onTick = useCallback((key: string, checked: boolean) => {
     setState((s) => setTicked(s, key, checked));
@@ -103,17 +125,50 @@ export function SnapReview({ scan, photoUrl = null, onFinished, onCancel }: Snap
 
   return (
     <div className={styles.review} data-cy="snap-review">
+      <aside className={styles.polaroidPanel} data-cy="snap-review-polaroid">
+        <figure className={styles.polaroid}>
+          {photoUrl ? (
+            <img src={photoUrl} alt={t('snap.photoAlt')} width={480} height={360} className={styles.reviewPhoto} data-cy="snap-review-photo" />
+          ) : (
+            <div className={styles.noPhoto} aria-hidden="true" />
+          )}
+          <figcaption className={styles.caption} data-cy="snap-review-caption">
+            {t('snap.review.caption', { date: caption })}
+          </figcaption>
+        </figure>
+        {stickers.length > 0 ? (
+          <ul className={styles.stickers} aria-hidden="true" data-cy="snap-review-stickers">
+            {stickers.map((sticker) => (
+              <li key={sticker.key} className={sticker.ticked ? styles.sticker : styles.stickerMaybe}>
+                {sticker.name}
+                {sticker.ticked ? <CheckIcon size={12} /> : '?'}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <p className={styles.privacyNote} data-cy="snap-review-privacy">
+          <LockIcon size={16} />
+          <span>
+            {t('snap.review.privacyNote')}{' '}
+            <Link to={paths.privacy(lang)} target="_blank" rel="noopener noreferrer" className={styles.privacyLink} data-cy="snap-review-privacy-link">
+              {t('snap.privacy.link')}
+            </Link>
+          </span>
+        </p>
+      </aside>
+
+      <div className={styles.checkCard} data-cy="snap-review-card">
       <header className={styles.reviewHead}>
-        <h3 className={styles.reviewTitle} data-cy="snap-review-title">
+        <h2 className={styles.reviewTitle} data-cy="snap-review-title">
           {t('snap.review.title')}
-        </h3>
+        </h2>
         <p className={styles.muted}>{t('snap.review.lead')}</p>
+        <BlogLink article={BLOG_ARTICLE.dateLabels} textKey="blogLinks.dateMeaning" data-cy="snap-review-blog-link" />
         {targetFridge ? (
           <p className={styles.target} data-cy="snap-review-target">
             {t('snap.review.target', { name: targetFridge.name ?? t('fridge.mainName') })}
           </p>
         ) : null}
-        {photoUrl ? <img src={photoUrl} alt={t('snap.photoAlt')} className={styles.reviewPhoto} data-cy="snap-review-photo" /> : null}
       </header>
 
       {REVIEW_GROUPS.map((group) => {
@@ -122,12 +177,13 @@ export function SnapReview({ scan, photoUrl = null, onFinished, onCancel }: Snap
         return (
           <section key={group} className={styles.group} aria-labelledby={`snap-group-${group}`} data-cy={`snap-group-${group}`}>
             <div className={styles.groupHead}>
-              <h4 id={`snap-group-${group}`} className={styles.groupTitle} data-cy={`snap-group-${group}-title`}>
+              <h3 id={`snap-group-${group}`} className={styles.groupTitle} data-cy={`snap-group-${group}-title`}>
+                <span className={cx(styles.dot, DOT_CLASS[group])} aria-hidden="true" />
                 {t(`snap.review.groups.${group}.title`)}
                 <span className={styles.groupCount} data-cy={`snap-group-${group}-count`}>
                   {rows.length}
                 </span>
-              </h4>
+              </h3>
               <p className={styles.muted}>{t(`snap.review.groups.${group}.hint`)}</p>
             </div>
             <ul className={styles.rows}>
@@ -153,9 +209,9 @@ export function SnapReview({ scan, photoUrl = null, onFinished, onCancel }: Snap
       })}
 
       <section className={styles.addMissed} aria-labelledby="snap-add-missed-title" data-cy="snap-add-missed">
-        <h4 id="snap-add-missed-title" className={styles.groupTitle}>
+        <h3 id="snap-add-missed-title" className={styles.groupTitle}>
           {t('snap.review.addMissed.title')}
-        </h4>
+        </h3>
         <SnapProductSearch
           label={t('snap.review.addMissed.label')}
           placeholder={t('snap.review.addMissed.placeholder')}
@@ -209,6 +265,7 @@ export function SnapReview({ scan, photoUrl = null, onFinished, onCancel }: Snap
             {t('snap.review.fixIssues')}
           </p>
         ) : null}
+      </div>
       </div>
       {guard.dialog}
       <UnsavedChangesDialog

@@ -97,7 +97,9 @@ describe('RecipeShoppingList visual baselines', () => {
   it('missing products with their amounts and the add button', () => {
     cy.viewport(520, 620);
     mountPanel(480, NONE_IN_FRIDGE, 4, listOf([]));
-    cy.get('[data-cy="recipe-list-item"]').should('have.length', 5);
+    // Salt (a pantry staple) is listed in the pantry section below, not among the missing products.
+    cy.get('[data-cy="recipe-list-item"]').should('have.length', 4);
+    cy.get('[data-cy="recipe-pantry-item"]').should('have.length', 1);
 
     cy.get(`[data-cy="${GROUP}"]`).matchImage(MATCH);
   });
@@ -107,7 +109,8 @@ describe('RecipeShoppingList visual baselines', () => {
     const listed = listOf([item('p-milk', 'Milk', 'dairyAndEggs', { sources: [source(RECIPE_ID, 'Sweet pancakes', millilitres(300))] })]);
     mountPanel(480, NONE_IN_FRIDGE, 4, listed);
     cy.get('[data-cy="recipe-list-item-on-list"]').should('have.length', 1);
-    cy.get('[data-cy="recipe-list-item"]').should('have.length', 5);
+    cy.get('[data-cy="recipe-list-item"]').should('have.length', 4);
+    cy.get('[data-cy="recipe-pantry-item"]').should('have.length', 1);
 
     cy.get(`[data-cy="${GROUP}"]`).matchImage(MATCH);
   });

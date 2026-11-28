@@ -1,6 +1,8 @@
+using FridgeFork.Application.Abstractions.Fridge;
 using FridgeFork.Application.Abstractions.Kitchen;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Abstractions.Saved;
+using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Ratings;
 using FridgeFork.Application.Saved;
@@ -50,7 +52,9 @@ public sealed class KitchenViewLoader(
     ISavedItemsStore savedItems,
     IKitchenMenuStore kitchenMenus,
     IOwnRecipeCardReader ownRecipes,
-    RecipeRatingCache? ratings = null)
+    RecipeRatingCache? ratings = null,
+    RecipeCommentCountCache? comments = null,
+    IUserFridgeStore? fridge = null)
 {
     /// <summary>
     /// 404 unless every recipe can be shown as a card: listed in the catalogue index, or the caller's own approved recipe
@@ -83,7 +87,8 @@ public sealed class KitchenViewLoader(
         Guid userId,
         Language language,
         IEnumerable<(KitchenItemKind Kind, Guid TargetId)> targets,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool matchFridge = true)
     {
         var list = targets.ToList();
         IReadOnlyList<SavedMenuRecord> saved = list.Any(t => t.Kind == KitchenItemKind.SavedMenu)
@@ -93,12 +98,15 @@ public sealed class KitchenViewLoader(
             ? (await kitchenMenus.ListAsync(userId, cancellationToken)).Menus
             : [];
         var recipes = list.Where(t => t.Kind == KitchenItemKind.Recipe).Select(t => t.TargetId);
-        return await WithAsync(userId, language, saved, custom, recipes, cancellationToken);
+        return await WithAsync(userId, language, saved, custom, recipes, cancellationToken, matchFridge);
     }
 
     /// <summary>
     /// A view builder over menus the caller already has. Cards for the caller's own approved recipes that the index does
-    /// not hold (the menus' courses and <paramref name="recipeIds"/>) are read once here.
+    /// not hold (the menus' courses and <paramref name="recipeIds"/>) are read once here. When there is at least one menu
+    /// and <paramref name="matchFridge"/> is true, the items of <paramref name="userId"/>'s <b>active</b> fridge are read
+    /// once too, so every menu carries its <c>missing</c> list; otherwise (no menus, a company admin's read-only view of a
+    /// member, or no fridge store) <c>missing</c> stays empty.
     /// </summary>
     internal async Task<KitchenViews> WithAsync(
         Guid userId,
@@ -106,14 +114,21 @@ public sealed class KitchenViewLoader(
         IReadOnlyList<SavedMenuRecord> saved,
         IReadOnlyList<KitchenMenuRecord> custom,
         IEnumerable<Guid>? recipeIds,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool matchFridge = true)
     {
         var data = index.Current;
         var ids = (recipeIds ?? [])
             .Concat(saved.SelectMany(KitchenViews.RecipeIds))
             .Concat(custom.SelectMany(m => m.Items.Select(i => i.RecipeId)));
         var own = await OwnRecipeCards.LoadAsync(ownRecipes, userId, ids, data, language, cancellationToken);
-        return new KitchenViews(data, language, saved, custom, own, ratings);
+        IReadOnlySet<Guid>? fridgeProducts = null;
+        if (matchFridge && fridge is not null && (saved.Count > 0 || custom.Count > 0))
+        {
+            fridgeProducts = (await fridge.ListAsync(userId, cancellationToken)).Select(i => i.ProductId).ToHashSet();
+        }
+
+        return new KitchenViews(data, language, saved, custom, own, ratings, comments, fridgeProducts);
     }
 }
 
@@ -125,6 +140,8 @@ internal sealed class KitchenViews
     private readonly Dictionary<Guid, RecipeCardDto?> _cards = [];
     private readonly IReadOnlyDictionary<Guid, RecipeCardDto> _ownCards;
     private readonly RecipeRatingCache? _ratings;
+    private readonly RecipeCommentCountCache? _comments;
+    private readonly IReadOnlySet<Guid>? _fridge;
 
     public KitchenViews(
         CatalogueData data,
@@ -132,9 +149,13 @@ internal sealed class KitchenViews
         IReadOnlyList<SavedMenuRecord> savedMenus,
         IReadOnlyList<KitchenMenuRecord> customMenus,
         IReadOnlyDictionary<Guid, RecipeCardDto>? ownCards = null,
-        RecipeRatingCache? ratings = null)
+        RecipeRatingCache? ratings = null,
+        RecipeCommentCountCache? comments = null,
+        IReadOnlySet<Guid>? fridge = null)
     {
         _ratings = ratings;
+        _comments = comments;
+        _fridge = fridge;
         _ownCards = ownCards ?? new Dictionary<Guid, RecipeCardDto>();
         Data = data;
         Language = language;
@@ -165,7 +186,7 @@ internal sealed class KitchenViews
         if (!_cards.TryGetValue(recipeId, out var card))
         {
             card = Data.RecipesById.TryGetValue(recipeId, out var recipe)
-                ? RecipeCards.Plain(recipe, Language, _ratings)
+                ? RecipeCards.Plain(recipe, Language, _ratings, _comments)
                 : _ownCards.GetValueOrDefault(recipeId);
             _cards[recipeId] = card;
         }
@@ -195,8 +216,16 @@ internal sealed class KitchenViews
             items.Sum(i => i.Recipe?.Minutes ?? 0),
             items.All(i => i.Recipe is not null),
             savedAt,
-            savedAt);
+            savedAt,
+            MissingFor(ids));
     }
+
+    /// <summary>
+    /// What the recipes need that the active fridge lacks (<see cref="RecipeCards.MissingFor"/>); empty when the view was
+    /// built without the fridge.
+    /// </summary>
+    public IReadOnlyList<MissingProductDto> MissingFor(IEnumerable<Guid> recipeIds) =>
+        _fridge is null ? [] : RecipeCards.MissingFor(recipeIds, Data, _fridge, Language);
 
     public KitchenMenuDto Menu(KitchenMenuRecord menu)
     {
@@ -213,7 +242,8 @@ internal sealed class KitchenViews
             items.Sum(i => i.Recipe?.Minutes ?? 0),
             items.Count > 0 && items.All(i => i.Recipe is not null),
             Utc.From(menu.CreatedAt),
-            Utc.From(menu.UpdatedAt));
+            Utc.From(menu.UpdatedAt),
+            MissingFor(items.Select(i => i.RecipeId)));
     }
 
     /// <summary>Saved and custom menus together, newest first (then by id).</summary>
@@ -238,14 +268,19 @@ internal sealed class KitchenViews
         }
     }
 
-    public CookbookSummaryDto Summary(CookbookRecord cookbook) => new(
-        cookbook.Id,
-        cookbook.Name,
-        cookbook.Description,
-        cookbook.Entries.Count,
-        Cover(cookbook),
-        Utc.From(cookbook.CreatedAt),
-        Utc.From(cookbook.UpdatedAt));
+    public CookbookSummaryDto Summary(CookbookRecord cookbook)
+    {
+        var covers = Covers(cookbook, CookbookSummaryDto.MaxCoverImages);
+        return new CookbookSummaryDto(
+            cookbook.Id,
+            cookbook.Name,
+            cookbook.Description,
+            cookbook.Entries.Count,
+            covers.Count > 0 ? covers[0] : null,
+            covers,
+            Utc.From(cookbook.CreatedAt),
+            Utc.From(cookbook.UpdatedAt));
+    }
 
     public CookbookDto Detail(CookbookRecord cookbook) => new(
         cookbook.Id,
@@ -265,8 +300,13 @@ internal sealed class KitchenViews
         _ => null,
     };
 
-    private string? Cover(CookbookRecord cookbook)
+    /// <summary>
+    /// The photos of the cookbook's first available recipes, in entry order (a menu entry contributes its recipes in course
+    /// order), distinct, at most <paramref name="max"/>.
+    /// </summary>
+    private List<string> Covers(CookbookRecord cookbook, int max)
     {
+        var covers = new List<string>(max);
         foreach (var entry in cookbook.Entries.OrderBy(e => e.Position))
         {
             if (RecipesOf(entry.Kind, entry.TargetId) is not { } recipeIds)
@@ -276,13 +316,17 @@ internal sealed class KitchenViews
 
             foreach (var recipeId in recipeIds)
             {
-                if (Card(recipeId)?.ImageUrl is { } url)
+                if (Card(recipeId)?.ImageUrl is { } url && !covers.Contains(url, StringComparer.Ordinal))
                 {
-                    return url;
+                    covers.Add(url);
+                    if (covers.Count == max)
+                    {
+                        return covers;
+                    }
                 }
             }
         }
 
-        return null;
+        return covers;
     }
 }

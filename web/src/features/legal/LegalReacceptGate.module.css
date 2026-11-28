@@ -6,16 +6,16 @@
 
 .doc {
   padding: var(--ff-space-3);
-  border: var(--ff-border-width) solid var(--ff-color-border);
+  border: var(--ff-border-width) solid var(--ff-color-line);
   border-radius: var(--ff-radius-md);
 }
 
 .changed {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
 }
 
 .link {
-  color: var(--ff-color-link);
+  color: var(--ff-color-berry);
   font-weight: var(--ff-weight-semibold);
   text-decoration: underline;
 }

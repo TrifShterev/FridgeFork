@@ -1,10 +1,16 @@
+/* On screen the page looks like a sheet of paper (a ticket); in print it is plain ink on white. */
 .page {
   display: flex;
   flex-direction: column;
   gap: var(--ff-space-6);
+  box-sizing: border-box;
   max-width: 820px;
-  margin: 0 auto;
-  padding: var(--ff-space-8) var(--ff-gutter) var(--ff-space-16);
+  margin: var(--ff-space-8) auto var(--ff-space-16);
+  padding: var(--ff-space-8);
+  border: var(--ff-border-width) solid var(--ff-color-line-strong);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-surface-ticket);
+  box-shadow: var(--ff-shadow-float);
 }
 
 .head {
@@ -13,11 +19,13 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--ff-space-4);
+  padding-bottom: var(--ff-space-5);
+  border-bottom: var(--ff-border-width-strong) dashed var(--ff-color-ticket-dash);
 }
 
 .title {
   font-family: var(--ff-font-display);
-  font-size: var(--ff-text-display-sm);
+  font-size: var(--ff-text-display-l);
   font-weight: var(--ff-weight-medium);
   line-height: var(--ff-leading-tight);
   letter-spacing: var(--ff-tracking-display);
@@ -45,7 +53,7 @@
   align-items: center;
   gap: var(--ff-space-2);
   margin-bottom: var(--ff-space-2);
-  color: var(--ff-color-text-soft);
+  color: var(--ff-color-ink-muted);
   font-family: var(--ff-font-body);
   font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-bold);
@@ -63,8 +71,9 @@
   align-items: flex-start;
   gap: var(--ff-space-3);
   padding: var(--ff-space-2) 0;
-  border-bottom: var(--ff-border-width) solid var(--ff-color-divider);
+  border-bottom: var(--ff-border-width) dashed var(--ff-color-ticket-dash);
   break-inside: avoid;
+  font-family: var(--ff-font-mono);
 }
 
 /* A square to tick with a pen. */
@@ -73,8 +82,8 @@
   width: var(--ff-icon-md);
   height: var(--ff-icon-md);
   margin-top: var(--ff-space-0-5);
-  border: var(--ff-border-width-strong) solid var(--ff-color-text);
-  border-radius: var(--ff-radius-xs);
+  border: var(--ff-border-width-strong) solid var(--ff-color-ink);
+  border-radius: var(--ff-radius-sm);
 }
 
 .text {
@@ -83,7 +92,7 @@
   align-items: baseline;
   gap: var(--ff-space-0-5) var(--ff-space-3);
   min-width: 0;
-  font-size: var(--ff-text-lg);
+  font-size: var(--ff-text-xl);
   overflow-wrap: anywhere;
 }
 
@@ -92,24 +101,29 @@
 }
 
 .amount {
-  color: var(--ff-color-text-soft);
+  color: var(--ff-color-ink-muted);
 }
 
 .sources {
   flex-basis: 100%;
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
 }
 
 .nothing {
-  color: var(--ff-color-text-soft);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-lead);
 }
 
 @media (width <= 768px) {
   .page {
     gap: var(--ff-space-5);
-    padding-top: var(--ff-space-5);
+    margin-top: var(--ff-space-4);
+    padding: var(--ff-space-5);
+  }
+
+  .actions {
+    width: 100%;
   }
 
   .actions > * {
@@ -117,11 +131,25 @@
   }
 }
 
+/* Ink on white. Meaning never rests on colour: every group has its name and every line a box and text. */
 @media print {
   .page {
     gap: var(--ff-space-3);
     max-width: none;
+    margin: 0;
     padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--ff-color-ink);
+  }
+
+  .head {
+    break-after: avoid;
+    padding-bottom: var(--ff-space-3);
+    border-bottom-style: solid;
+    border-bottom-color: var(--ff-color-ink);
   }
 
   .actions {
@@ -140,5 +168,16 @@
 
   .group {
     margin-bottom: var(--ff-space-4);
+  }
+
+  .groupTitle,
+  .amount,
+  .sources {
+    color: var(--ff-color-ink);
+  }
+
+  .line {
+    border-bottom-style: solid;
+    border-bottom-color: var(--ff-color-ink-muted);
   }
 }

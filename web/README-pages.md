@@ -28,7 +28,7 @@ npm --prefix web run build
 ## Add a language
 
 1. Add `src/i18n/xx.json` with exactly the same keys as `en.json` (`npm run lint:i18n` enforces parity).
-2. Add the code to `LANGUAGES` in `src/i18n/languages.ts` and a loader to `src/i18n/i18n.ts`.
+2. Add the code to `LANGUAGES` in `src/i18n/languages.ts` and to the `{bg,en,fi}` pattern of every loader in `src/i18n/i18n.ts` (one bundle per language and group).
 3. Add `language.xx` (the language's own name) to every JSON file.
 4. hreflang is generated from `LANGUAGES` by `usePageMeta`, so the new language appears there automatically.
    `x-default` points to `DEFAULT_LANGUAGE` (`bg`).

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My recipes editor, phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&amp;family=IBM+Plex+Mono:wght@500;600&amp;family=Nunito:wght@700;800;900&amp;family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fbf5f3}
+a{color:#1f2a44}a:hover{color:#a3325c}
+.ff-nav:hover{background:#f6e9e8}
+.ff-primary:hover{background:#8a2a4f !important}
+.ff-ghost:hover{background:#fbe3ea !important}
+.ff-card{transition:transform .2s ease,box-shadow .2s ease}.ff-card:hover{transform:translateY(-2px);box-shadow:0 14px 28px -18px rgba(122,37,71,.45) !important}
+.ff-ticket{transition:transform .25s ease}.ff-ticket:hover{transform:rotate(0deg) translateY(4px) !important}
+.ff-photo{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 80%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 80%,transparent 100%)}
+@keyframes ffRing{0%,100%{transform:rotate(0)}15%{transform:rotate(-14deg)}35%{transform:rotate(12deg)}55%{transform:rotate(-8deg)}75%{transform:rotate(5deg)}}
+.ff-bell:hover .ff-hb{animation:ffRing .8s ease-in-out;transform-origin:50% 8%;transform-box:fill-box}
+@keyframes ffSpin{0%{transform:rotate(0deg)}75%{transform:rotate(1080deg)}100%{transform:rotate(1118deg)}}
+.ff-fork{animation:ffSpin 2.2s cubic-bezier(.25,.8,.25,1) infinite;transform-origin:50% 50%}
+@keyframes ffLines{0%,17%{transform:translateY(0)}20%,37%{transform:translateY(-24px)}40%,57%{transform:translateY(-48px)}60%,77%{transform:translateY(-72px)}80%,100%{transform:translateY(-96px)}}
+.ff-lines{animation:ffLines 4.2s ease-in-out both}
+.ff-lines-loop{animation:ffLines 7s ease-in-out infinite}
+@keyframes ffFill{0%{width:2%}100%{width:100%}}
+.ff-fill{animation:ffFill 4.2s linear both}
+.ff-fill-loop{animation:ffFill 7s linear infinite}
+@keyframes ffPrint{0%{transform:translateY(-100%)}85%,100%{transform:translateY(0)}}
+.ff-print{animation:ffPrint 4s cubic-bezier(.4,.1,.3,1) both}
+@keyframes ffBlink{0%,49%{opacity:1}50%,100%{opacity:.25}}
+.ff-led{animation:ffBlink .8s steps(1) infinite}
+@keyframes ffDrop{0%{opacity:0;transform:translateY(-36px) rotate(-5deg)}70%{opacity:1;transform:translateY(6px) rotate(1deg)}100%{opacity:1;transform:none}}
+.ff-drop{animation:ffDrop .7s cubic-bezier(.2,.8,.3,1.1) both}
+@keyframes ffFlash{0%,3%,100%{opacity:0}7%{opacity:.95}18%{opacity:0}}
+.ff-flash{opacity:0;animation:ffFlash 4.5s ease-out infinite}
+@keyframes ffStar{0%,2%,100%{transform:scale(.6) rotate(0);opacity:.6}7%{transform:scale(1.25) rotate(25deg);opacity:1}20%,85%{transform:scale(.9) rotate(10deg);opacity:1}}
+.ff-flashstar{animation:ffStar 4.5s ease-out infinite;transform-origin:50% 50%}
+@keyframes ffPop{0%,8%{opacity:0;transform:translateX(-14px) scale(.5)}16%{opacity:1;transform:translateX(2px) scale(1.08)}22%,88%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+.ff-pop{animation:ffPop 4.5s ease-out infinite}
+.ff-snap{transition:transform .2s ease}.ff-snap:hover{transform:translateY(-2px) rotate(-.5deg)}
+@media (prefers-reduced-motion: reduce){.ff-fork,.ff-lines,.ff-lines-loop,.ff-fill,.ff-fill-loop,.ff-print,.ff-led,.ff-drop,.ff-flash,.ff-flashstar,.ff-pop,.ff-bell:hover .ff-hb{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #fbf5f3; color: #1f2a44; font-family: 'Nunito Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.45; display: flex; flex-direction: column; overflow: hidden">
+<header style="flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px 8px"><div style="display: flex; align-items: center; gap: 4px; min-width: 0"><a href="#" aria-label="Back" style="width: 44px; height: 44px; margin-left: -10px; border-radius: 50%; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 6l-6 6 6 6" stroke-linecap="round"></path></svg></a><h1 style="margin: 0; font-family: Nunito, sans-serif; font-weight: 900; font-size: 22px; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Add a recipe</h1></div></header>
+<main style="flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 4px 16px 14px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="edm-t" style="font-weight: 700; font-size: 14px">Recipe name</label><input id="edm-t" type="text" placeholder="" value="Grandma’s carrot &amp; chickpea bake" style="height: 48px; box-sizing: border-box; padding: 0 16px; border-radius: 14px; border: 1.5px solid #9a8a90; background: #fff; font: 400 15px 'Nunito Sans', sans-serif; color: #1f2a44"></div>
+<div style="display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 18px; border: 2px dashed #e3c9d0"><img src="/_blob/05f9632ae5a7c842d0b4a72ed1894db7" alt="Your recipe photo" style="width: 84px; height: 64px; border-radius: 12px; object-fit: cover"><span style="flex: 1; font-size: 13px; color: #5e6576">Food only, please.</span><button class="ff-ghost" type="button" style="display: inline-flex; align-items: center; gap: 9px; min-height: 40px; box-sizing: border-box; padding: 0 14px; border-radius: 999px; background: #fff; color: #1f2a44; border: 1.5px solid #e9cfd6; font: 800 14px 'Nunito Sans', sans-serif; text-decoration: none; cursor: pointer">Replace</button></div>
+<fieldset style="margin: 0; padding: 0; border: none"><legend style="font-weight: 700; font-size: 14px; margin-bottom: 6px">Course</legend><div style="display: flex; flex-wrap: wrap; gap: 6px"><button type="button" style="display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border-radius: 999px; background: #fff; color: #1f2a44; border: 1px solid #efe1de; font: 700 13px 'Nunito Sans', sans-serif; cursor: pointer">Starter</button><button type="button" aria-pressed="true" style="display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border-radius: 999px; background: #1f2a44; color: #fff; border: 1px solid #1f2a44; font: 700 13px 'Nunito Sans', sans-serif; cursor: pointer">Main</button><button type="button" style="display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border-radius: 999px; background: #fff; color: #1f2a44; border: 1px solid #efe1de; font: 700 13px 'Nunito Sans', sans-serif; cursor: pointer">Dessert</button><button type="button" style="display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border-radius: 999px; background: #fff; color: #1f2a44; border: 1px solid #efe1de; font: 700 13px 'Nunito Sans', sans-serif; cursor: pointer">Side</button></div></fieldset>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px"><div style="display: flex; flex-direction: column; gap: 6px"><label for="edm-m" style="font-weight: 700; font-size: 14px">Total time</label><input id="edm-m" type="text" placeholder="" value="40 min" style="height: 48px; box-sizing: border-box; padding: 0 16px; border-radius: 14px; border: 1.5px solid #9a8a90; background: #fff; font: 400 15px 'Nunito Sans', sans-serif; color: #1f2a44"></div><div style="display: flex; flex-direction: column; gap: 6px"><label for="edm-s" style="font-weight: 700; font-size: 14px">Servings</label><input id="edm-s" type="text" placeholder="" value="4" style="height: 48px; box-sizing: border-box; padding: 0 16px; border-radius: 14px; border: 1.5px solid #9a8a90; background: #fff; font: 400 15px 'Nunito Sans', sans-serif; color: #1f2a44"></div></div>
+<p style="margin: 0; font-weight: 800">Ingredients · 4</p>
+<div style="margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px"><button class="ff-ghost" type="button" style="display: inline-flex; align-items: center; gap: 9px; width: 100%; justify-content: center; min-height: 48px; box-sizing: border-box; padding: 0 20px; border-radius: 999px; background: #fff; color: #1f2a44; border: 1.5px solid #e9cfd6; font: 800 15px 'Nunito Sans', sans-serif; text-decoration: none; cursor: pointer">Save draft</button><button class="ff-primary" type="button" style="display: inline-flex; align-items: center; gap: 9px; width: 100%; justify-content: center; min-height: 48px; box-sizing: border-box; padding: 0 20px; border-radius: 999px; background: #a3325c; color: #fff; border: none; box-shadow: 0 6px 16px -8px rgba(122,37,71,.8); font: 800 15px 'Nunito Sans', sans-serif; text-decoration: none; cursor: pointer">Submit</button></div>
+</main>
+<nav aria-label="Tabs" style="flex: none; margin: 0 12px 12px; height: 68px; border-radius: 24px; background: #fff; border: 1px solid #f1e4e1; box-shadow: 0 10px 24px -16px rgba(31,42,68,.35); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; font-size: 11px; font-weight: 700"><a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 2px; color: #5e6576; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"></path></svg>Home</a><a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 2px; color: #5e6576; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2.5" width="12" height="19" rx="2.5"></rect><path d="M6 9h12M9.5 5.5v1.5M9.5 12v3" stroke-linecap="round"></path></svg>Fridge</a><a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 2px; color: #5e6576; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="4"></rect><circle cx="9" cy="9" r="1.2" fill="currentColor"></circle><circle cx="15" cy="15" r="1.2" fill="currentColor"></circle><circle cx="12" cy="12" r="1.2" fill="currentColor"></circle></svg>Suggestions</a><a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 2px; color: #5e6576; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5" stroke-linecap="round"></path></svg>Search</a><a href="#" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0 3px; padding: 7px 0; border-radius: 16px; background: #fbe3ea; color: #7e2547; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="12" r="1.4" fill="currentColor"></circle><circle cx="12" cy="12" r="1.4" fill="currentColor"></circle><circle cx="18" cy="12" r="1.4" fill="currentColor"></circle></svg>More</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -14,7 +14,7 @@ namespace FridgeFork.Api.IntegrationTests.Comments;
 /// <summary>
 /// The shared plumbing of the comment integration tests: the API runs on <see cref="ShoppingSeed"/> (listed catalogue
 /// recipes; <see cref="ShoppingSeed.Soup"/> and <see cref="ShoppingSeed.Pasta"/> are used here), users sign in, and the
-/// comment routes are called with small helpers. Each test class carries <c>[Collection(DatabaseCollection.Name)]</c> and
+/// comment routes are called with small helpers. Each test class carries a <c>[Collection(DatabaseCollection.X)]</c> + <c>[Trait("DbGroup", "X")]</c> pair (X = A, B, C, D or Serial) and
 /// <c>[Trait("Category", "Database")]</c> itself.
 /// </summary>
 public abstract class CommentTestBase(SqlServerFixture database) : DatabaseTest(database)

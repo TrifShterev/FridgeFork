@@ -16,7 +16,8 @@ namespace FridgeFork.Api.IntegrationTests.Fridge;
 /// <see cref="IUserFridgeStore"/> against SQL Server, called directly: the contract of the port's XML docs (the cap, the
 /// merge modes, the clock, ownership, concurrency). The routes are covered through the API in the other classes.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.D)]
+[Trait("DbGroup", "D")]
 [Trait("Category", "Database")]
 public sealed class UserFridgeStoreTests(SqlServerFixture database) : DatabaseTest(database)
 {

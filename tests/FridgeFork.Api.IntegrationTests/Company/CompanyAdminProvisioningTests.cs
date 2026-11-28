@@ -13,7 +13,8 @@ namespace FridgeFork.Api.IntegrationTests.Company;
 /// Admin policy, loses the tools at once when revoked, keeps the CompanyAdmin role through a plan change, and cannot be managed
 /// by an Admin. Also the self-service blocks (plan, delete) and the capabilities on <c>GET /me</c>.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class CompanyAdminProvisioningTests(SqlServerFixture database) : CompanyApiTestBase(database)
 {

@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
+import { trackRecipeSaved } from '../../analytics/events';
 import { useIsSignedIn } from '../../api/authToken';
 import {
   getGetDashboardQueryKey,
@@ -26,6 +27,7 @@ import { useToast } from '../../ui/Toast/toastContext';
 import { FridgeNameDialog } from '../fridge/FridgeNameDialog';
 import { whenFridgeIdle } from '../fridge/useFridge';
 import { addSummary } from '../shoppingList/shoppingListText';
+import { usePantryReminder } from '../shoppingList/usePantryReminder';
 import { useAddToShoppingList, useShoppingListFailure } from '../shoppingList/useShoppingList';
 import styles from './SaveGate.module.css';
 import { LIMIT_MESSAGE_KEY } from './limitMessages';
@@ -69,6 +71,7 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
   const { mutateAsync: removeMenu } = useRemoveSavedMenu();
   const { mutateAsync: addItems } = useAddToShoppingList();
   const listFailure = useShoppingListFailure();
+  const remindPantry = usePantryReminder();
 
   const failed = useCallback(
     (error: unknown, pending: PendingSave | null) => {
@@ -152,8 +155,9 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
         },
         'data-cy': 'shopping-list-added-toast',
       });
+      remindPantry(result.pantryStaplesAdded);
     },
-    [lang, t, toast],
+    [lang, remindPantry, t, toast],
   );
 
   const listFailed = useCallback(
@@ -208,6 +212,7 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
         switch (pending.kind) {
           case 'recipe':
             await saveRecipe({ recipeId: pending.recipeId });
+            trackRecipeSaved('recipe');
             message = t('saved.recipeSaved');
             dataCy = 'saved-recipe-toast';
             listRecipeIds = [pending.recipeId];
@@ -222,6 +227,7 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
               menuId: pending.menuId,
               data: { starterId, mainId, dessertId, theme: pending.theme },
             });
+            trackRecipeSaved('menu');
             message = t('saved.menuSaved');
             dataCy = 'saved-menu-toast';
             listRecipeIds = pending.recipeIds;

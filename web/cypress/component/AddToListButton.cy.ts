@@ -57,7 +57,7 @@ describe('AddToListButton (missing mode): "On your list" needs every recipe to b
 
     cy.dataCy(`${BUTTON}-on-list`)
       .should('have.text', t('en', 'shoppingList.onList'))
-      .and('have.attr', 'href', '/en/dashboard#shopping-list');
+      .and('have.attr', 'href', '/en/shopping-list');
     cy.dataCy(BUTTON).should('not.exist');
   });
 

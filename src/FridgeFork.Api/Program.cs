@@ -118,7 +118,8 @@ try
                 Description =
                     "FridgeFork REST API. All routes live under /api/v1. The response language comes from `?lang=bg|en|fi`, " +
                     "then `Accept-Language`, then `bg`, and is echoed in `Content-Language`. Errors are RFC 7807 Problem " +
-                    "Details with a stable `type` URI under https://fridgefork.app/problems/ and a `traceId`.",
+                    "Details with a stable `type` URI under `{App:PublicWebBaseUrl}/problems/` (default https://fridgefork.app/problems/; " +
+                    "branch on its last segment) and a `traceId`. Every response carries `X-Robots-Tag: noindex`.",
             };
             return Task.CompletedTask;
         });
@@ -127,6 +128,8 @@ try
         options.AddDocumentTransformer(OpenApiTransformers.DietCodeEnum);
         options.AddOperationTransformer(OpenApiTransformers.BearerRequirement);
         options.AddOperationTransformer(OpenApiTransformers.EnumParameters);
+        // Last: `\n` line endings in every description, so the contract is the same on Windows and Linux builds.
+        options.AddDocumentTransformer(OpenApiTransformers.NormalizeNewlines);
     });
 
     // ---------------------------------------------------------------- Modules
@@ -218,7 +221,7 @@ try
     // protected endpoint names, rate limits on /auth/*, and the Origin check of the refresh endpoint.
     builder.Services.AddAuth(builder.Configuration, builder.Environment);  // application-api: FridgeFork.Infrastructure.Auth
     builder.Services.AddFridgeForkAuthorization();
-    builder.Services.AddFridgeForkRateLimits(builder.Configuration, builder.Environment);
+    builder.Services.AddFridgeForkRateLimits();  // our own limiter, disposed with the host (see Http/RateLimits.cs)
     builder.Services.AddSingleton<OriginCheck>();
     // The legal re-acceptance gate caches "this account is up to date" per user (LegalAcceptanceMiddleware).
     builder.Services.AddMemoryCache();
@@ -262,6 +265,11 @@ try
     // start-up, next to the catalogue index, and reloaded every 10 minutes (other replicas, deleted accounts).
     builder.Services.AddHostedService<RecipeRatingCacheWorker>();
 
+    // ---------------------------------------------------------------- Recipe comment counts
+    // The public comment count per recipe (RecipeCommentCountCache, registered by AddApplication()) for cards and the recipe
+    // page, loaded after start-up and reloaded every 10 minutes once AddPersistence() provides IRecipeCommentCountReader.
+    builder.Services.AddHostedService<RecipeCommentCountWorker>();
+
     // ---------------------------------------------------------------- SnapMyFridge retention
     // Daily: deletes scan history older than SnapFridge:HistoryRetentionDays (default 90). First run 10 minutes after start.
     builder.Services.AddHostedService<FridgeScanRetentionWorker>();
@@ -281,7 +289,9 @@ try
     // ApiExceptionHandler maps (400, 401, 403, 404, 409, 412, 428, 503) log at their real status, at Information
     // below 500, and only true unhandled exceptions (500) log as errors. The exception itself is logged once, by the
     // exception handler middleware, and only when no IExceptionHandler handled it.
-    app.UseSerilogRequestLogging();
+    // The host's own logger, explicitly: with preserveStaticLogger the middleware would otherwise fall back to the static
+    // bootstrap logger, which ignores the Serilog:* configuration and is shared by every host in the process.
+    app.UseSerilogRequestLogging(options => options.Logger = app.Services.GetRequiredService<Serilog.ILogger>());
     // Language next: it sets the UI culture, so every Problem Details below is localized.
     app.UseRequestLanguage();
     app.UseExceptionHandler();
@@ -297,7 +307,7 @@ try
 
     app.UseAuthentication();
     app.UseAuthorization();
-    app.UseRateLimiter();
+    app.UseFridgeForkRateLimits();
     // Changed Terms / Privacy not yet accepted: /me and /admin writes answer 403 legal-acceptance-required (reads and
     // POST /me/legal-acceptance stay open).
     app.UseLegalAcceptanceGate();

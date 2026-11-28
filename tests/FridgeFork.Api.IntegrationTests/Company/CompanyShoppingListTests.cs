@@ -13,7 +13,8 @@ namespace FridgeFork.Api.IntegrationTests.Company;
 /// non-active one), quantity-aware (a partial shortfall), into the member's own persisted list; over the cap 409
 /// <c>shopping-list-full</c> with nothing written; a preview writes nothing; foreign menus and fridges are 404; audited.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class CompanyShoppingListTests(SqlServerFixture database) : CompanyApiTestBase(database)
 {

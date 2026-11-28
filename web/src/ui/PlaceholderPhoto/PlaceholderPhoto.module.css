@@ -4,7 +4,7 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: var(--ff-color-surface-subtle);
+  background: var(--ff-color-surface-page);
   container-type: inline-size;
 }
 
@@ -23,9 +23,9 @@
   left: 50%;
   z-index: 1;
   width: 90%;
-  color: var(--ff-color-surface);
+  color: var(--ff-color-surface-card);
   font-family: var(--ff-font-display);
-  font-size: clamp(var(--ff-text-lg), 8cqw, var(--ff-text-5xl));
+  font-size: clamp(var(--ff-text-xl), 8cqw, var(--ff-text-5xl));
   font-style: italic;
   font-weight: var(--ff-weight-semibold);
   line-height: var(--ff-leading-snug);
@@ -39,5 +39,5 @@
 }
 
 .compact .watermark {
-  font-size: clamp(var(--ff-text-md), 7cqw, var(--ff-text-2xl));
+  font-size: clamp(var(--ff-text-base), 7cqw, var(--ff-text-2xl));
 }

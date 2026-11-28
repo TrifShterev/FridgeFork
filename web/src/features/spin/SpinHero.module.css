@@ -1,0 +1,71 @@
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ff-space-6);
+  padding: var(--ff-space-6) var(--ff-space-8);
+  border-radius: var(--ff-radius-2xl);
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+  min-width: 0;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--ff-color-berry-deep);
+  font-size: var(--ff-text-label);
+  font-weight: var(--ff-weight-black);
+  letter-spacing: var(--ff-tracking-label);
+  line-height: var(--ff-leading-label);
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-display-m);
+  font-weight: var(--ff-weight-black);
+  line-height: var(--ff-leading-display-m);
+  text-wrap: balance;
+}
+
+/* Recipes and menus spin side by side on a wide screen, so the hero stays low. */
+.controls {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: flex-start;
+  gap: var(--ff-space-3) var(--ff-space-8);
+  min-width: 0;
+}
+
+/* The bell and the loader take the same room, so swapping them never shifts the page. */
+.stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 12rem;
+  min-height: 10rem;
+}
+
+@media (width <= 768px) {
+  .controls {
+    flex-direction: column;
+    gap: var(--ff-space-4);
+  }
+
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--ff-space-5);
+    gap: var(--ff-space-4);
+  }
+
+  .stage {
+    order: -1;
+    min-width: 0;
+    min-height: 0;
+  }
+}

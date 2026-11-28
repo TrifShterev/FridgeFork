@@ -28,14 +28,14 @@ body {
   margin: 0;
   min-height: 100vh;
   background: var(--ff-color-surface-page);
-  color: var(--ff-color-text);
+  color: var(--ff-color-ink);
   font-family: var(--ff-font-body);
-  font-size: var(--ff-text-base);
+  font-size: var(--ff-text-body);
   line-height: var(--ff-leading-body);
   -webkit-font-smoothing: antialiased;
 }
 
-/* lang="bg" switches Lora/Manrope to Bulgarian-style Cyrillic letterforms (д like g, т like m).
+/* lang="bg" would switch Nunito to Bulgarian-style Cyrillic letterforms (д like g, т like m) through the locl feature.
  * The mock-ups use the standard forms, so the locale variants are turned off. Pending user decision. */
 :lang(bg) {
   font-feature-settings: "locl" 0;
@@ -44,7 +44,14 @@ body {
 h1,
 h2,
 h3,
-h4,
+h4 {
+  margin: 0;
+  font-family: var(--ff-font-display);
+  font-weight: var(--ff-weight-display);
+  line-height: var(--ff-leading-display-m);
+  text-wrap: balance;
+}
+
 p,
 ul,
 ol,
@@ -67,7 +74,7 @@ textarea {
 }
 
 a {
-  color: var(--ff-color-link);
+  color: var(--ff-color-berry);
 }
 
 :focus-visible {
@@ -76,11 +83,25 @@ a {
 }
 
 ::selection {
-  background: var(--ff-color-surface-highlight);
+  background: var(--ff-color-berry-tint);
 }
 
 @media print {
   body {
     background: none;
   }
+}
+
+/* Prerendered pages: the first-paint skeleton exists only for browsers with a session hint (set by public/lang.js on
+ * <html>), which see it instead of the prerendered guest landing page until the app takes over. */
+#ff-boot {
+  display: none;
+}
+
+html.ffSession #ff-boot {
+  display: block;
+}
+
+html.ffSession #root[data-ff-home] {
+  display: none;
 }

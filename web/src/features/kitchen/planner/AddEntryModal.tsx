@@ -1,5 +1,6 @@
 import { useState, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { trackMealPlanCreated } from '../../../analytics/events';
 import { useAddMyMealPlanEntry } from '../../../api/generated/endpoints/me/me';
 import type { KitchenTargetKind } from '../../../api/generated/model/kitchenTargetKind';
 import type { MealSlot } from '../../../api/generated/model/mealSlot';
@@ -65,6 +66,7 @@ export function AddEntryModal({ date: startDate, slot: startSlot, target, onClos
       { data: { date, slot, target: { kind: chosen.kind, id: chosen.id }, servings } },
       {
         onSuccess: () => {
+          trackMealPlanCreated();
           invalidate('plan');
           toast.show({
             message: t('kitchen.planner.added', { title: chosen.title }),

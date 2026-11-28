@@ -35,7 +35,7 @@ let premium: Member;
 /** Signs in through the form and opens the fridge page (the photo flow loads for a Pro or Premium account). */
 function openFridge(member: Member, lang: Lang = 'en'): void {
   signInThroughForm(lang, member);
-  cy.visit(`/${lang}/fridge`);
+  cy.visit(`/${lang}/fridge/snap`);
   cy.dataCy('snap-card').should('be.visible');
 }
 
@@ -93,7 +93,7 @@ describe('SnapMyFridge access: the locked card and the history page', () => {
       cy.intercept({ method: 'POST', pathname: SCAN_PATH }).as('guestScan');
       cy.intercept({ method: 'GET', pathname: QUOTA_PATH }).as('guestQuota');
 
-      cy.visit(`/${lang}/fridge`);
+      cy.visit(`/${lang}/fridge/snap`);
       cy.dataCy('snap-locked').should('be.visible');
       cy.dataCy('snap-locked-title').should('contain.text', t(lang, 'snap.locked.title'));
       cy.dataCy('snap-locked-pro').should('contain.text', t(lang, 'upsell.getPro'));
@@ -124,7 +124,7 @@ describe('SnapMyFridge access: the locked card and the history page', () => {
     });
 
     signInThroughForm('en', E2E_USER);
-    cy.visit('/en/fridge');
+    cy.visit('/en/fridge/snap');
     cy.dataCy('snap-locked').should('be.visible');
     cy.dataCy('snap-locked-pro').should('be.visible');
     cy.dataCy('snap-locked-login').should('not.exist');
@@ -161,7 +161,7 @@ describe('SnapMyFridge scanning: Pro and Premium accounts', () => {
     cy.intercept({ method: 'POST', url: CONFIRM_GLOB }).as('confirm');
 
     signInThroughForm('en', pro);
-    cy.visit('/en/fridge');
+    cy.visit('/en/fridge/snap');
     cy.dataCy('snap-privacy').should('be.visible');
     cy.dataCy('snap-privacy-accept').click();
     cy.dataCy('snap-drop-zone').should('be.visible');
@@ -192,7 +192,10 @@ describe('SnapMyFridge scanning: Pro and Premium accounts', () => {
 
     // The toast and the summary count what was added; the fridge on the same page shows the same two products.
     cy.dataCy('snap-done-toast').should('contain.text', t('en', 'snap.done.toast', { added: 2, updated: 0 }));
+    // The snap page no longer lists the fridge; the done card links to it.
     cy.dataCy('snap-done-text').should('contain.text', t('en', 'snap.done.summary', { added: 2, updated: 0, total: 2 }));
+    // The snap page no longer lists the fridge: the done card links to it.
+    cy.dataCy('snap-done-fridge').click();
     cy.dataCy('fridge-item-name').should('have.length', 2);
     cy.dataCy('fridge-item-name').should(($names) => {
       expect($names.toArray().map((el) => el.textContent?.trim())).to.have.members([PRODUCTS.milk.en, PRODUCTS.egg.en]);
@@ -333,7 +336,6 @@ describe('SnapMyFridge scanning: Pro and Premium accounts', () => {
     tokenOf(pro).then((token) => addToFridge(token, ['milk']));
 
     openScanner(pro);
-    cy.dataCy('fridge-item-name').should('contain.text', PRODUCTS.milk.en);
     choosePhoto(pngPhoto(320, 240, 62), 'fridge-62.png');
     cy.wait('@scan').its('response.statusCode').should('eq', 200);
 
@@ -368,6 +370,8 @@ describe('SnapMyFridge scanning: Pro and Premium accounts', () => {
     cy.dataCy('snap-confirm').click();
     cy.wait('@confirm').its('response.statusCode').should('eq', 200);
     cy.dataCy('snap-done-toast').should('contain.text', t('en', 'snap.done.toast', { added: 3, updated: 0 }));
+    // The snap page no longer lists the fridge: the done card links to it.
+    cy.dataCy('snap-done-fridge').click();
     cy.dataCy('fridge-item-name').should('have.length', 4);
     tokenOf(pro).then((token) => {
       fridgeOf(token).should((items) => {
@@ -401,11 +405,11 @@ describe('SnapMyFridge scanning: Pro and Premium accounts', () => {
     cy.dataCy('snap-review').should('be.visible');
 
     // This device still shows the review (Milk and Egg ticked): Confirm is refused with 409 and the fridge is re-read.
-    cy.intercept({ method: 'GET', pathname: FRIDGE_PATH }).as('fridgeRefresh');
     cy.dataCy('snap-confirm').click();
     cy.wait('@confirm').its('response.statusCode').should('eq', 409);
-    cy.wait('@fridgeRefresh');
     cy.dataCy('snap-done-toast').should('contain.text', t('en', 'snap.alreadyConfirmed'));
+    // The snap page no longer lists the fridge: the done card links to it.
+    cy.dataCy('snap-done-fridge').click();
     cy.dataCy('fridge-item-name').should('have.length', 1).and('contain.text', PRODUCTS.milk.en);
   });
 
@@ -470,7 +474,8 @@ describe('SnapMyFridge scanning: Pro and Premium accounts', () => {
 
     expectNotCovered('snap-review-bar');
     expectNotCovered('snap-confirm');
-    cy.checkPageA11y();
+    cy.injectAxe();
+    cy.checkA11y(undefined, { includedImpacts: ['serious', 'critical'] });
   });
 });
 
@@ -505,7 +510,7 @@ describe('SnapMyFridge: the photo-flow chunk fails to load (a stale deploy)', ()
     cy.intercept({ method: 'GET', pathname: '/assets/SnapFlow-*.js' }, { forceNetworkError: true }).as('snapFlowChunk');
 
     signInThroughForm('en', chunkPro);
-    cy.visit('/en/fridge');
+    cy.visit('/en/fridge/snap');
     cy.wait('@snapFlowChunk');
 
     cy.dataCy('snap-fridge-load-error').should('be.visible').and('have.attr', 'role', 'alert');

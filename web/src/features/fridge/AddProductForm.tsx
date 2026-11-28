@@ -3,10 +3,13 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ProductDto } from '../../api/generated/model/productDto';
 import { useLanguage } from '../../i18n/useLanguage';
+import { EXPIRY_MIN, expiryMaxIso, isValidExpiry } from '../../lib/dates';
 import { parseQuantity } from '../../lib/quantity';
 import { useDebouncedValue } from '../../lib/useDebouncedValue';
 import { Autocomplete, type AutocompleteOption } from '../../ui/Autocomplete/Autocomplete';
 import { Button } from '../../ui/Button/Button';
+import { Card } from '../../ui/Card/Card';
+import { DateInput } from '../../ui/DateInput/DateInput';
 import { Input } from '../../ui/Input/Input';
 import { useToast } from '../../ui/Toast/toastContext';
 import { VisuallyHidden } from '../../ui/VisuallyHidden/VisuallyHidden';
@@ -34,10 +37,13 @@ export function AddProductForm() {
   const lang = useLanguage();
   const toast = useToast();
   const queryClient = useQueryClient();
-  const { items, add, maxItems } = useFridge();
+  const { items, add, maxItems, isAccount, setExpiry } = useFridge();
   const [text, setText] = useState('');
   const [amount, setAmount] = useState('');
   const [amountError, setAmountError] = useState<string | undefined>();
+  // The optional best-before date: accounts only, because the guest fridge has no expiry dates.
+  const [expiry, setExpiryDraft] = useState('');
+  const [expiryError, setExpiryError] = useState<string | undefined>();
   const [textError, setTextError] = useState<string | undefined>();
   // The product picked from the list: it fills the field, and the user can still set an amount before adding it.
   const [selected, setSelected] = useState<ProductDto | null>(null);
@@ -64,6 +70,10 @@ export function AddProductForm() {
       setAmountError(t('fridge.amountInvalid'));
       return false;
     }
+    if (isAccount && expiry !== '' && !isValidExpiry(expiry)) {
+      setExpiryError(t('fridge.expiry.invalid'));
+      return false;
+    }
     try {
       if ((await add(product, quantity)) === 'full') {
         toast.show({ message: t('fridge.full', { max: maxItems }), tone: 'error', 'data-cy': 'fridge-full' });
@@ -73,8 +83,15 @@ export function AddProductForm() {
       toast.show({ message: t('errors.generic'), tone: 'error', 'data-cy': 'fridge-add-error' });
       return false;
     }
+    if (isAccount && expiry !== '') {
+      setExpiry(product.id, expiry).catch(() => {
+        toast.show({ message: t('fridge.expiry.error'), tone: 'error', 'data-cy': 'fridge-expiry-error' });
+      });
+    }
     setText('');
     setAmount('');
+    setExpiryDraft('');
+    setExpiryError(undefined);
     setAmountError(undefined);
     setTextError(undefined);
     setSelected(null);
@@ -121,7 +138,7 @@ export function AddProductForm() {
   };
 
   return (
-    <div className={styles.card} data-cy="fridge-add">
+    <Card className={styles.card} data-cy="fridge-add">
       <form
         className={styles.row}
         onSubmit={(event) => {
@@ -177,6 +194,21 @@ export function AddProductForm() {
           {...(amountError ? { error: amountError } : {})}
           data-cy="fridge-amount"
         />
+        {isAccount ? (
+          <DateInput
+            className={styles.expiry}
+            label={t('fridge.expiryField')}
+            value={expiry}
+            min={EXPIRY_MIN}
+            max={expiryMaxIso()}
+            onValueChange={(value) => {
+              setExpiryDraft(value);
+              setExpiryError(undefined);
+            }}
+            {...(expiryError ? { error: expiryError } : {})}
+            data-cy="fridge-add-expiry"
+          />
+        ) : null}
         <Button type="submit" variant="dark" size="lg" className={styles.add} disabled={search === ''} data-cy="fridge-add-product">
           {t('fridge.add')}
         </Button>
@@ -207,6 +239,6 @@ export function AddProductForm() {
       <VisuallyHidden role="status" aria-live="polite" data-cy="fridge-announcement">
         <span key={announcement.n}>{announcement.text}</span>
       </VisuallyHidden>
-    </div>
+    </Card>
   );
 }

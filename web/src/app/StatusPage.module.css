@@ -8,12 +8,39 @@
   padding: var(--ff-section-y) var(--ff-gutter);
 }
 
+.bellRow {
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-3);
+}
+
+.bell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ff-control-lg);
+  height: var(--ff-control-lg);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-peach);
+  color: var(--ff-color-gold-deep);
+}
+
+.note {
+  margin: 0;
+  color: var(--ff-color-berry-deep);
+  font-family: var(--ff-font-script);
+  font-size: var(--ff-text-script);
+  font-weight: var(--ff-weight-bold);
+  line-height: var(--ff-leading-script);
+  transform: rotate(var(--ff-tilt-c));
+}
+
 .eyebrow {
   display: flex;
   align-items: center;
   gap: var(--ff-space-3);
-  color: var(--ff-color-accent-hover);
-  font-size: var(--ff-text-xs);
+  color: var(--ff-color-berry-deep);
+  font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-bold);
   letter-spacing: var(--ff-tracking-eyebrow);
   text-transform: uppercase;
@@ -22,21 +49,21 @@
 .eyebrow::before {
   width: var(--ff-space-8);
   height: 2px;
-  background: var(--ff-color-accent);
+  background: var(--ff-color-berry);
   content: "";
 }
 
 .title {
   font-family: var(--ff-font-display);
-  font-size: var(--ff-text-display-md);
-  font-weight: var(--ff-weight-medium);
+  font-size: var(--ff-text-display-xl);
+  font-weight: var(--ff-weight-display);
   line-height: var(--ff-leading-tight);
   letter-spacing: var(--ff-tracking-display);
   text-wrap: balance;
 }
 
 .body {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-lead);
 }
 

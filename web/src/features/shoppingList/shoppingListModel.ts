@@ -150,10 +150,14 @@ export interface RecipeListLine {
 export function recipeListLines(
   ingredients: readonly Pick<RecipeIngredientDto, 'productId' | 'name' | 'isPantryStaple' | 'isOptional' | 'quantity'>[],
   fridgeIds: ReadonlySet<string>,
+  /** true: the pantry staples (salt, oil) the recipe uses, which are not in the fridge; false: the other missing products. */
+  pantry = false,
 ): RecipeListLine[] {
   const lines = new Map<string, RecipeListLine>();
   for (const ingredient of ingredients) {
-    if (fridgeIds.has(ingredient.productId)) continue;
+    // A pantry staple counts as available (the ingredients list marks it "Pantry"): it is never a missing product, but it is
+    // offered on its own, because we do not know whether the user has it.
+    if (ingredient.isPantryStaple !== pantry || fridgeIds.has(ingredient.productId)) continue;
     const line = lines.get(ingredient.productId) ?? { productId: ingredient.productId, name: ingredient.name, amounts: [] };
     if (hasAmount(ingredient.quantity)) {
       const at = line.amounts.findIndex((amount) => amount.unit === ingredient.quantity.unit);

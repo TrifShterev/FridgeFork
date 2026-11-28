@@ -12,7 +12,8 @@ namespace FridgeFork.Api.IntegrationTests.Account;
 /// The <c>20261106_TwoFactorMethod</c> migration: the new nullable <c>TwoFactorMethod</c> column, the backfill (only users
 /// whose <c>TwoFactorEnabled = 1</c> become <c>Authenticator</c>), the way back down, and the value round-trip through EF.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.A)]
+[Trait("DbGroup", "A")]
 [Trait("Category", "Database")]
 public sealed class TwoFactorMethodMigrationTests(SqlServerFixture database) : AccountTestBase(database)
 {

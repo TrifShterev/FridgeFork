@@ -18,7 +18,8 @@ namespace FridgeFork.Api.IntegrationTests.RecipeImages;
 /// <c>imageCredit</c> only when a stored key and an https credit exist; <c>GET /api/v1/media/recipes/{key}.webp</c> serves
 /// the stored file publicly; the background worker stays off under Testing.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.A)]
+[Trait("DbGroup", "A")]
 [Trait("Category", "Database")]
 public sealed class RecipePhotoApiTests(SqlServerFixture database) : AccountTestBase(database)
 {

@@ -7,6 +7,7 @@ namespace FridgeFork.Api.IntegrationTests.Pipeline;
 /// Regression: <c>GET /api/v1/recipes/{slug}</c> rejects a slug with a trailing line feed (validation, 400), and a plain slug
 /// is not a validation error. No database: the in-memory guest catalogue.
 /// </summary>
+[Trait("DbGroup", "NonDb")]
 public sealed class TrailingLineFeedSlugTests(GuestTestingApiFactory factory) : IClassFixture<GuestTestingApiFactory>
 {
     [Fact]

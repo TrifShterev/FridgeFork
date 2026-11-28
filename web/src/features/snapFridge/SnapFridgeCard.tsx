@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useIsBootstrapping, useIsSignedIn } from '../../api/authToken';
 import { paths } from '../../app/paths';
+import { stringsReady } from '../../i18n/i18n';
 import { useLanguage } from '../../i18n/useLanguage';
 import { usePlanLimitsOrUndefined } from '../../lib/planLimits';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
@@ -15,7 +16,11 @@ import { SnapLoadBoundary } from './SnapLoadBoundary';
 import { UpsellCta } from '../pro/UpsellPrompt';
 
 // The photo flow (capture, review, image resizing) loads only for people whose plan includes it.
-const SnapFlow = lazy(() => import('./SnapFlow').then((module) => ({ default: module.SnapFlow })));
+const SnapFlow = lazy(async () => {
+  const { SnapFlow: component } = await import('./SnapFlow');
+  await stringsReady();
+  return { default: component };
+});
 
 function SnapCardSkeleton() {
   const { t } = useTranslation();

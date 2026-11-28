@@ -13,6 +13,11 @@ TestResults/
 node_modules/
 web/dist/
 
+# Cloudflare Pages Functions build output and local wrangler state
+web/functions-dist/
+.wrangler/
+web/.wrangler/
+
 # Cypress output
 web/cypress/videos/
 web/cypress/screenshots/
@@ -32,3 +37,13 @@ web/cypress/downloads/
 # OS
 Thumbs.db
 .DS_Store
+
+# Blog image originals (credits in docs/blog-drafts/images/CREDITS.md)
+docs/blog-drafts/images/source/
+
+# Visual-regression run output (the baselines themselves are tracked)
+**/__image_snapshots__/**/*.actual.png
+**/__image_snapshots__/**/*.diff.png
+
+# Playwright MCP browser session output
+.playwright-mcp/

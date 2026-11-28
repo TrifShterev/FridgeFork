@@ -12,7 +12,8 @@ namespace FridgeFork.Api.IntegrationTests.Fridge;
 /// ids (active catalogue products only), quantities, the expiry window (2000-01-01 to ten years ahead), and the PATCH
 /// body (at least one change; a value never together with its clear flag).
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.D)]
+[Trait("DbGroup", "D")]
 [Trait("Category", "Database")]
 public sealed class FridgeValidationTests(SqlServerFixture database) : FridgeTestBase(database)
 {

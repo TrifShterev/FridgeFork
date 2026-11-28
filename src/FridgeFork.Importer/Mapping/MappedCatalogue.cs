@@ -28,6 +28,9 @@ public sealed record MappedRecipe
 
     public required int SourceId { get; init; }
 
+    /// <summary>Where the recipe comes from. The Bulgarian source catalogue (gotvach.bg) is the default; the CSV import sets Kaggle.</summary>
+    public ContentSource ContentSource { get; init; } = ContentSource.Gotvach;
+
     public required string TitleBg { get; init; }
 
     public required string Slug { get; set; }

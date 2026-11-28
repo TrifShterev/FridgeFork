@@ -6,11 +6,12 @@ import { LandingPage } from '../../src/features/landing/LandingPage';
 import { stubFeatured } from '../support/featuredFixtures';
 import { dc } from '../support/dc';
 import { LANGS } from '../support/i18n';
-import { mountApp } from '../support/mountApp';
+import { mountConnected } from '../support/mountConnected';
 
 function mountLanding(lang: (typeof LANGS)[number]) {
   stubFeatured('featured');
-  mountApp(lang, createElement(LandingPage), { path: `/${lang}` });
+  // The landing hero toasts (a quick-add confirmation), so it needs the ToastProvider the connected mount brings.
+  mountConnected(lang, createElement(LandingPage), { route: { path: '/:lang', entry: `/${lang}` } });
   dc('landing-account').scrollIntoView().should('be.visible');
 }
 

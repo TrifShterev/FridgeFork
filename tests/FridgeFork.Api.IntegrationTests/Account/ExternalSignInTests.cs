@@ -102,7 +102,8 @@ public sealed class FakeExternalHandler(FakeExternalSignIn state) : IAuthenticat
 /// scheme handler is replaced by a fake that returns the identity a provider would, and the complete endpoint's redirects are
 /// checked for a new user, an existing local e-mail, a linked login (with and without 2FA), Admin accounts and the failures.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.A)]
+[Trait("DbGroup", "A")]
 [Trait("Category", "Database")]
 public sealed class ExternalSignInTests(SqlServerFixture database) : AccountTestBase(database)
 {

@@ -10,7 +10,8 @@ namespace FridgeFork.Api.IntegrationTests.Comments;
 /// Editing and deleting one's own comment, someone else's comment (must fail), placeholders and hidden comments (the body
 /// must never reach the public JSON).
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.D)]
+[Trait("DbGroup", "D")]
 [Trait("Category", "Database")]
 public sealed class CommentOwnershipAndRemovalTests(SqlServerFixture database) : CommentTestBase(database)
 {

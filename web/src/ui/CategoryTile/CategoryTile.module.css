@@ -1,0 +1,57 @@
+/* The stand-in for product photos: the category's pastel ground with its icon. Sized by the parent or the size prop. */
+.tile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--ff-radius-md);
+}
+
+.sm {
+  width: var(--ff-avatar-sm);
+  height: var(--ff-avatar-sm);
+  border-radius: var(--ff-radius-sm);
+}
+
+.md {
+  width: var(--ff-avatar-md);
+  height: var(--ff-avatar-md);
+}
+
+.lg {
+  width: var(--ff-avatar-lg);
+  height: var(--ff-avatar-lg);
+  border-radius: var(--ff-radius-lg);
+}
+
+.fill {
+  width: 100%;
+  height: 100%;
+  min-height: var(--ff-avatar-lg);
+  border-radius: 0;
+}
+
+.dairyAndEggs {
+  background: var(--ff-cat-dairy-tint);
+  color: var(--ff-cat-dairy);
+}
+
+.vegetables {
+  background: var(--ff-cat-vegetables-tint);
+  color: var(--ff-cat-vegetables);
+}
+
+.meatAndFish {
+  background: var(--ff-cat-meat-tint);
+  color: var(--ff-cat-meat);
+}
+
+.pantry {
+  background: var(--ff-cat-pantry-tint);
+  color: var(--ff-cat-pantry);
+}
+
+.unclassified {
+  background: var(--ff-cat-other-tint);
+  color: var(--ff-cat-other);
+}

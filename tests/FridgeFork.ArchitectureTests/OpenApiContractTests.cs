@@ -37,6 +37,26 @@ public sealed class OpenApiContractTests
         diets.TryGetProperty("anyOf", out _).ShouldBeFalse();
     }
 
+    [Theory]
+    [InlineData("AddShoppingListItemsResponse")]
+    [InlineData("MealPlanShoppingListResponse")]
+    public void PantryStaplesAdded_IsOptional_AndAnArrayOfPantryStapleAddedDto(string schemaName)
+    {
+        var schema = Schema(schemaName);
+
+        schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()).ShouldNotContain("pantryStaplesAdded");
+        var field = schema.GetProperty("properties").GetProperty("pantryStaplesAdded");
+        field.GetProperty("items").GetProperty("$ref").GetString().ShouldBe("#/components/schemas/PantryStapleAddedDto");
+    }
+
+    [Fact]
+    public void PantryStapleAddedDto_RequiresProductIdAndName()
+    {
+        var schema = Schema("PantryStapleAddedDto");
+
+        schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()).ShouldBe(["productId", "name"], ignoreOrder: true);
+    }
+
     [Fact]
     public void DietCode_ListsEverySingleDiet_InDietCodesAllOrder()
     {

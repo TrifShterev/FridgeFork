@@ -7,10 +7,19 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace FridgeFork.Api.Http;
 
 /// <summary>
-/// Request rate limits (<c>Microsoft.AspNetCore.RateLimiting</c>), per client IP, fixed windows (one minute unless
-/// noted). Over the limit: 429 <c>too-many-requests</c> Problem Details with <c>Retry-After</c>. Limits come from
+/// Request rate limits, per client IP or per signed-in user, fixed windows (one minute unless noted). An endpoint opts
+/// in with <c>.RequireRateLimiting(RateLimits.X)</c> (the standard <see cref="EnableRateLimitingAttribute"/> metadata).
+/// Over the limit: 429 <c>too-many-requests</c> Problem Details with <c>Retry-After</c>. Limits come from
 /// <c>RateLimits:{Policy}:PermitLimit</c>; the defaults below apply except in Testing, where they default to 1,000 so
 /// integration tests don't trip them (a test that checks a limit sets it explicitly).
+/// <para>
+/// The limiter is ours (<see cref="EndpointRateLimiter"/>, a DI singleton the container disposes), not the one
+/// <c>AddRateLimiter</c>/<c>UseRateLimiter</c> creates. ASP.NET Core's <c>RateLimitingMiddleware</c> (10.0) builds its
+/// endpoint limiter in its constructor and never disposes it; that limiter's 100 ms heartbeat timer then keeps the
+/// middleware, the whole pipeline and the service provider reachable after the host stops. With one host per process
+/// that is harmless, but every <c>WebApplicationFactory</c> host in a test run stayed in memory. Here the same policies,
+/// partitions and limits live in a limiter whose timer stops when the host's container is disposed.
+/// </para>
 /// <para>
 /// Behind Cloudflare / Container Apps the client IP comes from forwarded headers, which the deployment wave
 /// configures (<c>UseForwardedHeaders</c> with the known proxies). Until then every caller shares the proxy's bucket.
@@ -84,7 +93,24 @@ internal static class RateLimits
 
     private const int TestingPermitLimit = 1000;
 
-    public static IServiceCollection AddFridgeForkRateLimits(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
+    /// <summary>
+    /// Registers the <see cref="EndpointRateLimiter"/> singleton. Its limits are read from configuration when it is first
+    /// resolved (the pipeline build), so test hosts override them per host; nothing is read or started at registration.
+    /// </summary>
+    public static IServiceCollection AddFridgeForkRateLimits(this IServiceCollection services)
+    {
+        services.AddSingleton(provider => new EndpointRateLimiter(Policies(
+            provider.GetRequiredService<IConfiguration>(),
+            provider.GetRequiredService<IHostEnvironment>())));
+        return services;
+    }
+
+    /// <summary>Applies the limits (after <c>UseAuthorization</c>, so per-user policies see the signed-in user).</summary>
+    public static IApplicationBuilder UseFridgeForkRateLimits(this IApplicationBuilder app) =>
+        app.UseMiddleware<EndpointRateLimitingMiddleware>();
+
+    /// <summary>The policies by name: each maps a request to its partition (policy + client IP or user) and limit.</summary>
+    internal static Dictionary<string, Func<HttpContext, RateLimitPartition<string>>> Policies(IConfiguration configuration, IHostEnvironment environment)
     {
         var isTesting = environment.IsEnvironment("Testing");
         int Limit(string policy, int fallback) =>
@@ -102,22 +128,20 @@ internal static class RateLimits
         var fridgeScanLimit = Limit("FridgeScan", 6);
         var dataExportLimit = Limit("DataExport", 5);
 
-        services.AddRateLimiter(limiter =>
+        return new Dictionary<string, Func<HttpContext, RateLimitPartition<string>>>(StringComparer.Ordinal)
         {
-            limiter.AddPolicy(Auth, context => PerIp(context, Auth, authLimit, OneMinute));
-            limiter.AddPolicy(AuthSession, context => PerIp(context, AuthSession, sessionLimit, OneMinute));
-            limiter.AddPolicy(PasswordReset, context => PerIp(context, PasswordReset, passwordResetLimit, PasswordResetWindow));
-            limiter.AddPolicy(TranslationRetry, context => PerUser(context, TranslationRetry, translationRetryLimit, OneHour));
-            limiter.AddPolicy(EmailConfirmation, context => PerUser(context, EmailConfirmation, emailConfirmationLimit, PasswordResetWindow));
-            limiter.AddPolicy(Upload, context => PerUser(context, Upload, uploadLimit, OneHour));
-            limiter.AddPolicy(Account, context => PerUser(context, Account, accountLimit, OneMinute));
-            limiter.AddPolicy(Sms, context => PerUser(context, Sms, smsLimit, PasswordResetWindow));
-            limiter.AddPolicy(Contact, context => PerIp(context, Contact, contactLimit, OneHour));
-            limiter.AddPolicy(FridgeScan, context => PerUser(context, FridgeScan, fridgeScanLimit, OneMinute));
-            limiter.AddPolicy(DataExport, context => PerUser(context, DataExport, dataExportLimit, OneHour));
-            limiter.OnRejected = OnRejectedAsync;
-        });
-        return services;
+            [Auth] = context => PerIp(context, Auth, authLimit, OneMinute),
+            [AuthSession] = context => PerIp(context, AuthSession, sessionLimit, OneMinute),
+            [PasswordReset] = context => PerIp(context, PasswordReset, passwordResetLimit, PasswordResetWindow),
+            [TranslationRetry] = context => PerUser(context, TranslationRetry, translationRetryLimit, OneHour),
+            [EmailConfirmation] = context => PerUser(context, EmailConfirmation, emailConfirmationLimit, PasswordResetWindow),
+            [Upload] = context => PerUser(context, Upload, uploadLimit, OneHour),
+            [Account] = context => PerUser(context, Account, accountLimit, OneMinute),
+            [Sms] = context => PerUser(context, Sms, smsLimit, PasswordResetWindow),
+            [Contact] = context => PerIp(context, Contact, contactLimit, OneHour),
+            [FridgeScan] = context => PerUser(context, FridgeScan, fridgeScanLimit, OneMinute),
+            [DataExport] = context => PerUser(context, DataExport, dataExportLimit, OneHour),
+        };
     }
 
     private static RateLimitPartition<string> PerIp(HttpContext context, string policy, int permitLimit, TimeSpan window) =>
@@ -146,10 +170,10 @@ internal static class RateLimits
             });
     }
 
-    private static async ValueTask OnRejectedAsync(OnRejectedContext context, CancellationToken cancellationToken)
+    /// <summary>The rejection: 429 <c>too-many-requests</c> Problem Details with <c>Retry-After</c> from the failed lease.</summary>
+    internal static async ValueTask RejectAsync(HttpContext http, RateLimitLease lease)
     {
-        var http = context.HttpContext;
-        var retryAfter = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var wait) ? wait : TimeSpan.FromMinutes(1);
+        var retryAfter = lease.TryGetMetadata(MetadataName.RetryAfter, out var wait) ? wait : TimeSpan.FromMinutes(1);
         http.Response.Headers.RetryAfter = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
         http.Response.StatusCode = StatusCodes.Status429TooManyRequests;
 

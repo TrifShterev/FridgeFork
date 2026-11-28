@@ -1,10 +1,13 @@
 import { useTranslation } from 'react-i18next';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
 import type { SpinSectionQuotaDto } from '../../api/generated/model/spinSectionQuotaDto';
+import { useLanguage } from '../../i18n/useLanguage';
 import { Button } from '../../ui/Button/Button';
 import { HintButton } from '../../ui/HintButton/HintButton';
-import { ChevronLeftIcon, SpinIcon } from '../../ui/Icon/icons';
+import { ChevronLeftIcon } from '../../ui/Icon/icons';
 import { QuotaWait } from '../../ui/QuotaWait/QuotaWait';
-import styles from './ResultsPage.module.css';
+import styles from './SpinControls.module.css';
 
 export type SpinSection = 'menus' | 'recipes';
 
@@ -16,7 +19,7 @@ export interface SpinControlsProps {
   allowed: boolean;
   /** The server has more dishes for the next round. */
   hasMore: boolean;
-  /** The next or previous round is loading. */
+  /** The next or previous round is loading, or the spin is queued behind the account. */
   busy: boolean;
   onSpin: () => void;
   onRewind: () => void;
@@ -26,65 +29,98 @@ export interface SpinControlsProps {
   onQuotaElapsed?: () => void;
   /** The next round was already reached in this scope (e.g. after Rewind): it is charged or cached, so the quota never blocks it. */
   nextReached?: boolean;
+  /** Not enough products for this section yet: the button is off and the hint says how many are missing. */
+  lockedHint?: string | undefined;
+  /** The bell shows the "next spin in" wait line for this section, so it is not repeated here. */
+  waitOnBell?: boolean;
 }
 
-/** "Spin the Fork!" (big CTA, labelled per section) and a small "Rewind" for one section, each with a hint (tooltip, or the "!" icon on touch). */
-export function SpinControls({ section, round, allowed, hasMore, busy, onSpin, onRewind, quota, onQuotaElapsed, nextReached = false }: SpinControlsProps) {
+/** Local clock time of the reset ("18:40"). The quota is a rolling window, so the copy says "resets 18:40", never "today". */
+function useResetTime(resetsAt: string | null): string | null {
+  const lang = useLanguage();
+  if (resetsAt === null) return null;
+  const date = new Date(resetsAt);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit' }).format(date);
+}
+
+/**
+ * One row of the spin hero: "Spin 3 recipes" or "Spin 3 menus" with a hint (tooltip, or the "!" icon on touch), a small
+ * "Rewind", and the "4 of 5 recipe spins left" count. The numbers come from the API.
+ */
+export function SpinControls({
+  section,
+  round,
+  allowed,
+  hasMore,
+  busy,
+  onSpin,
+  onRewind,
+  quota,
+  onQuotaElapsed,
+  nextReached = false,
+  lockedHint,
+  waitOnBell = false,
+}: SpinControlsProps) {
   const { t } = useTranslation();
   const limited = quota !== undefined && quota.limit !== null;
   const resetsAt = limited && quota.remaining === 0 && !nextReached ? quota.resetsAt : null;
   const spent = resetsAt !== null;
   const exhausted = allowed && !hasMore;
+  const locked = lockedHint !== undefined;
+  const resetTime = useResetTime(limited && quota.used > 0 ? quota.resetsAt : null);
 
   return (
-    <div className={styles.spinControls} data-cy={`results-spin-controls-${section}`}>
-      {round > 0 ? (
+    <div className={styles.controls} data-cy={`results-spin-controls-${section}`}>
+      <div className={styles.buttons}>
         <HintButton
-          variant="outline"
-          size="sm"
-          iconStart={<ChevronLeftIcon />}
-          hint={t('results.rewindHint')}
-          wrapperClassName={styles.rewindWrap}
-          hintDataCy="results-rewind-hint"
-          disabled={busy}
-          onClick={onRewind}
-          data-cy={`results-rewind-${section}`}
+          variant={section === 'recipes' ? 'primary' : 'ghost'}
+          size="lg"
+          wrapperClassName={styles.spinWrap}
+          data-busy={busy ? 'true' : undefined}
+          hint={locked ? lockedHint : exhausted ? t('results.spinExhausted') : t('results.spinHint')}
+          hintDataCy="results-spin-hint"
+          disabled={locked || (allowed && (exhausted || busy || spent))}
+          onClick={onSpin}
+          data-cy={`results-spin-${section}`}
         >
-          {t('results.rewind')}
+          {busy ? t('spin.spinning') : t(section === 'menus' ? 'spin.menus' : 'spin.recipes')}
         </HintButton>
+        {round > 0 ? (
+          <HintButton
+            variant="outline"
+            size="sm"
+            iconStart={<ChevronLeftIcon />}
+            hint={t('results.rewindHint')}
+            hintDataCy="results-rewind-hint"
+            disabled={busy}
+            onClick={onRewind}
+            data-cy={`results-rewind-${section}`}
+          >
+            {t('results.rewind')}
+          </HintButton>
+        ) : null}
+      </div>
+      {section === 'recipes' ? (
+        <BlogLink
+          article={BLOG_ARTICLE.whatToEatTonight}
+          textKey={exhausted ? 'blogLinks.spinOut' : 'blogLinks.spinHow'}
+          data-cy="results-spin-blog-link"
+        />
       ) : null}
-      <HintButton
-        variant="primary"
-        size="xl"
-        className={styles.spinButton}
-        wrapperClassName={styles.spinWrap}
-        iconStart={
-          <span className={styles.spinIcon} aria-hidden="true">
-            <SpinIcon size={24} />
-          </span>
-        }
-        data-busy={busy ? "true" : undefined}
-        hint={exhausted ? t('results.spinExhausted') : t('results.spinHint')}
-        hintDataCy="results-spin-hint"
-        disabled={allowed && (exhausted || busy || spent)}
-        onClick={onSpin}
-        data-cy={`results-spin-${section}`}
-      >
-        {t(section === 'menus' ? 'results.spinMenus' : 'results.spinRecipes')}
-      </HintButton>
-      {resetsAt !== null ? (
-        <div className={styles.spinQuota}>
-          <QuotaWait
-            feature="spins"
-            resetsAt={resetsAt}
-            showUpgrade
-            {...(onQuotaElapsed ? { onElapsed: onQuotaElapsed } : {})}
-            data-cy={`results-${section}-quota`}
-          />
-        </div>
-      ) : limited ? (
-        <p className={`${styles.spinQuota} ${styles.spinLeft}`} data-cy={`results-${section}-quota-left`}>
-          {t('quota.left', { left: quota.remaining ?? 0, limit: quota.limit ?? 0 })}
+      {resetsAt !== null && !waitOnBell ? (
+        <QuotaWait
+          feature="spins"
+          resetsAt={resetsAt}
+          showUpgrade
+          {...(onQuotaElapsed ? { onElapsed: onQuotaElapsed } : {})}
+          data-cy={`results-${section}-quota`}
+        />
+      ) : null}
+      {limited ? (
+        <p className={styles.left} data-cy={`results-${section}-quota-left`}>
+          {t(`spin.left.${section}`, { left: quota.remaining ?? 0, limit: quota.limit ?? 0 })}
+          {resetTime !== null ? ` · ${t('spin.resets', { time: resetTime })}` : ''}
         </p>
       ) : null}
     </div>
@@ -95,7 +131,7 @@ export function SpinControls({ section, round, allowed, hasMore, busy, onSpin, o
 export function SpinFailed({ section, onRewind }: { section: SpinSection; onRewind: () => void }) {
   const { t } = useTranslation();
   return (
-    <p className={styles.spinFailed} role="alert" data-cy={`results-spin-failed-${section}`}>
+    <p className={styles.failed} role="alert" data-cy={`results-spin-failed-${section}`}>
       {t('results.spinFailed')}{' '}
       <Button variant="link" size="sm" onClick={onRewind} data-cy={`results-spin-failed-rewind-${section}`}>
         {t('results.rewind')}
@@ -108,7 +144,7 @@ export function SpinFailed({ section, onRewind }: { section: SpinSection; onRewi
 export function SpinAccountFailed({ section, onRetry }: { section: SpinSection; onRetry: () => void }) {
   const { t } = useTranslation();
   return (
-    <p className={styles.spinFailed} role="alert" data-cy={`results-spin-account-failed-${section}`}>
+    <p className={styles.failed} role="alert" data-cy={`results-spin-account-failed-${section}`}>
       {t('results.accountFailed')}{' '}
       <Button variant="link" size="sm" onClick={onRetry} data-cy={`results-spin-account-retry-${section}`}>
         {t('errors.retry')}

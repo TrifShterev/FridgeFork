@@ -114,7 +114,7 @@ function DeleteDialog({ recipeId, comment, onClose }: DeleteDialogProps) {
       data-cy="recipe-comment-delete-dialog"
     >
       <div className={styles.dialogActions}>
-        <Button ref={cancelRef} variant="outline" onClick={onClose} disabled={mutation.isPending} data-cy="recipe-comment-delete-cancel">
+        <Button ref={cancelRef} variant="ghost" onClick={onClose} disabled={mutation.isPending} data-cy="recipe-comment-delete-cancel">
           {t('common.cancel')}
         </Button>
         <Button

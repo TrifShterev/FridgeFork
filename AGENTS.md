@@ -3,6 +3,13 @@
 Every AI agent working in this repo follows this file. When it conflicts with an agent's own file, this file wins.
 Product and architecture source of truth: `FridgeFork — App Architecture & Tech Stack.docx` (same content as the `.pdf`; screens: `FridgeFork — Recipe Web App-PDF.pdf`, also packed in `FridgeFork — Recipe Web App.html`), with the overrides below. The phase-by-phase build plan is `docs/implementation-plan.md`. The SnapMyFridge feature (fridge photo → AI detections → user review → My Fridge) follows `docs/snapmyfridge-plan.md`.
 
+**Visual design source of truth (replaces the older screens above):**
+- The "FridgeFork Kitchen" design system lives in `docs/design/kitchen/system/`: the brand book `README.md`, `tokens.json`, and a `README.md` and `preview.html` per component.
+- The 34 template screens live in `docs/design/kitchen/screens/` as `*.dc.html`, each at desktop and 390px mobile.
+- These are static mockups: copy their look, never their inline styles.
+
+The current redesign + SEO + blog round follows `docs/redesign-seo-plan.md`. The detailed SEO spec is `docs/seo-plan.md`.
+
 ## Stack
 
 | Area | Choice |
@@ -154,3 +161,5 @@ If a task needs a change outside the agent's owned paths, the agent stops at the
 | Frontend checks | `npm --prefix web run lint` and `npm --prefix web run typecheck` |
 | Regenerate client | `npm --prefix web run generate:api` |
 | Cypress | `npm --prefix web exec cypress -- run --e2e` / `--component` |
+| Disposable Docker test environments (the same runs CI does; guide: `docs/testing/docker-disposable-testing.md`) | `powershell -File tests/env/run.ps1 -Suite unit \| integration \| api [-DbGroup A] \| e2e [-Shard k/N \| -Spec x \| -Variant analytics\|edge] \| component \| backend \| all` |
+| Remove a run's Docker leftovers (labelled `ff-test-*` only, never a prune) | `powershell -File tests/env/run.ps1 -Suite clean -RunId <id>` |

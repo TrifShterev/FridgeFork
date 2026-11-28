@@ -1,7 +1,7 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--ff-space-6);
+  gap: var(--ff-space-5);
   max-width: var(--ff-content-max);
   margin: 0 auto;
   padding: var(--ff-space-8) var(--ff-gutter) var(--ff-space-16);
@@ -15,33 +15,63 @@
 
 .title {
   font-family: var(--ff-font-display);
-  font-size: var(--ff-text-display-md);
-  font-weight: var(--ff-weight-medium);
-  line-height: var(--ff-leading-tight);
+  font-size: var(--ff-text-display-l);
+  font-weight: var(--ff-weight-black);
+  line-height: var(--ff-leading-display-l);
   letter-spacing: var(--ff-tracking-display);
   text-wrap: balance;
 }
 
 .lead {
-  color: var(--ff-color-text-soft);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-lead);
 }
 
+/* ---------- Filter card ---------- */
 .filters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: var(--ff-space-4);
-  padding: var(--ff-space-4);
+  padding: var(--ff-space-5);
+  border: var(--ff-border-width) solid var(--ff-color-line);
   border-radius: var(--ff-radius-xl);
-  background: var(--ff-color-surface);
+  background: var(--ff-color-surface-card);
   box-shadow: var(--ff-shadow-card);
 }
 
-.filterQuery,
-.filterDiets {
-  grid-column: 1 / -1;
+.queryRow {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--ff-space-3);
 }
 
+.filterQuery {
+  flex: 1;
+  min-width: 0;
+}
+
+.selects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ff-space-4);
+}
+
+.badge {
+  display: inline-flex;
+  min-width: var(--ff-icon-md);
+  height: var(--ff-icon-md);
+  align-items: center;
+  justify-content: center;
+  margin-inline-start: var(--ff-space-2);
+  padding: 0 var(--ff-space-1-5);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-berry);
+  color: var(--ff-color-on-berry);
+  font-size: var(--ff-text-small);
+  font-weight: var(--ff-weight-bold);
+}
+
+/* ---------- Results ---------- */
 .results {
   display: flex;
   flex-direction: column;
@@ -49,14 +79,15 @@
 }
 
 .count {
-  font-size: var(--ff-text-xl);
-  font-weight: var(--ff-weight-semibold);
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-display-m);
+  font-weight: var(--ff-weight-black);
 }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--ff-space-5);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: var(--ff-space-4);
   padding: 0;
   list-style: none;
 }
@@ -75,13 +106,70 @@
   transition: opacity var(--ff-duration-base) var(--ff-ease);
 }
 
+/* ---------- Numbered pages ---------- */
 .pager {
   display: flex;
-  align-items: center;
   justify-content: center;
-  gap: var(--ff-space-4);
 }
 
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ff-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pageLink,
+.gap {
+  display: inline-flex;
+  min-width: var(--ff-touch-target);
+  min-height: var(--ff-touch-target);
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--ff-space-3);
+  border-radius: var(--ff-radius-pill);
+  font-family: var(--ff-font-mono);
+  font-size: var(--ff-text-small);
+  font-weight: var(--ff-weight-semibold);
+  text-decoration: none;
+}
+
+.pageLink {
+  border: var(--ff-border-width) solid var(--ff-color-line-strong);
+  background: var(--ff-color-surface-card);
+  color: var(--ff-color-ink);
+}
+
+a.pageLink:hover {
+  border-color: var(--ff-color-berry);
+  color: var(--ff-color-berry);
+}
+
+a.pageLink:focus-visible {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
+.pageCurrent {
+  border-color: var(--ff-color-berry);
+  background: var(--ff-color-berry);
+  color: var(--ff-color-on-berry);
+}
+
+.pageDisabled {
+  color: var(--ff-color-ink-muted);
+  opacity: var(--ff-opacity-disabled);
+}
+
+.gap {
+  color: var(--ff-color-ink-muted);
+}
+
+/* ---------- Empty ---------- */
 .notice {
   display: flex;
   flex-direction: column;
@@ -89,36 +177,70 @@
   gap: var(--ff-space-3);
   max-width: 640px;
   padding: var(--ff-space-8);
-  border: var(--ff-border-width) solid var(--ff-color-border);
-  border-radius: var(--ff-radius-3xl);
-  background: var(--ff-color-surface);
+  border: var(--ff-border-width) solid var(--ff-color-line);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface-card);
   box-shadow: var(--ff-shadow-card);
 }
 
 .noticeTitle {
   font-family: var(--ff-font-display);
-  font-size: var(--ff-text-4xl);
-  font-weight: var(--ff-weight-semibold);
-  line-height: var(--ff-leading-snug);
+  font-size: var(--ff-text-display-m);
+  font-weight: var(--ff-weight-black);
+  line-height: var(--ff-leading-display-m);
 }
 
 .noticeBody {
-  color: var(--ff-color-text-soft);
+  color: var(--ff-color-ink-muted);
 }
 
-@media (width <= 1024px) {
-  .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+/* ---------- Filter sheet (phones) ---------- */
+.sheet.sheet {
+  width: 100%;
+  max-width: none;
+  max-height: 85dvh;
+  margin: auto 0 0;
+  padding: var(--ff-space-6) var(--ff-space-4) calc(var(--ff-space-4) + env(safe-area-inset-bottom));
+  border-radius: var(--ff-radius-2xl) var(--ff-radius-2xl) 0 0;
+  overflow-y: auto;
+}
+
+.sheetBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-5);
+}
+
+.sheetActions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+}
+
+.timeChips {
+  min-width: 0;
 }
 
 @media (width <= 768px) {
   .page {
-    gap: var(--ff-space-5);
+    gap: var(--ff-space-4);
     padding-top: var(--ff-space-5);
   }
 
-  .grid {
+  .filters {
+    padding: var(--ff-space-4);
+  }
+
+  /* Quick chips: one swipeable row instead of a wrapped block. */
+  .timeChips > div:last-child {
+    flex-wrap: nowrap;
+    margin-inline: calc(-1 * var(--ff-space-4));
+    padding-inline: var(--ff-space-4);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .selects {
     grid-template-columns: minmax(0, 1fr);
   }
 

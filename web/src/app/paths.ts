@@ -19,8 +19,19 @@ export const paths = {
   kitchen: (lang: Language, tab: 'recipes' | 'menus' | 'cookbooks' | 'planner') => `/${lang}/dashboard?tab=${tab}`,
   /** One cookbook of My Kitchen. */
   cookbook: (lang: Language, id: string) => `/${lang}/dashboard/cookbooks/${encodeURIComponent(id)}`,
-  /** The shopping list section of My Dashboard (the dashboard scrolls to the hash). */
-  shoppingList: (lang: Language) => `/${lang}/dashboard#shopping-list`,
+  /** The shopping list page. */
+  shoppingList: (lang: Language) => `/${lang}/shopping-list`,
+  /** The SnapMyFridge photo flow inside the app (the public marketing page is `snapMyFridge`). */
+  snap: (lang: Language) => `/${lang}/fridge/snap`,
+  /** The public SnapMyFridge landing page. */
+  snapMyFridge: (lang: Language) => `/${lang}/snap-my-fridge`,
+  /** Recipe hubs: the indexable recipes of one cuisine or one course. */
+  cuisineHub: (lang: Language, cuisine: string) => `/${lang}/recipes/cuisine/${encodeURIComponent(cuisine)}`,
+  courseHub: (lang: Language, course: string) => `/${lang}/recipes/course/${encodeURIComponent(course)}`,
+  blog: (lang: Language) => `/${lang}/blog`,
+  /** Page `page` of the blog index: `/blog` for page 1, `/blog/page/N` after that. */
+  blogPage: (lang: Language, page: number) => (page > 1 ? `/${lang}/blog/page/${String(page)}` : `/${lang}/blog`),
+  blogPost: (lang: Language, slug: string) => `/${lang}/blog/${encodeURIComponent(slug)}`,
   shoppingListPrint: (lang: Language) => `/${lang}/shopping-list/print`,
   myRecipes: (lang: Language) => `/${lang}/my-recipes`,
   myRecipeNew: (lang: Language) => `/${lang}/my-recipes/new`,

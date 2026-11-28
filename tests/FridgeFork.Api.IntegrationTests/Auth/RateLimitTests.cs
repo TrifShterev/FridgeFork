@@ -10,7 +10,8 @@ namespace FridgeFork.Api.IntegrationTests.Auth;
 /// <c>RateLimits:AuthSession:PermitLimit</c> for refresh and logout). In Testing they default to 1,000 a minute, so each
 /// test sets its own low limit.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class RateLimitTests(SqlServerFixture database) : DatabaseTest(database)
 {

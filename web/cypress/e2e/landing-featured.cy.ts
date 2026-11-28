@@ -14,8 +14,8 @@ import {
 import { LANGS, t } from '../support/i18n';
 import { stubPhotoLoads } from '../support/recipePhotos';
 
-/** The tile's own `data-cy` is `landing-example`; its link is `landing-example-view` (RecipeCard's selectors). */
-const CARD_LINK = '[data-cy="landing-example-view"]';
+/** The tile's own `data-cy` is `landing-example`; its link is `landing-example-link` (RecipeTicket's selectors). */
+const CARD_LINK = '[data-cy="landing-example-link"]';
 
 describe('Landing: featured dishes', () => {
   LANGS.forEach((lang) => {
@@ -119,9 +119,9 @@ describe('Landing: featured dishes', () => {
       win.dispatchEvent(new win.Event('focus'));
       win.document.dispatchEvent(new win.Event('visibilitychange'));
     });
-    // A state change on the same page (the cooking-time filter) re-renders the landing page without a new language.
-    cy.dataCy('landing-cooking-time').find('[data-cy="cooking-time-option-30"]').check({ force: true });
-    cy.dataCy('landing-cooking-time').find('[data-cy="cooking-time-option-30"]').should('be.checked');
+    // A state change on the same page (typing in the hero's product field) re-renders the landing page without a new language.
+    cy.dataCy('landing-product-input').type('Eg');
+    cy.dataCy('landing-product-input').should('have.value', 'Eg');
 
     cy.get('@featured.all').should('have.length', 1);
     cy.dataCy('landing-example').should('have.length', FEATURED_CARDS.length);
@@ -144,7 +144,8 @@ describe('Landing: featured dishes', () => {
       let previous: DOMRect | undefined;
       boxes.forEach((box, index) => {
         if (previous) {
-          expect(Math.abs(box.left - previous.left), `card ${index + 1} in the same column`).to.be.lessThan(1);
+          // The tickets are tilted a few degrees, so their boxes differ by a few pixels.
+          expect(Math.abs(box.left - previous.left), `card ${index + 1} in the same column`).to.be.lessThan(12);
           expect(box.top, `card ${index + 1} below card ${index}`).to.be.at.least(previous.bottom - 1);
         }
         previous = box;

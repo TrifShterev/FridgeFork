@@ -6,7 +6,8 @@ using FridgeFork.Domain.Common;
 namespace FridgeFork.Api.IntegrationTests.Admin;
 
 /// <summary>Integration coverage for the admin recipe create/update lifecycle.</summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class AdminRecipeManagementTests(SqlServerFixture database) : DatabaseTest(database)
 {

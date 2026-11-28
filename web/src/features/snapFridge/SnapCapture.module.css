@@ -1,12 +1,19 @@
-/* The SnapMyFridge card on the fridge page and its capture step: tips, privacy notice, drop zone, quota. */
+/* The SnapMyFridge flow and its capture step: tips, privacy notice, drop zone, quota. */
+.flow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-5);
+}
+
+/* The SnapCard: a lavender surface for capturing a photo. */
 .card {
   display: flex;
   flex-direction: column;
   gap: var(--ff-space-5);
   padding: var(--ff-space-6);
-  border: var(--ff-border-width) solid var(--ff-color-border);
-  border-radius: var(--ff-radius-3xl);
-  background: var(--ff-color-surface);
+  border-radius: var(--ff-radius-2xl);
+  background: var(--ff-color-lavender);
+  color: var(--ff-color-lavender-ink);
   box-shadow: var(--ff-shadow-card);
 }
 
@@ -26,15 +33,17 @@
 }
 
 .title {
-  font-family: var(--ff-font-display);
-  font-size: var(--ff-text-3xl);
-  font-weight: var(--ff-weight-medium);
-  line-height: var(--ff-leading-tight);
+  margin: 0;
+  font-family: var(--ff-font-script);
+  font-size: var(--ff-text-script);
+  font-weight: var(--ff-weight-bold);
+  line-height: var(--ff-leading-script);
+  color: var(--ff-color-berry-deep);
 }
 
 .lead {
-  color: var(--ff-color-text-soft);
-  font-size: var(--ff-text-md);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-base);
   text-wrap: pretty;
 }
 
@@ -46,15 +55,19 @@
 }
 
 .link {
-  color: var(--ff-color-link);
+  color: var(--ff-color-berry);
   font-weight: var(--ff-weight-semibold);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
 .quota {
-  color: var(--ff-color-text-muted);
-  font-size: var(--ff-text-sm);
+  display: inline-block;
+  padding: var(--ff-space-1-5) var(--ff-space-3);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-lavender);
+  color: var(--ff-color-lavender-ink);
+  font-size: var(--ff-text-small);
   font-weight: var(--ff-weight-semibold);
 }
 
@@ -64,7 +77,7 @@
   gap: var(--ff-space-2);
   padding: var(--ff-space-4);
   border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-surface-notice);
+  background: var(--ff-color-peach);
 }
 
 .tipsTitle {
@@ -73,14 +86,14 @@
 }
 
 .tipsBody {
-  color: var(--ff-color-text-soft);
-  font-size: var(--ff-text-md);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-base);
   text-wrap: pretty;
 }
 
 .tipsPoor {
   color: var(--ff-color-danger);
-  font-size: var(--ff-text-md);
+  font-size: var(--ff-text-base);
   font-weight: var(--ff-weight-semibold);
 }
 
@@ -90,9 +103,9 @@
   align-items: flex-start;
   gap: var(--ff-space-3);
   padding: var(--ff-space-4);
-  border: var(--ff-border-width) solid var(--ff-color-border-strong);
+  border: var(--ff-border-width) solid var(--ff-color-line-strong);
   border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-surface-subtle);
+  background: var(--ff-color-surface-page);
 }
 
 .privacyTitle {
@@ -105,8 +118,8 @@
   flex-direction: column;
   gap: var(--ff-space-2);
   padding-left: var(--ff-space-5);
-  color: var(--ff-color-text-soft);
-  font-size: var(--ff-text-md);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-base);
   list-style: disc;
 }
 
@@ -126,9 +139,9 @@
   align-items: center;
   gap: var(--ff-space-3);
   padding: var(--ff-space-8) var(--ff-space-4);
-  border: var(--ff-border-width-strong) dashed var(--ff-color-border-strong);
+  border: var(--ff-border-width-strong) dashed var(--ff-color-berry);
   border-radius: var(--ff-radius-xl);
-  background: var(--ff-color-surface-subtle);
+  background: var(--ff-color-surface-card);
   text-align: center;
   transition:
     border-color var(--ff-duration-fast) var(--ff-ease),
@@ -136,8 +149,8 @@
 }
 
 .dropActive {
-  border-color: var(--ff-color-accent);
-  background: var(--ff-color-surface-highlight);
+  border-color: var(--ff-color-berry);
+  background: var(--ff-color-berry-tint);
 }
 
 .dropDisabled {
@@ -148,16 +161,16 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--ff-control-xl);
-  height: var(--ff-control-xl);
+  width: var(--ff-control-lg);
+  height: var(--ff-control-lg);
   border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-surface);
-  color: var(--ff-color-accent);
+  background: var(--ff-color-surface-card);
+  color: var(--ff-color-berry);
 }
 
 .dropText {
-  color: var(--ff-color-text-soft);
-  font-size: var(--ff-text-md);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-base);
 }
 
 /* Dragging a file in makes no sense on a touch screen. */
@@ -175,7 +188,7 @@
 }
 
 .dropHint {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
 }
 
@@ -206,22 +219,22 @@
   justify-content: center;
   min-height: var(--ff-control-lg);
   padding: 0 var(--ff-space-5);
-  border: var(--ff-border-width-strong) solid var(--ff-color-border-strong);
+  border: var(--ff-border-width-strong) solid var(--ff-color-line-strong);
   border-radius: var(--ff-radius-sm);
-  background: var(--ff-color-surface);
-  color: var(--ff-color-text);
+  background: var(--ff-color-surface-card);
+  color: var(--ff-color-ink);
   font-weight: var(--ff-weight-semibold);
   transition: border-color var(--ff-duration-fast) var(--ff-ease);
 }
 
 .pickPrimary .pickFace {
-  border-color: var(--ff-color-dark);
-  background: var(--ff-color-dark);
-  color: var(--ff-color-text-on-dark);
+  border-color: var(--ff-color-ink);
+  background: var(--ff-color-ink);
+  color: var(--ff-color-on-ink);
 }
 
 .pick:hover .pickFace {
-  border-color: var(--ff-color-text-muted);
+  border-color: var(--ff-color-ink-muted);
 }
 
 .fileInput:focus-visible + .pickFace {
@@ -230,9 +243,9 @@
 }
 
 .fileInput:disabled + .pickFace {
-  border-color: var(--ff-color-border);
-  background: var(--ff-color-surface-neutral);
-  color: var(--ff-color-text-muted);
+  border-color: var(--ff-color-line);
+  background: var(--ff-color-surface-page);
+  color: var(--ff-color-ink-muted);
 }
 
 .error {
@@ -248,12 +261,12 @@
   gap: var(--ff-space-3);
   padding: var(--ff-space-4);
   border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-missing-bg);
-  color: var(--ff-color-text);
+  background: var(--ff-color-peach);
+  color: var(--ff-color-ink);
 }
 
 .noticeText {
-  font-size: var(--ff-text-md);
+  font-size: var(--ff-text-base);
   font-weight: var(--ff-weight-semibold);
 }
 
@@ -268,10 +281,17 @@
   flex-direction: column;
   align-items: center;
   gap: var(--ff-space-3);
-  padding: var(--ff-space-8) var(--ff-space-4);
-  border-radius: var(--ff-radius-xl);
-  background: var(--ff-color-surface-subtle);
   text-align: center;
+}
+
+.scanning > :first-child {
+  align-self: stretch;
+}
+
+.scanNotes {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 
@@ -282,12 +302,12 @@
   gap: var(--ff-space-3);
   padding: var(--ff-space-4);
   border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-success-bg);
-  color: var(--ff-color-success-text);
+  background: var(--ff-color-mint);
+  color: var(--ff-color-mint-ink);
 }
 
 .doneText {
-  font-size: var(--ff-text-md);
+  font-size: var(--ff-text-base);
   font-weight: var(--ff-weight-semibold);
 }
 
@@ -295,10 +315,6 @@
   .card {
     padding: var(--ff-space-4);
     border-radius: var(--ff-radius-xl);
-  }
-
-  .title {
-    font-size: var(--ff-text-2xl);
   }
 
   .drop {
@@ -332,7 +348,15 @@
 }
 
 .elapsed {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
   font-variant-numeric: tabular-nums;
+}
+
+.card .lead,
+.card .tipsBody,
+.card .privacyList,
+.card .dropText,
+.card .dropHint {
+  color: var(--ff-color-lavender-ink);
 }

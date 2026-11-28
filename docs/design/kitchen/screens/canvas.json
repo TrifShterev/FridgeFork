@@ -1,0 +1,411 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-20T14:30:00Z"
+ },
+ "title": "FridgeFork — Design template",
+ "launch": {
+  "view": "canvas",
+  "page": "core"
+ },
+ "pages": [
+  {
+   "id": "core",
+   "name": "Core cooking flow"
+  },
+  {
+   "id": "kitchen",
+   "name": "My Kitchen"
+  },
+  {
+   "id": "snap",
+   "name": "SnapMyFridge & search"
+  },
+  {
+   "id": "account",
+   "name": "Account & plans"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 2350,
+   "title": "Landing · desktop",
+   "page": "core",
+   "expand": "fill"
+  },
+  "LandingMobile.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Landing · mobile",
+   "page": "core"
+  },
+  "FridgeDesktop.dc.html": {
+   "x": 0,
+   "y": 2510,
+   "w": 1440,
+   "h": 1380,
+   "title": "My fridge · desktop",
+   "page": "core",
+   "expand": "fill"
+  },
+  "FridgeMobile.dc.html": {
+   "x": 1520,
+   "y": 2510,
+   "w": 390,
+   "h": 844,
+   "title": "My fridge · mobile",
+   "page": "core"
+  },
+  "SuggestionsDesktop.dc.html": {
+   "x": 0,
+   "y": 4050,
+   "w": 1440,
+   "h": 1640,
+   "title": "Suggestions + Spin the Fork · desktop (Play, then ring)",
+   "page": "core",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "SuggestionsMobile.dc.html": {
+   "x": 1520,
+   "y": 4050,
+   "w": 390,
+   "h": 844,
+   "title": "Suggestions + Spin the Fork · mobile (Play, then ring)",
+   "page": "core",
+   "is_interactive": true
+  },
+  "RecipeDesktop.dc.html": {
+   "x": 0,
+   "y": 5850,
+   "w": 1440,
+   "h": 1500,
+   "title": "Recipe · desktop",
+   "page": "core",
+   "expand": "fill"
+  },
+  "RecipeMobile.dc.html": {
+   "x": 1520,
+   "y": 5850,
+   "w": 390,
+   "h": 844,
+   "title": "Recipe · mobile",
+   "page": "core"
+  },
+  "KitchenHomeDesktop.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1150,
+   "title": "My Kitchen home · desktop (Play, then ring)",
+   "page": "kitchen",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "KitchenHomeMobile.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "My Kitchen home · mobile",
+   "page": "kitchen"
+  },
+  "SavedDesktop.dc.html": {
+   "x": 0,
+   "y": 1310,
+   "w": 1440,
+   "h": 1560,
+   "title": "Saved recipes, menus, my recipes · desktop",
+   "page": "kitchen",
+   "expand": "fill"
+  },
+  "SavedMobile.dc.html": {
+   "x": 1520,
+   "y": 1310,
+   "w": 390,
+   "h": 844,
+   "title": "Saved recipes · mobile",
+   "page": "kitchen"
+  },
+  "CookbooksDesktop.dc.html": {
+   "x": 0,
+   "y": 3030,
+   "w": 1440,
+   "h": 1300,
+   "title": "Cookbooks · desktop",
+   "page": "kitchen",
+   "expand": "fill"
+  },
+  "CookbooksMobile.dc.html": {
+   "x": 1520,
+   "y": 3030,
+   "w": 390,
+   "h": 844,
+   "title": "Cookbooks · mobile",
+   "page": "kitchen"
+  },
+  "PlannerDesktop.dc.html": {
+   "x": 0,
+   "y": 4490,
+   "w": 1440,
+   "h": 1020,
+   "title": "Meal planner · desktop",
+   "page": "kitchen",
+   "expand": "fill"
+  },
+  "PlannerMobile.dc.html": {
+   "x": 1520,
+   "y": 4490,
+   "w": 390,
+   "h": 844,
+   "title": "Meal planner · mobile",
+   "page": "kitchen"
+  },
+  "ShoppingDesktop.dc.html": {
+   "x": 0,
+   "y": 5670,
+   "w": 1440,
+   "h": 1120,
+   "title": "Shopping list · desktop",
+   "page": "kitchen",
+   "expand": "fill"
+  },
+  "ShoppingMobile.dc.html": {
+   "x": 1520,
+   "y": 5670,
+   "w": 390,
+   "h": 844,
+   "title": "Shopping list · mobile",
+   "page": "kitchen"
+  },
+  "SnapDesktop.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1240,
+   "title": "SnapMyFridge: check what we found · desktop",
+   "page": "snap",
+   "expand": "fill"
+  },
+  "SnapMobile.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "SnapMyFridge: scanning (fun loader) · mobile",
+   "page": "snap"
+  },
+  "ScanHistoryDesktop.dc.html": {
+   "x": 0,
+   "y": 1400,
+   "w": 1440,
+   "h": 880,
+   "title": "SnapMyFridge history · desktop",
+   "page": "snap",
+   "expand": "fill"
+  },
+  "ScanHistoryMobile.dc.html": {
+   "x": 1520,
+   "y": 1400,
+   "w": 390,
+   "h": 844,
+   "title": "SnapMyFridge history · mobile",
+   "page": "snap"
+  },
+  "SearchDesktop.dc.html": {
+   "x": 0,
+   "y": 2440,
+   "w": 1440,
+   "h": 1160,
+   "title": "Search · desktop",
+   "page": "snap",
+   "expand": "fill"
+  },
+  "SearchMobile.dc.html": {
+   "x": 1520,
+   "y": 2440,
+   "w": 390,
+   "h": 844,
+   "title": "Search · mobile",
+   "page": "snap"
+  },
+  "DietsDesktop.dc.html": {
+   "x": 0,
+   "y": 3760,
+   "w": 1440,
+   "h": 1200,
+   "title": "Diets · desktop",
+   "page": "snap",
+   "expand": "fill"
+  },
+  "DietsMobile.dc.html": {
+   "x": 1520,
+   "y": 3760,
+   "w": 390,
+   "h": 844,
+   "title": "Diets · mobile",
+   "page": "snap"
+  },
+  "AuthDesktop.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Log in / Sign up · desktop",
+   "page": "account",
+   "expand": "fill"
+  },
+  "AuthMobile.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Log in / Sign up · mobile",
+   "page": "account"
+  },
+  "PlansDesktop.dc.html": {
+   "x": 0,
+   "y": 1060,
+   "w": 1440,
+   "h": 1500,
+   "title": "Plans · desktop",
+   "page": "account",
+   "expand": "fill"
+  },
+  "PlansMobile.dc.html": {
+   "x": 1520,
+   "y": 1060,
+   "w": 390,
+   "h": 844,
+   "title": "Plans · mobile",
+   "page": "account"
+  },
+  "AccountDesktop.dc.html": {
+   "x": 0,
+   "y": 2720,
+   "w": 1440,
+   "h": 1040,
+   "title": "Account · desktop",
+   "page": "account",
+   "expand": "fill"
+  },
+  "AccountMobile.dc.html": {
+   "x": 1520,
+   "y": 2720,
+   "w": 390,
+   "h": 844,
+   "title": "Account · mobile",
+   "page": "account"
+  },
+  "EditorDesktop.dc.html": {
+   "x": 0,
+   "y": 3920,
+   "w": 1440,
+   "h": 1700,
+   "title": "My recipes editor · desktop",
+   "page": "account",
+   "expand": "fill"
+  },
+  "EditorMobile.dc.html": {
+   "x": 1520,
+   "y": 3920,
+   "w": 390,
+   "h": 844,
+   "title": "My recipes editor · mobile",
+   "page": "account"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "LandingMobile.dc.html",
+  "FridgeDesktop.dc.html",
+  "FridgeMobile.dc.html",
+  "SuggestionsDesktop.dc.html",
+  "SuggestionsMobile.dc.html",
+  "RecipeDesktop.dc.html",
+  "RecipeMobile.dc.html",
+  "KitchenHomeDesktop.dc.html",
+  "KitchenHomeMobile.dc.html",
+  "SavedDesktop.dc.html",
+  "SavedMobile.dc.html",
+  "CookbooksDesktop.dc.html",
+  "CookbooksMobile.dc.html",
+  "PlannerDesktop.dc.html",
+  "PlannerMobile.dc.html",
+  "ShoppingDesktop.dc.html",
+  "ShoppingMobile.dc.html",
+  "SnapDesktop.dc.html",
+  "SnapMobile.dc.html",
+  "ScanHistoryDesktop.dc.html",
+  "ScanHistoryMobile.dc.html",
+  "SearchDesktop.dc.html",
+  "SearchMobile.dc.html",
+  "DietsDesktop.dc.html",
+  "DietsMobile.dc.html",
+  "AuthDesktop.dc.html",
+  "AuthMobile.dc.html",
+  "PlansDesktop.dc.html",
+  "PlansMobile.dc.html",
+  "AccountDesktop.dc.html",
+  "AccountMobile.dc.html",
+  "EditorDesktop.dc.html",
+  "EditorMobile.dc.html"
+ ],
+ "notes": {
+  "title_core": {
+   "x": 0,
+   "y": -300,
+   "text": "Core cooking flow — desktop and mobile",
+   "kind": "title1",
+   "maxW": 1910,
+   "page": "core"
+  },
+  "title_kitchen": {
+   "x": 0,
+   "y": -300,
+   "text": "My Kitchen — desktop and mobile",
+   "kind": "title1",
+   "maxW": 1910,
+   "page": "kitchen"
+  },
+  "title_snap": {
+   "x": 0,
+   "y": -300,
+   "text": "SnapMyFridge & search — desktop and mobile",
+   "kind": "title1",
+   "maxW": 1910,
+   "page": "snap"
+  },
+  "title_account": {
+   "x": 0,
+   "y": -300,
+   "text": "Account & plans — desktop and mobile",
+   "kind": "title1",
+   "maxW": 1910,
+   "page": "account"
+  },
+  "ds_core": {
+   "x": 1990,
+   "y": 0,
+   "text": "Design system: FridgeFork Kitchen (colours, type, spacing, radii, and live previews of tickets, hand bell, fork loader, printer, SnapCard, nav). Open it from the Theme menu or the link in chat. Suggestions and My Kitchen home are interactive: press Play, then ring the bell.",
+   "w": 360,
+   "fill": "pink",
+   "page": "core"
+  }
+ },
+ "designSystems": [
+  {
+   "title": "FridgeFork Kitchen",
+   "namespace": "fridgefork",
+   "artifact": "https://claude.ai/artifact/Qsm78aemKvk7diTAsFii77",
+   "version": "1795185670-b856",
+   "copiedAt": "2026-11-20T14:41:22Z"
+  }
+ ]
+}

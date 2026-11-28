@@ -69,6 +69,7 @@ public sealed class AdminRecipeEditor(
                 {
                     Slug = slug,
                     Origin = Origin.Catalogue,
+                    ContentSource = ContentSource.Admin,
                     ExternalId = null,
                     SourceHash = null,
                     CreatedAt = now,

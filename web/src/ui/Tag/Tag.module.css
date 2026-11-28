@@ -4,41 +4,42 @@
   gap: var(--ff-space-1);
   padding: var(--ff-space-1) var(--ff-space-2-5);
   border-radius: var(--ff-radius-pill);
-  font-size: var(--ff-text-xs);
-  font-weight: var(--ff-weight-bold);
+  font-size: var(--ff-text-sm);
+  font-family: var(--ff-font-display);
+  font-weight: var(--ff-weight-black);
   line-height: 1.3;
   white-space: nowrap;
 }
 
 .success {
-  background: var(--ff-color-success-bg);
-  color: var(--ff-color-success-text);
+  background: var(--ff-color-mint);
+  color: var(--ff-color-mint-ink);
 }
 
 .pantry {
-  background: var(--ff-color-pantry-bg);
-  color: var(--ff-color-pantry-text);
+  background: var(--ff-color-lavender);
+  color: var(--ff-color-lavender-ink);
 }
 
 .neutral {
   background: var(--ff-color-optional-bg);
-  color: var(--ff-color-text-soft);
+  color: var(--ff-color-ink-muted);
 }
 
 .missing {
-  background: var(--ff-color-missing-bg);
-  color: var(--ff-color-missing-text);
+  background: var(--ff-color-peach);
+  color: var(--ff-color-peach-ink);
 }
 
 .notice {
-  background: var(--ff-color-surface-notice);
-  color: var(--ff-color-text);
+  background: var(--ff-color-peach);
+  color: var(--ff-color-ink);
 }
 
 .diet {
-  border: var(--ff-border-width) solid color-mix(in sRGB, var(--ff-color-success) 28%, transparent);
-  background: var(--ff-color-surface-subtle);
-  color: var(--ff-color-success-text);
+  border: var(--ff-border-width) solid color-mix(in sRGB, var(--ff-color-mint-ink) 28%, transparent);
+  background: var(--ff-color-surface-page);
+  color: var(--ff-color-mint-ink);
   font-weight: var(--ff-weight-semibold);
 }
 
@@ -49,8 +50,8 @@
 
 @media print {
   .diet {
-    border-color: var(--ff-color-border-strong);
+    border-color: var(--ff-color-line-strong);
     background: transparent;
-    color: var(--ff-color-text);
+    color: var(--ff-color-ink);
   }
 }

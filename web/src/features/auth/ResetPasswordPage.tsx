@@ -10,6 +10,7 @@ import { useLanguage } from '../../i18n/useLanguage';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { LockIcon } from '../../ui/Icon/icons';
+import { AuthShell } from './AuthShell';
 import styles from './Auth.module.css';
 import { describePasswordErrors, passwordMeetsRules } from './passwordRules';
 import { PasswordInput } from './PasswordInput';
@@ -59,8 +60,7 @@ export function ResetPasswordPage() {
 
   if (link === null || linkRejected) {
     return (
-      <section className={styles.page} aria-labelledby="reset-password-title" data-cy="reset-password-page">
-        <div className={styles.card}>
+      <AuthShell labelledBy="reset-password-title" data-cy="reset-password-page">
           <span className={styles.icon} aria-hidden="true">
             <LockIcon size={24} />
           </span>
@@ -73,8 +73,7 @@ export function ResetPasswordPage() {
           <ButtonLink to={paths.forgotPassword(lang)} variant="primary" size="lg" block data-cy="reset-password-request-new">
             {t('auth.reset.requestNew')}
           </ButtonLink>
-        </div>
-      </section>
+      </AuthShell>
     );
   }
 
@@ -127,8 +126,7 @@ export function ResetPasswordPage() {
   };
 
   return (
-    <section className={styles.page} aria-labelledby="reset-password-title" data-cy="reset-password-page">
-      <div className={styles.card}>
+    <AuthShell labelledBy="reset-password-title" data-cy="reset-password-page">
         <span className={styles.icon} aria-hidden="true">
           <LockIcon size={24} />
         </span>
@@ -181,7 +179,6 @@ export function ResetPasswordPage() {
             {t('auth.reset.submit')}
           </Button>
         </form>
-      </div>
-    </section>
+    </AuthShell>
   );
 }

@@ -16,6 +16,7 @@ namespace FridgeFork.Api.IntegrationTests.RecipeImages;
 /// each source, the undecided and paused cases, and the download budget of each source. Fakes only: no database, no network,
 /// no Docker, no real time (a scripted clock records each sleep and ends the loop).
 /// </summary>
+[Trait("DbGroup", "NonDb")]
 public sealed class RecipeImageWorkerTwoSourcesTests
 {
     private const string FoodiesHost = "pub-aaa82e9851064d22b954c3ebbafc9ae6.r2.dev";

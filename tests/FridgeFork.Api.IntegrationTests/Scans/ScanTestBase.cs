@@ -19,7 +19,7 @@ namespace FridgeFork.Api.IntegrationTests.Scans;
 /// <summary>
 /// The shared plumbing of the SnapMyFridge API tests: the API over the shopping catalogue with the fake AI, users at any level
 /// of the ladder, multipart uploads, the scan routes and the database rows behind them. Each concrete class carries
-/// <c>[Collection(DatabaseCollection.Name)]</c> and <c>[Trait("Category", "Database")]</c> itself.
+/// a <c>[Collection(DatabaseCollection.X)]</c> + <c>[Trait("DbGroup", "X")]</c> pair (X = A, B, C, D or Serial) and <c>[Trait("Category", "Database")]</c> itself.
 /// </summary>
 /// <remarks>
 /// With the shopping catalogue and the fake vision answer (milk, egg x6, cherry tomato, cheddar cheese, yoghurt), a 64 px

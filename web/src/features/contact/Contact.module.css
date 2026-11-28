@@ -1,6 +1,6 @@
 /* ---------- Hero ---------- */
 .hero {
-  background: var(--ff-color-surface-hero);
+  background: var(--ff-color-surface-blush);
 }
 
 .heroInner {
@@ -29,8 +29,8 @@
 }
 
 .heroImage {
-  border-radius: var(--ff-radius-3xl);
-  box-shadow: var(--ff-shadow-photo);
+  border-radius: var(--ff-radius-2xl);
+  box-shadow: var(--ff-shadow-card-hover);
 }
 
 .supportImage {
@@ -55,8 +55,8 @@
   display: flex;
   align-items: center;
   gap: var(--ff-space-3);
-  color: var(--ff-color-accent-hover);
-  font-size: var(--ff-text-xs);
+  color: var(--ff-color-berry-hover);
+  font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-bold);
   letter-spacing: var(--ff-tracking-eyebrow);
   text-transform: uppercase;
@@ -66,14 +66,14 @@
   flex: none;
   width: var(--ff-space-8);
   height: 2px;
-  background: var(--ff-color-accent);
+  background: var(--ff-color-berry);
   content: "";
 }
 
 .title {
   font-family: var(--ff-font-display);
-  font-size: var(--ff-text-display-lg);
-  font-weight: var(--ff-weight-medium);
+  font-size: var(--ff-text-display-xl);
+  font-weight: var(--ff-weight-display);
   line-height: 1.02;
   letter-spacing: var(--ff-tracking-display);
   text-wrap: balance;
@@ -87,8 +87,8 @@
 
 .heroText {
   max-width: 720px;
-  color: var(--ff-color-text-soft);
-  font-size: var(--ff-text-lg);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-xl);
 }
 
 /* ---------- Support and partners ---------- */
@@ -109,48 +109,48 @@
   flex-direction: column;
   gap: var(--ff-space-4);
   padding: clamp(24px, 3vw, 36px);
-  border-radius: var(--ff-radius-3xl);
+  border-radius: var(--ff-radius-2xl);
 }
 
 /* The lighter card. */
 .support {
-  border: var(--ff-border-width) solid var(--ff-color-border);
-  background: var(--ff-color-surface);
-  color: var(--ff-color-text-soft);
+  border: var(--ff-border-width) solid var(--ff-color-line);
+  background: var(--ff-color-surface-card);
+  color: var(--ff-color-ink-muted);
 }
 
 /* The partners block carries more visual weight: a tinted surface, an accent border and a larger heading.
  * scroll-margin keeps the sticky header from covering it when the page jumps to #partners. */
 .partners {
   scroll-margin-top: calc(var(--ff-header-height) + var(--ff-space-4));
-  border: var(--ff-border-width-strong) solid var(--ff-color-accent);
-  background: var(--ff-color-surface-hero);
-  box-shadow: var(--ff-shadow-raised);
-  color: var(--ff-color-text-soft);
+  border: var(--ff-border-width-strong) solid var(--ff-color-berry);
+  background: var(--ff-color-surface-blush);
+  box-shadow: var(--ff-shadow-card-hover);
+  color: var(--ff-color-ink-muted);
 }
 
 .h2 {
-  color: var(--ff-color-text);
+  color: var(--ff-color-ink);
   font-family: var(--ff-font-display);
   font-size: var(--ff-text-4xl);
-  font-weight: var(--ff-weight-semibold);
+  font-weight: var(--ff-weight-black);
   line-height: var(--ff-leading-snug);
   text-wrap: balance;
 }
 
 .partnersTitle {
-  color: var(--ff-color-text);
+  color: var(--ff-color-ink);
   font-family: var(--ff-font-display);
-  font-size: var(--ff-text-display-sm);
-  font-weight: var(--ff-weight-medium);
+  font-size: var(--ff-text-display-l);
+  font-weight: var(--ff-weight-display);
   line-height: var(--ff-leading-tight);
   letter-spacing: var(--ff-tracking-display);
   text-wrap: balance;
 }
 
 .strong {
-  color: var(--ff-color-text);
-  font-size: var(--ff-text-lg);
+  color: var(--ff-color-ink);
+  font-size: var(--ff-text-xl);
   font-weight: var(--ff-weight-bold);
 }
 
@@ -163,7 +163,7 @@
 }
 
 .interests strong {
-  color: var(--ff-color-text);
+  color: var(--ff-color-ink);
 }
 
 .details {
@@ -181,7 +181,7 @@
 }
 
 .detail dt {
-  color: var(--ff-color-text);
+  color: var(--ff-color-ink);
   font-weight: var(--ff-weight-bold);
 }
 
@@ -194,7 +194,7 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--ff-control-md);
-  color: var(--ff-color-link);
+  color: var(--ff-color-berry);
   font-weight: var(--ff-weight-semibold);
   text-decoration: underline;
 }
@@ -204,15 +204,15 @@
   width: calc(100% - 2 * var(--ff-gutter));
   max-width: var(--ff-content-max);
   margin: var(--ff-section-y) auto 0;
-  border: var(--ff-border-width) solid var(--ff-color-border);
-  background: var(--ff-color-surface);
+  border: var(--ff-border-width) solid var(--ff-color-line);
+  background: var(--ff-color-surface-card);
   box-shadow: var(--ff-shadow-card);
 }
 
 .formIntro {
   max-width: 720px;
-  color: var(--ff-color-text-soft);
-  font-size: var(--ff-text-lg);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-xl);
 }
 
 /* ---------- Stay connected ---------- */
@@ -241,10 +241,10 @@
 }
 
 .signature {
-  color: var(--ff-color-accent-hover);
-  font-family: var(--ff-font-display);
-  font-size: var(--ff-text-xl);
-  font-style: italic;
+  color: var(--ff-color-berry-deep);
+  font-weight: var(--ff-weight-bold);
+  font-family: var(--ff-font-script);
+  font-size: var(--ff-text-script);
   overflow-wrap: anywhere;
 }
 

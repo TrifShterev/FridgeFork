@@ -14,7 +14,8 @@ namespace FridgeFork.Api.IntegrationTests.Kitchen;
 /// the list order (Date, Slot breakfast→snack, Position), the range limit, and "add the planned range to the shopping list"
 /// (menus expanded, a second push reports <c>alreadyOnList</c>, a full list is 409 and writes nothing).
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class MealPlanApiTests(SqlServerFixture database) : KitchenApiTestBase(database)
 {

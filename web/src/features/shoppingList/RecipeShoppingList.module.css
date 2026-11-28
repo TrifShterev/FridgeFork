@@ -1,29 +1,16 @@
-/* The recipe's own sheet of parchment, beside the ingredients. */
+/* The recipe's missing products: a Kitchen card (peach, the shopping-list job colour) beside the ingredients. */
 .root {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--ff-space-4);
   min-width: 0;
-  padding: var(--ff-space-7) var(--ff-space-6) var(--ff-space-6);
-  border: var(--ff-border-width) solid var(--ff-parchment-border);
-  border-radius: var(--ff-radius-md);
-  background: var(--ff-parchment-paper);
-  box-shadow: var(--ff-shadow-parchment);
-  color: var(--ff-ink-base);
-}
-
-.root::before {
-  position: absolute;
-  inset: var(--ff-space-1-5);
-  border: var(--ff-border-width) solid var(--ff-parchment-rule);
-  border-radius: var(--ff-radius-xs);
-  content: "";
-  pointer-events: none;
-}
-
-.root > * {
-  position: relative;
+  padding: var(--ff-space-5);
+  border: var(--ff-border-width) solid var(--ff-color-line-strong);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-peach);
+  box-shadow: var(--ff-shadow-card);
+  color: var(--ff-color-ink);
 }
 
 .head {
@@ -35,30 +22,29 @@
 }
 
 .title {
-  color: var(--ff-ink-base);
+  color: var(--ff-color-ink);
   font-family: var(--ff-font-display);
-  font-size: var(--ff-text-4xl);
-  font-style: italic;
-  font-weight: var(--ff-weight-semibold);
+  font-size: var(--ff-text-display-m);
+  font-weight: var(--ff-weight-black);
   line-height: var(--ff-leading-snug);
+  letter-spacing: var(--ff-tracking-display);
 }
 
 .seal {
   padding: var(--ff-space-1) var(--ff-space-3);
   border-radius: var(--ff-radius-pill);
-  background: var(--ff-wax-base);
-  color: var(--ff-wax-text);
-  font-size: var(--ff-text-sm);
+  background: var(--ff-color-berry);
+  color: var(--ff-color-on-berry);
+  font-size: var(--ff-text-small);
   font-weight: var(--ff-weight-bold);
   white-space: nowrap;
 }
 
 .lead,
 .nothing {
-  color: var(--ff-ink-soft);
+  color: var(--ff-color-ink-muted);
   font-family: var(--ff-font-display);
-  font-style: italic;
-}
+  }
 
 .items {
   padding: 0;
@@ -72,7 +58,7 @@
   align-items: baseline;
   gap: var(--ff-space-0-5) var(--ff-space-3);
   padding: var(--ff-space-2-5) 0;
-  border-bottom: var(--ff-border-width) solid var(--ff-parchment-rule);
+  border-bottom: var(--ff-border-width) solid var(--ff-color-line-strong);
 }
 
 .name {
@@ -81,15 +67,14 @@
 }
 
 .amount {
-  color: var(--ff-ink-soft);
+  color: var(--ff-color-ink-muted);
   font-family: var(--ff-font-display);
-  font-style: italic;
-  white-space: nowrap;
+    white-space: nowrap;
 }
 
 .inFridge,
 .covered {
-  color: var(--ff-ink-soft);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
 }
 
@@ -98,13 +83,16 @@
   align-items: center;
   gap: var(--ff-space-1);
   margin-inline-start: auto;
-  color: var(--ff-ink-tick);
+  color: var(--ff-color-berry-deep);
   font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-bold);
 }
 
 .action {
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ff-space-1);
 }
 
 .root[aria-busy="true"] .items {
@@ -113,23 +101,60 @@
 
 @media (width <= 768px) {
   .root {
-    padding: var(--ff-space-6) var(--ff-space-5) var(--ff-space-5);
-  }
-
-  .title {
-    font-size: var(--ff-text-3xl);
+    padding: var(--ff-space-4);
   }
 }
 
 @media print {
   .root {
-    border-color: var(--ff-color-border-strong);
+    border-color: var(--ff-color-line-strong);
     background: none;
     box-shadow: none;
   }
 
-  .root::before,
   .action {
     display: none;
   }
+}
+
+/* Pantry staples: added with the rest, removable one by one or all at once. */
+.pantry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  padding-top: var(--ff-space-3);
+  border-top: var(--ff-border-width) solid var(--ff-color-line-strong);
+}
+
+.pantryTitle {
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-title);
+  font-weight: var(--ff-weight-black);
+  line-height: var(--ff-leading-snug);
+}
+
+.pantryLead {
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-small);
+}
+
+.pantryAdd {
+  margin-inline-start: auto;
+}
+
+.pantryNote {
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-small);
+}
+
+.pantryRemoveAll {
+  align-self: flex-start;
+}
+
+.pantryOnList {
+  margin-inline-start: auto;
+}
+
+.pantryOnList + .pantryAdd {
+  margin-inline-start: 0;
 }

@@ -1,0 +1,265 @@
+# Disposable test stack: SQL Server + API + web (+ edge) + Cypress. Owner: qa-test.
+# Driven by tests/env/run.ps1, which sets the project name (ff-test-<suite>-s<k>-<runid>), the run id and fresh random passwords.
+# Run by hand only for debugging:
+#   FF_TEST_RUN_ID=manual FF_TEST_SA_PASSWORD=... FF_TEST_RUNTIME_PASSWORD=... FF_TEST_OUT=/abs/out \
+#     docker compose -p ff-test-manual -f tests/env/compose.e2e.yml --profile e2e up -d --wait
+#
+# Profiles
+#   backend  mssql + db-init + api (future React Native tests, `run.ps1 -Suite backend`)
+#   e2e      backend + web (what the E2E suite needs)
+#   edge     the wrangler `pages dev` sibling of web (variant edge, spec seo-edge.cy.ts)
+#   cypress  the E2E runner (shares web's network); started with `compose run`, never by `up`
+#   component the component runner (no network); `compose run`, never by `up`
+#
+# Nothing is published to the host (see compose.debug.yml for the opt-in override). Every resource carries the labels
+# com.fridgefork.test=1 and com.fridgefork.test.run=<run id>, which is all the cleanup ever matches on.
+#
+# Environment (all required ones fail fast when missing):
+#   FF_TEST_RUN_ID             run id (label)
+#   FF_TEST_SA_PASSWORD        sa password of the SQL Server container
+#   FF_TEST_RUNTIME_PASSWORD   password of the ff_runtime login the API uses
+#   FF_TEST_OUT                absolute host folder that receives results, screenshots and b2 screenshots (cypress service)
+#   FF_TEST_WEB_TAG            image tag of the web build: default | analytics     (default: default)
+#   FF_TEST_GA_ID              Google Analytics id for the analytics build          (default: empty = no analytics)
+#   FF_TEST_UPDATE_IMAGES      1 rewrites the visual baselines                      (default: 0)
+
+x-image-labels: &image-labels
+  com.fridgefork.test: "1"
+
+x-labels: &labels
+  com.fridgefork.test: "1"
+  com.fridgefork.test.run: ${FF_TEST_RUN_ID:?FF_TEST_RUN_ID is required}
+
+services:
+  mssql:
+    # Pinned to a concrete cumulative update: 2025-CU11 on Ubuntu 24.04 was the newest regular (non-GDR, non-preview) 2025
+    # tag on mcr.microsoft.com on 2026-11-27. The moving 2025-latest tag is what Testcontainers uses; a test stack must not
+    # change under a green run. Bump it on purpose.
+    image: mcr.microsoft.com/mssql/server:2025-CU11-ubuntu-24.04
+    profiles: [backend, e2e]
+    labels: *labels
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${FF_TEST_SA_PASSWORD:?FF_TEST_SA_PASSWORD is required}
+      MSSQL_MEMORY_LIMIT_MB: "1536"
+    volumes:
+      - mssql-data:/var/opt/mssql
+    healthcheck:
+      # The login works, not merely the port. The SQL Server 2025 image may ship without mssql-tools: then the error log's
+      # "ready for client connections" line is the signal, and db-init waits for a real sa login anyway.
+      test:
+        - CMD-SHELL
+        - >-
+          if [ -x /opt/mssql-tools18/bin/sqlcmd ]; then
+          /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -Q "SELECT 1" -b -o /dev/null;
+          else tr -d '\000' < /var/opt/mssql/log/errorlog | grep -q 'ready for client connections'; fi
+      interval: 5s
+      timeout: 10s
+      start_period: 15s
+      retries: 36
+
+  db-init:
+    image: fridgefork/test-db-init:local
+    profiles: [backend, e2e]
+    labels: *labels
+    build:
+      context: ../..
+      dockerfile: tests/env/db-init.Dockerfile
+      labels: *image-labels
+    restart: "no"
+    environment:
+      MSSQL_SA_PASSWORD: ${FF_TEST_SA_PASSWORD:?FF_TEST_SA_PASSWORD is required}
+      FF_TEST_RUNTIME_PASSWORD: ${FF_TEST_RUNTIME_PASSWORD:?FF_TEST_RUNTIME_PASSWORD is required}
+      DB_NAME: FridgeFork_E2E
+      SQL_SERVER: mssql,1433
+    depends_on:
+      mssql:
+        condition: service_healthy
+
+  api:
+    image: fridgefork/test-api:e2e-local
+    profiles: [backend, e2e]
+    labels: *labels
+    build:
+      context: ../..
+      dockerfile: src/FridgeFork.Api/Dockerfile
+      target: e2e
+      labels: *image-labels
+    environment:
+      ASPNETCORE_ENVIRONMENT: Testing
+      ConnectionStrings__FridgeFork: Server=mssql,1433;Database=FridgeFork_E2E;User Id=ff_runtime;Password=${FF_TEST_RUNTIME_PASSWORD:?FF_TEST_RUNTIME_PASSWORD is required};TrustServerCertificate=true
+      Ai__Provider: Fake
+      Email__Mode: Pickup
+      Email__PickupDirectory: /data/mail
+      Storage__RootDirectory: /data/storage
+      # The refresh cookie is __Secure-ff-refresh (Secure, SameSite=Strict): the browser must load http://localhost:4173.
+      Cors__AllowedOrigins__0: http://localhost:4173
+      App__PublicWebBaseUrl: http://localhost:4173
+      Serilog__MinimumLevel__Default: Warning
+    volumes:
+      - mail:/data/mail
+      - storage:/data/storage
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    healthcheck:
+      # /health/ready answers 503 until the catalogue index is loaded.
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/ready"]
+      interval: 3s
+      timeout: 5s
+      start_period: 10s
+      retries: 60
+
+  web:
+    image: fridgefork/test-web:${FF_TEST_WEB_TAG:-default}
+    profiles: [e2e]
+    labels: *labels
+    build:
+      context: ../..
+      dockerfile: tests/env/web.Dockerfile
+      args:
+        GA_ID: ${FF_TEST_GA_ID:-}
+      labels: *image-labels
+    environment:
+      FRIDGEFORK_API_URL: http://api:8080
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      # Through the proxy: proves vite preview serves and reaches the API.
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4173/api/v1/site-status').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 3s
+      timeout: 5s
+      start_period: 5s
+      retries: 40
+
+  # Variant `edge`: the Cloudflare Pages Functions (recipe pages, hubs, sitemaps, the root redirect) under wrangler, in web's
+  # network namespace, so Cypress (also in it) reaches it at http://127.0.0.1:8788 like `e2e-local.ps1 -Edge` does.
+  edge:
+    image: fridgefork/test-web:${FF_TEST_WEB_TAG:-default}
+    profiles: [edge]
+    labels: *labels
+    network_mode: service:web
+    environment:
+      WRANGLER_SEND_METRICS: "false"
+      XDG_CONFIG_HOME: /tmp/xdg
+    command:
+      - node
+      - node_modules/wrangler/bin/wrangler.js
+      - pages
+      - dev
+      - dist
+      - --compatibility-date=2026-11-01
+      - --port
+      - "8788"
+      - --ip
+      - 127.0.0.1
+      - --binding
+      - API_ORIGIN=http://api:8080
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8788/robots.txt').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 3s
+      timeout: 5s
+      start_period: 10s
+      retries: 60
+
+  cypress:
+    # One image per web build (default | analytics): it carries that build's web/dist (seo-edge.cy.ts reads dist/ files).
+    image: fridgefork/test-cypress:${FF_TEST_WEB_TAG:-default}
+    profiles: [cypress]
+    labels: *labels
+    build:
+      context: ../..
+      dockerfile: tests/env/cypress.Dockerfile
+      labels: *image-labels
+      additional_contexts:
+        webbuild: service:web
+    # Same network namespace as web: every URL stays http://localhost:4173 (a secure context for the __Secure- cookie) and
+    # http://127.0.0.1:8788 for the edge variant; `api` still resolves through the shared compose network.
+    network_mode: service:web
+    shm_size: 2gb
+    entrypoint: ["node"]
+    working_dir: /repo/web
+    environment:
+      FRIDGEFORK_E2E_MAIL_DIR: /data/mail
+      CYPRESS_BASE_URL: ${FF_TEST_BASE_URL:-http://localhost:4173}
+      FRIDGEFORK_UPDATE_IMAGES: ${FF_TEST_UPDATE_IMAGES:-0}
+      FRIDGEFORK_NO_RETRIES: ${FF_TEST_NO_RETRIES:-0}
+    depends_on:
+      web:
+        condition: service_healthy
+    volumes:
+      - type: volume
+        source: mail
+        target: /data/mail
+        read_only: true
+      # Output only: results JSON, failure screenshots, the b2 screenshots the config copies out.
+      - type: bind
+        source: ${FF_TEST_OUT:?FF_TEST_OUT is required}/results
+        target: /out/results
+      - type: bind
+        source: ${FF_TEST_OUT:?FF_TEST_OUT is required}/screenshots
+        target: /repo/web/cypress/screenshots
+      - type: bind
+        source: ${FF_TEST_OUT:?FF_TEST_OUT is required}/b2-screenshots
+        target: /repo/.local/redesign/b2-screenshots
+      # The visual baselines: compared against, written back on -UpdateImages, and the *.actual.png / *.diff.png land here.
+      - type: bind
+        source: ../../web/cypress/e2e/__image_snapshots__
+        target: /repo/web/cypress/e2e/__image_snapshots__
+      - type: bind
+        source: ../../web/cypress/component/__image_snapshots__
+        target: /repo/web/cypress/component/__image_snapshots__
+      - type: bind
+        source: ../../web/src/ui/RecipeCard/__image_snapshots__
+        target: /repo/web/src/ui/RecipeCard/__image_snapshots__
+
+  # The component specs: the same image, no network at all (the specs mount the components; nothing is served or called).
+  component:
+    image: fridgefork/test-cypress:${FF_TEST_WEB_TAG:-default}
+    pull_policy: never
+    profiles: [component]
+    labels: *labels
+    network_mode: none
+    shm_size: 2gb
+    entrypoint: ["node"]
+    working_dir: /repo/web
+    environment:
+      FRIDGEFORK_UPDATE_IMAGES: ${FF_TEST_UPDATE_IMAGES:-0}
+      FRIDGEFORK_NO_RETRIES: ${FF_TEST_NO_RETRIES:-0}
+    volumes:
+      - type: bind
+        source: ${FF_TEST_OUT:?FF_TEST_OUT is required}/results
+        target: /out/results
+      - type: bind
+        source: ${FF_TEST_OUT:?FF_TEST_OUT is required}/screenshots
+        target: /repo/web/cypress/screenshots
+      - type: bind
+        source: ../../web/cypress/component/__image_snapshots__
+        target: /repo/web/cypress/component/__image_snapshots__
+      - type: bind
+        source: ../../web/src/ui/RecipeCard/__image_snapshots__
+        target: /repo/web/src/ui/RecipeCard/__image_snapshots__
+
+volumes:
+  mssql-data:
+    labels: *labels
+  mail:
+    labels: *labels
+  storage:
+    labels: *labels
+
+networks:
+  default:
+    labels: *labels

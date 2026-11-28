@@ -99,3 +99,22 @@ export function tierParams(t: TierLimits): {
 export function compareParams(limits: PlanLimits, pick: 'spins' | 'savedRecipes' | 'savedMenus' | 'extraFridges') {
   return { free: limits.free[pick] ?? 0, pro: limits.pro[pick] ?? 0, premium: limits.premium[pick] ?? 0 };
 }
+
+/** A plan that offers a feature, with the real number it gives. */
+export interface PlanOffer {
+  plan: 'pro' | 'premium';
+  value: number;
+}
+
+/**
+ * The cheapest plan whose limit for `pick` is above 0, with that limit. A 0 is "not included" and is never an offer.
+ * `null` when GET /plans has not answered, or when no paid plan has a finite number above 0 (hide the sentence then).
+ */
+export function firstPlanWith(limits: PlanLimits | undefined, pick: 'customMenus' | 'cookbooks' | 'plannerDaysAhead'): PlanOffer | null {
+  if (!limits) return null;
+  for (const plan of ['pro', 'premium'] as const) {
+    const value = limits[plan][pick];
+    if (value !== null && value > 0) return { plan, value };
+  }
+  return null;
+}

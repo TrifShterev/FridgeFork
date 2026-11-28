@@ -1,6 +1,6 @@
 // Decorative inline icons (paths from the design boards). They use currentColor and are aria-hidden;
 // the control that holds an icon provides the accessible name.
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import styles from './icons.module.css';
 
 interface IconProps {
@@ -13,17 +13,17 @@ const common = {
   focusable: false,
 } as const;
 
+/**
+ * The FridgeFork mark: a chef's hat over a berry tile with a white fork. Colours come from the tokens through the
+ * module classes, so the mark always matches the theme. Height is the size prop; the width keeps the 44:48 proportion.
+ */
 export function ForkLogoIcon({ size = 36, className }: IconProps) {
   return (
-    <svg {...common} width={size} height={size} viewBox="0 0 34 34" className={className}>
-      <rect width="34" height="34" rx="11" className={styles.logoTile} />
-      <path
-        d="M12 8v7a5 5 0 0 0 10 0V8M17 8v18"
-        className={styles.logoFork}
-        strokeWidth="2.4"
-        fill="none"
-        strokeLinecap="round"
-      />
+    <svg {...common} width={(size * 44) / 48} height={size} viewBox="0 0 44 48" className={className}>
+      <path d="M10 14a7 7 0 0 1 6-9 8 8 0 0 1 12 0 7 7 0 0 1 6 9z" className={styles.logoHat} strokeWidth="2" />
+      <rect x="11" y="13" width="22" height="6" rx="2" className={styles.logoHat} strokeWidth="2" />
+      <rect x="9" y="19" width="26" height="22" rx="8" className={styles.logoTile} />
+      <path d="M17 24v6a5 5 0 0 0 10 0v-6M22 24v20" className={styles.logoFork} strokeWidth="2.4" fill="none" strokeLinecap="round" />
     </svg>
   );
 }
@@ -387,5 +387,285 @@ export function PencilIcon({ size = 16, className }: IconProps) {
         strokeLinejoin="round"
       />
     </svg>
+  );
+}
+
+/* ---------- Kitchen line icons: 24px grid, 1.8 stroke, currentColor ---------- */
+
+interface LineIconProps extends IconProps {
+  /** Fills the shape with currentColor (the saved heart). */
+  filled?: boolean;
+}
+
+function LineIcon({ size = 20, className, filled = false, children }: LineIconProps & { children: ReactNode }) {
+  return (
+    <svg
+      {...common}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      className={className}
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {children}
+    </svg>
+  );
+}
+
+/** A die: "Spin" and the suggestions. */
+export function DiceIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <rect x="4" y="4" width="16" height="16" rx="4" />
+      <circle cx="9" cy="9" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="15" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+    </LineIcon>
+  );
+}
+
+/** A shopping cart: the shopping list. */
+export function CartIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M3 4h2l2.4 11h10.2L20 7H6.2" />
+      <circle cx="9" cy="19" r="1.4" />
+      <circle cx="17" cy="19" r="1.4" />
+    </LineIcon>
+  );
+}
+
+/** A serving dome: menus. */
+export function ClocheIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M4 17a8 8 0 0 1 16 0M3 17h18M12 7V5" />
+    </LineIcon>
+  );
+}
+
+/** A heart, filled when the item is saved. */
+export function HeartIcon(props: LineIconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z" />
+    </LineIcon>
+  );
+}
+
+/** A speech bubble: comments. */
+export function CommentIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 16h-7l-4.5 4v-4H5a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 5 5z" />
+    </LineIcon>
+  );
+}
+
+/** A bell: reminders and notices. */
+export function BellIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" />
+    </LineIcon>
+  );
+}
+
+/** A shield: admin and security. */
+export function ShieldIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M12 3l7 2.5V11c0 4.5-3 8-7 10-4-2-7-5.5-7-10V5.5z" />
+      <path d="M9 12l2.2 2.2L15.5 10" />
+    </LineIcon>
+  );
+}
+
+/** A chef's hat: the company area and the account avatar preset. */
+export function ChefHatIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M7 14a4 4 0 0 1-.5-7.9 5 5 0 0 1 11 0A4 4 0 0 1 17 14z" />
+      <path d="M7 14v6h10v-6M7 17.5h10" />
+    </LineIcon>
+  );
+}
+
+/** A grip of six dots: drag handle. */
+export function DragIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <circle cx="9" cy="6" r="1.1" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="6" r="1.1" fill="currentColor" stroke="none" />
+      <circle cx="9" cy="12" r="1.1" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="12" r="1.1" fill="currentColor" stroke="none" />
+      <circle cx="9" cy="18" r="1.1" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="18" r="1.1" fill="currentColor" stroke="none" />
+    </LineIcon>
+  );
+}
+
+/** A clock: cooking time. */
+export function ClockIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </LineIcon>
+  );
+}
+
+/** A pen: my recipes and edit. */
+export function PenIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M14 4l6 6-10 10H4v-6z" />
+      <path d="M12 6l6 6" />
+    </LineIcon>
+  );
+}
+
+/** A circle with an exclamation mark: an error that is not shown by colour alone. */
+export function AlertCircleIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7.5v5.5" />
+      <circle cx="12" cy="16.5" r="0.9" fill="currentColor" stroke="none" />
+    </LineIcon>
+  );
+}
+
+/** Category icons (CategoryTile). */
+export function DairyIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M8 3h8l1 4v13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V7z" />
+      <path d="M7 7h10M10 13h4" />
+    </LineIcon>
+  );
+}
+
+export function VegetablesIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M12 21v-8" />
+      <path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z" />
+      <path d="M12 16c0-3-2-5-6-5 0 3 2 5 6 5z" />
+    </LineIcon>
+  );
+}
+
+export function MeatIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M3 12c3-5 8-6 12-3l5-2v10l-5-2c-4 3-9 2-12-3z" />
+      <circle cx="16.5" cy="11" r="0.8" fill="currentColor" stroke="none" />
+    </LineIcon>
+  );
+}
+
+export function PantryIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M8 3h8" />
+      <path d="M7 6h10a1 1 0 0 1 1 1v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7a1 1 0 0 1 1-1z" />
+      <path d="M6 11h12" />
+    </LineIcon>
+  );
+}
+
+export function BasketIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M4 9h16l-1.5 10a1 1 0 0 1-1 .9h-11a1 1 0 0 1-1-.9z" />
+      <path d="M8 9l3-5M16 9l-3-5" />
+    </LineIcon>
+  );
+}
+
+/** Sliders: the filters button. */
+export function FilterIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+      <circle cx="16" cy="7" r="2" />
+      <circle cx="8" cy="17" r="2" />
+    </LineIcon>
+  );
+}
+
+/** A leaf: vegetarian. */
+export function DietLeafIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M5 19c8 0 14-6 14-14-8 0-14 6-14 14z" />
+      <path d="M5 19l7-7" />
+    </LineIcon>
+  );
+}
+
+/** A sprout: vegan. */
+export function SproutIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M12 20v-8" />
+      <path d="M12 12c0-4 2.5-6 7-6 0 4-2.5 6-7 6z" />
+      <path d="M12 15c0-3-2-5-6-5 0 3 2 5 6 5z" />
+    </LineIcon>
+  );
+}
+
+/** An ear of wheat: gluten free. */
+export function WheatIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M12 21V8" />
+      <path d="M12 8c-2.5 0-3.5-1.5-3.5-3.5 2.5 0 3.5 1.5 3.5 3.5zM12 8c2.5 0 3.5-1.5 3.5-3.5-2.5 0-3.5 1.5-3.5 3.5z" />
+      <path d="M12 13c-2.5 0-3.5-1.5-3.5-3.5 2.5 0 3.5 1.5 3.5 3.5zM12 13c2.5 0 3.5-1.5 3.5-3.5-2.5 0-3.5 1.5-3.5 3.5z" />
+      <path d="M12 18c-2.5 0-3.5-1.5-3.5-3.5 2.5 0 3.5 1.5 3.5 3.5zM12 18c2.5 0 3.5-1.5 3.5-3.5-2.5 0-3.5 1.5-3.5 3.5z" />
+    </LineIcon>
+  );
+}
+
+/** A milk drop: lactose free. */
+export function DropIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M12 3.5c3.5 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2.5-6 6-10z" />
+    </LineIcon>
+  );
+}
+
+/** A flame: keto. */
+export function FlameIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M12 3c1 4 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 2.5 1.5 2.5C10 8 11 5.5 12 3z" />
+    </LineIcon>
+  );
+}
+
+/** A sun: Mediterranean. */
+export function SunIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" />
+    </LineIcon>
+  );
+}
+
+/** A fish: pescatarian. */
+export function FishIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M3 12c3-5 9-6 13-3l4-3v12l-4-3c-4 3-10 2-13-3z" />
+      <circle cx="8.5" cy="11" r="0.9" fill="currentColor" stroke="none" />
+    </LineIcon>
   );
 }

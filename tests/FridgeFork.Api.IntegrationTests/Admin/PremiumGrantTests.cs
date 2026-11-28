@@ -14,7 +14,8 @@ namespace FridgeFork.Api.IntegrationTests.Admin;
 /// expiry; a past one or any expiry on user and admin is a 400), the pending request answered by a grant, the audit row,
 /// sessions ended, the self and SuperAdmin guards, and the <c>role</c> and <c>requestedPlan</c> filters.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class PremiumGrantTests(SqlServerFixture database) : DatabaseTest(database)
 {

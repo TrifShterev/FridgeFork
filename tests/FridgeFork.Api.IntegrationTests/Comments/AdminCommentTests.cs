@@ -7,7 +7,8 @@ using FridgeFork.Domain.Common;
 namespace FridgeFork.Api.IntegrationTests.Comments;
 
 /// <summary>Admin → Comments: access, the audit trail, no-op commands, the status filters and the search.</summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.D)]
+[Trait("DbGroup", "D")]
 [Trait("Category", "Database")]
 public sealed class AdminCommentTests(SqlServerFixture database) : CommentTestBase(database)
 {

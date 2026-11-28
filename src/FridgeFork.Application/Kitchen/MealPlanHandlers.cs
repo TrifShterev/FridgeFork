@@ -23,12 +23,14 @@ internal static class MealPlanViews
         Guid userId,
         IReadOnlyCollection<MealPlanEntryRecord> entries,
         Language language,
-        CancellationToken cancellationToken) =>
+        CancellationToken cancellationToken,
+        bool matchFridge = true) =>
         await views.LoadAsync(
             userId,
             language,
             entries.Select(e => (e.Kind, e.TargetId)),
-            cancellationToken);
+            cancellationToken,
+            matchFridge);
 
     public static MealPlanEntryDto Dto(KitchenViews view, MealPlanEntryRecord entry) => new(
         entry.Id,
@@ -213,7 +215,12 @@ public sealed class AddMealPlanToShoppingListHandler(
     PlanLimitsOptions limits,
     ShoppingListOptions shoppingListOptions)
 {
-    public async Task<MealPlanShoppingListResponse> HandleAsync(MealPlanRange range, CancellationToken cancellationToken)
+    /// <summary>The push, with <see cref="MealPlanShoppingListResponse.PantryStaplesAdded"/> names in Bulgarian (the source language).</summary>
+    public Task<MealPlanShoppingListResponse> HandleAsync(MealPlanRange range, CancellationToken cancellationToken) =>
+        HandleAsync(range, Language.Bg, cancellationToken);
+
+    /// <summary>The push, with <see cref="MealPlanShoppingListResponse.PantryStaplesAdded"/> names in <paramref name="language"/>.</summary>
+    public async Task<MealPlanShoppingListResponse> HandleAsync(MealPlanRange range, Language language, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(range);
         var (userId, level) = await planSync.SyncAsync(cancellationToken);
@@ -251,7 +258,8 @@ public sealed class AddMealPlanToShoppingListHandler(
             outcome.TotalCount,
             shoppingListOptions.Limit,
             inFridgeCount,
-            partlyInFridgeCount);
+            partlyInFridgeCount,
+            RecipeShoppingLines.PantryStaplesTouched(plan, data, language));
     }
 }
 

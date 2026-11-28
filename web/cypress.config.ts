@@ -1,11 +1,60 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { defineConfig } from 'cypress';
+import matter from 'gray-matter';
 import { generate } from 'otplib';
 import { initPlugin as initVisualRegressionPlugin } from '@pixsame/cypress-plugin-visual-regression-diff/plugins';
+import { blogContent } from './scripts/blogContent.ts';
+import { i18nBundles } from './scripts/i18nBundles.ts';
 
 const usedTotpCodes = new Set<string>();
+
+interface BlogFact {
+  id: string;
+  lang: string;
+  slug: string;
+  title: string;
+  pillar: boolean;
+  draft: boolean;
+  /** The body has a Markdown table / a list / a paragraph that is only the call-to-action link (the inline card). */
+  table: boolean;
+  list: boolean;
+  inlineCta: boolean;
+  faq: number;
+}
+
+/**
+ * The blog articles on disk (web/content/blog/{lang}/*.md), read at config time and handed to the specs as
+ * `Cypress.expose("blogFacts")`, so no spec hard-codes the article list. Owner: qa-test.
+ */
+function readBlogFacts(): BlogFact[] {
+  const root = path.resolve(process.cwd(), 'content', 'blog');
+  const out: BlogFact[] = [];
+  for (const lang of ['bg', 'en', 'fi']) {
+    const dir = path.join(root, lang);
+    if (!existsSync(dir)) continue;
+    for (const file of readdirSync(dir).filter((name) => name.endsWith('.md'))) {
+      const parsed = matter(readFileSync(path.join(dir, file), 'utf8'));
+      const data = parsed.data as Record<string, unknown>;
+      const cta = (data.cta as { href?: string } | undefined)?.href ?? '';
+      const lines = parsed.content.split(/\r?\n/).map((line) => line.trim());
+      out.push({
+        id: String(data.id ?? ''),
+        lang,
+        slug: file.replace(/\.md$/, ''),
+        title: String(data.title ?? ''),
+        pillar: data.pillar === true,
+        draft: data.draft === true,
+        table: lines.some((line) => /^\|.*\|$/.test(line)),
+        list: lines.some((line) => /^([-*]|\d+\.)\s+\S/.test(line)),
+        inlineCta: cta !== '' && lines.some((line) => line.startsWith('[') && line.endsWith('](' + cta + ')') && !line.slice(1, line.length - cta.length - 3).includes('](')),
+        faq: Array.isArray(data.faq) ? data.faq.length : 0,
+      });
+    }
+  }
+  return out;
+}
 
 /** A guid's 16 bytes in .NET's `Guid.TryWriteBytes` layout (the first three fields little-endian). */
 function dotnetGuidBytes(guid: string): Buffer {
@@ -95,7 +144,28 @@ export default defineConfig({
     retries: { runMode: 1, openMode: 0 },
     setupNodeEvents(on, config) {
       // `cy.matchImage()` for the page-level baselines (cypress/e2e/visual-cooking-time.cy.ts).
-      initVisualRegressionPlugin(on, config);
+      // The plugin registers its own `after:screenshot` hook: it moves a matchImage capture next to its baseline, which is what
+      // gets compared. Cypress keeps one handler per event, so ours below would replace it and the committed baselines were never
+      // compared (a capture was compared with the leftovers of an earlier run, and a diff passed on a retry). Capture the plugin's
+      // handler here and call it first from ours.
+      let visualAfterScreenshot: ((details: Cypress.ScreenshotDetails) => unknown) | undefined;
+      initVisualRegressionPlugin(((event: string, handler: never) => {
+        if (event === 'after:screenshot') visualAfterScreenshot = handler;
+        else (on as (name: string, fn: never) => void)(event, handler);
+      }) as unknown as typeof on, config);
+      config.expose = { ...config.expose, blogFacts: readBlogFacts() };
+      // Screenshots named `b2/<lang>/<file>` (cypress/e2e/b2-screenshots.cy.ts) are also copied to the folder the frontend
+      // reads them from: <repo>/.local/redesign/b2-screenshots/<lang>/<file>.png.
+      on('after:screenshot', async (details): Promise<Cypress.AfterScreenshotReturnObject> => {
+        const moved = (await visualAfterScreenshot?.(details)) as Cypress.AfterScreenshotReturnObject | undefined;
+        if (moved) return moved;
+        const match = /[\\/]b2[\\/]([a-z]{2})[\\/]([^\\/]+\.png)$/i.exec(details.path);
+        if (!match?.[1] || !match[2]) return { path: details.path };
+        const target = path.resolve(process.cwd(), '..', '.local', 'redesign', 'b2-screenshots', match[1]);
+        mkdirSync(target, { recursive: true });
+        copyFileSync(details.path, path.join(target, match[2]));
+        return { path: details.path };
+      });
       on('task', {
         // Prints accessibility violations (and other diagnostics) to the terminal.
         log(messages: string | string[]) {
@@ -186,7 +256,15 @@ export default defineConfig({
       framework: 'react',
       bundler: 'vite',
       // strictPort false: if :5173 (the developer's dev server) is taken, Vite moves to the next free port instead of failing.
-      viteConfig: { cacheDir: 'node_modules/.vite-cypress', server: { strictPort: false } },
+      // Project plugins the app needs: `virtual:blog/links` (blogContent) and the i18n group bundles (i18nBundles).
+      // A dummy GA id switches the analytics module on for component specs only: nothing is sent until a spec grants
+      // consent, and those specs stub every Google host. The E2E build is configured by e2e-local.ps1 (analytics-free by default).
+      viteConfig: {
+        cacheDir: 'node_modules/.vite-cypress',
+        server: { strictPort: false },
+        plugins: [blogContent(), i18nBundles()],
+        define: { 'import.meta.env.VITE_GA_MEASUREMENT_ID': JSON.stringify('G-TEST000000') },
+      },
     },
     // Specs beside the components (src) and the ones qa-test owns (cypress/component).
     specPattern: ['src/**/*.cy.{ts,tsx}', 'cypress/component/**/*.cy.{ts,tsx}'],

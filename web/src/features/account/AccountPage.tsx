@@ -1,11 +1,16 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, useLocation, useSearchParams } from 'react-router';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router';
 import { useIsBootstrapping, useIsSignedIn } from '../../api/authToken';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
+import { useNavSession } from '../../app/useNavSession';
+import { Avatar } from '../../ui/Avatar/Avatar';
+import { Button } from '../../ui/Button/Button';
+import { cx } from '../../ui/cx';
 import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
-import { Tabs } from '../../ui/Tabs/Tabs';
 import { useCurrentUser } from '../auth/session';
+import { AccountSummary } from './AccountSummary';
 import styles from './Account.module.css';
 import { PlanTab } from './PlanTab';
 import { PrivacyTab } from './PrivacyTab';
@@ -40,7 +45,8 @@ export function AccountPage() {
   const signedIn = useIsSignedIn();
   const bootstrapping = useIsBootstrapping();
   const user = useCurrentUser();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const { onLogout } = useNavSession();
   const tab = toTabId(searchParams.get('tab'));
   const setup = searchParams.get('setup') === '2fa';
   const planValue = searchParams.get('plan');
@@ -53,29 +59,52 @@ export function AccountPage() {
   }
   if (!user) return <AccountSkeleton label={t('common.loading')} />;
 
+  const panels: Record<TabId, ReactNode> = {
+    profile: <ProfileTab user={user} />,
+    security: <SecurityTab user={user} autoStartTwoFactor={setup && tab === 'security'} />,
+    privacy: <PrivacyTab user={user} />,
+    plan: <PlanTab user={user} {...(planParam ? { initialPlan: planParam } : {})} />,
+  };
+
   return (
     <div className={styles.page} data-cy="account-page">
       <header className={styles.head}>
-        <h1 className={styles.title} data-cy="account-title">
-          {t('account.title')}
-        </h1>
-        <p className={styles.lead}>{t('account.lead')}</p>
+        <div className={styles.identity}>
+          <Avatar kind={user.avatar.kind} presetId={user.avatar.presetId} url={user.avatar.url} name={user.displayName ?? user.email} size="lg" decorative />
+          <div className={styles.headText}>
+            <h1 className={styles.title} data-cy="account-title">
+              {t('account.title')}
+            </h1>
+            <p className={styles.lead}>{user.displayName ? `${user.displayName} · ${user.email}` : user.email}</p>
+          </div>
+        </div>
+        <Button variant="outline" size="md" onClick={onLogout} data-cy="account-logout">
+          {t('nav.logout')}
+        </Button>
       </header>
-      <Tabs
-        label={t('account.tabsLabel')}
-        value={tab}
-        onChange={(id) => {
-          setSearchParams({ tab: id }, { replace: true });
-        }}
-        items={[
-          { id: 'profile', label: t('account.tabs.profile'), content: <ProfileTab user={user} /> },
-          { id: 'security', label: t('account.tabs.security'), content: <SecurityTab user={user} autoStartTwoFactor={setup && tab === 'security'} /> },
-          { id: 'privacy', label: t('account.tabs.privacy'), content: <PrivacyTab user={user} /> },
-          { id: 'plan', label: t('account.tabs.plan'), content: <PlanTab user={user} {...(planParam ? { initialPlan: planParam } : {})} /> },
-        ]}
-        className={styles.tabs}
-        data-cy="account-tabs"
-      />
+
+      <div className={styles.layout}>
+        <div className={styles.main}>
+          <nav className={styles.sections} aria-label={t('account.tabsLabel')} data-cy="account-tabs">
+            {TAB_IDS.map((id) => (
+              <Link
+                key={id}
+                to={{ search: `?tab=${id}` }}
+                replace
+                className={cx(styles.section, tab === id && styles.sectionActive)}
+                aria-current={tab === id ? 'page' : undefined}
+                data-cy={`account-tabs-tab-${id}`}
+              >
+                {t(`account.tabs.${id}`)}
+              </Link>
+            ))}
+          </nav>
+          <div className={styles.panel} data-cy="account-tabs-panel">
+            {panels[tab]}
+          </div>
+        </div>
+        <AccountSummary user={user} />
+      </div>
     </div>
   );
 }

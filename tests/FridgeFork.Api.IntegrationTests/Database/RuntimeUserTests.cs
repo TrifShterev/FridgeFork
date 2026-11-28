@@ -7,7 +7,8 @@ namespace FridgeFork.Api.IntegrationTests.Database;
 /// Least privilege: the database user the API runs as in production reads and writes data and nothing else.
 /// Schema changes are the migrator's job (a separate, privileged user).
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class RuntimeUserTests(SqlServerFixture database)
 {

@@ -10,7 +10,8 @@ namespace FridgeFork.Api.IntegrationTests.ShoppingList;
 /// <see cref="IRecipeIngredientReader"/> against SQL Server, resolved from the API's container (which also proves the
 /// port is registered): which recipe x product lines come back, in which order, with which quantities.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class RecipeIngredientReaderTests(SqlServerFixture database) : ShoppingListTestBase(database)
 {

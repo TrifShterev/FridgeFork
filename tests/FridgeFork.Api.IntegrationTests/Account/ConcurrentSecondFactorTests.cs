@@ -14,7 +14,8 @@ namespace FridgeFork.Api.IntegrationTests.Account;
 /// 500. A correct code racing wrong ones is never a 500, and a correct recovery or authenticator code succeeds when the
 /// throttle has not locked yet. Every round uses a fresh account, from a count of zero.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.A)]
+[Trait("DbGroup", "A")]
 [Trait("Category", "Database")]
 public sealed class ConcurrentSecondFactorTests(SqlServerFixture database) : AccountTestBase(database)
 {
@@ -262,7 +263,12 @@ public sealed class ConcurrentSecondFactorTests(SqlServerFixture database) : Acc
     [Fact]
     public async Task ACorrectRecoveryCode_RacingFourWrongOnes_Succeeds_AndTheCodeIsSpent()
     {
-        await StartAccountAsync();
+        // The four wrong guesses can all land after the correct code has reset the count (the order is a race), leaving 4 failures;
+        // the reuse check below is then the 5th, which the default policy answers with the first lock (429 locked-out), not 401.
+        // This test is about the spent code, not the throttle, so the throttle gets one more free failure: 4 + 1 stays below it in
+        // every order. The throttle itself is covered by the tests above and by LoginThrottle tests.
+        await StartAccountAsync(new Dictionary<string, string?> { ["Auth:FreeFailedAttempts"] = "6" });
+        Settings.FreeFailedAttempts.ShouldBe(6);
 
         for (var round = 0; round < Rounds; round++)
         {

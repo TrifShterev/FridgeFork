@@ -2,32 +2,41 @@
   display: flex;
   flex-direction: column;
   gap: var(--ff-space-5);
-  padding: var(--ff-space-6);
-  border: var(--ff-border-width) solid var(--ff-color-border);
-  border-radius: var(--ff-radius-3xl);
-  background: var(--ff-color-surface);
-  box-shadow: var(--ff-shadow-card);
 }
 
 .row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 220px) auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
   gap: var(--ff-space-3);
-  align-items: end;
 }
 
-.product,
-.amount {
+.product {
+  flex: 1 1 16rem;
   min-width: 0;
 }
 
+.amount {
+  flex: 0 1 10rem;
+  min-width: 0;
+}
+
+.expiry {
+  flex: 0 1 12rem;
+  min-width: 0;
+}
+
+/* The Add button can wrap under the product field at any width (longer Bulgarian strings); keep it above the open suggestion list so it stays clickable. */
 .add {
-  min-width: 96px;
+  position: relative;
+  z-index: 11;
+  flex: none;
+  min-width: 6rem;
 }
 
 .error {
   color: var(--ff-color-danger);
-  font-size: var(--ff-text-sm);
+  font-size: var(--ff-text-small);
   font-weight: var(--ff-weight-semibold);
 }
 
@@ -38,8 +47,8 @@
 }
 
 .quickLabel {
-  color: var(--ff-color-text-muted);
-  font-size: var(--ff-text-md);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-small);
   font-weight: var(--ff-weight-semibold);
 }
 
@@ -52,16 +61,8 @@
 }
 
 @media (width <= 768px) {
-  .card {
-    padding: var(--ff-space-5);
-  }
-
-  .row {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .product {
-    grid-column: 1 / -1;
+  .add {
+    flex: 1 1 100%;
   }
 }
 
@@ -75,9 +76,10 @@
     display: block;
     padding: var(--ff-space-2) var(--ff-space-3);
     border-radius: var(--ff-radius-sm);
-    background: var(--ff-color-success-bg);
-    color: var(--ff-color-success-text);
-    font-size: var(--ff-text-md);
+    background: var(--ff-color-mint);
+    color: var(--ff-color-mint-ink);
+    font-size: var(--ff-text-small);
     font-weight: var(--ff-weight-semibold);
   }
 }
+

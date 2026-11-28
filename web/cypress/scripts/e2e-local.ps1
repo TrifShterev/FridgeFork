@@ -52,6 +52,19 @@
   step's process tree is killed, the run writes `setup failed: <step> timed out after N min` and exits 1. The output of
   every build step goes to .local/e2e/<step>.log (and .err.log), not to the console, so a blocked console cannot stall it.
 
+.PARAMETER Analytics
+  Build the web app with a dummy Google Analytics id (VITE_GA_MEASUREMENT_ID=G-TEST000000) so analytics-consent.cy.ts can
+  exercise the consent-gated GA4 loader. The default E2E build has no id and never loads analytics; use this switch only for
+  that spec. It always rebuilds (-SkipBuild is ignored): the normal web/dist is moved to web/dist.default for the run and put
+  back afterwards (also after a failure), so the next default run reuses its build. Requests to Google hosts are stubbed by
+  the spec itself (cy.intercept); nothing real is called.
+
+.PARAMETER Edge
+  Also start `wrangler pages dev dist` (the Cloudflare Pages Functions: recipe pages, hubs, sitemaps, the root redirect) on -EdgePort
+  (default 8788, bound to 127.0.0.1) with API_ORIGIN pointing at the E2E API, and run Cypress against it instead of vite preview.
+  For cypress/e2e/seo-edge.cy.ts only (cy.request specs: the SPA's own /api proxy is not there). Needs web/dist and
+  web/functions-dist from the web build. The default path (vite preview) is unchanged.
+
 .PARAMETER NoRun
   Prepare everything and leave the servers running until you press Enter (for `cypress open`).
 
@@ -81,6 +94,9 @@ param(
   [string]$Configuration = 'Debug',
   [switch]$SkipBuild,
   [switch]$ForceBuild,
+  [switch]$Analytics,
+  [switch]$Edge,
+  [int]$EdgePort = 8788,
   [switch]$NoRun,
   [switch]$Component,
   [int]$TimeoutMinutes = 25,
@@ -105,6 +121,19 @@ $emptyStdin = Join-Path $logs 'stdin-empty.txt'
 $stepTimeoutMinutes = 10
 
 $started = New-Object System.Collections.Generic.List[System.Diagnostics.Process]
+
+# -Analytics: the normal web/dist is parked in web/dist.default while the analytics build is served, then restored.
+$analyticsSwap = $false
+$defaultDist = Join-Path $web 'dist'
+$parkedDist = Join-Path $web 'dist.default'
+
+function Restore-DefaultDist {
+  if (-not $script:analyticsSwap) { return }
+  $script:analyticsSwap = $false
+  Remove-Item -LiteralPath $defaultDist -Recurse -Force -ErrorAction SilentlyContinue
+  if (Test-Path -LiteralPath $parkedDist) { Rename-Item -LiteralPath $parkedDist -NewName 'dist' }
+  Remove-Item Env:VITE_GA_MEASUREMENT_ID -ErrorAction SilentlyContinue
+}
 
 function Write-Step([string]$message) { Write-Host "[e2e] $message" -ForegroundColor Cyan }
 
@@ -360,6 +389,7 @@ try {
   if (-not (Get-Command sqlcmd -ErrorAction SilentlyContinue)) { throw 'sqlcmd was not found on the PATH.' }
   Assert-PortFree $ApiPort 'API'
   Assert-PortFree $WebPort 'vite preview'
+  if ($Edge) { Assert-PortFree $EdgePort 'wrangler pages dev' }
 
   $connection = "Server=$Server;Database=$Database;Integrated Security=true;TrustServerCertificate=true"
 
@@ -396,13 +426,30 @@ CREATE DATABASE [$Database] COLLATE Latin1_General_100_CI_AI;
     }
   } finally { Pop-Location }
 
-  if (-not $SkipBuild) {
+  if ($Analytics) {
+    # A previous analytics run that died before restoring left the parked default build: keep it, drop the analytics one.
+    if (Test-Path -LiteralPath $parkedDist) {
+      Remove-Item -LiteralPath $defaultDist -Recurse -Force -ErrorAction SilentlyContinue
+    } elseif (Test-Path -LiteralPath $defaultDist) {
+      Rename-Item -LiteralPath $defaultDist -NewName 'dist.default'
+    }
+    $analyticsSwap = $true
+    $env:VITE_SEO_INDEXABLE = 'true'
+    $env:VITE_GA_MEASUREMENT_ID = 'G-TEST000000'
+    Write-Step "Building the web app WITH a dummy GA id (limit $BuildTimeoutMinutes min); the default dist is parked and restored afterwards"
+    Invoke-Bounded 'web build' 'web-build' 'cmd.exe' '/d /c npm run build --silent' $web $BuildTimeoutMinutes
+  } elseif (-not $SkipBuild) {
+    # The default E2E build is analytics-free, whatever the caller's shell holds.
+    Remove-Item Env:VITE_GA_MEASUREMENT_ID -ErrorAction SilentlyContinue
     # The web build is skipped when web/dist is newer than every source file (-ForceBuild overrides that).
     if (-not $ForceBuild -and (Test-WebBuildCurrent)) {
       Write-Step 'Web build is current (web/dist is newer than the sources); skipping it. Pass -ForceBuild to rebuild.'
     } else {
       # cmd gives npm.cmd a shell. The build's output goes to a log file: a console that is blocked (QuickEdit selection,
       # a full console buffer) stalls any process that writes to it, which matches the hang of 00:59.
+      # The E2E build is the launch configuration: pages are indexable (robots index,follow) unless they opt out, so the specs
+      # can tell an open page from a private one (redesign-routing, redesign-seo). Pass -ForceBuild after changing this.
+      $env:VITE_SEO_INDEXABLE = 'true'
       Write-Step "Building the web app (limit $BuildTimeoutMinutes min)"
       Invoke-Bounded 'web build' 'web-build' 'cmd.exe' '/d /c npm run build --silent' $web $BuildTimeoutMinutes
     }
@@ -464,8 +511,24 @@ CREATE DATABASE [$Database] COLLATE Latin1_General_100_CI_AI;
     exit 0
   }
 
+  $runUrl = "http://localhost:$WebPort"
+  if ($Edge) {
+    # The Cloudflare Functions (recipe pages, hubs, sitemaps, root redirect) only run under `wrangler pages dev`; vite preview
+    # does not run them. It serves web/dist on $EdgePort, with the Functions reading the API at API_ORIGIN. Specs that need
+    # it (seo-edge.cy.ts) use cy.request against this base URL. vite preview above stays up for the SPA specs.
+    Write-Step "Starting wrangler pages dev on http://localhost:$EdgePort (API_ORIGIN http://localhost:$ApiPort)"
+    $wrangler = Join-Path $web 'node_modules\wrangler\bin\wrangler.js'
+    $edgeProc = Start-Process -FilePath 'node' `
+      -ArgumentList @($wrangler, 'pages', 'dev', 'dist', '--compatibility-date=2026-11-01', '--port', $EdgePort, '--ip', '127.0.0.1', '--binding', "API_ORIGIN=http://localhost:$ApiPort") `
+      -WorkingDirectory $web -PassThru -WindowStyle Hidden -RedirectStandardInput $emptyStdin `
+      -RedirectStandardOutput (Join-Path $logs 'edge.log') -RedirectStandardError (Join-Path $logs 'edge.err.log')
+    $started.Add($edgeProc)
+    Wait-Http "http://127.0.0.1:$EdgePort/robots.txt" 120 'wrangler pages dev'
+    $runUrl = "http://127.0.0.1:$EdgePort"
+  }
+
   $cypressRan = $true
-  $ok = Invoke-CypressRun 'e2e' $Spec "http://localhost:$WebPort"
+  $ok = Invoke-CypressRun 'e2e' $Spec $runUrl
   $exitCode = if ($ok) { 0 } else { 1 }
 }
 catch {
@@ -474,11 +537,12 @@ catch {
   $exitCode = 1
 }
 finally {
+  Restore-DefaultDist
   # The API and vite this run started, and nothing else. Their ports are only checked when this run started them.
   if ($serversStarted) {
     Write-Step 'Stopping the API and the web app'
     Stop-Started
-    try { Wait-PortsFree @($ApiPort, $WebPort) 20 } catch {
+    try { Wait-PortsFree @($ApiPort, $WebPort, $EdgePort) 20 } catch {
       Write-Host "[e2e] $($_.Exception.Message)" -ForegroundColor Red
       $exitCode = 1
     }

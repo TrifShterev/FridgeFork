@@ -8,7 +8,8 @@ namespace FridgeFork.Api.IntegrationTests.ShoppingList;
 /// The per-user cap (<c>ShoppingList:MaxItems</c>, 3 here): over it is a 409 <c>shopping-list-full</c> that writes
 /// nothing, merges into existing items are never refused, and concurrent adds cannot slip past it.
 /// </summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.C)]
+[Trait("DbGroup", "C")]
 [Trait("Category", "Database")]
 public sealed class ShoppingListCapTests(SqlServerFixture database) : ShoppingListTestBase(database)
 {

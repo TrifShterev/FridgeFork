@@ -24,7 +24,7 @@ describe('SnapHistory: the list', () => {
     cy.get('[data-cy="snap-history-title"]').should('have.text', t('en', 'snap.history.title'));
     cy.get(ROW).should('have.length', 3);
     cy.get(ROW).eq(0).find('[data-cy="snap-history-status"]').should('have.text', t('en', 'snap.history.status.confirmed'));
-    cy.get(ROW).eq(0).find('[data-cy="snap-history-summary"]').should('have.text', t('en', 'snap.history.summary', { found: 3, added: 2 }));
+    cy.get(ROW).eq(0).find('[data-cy="snap-history-summary"]').should('have.text', `${t('en', 'snap.history.sentence.found', { count: 3 })} · ${t('en', 'snap.history.sentence.added', { count: 2 })}`);
     cy.get(ROW).eq(1).find('[data-cy="snap-history-status"]').should('have.text', t('en', 'snap.history.status.completed'));
     cy.get(ROW).eq(2).find('[data-cy="snap-history-status"]').should('have.text', t('en', 'snap.history.status.discarded'));
   });

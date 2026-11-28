@@ -75,6 +75,9 @@
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.2" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <!-- Hang dumps (the hangdump and hangdump-timeout options) for the Linux CI runs. Same version as the Microsoft.Testing.Platform
+         that xunit.v3 4.0.2 brings in (2.5.1): the extension requires Platform [2.5.1, 3.0.0), so it lifts nothing. -->
+    <PackageVersion Include="Microsoft.Testing.Extensions.HangDump" Version="2.5.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="$(AspNetCoreVersion)" />
     <PackageVersion Include="Testcontainers.MsSql" Version="4.16.0" />
     <PackageVersion Include="Respawn" Version="7.0.0" />

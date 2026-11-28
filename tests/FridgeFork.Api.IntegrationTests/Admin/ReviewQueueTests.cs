@@ -8,7 +8,8 @@ using FridgeFork.Domain.Recipes;
 namespace FridgeFork.Api.IntegrationTests.Admin;
 
 /// <summary>GET /admin/review-queue: filters, counts, paging, and the enum parameters.</summary>
-[Collection(DatabaseCollection.Name)]
+[Collection(DatabaseCollection.B)]
+[Trait("DbGroup", "B")]
 [Trait("Category", "Database")]
 public sealed class ReviewQueueTests(SqlServerFixture database) : DatabaseTest(database)
 {

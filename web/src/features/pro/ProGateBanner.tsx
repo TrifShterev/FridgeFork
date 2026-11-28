@@ -1,4 +1,6 @@
 import { useTranslation } from 'react-i18next';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
 import { useSearchParams } from 'react-router';
 import { GATE_REASONS, paths, type GateReason } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
@@ -42,6 +44,7 @@ export function ProGateBanner() {
           {t(`proGate.reason.${gate}`)}
         </p>
         <p className={styles.note}>{t('proGate.free')}</p>
+        {gate === 'spin' ? <BlogLink article={BLOG_ARTICLE.whatToEatTonight} textKey="blogLinks.spinWhat" data-cy="pro-gate-blog-link" /> : null}
       </div>
       <div className={styles.actions}>
         <ButtonLink to={`${paths.login(lang)}${query}`} variant="primary" size="lg" data-cy="pro-gate-login">

@@ -24,9 +24,9 @@
   flex: 1 1 14rem;
   min-width: 0;
   font-family: var(--ff-font-display);
-  font-size: var(--ff-text-3xl);
-  font-weight: var(--ff-weight-semibold);
-  line-height: var(--ff-leading-snug);
+  font-size: var(--ff-text-display-m);
+  font-weight: var(--ff-weight-black);
+  line-height: var(--ff-leading-display-m);
   text-align: center;
   text-wrap: balance;
 }
@@ -35,7 +35,7 @@
   display: inline-flex;
   padding: var(--ff-space-1);
   border-radius: var(--ff-radius-md);
-  background: var(--ff-color-surface-track);
+  background: var(--ff-color-line);
 }
 
 .view {
@@ -44,15 +44,15 @@
   border: 0;
   border-radius: var(--ff-radius-sm);
   background: transparent;
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-base);
   font-weight: var(--ff-weight-bold);
   cursor: pointer;
 }
 
 .view[aria-pressed="true"] {
-  background: var(--ff-color-surface);
-  color: var(--ff-color-text);
+  background: var(--ff-color-surface-card);
+  color: var(--ff-color-ink);
   box-shadow: var(--ff-shadow-tab);
 }
 
@@ -64,7 +64,7 @@
 }
 
 .muted {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
 }
 
@@ -99,17 +99,17 @@
   gap: var(--ff-space-3);
   min-width: 0;
   padding: var(--ff-space-4);
-  border: var(--ff-border-width) solid var(--ff-color-border);
+  border: var(--ff-border-width) solid var(--ff-color-line);
   border-radius: var(--ff-radius-xl);
-  background: var(--ff-color-surface);
+  background: var(--ff-color-surface-card);
 }
 
 .dayToday {
-  border-color: var(--ff-color-accent);
+  border-color: var(--ff-color-berry);
 }
 
 .dayLocked {
-  background: var(--ff-color-surface-subtle);
+  background: var(--ff-color-surface-page);
 }
 
 .dayHead {
@@ -123,7 +123,7 @@
 .dayName {
   font-family: var(--ff-font-display);
   font-size: var(--ff-text-xl);
-  font-weight: var(--ff-weight-semibold);
+  font-weight: var(--ff-weight-black);
 }
 
 .dayLink {
@@ -145,12 +145,12 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ff-space-1-5);
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
 }
 
 .lockLink {
-  color: var(--ff-color-link);
+  color: var(--ff-color-berry);
   font-weight: var(--ff-weight-bold);
 }
 
@@ -175,7 +175,7 @@
 }
 
 .slotName {
-  color: var(--ff-color-text-soft);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-2xs);
   font-weight: var(--ff-weight-bold);
   letter-spacing: var(--ff-tracking-label);
@@ -197,7 +197,7 @@
   min-width: 0;
   padding: var(--ff-space-2-5) var(--ff-space-3);
   border-radius: var(--ff-radius-lg);
-  background: var(--ff-color-surface-highlight);
+  background: var(--ff-color-mint);
 }
 
 .entryMain {
@@ -208,19 +208,19 @@
 }
 
 .entryTitle {
-  color: var(--ff-color-text);
+  color: var(--ff-color-ink);
   font-weight: var(--ff-weight-bold);
   overflow-wrap: anywhere;
 }
 
 .entryGone {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-style: italic;
 }
 
 .entryMeta {
-  color: var(--ff-color-text-soft);
-  font-size: var(--ff-text-xs);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-sm);
 }
 
 .entryCourses {
@@ -230,8 +230,8 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  color: var(--ff-color-text-soft);
-  font-size: var(--ff-text-xs);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-sm);
 }
 
 .entryCourse + .entryCourse::before {
@@ -252,7 +252,7 @@
 }
 
 .slotEmpty {
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
 }
 
@@ -278,7 +278,7 @@
 .monthName {
   font-family: var(--ff-font-display);
   font-size: var(--ff-text-xl);
-  font-weight: var(--ff-weight-semibold);
+  font-weight: var(--ff-weight-black);
   text-transform: capitalize;
 }
 
@@ -289,8 +289,8 @@
 }
 
 .weekday {
-  color: var(--ff-color-text-muted);
-  font-size: var(--ff-text-xs);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-sm);
   font-weight: var(--ff-weight-bold);
   text-align: center;
   text-transform: uppercase;
@@ -302,30 +302,30 @@
   gap: var(--ff-space-0-5);
   align-items: flex-start;
   min-width: 0;
-  min-height: var(--ff-control-xl);
+  min-height: var(--ff-control-lg);
   padding: var(--ff-space-1) var(--ff-space-1-5);
   overflow: hidden;
-  border: var(--ff-border-width) solid var(--ff-color-border);
+  border: var(--ff-border-width) solid var(--ff-color-line);
   border-radius: var(--ff-radius-md);
-  background: var(--ff-color-surface);
-  color: var(--ff-color-text);
+  background: var(--ff-color-surface-card);
+  color: var(--ff-color-ink);
   font: inherit;
   text-align: start;
   cursor: pointer;
 }
 
 .cell:hover {
-  background: var(--ff-color-surface-subtle);
+  background: var(--ff-color-surface-page);
 }
 
 .cellToday {
-  border-color: var(--ff-color-accent);
+  border-color: var(--ff-color-berry);
   border-width: var(--ff-border-width-strong);
 }
 
 .cellLocked {
-  background: var(--ff-color-surface-subtle);
-  color: var(--ff-color-text-muted);
+  background: var(--ff-color-surface-page);
+  color: var(--ff-color-ink-muted);
 }
 
 .cellBlank {
@@ -340,8 +340,8 @@
 .cellCount {
   padding: 0 var(--ff-space-1-5);
   border-radius: var(--ff-radius-pill);
-  background: var(--ff-color-accent);
-  color: var(--ff-color-text-on-accent);
+  background: var(--ff-color-berry);
+  color: var(--ff-color-on-berry);
   font-size: var(--ff-text-2xs);
   font-weight: var(--ff-weight-bold);
 }
@@ -350,7 +350,7 @@
   display: none;
   width: 100%;
   padding: 0;
-  color: var(--ff-color-text-soft);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-2xs);
   list-style: none;
 }
@@ -366,7 +366,7 @@
 }
 
 .monthsMonth .cell {
-  min-height: var(--ff-control-xl);
+  min-height: var(--ff-control-lg);
 }
 
 @media (width >= 1100px) {
@@ -421,4 +421,279 @@
   .listBar {
     display: none;
   }
+}
+
+/* Week matrix: slot labels on the left, one mint cell per day. */
+.toolbarActions {
+  display: flex;
+}
+
+.matrix {
+  display: grid;
+  grid-template-columns: 90px repeat(7, minmax(0, 1fr));
+  gap: var(--ff-space-2);
+  align-items: stretch;
+}
+
+.mRow {
+  display: contents;
+}
+
+.mCorner {
+  min-height: 1px;
+}
+
+.mDayHead {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ff-space-1);
+  min-width: 0;
+}
+
+.mDayButton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: var(--ff-space-1) var(--ff-space-2);
+  border: 0;
+  border-radius: var(--ff-radius-md);
+  background: transparent;
+  color: var(--ff-color-ink-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mDayButton:hover {
+  background: var(--ff-color-line);
+}
+
+.mDow {
+  font-size: var(--ff-text-label);
+  font-weight: var(--ff-weight-bold);
+  letter-spacing: var(--ff-tracking-label);
+  text-transform: uppercase;
+}
+
+.mDom {
+  color: var(--ff-color-ink);
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-display-m);
+  font-weight: var(--ff-weight-black);
+  line-height: 1;
+}
+
+.mDayToday .mDayButton {
+  background: var(--ff-color-berry);
+  color: var(--ff-color-on-berry);
+}
+
+.mDayToday .mDom {
+  color: inherit;
+}
+
+.mDayLocked .mDom {
+  color: var(--ff-color-ink-muted);
+}
+
+.mLock {
+  display: inline-flex;
+  color: var(--ff-color-ink-muted);
+}
+
+.mSlotName {
+  display: flex;
+  align-items: center;
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-label);
+  font-weight: var(--ff-weight-bold);
+  letter-spacing: var(--ff-tracking-label);
+  text-transform: uppercase;
+}
+
+.mCell {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 72px;
+  padding: var(--ff-space-1-5);
+  border-radius: var(--ff-radius-md);
+  background: var(--ff-color-mint);
+  color: var(--ff-color-mint-ink);
+}
+
+.mCellEmpty {
+  background: color-mix(in sRGB, var(--ff-color-mint) 45%, var(--ff-color-surface-card));
+}
+
+.mCellLocked {
+  background: var(--ff-color-line);
+  color: var(--ff-color-ink-muted);
+}
+
+.mAdd {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: var(--ff-border-width) dashed var(--ff-color-mint-ink);
+  border-radius: var(--ff-radius-sm);
+  background: transparent;
+  color: var(--ff-color-mint-ink);
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity var(--ff-duration-fast) var(--ff-ease);
+}
+
+.mAdd:hover,
+.mAdd:focus-visible {
+  background: var(--ff-color-surface-card);
+  opacity: 1;
+}
+
+.mEntries {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-1-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mEntry {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ff-space-1);
+  min-width: 0;
+}
+
+.mEntryMain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-1);
+  min-width: 0;
+}
+
+.mThumb,
+.mThumbBlank {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--ff-radius-sm);
+  background: var(--ff-color-surface-card);
+  object-fit: cover;
+}
+
+.mEntryText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ff-space-0-5);
+  min-width: 0;
+}
+
+.mEntryTitle {
+  color: var(--ff-color-mint-ink);
+  text-decoration: none;
+  font-size: var(--ff-text-small);
+  font-weight: var(--ff-weight-bold);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.mEntryTitle:hover {
+  text-decoration: underline;
+}
+
+.mChip {
+  padding: 0 var(--ff-space-1-5);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-surface-card);
+  font-size: var(--ff-text-ticket);
+  font-weight: var(--ff-weight-bold);
+}
+
+.mMenu {
+  flex: none;
+  margin: calc(var(--ff-space-2) * -1) calc(var(--ff-space-2) * -1) 0 0;
+}
+
+.horizon {
+  margin: 0;
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-small);
+}
+
+.horizonLink {
+  color: var(--ff-color-berry);
+  font-weight: var(--ff-weight-bold);
+}
+
+/* Phone: a strip of day pills, then the selected day's slots. */
+.phoneWeek {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+  min-width: 0;
+}
+
+.strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--ff-space-1);
+}
+
+.pill {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 56px;
+  padding: var(--ff-space-1-5) 0;
+  border: var(--ff-border-width) solid var(--ff-color-line);
+  border-radius: var(--ff-radius-md);
+  background: var(--ff-color-surface-card);
+  color: var(--ff-color-ink-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.pillDow {
+  font-size: var(--ff-text-ticket);
+  font-weight: var(--ff-weight-bold);
+  text-transform: uppercase;
+}
+
+.pillDom {
+  color: var(--ff-color-ink);
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-title);
+  font-weight: var(--ff-weight-black);
+}
+
+.pillToday {
+  border-color: var(--ff-color-berry);
+}
+
+.pillOn {
+  border-color: var(--ff-color-berry);
+  background: var(--ff-color-berry);
+  color: var(--ff-color-on-berry);
+}
+
+.pillOn .pillDom {
+  color: inherit;
+}
+
+.pillDot {
+  position: absolute;
+  inset-block-end: var(--ff-space-1);
+  width: var(--ff-space-1);
+  height: var(--ff-space-1);
+  border-radius: var(--ff-radius-pill);
+  background: currentColor;
 }

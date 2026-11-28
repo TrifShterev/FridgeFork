@@ -1,5 +1,7 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BLOG_ARTICLE } from '../../blog/articles';
+import { BlogLink } from '../blog/BlogLink';
 import type { ShoppingListItemDto } from '../../api/generated/model/shoppingListItemDto';
 import type { ShoppingListResponse } from '../../api/generated/model/shoppingListResponse';
 import { paths } from '../../app/paths';
@@ -70,37 +72,50 @@ const REFOCUS_WINDOW_MS = 1500;
  * but only when focus really was lost.
  */
 function useRefocus(root: RefObject<HTMLElement | null>, title: RefObject<HTMLElement | null>) {
-  const pending = useRef<{ target: FocusTarget; at: number } | null>(null);
+  const frame = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (frame.current !== null) cancelAnimationFrame(frame.current);
+    },
+    [],
+  );
 
-  // Runs after every render of the list; it is a no-op unless a request is waiting.
-  useEffect(() => {
-    const request = pending.current;
-    if (!request) return;
-    if (performance.now() - request.at > REFOCUS_WINDOW_MS) {
-      pending.current = null;
-      return;
-    }
-    const active = document.activeElement;
-    if (active !== null && active !== document.body) return;
-    const element =
-      request.target.kind === 'title'
-        ? title.current
-        : root.current?.querySelector<HTMLElement>(`[data-product-id="${CSS.escape(request.target.productId)}"] input`);
-    if (!element) return;
-    element.focus();
-    pending.current = null;
-  });
+  // Watches frame by frame for a short window (the re-render may come after the mutation settles) and moves focus
+  // only once it was really lost: on <body>, or on an element that is gone or disabled.
+  const watch = useCallback(
+    (target: FocusTarget) => {
+      if (frame.current !== null) cancelAnimationFrame(frame.current);
+      const startedAt = performance.now();
+      const step = () => {
+        frame.current = null;
+        if (performance.now() - startedAt > REFOCUS_WINDOW_MS) return;
+        const active = document.activeElement;
+        const lost = active === null || active === document.body || !active.isConnected || (active instanceof HTMLButtonElement && active.disabled);
+        const element =
+          target.kind === 'title'
+            ? title.current
+            : root.current?.querySelector<HTMLElement>(`[data-product-id="${CSS.escape(target.productId)}"] input`);
+        if (lost && element) {
+          element.focus();
+          return;
+        }
+        frame.current = requestAnimationFrame(step);
+      };
+      frame.current = requestAnimationFrame(step);
+    },
+    [root, title],
+  );
 
   return useMemo(
     () => ({
       toItem: (productId: string) => {
-        pending.current = { target: { kind: 'item', productId }, at: performance.now() };
+        watch({ kind: 'item', productId });
       },
       toTitle: () => {
-        pending.current = { target: { kind: 'title' }, at: performance.now() };
+        watch({ kind: 'title' });
       },
     }),
-    [],
+    [watch],
   );
 }
 
@@ -241,6 +256,7 @@ export function ShoppingListView({
         <div className={styles.empty} data-cy="shopping-list-empty">
           <h3 className={styles.emptyTitle}>{t('shoppingList.emptyTitle')}</h3>
           {readOnly ? null : <p className={styles.emptyBody}>{t('shoppingList.emptyBody')}</p>}
+          {readOnly ? null : <BlogLink article={BLOG_ARTICLE.budgetPlan} textKey="blogLinks.budgetWeek" data-cy="shopping-list-empty-blog-link" />}
           {readOnly ? null : (
           <ButtonLink
             to={fridgeEmpty ? paths.fridge(lang) : paths.recipes(lang)}

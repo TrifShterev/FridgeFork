@@ -3,8 +3,8 @@
   flex-direction: column;
   gap: var(--ff-space-4);
   padding: var(--ff-space-4);
-  background: var(--ff-color-surface);
-  border: 1px solid var(--ff-color-border);
+  background: var(--ff-color-surface-card);
+  border: 1px solid var(--ff-color-line);
   border-radius: var(--ff-radius-lg);
 }
 
@@ -37,13 +37,13 @@
 
 .muted {
   margin: 0;
-  color: var(--ff-color-text-muted);
+  color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
   overflow-wrap: anywhere;
 }
 
 .link {
-  color: var(--ff-color-link);
+  color: var(--ff-color-berry);
   font-weight: var(--ff-weight-bold);
 }
 
@@ -68,13 +68,13 @@
 }
 
 .error {
-  background: var(--ff-color-missing-bg);
-  color: var(--ff-color-danger-deep);
+  background: var(--ff-color-peach);
+  color: var(--ff-color-danger);
 }
 
 .success {
-  background: var(--ff-color-success-bg);
-  color: var(--ff-color-success-text);
+  background: var(--ff-color-mint);
+  color: var(--ff-color-mint-ink);
 }
 
 @media (width >= 40rem) {

@@ -8,8 +8,13 @@ export interface PlaceholderPhotoProps {
   course?: string | null | undefined;
   /** Stable text (the recipe slug or id): the same seed always picks the same one of the 3 photos. */
   seed: string;
-  /** Smaller watermark, for the compact card. */
+  /** Smaller watermark, for the compact card. It also uses the small photo file (480 px wide), as a card shows it small. */
   compact?: boolean;
+  /**
+   * The placeholder is the page's largest element (the hero of a recipe or an article, the first card of a list): load it at
+   * once, with high priority and a preload hint in the head, instead of lazily.
+   */
+  priority?: boolean;
   className?: string;
   /** Overlay content (e.g. the course chip), drawn above the watermark. */
   children?: ReactNode;
@@ -18,6 +23,12 @@ export interface PlaceholderPhotoProps {
 }
 
 const VARIANTS = 3;
+/** Pixel size of the placeholder files (the CSS fills the parent's box; the attributes only stop layout shift). */
+const PHOTO_WIDTH = 800;
+const PHOTO_HEIGHT = 533;
+/** The small copies (`-sm`) for compact cards. */
+const SMALL_WIDTH = 480;
+const SMALL_HEIGHT = 320;
 const SET_NAMES = ['starter', 'main', 'dessert', 'side', 'drink'] as const;
 const GENERIC = 'generic';
 
@@ -43,9 +54,9 @@ function setFor(course: string | null | undefined): string {
   return (SET_NAMES as readonly string[]).includes(name) ? name : GENERIC;
 }
 
-function placeholderUrl(course: string | null | undefined, seed: string): string | undefined {
+function placeholderUrl(course: string | null | undefined, seed: string, small: boolean): string | undefined {
   const variant = (hashSeed(seed) % VARIANTS) + 1;
-  return imageUrls[`../../assets/placeholders/${setFor(course)}-${variant}.webp`];
+  return imageUrls[`../../assets/placeholders/${setFor(course)}-${variant}${small ? '-sm' : ''}.webp`];
 }
 
 /**
@@ -53,13 +64,25 @@ function placeholderUrl(course: string | null | undefined, seed: string): string
  * diagonal translated watermark so it is never mistaken for the real dish. The photo is decorative.
  * The parent sizes it (it fills its box).
  */
-export function PlaceholderPhoto({ course, seed, compact = false, className, children, 'data-cy': dataCy }: PlaceholderPhotoProps) {
+export function PlaceholderPhoto({ course, seed, compact = false, priority = false, className, children, 'data-cy': dataCy }: PlaceholderPhotoProps) {
   const { t } = useTranslation();
-  const url = placeholderUrl(course, seed);
+  const url = placeholderUrl(course, seed, compact);
 
   return (
     <div className={cx(styles.root, compact && styles.compact, className)} data-cy={dataCy}>
-      {url ? <img className={styles.image} src={url} alt="" loading="lazy" decoding="async" /> : null}
+      {url && priority ? <link rel="preload" as="image" href={url} fetchPriority="high" /> : null}
+      {url ? (
+        <img
+          className={styles.image}
+          src={url}
+          alt=""
+          width={compact ? SMALL_WIDTH : PHOTO_WIDTH}
+          height={compact ? SMALL_HEIGHT : PHOTO_HEIGHT}
+          loading={priority ? 'eager' : 'lazy'}
+          decoding="async"
+          {...(priority ? { fetchPriority: 'high' as const } : {})}
+        />
+      ) : null}
       <span className={styles.watermark} aria-hidden="true" data-cy={`${dataCy}-watermark`}>
         {t('photo.noPictureYet')}
       </span>

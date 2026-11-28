@@ -13,6 +13,7 @@ namespace FridgeFork.Api.IntegrationTests.Contact;
 /// No database and no network: the process never gets as far as listening.
 /// </para>
 /// </summary>
+[Trait("DbGroup", "NonDb")]
 public sealed class ContactInboxStartUpTests
 {
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(120);
