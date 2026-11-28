@@ -5,6 +5,7 @@
 // that never needs a page, talks to the API with a token it fetched itself (`apiLogin`).
 import { E2E_ADMIN, E2E_USER } from './e2eData';
 import type { Lang } from './i18n';
+import { typeStable } from './typeStable';
 
 export interface Credentials {
   email: string;
@@ -21,8 +22,11 @@ export const TURNSTILE_TEST_TOKEN = 'turnstile-not-configured';
 
 /** Types the credentials into the login form that is on screen and submits it. */
 export function enterCredentials(email: string, password: string) {
-  cy.dataCy('auth-login-email').type(email);
-  cy.dataCy('auth-login-password').type(password);
+  // The login form re-renders when the providers answer (GET /auth/providers); keystrokes typed just before that are lost (seen in CI:
+  // an empty e-mail field with a typed password). typeStable types again until the field holds the whole text.
+  typeStable('[data-cy="auth-login-email"]', email);
+  typeStable('[data-cy="auth-login-password"]', password);
+  cy.dataCy('auth-login-email').should('have.value', email);
   cy.dataCy('auth-login-submit').click();
 }
 
