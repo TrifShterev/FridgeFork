@@ -175,12 +175,13 @@ The native fallback `web/cypress/scripts/e2e-local.ps1` is unchanged.
   - RedesignVisual MenuTicket: failed 6/7 before, 8/8 after;
   - the account recovery code: failed 3/3 before, 3/3 after.
 
-**Failed and still open:**
-- 2 tests passed only on their retry in CI runs 2 and 3:
-  - `pantry-staples` "at 390x844 … clear the tab bar";
-  - `account-fridge` "an expiry date is set, survives a reload, and is cleared".
+**Flaky in CI runs 2 and 3, now root-caused (W4c):** 4 tests passed only on their retry. Each one is fixed and passes 3 of 3 runs alone with retries off. All the causes were test races, not app defects.
+- `pantry-staples` 390 toast: it was measured mid-slide; the test now waits for the animation to finish.
+- `pantry-staples` 8 s toast: a refetch arrived between the fake clock ticks; the test now waits for the refetches.
+- `account-fridge` expiry: the server was read before the optimistic write had landed; the test now waits on the write.
+- `print-rules` upsell: Print was clicked before the saved state loaded; the test now waits for it.
 
-  Root-cause work was in progress when this report was written. They are reported as `FLAKY` and are not hidden.
+`cy.addProducts` now types with `typeStable` and waits for the field to empty after each add. The other fridge specs were re-run with it.
 
 **Not executed:**
 - the push to GHCR (it happens only on `main`; the PR has not been merged);
@@ -206,7 +207,7 @@ The native fallback `web/cypress/scripts/e2e-local.ps1` is unchanged.
 
 ## L. Risks and follow-ups
 
-- **The 2 open flakes** above. With retries at 1 they don't fail CI, but they are tracked.
+- **Flakes:** Cypress keeps one retry, and a test that needs it shows as `FLAKY` in the step summary. Check new ones with `FF_TEST_NO_RETRIES=1` rather than letting them hide.
 - **No required checks:** `main` has no required status checks. Make `backend`, `web`, `component` and `e2e` required to enforce the pipeline.
 - **GHA cache size:** the cache is capped at 10 GB per repo. The Cypress cache uses `mode=min`; watch its size in `gh cache list`.
 - **Shard balance:** CI shards run 18–21 min. `spec-weights.json` uses container measurements where available, so re-balance as specs grow.
