@@ -42,21 +42,45 @@ describe('serializeJsonLd', () => {
   });
 
   it('a string containing a closing script tag stays inert in the rendered script block', () => {
-    const html = renderToString(createElement(JsonLd, { data: { name: '</script><script>alert(1)</script>' } }));
+    const data = { name: '</script><script>alert(1)</script>' };
+    mountApp('en', createElement(JsonLd, { data }));
 
-    expect(html.match(/<\/script>/g)).to.have.length(1);
-    expect(html).not.to.contain('<script>alert');
+    // In the browser JsonLd portals its <script> into <head>; nothing is rendered in place.
+    cy.document().should((doc) => {
+      const blocks = Array.from(doc.head.querySelectorAll('script[type="application/ld+json"]'));
+      expect(blocks, 'one JSON-LD block in <head>').to.have.length(1);
+      const html = (blocks[0] as HTMLScriptElement).outerHTML;
+      expect(html.match(/<\/script>/g), 'only the closing tag of the block itself').to.have.length(1);
+      expect(html).not.to.contain('<script>alert');
+      expect(blocks[0]?.textContent).to.equal(serializeJsonLd(data));
+      expect(doc.body.querySelector('script[type="application/ld+json"]'), 'nothing rendered in place').to.equal(null);
+    });
   });
 });
 
-describe('JsonLd under renderToString', () => {
-  it('the server-rendered script block holds JSON a crawler can parse (no HTML entities inside it)', () => {
-    const html = renderToString(createElement(JsonLd, { data: { '@type': 'Recipe', name: 'Soup "tasty" & <hot>' } }));
-    const body = /<script type="application\/ld\+json">([\s\S]*)<\/script>/.exec(html)?.[1] ?? '';
+describe('JsonLd in the browser (portalled into <head>)', () => {
+  // The server branch (no `document`: the <script> is returned in place and the prerender moves it into <head>) cannot run in a
+  // browser; the prerendered pages are asserted in cypress/e2e/redesign-seo.cy.ts and seo-edge.cy.ts.
+  it('the script block holds JSON a crawler can parse (no HTML entities inside it)', () => {
+    const data = { '@type': 'Recipe', name: 'Soup "tasty" & <hot>' };
+    mountApp('en', createElement(JsonLd, { data }));
 
-    expect(body, 'script body').not.to.equal('');
-    expect(body).not.to.match(/&(quot|amp|lt|gt|#x27);/);
-    expect(JSON.parse(body)).to.deep.equal({ '@type': 'Recipe', name: 'Soup "tasty" & <hot>' });
+    cy.document().should((doc) => {
+      const body = doc.head.querySelector('script[type="application/ld+json"]')?.textContent ?? '';
+      expect(body, 'script body').not.to.equal('');
+      expect(body).not.to.match(/&(quot|amp|lt|gt|#x27);/);
+      expect(JSON.parse(body)).to.deep.equal(data);
+    });
+  });
+
+  it('an array of blocks renders as one script with an array body', () => {
+    mountApp('en', createElement(JsonLd, { data: [{ '@type': 'A' }, { '@type': 'B' }] }));
+
+    cy.document().should((doc) => {
+      const blocks = doc.head.querySelectorAll('script[type="application/ld+json"]');
+      expect(blocks).to.have.length(1);
+      expect(JSON.parse(blocks[0]?.textContent ?? '')).to.deep.equal([{ '@type': 'A' }, { '@type': 'B' }]);
+    });
   });
 });
 

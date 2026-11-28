@@ -195,6 +195,7 @@ services:
       FRIDGEFORK_E2E_MAIL_DIR: /data/mail
       CYPRESS_BASE_URL: ${FF_TEST_BASE_URL:-http://localhost:4173}
       FRIDGEFORK_UPDATE_IMAGES: ${FF_TEST_UPDATE_IMAGES:-0}
+      FRIDGEFORK_NO_RETRIES: ${FF_TEST_NO_RETRIES:-0}
     depends_on:
       web:
         condition: service_healthy
@@ -236,6 +237,7 @@ services:
     working_dir: /repo/web
     environment:
       FRIDGEFORK_UPDATE_IMAGES: ${FF_TEST_UPDATE_IMAGES:-0}
+      FRIDGEFORK_NO_RETRIES: ${FF_TEST_NO_RETRIES:-0}
     volumes:
       - type: bind
         source: ${FF_TEST_OUT:?FF_TEST_OUT is required}/results

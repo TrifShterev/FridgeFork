@@ -142,6 +142,9 @@ describe('Redesign visual baselines: tickets', () => {
         createElement('ul', { style: { listStyle: 'none', margin: 0, padding: 0 } }, createElement(MenuTicket, { index: 2, title: 'Italian menu', courses: COURSES, totalMinutes: 95, missing: ['Basil', 'Mascarpone'], cookHref: '/en/recipes/pasta' })),
       ),
     );
+    // The three course photos render a moment after the mount: ready() waits only for the images it finds, so wait for all three first
+    // (otherwise the capture can show the flat placeholder colour for the ones that had not mounted yet).
+    dc('menu-ticket-photos').find('img').should('have.length', 3);
     ready();
     dc('rv-stage').matchImage(MATCH);
   });

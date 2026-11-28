@@ -9,6 +9,7 @@ import { Origin } from '../../src/api/generated/model/origin';
 import type { RecipeCardDto } from '../../src/api/generated/model/recipeCardDto';
 import { Visibility } from '../../src/api/generated/model/visibility';
 import { HubArticle } from '../../src/features/hubs/HubArticle';
+import { HUB_PAGE_SIZE } from '../../src/features/hubs/hubSeo';
 import { RecipeArticle } from '../../src/features/recipe/RecipeArticle';
 import { dc } from '../support/dc';
 import { LANGS, t, type Lang } from '../support/i18n';
@@ -89,7 +90,9 @@ describe('HubArticle', () => {
     mountHub('en', { page: 2 });
 
     dc('hub-breadcrumb-hub').should('have.attr', 'href', '/en/recipes/cuisine/italian');
-    dc('hub-recipe-header').first().should('contain.text', '#25');
+    // The numbering continues across pages: page 2 starts right after the last ticket of page 1 (HUB_PAGE_SIZE per page).
+    dc('hub-recipe-header').first().should('contain.text', `#${HUB_PAGE_SIZE + 1}`);
+    dc('hub-recipe-header').last().should('contain.text', `#${HUB_PAGE_SIZE + 24}`);
   });
 
   it('the pager is made of real links with prev and next relations', () => {

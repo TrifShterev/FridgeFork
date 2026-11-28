@@ -44,8 +44,18 @@ const BUTTER_IN_FRIDGE = ingredient('p-butter', 'Butter', { quantity: grams(50) 
 const INGREDIENTS = [MILK_LINE, EGGS_LINE, FLOUR_LINE, SALT_PANTRY, VANILLA_OPTIONAL, BUTTER_IN_FRIDGE];
 const ALL_IN_FRIDGE = new Set(['p-milk', 'p-eggs', 'p-flour', 'p-salt', 'p-vanilla', 'p-butter']);
 
-/** The five products the panel names for a guest with butter in the fridge (pantry staples and optional ones included). */
-const LOCAL_NAMES = ['Milk', 'Eggs', 'Flour', 'Salt', 'Vanilla'];
+/** The four products the panel lists for a guest with butter in the fridge (an optional one included; pantry staples are not listed here). */
+const LOCAL_NAMES = ['Milk', 'Eggs', 'Flour', 'Vanilla'];
+/** The pantry staples, which the panel shows in their own section below the list. */
+const PANTRY_NAMES = ['Salt'];
+
+/** The names of the pantry rows on screen. */
+function expectPantryNames(names: string[]) {
+  dc('recipe-pantry-item').should(($rows) => {
+    const shown = [...$rows].map((row) => row.querySelector('span')?.textContent);
+    expect(shown).to.deep.equal(names);
+  });
+}
 
 type Overrides = Partial<RecipeShoppingListProps>;
 
@@ -117,19 +127,25 @@ function mountGuest(lang: Lang = 'en', overrides: Overrides = {}) {
 describe('RecipeShoppingList: a guest (local logic)', () => {
   afterEach(endSession);
 
-  it('lists what is missing: pantry staples and optional ingredients too, not the fridge', () => {
+  it('lists what is missing (an optional ingredient too, not the fridge); the pantry staples are in their own section', () => {
     mountGuest();
 
     dc('recipe-list-title').should('have.text', t('en', 'recipe.listTitle'));
     dc('recipe-list-item-name').should(($names) => {
       expect([...$names].map((name) => name.textContent)).to.deep.equal(LOCAL_NAMES);
     });
+    dc('recipe-pantry-staples').should('be.visible').and('contain.text', t('en', 'recipe.pantryTitle'));
+    expectPantryNames(PANTRY_NAMES);
+    // A staple is never listed as a missing product.
+    dc('recipe-list-item').filter(':contains("Salt")').should('not.exist');
+    dc('recipe-add-includes-pantry').should('have.text', t('en', 'recipe.listIncludesPantry'));
   });
 
   it('makes no preview request at all', () => {
     mountGuest();
 
-    dc('recipe-list-item').should('have.length', 5);
+    dc('recipe-list-item').should('have.length', 4);
+    dc('recipe-pantry-item').should('have.length', 1);
     cy.get('@getPreview.all').should('have.length', 0);
   });
 
@@ -165,7 +181,7 @@ describe('RecipeShoppingList: a guest (local logic)', () => {
   it('the add button is there and sends the recipe (the gate handles the login)', () => {
     mountConnected('en', createElement(RecipeShoppingList, props()));
 
-    dc('recipe-list-item').should('have.length', 5);
+    dc('recipe-list-item').should('have.length', 4);
     dc('recipe-list-item-on-list').should('not.exist');
     dc('recipe-add-to-list').click();
     cy.get('@requestAddToList').should('have.been.calledOnce');
@@ -182,6 +198,8 @@ describe('RecipeShoppingList: signed in (the server preview)', () => {
       expect([...$names].map((name) => name.textContent)).to.deep.equal(LOCAL_NAMES);
     });
     dc('recipe-list-item').filter(':contains("Butter")').should('not.exist');
+    // The server marks Salt as a pantry staple: it moves to the pantry section.
+    expectPantryNames(PANTRY_NAMES);
   });
 
   it('a partly covered product shows what is to buy and "needed, in your fridge"', () => {
@@ -196,7 +214,7 @@ describe('RecipeShoppingList: signed in (the server preview)', () => {
     mountPanel();
 
     dc('recipe-list-covered').should('have.text', t('en', 'recipe.listCovered', { count: 1 }));
-    dc('recipe-list-item').should('have.length', 5);
+    dc('recipe-list-item').should('have.length', 4);
   });
 
   it('a product the fridge holds in another unit is shown in full, with no fridge note', () => {
@@ -214,7 +232,7 @@ describe('RecipeShoppingList: signed in (the server preview)', () => {
   it('signed in, the preview is requested for the servings on screen', () => {
     mountPanel('en', { shownServings: 8 });
 
-    dc('recipe-list-item').should('have.length', 5);
+    dc('recipe-list-item').should('have.length', 4);
     cy.get('@getPreview.all').should('have.length.greaterThan', 0);
   });
 
@@ -224,14 +242,14 @@ describe('RecipeShoppingList: signed in (the server preview)', () => {
 
     dc('recipe-list-item-on-list').should('have.length', 1).and('contain.text', t('en', 'recipe.listOnList'));
     dc('recipe-list-item').filter('[data-on-list="true"]').should('have.length', 1).find('[data-cy="recipe-list-item-name"]').should('have.text', 'Milk');
-    dc('recipe-list-item').filter('[data-on-list="false"]').should('have.length', 4);
+    dc('recipe-list-item').filter('[data-on-list="false"]').should('have.length', 3);
     dc('recipe-add-to-list').should('be.visible');
   });
 
   it('a product on the list for ANOTHER recipe is not marked as on the list for this one', () => {
     mountPanel('en', {}, listOf([item('p-milk', 'Milk', ProductCategory.dairyAndEggs, { sources: [source('r-other', 'Crepes', millilitres(300))] })]));
 
-    dc('recipe-list-item').should('have.length', 5);
+    dc('recipe-list-item').should('have.length', 4);
     dc('recipe-list-item-on-list').should('not.exist');
   });
 
@@ -253,6 +271,64 @@ describe('RecipeShoppingList: signed in (the server preview)', () => {
 
     dc('recipe-list-nothing').should('have.text', t('en', 'recipe.listNothing'));
     dc('recipe-add-to-list').should('not.exist');
+  });
+});
+
+describe('RecipeShoppingList: the pantry staples section', () => {
+  afterEach(endSession);
+
+  it('a staple that is not on the list has an Add button that adds that product for this recipe and its servings', () => {
+    mountPanel('en', { shownServings: 8 });
+
+    dc('recipe-pantry-add-p-salt').should('contain.text', t('en', 'recipe.pantryAdd')).and('have.attr', 'aria-label', t('en', 'recipe.pantryAddAria', { name: 'Salt' }));
+    dc('recipe-pantry-remove-all').should('not.exist');
+    dc('recipe-pantry-add-p-salt').click();
+    cy.get('@requestAddToList').should('have.been.calledOnce');
+    cy.get('@requestAddToList').its('firstCall.args.0').should('deep.include', { recipeIds: [RECIPE_ID], productIds: ['p-salt'], servings: 8 });
+  });
+
+  it('a staple that is on the list says so and offers Remove; "Remove pantry staples" removes the listed ones; the panel button is unaffected', () => {
+    const listed = listOf([item('p-salt', 'Salt', ProductCategory.pantry, { sources: [source(RECIPE_ID, 'Sweet pancakes')] })]);
+    cy.intercept({ method: 'POST', pathname: '/api/v1/me/shopping-list/items/remove' }, { body: listOf([]) }).as('removeMany');
+    mountPanel('en', {}, listed);
+
+    dc('recipe-pantry-on-list-p-salt').should('contain.text', t('en', 'recipe.listOnList'));
+    dc('recipe-pantry-item').should('have.attr', 'data-on-list', 'true');
+    dc('recipe-pantry-add-p-salt').should('not.exist');
+    dc('recipe-pantry-remove-p-salt').should('have.attr', 'aria-label', t('en', 'recipe.pantryRemoveAria', { name: 'Salt' }));
+    // "On your list" follows the real missing products, so a listed staple does not change the panel's add button.
+    dc('recipe-add-to-list').should('be.visible');
+
+    dc('recipe-pantry-remove-all').should('have.text', t('en', 'recipe.pantryRemoveAll')).click();
+    cy.wait('@removeMany').its('request.body').should('deep.equal', { productIds: ['p-salt'] });
+  });
+
+  it('Remove on one staple removes only that product', () => {
+    const listed = listOf([item('p-salt', 'Salt', ProductCategory.pantry, { sources: [source(RECIPE_ID, 'Sweet pancakes')] })]);
+    cy.intercept({ method: 'DELETE', pathname: '/api/v1/me/shopping-list/items/p-salt' }, { statusCode: 200, body: listOf([]) }).as('removeOne');
+    mountPanel('en', {}, listed);
+
+    dc('recipe-pantry-remove-p-salt').click();
+    cy.wait('@removeOne');
+  });
+
+  it('only staples left to add: the panel says nothing is missing and still offers the add-all button for the staples', () => {
+    const onlyStaple = previewOf([previewItem('p-salt', 'Salt', 'missing', [], null, [], { category: ProductCategory.pantry, isPantryStaple: true })]);
+    mountPanel('en', {}, listOf([]), onlyStaple);
+
+    dc('recipe-list-nothing').should('have.text', t('en', 'recipe.listNothing'));
+    dc('recipe-list-item').should('not.exist');
+    expectPantryNames(PANTRY_NAMES);
+    dc('recipe-add-to-list').should('be.visible');
+  });
+
+  it('a covered staple is neither listed nor offered', () => {
+    const covered = previewOf(SIGNED_IN_ITEMS.map((entry) => (entry.productId === 'p-salt' ? { ...entry, coverage: 'covered' as const } : entry)));
+    mountPanel('en', {}, listOf([]), covered);
+
+    dc('recipe-pantry-staples').should('not.exist');
+    // Covered staples are not counted in the footer (only real products are).
+    dc('recipe-list-covered').should('have.text', t('en', 'recipe.listCovered', { count: 1 }));
   });
 });
 
@@ -298,6 +374,8 @@ describe('RecipeShoppingList: languages and accessibility', () => {
       dc('recipe-list-servings').should('have.text', t(lang, 'recipeCard.servings', { count: 6 }));
       dc('recipe-list-item-on-list').should('contain.text', t(lang, 'recipe.listOnList'));
       dc('recipe-add-to-list').should('contain.text', t(lang, 'recipe.listAdd'));
+      dc('recipe-pantry-staples').should('contain.text', t(lang, 'recipe.pantryTitle')).and('contain.text', t(lang, 'recipe.pantryLead'));
+      dc('recipe-pantry-add-p-salt').should('contain.text', t(lang, 'recipe.pantryAdd'));
 
       mountGuest(lang, { fridgeIds: ALL_IN_FRIDGE });
       dc('recipe-list-nothing').should('have.text', t(lang, 'recipe.listNothing'));
@@ -316,13 +394,15 @@ describe('RecipeShoppingList: languages and accessibility', () => {
         fi: 'Lisää ne ostoslistaan',
       };
 
-      // Several missing products (five, pantry staple and optional included, for a guest)
+      // Several missing products (four for a guest, an optional one included; the pantry staple is in its own section)
       mountGuest(lang);
-      dc('recipe-list-item').should('have.length', 5);
+      dc('recipe-list-item').should('have.length', 4);
+      dc('recipe-pantry-item').should('have.length', 1);
+      dc('recipe-add-includes-pantry').should('have.text', t(lang, 'recipe.listIncludesPantry'));
       dc('recipe-list-title').should('have.text', literalTitle[lang]);
       dc('recipe-add-to-list').should('have.text', literalAdd[lang]).and('have.text', listAdd);
       dc('recipe-add-to-list').invoke('text').should('not.match', /\d/);
-      dc('recipe-add-to-list').should('not.contain.text', t(lang, 'shoppingList.addMissing', { count: 5 }));
+      dc('recipe-add-to-list').should('not.contain.text', t(lang, 'shoppingList.addMissing', { count: 4 }));
 
       // One missing product
       mountGuest(lang, { ingredients: [MILK_LINE], fridgeIds: new Set() });

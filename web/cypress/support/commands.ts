@@ -111,6 +111,10 @@ Cypress.Commands.add('switchLanguage', (lang) => {
 });
 
 Cypress.Commands.add('logOut', () => {
+  // A sign-in shows the avatar before the login page has navigated away: a menu opened meanwhile is closed by that navigation.
+  // Wait for the login route to be left, and for the page that follows to finish loading.
+  cy.location('pathname').should('not.match', /\/(login|signup)(\/|$)/);
+  cy.get('[data-cy$="-loading"], [data-cy$="-skeleton"]', { timeout: 20000 }).should('not.exist');
   cy.dataCy('header-avatar').click();
   cy.dataCy('header-logout').click();
 });

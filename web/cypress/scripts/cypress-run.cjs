@@ -61,6 +61,12 @@ async function main() {
   try {
     const cypress = require('cypress');
     const config = options['base-url'] ? { baseUrl: options['base-url'] } : {};
+    // FRIDGEFORK_NO_RETRIES=1: no test retries at all (to catch a flake instead of absorbing it). Specs that set their own `retries` keep them.
+    if (process.env.FRIDGEFORK_NO_RETRIES === '1') {
+      const none = { runMode: 0, openMode: 0 };
+      config.retries = none;
+      config[testingType] = { ...(config[testingType] ?? {}), retries: none };
+    }
     const result = await cypress.run({
       project: webDir,
       testingType,

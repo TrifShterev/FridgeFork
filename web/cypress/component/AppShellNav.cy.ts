@@ -178,9 +178,22 @@ describe('TopBar', () => {
   it('the avatar button is a collapsed menu button; the plan badge shows on Pro', () => {
     mountApp('en', createElement(TopBar, { session: member({ planBadge: 'pro' }), onLogout: () => undefined }));
 
-    dc('header-avatar').should('have.attr', 'aria-haspopup', 'menu').and('have.attr', 'aria-expanded', 'false').and('have.attr', 'aria-label', t('en', 'nav.accountMenu'));
+    // WCAG 2.5.3 (Label in Name): the accessible name starts with what the button shows: the initial of "Ann Cook" (no photo), then the plan badge.
+    dc('header-avatar')
+      .should('have.attr', 'aria-haspopup', 'menu')
+      .and('have.attr', 'aria-expanded', 'false')
+      .and('have.attr', 'aria-label', `A ${t('en', 'nav.planPro')} ${t('en', 'nav.accountMenu')}`);
     dc('header-menu').should('not.exist');
     dc('header-avatar-image-plan').should('have.text', t('en', 'nav.planPro'));
+  });
+
+  it('without a plan badge the name is the initial and "Account menu"; the opened menu itself is labelled "Account menu"', () => {
+    mountApp('en', createElement(TopBar, { session: member(), onLogout: () => undefined }));
+
+    dc('header-avatar').should('have.attr', 'aria-label', `A ${t('en', 'nav.accountMenu')}`);
+    dc('header-avatar-image-plan').should('not.exist');
+    dc('header-avatar').click();
+    dc('header-menu').should('have.attr', 'role', 'menu').and('have.attr', 'aria-label', t('en', 'nav.accountMenu'));
   });
 
   it('Space on the avatar opens the menu and focuses the first item', () => {
