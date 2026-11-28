@@ -1,5 +1,6 @@
 // Custom commands shared by the E2E specs. Owner: qa-test.
 import { PRODUCTS, type ProductKey } from './e2eData';
+import { typeStable } from './typeStable';
 import type { Lang } from './i18n';
 
 /** The localStorage entry of the guest fridge (web/src/features/fridge/fridgeStore.ts): schema-versioned envelope. */
@@ -55,11 +56,12 @@ Cypress.Commands.add('dataCy', (name, options) => cy.get(`[data-cy="${name}"]`, 
 Cypress.Commands.add('addProducts', (lang, keys, alreadyInFridge = 0) => {
   keys.forEach((key, index) => {
     const name = PRODUCTS[key][lang];
-    cy.dataCy('fridge-product-input').clear();
-    cy.dataCy('fridge-product-input').type(name);
+    // The previous add empties the field when it settles; typing before that loses the text, and so does a re-render under the keystrokes.
+    typeStable('[data-cy="fridge-product-input"]', name);
     cy.dataCy('fridge-add-product').click();
     cy.dataCy('fridge-item').should('have.length', alreadyInFridge + index + 1);
     cy.dataCy('fridge-item-name').should('contain.text', name);
+    cy.dataCy('fridge-product-input').should('have.value', '');
   });
 });
 

@@ -111,12 +111,15 @@ describe('Account fridge: the server fridge of a signed-in user', () => {
     signedInWithEmptyFridge().then((token) => {
       cy.visit('/en/fridge');
       cy.addProducts('en', ['sirene']);
+      // The toggle shows the date at once (optimistic); the server has it only when this write is answered.
+      cy.intercept({ pathname: '/api/v1/me/fridge/items/*' }).as('expiryWrite');
 
       cy.dataCy('fridge-expiry-toggle').should('have.text', t('en', 'fridge.expiry.add')).click();
       cy.dataCy('fridge-expiry-input').should('be.visible');
       pickDate('2027-03-01');
 
       cy.dataCy('fridge-expiry-toggle').should('have.text', t('en', 'fridge.expiry.expires', { date: shownDate(2027, 2, 1) }));
+      cy.wait('@expiryWrite');
       serverFridge(token).its('items.0.expiresOn').should('eq', '2027-03-01');
 
       cy.reload();
@@ -126,6 +129,7 @@ describe('Account fridge: the server fridge of a signed-in user', () => {
       cy.dataCy('fridge-expiry-clear').click();
 
       cy.dataCy('fridge-expiry-toggle').should('have.text', t('en', 'fridge.expiry.add'));
+      cy.wait('@expiryWrite');
       serverFridge(token).its('items.0.expiresOn').should('be.null');
     });
   });

@@ -67,6 +67,8 @@ describe('Print rules for a Pro account (saved recipes only)', () => {
         saveRecipes(token, [slug]);
         cy.reload();
         stubPrint();
+        // Print decides from the saved list, which arrives after the page: click only once the page knows the recipe is saved.
+        cy.dataCy('recipe-save').should('have.attr', 'aria-pressed', 'true');
         cy.dataCy('recipe-print').should('be.visible').click();
         cy.dataCy('pro-upsell').should('not.exist');
         cy.get('@print').should('have.been.calledOnce');

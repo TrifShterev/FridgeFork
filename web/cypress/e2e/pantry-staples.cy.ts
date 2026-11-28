@@ -87,6 +87,10 @@ describe('Pantry staples reminder (signed in as the e2e user)', () => {
 
     const clearsTabBar = (toastCy: string) => {
       cy.dataCy(toastCy).should('be.visible');
+      // The toast slides in: measure it only once its entrance animation has finished (a rect taken mid-slide is lower than its resting place).
+      cy.dataCy(toastCy).should(($toast) => {
+        expect($toast[0]!.getAnimations().filter((animation) => animation.playState === 'running'), 'running animations').to.have.length(0);
+      });
       cy.dataCy(toastCy).then(($toast) => {
         cy.dataCy('tabbar').then(($bar) => {
           const toast = $toast[0]!.getBoundingClientRect();
@@ -119,10 +123,16 @@ describe('Pantry staples reminder (signed in as the e2e user)', () => {
     cy.dataCy('recipe-add-to-list').should('be.visible');
     // Only the page's timeouts are faked, after the page is up, so the toast's own timer is the one under test.
     cy.clock(Date.now(), ['setTimeout', 'clearTimeout']);
+    // The toast restarts its timer from Date.now() (not faked) whenever the page re-renders, so let the refetches the add triggers finish
+    // before the clock is ticked: a response arriving between two ticks would restart the 12 s.
+    cy.intercept({ method: 'GET', pathname: '/api/v1/me/shopping-list' }).as('listRefetch');
+    cy.intercept({ method: 'GET', pathname: '/api/v1/me/shopping-list/preview' }).as('previewRefetch');
 
     cy.dataCy('recipe-add-to-list').click();
     cy.dataCy('shopping-list-pantry-toast').should('exist');
     cy.focused().should('not.have.attr', 'data-cy', 'shopping-list-pantry-remove-them');
+    cy.wait('@listRefetch');
+    cy.wait('@previewRefetch');
 
     cy.tick(8000);
     cy.dataCy('shopping-list-pantry-toast').should('exist');
