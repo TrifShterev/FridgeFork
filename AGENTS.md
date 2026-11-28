@@ -161,3 +161,5 @@ If a task needs a change outside the agent's owned paths, the agent stops at the
 | Frontend checks | `npm --prefix web run lint` and `npm --prefix web run typecheck` |
 | Regenerate client | `npm --prefix web run generate:api` |
 | Cypress | `npm --prefix web exec cypress -- run --e2e` / `--component` |
+| Disposable Docker test environments (the same runs CI does; guide: `docs/testing/docker-disposable-testing.md`) | `powershell -File tests/env/run.ps1 -Suite unit \| integration \| api [-DbGroup A] \| e2e [-Shard k/N \| -Spec x \| -Variant analytics\|edge] \| component \| backend \| all` |
+| Remove a run's Docker leftovers (labelled `ff-test-*` only, never a prune) | `powershell -File tests/env/run.ps1 -Suite clean -RunId <id>` |

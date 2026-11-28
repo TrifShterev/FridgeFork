@@ -33,7 +33,17 @@ powershell -File web/cypress/scripts/e2e-local.ps1 -Spec cypress/e2e/guest-smoke
 
 # Component specs (they live in web/cypress/component/*.cy.ts, not next to the components)
 powershell -File web/cypress/scripts/component.ps1 -Spec <pattern>
+
+# Disposable Docker environments (what CI runs; docs/testing/docker-disposable-testing.md). Results: .local/test-results/<runid>/
+powershell -File tests/env/run.ps1 -Suite api -DbGroup A -Configuration QA      # one integration group: A|B|C|D|Serial|NonDb
+powershell -File tests/env/run.ps1 -Suite e2e -Spec guest-smoke,signup           # own SQL Server + API + web + Cypress, torn down after
+powershell -File tests/env/run.ps1 -Suite e2e -Shards 4 -MaxParallelShards 1     # full E2E, one environment at a time
+powershell -File tests/env/run.ps1 -Suite component -Spec 'Snap*'
+powershell -File tests/env/run.ps1 -Suite clean -RunId <id>                      # after a crash: removes only that run's ff-test-* resources
+#   FF_TEST_NO_RETRIES=1 turns Cypress retries off (surfaces flakes); -UpdateImages rewrites baselines (container-made = canonical)
 ```
+
+Visual baselines are made in the Linux Cypress container. Native component/E2E runs show about 1 % font diffs against them; refresh baselines only through `tests/env/run.ps1 ... -UpdateImages`.
 
 Electron-based terminals (VS Code) export `ELECTRON_RUN_AS_NODE=1`, which breaks Cypress. The scripts above clear it; clear it yourself before calling `cypress` directly.
 
