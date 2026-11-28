@@ -93,6 +93,8 @@ async function main() {
           title: Array.isArray(test.title) ? test.title.join(' > ') : String(test.title),
           state: test.state,
           attempts: Array.isArray(test.attempts) ? test.attempts.length : 1,
+          // The first line of each failed attempt's error (what a retry hid).
+          failedAttempts: (Array.isArray(test.attempts) ? test.attempts : []).filter((attempt) => attempt.state === 'failed').map((attempt) => String((attempt.error && attempt.error.message) || '').split(/\r?\n/)[0].slice(0, 300)),
         })),
       }));
       outcome.totals = {

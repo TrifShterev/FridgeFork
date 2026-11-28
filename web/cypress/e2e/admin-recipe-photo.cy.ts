@@ -12,6 +12,7 @@
 import { E2E_ADMIN, POTATO_EGG_RECIPE } from '../support/e2eData';
 import { t } from '../support/i18n';
 import { pngPhoto } from '../support/testImages';
+import { typeStable } from '../support/typeStable';
 
 const CREDIT = 'Ana Petrova';
 const CREDIT_URL = 'https://example.test/ana-petrova';
@@ -42,7 +43,9 @@ function signInThenLand(path: string) {
 }
 
 function openSeededRecipe() {
-  cy.dataCy('admin-recipes-filter-search').type('Potatoes with eggs');
+  // Type only once the list has loaded: a re-render after the first keystroke drops the rest (seen in a loaded container run).
+  cy.dataCy('admin-recipes-row').should('have.length.greaterThan', 0);
+  typeStable('[data-cy="admin-recipes-filter-search"]', 'Potatoes with eggs');
   cy.location('search').should('contain', 'q=Potatoes');
   cy.contains('[data-cy="admin-recipes-row"]', POTATO_EGG_RECIPE.titles.en).find('[data-cy="admin-recipes-row-open"]').click();
   cy.dataCy('admin-form').should('be.visible');

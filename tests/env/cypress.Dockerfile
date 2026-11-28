@@ -31,6 +31,9 @@ RUN --mount=type=cache,id=fridgefork-npm,target=/root/.npm \
 # Everything else of web/ except what .dockerignore leaves out (node_modules, dist, functions-dist, screenshots, actual/diff images).
 COPY web/ ./
 
+# Cuisine.cy.ts checks the app's cuisine list against the backend's classification contract (../src/... from web/).
+COPY src/FridgeFork.Application/Translation/ClassificationContracts.cs /repo/src/FridgeFork.Application/Translation/ClassificationContracts.cs
+
 # The web build's dist/ (seo-edge.cy.ts reads dist/*.html and dist/_headers): taken from the web image, so both come from one build.
 COPY --from=webbuild /app/dist/ ./dist/
 

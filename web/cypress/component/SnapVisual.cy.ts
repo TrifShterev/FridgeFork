@@ -47,6 +47,9 @@ describe('SnapMyFridge visual: the locked card', () => {
       mountConnected(lang, createElement(SnapFridgeCard));
       cy.wait('@getPlans');
       cy.get('[data-cy="snap-locked-login"]').should('be.visible');
+      // The plan prices arrive with GET /plans and render a moment after the response: wait for them, or the capture can precede them.
+      cy.get('[data-cy="snap-locked-pro-price"]').should('be.visible');
+      cy.get('[data-cy="snap-locked-premium-price"]').should('be.visible');
       freezeAnimations();
 
       cy.get('[data-cy="snap-locked"]').matchImage(MATCH);
@@ -58,6 +61,9 @@ describe('SnapMyFridge visual: the locked card', () => {
     mountConnected('en', createElement(SnapFridgeCard));
     cy.wait('@getPlans');
     cy.get('[data-cy="snap-locked-login"]').should('be.visible');
+    // The plan prices arrive with GET /plans and render a moment after the response: wait for them, or the capture can precede them.
+    cy.get('[data-cy="snap-locked-pro-price"]').should('be.visible');
+    cy.get('[data-cy="snap-locked-premium-price"]').should('be.visible');
     freezeAnimations();
 
     cy.get('[data-cy="snap-locked"]').matchImage(MATCH);

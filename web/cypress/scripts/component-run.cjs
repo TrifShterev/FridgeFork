@@ -146,7 +146,7 @@ async function main() {
         if (run.skipped > 0) text += `, ${run.skipped} skipped`;
         console.log(`[component] RESULT ${run.spec}: ${text} (exit ${failed ? 1 : 0})`);
         for (const test of run.attempts ?? []) {
-          if (test.state === 'passed' && test.attempts > 1) console.log(`[component] FLAKY ${run.spec}: ${test.title}`);
+          if (test.state === 'passed' && test.attempts > 1) console.log(`[component] FLAKY ${run.spec}: ${test.title}${test.failedAttempts && test.failedAttempts[0] ? ` (first attempt: ${test.failedAttempts[0]})` : ''}`);
         }
       }
     }

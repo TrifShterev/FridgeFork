@@ -7,6 +7,7 @@ import { restorePlan } from '../support/planRestore';
 import { apiLogin, signInThroughForm } from '../support/auth';
 import { freshAccount, saveRecipes } from '../support/shoppingListApi';
 import { t } from '../support/i18n';
+import { typeStable } from '../support/typeStable';
 import { registerViaApi, SIGNUP_PASSWORD, type RegisteredAccount } from '../support/signupFlow';
 
 const PNG_1X1 =
@@ -253,12 +254,15 @@ describe('Account: asking for Pro', () => {
 describe('Account: guests and the header', () => {
   it('a guest opening /account is sent to log in and comes back to the account after signing in', () => {
     registerViaApi().then((account) => {
+      cy.intercept({ method: 'GET', pathname: '/api/v1/auth/providers' }).as('providers');
       cy.visit('/en/account?tab=security');
       cy.location('pathname').should('eq', '/en/login');
       cy.location('search').should('contain', 'next=');
+      // The form re-renders when the providers arrive: typing before that drops characters (seen in a loaded container run).
+      cy.wait('@providers');
 
-      cy.dataCy('auth-login-email').type(account.email);
-      cy.dataCy('auth-login-password').type(SIGNUP_PASSWORD);
+      typeStable('[data-cy="auth-login-email"]', account.email);
+      typeStable('[data-cy="auth-login-password"]', SIGNUP_PASSWORD);
       cy.dataCy('auth-login-submit').click();
 
       cy.location('pathname').should('eq', '/en/account');
