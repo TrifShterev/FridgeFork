@@ -80,15 +80,17 @@ describe('Recipe page kitchen actions', () => {
   it('while GET /me is pending both buttons are disabled; a Pro click after it loads opens the dialog, not the upsell', () => {
     mountActions('page', PRO_USER, 1500);
 
-    cy.dataCy('kitchen-recipe-plan').should('be.disabled');
-    cy.dataCy('kitchen-recipe-add-to-cookbook').should('be.disabled');
+    cy.dataCy('kitchen-recipe-plan').should('be.disabled').and('have.attr', 'aria-busy', 'true');
+    cy.dataCy('kitchen-recipe-add-to-cookbook').should('be.disabled').and('have.attr', 'aria-busy', 'true');
     cy.get('@requestUpsell').should('not.have.been.called');
 
     cy.wait('@getMe');
-    cy.dataCy('kitchen-recipe-plan').should('not.be.disabled').click();
+    cy.dataCy('kitchen-recipe-add-to-cookbook').should('not.be.disabled').and('not.have.attr', 'aria-busy');
+    cy.dataCy('kitchen-recipe-plan').should('not.be.disabled').and('not.have.attr', 'aria-busy');
+    cy.dataCy('kitchen-recipe-plan').click();
     cy.dataCy('kitchen-planner-add').should('be.visible');
     cy.dataCy('kitchen-planner-add-cancel').click();
-    cy.dataCy('kitchen-recipe-add-to-cookbook').should('not.be.disabled').click();
+    cy.dataCy('kitchen-recipe-add-to-cookbook').click();
     cy.dataCy('kitchen-add-to-cookbook').should('be.visible');
     cy.get('@requestUpsell').should('not.have.been.called');
   });
