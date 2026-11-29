@@ -18,7 +18,8 @@ import { ModalCancel } from '../../ui/Modal/ModalCancel';
 import { useModalDirty } from '../../ui/Modal/modalContext';
 import { Select } from '../../ui/Select/Select';
 import { useToast } from '../../ui/Toast/toastContext';
-import { PasswordInput } from '../auth/PasswordInput';
+import { NewPasswordField } from '../auth/NewPasswordField';
+import { passwordMeetsRules } from '../auth/passwordRules';
 import styles from '../admin/AdminUsers.module.css';
 import { describeCompanyError, invalidateCompany } from './companyErrors';
 import { COMPANY_PLANS, planOf } from './companyPlan';
@@ -81,6 +82,7 @@ export function CreateCompanyUserForm({ onDone }: CreateCompanyUserFormProps) {
     const trimmedEmail = email.trim();
     if (!EMAIL_PATTERN.test(trimmedEmail)) next.email = t('company.create.errors.emailInvalid');
     if (password === '') next.password = t('company.create.errors.passwordRequired');
+    else if (!passwordMeetsRules(password)) next.password = t('company.create.errors.passwordWeak');
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
@@ -136,14 +138,10 @@ export function CreateCompanyUserForm({ onDone }: CreateCompanyUserFormProps) {
         }}
         data-cy="company-users-create-plan"
       />
-      <PasswordInput
+      <NewPasswordField
         label={t('company.create.password')}
         value={password}
-        onChange={(event) => {
-          setPassword(event.target.value);
-        }}
-        autoComplete="new-password"
-        hint={t('company.create.passwordHint')}
+        onChange={setPassword}
         {...(errors.password ? { error: errors.password } : {})}
         data-cy="company-users-create-password"
       />

@@ -29,4 +29,10 @@ export interface MealPlanEntryDto {
   target: KitchenTargetDto;
   /** When it was added (UTC). */
   createdAt: string;
+  /**
+     * The optional time of day next to the slot (`HH:mm:ss`, seconds always 0; a wall-clock time with no time zone),
+     * or null for none. Within a day and slot, timed entries come first, by time.
+     * @nullable
+     */
+  time?: string | null;
 }

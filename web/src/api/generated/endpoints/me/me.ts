@@ -41,6 +41,14 @@ import type {
 } from '../../model/addMealPlanEntryRequest';
 
 import type {
+  AddRecipeToCookbookRequest
+} from '../../model/addRecipeToCookbookRequest';
+
+import type {
+  AddRecipeToCookbookResponse
+} from '../../model/addRecipeToCookbookResponse';
+
+import type {
   AddShoppingListItemsRequest
 } from '../../model/addShoppingListItemsRequest';
 
@@ -2391,6 +2399,94 @@ export const useDeleteMyCookbook = <TError = ErrorType<HttpValidationProblemDeta
       > => {
       return useMutation(getDeleteMyCookbookMutationOptions(options), queryClient);
     }
+    export const getAddRecipeToMyCookbookUrl = () => {
+
+
+
+
+  return `/api/v1/me/cookbooks/recipe-entries`
+}
+
+/**
+ * "Add to cookbook" on the recipe page. Needs `capabilities.canUseCookbooks` (403 `feature-requires-pro` otherwise). `recipeId`: a listed recipe or the caller's own approved recipe (404 otherwise). Exactly one of `cookbookId` (an existing visible cookbook of the caller, 404 otherwise; the recipe is appended at the end) and `newCookbook` (`name` 1–80 characters of plain text, `description` at most 300 or null; created with the recipe as its only entry). When the recipe is not saved yet (and not the caller's own) it is saved to My Kitchen in the same call (`savedNow` true). Every check runs before any write: at `capabilities.cookbookLimit` visible cookbooks (new cookbook) 409 `saved-limit-reached` with `kind` = `cookbook`; at the saved-recipe cap (recipe not saved yet) 409 `saved-limit-reached` with `kind` = `recipe`; a cookbook already holding 200 entries 400 on `cookbookId`. A cookbook that already holds the recipe: 200 with `alreadyInCookbook` true and nothing written. 200 when appended to an existing cookbook; 201 (Location: the new cookbook) when one was created.
+ * @summary Add a recipe to a cookbook (saving it if needed)
+ */
+export const addRecipeToMyCookbook = async (addRecipeToCookbookRequest: AddRecipeToCookbookRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AddRecipeToCookbookResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<AddRecipeToCookbookResponse>(getAddRecipeToMyCookbookUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(addRecipeToCookbookRequest)
+  }
+);}
+
+
+
+
+
+export const getAddRecipeToMyCookbookMutationKey = () => ['addRecipeToMyCookbook'] as const;
+
+export const getAddRecipeToMyCookbookMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addRecipeToMyCookbook>>, TError,AddRecipeToMyCookbookMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addRecipeToMyCookbook>>, TError,AddRecipeToMyCookbookMutationVariables, TContext> => {
+
+const mutationKey = getAddRecipeToMyCookbookMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addRecipeToMyCookbook>>, AddRecipeToMyCookbookMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  addRecipeToMyCookbook(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddRecipeToMyCookbookMutationResult = NonNullable<Awaited<ReturnType<typeof addRecipeToMyCookbook>>>
+    export type AddRecipeToMyCookbookMutationBody = BodyType<AddRecipeToCookbookRequest>
+    export type AddRecipeToMyCookbookMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type AddRecipeToMyCookbookMutationVariables = {data: BodyType<AddRecipeToCookbookRequest>}
+
+    /**
+ * @summary Add a recipe to a cookbook (saving it if needed)
+ */
+export const useAddRecipeToMyCookbook = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addRecipeToMyCookbook>>, TError,AddRecipeToMyCookbookMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof addRecipeToMyCookbook>>,
+        TError,
+        AddRecipeToMyCookbookMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAddRecipeToMyCookbookMutationOptions(options), queryClient);
+    }
     export const getGetMyMealPlanUrl = (params: GetMyMealPlanParams,) => {
   const normalizedParams = new URLSearchParams();
 
@@ -2407,7 +2503,7 @@ export const useDeleteMyCookbook = <TError = ErrorType<HttpValidationProblemDeta
 }
 
 /**
- * Needs `capabilities.canUsePlanner` (Pro and above; 403 `feature-requires-pro` otherwise). `from` and `to` (ISO dates, both included, at most 100 days). Entries by date, slot (`breakfast`, `lunch`, `dinner`, `snack`), position, then creation; each `target` resolved like a cookbook entry (unavailable ones kept with `isAvailable` false). `plannerDaysAhead` and `lastPlannableDate` (null = no horizon): show later days locked.
+ * Needs `capabilities.canUsePlanner` (Pro and above; 403 `feature-requires-pro` otherwise). `from` and `to` (ISO dates, both included, at most 100 days). Entries by date, slot (`breakfast`, `lunch`, `dinner`, `snack`), timed before untimed, `time`, position, then creation; each `target` resolved like a cookbook entry (unavailable ones kept with `isAvailable` false). `plannerDaysAhead` and `lastPlannableDate` (null = no horizon): show later days locked.
  * @summary My meal plan for a range
  */
 export const getMyMealPlan = async (params: GetMyMealPlanParams, options?: Parameters<typeof apiFetch>[1]): Promise<MealPlanResponse> => {
@@ -2508,7 +2604,7 @@ export const getAddMyMealPlanEntryUrl = () => {
 }
 
 /**
- * Needs `capabilities.canUsePlanner` (403 otherwise). `date` (past days allowed), `slot`, `target` (`kind` = `recipe` | `savedMenu` | `customMenu`, `id`: the caller's, 404 otherwise), `servings` (1–24 or null for the recipe's own), `position` (0–10,000, or null to append). A date after `lastPlannableDate`: 409 `planner-horizon-exceeded` with `plannerDaysAhead` and `lastPlannableDate`. A day already holding 20 entries: 409 `meal-plan-day-full`. 201 with the entry.
+ * Needs `capabilities.canUsePlanner` (403 otherwise). `date` (past days allowed), `slot`, `target` (`kind` = `recipe` | `savedMenu` | `customMenu`, `id`; a recipe needs no save: any listed recipe or the caller's own approved recipe; a menu must be the caller's; 404 otherwise), `servings` (1–24 or null for the recipe's own), `position` (0–10,000, or null to append), `time` (optional time of day next to the slot, `HH:mm:ss` with seconds 0, or null). A date after `lastPlannableDate`: 409 `planner-horizon-exceeded` with `plannerDaysAhead` and `lastPlannableDate`. A day already holding 20 entries: 409 `meal-plan-day-full`. 201 with the entry.
  * @summary Plan a recipe or menu
  */
 export const addMyMealPlanEntry = async (addMealPlanEntryRequest: AddMealPlanEntryRequest, options?: Parameters<typeof apiFetch>[1]): Promise<MealPlanEntryDto> => {
@@ -2596,7 +2692,7 @@ export const useAddMyMealPlanEntry = <TError = ErrorType<HttpValidationProblemDe
 }
 
 /**
- * Needs `capabilities.canUsePlanner` (403 otherwise). Writes `date`, `slot`, `position` (0–10,000) and `servings` (1–24 or null); the target never changes. Moving to another day after `lastPlannableDate`: 409 `planner-horizon-exceeded`; into a full day: 409 `meal-plan-day-full`. 404 when the caller has no entry with that id.
+ * Needs `capabilities.canUsePlanner` (403 otherwise). Writes `date`, `slot`, `position` (0–10,000), `servings` (1–24 or null) and `time` (`HH:mm:ss` with seconds 0, or null/omitted to clear it); the target never changes. Moving to another day after `lastPlannableDate`: 409 `planner-horizon-exceeded`; into a full day: 409 `meal-plan-day-full`. 404 when the caller has no entry with that id.
  * @summary Move or edit a planned entry
  */
 export const updateMyMealPlanEntry = async (entryId: string,

@@ -225,9 +225,10 @@ public sealed record CookbookList(IReadOnlyList<CookbookRecord> Cookbooks, int H
 /// a date and in a meal slot. Targets map onto the three target columns exactly as for <see cref="ICookbookStore"/>.
 /// Entries are never hidden by a downgrade (the planner locks instead). See the shared rules at the top of this file.
 /// <para>
-/// <b>Order</b> everywhere: <c>Date</c> ascending, then <c>Slot</c> (Breakfast, Lunch, Dinner, Snack), then
-/// <c>Position</c> ascending, then <c>CreatedAt</c> ascending, then <c>Id</c> ascending. <c>Position</c> is a sort key
-/// within (date, slot); it is not renumbered and need not be contiguous.
+/// <b>Order</b> everywhere: <c>Date</c> ascending, then <c>Slot</c> (Breakfast, Lunch, Dinner, Snack), then timed
+/// entries before untimed ones, then <c>Time</c> ascending, then <c>Position</c> ascending, then <c>CreatedAt</c>
+/// ascending, then <c>Id</c> ascending. <c>Position</c> is a sort key within (date, slot); it is not renumbered and need
+/// not be contiguous. <c>Time</c> is an optional time of day (whole minutes) next to the slot.
 /// </para>
 /// </summary>
 public interface IMealPlanStore
@@ -256,8 +257,8 @@ public interface IMealPlanStore
     Task<KitchenWriteOutcome> AddAsync(Guid userId, MealPlanEntryWrite entry, int maxPerDay, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Moves or edits the user's entry: sets <c>Date</c>, <c>Slot</c>, <c>Position</c> and <c>Servings</c> from
-    /// <paramref name="change"/> (the target and <c>CreatedAt</c> never change). When the date changes, the day cap of
+    /// Moves or edits the user's entry: sets <c>Date</c>, <c>Slot</c>, <c>Position</c>, <c>Servings</c> and <c>Time</c>
+    /// from <paramref name="change"/> (a null <c>Time</c> clears it; the target and <c>CreatedAt</c> never change). When the date changes, the day cap of
     /// <see cref="AddAsync"/> applies to the new date (the entry itself not counted) → <see cref="KitchenWriteOutcome.LimitReached"/>,
     /// nothing written. One transaction under the user lock.
     /// </summary>
@@ -277,6 +278,7 @@ public interface IMealPlanStore
 /// <param name="Kind">What it points at.</param>
 /// <param name="TargetId">The recipe id, saved-menu key or custom-menu id (owned by the user; checked by the handler).</param>
 /// <param name="Servings">The servings to cook (1–24), or null for the recipe's own servings.</param>
+/// <param name="Time">The optional time of day (whole minutes; stored as <c>time(0)</c>), or null for none.</param>
 public sealed record MealPlanEntryWrite(
     Guid Id,
     DateOnly Date,
@@ -284,14 +286,16 @@ public sealed record MealPlanEntryWrite(
     int? Position,
     KitchenItemKind Kind,
     Guid TargetId,
-    int? Servings);
+    int? Servings,
+    TimeOnly? Time = null);
 
-/// <summary>A move or edit of a meal-plan entry (every field is written).</summary>
+/// <summary>A move or edit of a meal-plan entry (every field is written, so a null <paramref name="Time"/> clears it).</summary>
 /// <param name="Date">The new calendar day.</param>
 /// <param name="Slot">The new meal slot.</param>
 /// <param name="Position">The new sort key within the date and slot.</param>
 /// <param name="Servings">The new servings (1–24), or null for the recipe's own servings.</param>
-public sealed record MealPlanEntryChange(DateOnly Date, MealSlot Slot, int Position, int? Servings);
+/// <param name="Time">The new time of day (whole minutes), or null for none.</param>
+public sealed record MealPlanEntryChange(DateOnly Date, MealSlot Slot, int Position, int? Servings, TimeOnly? Time = null);
 
 /// <summary>A stored meal-plan entry.</summary>
 /// <param name="Id">The entry id.</param>
@@ -302,6 +306,7 @@ public sealed record MealPlanEntryChange(DateOnly Date, MealSlot Slot, int Posit
 /// <param name="TargetId">The id in the target column of <paramref name="Kind"/>.</param>
 /// <param name="Servings">The servings, or null.</param>
 /// <param name="CreatedAt">When it was added (UTC).</param>
+/// <param name="Time">The time of day, or null for none.</param>
 public sealed record MealPlanEntryRecord(
     Guid Id,
     DateOnly Date,
@@ -310,7 +315,8 @@ public sealed record MealPlanEntryRecord(
     KitchenItemKind Kind,
     Guid TargetId,
     int? Servings,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    TimeOnly? Time = null);
 
 // ---------------------------------------------------------------- Ownership of targets
 

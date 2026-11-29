@@ -744,6 +744,9 @@
       "ruleNotMet": "not met",
       "rulesSummary": "{{met}} of {{total}} password rules met"
     },
+    "generate": {
+      "button": "Generate password"
+    },
     "passwordErrors": {
       "length": "The password must be 10 to 128 characters long.",
       "tooLong": "The password must be 10 to 128 characters long.",
@@ -1228,7 +1231,6 @@
       "email": "E-mail",
       "displayName": "Display name (optional)",
       "password": "Password",
-      "passwordHint": "At least 10 characters.",
       "expires": "Pro ends on (optional)",
       "expiresHint": "Leave empty for no end date. Pick a future day.",
       "createSubmit": "Create account",
@@ -1237,7 +1239,7 @@
         "emailTaken": "That e-mail already has an account.",
         "emailInvalid": "Enter a valid e-mail address.",
         "passwordRequired": "Enter a password.",
-        "passwordWeak": "That password is too weak. Use at least 10 characters with letters and numbers.",
+        "passwordWeak": "That password does not meet the rules. Use 10 to 128 characters with an uppercase letter, a lowercase letter, a digit and a symbol.",
         "displayNameInvalid": "That display name is not valid.",
         "expiryPast": "Pick a day in the future.",
         "forbiddenRole": "You can't change your own role, a SuperAdmin's role or an Admin's role.",
@@ -1641,7 +1643,15 @@
     "planName": {
       "pro": "Pro",
       "premium": "Premium"
-    }
+    },
+    "plannerTitle": "Meal planning comes with a plan",
+    "plannerBody": "Plan breakfast, lunch, dinner and snacks on a calendar: Free {{free}} days ahead, Pro {{pro}} and Premium {{premium}}.",
+    "plannerHorizonTitle": "Plan further ahead with a plan",
+    "plannerHorizonBody": "That day is further ahead than your plan reaches. The planner reaches Free {{free}} days, Pro {{pro}} and Premium {{premium}}.",
+    "cookbooksTitle": "More cookbooks come with a plan",
+    "cookbooksBody": "Cookbooks keep your recipes and menus together: Free {{free}}, Pro {{pro}} and Premium {{premium}}.",
+    "savedRecipesTitle": "Keep more recipes with a plan",
+    "savedRecipesBody": "Adding to a cookbook saves the recipe. Free keeps {{free}} saved recipes, Pro {{pro}} and Premium {{premium}}. Remove one, or pick a plan with more room."
   },
   "saved": {
     "recipeSaved": "Recipe saved.",
@@ -1916,7 +1926,7 @@
       "lead": "The recipes you wrote, and where each one stands in review.",
       "add": "Add recipe",
       "emptyTitle": "You have not added a recipe yet",
-      "emptyBody": "Write one in your own words. We translate it into the other two languages and a reviewer approves it before it is published."
+      "emptyBody": "Write one in your own words. We translate it into all supported languages and a reviewer approves it before it is published."
     },
     "status": {
       "pending": "Waiting for approval",
@@ -1962,7 +1972,7 @@
       "newTitle": "Add a recipe",
       "editTitle": "Edit your recipe",
       "writingIn": "Recipe language: {{language}}.",
-      "reviewHint": "We translate the recipe into the other two languages, and a reviewer approves it before it is published. Every edit sends it for approval again.",
+      "reviewHint": "We translate the recipe into all supported languages, and a reviewer approves it before it is published. Every edit sends it for approval again.",
       "readonly": "This recipe is already approved, so it can no longer be edited.",
       "details": "Details",
       "fieldTitle": "Title",
@@ -2056,7 +2066,7 @@
     },
     "how": {
       "title": "How publishing works",
-      "one": "You send the recipe. We translate it into the other two languages.",
+      "one": "You send the recipe. We translate it into all supported languages.",
       "two": "A reviewer reads it and approves it.",
       "three": "Once approved, it can be found by everyone. Any edit sends it for approval again."
     }
@@ -2970,7 +2980,10 @@
       "submit": "Add",
       "already": "That is already in “{{name}}”.",
       "added": "“{{title}}” added to “{{name}}”.",
-      "open": "Open"
+      "open": "Open",
+      "newOption": "New cookbook",
+      "createAndAdd": "Create and add",
+      "limitUpsell": "You have reached your {{limit}} cookbooks. Upgrade to keep more."
     },
     "cookbooks": {
       "title": "Cookbooks",
@@ -3087,7 +3100,11 @@
       "dayStrip": "Days of the week",
       "horizon_one": "Your plan reaches {{count}} day ahead, up to {{date}}.",
       "horizon_other": "Your plan reaches {{count}} days ahead, up to {{date}}.",
-      "planMeal": "Plan a meal"
+      "planMeal": "Plan a meal",
+      "time": "Time (optional)",
+      "timeHint": "Picking a time suggests the meal. You can still change the meal.",
+      "horizonUpsell": "Your plan reaches {{days}} days ahead, up to {{date}}. Upgrade to plan up to {{nextDays}} days ahead.",
+      "horizonUpsellTop": "Your plan reaches {{days}} days ahead, up to {{date}}. Pick an earlier day."
     },
     "company": {
       "title": "Company recipes",
@@ -3213,7 +3230,6 @@
       "email": "Email",
       "displayName": "Display name",
       "password": "Temporary password",
-      "passwordHint": "At least 10 characters.",
       "plan": "Plan",
       "submit": "Create user",
       "created": "User created.",
@@ -3222,7 +3238,7 @@
       "errors": {
         "emailInvalid": "Enter a valid e-mail address.",
         "passwordRequired": "Enter a password.",
-        "passwordWeak": "That password is too weak. Use at least 10 characters with letters and numbers.",
+        "passwordWeak": "That password does not meet the rules. Use 10 to 128 characters with an uppercase letter, a lowercase letter, a digit and a symbol.",
         "displayNameInvalid": "That display name is not valid."
       }
     },

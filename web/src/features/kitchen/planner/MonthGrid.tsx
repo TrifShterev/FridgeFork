@@ -3,7 +3,7 @@ import type { MealPlanEntryDto } from '../../../api/generated/model/mealPlanEntr
 import { useLanguage } from '../../../i18n/useLanguage';
 import { cx } from '../../../ui/cx';
 import { useMenuTitle } from '../kitchenText';
-import { formatDay, monthWeeks, weekdayNames } from './plannerDates';
+import { formatDay, formatEntryTime, monthWeeks, weekdayNames } from './plannerDates';
 import styles from './Planner.module.css';
 
 /** How many planned titles a month cell lists before "+n". */
@@ -46,7 +46,7 @@ export function MonthGrid({ month, entriesByDate, todayDate, lastPlannable, show
             const locked = lastPlannable !== null && day > lastPlannable;
             const titles = entries.map((entry) => ({
               id: entry.id,
-              text: entry.target.recipe?.title ?? (entry.target.menu ? menuTitle(entry.target.menu) : t('kitchen.planner.entryGone')),
+              text: `${entry.time ? `${formatEntryTime(lang, entry.time)} ` : ""}${entry.target.recipe?.title ?? (entry.target.menu ? menuTitle(entry.target.menu) : t('kitchen.planner.entryGone'))}`,
             }));
             const full = formatDay(lang, day, { dateStyle: 'full' });
             return (

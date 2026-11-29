@@ -10,7 +10,7 @@ import { useLanguage } from '../../i18n/useLanguage';
 import { todayIso } from '../../lib/dates';
 import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { useMenuTitle } from '../kitchen/kitchenText';
-import { addDays, formatDay, MEAL_SLOTS } from '../kitchen/planner/plannerDates';
+import { addDays, formatDay, formatEntryTime, MEAL_SLOTS } from '../kitchen/planner/plannerDates';
 import styles from './Company.module.css';
 import { CompanyDateRange } from './CompanyDateRange';
 import { rangeProblem, type DateRange } from './companyRange';
@@ -98,6 +98,7 @@ function PlanDays({ entries }: { entries: readonly MealPlanEntryDto[] }) {
                     const title = recipe?.title ?? (menu ? menuTitle(menu) : null);
                     return (
                       <li key={entry.id} data-cy="company-mealplan-entry">
+                        {entry.time ? <span data-cy="company-mealplan-entry-time">{formatEntryTime(lang, entry.time)} </span> : null}
                         {recipe ? (
                           <Link to={paths.recipe(lang, recipe.slug)}>{title}</Link>
                         ) : (

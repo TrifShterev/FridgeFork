@@ -96,7 +96,7 @@ export function tierParams(t: TierLimits): {
 }
 
 /** Interpolation values for the upsell strings that compare tiers: `{{free}}`, `{{pro}}` and `{{premium}}`. */
-export function compareParams(limits: PlanLimits, pick: 'spins' | 'savedRecipes' | 'savedMenus' | 'extraFridges') {
+export function compareParams(limits: PlanLimits, pick: 'spins' | 'savedRecipes' | 'savedMenus' | 'extraFridges' | 'cookbooks' | 'plannerDaysAhead') {
   return { free: limits.free[pick] ?? 0, pro: limits.pro[pick] ?? 0, premium: limits.premium[pick] ?? 0 };
 }
 

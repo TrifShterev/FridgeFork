@@ -265,7 +265,8 @@ public sealed record ExportKitchenItem(int Position, KitchenItemKind Kind, Guid 
 /// <param name="Item">What is planned.</param>
 /// <param name="Servings">The planned servings, or null for the recipe's default.</param>
 /// <param name="CreatedAt">When it was planned (UTC).</param>
-public sealed record ExportMealPlanEntry(DateOnly Date, MealSlot Slot, ExportKitchenItem Item, int? Servings, DateTime CreatedAt);
+/// <param name="Time">The planned time of day, or null for none.</param>
+public sealed record ExportMealPlanEntry(DateOnly Date, MealSlot Slot, ExportKitchenItem Item, int? Servings, DateTime CreatedAt, TimeOnly? Time = null);
 
 /// <summary>The shopping list.</summary>
 /// <param name="Items">Its products, by <c>AddedAt</c>, then product id.</param>

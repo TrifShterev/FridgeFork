@@ -276,6 +276,41 @@ internal static class KitchenEndpoints
                 "ones); new ones must be the caller's (404 otherwise). 404 when the caller has no visible cookbook with " +
                 "that id.");
 
+        me.MapPost("/cookbooks/recipe-entries", async Task<Results<Ok<AddRecipeToCookbookResponse>, Created<AddRecipeToCookbookResponse>, ValidationProblem>> (
+                AddRecipeToCookbookRequest body,
+                AddRecipeToCookbookHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                if (await ValidationFilter<AddRecipeToCookbookRequest>.CheckAsync(context, body) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                var result = await handler.HandleAsync(body, cancellationToken);
+                return body.NewCookbook is not null
+                    ? TypedResults.Created($"{CookbooksPath}/{result.CookbookId}", result)
+                    : TypedResults.Ok(result);
+            })
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+            .WithName("AddRecipeToMyCookbook")
+            .WithSummary("Add a recipe to a cookbook (saving it if needed)")
+            .WithDescription(
+                "\"Add to cookbook\" on the recipe page. Needs `capabilities.canUseCookbooks` (403 " +
+                "`feature-requires-pro` otherwise). `recipeId`: a listed recipe or the caller's own approved recipe (404 " +
+                "otherwise). Exactly one of `cookbookId` (an existing visible cookbook of the caller, 404 otherwise; the " +
+                "recipe is appended at the end) and `newCookbook` (`name` 1–80 characters of plain text, `description` " +
+                "at most 300 or null; created with the recipe as its only entry). When the recipe is not saved yet (and " +
+                "not the caller's own) it is saved to My Kitchen in the same call (`savedNow` true). Every check runs " +
+                "before any write: at `capabilities.cookbookLimit` visible cookbooks (new cookbook) 409 " +
+                "`saved-limit-reached` with `kind` = `cookbook`; at the saved-recipe cap (recipe not saved yet) 409 " +
+                "`saved-limit-reached` with `kind` = `recipe`; a cookbook already holding 200 entries 400 on " +
+                "`cookbookId`. A cookbook that already holds the recipe: 200 with `alreadyInCookbook` true and nothing " +
+                "written. 200 when appended to an existing cookbook; 201 (Location: the new cookbook) when one was created.");
+
         me.MapDelete("/cookbooks/{cookbookId:guid}", async Task<Results<NoContent, ValidationProblem>> (
                 Guid cookbookId,
                 DeleteCookbookHandler handler,
@@ -322,7 +357,8 @@ internal static class KitchenEndpoints
             .WithDescription(
                 "Needs `capabilities.canUsePlanner` (Pro and above; 403 `feature-requires-pro` otherwise). `from` and " +
                 "`to` (ISO dates, both included, at most 100 days). Entries by date, slot (`breakfast`, `lunch`, " +
-                "`dinner`, `snack`), position, then creation; each `target` resolved like a cookbook entry (unavailable " +
+                "`dinner`, `snack`), timed before untimed, `time`, position, then creation; each `target` resolved like " +
+                "a cookbook entry (unavailable " +
                 "ones kept with `isAvailable` false). `plannerDaysAhead` and `lastPlannableDate` (null = no horizon): " +
                 "show later days locked.");
 
@@ -348,8 +384,10 @@ internal static class KitchenEndpoints
             .WithSummary("Plan a recipe or menu")
             .WithDescription(
                 "Needs `capabilities.canUsePlanner` (403 otherwise). `date` (past days allowed), `slot`, `target` " +
-                "(`kind` = `recipe` | `savedMenu` | `customMenu`, `id`: the caller's, 404 otherwise), `servings` (1–24 " +
-                "or null for the recipe's own), `position` (0–10,000, or null to append). A date after " +
+                "(`kind` = `recipe` | `savedMenu` | `customMenu`, `id`; a recipe needs no save: any listed recipe or the " +
+                "caller's own approved recipe; a menu must be the caller's; 404 otherwise), `servings` (1–24 or null for " +
+                "the recipe's own), `position` (0–10,000, or null to append), `time` (optional time of day next to the " +
+                "slot, `HH:mm:ss` with seconds 0, or null). A date after " +
                 "`lastPlannableDate`: 409 `planner-horizon-exceeded` with `plannerDaysAhead` and `lastPlannableDate`. A " +
                 "day already holding 20 entries: 409 `meal-plan-day-full`. 201 with the entry.");
 
@@ -375,8 +413,9 @@ internal static class KitchenEndpoints
             .WithName("UpdateMyMealPlanEntry")
             .WithSummary("Move or edit a planned entry")
             .WithDescription(
-                "Needs `capabilities.canUsePlanner` (403 otherwise). Writes `date`, `slot`, `position` (0–10,000) and " +
-                "`servings` (1–24 or null); the target never changes. Moving to another day after `lastPlannableDate`: " +
+                "Needs `capabilities.canUsePlanner` (403 otherwise). Writes `date`, `slot`, `position` (0–10,000), " +
+                "`servings` (1–24 or null) and `time` (`HH:mm:ss` with seconds 0, or null/omitted to clear it); the " +
+                "target never changes. Moving to another day after `lastPlannableDate`: " +
                 "409 `planner-horizon-exceeded`; into a full day: 409 `meal-plan-day-full`. 404 when the caller has no " +
                 "entry with that id.");
 

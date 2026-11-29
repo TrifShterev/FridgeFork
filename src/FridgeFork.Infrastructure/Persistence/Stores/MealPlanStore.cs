@@ -15,9 +15,11 @@ public sealed class MealPlanStore(DbContextOptions<FridgeForkDbContext> options,
             .Where(e => e.UserId == userId && e.Date >= from && e.Date <= to)
             .ToListAsync(cancellationToken);
         // Slot is stored as a string; order by the MealSlot enum value in memory (range is small).
+        // Within a slot: entries with a time first (by time), entries without a time last, then Position.
         return rows
+            .OrderBy(e => e.Date).ThenBy(e => e.Slot)
+            .ThenBy(e => e.Time is null).ThenBy(e => e.Time).ThenBy(e => e.Position).ThenBy(e => e.CreatedAt).ThenBy(e => e.Id)
             .Select(ToRecord)
-            .OrderBy(e => e.Date).ThenBy(e => e.Slot).ThenBy(e => e.Position).ThenBy(e => e.CreatedAt).ThenBy(e => e.Id)
             .ToList();
     }
 
@@ -70,6 +72,7 @@ public sealed class MealPlanStore(DbContextOptions<FridgeForkDbContext> options,
                         SavedMenuId = entry.Kind == KitchenItemKind.SavedMenu ? entry.TargetId : null,
                         KitchenMenuId = entry.Kind == KitchenItemKind.KitchenMenu ? entry.TargetId : null,
                         Servings = entry.Servings,
+                        Time = entry.Time,
                         CreatedAt = now,
                     });
                     await db.SaveChangesAsync(ct);
@@ -120,7 +123,8 @@ public sealed class MealPlanStore(DbContextOptions<FridgeForkDbContext> options,
                         set => set.SetProperty(e => e.Date, change.Date)
                             .SetProperty(e => e.Slot, change.Slot)
                             .SetProperty(e => e.Position, change.Position)
-                            .SetProperty(e => e.Servings, change.Servings),
+                            .SetProperty(e => e.Servings, change.Servings)
+                            .SetProperty(e => e.Time, change.Time),
                         ct);
                 await tx.CommitAsync(ct);
                 return KitchenWriteOutcome.Updated;
@@ -148,7 +152,8 @@ public sealed class MealPlanStore(DbContextOptions<FridgeForkDbContext> options,
             _ => e.KitchenMenuId,
         }) ?? Guid.Empty,
         e.Servings,
-        e.CreatedAt);
+        e.CreatedAt,
+        e.Time);
 
     private static EntityNotFoundException ForeignKeyNotFound(Exception ex)
     {

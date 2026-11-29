@@ -697,3 +697,11 @@
   border-radius: var(--ff-radius-pill);
   background: currentColor;
 }
+
+.entryTime {
+  margin-inline-end: var(--ff-space-1-5);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}

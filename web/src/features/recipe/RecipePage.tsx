@@ -173,7 +173,7 @@ export function RecipePage() {
           {isSaved ? t('recipeCard.saved') : t('recipeCard.save')}
         </Button>
       ) : null}
-      {canSave && signedIn ? <RecipeKitchenActions recipeId={recipe.id} title={recipe.title} /> : null}
+      {canSave ? <RecipeKitchenActions variant="page" recipeId={recipe.id} title={recipe.title} /> : null}
       <Button
         variant="outline"
         size="lg"

@@ -744,6 +744,9 @@
       "ruleNotMet": "ei täyty",
       "rulesSummary": "{{met}} / {{total}} salasanasäännöstä täyttyy"
     },
+    "generate": {
+      "button": "Luo salasana"
+    },
     "passwordErrors": {
       "length": "Salasanan pituuden on oltava 10–128 merkkiä.",
       "tooLong": "Salasanan pituuden on oltava 10–128 merkkiä.",
@@ -1228,7 +1231,6 @@
       "email": "Sähköposti",
       "displayName": "Näyttönimi (valinnainen)",
       "password": "Salasana",
-      "passwordHint": "Vähintään 10 merkkiä.",
       "expires": "Pro päättyy (valinnainen)",
       "expiresHint": "Jätä tyhjäksi, jos päättymispäivää ei ole. Valitse tuleva päivä.",
       "createSubmit": "Luo tili",
@@ -1237,7 +1239,7 @@
         "emailTaken": "Tällä sähköpostilla on jo tili.",
         "emailInvalid": "Anna kelvollinen sähköpostiosoite.",
         "passwordRequired": "Anna salasana.",
-        "passwordWeak": "Salasana on liian heikko. Käytä vähintään 10 merkkiä, joissa on kirjaimia ja numeroita.",
+        "passwordWeak": "Salasana ei täytä vaatimuksia. Käytä 10–128 merkkiä, joissa on iso kirjain, pieni kirjain, numero ja erikoismerkki.",
         "displayNameInvalid": "Näyttönimi ei kelpaa.",
         "expiryPast": "Valitse päivä tulevaisuudesta.",
         "forbiddenRole": "Et voi muuttaa omaa rooliasi, pääylläpitäjän roolia etkä ylläpitäjän roolia.",
@@ -1641,7 +1643,15 @@
     "planName": {
       "pro": "Pro",
       "premium": "Premium"
-    }
+    },
+    "plannerTitle": "Ateriasuunnittelu kuuluu pakettiin",
+    "plannerBody": "Suunnittele aamiainen, lounas, päivällinen ja välipalat kalenteriin: Ilmainen {{free}} päivää eteenpäin, Pro {{pro}} ja Premium {{premium}}.",
+    "plannerHorizonTitle": "Suunnittele pidemmälle paketilla",
+    "plannerHorizonBody": "Tuo päivä on pidemmällä kuin pakettisi ulottuu. Suunnittelija ulottuu: Ilmainen {{free}} päivää, Pro {{pro}} ja Premium {{premium}}.",
+    "cookbooksTitle": "Useampi keittokirja kuuluu pakettiin",
+    "cookbooksBody": "Keittokirjat pitävät reseptit ja ruokalistat yhdessä: Ilmainen {{free}}, Pro {{pro}} ja Premium {{premium}}.",
+    "savedRecipesTitle": "Tallenna enemmän reseptejä paketilla",
+    "savedRecipesBody": "Keittokirjaan lisääminen tallentaa reseptin. Ilmainen tallentaa {{free}} reseptiä, Pro {{pro}} ja Premium {{premium}}. Poista yksi tai valitse paketti, jossa on enemmän tilaa."
   },
   "saved": {
     "recipeSaved": "Resepti tallennettu.",
@@ -1916,7 +1926,7 @@
       "lead": "Kirjoittamasi reseptit ja se, missä vaiheessa kunkin hyväksyntä on.",
       "add": "Lisää resepti",
       "emptyTitle": "Et ole vielä lisännyt reseptiä",
-      "emptyBody": "Kirjoita resepti omin sanoin. Käännämme sen kahdelle muulle kielelle, ja tarkastaja hyväksyy sen ennen julkaisua."
+      "emptyBody": "Kirjoita resepti omin sanoin. Käännämme sen kaikille tuetuille kielille, ja tarkastaja hyväksyy sen ennen julkaisua."
     },
     "status": {
       "pending": "Odottaa hyväksyntää",
@@ -1962,7 +1972,7 @@
       "newTitle": "Lisää resepti",
       "editTitle": "Muokkaa reseptiäsi",
       "writingIn": "Reseptin kieli: {{language}}.",
-      "reviewHint": "Käännämme reseptin kahdelle muulle kielelle, ja tarkastaja hyväksyy sen ennen julkaisua. Jokainen muokkaus lähettää reseptin uudelleen hyväksyttäväksi.",
+      "reviewHint": "Käännämme reseptin kaikille tuetuille kielille, ja tarkastaja hyväksyy sen ennen julkaisua. Jokainen muokkaus lähettää reseptin uudelleen hyväksyttäväksi.",
       "readonly": "Tämä resepti on jo hyväksytty, joten sitä ei voi enää muokata.",
       "details": "Tiedot",
       "fieldTitle": "Otsikko",
@@ -2056,7 +2066,7 @@
     },
     "how": {
       "title": "Näin julkaisu toimii",
-      "one": "Lähetät reseptin. Käännämme sen kahdelle muulle kielelle.",
+      "one": "Lähetät reseptin. Käännämme sen kaikille tuetuille kielille.",
       "two": "Tarkastaja lukee sen ja hyväksyy sen.",
       "three": "Hyväksynnän jälkeen kuka tahansa voi löytää sen. Jokainen muokkaus lähettää sen uudelleen hyväksyttäväksi."
     }
@@ -2970,7 +2980,10 @@
       "submit": "Lisää",
       "already": "Tämä on jo kirjassa “{{name}}”.",
       "added": "“{{title}}” lisättiin kirjaan “{{name}}”.",
-      "open": "Avaa"
+      "open": "Avaa",
+      "newOption": "Uusi keittokirja",
+      "createAndAdd": "Luo ja lisää",
+      "limitUpsell": "Olet saavuttanut {{limit}} keittokirjan rajan. Päivitä, niin voit pitää useampia."
     },
     "cookbooks": {
       "title": "Keittokirjat",
@@ -3087,7 +3100,11 @@
       "dayStrip": "Viikon päivät",
       "horizon_one": "Suunnitelmasi yltää {{count}} päivän päähän, {{date}} asti.",
       "horizon_other": "Suunnitelmasi yltää {{count}} päivän päähän, {{date}} asti.",
-      "planMeal": "Suunnittele ateria"
+      "planMeal": "Suunnittele ateria",
+      "time": "Kellonaika (valinnainen)",
+      "timeHint": "Kellonajan valinta ehdottaa ateriaa. Voit silti vaihtaa aterian.",
+      "horizonUpsell": "Pakettisi ulottuu {{days}} päivää eteenpäin, päivään {{date}} asti. Päivitä, niin voit suunnitella jopa {{nextDays}} päivää eteenpäin.",
+      "horizonUpsellTop": "Pakettisi ulottuu {{days}} päivää eteenpäin, päivään {{date}} asti. Valitse aikaisempi päivä."
     },
     "company": {
       "title": "Yrityksen reseptit",
@@ -3213,7 +3230,6 @@
       "email": "Sähköposti",
       "displayName": "Näyttönimi",
       "password": "Väliaikainen salasana",
-      "passwordHint": "Vähintään 10 merkkiä.",
       "plan": "Tilaus",
       "submit": "Luo käyttäjä",
       "created": "Käyttäjä luotu.",
@@ -3222,7 +3238,7 @@
       "errors": {
         "emailInvalid": "Anna kelvollinen sähköpostiosoite.",
         "passwordRequired": "Anna salasana.",
-        "passwordWeak": "Salasana on liian heikko. Käytä vähintään 10 merkkiä, joissa on kirjaimia ja numeroita.",
+        "passwordWeak": "Salasana ei täytä vaatimuksia. Käytä 10–128 merkkiä, joissa on iso kirjain, pieni kirjain, numero ja erikoismerkki.",
         "displayNameInvalid": "Tämä näyttönimi ei kelpaa."
       }
     },

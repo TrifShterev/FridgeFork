@@ -121,19 +121,50 @@ describe('Company: create a user', () => {
     cy.get('@done').should('not.have.been.called');
   });
 
-  it('shows a weak password on the password field and clears the field', () => {
+  it('shows a weak password refused by the server on the password field and clears the field', () => {
     cy.intercept(
       { method: 'POST', pathname: '/api/v1/company/users' },
       problemResponse(400, 'validation', { errors: { password: ['too weak'] } }),
     ).as('create');
     mountCreate();
 
-    fillCreate('new@example.com', 'short');
+    fillCreate('new@example.com');
     dc('company-users-create-submit').click();
 
     cy.wait('@create');
     cy.contains(t('en', 'company.create.errors.passwordWeak')).should('be.visible');
     dc('company-users-create-password').should('have.value', '');
+  });
+
+  it('a weak password shows its unmet rules, and the submit shows the weak text with no request sent', () => {
+    cy.intercept({ method: 'POST', pathname: '/api/v1/company/users' }, { statusCode: 201, body: MEMBER }).as('create');
+    mountCreate();
+
+    fillCreate('new@example.com', 'password1');
+    for (const [rule, met] of [['length', false], ['upper', false], ['lower', true], ['digit', true], ['symbol', false]] as const) {
+      dc(`company-users-create-password-rule-${rule}`).should('have.attr', 'data-met', String(met));
+    }
+    dc('company-users-create-submit').click();
+
+    cy.contains(t('en', 'company.create.errors.passwordWeak')).should('be.visible');
+    cy.get('@create.all').should('have.length', 0);
+    cy.get('@done').should('not.have.been.called');
+  });
+
+  it('Generate fills a 16-character password that meets every rule, shows it, and the submit creates the user', () => {
+    cy.intercept({ method: 'POST', pathname: '/api/v1/company/users' }, { statusCode: 201, body: MEMBER }).as('create');
+    mountCreate();
+
+    dc('company-users-create-email').type('new@example.com');
+    dc('company-users-create-password-generate').click();
+    dc('company-users-create-password').should('have.attr', 'type', 'text').invoke('val').should('have.length', 16).and('match', /^[^0O1lI]+$/);
+    for (const rule of ['length', 'upper', 'lower', 'digit', 'symbol']) {
+      dc(`company-users-create-password-rule-${rule}`).should('have.attr', 'data-met', 'true');
+    }
+    dc('company-users-create-submit').click();
+
+    cy.wait('@create').its('request.body.password').should('have.length', 16);
+    cy.get('@done').should('have.been.calledOnce');
   });
 
   it('shows a deactivated company in the form', () => {

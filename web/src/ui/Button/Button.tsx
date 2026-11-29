@@ -25,6 +25,7 @@ export function Button({
   className,
   type = 'button',
   'aria-disabled': ariaDisabled,
+  'aria-busy': ariaBusy,
   children,
   ...rest
 }: ButtonProps) {
@@ -36,7 +37,7 @@ export function Button({
       className={buttonClasses({ variant, size, block }, className)}
       disabled={disabled === true}
       aria-disabled={loading || ariaDisabled === true || ariaDisabled === 'true' || undefined}
-      aria-busy={loading || undefined}
+      aria-busy={loading || ariaBusy === true || ariaBusy === 'true' || undefined}
       onClick={
         loading || ariaDisabled === true || ariaDisabled === 'true'
           ? (event) => {

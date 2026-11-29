@@ -149,3 +149,32 @@ export function formatRangeTitle(locale: string, view: PlannerView, anchor: stri
     }
   }
 }
+
+/** "HH:mm:ss" from the API → "HH:mm" for the time field ('' for no time). */
+export function toTimeFieldValue(time: string | null | undefined): string {
+  return time ? time.slice(0, 5) : '';
+}
+
+/** "HH:mm" from the time field → the "HH:mm:00" the API takes (null for no time). */
+export function toApiTime(value: string): string | null {
+  return /^\d{2}:\d{2}$/.test(value) ? `${value}:00` : null;
+}
+
+/** The meal slot a time of day usually belongs to: before 11:00 breakfast, to 15:00 lunch, to 17:30 snack, else dinner. */
+export function suggestSlot(value: string): (typeof MEAL_SLOTS)[number] | null {
+  const match = /^(\d{2}):(\d{2})/.exec(value);
+  if (!match) return null;
+  const minutes = Number(match[1]) * 60 + Number(match[2]);
+  if (minutes < 11 * 60) return 'breakfast';
+  if (minutes < 15 * 60) return 'lunch';
+  if (minutes < 17 * 60 + 30) return 'snack';
+  return 'dinner';
+}
+
+/** An entry's time in the UI language's short format ("18:30" / "6:30 PM"); '' for an entry without a time. */
+export function formatEntryTime(locale: string, time: string | null | undefined): string {
+  const match = time ? /^(\d{2}):(\d{2})/.exec(time) : null;
+  if (!match) return '';
+  const date = new Date(2000, 0, 1, Number(match[1]), Number(match[2]));
+  return new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(date);
+}

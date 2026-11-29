@@ -102,6 +102,38 @@ describe('Admin: Create user with the Premium role', () => {
     cy.wait('@create').its('request.body.proExpiresAt').should('be.null');
   });
 
+  it('a weak password shows its unmet rules, and the submit shows the weak text with no request sent', () => {
+    cy.intercept({ method: 'POST', pathname: '/api/v1/admin/users' }, { statusCode: 201, body: CREATED }).as('create');
+    mountCreate();
+
+    dc('admin-users-create-email').type('new@example.com');
+    dc('admin-users-create-password').type('password1');
+    for (const [rule, met] of [['length', false], ['upper', false], ['lower', true], ['digit', true], ['symbol', false]] as const) {
+      dc(`admin-users-create-password-rule-${rule}`).should('have.attr', 'data-met', String(met));
+    }
+    dc('admin-users-create-submit').click();
+
+    cy.contains(t('en', 'admin.users.errors.passwordWeak')).should('be.visible');
+    cy.get('@create.all').should('have.length', 0);
+    cy.get('@done').should('not.have.been.called');
+  });
+
+  it('Generate fills a 16-character password that meets every rule, shows it, and the submit creates the user', () => {
+    cy.intercept({ method: 'POST', pathname: '/api/v1/admin/users' }, { statusCode: 201, body: CREATED }).as('create');
+    mountCreate();
+
+    dc('admin-users-create-email').type('new@example.com');
+    dc('admin-users-create-password-generate').click();
+    dc('admin-users-create-password').should('have.attr', 'type', 'text').invoke('val').should('have.length', 16).and('match', /^[^0O1lI]+$/);
+    for (const rule of ['length', 'upper', 'lower', 'digit', 'symbol']) {
+      dc(`admin-users-create-password-rule-${rule}`).should('have.attr', 'data-met', 'true');
+    }
+    dc('admin-users-create-submit').click();
+
+    cy.wait('@create').its('request.body.password').should('have.length', 16);
+    cy.get('@done').should('have.been.calledOnce');
+  });
+
   it('a past end date is refused in the form, with no request sent', () => {
     cy.intercept({ method: 'POST', pathname: '/api/v1/admin/users' }, { statusCode: 201, body: CREATED }).as('create');
     mountCreate();

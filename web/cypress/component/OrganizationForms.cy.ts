@@ -286,19 +286,51 @@ describe('Admin: add a company admin', () => {
     dc('admin-org-admin-password').should('have.value', '');
   });
 
-  it('shows a weak password from the server on the password field', () => {
+  it('shows a weak password refused by the server on the password field', () => {
     cy.intercept(
       { method: 'POST', pathname: '/api/v1/admin/organizations/org-1/company-admins' },
       problemResponse(400, 'validation', { errors: { password: ['weak'] } }),
     ).as('weak');
     mountAdmin();
 
-    fill('boss@example.com', 'short');
+    fill();
     dc('admin-org-admin-submit').click();
 
     cy.wait('@weak');
     cy.contains(t('en', 'admin.users.errors.passwordWeak')).should('be.visible');
     cy.get('@done').should('not.have.been.called');
+  });
+
+  it('a weak password shows its unmet rules, and the submit shows the weak text with no request sent', () => {
+    cy.intercept({ method: 'POST', pathname: '/api/v1/admin/organizations/org-1/company-admins' }, { statusCode: 201, body: { id: 'u-1', email: 'boss@example.com' } }).as('create');
+    mountAdmin();
+
+    fill('boss@example.com', 'password1');
+    for (const [rule, met] of [['length', false], ['upper', false], ['lower', true], ['digit', true], ['symbol', false]] as const) {
+      dc(`admin-org-admin-password-rule-${rule}`).should('have.attr', 'data-met', String(met));
+    }
+    dc('admin-org-admin-submit').click();
+
+    cy.contains(t('en', 'admin.users.errors.passwordWeak')).should('be.visible');
+    cy.get('@create.all').should('have.length', 0);
+    cy.get('@done').should('not.have.been.called');
+  });
+
+  it('Generate fills a 16-character password that meets every rule, shows it, and the submit creates the admin', () => {
+    cy.intercept({ method: 'POST', pathname: '/api/v1/admin/organizations/org-1/company-admins' }, { statusCode: 201, body: { id: 'u-1', email: 'boss@example.com' } }).as('create');
+    mountAdmin();
+
+    dc('admin-org-admin-email').type('boss@example.com');
+    dc('org-company-admin-user-limit').type('5');
+    dc('admin-org-admin-password-generate').click();
+    dc('admin-org-admin-password').should('have.attr', 'type', 'text').invoke('val').should('have.length', 16).and('match', /^[^0O1lI]+$/);
+    for (const rule of ['length', 'upper', 'lower', 'digit', 'symbol']) {
+      dc(`admin-org-admin-password-rule-${rule}`).should('have.attr', 'data-met', 'true');
+    }
+    dc('admin-org-admin-submit').click();
+
+    cy.wait('@create').its('request.body.password').should('have.length', 16);
+    cy.get('@done').should('have.been.calledOnce');
   });
 
   for (const lang of LANGS) {

@@ -113,6 +113,7 @@ export function planEntry(
   position: number,
   recipe: RecipeCardDto,
   servings: number | null = null,
+  time: string | null = null,
 ): MealPlanEntryDto {
   return {
     id,
@@ -122,6 +123,7 @@ export function planEntry(
     servings,
     target: recipeTarget(recipe),
     createdAt: '2026-11-10T09:00:00Z',
+    time,
   };
 }
 

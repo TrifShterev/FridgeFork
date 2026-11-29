@@ -90,6 +90,13 @@ export function useCapabilities(): CapabilitiesDto {
   return useCurrentUser()?.capabilities ?? GUEST_CAPABILITIES;
 }
 
+/** True while signed in but GET /me has not answered: the capabilities are then only the guest defaults, so no limit or upsell may be decided. */
+export function useCapabilitiesPending(): boolean {
+  const user = useCurrentUser();
+  const signedIn = useIsSignedIn();
+  return signedIn && user === null;
+}
+
 /** Ends the session on the server (best effort), then forgets it here and drops every cached account query. */
 export function useSignOut(): () => Promise<void> {
   const queryClient = useQueryClient();

@@ -24,4 +24,9 @@ export interface ExportMealPlanEntry {
   servings: number | null;
   /** When it was planned (UTC). */
   createdAt: string;
+  /**
+     * The planned time of day, or null for none.
+     * @nullable
+     */
+  time?: string | null;
 }

@@ -32,7 +32,7 @@ faq:
   - q: "Miten kirjoitan ylös reseptin, jota joku tekee silmämääräisesti?"
     a: "Tehkää se yhdessä. Mittaa jokainen ”kourallinen” ja ”ripaus” ennen kuin se menee kattilaan, ota aikaa jokaisesta vaiheesta ja kirjoita, miltä ruoka näyttää valmiina."
   - q: "Voinko lisätä omia reseptejä FridgeForkiin?"
-    a: "Voit, ilmaisella tilillä ja vahvistetulla sähköpostiosoitteella. Kirjoita resepti omin sanoin ja valitse, kuka sen näkee: Yksityinen (vain sinä) tai Julkinen (kaikki, nimelläsi). FridgeFork kääntää sen kahdelle muulle kielelle, ja tarkastaja hyväksyy sen kummassakin tapauksessa."
+    a: "Voit, ilmaisella tilillä ja vahvistetulla sähköpostiosoitteella. Kirjoita resepti omin sanoin ja valitse, kuka sen näkee: Yksityinen (vain sinä) tai Julkinen (kaikki, nimelläsi). FridgeFork kääntää sen kaikille tuetuille kielille, ja tarkastaja hyväksyy sen kummassakin tapauksessa."
   - q: "Voinko lisätä kuvan ruoasta?"
     a: "Voit. Lähetä kuva osoitteeseen info@fridgefork.com reseptin nimen kanssa, niin FridgeForkin ylläpitäjä lisää sen reseptiisi ja merkitsee kuvaajaksi sinut tai kuvan ottajan."
 recipes:
@@ -77,7 +77,7 @@ Tee ruoka yksin muistiinpanojesi mukaan. Mitä jouduit arvaamaan, korjaa resepti
 
 FridgeForkissa voit lisätä omia reseptejä kohtaan **Omat reseptit** painikkeella ”Lisää resepti”. Tarvitset ilmaisen tilin ja vahvistetun sähköpostiosoitteen.
 
-- **Kirjoita omin sanoin** suomeksi, englanniksi tai bulgariaksi. FridgeFork kääntää reseptin kahdelle muulle kielelle.
+- **Kirjoita omin sanoin** suomeksi, englanniksi tai bulgariaksi. FridgeFork kääntää reseptin kaikille tuetuille kielille.
 - **Valitse, kuka sen näkee.** Yksityinen: vain sinä näet sen, ja se ilmestyy Omaan keittiöösi, kun tarkastaja on hyväksynyt sen. Julkinen: kuka tahansa voi löytää ja valmistaa sen, ja se näytetään nimelläsi. Voit myöhemmin pyytää vaihtoa; tarkastaja hyväksyy jokaisen muutoksen.
 - **Tarkastaja käy sen läpi** ennen kuin se näkyy. Omat reseptit -sivulla näet jokaisen tilan: ”Tarkistuksessa”, ”Julkaistu”, ”Yksityinen” tai ”Hylätty”. Hyväksytty resepti on Omassa keittiössäsi, ja voit lisätä sen keittokirjoihisi (Pro ja Premium).
 - **Tulosta se** hyväksynnän jälkeen missä tahansa paketissa: helppo tapa antaa kopio koko suvulle.

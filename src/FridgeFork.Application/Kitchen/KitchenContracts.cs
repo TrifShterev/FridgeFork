@@ -134,8 +134,9 @@ public sealed record KitchenTargetDto(
 /// <summary>What an entry points at, in a request.</summary>
 /// <param name="Kind"><c>recipe</c>, <c>savedMenu</c> or <c>customMenu</c>.</param>
 /// <param name="Id">
-/// The recipe id (a recipe the caller saved or wrote, and listed), the saved menu's <c>menuId</c> (saved by the caller)
-/// or the custom menu's id (the caller's). Anything else answers 404.
+/// The recipe id (listed or the caller's own approved recipe; in a cookbook it must also be saved or written by the
+/// caller, in the meal plan no save is needed), the saved menu's <c>menuId</c> (saved by the caller) or the custom
+/// menu's id (the caller's). Anything else answers 404.
 /// </param>
 public sealed record KitchenTargetRequest(KitchenTargetKind Kind, Guid Id);
 
@@ -264,6 +265,27 @@ public sealed record UpdateCookbookCommand(Guid CookbookId, CookbookWriteRequest
 /// <param name="CookbookId">The id.</param>
 public sealed record CookbookIdCommand(Guid CookbookId);
 
+/// <summary>A cookbook to create inline while adding a recipe (<c>POST /api/v1/me/cookbooks/recipe-entries</c>).</summary>
+/// <param name="Name">1–80 characters of one-line plain text (trimmed).</param>
+/// <param name="Description">At most 300 characters of plain text (line feeds allowed), or null.</param>
+public sealed record NewCookbookRequest(string Name, string? Description = null);
+
+/// <summary>
+/// The body of <c>POST /api/v1/me/cookbooks/recipe-entries</c> ("Add to cookbook" on the recipe page): exactly one of
+/// <c>cookbookId</c> and <c>newCookbook</c>.
+/// </summary>
+/// <param name="RecipeId">A listed catalogue recipe, or the caller's own approved recipe. Saved first when it is not saved yet.</param>
+/// <param name="CookbookId">An existing visible cookbook of the caller to append the recipe to, or null.</param>
+/// <param name="NewCookbook">A cookbook to create with the recipe as its only entry, or null.</param>
+public sealed record AddRecipeToCookbookRequest(Guid RecipeId, Guid? CookbookId = null, NewCookbookRequest? NewCookbook = null);
+
+/// <summary>What "Add to cookbook" did.</summary>
+/// <param name="CookbookId">The cookbook the recipe is in now.</param>
+/// <param name="CookbookName">Its name.</param>
+/// <param name="AlreadyInCookbook">True when the cookbook already held the recipe: nothing was written (and nothing saved).</param>
+/// <param name="SavedNow">True when this call saved the recipe to My Kitchen (it was not saved, or its save was hidden by a downgrade).</param>
+public sealed record AddRecipeToCookbookResponse(Guid CookbookId, string CookbookName, bool AlreadyInCookbook, bool SavedNow);
+
 // ---------------------------------------------------------------- Meal planner
 
 /// <summary>A date range (both days included, at most 100 days).</summary>
@@ -279,6 +301,10 @@ public sealed record MealPlanRange(DateOnly From, DateOnly To);
 /// <param name="Servings">The servings to cook, or null for the recipe's own servings.</param>
 /// <param name="Target">What is planned, resolved like a cookbook entry.</param>
 /// <param name="CreatedAt">When it was added (UTC).</param>
+/// <param name="Time">
+/// The optional time of day next to the slot (<c>HH:mm:ss</c>, seconds always 0; a wall-clock time with no time zone),
+/// or null for none. Within a day and slot, timed entries come first, by time.
+/// </param>
 public sealed record MealPlanEntryDto(
     Guid Id,
     DateOnly Date,
@@ -286,12 +312,13 @@ public sealed record MealPlanEntryDto(
     int Position,
     int? Servings,
     KitchenTargetDto Target,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    TimeOnly? Time = null);
 
 /// <summary>The caller's plan for a range (<c>GET /api/v1/me/meal-plan</c>).</summary>
 /// <param name="From">The first day asked for.</param>
 /// <param name="To">The last day asked for.</param>
-/// <param name="Entries">The entries, by date, slot (breakfast, lunch, dinner, snack), position, then creation.</param>
+/// <param name="Entries">The entries, by date, slot (breakfast, lunch, dinner, snack), timed before untimed, time, position, then creation.</param>
 /// <param name="PlannerDaysAhead">How many days after today may be planned, or null (no horizon).</param>
 /// <param name="LastPlannableDate">The last day that may be planned (today + <paramref name="PlannerDaysAhead"/>), or null (no horizon). Show later days locked.</param>
 public sealed record MealPlanResponse(
@@ -304,22 +331,28 @@ public sealed record MealPlanResponse(
 /// <summary>The body of <c>POST /api/v1/me/meal-plan/entries</c>.</summary>
 /// <param name="Date">The day (past days allowed; future days up to <c>lastPlannableDate</c>).</param>
 /// <param name="Slot">The meal slot.</param>
-/// <param name="Target">What to plan.</param>
+/// <param name="Target">
+/// What to plan. A recipe needs no save: any listed catalogue recipe, or the caller's own approved recipe. A saved or
+/// custom menu must be the caller's.
+/// </param>
 /// <param name="Servings">1–24, or null for the recipe's own servings.</param>
 /// <param name="Position">0–10,000, or null to append to the day and slot.</param>
+/// <param name="Time">An optional time of day next to the slot (<c>HH:mm:ss</c>, whole minutes: seconds 0), or null for none.</param>
 public sealed record AddMealPlanEntryRequest(
     DateOnly Date,
     MealSlot Slot,
     KitchenTargetRequest Target,
     int? Servings = null,
-    int? Position = null);
+    int? Position = null,
+    TimeOnly? Time = null);
 
-/// <summary>The body of <c>PUT /api/v1/me/meal-plan/entries/{id}</c>: every field is written.</summary>
+/// <summary>The body of <c>PUT /api/v1/me/meal-plan/entries/{id}</c>: every field is written (an omitted <c>time</c> clears it).</summary>
 /// <param name="Date">The new day.</param>
 /// <param name="Slot">The new slot.</param>
 /// <param name="Position">The new sort key, 0–10,000.</param>
 /// <param name="Servings">1–24, or null for the recipe's own servings.</param>
-public sealed record UpdateMealPlanEntryRequest(DateOnly Date, MealSlot Slot, int Position, int? Servings);
+/// <param name="Time">The time of day (<c>HH:mm:ss</c>, whole minutes: seconds 0), or null (or omitted) for none.</param>
+public sealed record UpdateMealPlanEntryRequest(DateOnly Date, MealSlot Slot, int Position, int? Servings, TimeOnly? Time = null);
 
 /// <summary>Move or edit an entry: the route id and the body.</summary>
 /// <param name="EntryId">The entry id.</param>

@@ -10,7 +10,8 @@ import { Input } from '../../../ui/Input/Input';
 import { ModalCancel } from '../../../ui/Modal/ModalCancel';
 import { useModalDirty } from '../../../ui/Modal/modalContext';
 import { useToast } from '../../../ui/Toast/toastContext';
-import { PasswordInput } from '../../auth/PasswordInput';
+import { NewPasswordField } from '../../auth/NewPasswordField';
+import { passwordMeetsRules } from '../../auth/passwordRules';
 import styles from '../AdminUsers.module.css';
 import { describeOrganizationError, invalidateOrganizations, parseUserLimit } from './organizationErrors';
 
@@ -64,6 +65,7 @@ export function CompanyAdminForm({ organizationId, onDone }: CompanyAdminFormPro
     const trimmed = email.trim();
     if (!EMAIL_PATTERN.test(trimmed)) next.email = t('admin.users.errors.emailInvalid');
     if (password === '') next.password = t('admin.users.errors.passwordRequired');
+    else if (!passwordMeetsRules(password)) next.password = t('admin.users.errors.passwordWeak');
     const limit = parseUserLimit(userLimit);
     if (limit === null) {
       next.userLimit = t(
@@ -118,14 +120,10 @@ export function CompanyAdminForm({ organizationId, onDone }: CompanyAdminFormPro
         {...(errors.displayName ? { error: errors.displayName } : {})}
         data-cy="admin-org-admin-name"
       />
-      <PasswordInput
+      <NewPasswordField
         label={t('admin.organizations.admins.password')}
         value={password}
-        onChange={(event) => {
-          setPassword(event.target.value);
-        }}
-        autoComplete="new-password"
-        hint={t('admin.users.passwordHint')}
+        onChange={setPassword}
         {...(errors.password ? { error: errors.password } : {})}
         data-cy="admin-org-admin-password"
       />

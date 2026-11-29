@@ -8,6 +8,7 @@
 // rerun starts from the same state. Owner: qa-test.
 import { apiLogin, signInThroughForm } from '../support/auth';
 import { E2E_PRO } from '../support/e2eData';
+import { freshAccount } from '../support/shoppingListApi';
 
 const PREFIX = 'QA Kitchen';
 const RUN = Date.now().toString(36);
@@ -101,6 +102,8 @@ function seedMenu(token: string, name: string): void {
 
 describe('My Kitchen, the Pro journey (E2E)', () => {
   beforeEach(() => {
+    // Start from a clean shared Pro account whatever ran before (other specs may leave saved recipes: Pro caps saves at 3).
+    freshAccount(E2E_PRO);
     cleanKitchen();
     apiLogin(E2E_PRO).then((token) => {
       saveSeedRecipes(token);
@@ -212,7 +215,7 @@ describe('My Kitchen, the Pro journey (E2E)', () => {
     cy.dataCy('kitchen-error-toast').should('contain.text', '3');
   });
 
-  it('a day past the planner horizon is refused with a toast that names the last plannable day', () => {
+  it('a day past the planner horizon is typed freely, shows the upgrade prompt with the plan\'s 14 days and blocks the submit', () => {
     apiLogin(E2E_PRO).then((token) => {
       seedMenu(token, `${PREFIX} horizon ${RUN}`);
     });
@@ -220,10 +223,14 @@ describe('My Kitchen, the Pro journey (E2E)', () => {
     cy.contains('[data-cy="kitchen-menus-list"] li', `${PREFIX} horizon ${RUN}`).within(() => {
       cy.dataCy('kitchen-menu-plan').click();
     });
-    cy.dataCy('kitchen-planner-add-date').clear().type('2026-12-20');
-    cy.dataCy('kitchen-planner-add-submit').click();
+    // A year ahead is past every Pro horizon, whatever day the spec runs.
+    const farDay = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    cy.dataCy('kitchen-planner-add-date').clear().type(farDay);
 
-    cy.dataCy('kitchen-error-toast').should('contain.text', '14');
+    cy.dataCy('kitchen-plan-horizon-upsell').should('be.visible').and('contain.text', '14');
+    cy.dataCy('kitchen-plan-horizon-upsell-cta').should('be.visible');
+    cy.dataCy('kitchen-planner-add-submit').should('be.disabled');
+    cy.dataCy('kitchen-error-toast').should('not.exist');
   });
 
   it('a cookbook and the planner link every course of a menu to its recipe, and the week fits a 360 px phone', () => {

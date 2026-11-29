@@ -88,6 +88,7 @@ internal sealed class MealPlanEntryConfiguration : IEntityTypeConfiguration<Meal
         builder.ToTable("MealPlanEntries", t => t.HasCheckConstraint("CK_MealPlanEntries_OneTarget", KitchenTargets.CheckSql));
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Date).HasColumnType("date");
+        builder.Property(e => e.Time).HasColumnType("time(0)");
         builder.Property(e => e.Slot).HasConversion<string>().HasMaxLength(16).IsUnicode(false);
         builder.Property(e => e.Kind).HasConversion<string>().HasMaxLength(16).IsUnicode(false);
         builder.Property(e => e.CreatedAt).HasColumnType("datetime2");

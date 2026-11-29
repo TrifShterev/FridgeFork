@@ -472,6 +472,28 @@ Content-Type: application/json
 
 { "name": "Family favourites", "description": "Weekend cooking", "entries": [] }
 
+### Add to cookbook (recipe page): append to an existing cookbook -> 200 (alreadyInCookbook true when it was there);
+### saves the recipe first when not saved (savedNow); at the save cap -> 409 saved-limit-reached (kind recipe)
+POST {{baseUrl}}/api/v1/me/cookbooks/recipe-entries
+Authorization: Bearer {{proToken}}
+Content-Type: application/json
+
+{ "recipeId": "00000000-0000-0000-0000-000000000001", "cookbookId": "{{cookbookId}}" }
+
+### Add to cookbook in a new cookbook -> 201 + Location; at the cookbook cap -> 409 saved-limit-reached (kind cookbook)
+POST {{baseUrl}}/api/v1/me/cookbooks/recipe-entries
+Authorization: Bearer {{proToken}}
+Content-Type: application/json
+
+{ "recipeId": "00000000-0000-0000-0000-000000000001", "newCookbook": { "name": "Weeknight dinners", "description": null } }
+
+### Add to cookbook with both cookbookId and newCookbook -> 400
+POST {{baseUrl}}/api/v1/me/cookbooks/recipe-entries
+Authorization: Bearer {{proToken}}
+Content-Type: application/json
+
+{ "recipeId": "00000000-0000-0000-0000-000000000001", "cookbookId": "{{cookbookId}}", "newCookbook": { "name": "Both" } }
+
 ### Delete a cookbook -> 204
 DELETE {{baseUrl}}/api/v1/me/cookbooks/{{cookbookId}}
 Authorization: Bearer {{proToken}}
@@ -487,12 +509,19 @@ Content-Type: application/json
 
 { "date": "2026-11-18", "slot": "dinner", "target": { "kind": "recipe", "id": "00000000-0000-0000-0000-000000000001" }, "servings": 4 }
 
-### Move an entry
+### Plan any listed recipe (no save needed) at a time of day; seconds must be 0 ("18:30:15" -> 400)
+POST {{baseUrl}}/api/v1/me/meal-plan/entries
+Authorization: Bearer {{proToken}}
+Content-Type: application/json
+
+{ "date": "2026-11-18", "slot": "dinner", "time": "18:30:00", "target": { "kind": "recipe", "id": "00000000-0000-0000-0000-000000000002" } }
+
+### Move an entry (every field is written: omitting time clears it)
 PUT {{baseUrl}}/api/v1/me/meal-plan/entries/{{entryId}}
 Authorization: Bearer {{proToken}}
 Content-Type: application/json
 
-{ "date": "2026-11-19", "slot": "lunch", "position": 0, "servings": null }
+{ "date": "2026-11-19", "slot": "lunch", "position": 0, "servings": null, "time": "12:15:00" }
 
 ### Remove an entry -> 204 (any signed-in user)
 DELETE {{baseUrl}}/api/v1/me/meal-plan/entries/{{entryId}}

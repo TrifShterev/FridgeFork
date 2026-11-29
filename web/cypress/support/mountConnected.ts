@@ -91,6 +91,8 @@ export interface ConnectedOptions {
   dashboard?: unknown;
   /** `real` mounts the app's SaveGateProvider (its dialogs render); the default stubs the save-gate callbacks. */
   saveGate?: 'stub' | 'real';
+  /** Holds the GET /me answer back this many ms (the signed-in session is there, its capabilities are not yet). */
+  meDelayMs?: number;
 }
 
 /** Stub callbacks of the save gate, aliased so a spec can assert on them. */
@@ -123,10 +125,10 @@ export function endSession(): void {
 }
 
 export function mountConnected(lang: Lang, element: ReactElement, options: ConnectedOptions = {}): Cypress.Chainable {
-  const { list, user, route, dashboard, saveGate } = options;
+  const { list, user, route, dashboard, saveGate, meDelayMs } = options;
   const signedIn = list !== undefined || user !== undefined;
   if (signedIn) {
-    cy.intercept({ method: 'GET', pathname: '/api/v1/me' }, { body: user ?? USER }).as('getMe');
+    cy.intercept({ method: 'GET', pathname: '/api/v1/me' }, { body: user ?? USER, ...(meDelayMs ? { delay: meDelayMs } : {}) }).as('getMe');
     // The saved-items dashboard (used by the saved-id lookup of signed-in pages): an empty account by default.
     cy.intercept({ method: 'GET', pathname: '/api/v1/me/dashboard' }, { body: dashboard ?? EMPTY_DASHBOARD }).as('getDashboard');
   }

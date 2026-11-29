@@ -241,6 +241,21 @@ describe('Button', () => {
     cy.get('@click').should('not.have.been.called');
   });
 
+  it('an explicit aria-busy is honoured without loading (not aria-disabled), and absent otherwise', () => {
+    mountApp(
+      'en',
+      createElement(
+        'div',
+        null,
+        createElement(Button, { 'aria-busy': true, disabled: true, 'data-cy': 'btn-busy' }, 'Busy'),
+        createElement(Button, { 'data-cy': 'btn-idle' }, 'Idle'),
+      ),
+    );
+
+    dc('btn-busy').should('have.attr', 'aria-busy', 'true').and('be.disabled').and('not.have.attr', 'aria-disabled');
+    dc('btn-idle').should('not.have.attr', 'aria-busy');
+  });
+
   it('an enabled button calls onClick', () => {
     const onClick = cy.stub().as('click');
     mountApp('en', createElement(Button, { onClick, 'data-cy': 'btn' }, 'Go'));

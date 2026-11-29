@@ -212,6 +212,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<CreateCookbookHandler>();
         services.TryAddScoped<UpdateCookbookHandler>();
         services.TryAddScoped<DeleteCookbookHandler>();
+        services.TryAddScoped<AddRecipeToCookbookHandler>();
         services.TryAddScoped<GetMealPlanHandler>();
         services.TryAddScoped<AddMealPlanEntryHandler>();
         services.TryAddScoped<UpdateMealPlanEntryHandler>();
@@ -408,6 +409,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<CookbookWriteRequest>, CookbookWriteRequestValidator>();
         services.TryAddSingleton<IValidator<UpdateCookbookCommand>, UpdateCookbookCommandValidator>();
         services.TryAddSingleton<IValidator<CookbookIdCommand>, CookbookIdCommandValidator>();
+        services.TryAddSingleton<IValidator<AddRecipeToCookbookRequest>, AddRecipeToCookbookRequestValidator>();
         services.TryAddSingleton<IValidator<MealPlanRange>, MealPlanRangeValidator>();
         services.TryAddSingleton<IValidator<AddMealPlanEntryRequest>, AddMealPlanEntryRequestValidator>();
         services.TryAddSingleton<IValidator<UpdateMealPlanEntryCommand>, UpdateMealPlanEntryCommandValidator>();

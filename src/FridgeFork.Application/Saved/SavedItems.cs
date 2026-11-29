@@ -243,21 +243,57 @@ public sealed class SaveRecipeHandler(
     {
         ArgumentNullException.ThrowIfNull(command);
         var (userId, level) = await planSync.SyncAsync(cancellationToken);
-        // The reader answers for the caller's own approved recipes and for recipes shared in their company; only the
-        // caller's own (IsOwn) are exempt from the cap.
-        var card = (await ownRecipes.GetApprovedAsync(userId, [command.RecipeId], cancellationToken)).FirstOrDefault(c => c.Id == command.RecipeId);
-        var isOwn = card?.IsOwn == true;
-        if (card is null && !index.Current.RecipesById.ContainsKey(command.RecipeId))
+        var isOwn = await RecipeSaves.ResolveAsync(ownRecipes, index, userId, command.RecipeId, cancellationToken);
+        await RecipeSaves.SaveAsync(store, userId, command.RecipeId, RecipeSaves.LimitFor(isOwn, limits.For(level)), cancellationToken);
+    }
+}
+
+/// <summary>The shared steps of saving a recipe (<see cref="SaveRecipeHandler"/> and "Add to cookbook").</summary>
+internal static class RecipeSaves
+{
+    /// <summary>
+    /// 404 unless the recipe is listed in the catalogue index or answered by <see cref="IOwnRecipeCardReader.GetApprovedAsync"/>
+    /// (the caller's own approved recipes and recipes shared in their company). Returns true when it is the caller's own
+    /// (<c>IsOwn</c>): only those are exempt from the save cap.
+    /// </summary>
+    public static async Task<bool> ResolveAsync(
+        IOwnRecipeCardReader ownRecipes,
+        CatalogueIndex index,
+        Guid userId,
+        Guid recipeId,
+        CancellationToken cancellationToken)
+    {
+        var card = (await ownRecipes.GetApprovedAsync(userId, [recipeId], cancellationToken)).FirstOrDefault(c => c.Id == recipeId);
+        if (card is null && !index.Current.RecipesById.ContainsKey(recipeId))
         {
-            throw new EntityNotFoundException("Recipe", command.RecipeId.ToString());
+            throw new EntityNotFoundException("Recipe", recipeId.ToString());
         }
 
-        var limit = isOwn ? null : limits.For(level).SavedRecipes;
-        var outcome = await store.SaveRecipeAsync(userId, command.RecipeId, limit, cancellationToken);
+        return card?.IsOwn == true;
+    }
+
+    /// <summary>The save cap for a recipe: none for the caller's own, else the plan's saved-recipe cap (null = no cap).</summary>
+    public static int? LimitFor(bool isOwn, PlanTierLimits tier) => isOwn ? null : tier.SavedRecipes;
+
+    /// <summary>
+    /// Saves the recipe idempotently (<see cref="ISavedItemsStore.SaveRecipeAsync"/>: a visible save is left as it is, a
+    /// hidden one is made visible again and counts toward the cap). At the cap: 409 <c>saved-limit-reached</c> with
+    /// <c>kind</c> = <c>recipe</c>, nothing written.
+    /// </summary>
+    public static async Task<SaveOutcome> SaveAsync(
+        ISavedItemsStore store,
+        Guid userId,
+        Guid recipeId,
+        int? limit,
+        CancellationToken cancellationToken)
+    {
+        var outcome = await store.SaveRecipeAsync(userId, recipeId, limit, cancellationToken);
         if (outcome == SaveOutcome.LimitReached)
         {
             throw new SavedLimitReachedException(SavedItemKind.Recipe, limit ?? 0);
         }
+
+        return outcome;
     }
 }
 
