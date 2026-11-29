@@ -12,7 +12,7 @@ import { VisuallyHidden } from '../../../ui/VisuallyHidden/VisuallyHidden';
 import { useCapabilities } from '../../auth/session';
 import { useSaveGate } from '../../auth/saveGateContext';
 import { useMenuTitle } from '../kitchenText';
-import { formatDay, MEAL_SLOTS } from './plannerDates';
+import { formatDay, formatEntryTime, MEAL_SLOTS } from './plannerDates';
 import styles from './Planner.module.css';
 
 export interface WeekMatrixProps {
@@ -111,6 +111,11 @@ function MatrixEntry({ entry, removing, onAdd, onMove, onRemove }: MatrixEntryPr
           <span className={styles.mThumbBlank} aria-hidden="true" />
         )}
         <span className={styles.mEntryText}>
+          {entry.time ? (
+            <span className={styles.entryTime} data-cy="kitchen-planner-entry-time">
+              {formatEntryTime(lang, entry.time)}
+            </span>
+          ) : null}
           {recipe ? (
             <Link to={paths.recipe(lang, recipe.slug)} className={styles.mEntryTitle} data-cy="kitchen-planner-entry-title">
               {title}

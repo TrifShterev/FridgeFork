@@ -50,6 +50,7 @@ public sealed class KitchenRegistrationTests(SqlServerFixture database) : Kitche
         services.GetRequiredService<DeleteKitchenMenuHandler>().ShouldNotBeNull();
         services.GetRequiredService<CreateCookbookHandler>().ShouldNotBeNull();
         services.GetRequiredService<UpdateCookbookHandler>().ShouldNotBeNull();
+        services.GetRequiredService<AddRecipeToCookbookHandler>().ShouldNotBeNull();
         services.GetRequiredService<DeleteCookbookHandler>().ShouldNotBeNull();
         services.GetRequiredService<GetMealPlanHandler>().ShouldNotBeNull();
         services.GetRequiredService<AddMealPlanEntryHandler>().ShouldNotBeNull();

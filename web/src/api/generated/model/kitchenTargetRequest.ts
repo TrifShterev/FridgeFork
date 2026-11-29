@@ -14,8 +14,9 @@ export interface KitchenTargetRequest {
   /** `recipe`, `savedMenu` or `customMenu`. */
   kind: KitchenTargetKind;
   /**
-     * The recipe id (a recipe the caller saved or wrote, and listed), the saved menu's `menuId` (saved by the caller)
-     * or the custom menu's id (the caller's). Anything else answers 404.
+     * The recipe id (listed or the caller's own approved recipe; in a cookbook it must also be saved or written by the
+     * caller, in the meal plan no save is needed), the saved menu's `menuId` (saved by the caller) or the custom
+     * menu's id (the caller's). Anything else answers 404.
      */
   id: string;
 }

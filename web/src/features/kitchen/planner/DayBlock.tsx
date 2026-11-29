@@ -10,7 +10,7 @@ import { LockIcon, PlusIcon } from '../../../ui/Icon/icons';
 import { useNextPlan } from '../../pro/useNextPlan';
 import { KitchenAddToList } from '../KitchenAddToList';
 import { useMenuTitle } from '../kitchenText';
-import { formatDay, MEAL_SLOTS } from './plannerDates';
+import { formatDay, formatEntryTime, MEAL_SLOTS } from './plannerDates';
 import styles from './Planner.module.css';
 
 export interface DayBlockProps {
@@ -107,6 +107,11 @@ export function DayBlock({ date, entries, locked, today, showHead, removingId, o
                     return (
                       <li key={entry.id} className={styles.entry} data-cy="kitchen-planner-entry" data-entry-id={entry.id}>
                         <div className={styles.entryMain}>
+                          {entry.time ? (
+                            <span className={styles.entryTime} data-cy="kitchen-planner-entry-time">
+                              {formatEntryTime(lang, entry.time)}
+                            </span>
+                          ) : null}
                           {recipe ? (
                             <Link to={paths.recipe(lang, recipe.slug)} className={styles.entryTitle} data-cy="kitchen-planner-entry-title">
                               {shown}

@@ -532,8 +532,10 @@ internal static class AccountEndpoints
                 "month, yearly = 12 months less 10 %, rounded to cents: €53.89 (€4.49 a month); Premium default €99 a " +
                 "month, yearly = €89 a month × 12 = €1,068, `discountPercent` 10). Format with `Intl.NumberFormat`. " +
                 "`limits`: per plan (`free`, `pro`, `premium`) `recipeSpins`, `menuSpins` and `snapPhotos` per rolling 24 " +
-                "hours, `savedRecipes` and `savedMenus` (null = unlimited, 0 = not included); read every benefit number from " +
-                "here. `snapFridgeAvailable`: the plans include SnapMyFridge today (false while it is switched off or in a " +
+                "hours, `savedRecipes` and `savedMenus`, `customMenus` (named, user-built menus) and `cookbooks` the " +
+                "account may keep, `plannerDaysAhead` (how many days after today the meal planner accepts) and " +
+                "`extraFridges` (named fridges besides the main fridge); null = unlimited, 0 = not included. Read every " +
+                "benefit number from here. `snapFridgeAvailable`: the plans include SnapMyFridge today (false while it is switched off or in a " +
                 "limited beta; then do not list it as a benefit). Public, never behind the launch switch.");
 
         v1.MapGet("/media/{**key}", async Task<Results<FileStreamHttpResult, ProblemHttpResult>> (

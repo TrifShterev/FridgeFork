@@ -19,6 +19,9 @@ public class MealPlanEntry : Entity
 
     public MealSlot Slot { get; set; }
 
+    /// <summary>Optional time of day, whole minutes. Null means no time.</summary>
+    public TimeOnly? Time { get; set; }
+
     public int Position { get; set; }
 
     public KitchenItemKind Kind { get; set; }

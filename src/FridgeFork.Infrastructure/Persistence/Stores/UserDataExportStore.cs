@@ -143,7 +143,7 @@ public sealed class UserDataExportStore(DbContextOptions<FridgeForkDbContext> op
                     c.HiddenAt != null,
                     [.. c.Entries.OrderBy(e => e.Position).Select(e => Kitchen(e.Position, e.Kind, e.RecipeId, e.SavedMenuId, e.KitchenMenuId))]))],
             [.. plan.OrderBy(e => e.Date).ThenBy(e => (int)e.Slot).ThenBy(e => e.Position)
-                .Select(e => new ExportMealPlanEntry(e.Date, e.Slot, Kitchen(e.Position, e.Kind, e.RecipeId, e.SavedMenuId, e.KitchenMenuId), e.Servings, e.CreatedAt))],
+                .Select(e => new ExportMealPlanEntry(e.Date, e.Slot, Kitchen(e.Position, e.Kind, e.RecipeId, e.SavedMenuId, e.KitchenMenuId), e.Servings, e.CreatedAt, e.Time))],
             new ExportShoppingList(
                 [.. listItems.OrderBy(i => i.AddedAt).ThenBy(i => i.ProductId)
                     .Select(i => new ExportShoppingListItem(

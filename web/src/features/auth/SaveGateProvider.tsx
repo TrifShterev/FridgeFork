@@ -21,7 +21,7 @@ import { useLanguage } from '../../i18n/useLanguage';
 import { compareParams, usePlanLimitsOrUndefined, type PlanLimits } from '../../lib/planLimits';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
-import { BookmarkIcon, FridgeIcon, LockIcon, PrintIcon, SpinIcon } from '../../ui/Icon/icons';
+import { BookIcon, BookmarkIcon, CalendarIcon, FridgeIcon, LockIcon, PrintIcon, SpinIcon } from '../../ui/Icon/icons';
 import { Modal } from '../../ui/Modal/Modal';
 import { useToast } from '../../ui/Toast/toastContext';
 import { FridgeNameDialog } from '../fridge/FridgeNameDialog';
@@ -435,6 +435,9 @@ export function SaveGateProvider({ children }: { children: ReactNode }) {
 function dialogIcon(dialog: Dialog): ReactNode {
   if (dialog.type === 'login' || dialog.type === 'saveFridge') return <LockIcon size={24} />;
   if (dialog.feature === 'extraFridges') return <FridgeIcon size={24} />;
+  if (dialog.feature === 'planner' || dialog.feature === 'plannerHorizon') return <CalendarIcon size={24} />;
+  if (dialog.feature === 'cookbooks') return <BookIcon size={24} />;
+  if (dialog.feature === 'savedRecipes') return <BookmarkIcon size={24} />;
   if (dialog.feature === 'print') return <PrintIcon size={24} />;
   if (dialog.feature === 'saveMenu') return <BookmarkIcon size={24} />;
   return <SpinIcon size={24} />;
@@ -447,6 +450,10 @@ function dialogTitle(t: Translate, dialog: Dialog | null): string {
   if (dialog.type === 'upsell') {
     if (dialog.feature === 'extraFridges') return t('upsell.extraFridgesTitle');
     if (dialog.feature === 'saveMenu') return t('upsell.saveMenuTitle');
+    if (dialog.feature === 'planner') return t('upsell.plannerTitle');
+    if (dialog.feature === 'plannerHorizon') return t('upsell.plannerHorizonTitle');
+    if (dialog.feature === 'cookbooks') return t('upsell.cookbooksTitle');
+    if (dialog.feature === 'savedRecipes') return t('upsell.savedRecipesTitle');
     return dialog.feature === 'print' ? t('upsell.printTitle') : t('upsell.spinRecipesTitle');
   }
   return t('gate.title');
@@ -460,6 +467,10 @@ function dialogDescription(t: Translate, dialog: Dialog | null, limits: PlanLimi
     if (limits === undefined) return {};
     if (dialog.feature === 'extraFridges')
       return { description: t('upsell.extraFridgesBody', compareParams(limits, 'extraFridges')) };
+    if (dialog.feature === 'planner') return { description: t('upsell.plannerBody', compareParams(limits, 'plannerDaysAhead')) };
+    if (dialog.feature === 'plannerHorizon') return { description: t('upsell.plannerHorizonBody', compareParams(limits, 'plannerDaysAhead')) };
+    if (dialog.feature === 'cookbooks') return { description: t('upsell.cookbooksBody', compareParams(limits, 'cookbooks')) };
+    if (dialog.feature === 'savedRecipes') return { description: t('upsell.savedRecipesBody', compareParams(limits, 'savedRecipes')) };
     if (dialog.feature === 'saveMenu')
       return {
         description: t('upsell.saveMenuBody', compareParams(limits, 'savedMenus')),

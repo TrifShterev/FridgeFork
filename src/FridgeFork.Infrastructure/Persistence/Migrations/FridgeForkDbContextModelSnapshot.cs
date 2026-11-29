@@ -1272,6 +1272,9 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(16)");
 
+                    b.Property<TimeOnly?>("Time")
+                        .HasColumnType("time(0)");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");
 

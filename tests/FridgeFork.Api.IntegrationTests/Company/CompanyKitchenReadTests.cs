@@ -102,6 +102,19 @@ public sealed class CompanyKitchenReadTests(SqlServerFixture database) : Company
     }
 
     [Fact]
+    public async Task TheMealPlan_IncludesTheMembersEntryTime()
+    {
+        var tenant = await StartTenantAsync();
+        var member = await MemberAsync(tenant.OrganizationId, RoleLevel.Premium);
+        var today = Today(App);
+        await AddEntryOkAsync(member.Session.AccessToken, today.AddDays(1), "dinner", "recipe", ShoppingSeed.Soup, time: "19:30:00");
+
+        var json = await JsonOkAsync(await GetAsync(PlanOf(member.User.Id, today, today.AddDays(6)), tenant.AdminSession.AccessToken));
+
+        json.GetProperty("entries").EnumerateArray().ShouldHaveSingleItem().GetProperty("time").GetString().ShouldBe("19:30:00");
+    }
+
+    [Fact]
     public async Task Menus_AndThePlan_CannotBeWrittenThroughTheCompanyTools()
     {
         var tenant = await StartTenantAsync();

@@ -41,7 +41,15 @@ export type UnsaveTarget =
 export type LoginReason = GateReason;
 
 /** A Pro-only feature a signed-in user ran into: the upsell modal explains it and links to the Pro page. */
-export type UpsellFeature = 'spinRecipes' | 'saveMenu' | 'print' | 'extraFridges';
+export type UpsellFeature = 
+  | 'spinRecipes'
+  | 'saveMenu'
+  | 'print'
+  | 'extraFridges'
+  | 'planner'
+  | 'plannerHorizon'
+  | 'cookbooks'
+  | 'savedRecipes';
 
 export interface SaveGateApi {
   /**

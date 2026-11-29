@@ -15,7 +15,7 @@ export interface MealPlanResponse {
   from: string;
   /** The last day asked for. */
   to: string;
-  /** The entries, by date, slot (breakfast, lunch, dinner, snack), position, then creation. */
+  /** The entries, by date, slot (breakfast, lunch, dinner, snack), timed before untimed, time, position, then creation. */
   entries: MealPlanEntryDto[];
   /**
      * How many days after today may be planned, or null (no horizon).

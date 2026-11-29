@@ -12,7 +12,8 @@ import { ModalCancel } from '../../ui/Modal/ModalCancel';
 import { useModalDirty } from '../../ui/Modal/modalContext';
 import { Button } from '../../ui/Button/Button';
 import { Input } from '../../ui/Input/Input';
-import { PasswordInput } from '../auth/PasswordInput';
+import { NewPasswordField } from '../auth/NewPasswordField';
+import { passwordMeetsRules } from '../auth/passwordRules';
 import { Select } from '../../ui/Select/Select';
 import { useToast } from '../../ui/Toast/toastContext';
 import { useCapabilities } from '../auth/session';
@@ -108,6 +109,7 @@ export function CreateUserForm({ onDone }: CreateUserFormProps) {
     const trimmedEmail = email.trim();
     if (!EMAIL_PATTERN.test(trimmedEmail)) next.email = t('admin.users.errors.emailInvalid');
     if (password === '') next.password = t('admin.users.errors.passwordRequired');
+    else if (!passwordMeetsRules(password)) next.password = t('admin.users.errors.passwordWeak');
     const expiresAt = hasExpiry(role) ? expiryFromDate(expires) : null;
     if (expiresAt !== null && !isFuture(expiresAt)) next.expires = t('admin.users.errors.expiryPast');
     setErrors(next);
@@ -189,14 +191,10 @@ export function CreateUserForm({ onDone }: CreateUserFormProps) {
           data-cy="admin-users-create-expires"
         />
       ) : null}
-      <PasswordInput
+      <NewPasswordField
         label={t('admin.users.password')}
         value={password}
-        onChange={(event) => {
-          setPassword(event.target.value);
-        }}
-        autoComplete="new-password"
-        hint={t('admin.users.passwordHint')}
+        onChange={setPassword}
         {...(errors.password ? { error: errors.password } : {})}
         data-cy="admin-users-create-password"
       />

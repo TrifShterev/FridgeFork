@@ -39,7 +39,8 @@ internal static class MealPlanViews
         entry.Position,
         entry.Servings,
         view.Target(entry.Kind, entry.TargetId),
-        Utc.From(entry.CreatedAt));
+        Utc.From(entry.CreatedAt),
+        entry.Time);
 
     /// <summary>409 <c>planner-horizon-exceeded</c> when <paramref name="date"/> is after the plan's last plannable day.</summary>
     public static void RequireWithinHorizon(PlanTierLimits tier, DateOnly date, DateTimeOffset now)
@@ -85,10 +86,11 @@ public sealed class GetMealPlanHandler(
 }
 
 /// <summary>
-/// Use case: plan a recipe or menu on a day and slot. Needs the planner in the plan (403). The day may be in the past;
-/// after the plan's last plannable day: 409 <c>planner-horizon-exceeded</c>. The target must be the caller's (a listed
-/// recipe they saved or wrote, a saved menu, or a visible custom menu; 404 otherwise). A full day (20 entries): 409
-/// <c>meal-plan-day-full</c>. A recipe may also be the caller's own approved private recipe.
+/// Use case: plan a recipe or menu on a day and slot, optionally at a time of day. Needs the planner in the plan (403).
+/// The day may be in the past; after the plan's last plannable day: 409 <c>planner-horizon-exceeded</c>. A recipe needs
+/// no save: it must be listed in the catalogue index or be the caller's own approved recipe (public or private; 404
+/// otherwise, so another user's private recipe looks unknown). A menu must be the caller's (a saved menu or a visible
+/// custom menu; 404 otherwise). A full day (20 entries): 409 <c>meal-plan-day-full</c>.
 /// </summary>
 public sealed class AddMealPlanEntryHandler(
     IMealPlanStore store,
@@ -107,15 +109,19 @@ public sealed class AddMealPlanEntryHandler(
         MealPlanViews.RequireWithinHorizon(tier, request.Date, timeProvider.GetUtcNow());
 
         var kind = request.Target.Kind.ToItemKind();
-        var targets = await targetReader.ReadAsync(userId, cancellationToken);
-        KitchenAccess.RequireOwned(targets, kind, request.Target.Id);
         if (kind == KitchenItemKind.Recipe)
         {
+            // Planning a recipe needs no save: listed, or the caller's own approved recipe.
             await views.RequireAvailableAsync(userId, [request.Target.Id], cancellationToken);
+        }
+        else
+        {
+            var targets = await targetReader.ReadAsync(userId, cancellationToken);
+            KitchenAccess.RequireOwned(targets, kind, request.Target.Id);
         }
 
         var write = new MealPlanEntryWrite(
-            Guid.CreateVersion7(), request.Date, request.Slot, request.Position, kind, request.Target.Id, request.Servings);
+            Guid.CreateVersion7(), request.Date, request.Slot, request.Position, kind, request.Target.Id, request.Servings, request.Time);
         if (await store.AddAsync(userId, write, MealPlanRules.MaxEntriesPerDay, cancellationToken) == KitchenWriteOutcome.LimitReached)
         {
             throw MealPlanViews.DayFull();
@@ -129,7 +135,8 @@ public sealed class AddMealPlanEntryHandler(
 }
 
 /// <summary>
-/// Use case: move or edit a planned entry (date, slot, position, servings; the target never changes). Needs the planner
+/// Use case: move or edit a planned entry (date, slot, position, servings, time of day: every field is written, so a
+/// null time clears it; the target never changes). Needs the planner
 /// in the plan (403). 404 when the caller has no entry with that id. Moving to another day after the last plannable day:
 /// 409 <c>planner-horizon-exceeded</c> (an entry left beyond the horizon by a downgrade can still be edited on its own
 /// day). Moving into a full day: 409 <c>meal-plan-day-full</c>.
@@ -155,7 +162,8 @@ public sealed class UpdateMealPlanEntryHandler(
             MealPlanViews.RequireWithinHorizon(tier, command.Body.Date, timeProvider.GetUtcNow());
         }
 
-        var change = new MealPlanEntryChange(command.Body.Date, command.Body.Slot, command.Body.Position, command.Body.Servings);
+        var change = new MealPlanEntryChange(
+            command.Body.Date, command.Body.Slot, command.Body.Position, command.Body.Servings, command.Body.Time);
         switch (await store.UpdateAsync(userId, command.EntryId, change, MealPlanRules.MaxEntriesPerDay, cancellationToken))
         {
             case KitchenWriteOutcome.LimitReached:

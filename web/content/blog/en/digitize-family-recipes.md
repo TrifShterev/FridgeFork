@@ -39,7 +39,7 @@ faq:
   - q: "How do I write down a recipe someone makes by feel?"
     a: "Cook it with them. Measure each 'handful' or 'pinch' before it goes in, time each step, and write down what the dish looks like when it's ready."
   - q: "Can I add my own recipes to FridgeFork?"
-    a: "Yes, with a free account and a confirmed email address. Write it in your own words and choose who can see it: Private (only you) or Public (everyone, with your name). FridgeFork translates it into the other two languages, and a reviewer approves it either way."
+    a: "Yes, with a free account and a confirmed email address. Write it in your own words and choose who can see it: Private (only you) or Public (everyone, with your name). FridgeFork translates it into all supported languages, and a reviewer approves it either way."
   - q: "Can I add a photo of the dish?"
     a: "Yes. Email the photo to info@fridgefork.com with the recipe's name, and a FridgeFork admin adds it to your recipe, with your name or the photographer's as the photo credit."
 recipes:
@@ -84,7 +84,7 @@ Cook it alone from your notes. Whatever you had to guess, fix in the recipe.
 
 In FridgeFork you can add your own recipes under **My recipes** with *Add recipe*. You need a free account with a confirmed email address.
 
-- **Write it in your own words**, in Bulgarian, English or Finnish. FridgeFork translates it into the other two languages.
+- **Write it in your own words**, in Bulgarian, English or Finnish. FridgeFork translates it into all supported languages.
 - **Choose who can see it.** *Private*: only you can see it, and it appears in My Kitchen once a reviewer approves it. *Public*: everyone can find it and cook it, shown with your name. You can ask to switch later; a reviewer approves each change.
 - **A reviewer checks it** before it appears. *My recipes* shows where each one stands: *In review*, *Published*, *Private* or *Rejected*. Once approved, it's in your My Kitchen, and you can add it to your cookbooks (Pro and Premium).
 - **Print it** once it's approved, on any plan: an easy way to give the family a copy.

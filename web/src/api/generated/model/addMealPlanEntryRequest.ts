@@ -16,7 +16,10 @@ export interface AddMealPlanEntryRequest {
   date: string;
   /** The meal slot. */
   slot: MealSlot;
-  /** What to plan. */
+  /**
+     * What to plan. A recipe needs no save: any listed catalogue recipe, or the caller's own approved recipe. A saved or
+     * custom menu must be the caller's.
+     */
   target: KitchenTargetRequest;
   /**
      * 1–24, or null for the recipe's own servings.
@@ -28,4 +31,9 @@ export interface AddMealPlanEntryRequest {
      * @nullable
      */
   position?: number | null;
+  /**
+     * An optional time of day next to the slot (`HH:mm:ss`, whole minutes: seconds 0), or null for none.
+     * @nullable
+     */
+  time?: string | null;
 }

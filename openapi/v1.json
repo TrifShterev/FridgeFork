@@ -139,7 +139,7 @@
           "Plans"
         ],
         "summary": "Plan prices and limits",
-        "description": "The monthly and yearly Pro and Premium prices in `currency` (configured on the server: Pro default €4.99 a month, yearly = 12 months less 10 %, rounded to cents: €53.89 (€4.49 a month); Premium default €99 a month, yearly = €89 a month × 12 = €1,068, `discountPercent` 10). Format with `Intl.NumberFormat`. `limits`: per plan (`free`, `pro`, `premium`) `recipeSpins`, `menuSpins` and `snapPhotos` per rolling 24 hours, `savedRecipes` and `savedMenus` (null = unlimited, 0 = not included); read every benefit number from here. `snapFridgeAvailable`: the plans include SnapMyFridge today (false while it is switched off or in a limited beta; then do not list it as a benefit). Public, never behind the launch switch.",
+        "description": "The monthly and yearly Pro and Premium prices in `currency` (configured on the server: Pro default €4.99 a month, yearly = 12 months less 10 %, rounded to cents: €53.89 (€4.49 a month); Premium default €99 a month, yearly = €89 a month × 12 = €1,068, `discountPercent` 10). Format with `Intl.NumberFormat`. `limits`: per plan (`free`, `pro`, `premium`) `recipeSpins`, `menuSpins` and `snapPhotos` per rolling 24 hours, `savedRecipes` and `savedMenus`, `customMenus` (named, user-built menus) and `cookbooks` the account may keep, `plannerDaysAhead` (how many days after today the meal planner accepts) and `extraFridges` (named fridges besides the main fridge); null = unlimited, 0 = not included. Read every benefit number from here. `snapFridgeAvailable`: the plans include SnapMyFridge today (false while it is switched off or in a limited beta; then do not list it as a benefit). Public, never behind the launch switch.",
         "operationId": "GetPlans",
         "responses": {
           "200": {
@@ -5165,13 +5165,120 @@
         ]
       }
     },
+    "/api/v1/me/cookbooks/recipe-entries": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Add a recipe to a cookbook (saving it if needed)",
+        "description": "\"Add to cookbook\" on the recipe page. Needs `capabilities.canUseCookbooks` (403 `feature-requires-pro` otherwise). `recipeId`: a listed recipe or the caller's own approved recipe (404 otherwise). Exactly one of `cookbookId` (an existing visible cookbook of the caller, 404 otherwise; the recipe is appended at the end) and `newCookbook` (`name` 1–80 characters of plain text, `description` at most 300 or null; created with the recipe as its only entry). When the recipe is not saved yet (and not the caller's own) it is saved to My Kitchen in the same call (`savedNow` true). Every check runs before any write: at `capabilities.cookbookLimit` visible cookbooks (new cookbook) 409 `saved-limit-reached` with `kind` = `cookbook`; at the saved-recipe cap (recipe not saved yet) 409 `saved-limit-reached` with `kind` = `recipe`; a cookbook already holding 200 entries 400 on `cookbookId`. A cookbook that already holds the recipe: 200 with `alreadyInCookbook` true and nothing written. 200 when appended to an existing cookbook; 201 (Location: the new cookbook) when one was created.",
+        "operationId": "AddRecipeToMyCookbook",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddRecipeToCookbookRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddRecipeToCookbookResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddRecipeToCookbookResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/me/meal-plan": {
       "get": {
         "tags": [
           "Me"
         ],
         "summary": "My meal plan for a range",
-        "description": "Needs `capabilities.canUsePlanner` (Pro and above; 403 `feature-requires-pro` otherwise). `from` and `to` (ISO dates, both included, at most 100 days). Entries by date, slot (`breakfast`, `lunch`, `dinner`, `snack`), position, then creation; each `target` resolved like a cookbook entry (unavailable ones kept with `isAvailable` false). `plannerDaysAhead` and `lastPlannableDate` (null = no horizon): show later days locked.",
+        "description": "Needs `capabilities.canUsePlanner` (Pro and above; 403 `feature-requires-pro` otherwise). `from` and `to` (ISO dates, both included, at most 100 days). Entries by date, slot (`breakfast`, `lunch`, `dinner`, `snack`), timed before untimed, `time`, position, then creation; each `target` resolved like a cookbook entry (unavailable ones kept with `isAvailable` false). `plannerDaysAhead` and `lastPlannableDate` (null = no horizon): show later days locked.",
         "operationId": "GetMyMealPlan",
         "parameters": [
           {
@@ -5258,7 +5365,7 @@
           "Me"
         ],
         "summary": "Plan a recipe or menu",
-        "description": "Needs `capabilities.canUsePlanner` (403 otherwise). `date` (past days allowed), `slot`, `target` (`kind` = `recipe` | `savedMenu` | `customMenu`, `id`: the caller's, 404 otherwise), `servings` (1–24 or null for the recipe's own), `position` (0–10,000, or null to append). A date after `lastPlannableDate`: 409 `planner-horizon-exceeded` with `plannerDaysAhead` and `lastPlannableDate`. A day already holding 20 entries: 409 `meal-plan-day-full`. 201 with the entry.",
+        "description": "Needs `capabilities.canUsePlanner` (403 otherwise). `date` (past days allowed), `slot`, `target` (`kind` = `recipe` | `savedMenu` | `customMenu`, `id`; a recipe needs no save: any listed recipe or the caller's own approved recipe; a menu must be the caller's; 404 otherwise), `servings` (1–24 or null for the recipe's own), `position` (0–10,000, or null to append), `time` (optional time of day next to the slot, `HH:mm:ss` with seconds 0, or null). A date after `lastPlannableDate`: 409 `planner-horizon-exceeded` with `plannerDaysAhead` and `lastPlannableDate`. A day already holding 20 entries: 409 `meal-plan-day-full`. 201 with the entry.",
         "operationId": "AddMyMealPlanEntry",
         "requestBody": {
           "content": {
@@ -5355,7 +5462,7 @@
           "Me"
         ],
         "summary": "Move or edit a planned entry",
-        "description": "Needs `capabilities.canUsePlanner` (403 otherwise). Writes `date`, `slot`, `position` (0–10,000) and `servings` (1–24 or null); the target never changes. Moving to another day after `lastPlannableDate`: 409 `planner-horizon-exceeded`; into a full day: 409 `meal-plan-day-full`. 404 when the caller has no entry with that id.",
+        "description": "Needs `capabilities.canUsePlanner` (403 otherwise). Writes `date`, `slot`, `position` (0–10,000), `servings` (1–24 or null) and `time` (`HH:mm:ss` with seconds 0, or null/omitted to clear it); the target never changes. Moving to another day after `lastPlannableDate`: 409 `planner-horizon-exceeded`; into a full day: 409 `meal-plan-day-full`. 404 when the caller has no entry with that id.",
         "operationId": "UpdateMyMealPlanEntry",
         "parameters": [
           {
@@ -13846,7 +13953,7 @@
             "$ref": "#/components/schemas/MealSlot"
           },
           "target": {
-            "description": "What to plan.",
+            "description": "What to plan. A recipe needs no save: any listed catalogue recipe, or the caller's own approved recipe. A saved or\ncustom menu must be the caller's.",
             "$ref": "#/components/schemas/KitchenTargetRequest"
           },
           "servings": {
@@ -13864,9 +13971,79 @@
             ],
             "description": "0–10,000, or null to append to the day and slot.",
             "format": "int32"
+          },
+          "time": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "An optional time of day next to the slot (`HH:mm:ss`, whole minutes: seconds 0), or null for none.",
+            "format": "time"
           }
         },
         "description": "The body of `POST /api/v1/me/meal-plan/entries`."
+      },
+      "AddRecipeToCookbookRequest": {
+        "required": [
+          "recipeId"
+        ],
+        "type": "object",
+        "properties": {
+          "recipeId": {
+            "type": "string",
+            "description": "A listed catalogue recipe, or the caller's own approved recipe. Saved first when it is not saved yet.",
+            "format": "uuid"
+          },
+          "cookbookId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "An existing visible cookbook of the caller to append the recipe to, or null.",
+            "format": "uuid"
+          },
+          "newCookbook": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "A cookbook to create with the recipe as its only entry, or null.",
+                "$ref": "#/components/schemas/NewCookbookRequest"
+              }
+            ]
+          }
+        },
+        "description": "The body of `POST /api/v1/me/cookbooks/recipe-entries` (\"Add to cookbook\" on the recipe page): exactly one of\n`cookbookId` and `newCookbook`."
+      },
+      "AddRecipeToCookbookResponse": {
+        "required": [
+          "cookbookId",
+          "cookbookName",
+          "alreadyInCookbook",
+          "savedNow"
+        ],
+        "type": "object",
+        "properties": {
+          "cookbookId": {
+            "type": "string",
+            "description": "The cookbook the recipe is in now.",
+            "format": "uuid"
+          },
+          "cookbookName": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "alreadyInCookbook": {
+            "type": "boolean",
+            "description": "True when the cookbook already held the recipe: nothing was written (and nothing saved)."
+          },
+          "savedNow": {
+            "type": "boolean",
+            "description": "True when this call saved the recipe to My Kitchen (it was not saved, or its save was hidden by a downgrade)."
+          }
+        },
+        "description": "What \"Add to cookbook\" did."
       },
       "AddShoppingListItemsRequest": {
         "required": [
@@ -17997,6 +18174,14 @@
             "type": "string",
             "description": "When it was planned (UTC).",
             "format": "date-time"
+          },
+          "time": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The planned time of day, or null for none.",
+            "format": "time"
           }
         },
         "description": "A meal-plan entry."
@@ -19949,7 +20134,7 @@
           },
           "id": {
             "type": "string",
-            "description": "The recipe id (a recipe the caller saved or wrote, and listed), the saved menu's `menuId` (saved by the caller)\nor the custom menu's id (the caller's). Anything else answers 404.",
+            "description": "The recipe id (listed or the caller's own approved recipe; in a cookbook it must also be saved or written by the\ncaller, in the meal plan no save is needed), the saved menu's `menuId` (saved by the caller) or the custom\nmenu's id (the caller's). Anything else answers 404.",
             "format": "uuid"
           }
         },
@@ -20108,6 +20293,14 @@
             "type": "string",
             "description": "When it was added (UTC).",
             "format": "date-time"
+          },
+          "time": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The optional time of day next to the slot (`HH:mm:ss`, seconds always 0; a wall-clock time with no time zone),\nor null for none. Within a day and slot, timed entries come first, by time.",
+            "format": "time"
           }
         },
         "description": "One planned recipe or menu."
@@ -20157,7 +20350,7 @@
             "items": {
               "$ref": "#/components/schemas/MealPlanEntryDto"
             },
-            "description": "The entries, by date, slot (breakfast, lunch, dinner, snack), position, then creation."
+            "description": "The entries, by date, slot (breakfast, lunch, dinner, snack), timed before untimed, time, position, then creation."
           },
           "plannerDaysAhead": {
             "type": [
@@ -20716,6 +20909,26 @@
           }
         },
         "description": "A recipe in \"my recipes\"."
+      },
+      "NewCookbookRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "1–80 characters of one-line plain text (trimmed)."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "At most 300 characters of plain text (line feeds allowed), or null."
+          }
+        },
+        "description": "A cookbook to create inline while adding a recipe (`POST /api/v1/me/cookbooks/recipe-entries`)."
       },
       "OrganizationDetailDto": {
         "required": [
@@ -23890,9 +24103,17 @@
             ],
             "description": "1–24, or null for the recipe's own servings.",
             "format": "int32"
+          },
+          "time": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The time of day (`HH:mm:ss`, whole minutes: seconds 0), or null (or omitted) for none.",
+            "format": "time"
           }
         },
-        "description": "The body of `PUT /api/v1/me/meal-plan/entries/{id}`: every field is written."
+        "description": "The body of `PUT /api/v1/me/meal-plan/entries/{id}`: every field is written (an omitted `time` clears it)."
       },
       "UpdatePreferencesRequest": {
         "required": [

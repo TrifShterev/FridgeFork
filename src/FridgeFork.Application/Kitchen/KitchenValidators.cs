@@ -9,16 +9,27 @@ internal static class KitchenValidation
     public const string DuplicatesMessage = "'{PropertyName}' must not contain the same item twice.";
 
     /// <summary>A required name: 1–80 characters of one-line plain text after trimming.</summary>
-    public static void Name<T>(IRuleBuilder<T, string?> rule) =>
+    public static IRuleBuilderOptions<T, string?> Name<T>(IRuleBuilder<T, string?> rule) =>
         rule.Must(name => !string.IsNullOrWhiteSpace(name))
             .WithMessage("'{PropertyName}' must not be empty.")
             .Must(name => name is null || name.Trim().Length <= KitchenRules.MaxNameLength)
             .WithMessage($"'{{PropertyName}}' must be {KitchenRules.MaxNameLength} characters or fewer.")
             .PlainTextLine();
 
+    /// <summary>An optional description: at most 300 characters after trimming, plain text with line feeds allowed.</summary>
+    public static IRuleBuilderOptions<T, string?> Description<T>(IRuleBuilder<T, string?> rule) =>
+        rule.Must(d => d is null || d.Trim().Length <= KitchenRules.MaxDescriptionLength)
+            .WithMessage($"'{{PropertyName}}' must be {KitchenRules.MaxDescriptionLength} characters or fewer.")
+            .PlainTextBlock();
+
     public static bool IsPlannable(DateOnly date) => date >= MealPlanRules.MinDate && date <= MealPlanRules.MaxDate;
 
     public const string DateMessage = "'{PropertyName}' must be a date between 2000-01-01 and 2100-12-31.";
+
+    /// <summary>True when the time of day is null or whole minutes (no seconds or fractions).</summary>
+    public static bool IsWholeMinutes(TimeOnly? time) => time is not { } t || t.Ticks % TimeSpan.TicksPerMinute == 0;
+
+    public const string TimeMessage = "'{PropertyName}' must be a time of day in whole minutes (seconds 0).";
 }
 
 /// <summary>Rules for <see cref="KitchenSearchQuery"/>: <c>q</c> of 2–80 characters (trimmed) of one-line plain text; a known <c>kind</c>.</summary>
@@ -100,11 +111,7 @@ public sealed class CookbookWriteRequestValidator : AbstractValidator<CookbookWr
     public CookbookWriteRequestValidator()
     {
         KitchenValidation.Name(RuleFor(r => r.Name));
-        RuleFor(r => r.Description)
-            .Must(d => d is null || d.Trim().Length <= KitchenRules.MaxDescriptionLength)
-            .WithMessage($"'{{PropertyName}}' must be {KitchenRules.MaxDescriptionLength} characters or fewer.")
-            .PlainTextBlock()
-            .When(r => r.Description is not null);
+        KitchenValidation.Description(RuleFor(r => r.Description)).When(r => r.Description is not null);
         RuleFor(r => r.Entries).NotNull();
         RuleFor(r => r.Entries.Count)
             .LessThanOrEqualTo(KitchenRules.MaxCookbookEntries)
@@ -155,7 +162,10 @@ public sealed class MealPlanRangeValidator : AbstractValidator<MealPlanRange>
     }
 }
 
-/// <summary>Rules for <see cref="AddMealPlanEntryRequest"/>: a date within 2000–2100, a known slot, a target, servings 1–24 or null, position 0–10,000 or null.</summary>
+/// <summary>
+/// Rules for <see cref="AddMealPlanEntryRequest"/>: a date within 2000–2100, a known slot, a target, servings 1–24 or
+/// null, position 0–10,000 or null, a time of day in whole minutes or null.
+/// </summary>
 public sealed class AddMealPlanEntryRequestValidator : AbstractValidator<AddMealPlanEntryRequest>
 {
     public AddMealPlanEntryRequestValidator()
@@ -165,10 +175,14 @@ public sealed class AddMealPlanEntryRequestValidator : AbstractValidator<AddMeal
         RuleFor(r => r.Target).NotNull().SetValidator(new KitchenTargetRequestValidator());
         RuleFor(r => r.Servings).InclusiveBetween(MealPlanRules.MinServings, MealPlanRules.MaxServings).When(r => r.Servings is not null);
         RuleFor(r => r.Position).InclusiveBetween(0, MealPlanRules.MaxPosition).When(r => r.Position is not null);
+        RuleFor(r => r.Time).Must(KitchenValidation.IsWholeMinutes).WithMessage(KitchenValidation.TimeMessage);
     }
 }
 
-/// <summary>Rules for <see cref="UpdateMealPlanEntryCommand"/>: an entry id, a date within 2000–2100, a known slot, position 0–10,000, servings 1–24 or null.</summary>
+/// <summary>
+/// Rules for <see cref="UpdateMealPlanEntryCommand"/>: an entry id, a date within 2000–2100, a known slot, position
+/// 0–10,000, servings 1–24 or null, a time of day in whole minutes or null.
+/// </summary>
 public sealed class UpdateMealPlanEntryCommandValidator : AbstractValidator<UpdateMealPlanEntryCommand>
 {
     public UpdateMealPlanEntryCommandValidator()
@@ -189,6 +203,39 @@ public sealed class UpdateMealPlanEntryCommandValidator : AbstractValidator<Upda
             .InclusiveBetween(MealPlanRules.MinServings, MealPlanRules.MaxServings)
             .OverridePropertyName("servings")
             .When(c => c.Body?.Servings is not null);
+        RuleFor(c => c.Body.Time)
+            .Must(KitchenValidation.IsWholeMinutes)
+            .WithMessage(KitchenValidation.TimeMessage)
+            .OverridePropertyName("time")
+            .When(c => c.Body is not null);
+    }
+}
+
+/// <summary>
+/// Rules for <see cref="AddRecipeToCookbookRequest"/>: a recipe id; exactly one of <c>cookbookId</c> (non-empty) and
+/// <c>newCookbook</c>; a new cookbook's name and description follow <see cref="CookbookWriteRequestValidator"/>.
+/// </summary>
+public sealed class AddRecipeToCookbookRequestValidator : AbstractValidator<AddRecipeToCookbookRequest>
+{
+    public AddRecipeToCookbookRequestValidator()
+    {
+        RuleFor(r => r.RecipeId).NotEmpty();
+        RuleFor(r => r)
+            .Must(r => (r.CookbookId is null) != (r.NewCookbook is null))
+            .WithMessage("Send exactly one of 'cookbookId' and 'newCookbook'.")
+            .OverridePropertyName("cookbookId");
+        // NotEmpty on a Guid? only rejects null; Guid.Empty must be refused explicitly.
+        RuleFor(r => r.CookbookId)
+            .Must(id => id != Guid.Empty)
+            .WithMessage("'{PropertyName}' must not be empty.")
+            .When(r => r.CookbookId is not null);
+        When(r => r.NewCookbook is not null, () =>
+        {
+            KitchenValidation.Name(RuleFor(r => r.NewCookbook!.Name)).OverridePropertyName("newCookbook.name");
+            KitchenValidation.Description(RuleFor(r => r.NewCookbook!.Description))
+                .OverridePropertyName("newCookbook.description")
+                .When(r => r.NewCookbook!.Description is not null);
+        });
     }
 }
 

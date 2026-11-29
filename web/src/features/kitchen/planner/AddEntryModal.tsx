@@ -6,19 +6,22 @@ import type { KitchenTargetKind } from '../../../api/generated/model/kitchenTarg
 import type { MealSlot } from '../../../api/generated/model/mealSlot';
 import { paths } from '../../../app/paths';
 import { useLanguage } from '../../../i18n/useLanguage';
-import { todayIso } from '../../../lib/dates';
 import { Button } from '../../../ui/Button/Button';
 import { DateInput } from '../../../ui/DateInput/DateInput';
 import { Modal } from '../../../ui/Modal/Modal';
 import { Select } from '../../../ui/Select/Select';
+import { TimeInput } from '../../../ui/TimeInput/TimeInput';
 import { useToast } from '../../../ui/Toast/toastContext';
-import { useCapabilities } from '../../auth/session';
 import { ItemPicker } from '../ItemPicker';
 import { useInvalidateKitchen } from '../kitchenData';
 import styles from '../Kitchen.module.css';
 import { useKitchenFailure } from '../useKitchenFailure';
 import { usePickables, type PickItem } from '../usePickables';
-import { addDays, MEAL_SLOTS } from './plannerDates';
+import { isApiError } from '../../../api/problem';
+import { useSaveGate } from '../../auth/saveGateContext';
+import { PlannerHorizonNotice } from './PlannerHorizonNotice';
+import { isBeyondHorizon, useLastPlannable } from './plannerHorizon';
+import { MEAL_SLOTS, suggestSlot, toApiTime } from './plannerDates';
 import { ServingsField } from './ServingsField';
 
 export interface PlanTarget {
@@ -44,15 +47,18 @@ export function AddEntryModal({ date: startDate, slot: startSlot, target, onClos
   const toast = useToast();
   const invalidate = useInvalidateKitchen();
   const failed = useKitchenFailure();
-  const { plannerDaysAhead } = useCapabilities();
+  const { requestUpsell } = useSaveGate();
+  const lastPlannable = useLastPlannable();
   const add = useAddMyMealPlanEntry();
   const pickables = usePickables({ menus: true });
   const [picked, setPicked] = useState<PickItem | null>(null);
   const [date, setDate] = useState(startDate);
   const [slot, setSlot] = useState<MealSlot>(startSlot);
+  const [time, setTime] = useState('');
+  const [slotChosen, setSlotChosen] = useState(false);
   const [servings, setServings] = useState<number | null>(null);
   const [submitted, setSubmitted] = useState(false);
-  const maxDate = plannerDaysAhead === null ? undefined : addDays(todayIso(), plannerDaysAhead);
+  const beyond = isBeyondHorizon(date, lastPlannable);
   const chosen = target ?? picked;
 
   const dateError = submitted && date === '' ? t('kitchen.planner.dateRequired') : undefined;
@@ -61,9 +67,9 @@ export function AddEntryModal({ date: startDate, slot: startSlot, target, onClos
   const onSubmit = (event: SyntheticEvent) => {
     event.preventDefault();
     setSubmitted(true);
-    if (chosen === null || date === '') return;
+    if (chosen === null || date === '' || beyond) return;
     add.mutate(
-      { data: { date, slot, target: { kind: chosen.kind, id: chosen.id }, servings } },
+      { data: { date, slot, target: { kind: chosen.kind, id: chosen.id }, servings, time: toApiTime(time) } },
       {
         onSuccess: () => {
           trackMealPlanCreated();
@@ -76,7 +82,12 @@ export function AddEntryModal({ date: startDate, slot: startSlot, target, onClos
           });
           onClose();
         },
-        onError: failed,
+        onError: (error: unknown) => {
+          if (isApiError(error) && error.status === 409 && error.problem.code === 'planner-horizon-exceeded') {
+            onClose();
+            requestUpsell('plannerHorizon');
+          } else failed(error);
+        },
       },
     );
   };
@@ -114,9 +125,9 @@ export function AddEntryModal({ date: startDate, slot: startSlot, target, onClos
           label={t('kitchen.planner.date')}
           value={date}
           onValueChange={setDate}
-          {...(maxDate ? { max: maxDate } : {})}
           data-cy="kitchen-planner-add-date"
         />
+        {beyond ? <PlannerHorizonNotice /> : null}
         {dateError ? <p className={styles.error}>{dateError}</p> : null}
         <Select
           label={t('kitchen.planner.slot')}
@@ -124,16 +135,29 @@ export function AddEntryModal({ date: startDate, slot: startSlot, target, onClos
           options={MEAL_SLOTS.map((value) => ({ value, label: t(`kitchen.slot.${value}`) }))}
           onChange={(event) => {
             const next = MEAL_SLOTS.find((value) => value === event.target.value);
-            if (next !== undefined) setSlot(next);
+            if (next === undefined) return;
+            setSlot(next);
+            setSlotChosen(true);
           }}
           data-cy="kitchen-planner-add-slot"
+        />
+        <TimeInput
+          label={t('kitchen.planner.time')}
+          hint={t('kitchen.planner.timeHint')}
+          value={time}
+          onValueChange={(value) => {
+            setTime(value);
+            const suggested = suggestSlot(value);
+            if (!slotChosen && suggested !== null) setSlot(suggested);
+          }}
+          data-cy="kitchen-plan-time"
         />
         <ServingsField value={servings} onChange={setServings} data-cy="kitchen-planner-add-servings" />
         <div className={styles.formActions}>
           <Button variant="ghost" size="lg" onClick={onClose} data-cy="kitchen-planner-add-cancel">
             {t('common.cancel')}
           </Button>
-          <Button type="submit" variant="primary" size="lg" loading={add.isPending} data-cy="kitchen-planner-add-submit">
+          <Button type="submit" variant="primary" size="lg" disabled={beyond} loading={add.isPending} data-cy="kitchen-planner-add-submit">
             {t('kitchen.planner.addSubmit')}
           </Button>
         </div>

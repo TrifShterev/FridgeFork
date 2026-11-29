@@ -89,13 +89,14 @@ public abstract class KitchenApiTestBase(SqlServerFixture database) : PlanApiTes
         string kind,
         Guid id,
         int? position = null,
-        int? servings = null) =>
-        App.PostAsync(EntriesUrl, new { date = Iso(date), slot, target = new { kind, id }, position, servings }, bearer);
+        int? servings = null,
+        string? time = null) =>
+        App.PostAsync(EntriesUrl, new { date = Iso(date), slot, target = new { kind, id }, position, servings, time }, bearer);
 
     /// <summary>Adds an entry and returns its JSON (asserts 201).</summary>
-    protected async Task<JsonElement> AddEntryOkAsync(string bearer, DateOnly date, string slot, string kind, Guid id, int? position = null)
+    protected async Task<JsonElement> AddEntryOkAsync(string bearer, DateOnly date, string slot, string kind, Guid id, int? position = null, string? time = null)
     {
-        using var response = await AddEntryAsync(bearer, date, slot, kind, id, position);
+        using var response = await AddEntryAsync(bearer, date, slot, kind, id, position, time: time);
         response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Token));
         return await TestApp.JsonAsync(response);
     }

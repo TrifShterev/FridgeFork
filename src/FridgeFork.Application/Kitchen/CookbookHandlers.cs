@@ -1,6 +1,10 @@
+using FluentValidation;
+using FluentValidation.Results;
 using FridgeFork.Application.Abstractions.Kitchen;
 using FridgeFork.Application.Abstractions.Persistence;
+using FridgeFork.Application.Abstractions.Saved;
 using FridgeFork.Application.Saved;
+using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Application.Users;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Users;
@@ -179,6 +183,105 @@ public sealed class UpdateCookbookHandler(
         var updated = await store.GetAsync(userId, command.CookbookId, cancellationToken)
             ?? throw new EntityNotFoundException("Cookbook", command.CookbookId.ToString());
         return await GetCookbookHandler.DetailAsync(views, userId, updated, language, cancellationToken);
+    }
+}
+
+/// <summary>
+/// Use case: "Add to cookbook" on the recipe page (<c>POST /me/cookbooks/recipe-entries</c>): put a recipe at the end of
+/// an existing cookbook, or in a new cookbook created in the same call, saving the recipe to My Kitchen first when it is
+/// not saved yet. Every check runs before any write:
+/// <list type="number">
+/// <item>Cookbooks in the plan (403 <c>feature-requires-pro</c>).</item>
+/// <item>The recipe is listed in the catalogue index, or the caller's own approved recipe (or shared in their company),
+/// exactly like <see cref="SaveRecipeHandler"/> (404 otherwise).</item>
+/// <item>An existing cookbook must be the caller's and visible (404). When it already holds the recipe: nothing is
+/// written and nothing saved (<c>alreadyInCookbook</c> true). A cookbook already holding
+/// <see cref="KitchenRules.MaxCookbookEntries"/> entries: 400 on <c>cookbookId</c>, like the 200-entry rule of
+/// <c>PUT /me/cookbooks/{id}</c>.</item>
+/// <item>A new cookbook: at the plan's cap of visible cookbooks, 409 <c>saved-limit-reached</c> with <c>kind</c> =
+/// <c>cookbook</c> (as <see cref="CreateCookbookHandler"/>).</item>
+/// <item>A recipe that is neither visibly saved nor the caller's own: at the plan's saved-recipe cap, 409
+/// <c>saved-limit-reached</c> with <c>kind</c> = <c>recipe</c> (as <see cref="SaveRecipeHandler"/>; a save hidden by a
+/// downgrade counts as not saved and is made visible again).</item>
+/// </list>
+/// Then the writes: the save (idempotent, the store's atomic cap), then the cookbook create or the append. The caps are
+/// re-checked atomically by the stores; only a concurrent request between the checks and the writes can make the second
+/// write fail after the save (the save is then kept, which is harmless).
+/// </summary>
+public sealed class AddRecipeToCookbookHandler(
+    ICookbookStore store,
+    ISavedItemsStore savedItems,
+    IOwnRecipeCardReader ownRecipes,
+    IKitchenTargetReader targetReader,
+    CatalogueIndex index,
+    SavedItemsPlanSync planSync,
+    PlanLimitsOptions limits)
+{
+    public async Task<AddRecipeToCookbookResponse> HandleAsync(AddRecipeToCookbookRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var (userId, level) = await planSync.SyncAsync(cancellationToken);
+        var tier = limits.For(level);
+        KitchenAccess.RequireCookbooks(tier);
+
+        var isOwn = await RecipeSaves.ResolveAsync(ownRecipes, index, userId, request.RecipeId, cancellationToken);
+
+        CookbookRecord? current = null;
+        if (request.CookbookId is { } cookbookId)
+        {
+            current = await store.GetAsync(userId, cookbookId, cancellationToken)
+                ?? throw new EntityNotFoundException("Cookbook", cookbookId.ToString());
+            if (current.Entries.Any(e => e.Kind == KitchenItemKind.Recipe && e.TargetId == request.RecipeId))
+            {
+                return new AddRecipeToCookbookResponse(current.Id, current.Name, AlreadyInCookbook: true, SavedNow: false);
+            }
+
+            if (current.Entries.Count >= KitchenRules.MaxCookbookEntries)
+            {
+                throw new ValidationException([new ValidationFailure(
+                    "cookbookId", $"A cookbook holds at most {KitchenRules.MaxCookbookEntries} entries.")]);
+            }
+        }
+        else if (tier.Cookbooks is { } cookbookLimit && (await store.ListAsync(userId, cancellationToken)).Cookbooks.Count >= cookbookLimit)
+        {
+            throw new SavedLimitReachedException(SavedItemKind.Cookbook, cookbookLimit);
+        }
+
+        var targets = await targetReader.ReadAsync(userId, cancellationToken);
+        var needsSave = !isOwn && !targets.SavedRecipeIds.Contains(request.RecipeId);
+        var saveLimit = RecipeSaves.LimitFor(isOwn, tier);
+        if (needsSave && saveLimit is { } recipeLimit && await savedItems.CountRecipesAsync(userId, cancellationToken) >= recipeLimit)
+        {
+            throw new SavedLimitReachedException(SavedItemKind.Recipe, recipeLimit);
+        }
+
+        // Writes: the save first (idempotent), then the cookbook.
+        var savedNow = needsSave
+            && await RecipeSaves.SaveAsync(savedItems, userId, request.RecipeId, saveLimit, cancellationToken) == SaveOutcome.Saved;
+        var entry = new CookbookEntryWrite(KitchenItemKind.Recipe, request.RecipeId);
+        if (current is not null)
+        {
+            var write = new CookbookWrite(
+                current.Id,
+                current.Name,
+                current.Description,
+                [.. current.Entries.OrderBy(e => e.Position).Select(e => new CookbookEntryWrite(e.Kind, e.TargetId)), entry]);
+            if (await store.UpdateAsync(userId, write, cancellationToken) != KitchenWriteOutcome.Updated)
+            {
+                throw new EntityNotFoundException("Cookbook", current.Id.ToString());
+            }
+
+            return new AddRecipeToCookbookResponse(current.Id, current.Name, AlreadyInCookbook: false, savedNow);
+        }
+
+        var created = new CookbookWrite(
+            Guid.CreateVersion7(), request.NewCookbook!.Name.Trim(), KitchenRules.Clean(request.NewCookbook.Description), [entry]);
+        if (await store.CreateAsync(userId, created, tier.Cookbooks, cancellationToken) == KitchenWriteOutcome.LimitReached)
+        {
+            throw new SavedLimitReachedException(SavedItemKind.Cookbook, tier.Cookbooks ?? 0);
+        }
+
+        return new AddRecipeToCookbookResponse(created.Id, created.Name, AlreadyInCookbook: false, savedNow);
     }
 }
 

@@ -8,7 +8,7 @@
 import type { MealSlot } from './mealSlot';
 
 /**
- * The body of `PUT /api/v1/me/meal-plan/entries/{id}`: every field is written.
+ * The body of `PUT /api/v1/me/meal-plan/entries/{id}`: every field is written (an omitted `time` clears it).
  */
 export interface UpdateMealPlanEntryRequest {
   /** The new day. */
@@ -22,4 +22,9 @@ export interface UpdateMealPlanEntryRequest {
      * @nullable
      */
   servings: number | null;
+  /**
+     * The time of day (`HH:mm:ss`, whole minutes: seconds 0), or null (or omitted) for none.
+     * @nullable
+     */
+  time?: string | null;
 }
