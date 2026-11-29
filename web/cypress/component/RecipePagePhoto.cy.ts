@@ -168,7 +168,7 @@ describe('Recipe page photo visual baselines', () => {
 
   it('the hero with a photo, 360 px phone', () => {
     stubPhotoLoads();
-    cy.viewport(360, 1100);
+    cy.viewport(360, 1500);
     mountRecipe('en', photoRecipe());
 
     cy.wait('@photo');
@@ -176,6 +176,12 @@ describe('Recipe page photo visual baselines', () => {
       expect(($img[0] as HTMLImageElement).naturalWidth).to.be.greaterThan(0);
     });
     freezeAnimations();
+    // The mobile back bar is sticky: the element screenshot scrolls and would stitch it in a second time between the buttons.
+    cy.document().then((doc) => {
+      const style = doc.createElement('style');
+      style.textContent = '[class*="topBar"] { position: static !important; }';
+      doc.head.append(style);
+    });
     dc('recipe-page').find('header').first().matchImage(MATCH);
   });
 });
