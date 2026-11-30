@@ -48,7 +48,8 @@ internal static class BillingEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status429TooManyRequests)
-            .ProducesProblem(StatusCodes.Status502BadGateway);
+            .ProducesProblem(StatusCodes.Status502BadGateway)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         billing.MapPost("/checkout-quote", async (
                 CheckoutQuoteRequest request,
@@ -68,7 +69,8 @@ internal static class BillingEndpoints
                 "the withdrawal deadline for a purchase now and `deferredStartAt` (the start when the box is unticked). " +
                 "403 `feature-disabled` while checkout is off, `plan-managed-by-company` for company members, " +
                 "`plan-not-purchasable` for staff; 409 `subscription-exists` while a subscription runs; 502 " +
-                "`payment-provider-error`.");
+                "`payment-provider-error`; 503 `code` = `tax-not-configured` when the provider's tax set-up is incomplete " +
+                "(an operator fix, not transient: show \"checkout temporarily unavailable\", never an untaxed price).");
 
         billing.MapPost("/checkout", async (
                 StartCheckoutRequest request,
@@ -86,7 +88,7 @@ internal static class BillingEndpoints
                 "the payment page and returns `redirectUrl`: send the browser there. After paying the provider returns to " +
                 "`/{lang}/checkout/return?session_id=…`; poll `GET /me/subscription` until `status` is `active` (or " +
                 "`pendingStart` for a deferred start / a delayed payment), then call `POST /auth/refresh` so the token " +
-                "carries the plan. Nothing is granted by this call. Same 403 / 409 / 502 rules as the quote.");
+                "carries the plan. Nothing is granted by this call. Same 403 / 409 / 502 / 503 rules as the quote.");
     }
 
     private static void MapMySubscription(RouteGroupBuilder v1)

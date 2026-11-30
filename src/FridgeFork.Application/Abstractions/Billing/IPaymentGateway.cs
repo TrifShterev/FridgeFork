@@ -351,8 +351,11 @@ public sealed class WebhookSignatureException : Exception
     }
 }
 
-/// <summary>The payment provider refused or failed a call. Maps to <b>502</b> <c>payment-provider-error</c>; never carries card data.</summary>
-public sealed class PaymentProviderException : Exception
+/// <summary>
+/// The payment provider refused or failed a call. Maps to <b>502</b> <c>payment-provider-error</c>; never carries card data.
+/// Subclass: <see cref="PaymentTaxNotConfiguredException"/> (503 <c>tax-not-configured</c>).
+/// </summary>
+public class PaymentProviderException : Exception
 {
     public PaymentProviderException()
         : base("The payment provider failed.")
@@ -365,6 +368,30 @@ public sealed class PaymentProviderException : Exception
     }
 
     public PaymentProviderException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}
+
+/// <summary>
+/// The provider refused a price or checkout because its tax set-up is incomplete (Stripe: Stripe Tax not activated, or the
+/// head office / origin address missing). An operator problem, not a user one: maps to <b>503</b> <c>tax-not-configured</c>.
+/// Never answered with untaxed prices instead. Derives from <see cref="PaymentProviderException"/>, so existing provider
+/// catches still handle it.
+/// </summary>
+public sealed class PaymentTaxNotConfiguredException : PaymentProviderException
+{
+    public PaymentTaxNotConfiguredException()
+        : base("The payment provider's tax settings are not configured.")
+    {
+    }
+
+    public PaymentTaxNotConfiguredException(string message)
+        : base(message)
+    {
+    }
+
+    public PaymentTaxNotConfiguredException(string message, Exception innerException)
         : base(message, innerException)
     {
     }

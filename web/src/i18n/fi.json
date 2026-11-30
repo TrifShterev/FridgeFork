@@ -1688,7 +1688,7 @@
     "extraFridgesBody": "Ilmainen paketti sisältää yhden jääkaapin. Lisäjääkaapit, joiden välillä voit vaihtaa: Ilmainen {{free}}, Pro {{pro}} ja Premium {{premium}}.",
     "getPro": "Hanki Pro",
     "goPremium": "Siirry Premiumiin",
-    "fromPrice": "{{plan}} alkaen {{price}}/kk, sis. ALV",
+    "fromPrice": "{{plan}} alkaen {{price}}/kk + ALV",
     "planName": {
       "pro": "Pro",
       "premium": "Premium"
@@ -1903,7 +1903,7 @@
     "trySearch": "Hae reseptejä",
     "soonTitle": "Maksut tulevat pian",
     "comingSoon": "Maksaminen tulee pian käyttöön. Toistaiseksi pyydä Pro-pakettia tililläsi, niin otamme sen käyttöön.",
-    "priceMonthly": "{{price}} kuukaudessa",
+    "priceMonthly": "{{price}} kuukaudessa + ALV",
     "snapSoon": "SnapMyFridge (jääkaapin kuvasta tuotteiksi) tulossa pian.",
     "youArePremium": "Käytössäsi on Premium",
     "priceYearlyTotal": "{{price}}/kk vuosilaskutuksella: {{total}} vuodessa (säästä {{percent}} %)",
@@ -1949,12 +1949,11 @@
       },
       "caption": "Mitä kukin paketti sisältää",
       "feature": "Mitä saat",
-      "inclVat": "sis. ALV {{rate}} %",
-      "inclVatShort": "sis. ALV"
+      "inclVat": "+ ALV"
     },
     "snapLink": "Mikä SnapMyFridge on?",
     "billedMonthly": "Laskutetaan joka kuukausi",
-    "billedYearly": "Laskutetaan vuosittain: {{total}} (säästät {{percent}} %)",
+    "billedYearly": "Laskutetaan vuosittain: {{total}} + ALV (säästät {{percent}} %)",
     "billing": {
       "label": "Laskutusjakso",
       "monthly": "Kuukausittain",
@@ -2164,30 +2163,29 @@
     "proMonthly": {
       "title": "Pro kuukausittain",
       "tagline": "Cappuccinon hinnalla",
-      "price": "{{price}}/kk",
+      "price": "{{price}}/kk + ALV",
       "description": "Kaikki ilmaisesta, enemmän tilaa. Pyöräytykset 24 tunnissa: {{spins}} resepteille ja {{spins}} menuille. Tallennetut reseptit: {{recipes}}, tallennetut menut: {{menus}}. Tulostaa tallentamasi reseptit. SnapMyFridge: {{photos}} kuvaa 24 tunnissa."
     },
     "proYearly": {
       "title": "Pro vuosittain",
-      "price": "{{price}}/kk",
+      "price": "{{price}}/kk + ALV",
       "description": "Samat Pro-ominaisuudet, laskutetaan kerran vuodessa."
     },
     "save": "Säästä {{percent}} %",
     "bestValue": "Edullisin",
-    "vatNote": "Kaikki hinnat sisältävät ALV:n ({{rate}} %). Lopullinen ALV lasketaan kassalla.",
+    "vatNote": "+ ALV. Maasi ALV-kanta lisätään kassalla.",
     "premiumMonthly": {
       "title": "Premium kuukausittain",
       "tagline": "Pro sekä rajattomat pyöräytykset ja kuvat",
-      "price": "{{price}}/kk",
+      "price": "{{price}}/kk + ALV",
       "description": "Kaikki Prosta, rajattomat pyöräytykset ja kuvat. Tallennetut reseptit: {{recipes}}, tallennetut menut: {{menus}}. Tulostaa minkä tahansa reseptin."
     },
     "premiumYearly": {
       "title": "Premium vuosittain",
-      "price": "{{price}}/kk",
+      "price": "{{price}}/kk + ALV",
       "description": "Samat Premium-ominaisuudet, laskutetaan kerran vuodessa."
     },
-    "yearlyTotal": "{{total}} vuosilaskutuksella, säästä {{percent}} %",
-    "vatNoteShort": "Kaikki hinnat sisältävät ALV:n. Lopullinen ALV lasketaan kassalla."
+    "yearlyTotal": "{{total}} vuosilaskutuksella + ALV, säästä {{percent}} %"
   },
   "legal": {
     "nav": "Oikeudelliset tiedot",
@@ -3926,6 +3924,7 @@
       "prepaid-yearly-only": "Kertamaksu on mahdollinen vain vuosipaketeille.",
       "consent-wording-outdated": "Tämän sivun ehdot muuttuivat. Lue ne uudelleen ja paina Maksa uudelleen.",
       "payment-provider-error": "Maksupalvelu ei vastannut. Mitään ei veloitettu. Yritä uudelleen.",
+      "tax-not-configured": "Maksaminen ei ole vielä mahdollista: veron laskentaa ei ole määritetty. Mitään ei veloitettu.",
       "withdrawal-period-over": "14 päivän peruutusaika on päättynyt.",
       "withdrawal-not-eligible": "Tätä tilausta ei voi peruuttaa verkossa. Ota meihin yhteyttä.",
       "no-subscription": "Tilausta, jolle tämän voisi tehdä, ei ole.",
@@ -3982,13 +3981,16 @@
       "methodLegend": "Miten haluat maksaa?",
       "autoRenew": {
         "title": "Uusiutuu automaattisesti",
-        "description": "Kortti, Klarna, SEPA-suoraveloitus. Uusiutuu, kunnes peruutat."
+        "description": "Kortti, Klarna, SEPA-suoraveloitus. Uusiutuu, kunnes peruutat.",
+        "prepaidHint": "Maksatko MobilePaylla tai pankkisiirrolla? Valitse ”Maksa kerran vuodeksi”."
       },
       "prepaid": {
-        "title": "Maksa kerran vuodeksi",
+        "title": "Maksa kerran vuodeksi — MobilePay tai pankkisiirto",
         "description": "MobilePay, pankkisiirto. Ei automaattista uusiutumista.",
         "note": "Tämä paketti ei uusiudu itsestään: muistutamme ennen sen päättymistä. Pankkisiirto aktivoi pakettisi, kun raha saapuu."
       },
+      "monthlyPrepaidNote": "MobilePay ja pankkisiirto ovat käytettävissä vuosipaketeilla.",
+      "switchYearlyPrepaid": "Vaihda vuosipakettiin ja maksa kerran",
       "quoteTitle": "Hinta ja ehdot",
       "net": "Hinta ilman ALV:tä",
       "vat": "ALV {{rate}} %",

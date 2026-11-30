@@ -18,7 +18,7 @@ function isPlanChoice(value: string): value is PlanChoice {
 /** Step 3: Free, Pro and Premium (each monthly or yearly) as radio cards. A paid plan is requested now and activated later. */
 export function PlanStep({ value, onChange, error }: PlanStepProps) {
   const { t } = useTranslation();
-  const { rate, checkoutEnabled } = usePlanVat();
+  const { checkoutEnabled } = usePlanVat();
 
   return (
     <>
@@ -37,7 +37,7 @@ export function PlanStep({ value, onChange, error }: PlanStepProps) {
         <PlanChoiceCards cyPrefix="signup-plan" includeFree />
       </RadioCardGroup>
       <p className={signup.vatNote} data-cy="signup-plan-vat-note">
-        {rate === undefined ? t('plans.vatNoteShort') : t('plans.vatNote', { rate })}
+        {t('plans.vatNote')}
       </p>
       <p className={signup.note} data-cy="signup-payment-note">
         {checkoutEnabled ? t('auth.signup.paymentNoteCheckout') : t('auth.signup.paymentNote')}

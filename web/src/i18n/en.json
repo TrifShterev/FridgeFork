@@ -1688,7 +1688,7 @@
     "extraFridgesBody": "Free keeps one fridge. Extra fridges you can switch between: Free {{free}}, Pro {{pro}} and Premium {{premium}}.",
     "getPro": "Get Pro",
     "goPremium": "Go Premium",
-    "fromPrice": "{{plan}} from {{price}}/month, incl. VAT",
+    "fromPrice": "{{plan}} from {{price}}/month + VAT",
     "planName": {
       "pro": "Pro",
       "premium": "Premium"
@@ -1903,7 +1903,7 @@
     "trySearch": "Search recipes",
     "soonTitle": "Payments are coming soon",
     "comingSoon": "Payments are coming soon. For now, ask for Pro in your account and we'll activate it.",
-    "priceMonthly": "{{price}} per month",
+    "priceMonthly": "{{price}} per month + VAT",
     "snapSoon": "SnapMyFridge (turn a photo of your fridge into products) is coming soon.",
     "youArePremium": "You're on Premium",
     "priceYearlyTotal": "{{price}}/month billed yearly: {{total}} per year (save {{percent}}%)",
@@ -1949,12 +1949,11 @@
       },
       "caption": "What each plan includes",
       "feature": "What you get",
-      "inclVat": "incl. VAT {{rate}} %",
-      "inclVatShort": "incl. VAT"
+      "inclVat": "+ VAT"
     },
     "snapLink": "What is SnapMyFridge?",
     "billedMonthly": "Billed every month",
-    "billedYearly": "Billed yearly: {{total}} (save {{percent}}%)",
+    "billedYearly": "Billed yearly: {{total}} + VAT (save {{percent}}%)",
     "billing": {
       "label": "Billing period",
       "monthly": "Monthly",
@@ -2164,30 +2163,29 @@
     "proMonthly": {
       "title": "Pro monthly",
       "tagline": "At the price of a cappuccino",
-      "price": "{{price}}/month",
+      "price": "{{price}}/month + VAT",
       "description": "Everything in Free, with more room. Spins every 24 hours: {{spins}} for recipes and {{spins}} for menus. Saved recipes: {{recipes}}, saved menus: {{menus}}. Prints your saved recipes. SnapMyFridge: {{photos}} photos every 24 hours."
     },
     "proYearly": {
       "title": "Pro yearly",
-      "price": "{{price}}/month",
+      "price": "{{price}}/month + VAT",
       "description": "The same Pro features, billed once a year."
     },
     "save": "Save {{percent}}%",
     "bestValue": "Best value",
-    "vatNote": "All prices include VAT at {{rate}} %. The final VAT is calculated at checkout.",
+    "vatNote": "+ VAT. The VAT rate of your country is added at checkout.",
     "premiumMonthly": {
       "title": "Premium monthly",
       "tagline": "Pro, plus unlimited spins and photos",
-      "price": "{{price}}/month",
+      "price": "{{price}}/month + VAT",
       "description": "Everything in Pro, with unlimited spins and photos. Saved recipes: {{recipes}}, saved menus: {{menus}}. Prints any recipe."
     },
     "premiumYearly": {
       "title": "Premium yearly",
-      "price": "{{price}}/month",
+      "price": "{{price}}/month + VAT",
       "description": "The same Premium features, billed once a year."
     },
-    "yearlyTotal": "{{total}} billed yearly, save {{percent}}%",
-    "vatNoteShort": "All prices include VAT. The final VAT is calculated at checkout."
+    "yearlyTotal": "{{total}} billed yearly + VAT, save {{percent}}%"
   },
   "legal": {
     "nav": "Legal",
@@ -3926,6 +3924,7 @@
       "prepaid-yearly-only": "Paying once is possible for yearly plans only.",
       "consent-wording-outdated": "The terms on this page changed. Please read them again and press Pay once more.",
       "payment-provider-error": "The payment provider did not answer. Nothing was charged. Please try again.",
+      "tax-not-configured": "Payments are not available yet: tax calculation is not configured. Nothing was charged.",
       "withdrawal-period-over": "The 14-day withdrawal period is over.",
       "withdrawal-not-eligible": "This subscription cannot be withdrawn from online. Contact us.",
       "no-subscription": "There is no subscription to do this with.",
@@ -3982,13 +3981,16 @@
       "methodLegend": "How do you want to pay?",
       "autoRenew": {
         "title": "Renews automatically",
-        "description": "Card, Klarna, SEPA Direct Debit. Renews until you cancel."
+        "description": "Card, Klarna, SEPA Direct Debit. Renews until you cancel.",
+        "prepaidHint": "Paying with MobilePay or bank transfer? Choose “Pay once for a year”."
       },
       "prepaid": {
-        "title": "Pay once for a year",
+        "title": "Pay once for a year — MobilePay or bank transfer",
         "description": "MobilePay, bank transfer. No automatic renewal.",
         "note": "This plan does not renew by itself: we remind you before it ends. A bank transfer activates your plan when the money arrives."
       },
+      "monthlyPrepaidNote": "MobilePay and bank transfer are available with yearly plans.",
+      "switchYearlyPrepaid": "Switch to the yearly plan and pay once",
       "quoteTitle": "Price and terms",
       "net": "Price excl. VAT",
       "vat": "VAT {{rate}} %",

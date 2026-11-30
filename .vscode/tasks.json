@@ -66,10 +66,44 @@
             }
         },
         {
+            "label": "Stripe Webhooks",
+            "type": "process",
+            "command": "powershell",
+            "args": [
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "${workspaceFolder}\\docs\\billing\\stripe-listen.ps1"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "isBackground": true,
+            "problemMatcher": {
+                "owner": "stripe",
+                "pattern": {
+                    "regexp": "^\\s*(.*)$",
+                    "message": 1
+                },
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": "^\\s*.*$",
+                    "endsPattern": "Ready!"
+                }
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": false
+            }
+        },
+        {
             "label": "Start FridgeFork",
             "dependsOn": [
                 "Start Backend",
-                "Start Frontend"
+                "Start Frontend",
+                "Stripe Webhooks"
             ],
             "dependsOrder": "parallel",
             "problemMatcher": []

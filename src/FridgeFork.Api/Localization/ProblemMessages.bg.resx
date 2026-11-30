@@ -234,4 +234,10 @@
   <data name="Title.PaymentProviderError" xml:space="preserve">
     <value>Услугата за плащане не отговори. Тази заявка не е таксувала нищо; опитайте отново.</value>
   </data>
+  <data name="Title.TaxNotConfigured" xml:space="preserve">
+    <value>Плащането временно не е достъпно.</value>
+  </data>
+  <data name="Detail.TaxNotConfigured" xml:space="preserve">
+    <value>В момента данъците за тази покупка не могат да бъдат изчислени. Нищо не е таксувано; опитайте отново по-късно.</value>
+  </data>
 </root>

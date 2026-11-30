@@ -75,6 +75,7 @@ internal sealed partial class ApiExceptionHandler(
             UnsupportedLanguageException unsupported => Unsupported(unsupported, extensions),
             TranslationFailedException => (StatusCodes.Status503ServiceUnavailable, ProblemTypes.TranslationFailed,
                 ProblemMessages.TitleTranslationFailed, ProblemMessages.DetailTranslationFailed),
+            PaymentTaxNotConfiguredException => TaxNotConfigured(extensions),
             PaymentProviderException => PaymentProvider(extensions),
             RefundExceedsRemainingException exceeds => RefundExceeds(exceeds, extensions),
             WebhookSignatureException => (StatusCodes.Status400BadRequest, ProblemTypes.BadRequest, ProblemMessages.TitleBadRequest, null),
@@ -319,6 +320,13 @@ internal sealed partial class ApiExceptionHandler(
     {
         extensions["code"] = BillingProblemCodes.PaymentProviderError;
         return (StatusCodes.Status502BadGateway, ProblemTypes.PaymentProviderError, ProblemMessages.TitlePaymentProviderError, null);
+    }
+
+    /// <summary>The provider's tax set-up is incomplete (operator fix; the gateway logged a warning). No Retry-After: it is not transient.</summary>
+    private static (int, string, string, string?) TaxNotConfigured(Dictionary<string, object?> extensions)
+    {
+        extensions["code"] = BillingProblemCodes.TaxNotConfigured;
+        return (StatusCodes.Status503ServiceUnavailable, ProblemTypes.TaxNotConfigured, ProblemMessages.TitleTaxNotConfigured, ProblemMessages.DetailTaxNotConfigured);
     }
 
     private static (int, string, string, string?) RefundExceeds(RefundExceedsRemainingException exceeds, Dictionary<string, object?> extensions)

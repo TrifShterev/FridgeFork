@@ -33,14 +33,14 @@ describe('Pro page: the Premium section', () => {
 
       dc('pro-premium').should('be.visible');
       dc('pro-premium-prices').should('be.visible');
-      dc('pro-premium-price-monthly').should('have.text', t(lang, 'pro.priceMonthly', { price: money(lang, PLANS.premiumMonthly.priceInclVat) }));
+      dc('pro-premium-price-monthly').should('have.text', t(lang, 'pro.priceMonthly', { price: money(lang, PLANS.premiumMonthly.price) }));
       dc('pro-premium-price-yearly').should('not.exist');
 
       dc('pro-billing-yearly').click();
 
       dc('pro-premium-price-monthly').should('not.exist');
-      dc('pro-premium-price-yearly').should('have.text', t(lang, 'pro.priceMonthly', { price: money(lang, PLANS.premiumYearly.monthlyEquivalentInclVat) }));
-      dc('pro-premium-prices').should('contain.text', t(lang, 'pro.billedYearly', { total: money(lang, PLANS.premiumYearly.priceInclVat), percent: PLANS.premiumYearly.discountPercent }));
+      dc('pro-premium-price-yearly').should('have.text', t(lang, 'pro.priceMonthly', { price: money(lang, PLANS.premiumYearly.monthlyEquivalent) }));
+      dc('pro-premium-prices').should('contain.text', t(lang, 'pro.billedYearly', { total: money(lang, PLANS.premiumYearly.price), percent: PLANS.premiumYearly.discountPercent }));
     });
 
     it(`/${lang}: shows the plan rows (limits, Not included, Unlimited), and the SnapMyFridge row and note while the scanner is in beta`, () => {
@@ -63,7 +63,7 @@ describe('Pro page: the Premium section', () => {
     cy.wait('@getPlans');
 
     dc('pro-prices').should('be.visible');
-    dc('pro-price-monthly').should('have.text', t('en', 'pro.priceMonthly', { price: money('en', PLANS.proMonthly.priceInclVat) }));
+    dc('pro-price-monthly').should('have.text', t('en', 'pro.priceMonthly', { price: money('en', PLANS.proMonthly.price) }));
     dc('pro-premium').should('be.visible');
     dc('pro-premium-prices').should('not.exist');
     dc('pro-premium-row-spins').should('be.visible');

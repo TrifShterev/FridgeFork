@@ -303,6 +303,7 @@ Business context for Stripe: www.fridgefork.com, "The app creates food recipes a
 
 - **Stripe:**
   - create the 4 Prices (EUR, tax-exclusive) and turn Stripe Tax on (FI registration, OSS);
+  - **Stripe Tax registrations are required, or VAT is 0 % everywhere** (found in the sandbox test 2026-11-30): add TWO registrations for FI: `standard` (`country_options[fi][standard][place_of_supply_scheme]=standard`) and `oss_union`. Verify with a tax calculation per country (FI 25.5 %, DE 19 %, BG 20 %, …). Head office FI and default tax code `txcd_10103000`, tax behaviour exclusive.
   - create a webhook endpoint for the 6 events;
   - set `Billing__Stripe__*` secrets in Container Apps.
 - **Switches:** keep `Billing:CheckoutEnabled=false` until legal sign-off, and `ProportionateCompensationEnabled=false` until the wording and calculation are approved.

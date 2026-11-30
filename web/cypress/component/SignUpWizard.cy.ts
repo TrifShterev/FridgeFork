@@ -421,16 +421,16 @@ describe('Sign-up wizard: the plan step', () => {
 
       // Free, Pro monthly and yearly, Premium monthly and yearly.
       cy.get('[data-cy="signup-plan"] input[type="radio"]').should('have.length', 5);
-      dc('signup-plan-premium-monthly-price').should('have.text', t(lang, 'plans.premiumMonthly.price', { price: money(lang, PLANS.premiumMonthly.priceInclVat) }));
-      dc('signup-plan-premium-yearly-price').should('have.text', t(lang, 'plans.premiumYearly.price', { price: money(lang, PLANS.premiumYearly.monthlyEquivalentInclVat) }));
+      dc('signup-plan-premium-monthly-price').should('have.text', t(lang, 'plans.premiumMonthly.price', { price: money(lang, PLANS.premiumMonthly.price) }));
+      dc('signup-plan-premium-yearly-price').should('have.text', t(lang, 'plans.premiumYearly.price', { price: money(lang, PLANS.premiumYearly.monthlyEquivalent) }));
       dc('signup-plan-premium-yearly-badge').should('have.text', t(lang, 'plans.bestValue'));
       dc('signup-plan-free').should('be.checked');
       dc('signup-plan-free-price').should('have.text', t(lang, 'plans.free.price'));
-      dc('signup-plan-pro-monthly-price').should('have.text', t(lang, 'plans.proMonthly.price', { price: money(lang, PLANS.proMonthly.priceInclVat) }));
+      dc('signup-plan-pro-monthly-price').should('have.text', t(lang, 'plans.proMonthly.price', { price: money(lang, PLANS.proMonthly.price) }));
       dc('signup-plan-pro-monthly-description').should('contain.text', t(lang, 'plans.proMonthly.tagline'));
       // The yearly card shows only the per-month price ("€4.49/month"), never the yearly total.
       // The yearly card shows the per-month price and the yearly total in its description.
-      dc('signup-plan-pro-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, PLANS.proYearly.priceInclVat), percent: 10 }));
+      dc('signup-plan-pro-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, PLANS.proYearly.price), percent: 10 }));
       dc('signup-plan-pro-yearly-badge').should('have.text', t(lang, 'plans.bestValue'));
       dc('signup-plan-free-badge').should('not.exist');
       dc('signup-payment-note').should('have.text', t(lang, 'auth.signup.paymentNote'));
@@ -446,8 +446,8 @@ describe('Sign-up wizard: the plan step', () => {
       stepIs('plan');
       cy.wait('@getPlans');
       dc('signup-plan-pro-yearly-price').should('be.visible');
-      dc('signup-plan-pro-monthly-price').should('have.text', t(lang, 'plans.proMonthly.price', { price: money(lang, PLANS.proMonthly.priceInclVat) }));
-      dc('signup-plan-vat-note').should('be.visible').and('have.text', t(lang, 'plans.vatNote', { rate: new Intl.NumberFormat(lang).format(PLANS.displayVatRatePercent) }));
+      dc('signup-plan-pro-monthly-price').should('have.text', t(lang, 'plans.proMonthly.price', { price: money(lang, PLANS.proMonthly.price) }));
+      dc('signup-plan-vat-note').should('be.visible').and('have.text', t(lang, 'plans.vatNote', {}));
       // Under the cards: it follows the radio group in the page.
       dc('signup-plan').then(($group) => {
         dc('signup-plan-vat-note').then(($note) => {
@@ -459,9 +459,9 @@ describe('Sign-up wizard: the plan step', () => {
   });
 
   it('the VAT note is the exact text each language promises', () => {
-    expect(t('en', 'plans.vatNote', { rate: 25.5 })).to.equal('All prices include VAT at 25.5 %. The final VAT is calculated at checkout.');
-    expect(t('fi', 'plans.vatNote', { rate: 25.5 })).to.equal('Kaikki hinnat sisältävät ALV:n (25.5 %). Lopullinen ALV lasketaan kassalla.');
-    expect(t('bg', 'plans.vatNote', { rate: 25.5 })).to.equal('Всички цени включват ДДС от 25.5 %. Окончателният ДДС се изчислява при плащането.');
+    expect(t('en', 'plans.vatNote')).to.equal('+ VAT. The VAT rate of your country is added at checkout.');
+    expect(t('fi', 'plans.vatNote')).to.equal('+ ALV. Maasi ALV-kanta lisätään kassalla.');
+    expect(t('bg', 'plans.vatNote')).to.equal('+ ДДС. ДДС за вашата държава се добавя при плащането.');
   });
 
   it('the displayed prices are exactly what the API said, so a changed price is shown without a code change', () => {
@@ -478,9 +478,9 @@ describe('Sign-up wizard: the plan step', () => {
     fillProfile();
     next();
 
-    dc('signup-plan-pro-monthly-price').should('contain.text', money('en', 7.53));
-    dc('signup-plan-pro-yearly-price').should('have.text', t('en', 'plans.proYearly.price', { price: money('en', 6.02) })).and('not.contain.text', money('en', 72.29));
-    dc('signup-plan-pro-yearly-description').should('contain.text', money('en', 72.29));
+    dc('signup-plan-pro-monthly-price').should('contain.text', money('en', 6));
+    dc('signup-plan-pro-yearly-price').should('have.text', t('en', 'plans.proYearly.price', { price: money('en', 4.8) })).and('not.contain.text', money('en', 57.6));
+    dc('signup-plan-pro-yearly-description').should('contain.text', money('en', 57.6));
   });
 
   it('without prices (the request failed) the Pro cards show no price and no badge, and the wizard still works', () => {
@@ -496,7 +496,7 @@ describe('Sign-up wizard: the plan step', () => {
     dc('signup-plan-pro-monthly-price').should('not.exist');
     dc('signup-plan-pro-yearly-price').should('not.exist');
     dc('signup-plan-pro-yearly-badge').should('not.exist');
-    dc('signup-plan-vat-note').should('have.text', t('en', 'plans.vatNoteShort'));
+    dc('signup-plan-vat-note').should('have.text', t('en', 'plans.vatNote'));
     next();
     stepIs('agreements');
   });

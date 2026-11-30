@@ -11,29 +11,29 @@ import { registerViaApi } from '../support/signupFlow';
 const money = (lang: string, amount: number) => new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR' }).format(amount);
 
 describe('Plan prices: the monthly figure only, and no VAT note outside sign-up', () => {
-  it('the Plan tab: the yearly card says €5.63/month with its yearly total, and says the prices include VAT', () => {
+  it('the Plan tab: the yearly card says €4.49/month with its yearly total, and says the prices are net, plus VAT', () => {
     registerViaApi(undefined, { plan: 'free' }).then((account) => {
       signInThroughForm('en', account);
       cy.visit('/en/account?tab=plan');
 
-      cy.dataCy('account-plan-pro-yearly-price').should('have.text', t('en', 'plans.proYearly.price', { price: money('en', 5.63) }));
-      cy.dataCy('account-plan-pro-monthly-price').should('have.text', t('en', 'plans.proMonthly.price', { price: money('en', 6.26) }));
-      cy.dataCy('account-plan-pro-yearly-description').should('contain.text', money('en', 67.63));
-      cy.dataCy('account-plan-vat-note').should('have.text', t('en', 'plans.vatNote', { rate: 25.5 }));
+      cy.dataCy('account-plan-pro-yearly-price').should('have.text', t('en', 'plans.proYearly.price', { price: money('en', 4.49) }));
+      cy.dataCy('account-plan-pro-monthly-price').should('have.text', t('en', 'plans.proMonthly.price', { price: money('en', 4.99) }));
+      cy.dataCy('account-plan-pro-yearly-description').should('contain.text', money('en', 53.89));
+      cy.dataCy('account-plan-vat-note').should('have.text', t('en', 'plans.vatNote', {}));
     });
   });
 
   LANGS.forEach((lang) => {
-    it(`/${lang}/pro: the prices list the yearly plan per month with its yearly total, and say they include VAT`, () => {
+    it(`/${lang}/pro: the prices list the yearly plan per month with its yearly total, and say they are plus VAT`, () => {
       cy.visit(`/${lang}/pro`);
 
       cy.dataCy('pro-prices').should('be.visible');
-      cy.dataCy('pro-price-monthly').should('have.text', t(lang, 'pro.priceMonthly', { price: money(lang, 6.26) }));
+      cy.dataCy('pro-price-monthly').should('have.text', t(lang, 'pro.priceMonthly', { price: money(lang, 4.99) }));
       // The page opens on Monthly: switch to Yearly for the per-month figure and the yearly total.
       cy.dataCy('pro-billing-yearly').click();
-      cy.dataCy('pro-price-yearly').should('have.text', t(lang, 'pro.priceMonthly', { price: money(lang, 5.63) }));
-      cy.dataCy('pro-prices').should('contain.text', money(lang, 67.63));
-      cy.dataCy('pro-vat-note').should('have.text', t(lang, 'plans.vatNote', { rate: new Intl.NumberFormat(lang).format(25.5) }));
+      cy.dataCy('pro-price-yearly').should('have.text', t(lang, 'pro.priceMonthly', { price: money(lang, 4.49) }));
+      cy.dataCy('pro-prices').should('contain.text', money(lang, 53.89));
+      cy.dataCy('pro-vat-note').should('have.text', t(lang, 'plans.vatNote', {}));
       cy.dataCy('pro-pro-vat').should('be.visible');
       cy.dataCy('signup-plan-vat-note').should('not.exist');
     });

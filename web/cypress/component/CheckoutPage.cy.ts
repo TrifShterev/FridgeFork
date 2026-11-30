@@ -165,6 +165,60 @@ describe('Checkout page: Pay', () => {
   });
 });
 
+describe('Checkout page: tax not configured (503)', () => {
+  it('a 503 tax-not-configured quote shows the dedicated message, keeps Pay disabled and does not retry', () => {
+    stubPlans({ ...PLANS, checkoutEnabled: true });
+    cy.intercept({ method: 'POST', pathname: QUOTE_PATH }, problemResponse(503, 'tax-not-configured', { code: 'tax-not-configured' })).as('quote');
+    mountConnected('en', createElement(CheckoutPage), { user: USER, route: { path: '/:lang/checkout', entry: '/en/checkout?plan=proYearly' } });
+    cy.wait('@quote');
+
+    dc('billing-checkout-quote-error').should('have.text', t('en', 'billing.errors.tax-not-configured'));
+    dc('billing-checkout-pay').should('be.disabled');
+    // No automatic retry: still exactly one quote request after the page has settled.
+    dc('billing-checkout-quote-error').should('be.visible');
+    cy.get('@quote.all').should('have.length', 1);
+  });
+});
+
+describe('Checkout page: MobilePay is visible', () => {
+  it('the prepaid card title names MobilePay and bank transfer', () => {
+    mountCheckout();
+    cy.wait('@quote');
+    dc('billing-checkout-group-prepaid').should('exist');
+    cy.contains('[data-cy="billing-checkout-group"]', t('en', 'billing.checkout.prepaid.title')).should('exist');
+    expect(t('en', 'billing.checkout.prepaid.title')).to.equal('Pay once for a year — MobilePay or bank transfer');
+  });
+
+  ['proYearly', 'premiumYearly'].forEach((plan) => {
+    it(`${plan}: the auto-renew card carries the prepaid hint`, () => {
+      mountCheckout({}, undefined, `/en/checkout?plan=${plan}`);
+      cy.wait('@quote');
+      dc('billing-checkout-prepaid-hint').should('have.text', t('en', 'billing.checkout.autoRenew.prepaidHint'));
+      dc('billing-checkout-monthly-prepaid-note').should('not.exist');
+    });
+  });
+
+  [
+    ['proMonthly', 'billing-plan-pro-yearly', 'proYearly'],
+    ['premiumMonthly', 'billing-plan-premium-yearly', 'premiumYearly'],
+  ].forEach(([plan, yearlyCy, yearlyPlan]) => {
+    it(`${plan}: no hint, a note and a button that switch to ${yearlyPlan} with prepaid selected`, () => {
+      mountCheckout({}, undefined, `/en/checkout?plan=${plan}`);
+      cy.wait('@quote');
+      dc('billing-checkout-prepaid-hint').should('not.exist');
+      dc('billing-checkout-group-prepaid').should('not.exist');
+      dc('billing-checkout-monthly-prepaid-note').should('contain.text', t('en', 'billing.checkout.monthlyPrepaidNote'));
+      dc('billing-checkout-switch-yearly-prepaid').should('have.text', t('en', 'billing.checkout.switchYearlyPrepaid')).click();
+
+      cy.wait('@quote').its('request.body').should('deep.include', { plan: yearlyPlan, methodGroup: 'prepaid' });
+      dc(yearlyCy).should('be.checked');
+      dc('billing-checkout-group-prepaid').should('be.checked');
+      dc('billing-checkout-monthly-prepaid-note').should('not.exist');
+    });
+  });
+});
+
+// Last: the same-origin redirect test navigates the page, so nothing may mount after it.
 describe('Checkout page: the redirect is followed only when it is safe', () => {
   const payWith = (redirectUrl: string) => {
     mountCheckout();

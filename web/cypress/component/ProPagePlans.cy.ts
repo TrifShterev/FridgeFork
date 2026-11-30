@@ -58,9 +58,9 @@ describe('Pro page: the plan cards', () => {
     mountConnected('en', createElement(ProPage));
     cy.wait('@getPlans');
 
-    dc('pro-vat-note').should('have.text', t('en', 'plans.vatNote', { rate: PLANS.displayVatRatePercent }));
-    dc('pro-pro-vat').should('have.text', t('en', 'pro.compare.inclVat', { rate: PLANS.displayVatRatePercent }));
-    dc('pro-premium-vat').should('have.text', t('en', 'pro.compare.inclVat', { rate: PLANS.displayVatRatePercent }));
+    dc('pro-vat-note').should('have.text', t('en', 'plans.vatNote', {}));
+    dc('pro-pro-vat').should('have.text', t('en', 'pro.compare.inclVat', {}));
+    dc('pro-premium-vat').should('have.text', t('en', 'pro.compare.inclVat', {}));
   });
 
   it('a Free account has Free marked current, and Pro suggested when it is asked for (?plan=pro)', () => {

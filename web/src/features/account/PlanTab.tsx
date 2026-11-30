@@ -66,7 +66,7 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
   const update = useUpdateMyPlanRequest();
   const downgrade = useDowngradeMyPlan();
   const [searchParams] = useSearchParams();
-  const { rate: vatRate, checkoutEnabled } = usePlanVat();
+  const { checkoutEnabled } = usePlanVat();
   const subscriptionQuery = useGetMySubscription();
   const subscriptionData = subscriptionQuery.data;
   // A running subscription gives the plan: it is changed here (cancel, resume, withdraw), not asked for by hand.
@@ -244,7 +244,7 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
             <PlanChoiceCards cyPrefix="account-plan" includePro={!isPro} />
           </RadioCardGroup>
           <p className={styles.muted} data-cy="account-plan-vat-note">
-            {vatRate === undefined ? t('plans.vatNoteShort') : t('plans.vatNote', { rate: vatRate })}
+            {t('plans.vatNote')}
           </p>
           <div className={styles.actions}>
             {checkoutEnabled ? (

@@ -36,6 +36,12 @@ public static class BillingProblemCodes
     /// <summary>The payment provider failed (502).</summary>
     public const string PaymentProviderError = "payment-provider-error";
 
+    /// <summary>
+    /// The provider's tax set-up is incomplete (Stripe Tax not activated): no VAT-inclusive price can be quoted or charged,
+    /// so checkout is unavailable until an operator fixes it (503). Prices are never shown untaxed instead.
+    /// </summary>
+    public const string TaxNotConfigured = "tax-not-configured";
+
     /// <summary>The 14-day withdrawal period of the contract is over (409).</summary>
     public const string WithdrawalPeriodOver = "withdrawal-period-over";
 

@@ -113,10 +113,9 @@ interface PlanCardProps {
   /** Payments are live: the button is "Subscribe" and leads to checkout. */
   checkoutEnabled: boolean;
   /** The VAT rate the prices include (formatted), once GET /plans has answered. */
-  vatRate: string | undefined;
 }
 
-function PlanCard({ plan, tier, prices, snapAvailable, billing, full, current, highlighted, requestable, checkoutEnabled, vatRate }: PlanCardProps) {
+function PlanCard({ plan, tier, prices, snapAvailable, billing, full, current, highlighted, requestable, checkoutEnabled }: PlanCardProps) {
   const { t } = useTranslation();
   const lang = useLanguage();
   const planPrices = plan === 'pro' ? prices : plan === 'premium' ? prices?.premium : undefined;
@@ -175,7 +174,7 @@ function PlanCard({ plan, tier, prices, snapAvailable, billing, full, current, h
               </>
             )}
             <p className={styles.vat} data-cy={`pro-${plan}-vat`}>
-              {vatRate === undefined ? t('pro.compare.inclVatShort') : t('pro.compare.inclVat', { rate: vatRate })}
+              {t('pro.compare.inclVat')}
             </p>
           </div>
         ) : (
@@ -300,7 +299,7 @@ export function ProPage() {
   const [billing, setBilling] = useState<Billing>('monthly');
   const [pickedPlan, setPickedPlan] = useState<Plan | null>(null);
   const prices = usePlanPrices();
-  const { rate: vatRate, checkoutEnabled } = usePlanVat();
+  const { checkoutEnabled } = usePlanVat();
   // The numbers come from GET /plans; until they arrive the three plan cards are skeletons, never "0 spins".
   const limits = usePlanLimitsOrUndefined();
   const snapAvailable = useSnapFridgeAvailable();
@@ -329,7 +328,6 @@ export function ProPage() {
       highlighted={highlighted === plan}
       requestable={requestableFor(plan)}
       checkoutEnabled={checkoutEnabled}
-      vatRate={vatRate}
     />
   );
 
@@ -379,7 +377,7 @@ export function ProPage() {
         </SkeletonGroup>
       )}
       <p className={styles.vatNote} data-cy="pro-vat-note">
-        {vatRate === undefined ? t('plans.vatNoteShort') : t('plans.vatNote', { rate: vatRate })}
+        {t('plans.vatNote')}
       </p>
       <p className={styles.vatNote} data-cy="pro-snap-link-note">
         <Link to={paths.snapMyFridge(lang)} className={styles.snapLink} data-cy="pro-snap-link">

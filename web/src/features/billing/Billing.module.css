@@ -222,3 +222,13 @@
   align-items: center;
   gap: var(--ff-space-3);
 }
+
+.cardHint {
+  display: block;
+  margin-top: var(--ff-space-2);
+  font-weight: 600;
+}
+
+.noteText {
+  margin: 0 0 var(--ff-space-2);
+}

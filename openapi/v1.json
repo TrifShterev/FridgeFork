@@ -13883,7 +13883,7 @@
           "Billing"
         ],
         "summary": "Price with VAT and the terms for the checkout page",
-        "description": "`plan` (`proMonthly` … `premiumYearly`), `methodGroup` (`autoRenew`: card, Klarna, SEPA Direct Debit; `prepaid`: MobilePay, bank transfer, yearly plans only — else 400 `code` = `prepaid-yearly-only`) and the billing `country` (ISO alpha-2). Returns net, VAT, the rate and the **total** (`amountGross`, show this), whether it renews, the \"start now\" box's initial state (`startNowDefaultTicked`: render it like this), `startNowText` (show it exactly; plain text), `wordingVersion` (send it back), `compensationMayApply`, the withdrawal deadline for a purchase now and `deferredStartAt` (the start when the box is unticked). 403 `feature-disabled` while checkout is off, `plan-managed-by-company` for company members, `plan-not-purchasable` for staff; 409 `subscription-exists` while a subscription runs; 502 `payment-provider-error`.",
+        "description": "`plan` (`proMonthly` … `premiumYearly`), `methodGroup` (`autoRenew`: card, Klarna, SEPA Direct Debit; `prepaid`: MobilePay, bank transfer, yearly plans only — else 400 `code` = `prepaid-yearly-only`) and the billing `country` (ISO alpha-2). Returns net, VAT, the rate and the **total** (`amountGross`, show this), whether it renews, the \"start now\" box's initial state (`startNowDefaultTicked`: render it like this), `startNowText` (show it exactly; plain text), `wordingVersion` (send it back), `compensationMayApply`, the withdrawal deadline for a purchase now and `deferredStartAt` (the start when the box is unticked). 403 `feature-disabled` while checkout is off, `plan-managed-by-company` for company members, `plan-not-purchasable` for staff; 409 `subscription-exists` while a subscription runs; 502 `payment-provider-error`; 503 `code` = `tax-not-configured` when the provider's tax set-up is incomplete (an operator fix, not transient: show \"checkout temporarily unavailable\", never an untaxed price).",
         "operationId": "GetCheckoutQuote",
         "requestBody": {
           "content": {
@@ -13946,6 +13946,16 @@
               }
             }
           },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "200": {
             "description": "OK",
             "content": {
@@ -13980,7 +13990,7 @@
           "Billing"
         ],
         "summary": "Start a hosted checkout",
-        "description": "Stores the \"start now\" consent (`startNow` = the box's state when Pay was pressed, with the shown `wordingVersion`; an outdated one is 400 `code` = `consent-wording-outdated`: reload the quote), creates the payment page and returns `redirectUrl`: send the browser there. After paying the provider returns to `/{lang}/checkout/return?session_id=…`; poll `GET /me/subscription` until `status` is `active` (or `pendingStart` for a deferred start / a delayed payment), then call `POST /auth/refresh` so the token carries the plan. Nothing is granted by this call. Same 403 / 409 / 502 rules as the quote.",
+        "description": "Stores the \"start now\" consent (`startNow` = the box's state when Pay was pressed, with the shown `wordingVersion`; an outdated one is 400 `code` = `consent-wording-outdated`: reload the quote), creates the payment page and returns `redirectUrl`: send the browser there. After paying the provider returns to `/{lang}/checkout/return?session_id=…`; poll `GET /me/subscription` until `status` is `active` (or `pendingStart` for a deferred start / a delayed payment), then call `POST /auth/refresh` so the token carries the plan. Nothing is granted by this call. Same 403 / 409 / 502 / 503 rules as the quote.",
         "operationId": "StartCheckout",
         "requestBody": {
           "content": {
@@ -14035,6 +14045,16 @@
           },
           "502": {
             "description": "Bad Gateway",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
             "content": {
               "application/problem+json": {
                 "schema": {

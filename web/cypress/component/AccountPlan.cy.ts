@@ -48,14 +48,14 @@ describe('Account Plan tab: asking for Pro or Premium', () => {
       dc('account-plan-request-cancel').should('not.exist');
       cy.get(RADIO_SELECTOR).should('have.length', 4);
       dc('account-plan-pro-yearly').should('be.checked');
-      dc('account-plan-pro-monthly-price').should('have.text', t(lang, 'plans.proMonthly.price', { price: money(lang, PLANS.proMonthly.priceInclVat) }));
-      dc('account-plan-pro-yearly-price').should('have.text', t(lang, 'plans.proYearly.price', { price: money(lang, PLANS.proYearly.monthlyEquivalentInclVat) }));
+      dc('account-plan-pro-monthly-price').should('have.text', t(lang, 'plans.proMonthly.price', { price: money(lang, PLANS.proMonthly.price) }));
+      dc('account-plan-pro-yearly-price').should('have.text', t(lang, 'plans.proYearly.price', { price: money(lang, PLANS.proYearly.monthlyEquivalent) }));
       // The yearly card also shows the yearly total in its description.
-      dc('account-plan-pro-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, PLANS.proYearly.priceInclVat), percent: PLANS.proYearly.discountPercent }));
+      dc('account-plan-pro-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, PLANS.proYearly.price), percent: PLANS.proYearly.discountPercent }));
       dc('account-plan-pro-yearly-badge').should('have.text', t(lang, 'plans.bestValue'));
-      dc('account-plan-premium-monthly-price').should('have.text', t(lang, 'plans.premiumMonthly.price', { price: money(lang, PLANS.premiumMonthly.priceInclVat) }));
-      dc('account-plan-premium-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, PLANS.premiumYearly.priceInclVat), percent: PLANS.premiumYearly.discountPercent }));
-      dc('account-plan-premium-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, PLANS.premiumYearly.priceInclVat), percent: PLANS.premiumYearly.discountPercent }));
+      dc('account-plan-premium-monthly-price').should('have.text', t(lang, 'plans.premiumMonthly.price', { price: money(lang, PLANS.premiumMonthly.price) }));
+      dc('account-plan-premium-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, PLANS.premiumYearly.price), percent: PLANS.premiumYearly.discountPercent }));
+      dc('account-plan-premium-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, PLANS.premiumYearly.price), percent: PLANS.premiumYearly.discountPercent }));
       dc('account-plan-request').should('have.text', t(lang, 'account.plan.request', { plan: t(lang, 'pro.compare.planName.pro') })).and('be.enabled');
     });
 
@@ -63,8 +63,8 @@ describe('Account Plan tab: asking for Pro or Premium', () => {
       mountPlan(FREE_USER, lang);
       cy.wait('@getPlans');
       dc('account-plan-pro-yearly-price').should('be.visible');
-      dc('account-plan-pro-yearly-description').should('contain.text', money(lang, PLANS.proYearly.priceInclVat));
-      dc('account-plan-vat-note').should('have.text', t(lang, 'plans.vatNote', { rate: new Intl.NumberFormat(lang).format(PLANS.displayVatRatePercent) }));
+      dc('account-plan-pro-yearly-description').should('contain.text', money(lang, PLANS.proYearly.price));
+      dc('account-plan-vat-note').should('have.text', t(lang, 'plans.vatNote', {}));
     });
   });
 
@@ -161,7 +161,7 @@ describe('Account Plan tab: asking for Pro or Premium', () => {
     mountPlan(FREE_USER, 'en', PLANS_WITHOUT_PREMIUM);
     cy.wait('@getPlans');
 
-    dc('account-plan-pro-monthly-price').should('have.text', t('en', 'plans.proMonthly.price', { price: money('en', PLANS.proMonthly.priceInclVat) }));
+    dc('account-plan-pro-monthly-price').should('have.text', t('en', 'plans.proMonthly.price', { price: money('en', PLANS.proMonthly.price) }));
     dc('account-plan-premium-monthly').should('exist');
     dc('account-plan-premium-monthly-price').should('not.exist');
     dc('account-plan-premium-yearly-price').should('not.exist');

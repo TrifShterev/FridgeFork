@@ -45,8 +45,7 @@ export function CheckoutPage() {
   const lang = useLanguage();
   const signedIn = useIsSignedIn();
   const [searchParams] = useSearchParams();
-  const { rate, checkoutEnabled } = usePlanVat();
-  const plansLoaded = rate !== undefined;
+  const { loaded: plansLoaded, checkoutEnabled } = usePlanVat();
   const [plan, setPlan] = useState<PaidPlan>(toPaidPlan(searchParams.get('plan')) ?? 'proYearly');
   const [country, setCountry] = useState(() => defaultCountry(lang));
   const [group, setGroup] = useState<PaymentMethodGroup>(PaymentMethodGroup.autoRenew);
@@ -201,7 +200,16 @@ export function CheckoutPage() {
               <RadioCard
                 value={PaymentMethodGroup.autoRenew}
                 title={t('billing.checkout.autoRenew.title')}
-                description={t('billing.checkout.autoRenew.description')}
+                description={
+                  <>
+                    {t('billing.checkout.autoRenew.description')}
+                    {yearly ? (
+                      <span className={styles.cardHint} data-cy="billing-checkout-prepaid-hint">
+                        {t('billing.checkout.autoRenew.prepaidHint')}
+                      </span>
+                    ) : null}
+                  </>
+                }
                 data-cy="billing-checkout-group-auto-renew"
               />
               {yearly ? (
@@ -213,6 +221,22 @@ export function CheckoutPage() {
                 />
               ) : null}
             </RadioCardGroup>
+            {!yearly ? (
+              <div className={styles.note} data-cy="billing-checkout-monthly-prepaid-note">
+                <p className={styles.noteText}>{t('billing.checkout.monthlyPrepaidNote')}</p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setPlan(plan === 'premiumMonthly' ? 'premiumYearly' : 'proYearly');
+                    setGroup(PaymentMethodGroup.prepaid);
+                  }}
+                  data-cy="billing-checkout-switch-yearly-prepaid"
+                >
+                  {t('billing.checkout.switchYearlyPrepaid')}
+                </Button>
+              </div>
+            ) : null}
             {activeGroup === PaymentMethodGroup.prepaid ? (
               <p className={styles.note} data-cy="billing-checkout-prepaid-note">
                 {t('billing.checkout.prepaid.note')}

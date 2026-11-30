@@ -18,6 +18,8 @@ function messageForCode(t: TFunction, code: string | undefined): string | null {
       return t('billing.errors.consent-wording-outdated');
     case 'payment-provider-error':
       return t('billing.errors.payment-provider-error');
+    case 'tax-not-configured':
+      return t('billing.errors.tax-not-configured');
     case 'withdrawal-period-over':
       return t('billing.errors.withdrawal-period-over');
     case 'withdrawal-not-eligible':

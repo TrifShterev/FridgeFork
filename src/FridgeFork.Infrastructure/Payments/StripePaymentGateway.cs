@@ -22,7 +22,9 @@ namespace FridgeFork.Infrastructure.Payments;
 /// default), <c>allowed_payment_method_types</c> (the old <c>payment_method_types</c> is gone), automatic tax, a required
 /// billing address, and the FridgeFork metadata. Subscriptions use <c>billing_mode=flexible</c>.</item>
 /// <item>Bank transfer is <c>customer_balance</c> with <c>eu_bank_transfer[country]</c> = <c>Billing:Stripe:BankTransferCountry</c>.</item>
-/// <item>Stripe errors become <see cref="PaymentProviderException"/> with the Stripe error type and code only.</item>
+/// <item>Stripe errors become <see cref="PaymentProviderException"/> with the Stripe error type and code only; tax set-up
+/// errors (Stripe Tax not activated) become <see cref="PaymentTaxNotConfiguredException"/> (503 <c>tax-not-configured</c>),
+/// never an untaxed price.</item>
 /// </list>
 /// </summary>
 public sealed partial class StripePaymentGateway(BillingOptions options, TimeProvider timeProvider, ILogger<StripePaymentGateway> logger)
@@ -569,11 +571,53 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
         {
             return await call();
         }
+        catch (StripeException ex) when (IsTaxConfigurationError(ex.StripeError?.Type, ex.StripeError?.Code, ex.StripeError?.Message))
+        {
+            LogStripeTaxNotConfigured(logger, ex.StripeError?.Code, (int)ex.HttpStatusCode);
+            throw new PaymentTaxNotConfiguredException($"Stripe tax is not configured ({ex.StripeError?.Code ?? "unknown"}).", ex);
+        }
         catch (StripeException ex)
         {
             LogStripeError(logger, ex.StripeError?.Type, ex.StripeError?.Code, (int)ex.HttpStatusCode);
             throw new PaymentProviderException($"Stripe failed ({ex.StripeError?.Type ?? "error"}: {ex.StripeError?.Code ?? "unknown"}).", ex);
         }
+    }
+
+    /// <summary>
+    /// Stripe error codes that mean the <b>account's</b> tax set-up is incomplete, so a tax calculation or an
+    /// automatic-tax Checkout session cannot be created. Customer-side tax errors (e.g. <c>customer_tax_location_invalid</c>)
+    /// and transient ones (<c>taxes_calculation_failed</c>) are not in this list: they keep the 502 mapping.
+    /// </summary>
+    internal static readonly IReadOnlySet<string> TaxConfigurationErrorCodes = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "stripe_tax_inactive",
+    };
+
+    /// <summary>
+    /// True for an <c>invalid_request_error</c> caused by the account's tax settings: a known code, or (Stripe has no
+    /// dedicated code for every case) a message about the missing head office / origin address or about activating Stripe Tax.
+    /// </summary>
+    internal static bool IsTaxConfigurationError(string? type, string? code, string? message)
+    {
+        if (!string.Equals(type, "invalid_request_error", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (code is not null && TaxConfigurationErrorCodes.Contains(code))
+        {
+            return true;
+        }
+
+        if (string.IsNullOrEmpty(message))
+        {
+            return false;
+        }
+
+        return message.Contains("head office", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("origin address", StringComparison.OrdinalIgnoreCase)
+            || (message.Contains("Stripe Tax", StringComparison.OrdinalIgnoreCase)
+                && (message.Contains("activ", StringComparison.OrdinalIgnoreCase) || message.Contains("settings", StringComparison.OrdinalIgnoreCase)));
     }
 
     private static StripeClient CreateClient(BillingOptions options)
@@ -589,4 +633,10 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Stripe call failed: {ErrorType} {ErrorCode} (HTTP {StatusCode})")]
     private static partial void LogStripeError(ILogger logger, string? errorType, string? errorCode, int statusCode);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message =
+        "Stripe refused the call because Stripe Tax is not set up ({ErrorCode}, HTTP {StatusCode}). Checkout answers 503 " +
+        "tax-not-configured until an operator activates Stripe Tax in the Stripe Dashboard (Settings > Tax: head office " +
+        "address, tax registrations).")]
+    private static partial void LogStripeTaxNotConfigured(ILogger logger, string? errorCode, int statusCode);
 }
