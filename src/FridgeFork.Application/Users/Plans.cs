@@ -37,6 +37,13 @@ public sealed record PlansOptions
 
     /// <summary>ISO 4217 currency (<c>Plans:Currency</c>, default EUR).</summary>
     public string Currency { get; init; } = "EUR";
+
+    /// <summary>
+    /// The VAT rate of the "incl. VAT" estimates on <c>GET /plans</c> (<c>Plans:DisplayVatRatePercent</c>, default 25.5, the
+    /// Finnish rate). The prices above are without VAT (the Stripe prices are tax-exclusive); the exact VAT for the buyer's
+    /// country comes from the checkout quote.
+    /// </summary>
+    public decimal DisplayVatRatePercent { get; init; } = 25.5m;
 }
 
 /// <summary>
@@ -106,7 +113,19 @@ public static class PlanChoices
 /// <param name="Period">The billing period: <c>month</c> or <c>year</c>.</param>
 /// <param name="MonthlyEquivalent">The price per month (2 decimals): the yearly price ÷ 12 for the yearly plan.</param>
 /// <param name="DiscountPercent">The discount on 12 monthly payments, in percent (0 for monthly).</param>
-public sealed record PlanPriceDto(PlanChoice Plan, decimal Price, string Period, decimal MonthlyEquivalent, decimal DiscountPercent);
+/// <param name="PriceInclVat">
+/// <paramref name="Price"/> with VAT at <c>displayVatRatePercent</c> (2 decimals): an estimate for the plans page ("incl. VAT"); the
+/// exact VAT for the buyer's country comes from the checkout quote.
+/// </param>
+/// <param name="MonthlyEquivalentInclVat"><paramref name="MonthlyEquivalent"/> with the same VAT estimate (2 decimals).</param>
+public sealed record PlanPriceDto(
+    PlanChoice Plan,
+    decimal Price,
+    string Period,
+    decimal MonthlyEquivalent,
+    decimal DiscountPercent,
+    decimal PriceInclVat,
+    decimal MonthlyEquivalentInclVat);
 
 /// <summary>The Pro and Premium prices (<c>GET /api/v1/plans</c>).</summary>
 /// <param name="Currency">ISO 4217 currency, e.g. <c>EUR</c>. Format the amounts with <c>Intl.NumberFormat</c>.</param>
@@ -115,6 +134,8 @@ public sealed record PlanPriceDto(PlanChoice Plan, decimal Price, string Period,
 /// <param name="PremiumMonthly">The monthly Premium plan.</param>
 /// <param name="PremiumYearly">The yearly Premium plan.</param>
 /// <param name="Limits">The limits of each plan (spins and SnapMyFridge photos per rolling 24 hours, saved items, extra fridges), so every benefit text reads its numbers from here.</param>
+/// <param name="DisplayVatRatePercent">The VAT rate of the "incl. VAT" estimates (<c>Plans:DisplayVatRatePercent</c>, default 25.5, Finland): say "final VAT at checkout".</param>
+/// <param name="CheckoutEnabled">True when plans can be bought online (Subscribe → checkout); false keeps the "request a plan" flow.</param>
 /// <param name="SnapFridgeAvailable">
 /// True when Pro (and so Premium) includes SnapMyFridge today: the feature is on and open from Pro. False while it is off
 /// or in a limited beta (<c>SnapFridge:MinLevel</c> above Pro): then do not list it as a plan benefit.
@@ -126,7 +147,9 @@ public sealed record PlansResponse(
     PlanPriceDto PremiumMonthly,
     PlanPriceDto PremiumYearly,
     bool SnapFridgeAvailable,
-    PlansLimitsDto Limits);
+    PlansLimitsDto Limits,
+    decimal DisplayVatRatePercent,
+    bool CheckoutEnabled);
 
 /// <summary>The limits of one plan. Every number is per account; <b>null</b> means unlimited and <b>0</b> not included.</summary>
 /// <param name="RecipeSpins">Recipe spins ("Spin the fork!") per rolling 24 hours.</param>
@@ -165,11 +188,19 @@ public sealed record PlansLimitsDto(PlanLimitsDto Free, PlanLimitsDto Pro, PlanL
 /// (<see cref="SnapFridgeRules.AvailableToPro"/>) and the limits of each plan (<see cref="PlanLimitsOptions"/>; the
 /// defaults when an option is null).
 /// </summary>
-public sealed class GetPlansHandler(PlansOptions options, SnapFridgeOptions? snapFridge = null, PlanLimitsOptions? limits = null)
+public sealed class GetPlansHandler(
+    PlansOptions options,
+    SnapFridgeOptions? snapFridge = null,
+    PlanLimitsOptions? limits = null,
+    Billing.BillingOptions? billing = null)
 {
-    public PlansResponse Handle() => Compute(options, snapFridge, limits);
+    public PlansResponse Handle() => Compute(options, snapFridge, limits, billing);
 
-    public static PlansResponse Compute(PlansOptions options, SnapFridgeOptions? snapFridge = null, PlanLimitsOptions? limits = null)
+    public static PlansResponse Compute(
+        PlansOptions options,
+        SnapFridgeOptions? snapFridge = null,
+        PlanLimitsOptions? limits = null,
+        Billing.BillingOptions? billing = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         var snap = snapFridge ?? new SnapFridgeOptions();
@@ -183,18 +214,28 @@ public sealed class GetPlansHandler(PlansOptions options, SnapFridgeOptions? sna
             premiumYearly = FixedYearly(options.PremiumMonthlyPrice, yearlyMonthly, PlanChoice.PremiumYearly);
         }
 
+        var vat = Math.Clamp(options.DisplayVatRatePercent, 0m, 100m);
         return new PlansResponse(
             options.Currency,
-            proMonthly,
-            proYearly,
-            premiumMonthly,
-            premiumYearly,
+            WithVat(proMonthly, vat),
+            WithVat(proYearly, vat),
+            WithVat(premiumMonthly, vat),
+            WithVat(premiumYearly, vat),
             SnapFridgeRules.AvailableToPro(snap),
             new PlansLimitsDto(
                 LimitsOf(RoleLevel.User, planLimits, snap),
                 LimitsOf(RoleLevel.Pro, planLimits, snap),
-                LimitsOf(RoleLevel.Premium, planLimits, snap)));
+                LimitsOf(RoleLevel.Premium, planLimits, snap)),
+            vat,
+            billing?.CheckoutEnabled ?? false);
     }
+
+    /// <summary>The price with the display VAT estimate: round(net × (1 + rate ÷ 100), 2), half away from zero.</summary>
+    private static PlanPriceDto WithVat(PlanPriceDto price, decimal ratePercent) => price with
+    {
+        PriceInclVat = Round(price.Price * (100m + ratePercent) / 100m),
+        MonthlyEquivalentInclVat = Round(price.MonthlyEquivalent * (100m + ratePercent) / 100m),
+    };
 
     private static PlanLimitsDto LimitsOf(RoleLevel level, PlanLimitsOptions limits, SnapFridgeOptions snap)
     {
@@ -220,8 +261,8 @@ public sealed class GetPlansHandler(PlansOptions options, SnapFridgeOptions? sna
         var monthly = Round(monthlyPrice);
         var yearly = Round(monthlyPrice * 12m * (100m - discount) / 100m);
         return (
-            new PlanPriceDto(monthlyPlan, monthly, "month", monthly, 0m),
-            new PlanPriceDto(yearlyPlan, yearly, "year", Round(yearly / 12m), discount));
+            new PlanPriceDto(monthlyPlan, monthly, "month", monthly, 0m, 0m, 0m),
+            new PlanPriceDto(yearlyPlan, yearly, "year", Round(yearly / 12m), discount, 0m, 0m));
     }
 
     /// <summary>A yearly plan at a fixed price per month: × 12, with the discount on 12 monthly payments as a whole percent.</summary>
@@ -231,7 +272,7 @@ public sealed class GetPlansHandler(PlansOptions options, SnapFridgeOptions? sna
         var discount = monthlyPrice > 0m
             ? Math.Clamp(Math.Round((1m - (perMonth / monthlyPrice)) * 100m, 0, MidpointRounding.AwayFromZero), 0m, 100m)
             : 0m;
-        return new PlanPriceDto(yearlyPlan, Round(perMonth * 12m), "year", perMonth, discount);
+        return new PlanPriceDto(yearlyPlan, Round(perMonth * 12m), "year", perMonth, discount, 0m, 0m);
     }
 
     private static decimal Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);

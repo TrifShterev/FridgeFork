@@ -96,6 +96,8 @@ services:
       Cors__AllowedOrigins__0: http://localhost:4173
       App__PublicWebBaseUrl: http://localhost:4173
       Serilog__MinimumLevel__Default: Warning
+      # Off by default (the Testing profile); FF_TEST_BILLING_CHECKOUT=true turns the fake checkout on for billing-checkout-withdraw.cy.ts.
+      Billing__CheckoutEnabled: ${FF_TEST_BILLING_CHECKOUT:-false}
     volumes:
       - mail:/data/mail
       - storage:/data/storage

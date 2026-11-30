@@ -423,19 +423,19 @@ public sealed class LegalReacceptanceTests(SqlServerFixture database) : AccountT
     }
 
     [Fact]
-    public async Task AnAccountAtThePreviousVersion_HasOnlyPrivacyPending_AcceptingItUnblocksWrites()
+    public async Task AnAccountAtThePreviousVersion_HasTermsAndPrivacyPending_AcceptingThemUnblocksWrites()
     {
         await StartAccountAsync();
         var user = await UnconsentedAsync();
         await App.RecordConsentsAsync(user.Id, version: "2026-11-19");
         var token = await SignedInAsync(user);
-        DocumentsOf((await MeAsync(token)).GetProperty("pendingLegal")).ShouldBe(["privacy"]);
+        DocumentsOf((await MeAsync(token)).GetProperty("pendingLegal")).ShouldBe(["terms", "privacy"]);
         using (var blocked = await PreferencesWriteAsync(token))
         {
             await ShouldBeGatedAsync(blocked);
         }
 
-        using var accept = await AcceptVersionAsync(token, "2026-11-26", "privacy");
+        using var accept = await AcceptVersionAsync(token, "2026-11-29", "terms", "privacy");
 
         accept.StatusCode.ShouldBe(HttpStatusCode.NoContent, await accept.Content.ReadAsStringAsync(Token));
         (await MeAsync(token)).GetProperty("pendingLegal").ValueKind.ShouldBe(JsonValueKind.Null);
@@ -444,14 +444,14 @@ public sealed class LegalReacceptanceTests(SqlServerFixture database) : AccountT
     }
 
     [Fact]
-    public async Task AnAccountAtThePreviousVersion_AcceptingTermsInsteadOfPrivacy_IsAMismatch()
+    public async Task AnAccountAtThePreviousVersion_AcceptingOnlyPrivacy_IsAMismatch()
     {
         await StartAccountAsync();
         var user = await UnconsentedAsync();
         await App.RecordConsentsAsync(user.Id, version: "2026-11-19");
         var token = await SignedInAsync(user);
 
-        using var accept = await AcceptVersionAsync(token, "2026-11-26", "terms");
+        using var accept = await AcceptVersionAsync(token, "2026-11-29", "privacy");
 
         var problem = await accept.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "validation");
         problem.GetProperty("code").GetString().ShouldBe("legal-documents-mismatch");

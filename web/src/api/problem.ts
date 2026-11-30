@@ -30,6 +30,8 @@ export interface ProblemDetails {
   section?: 'recipe' | 'menu';
   /** saved-limit-reached: what the cap counts. */
   kind?: 'recipe' | 'menu' | 'customMenu' | 'cookbook' | 'fridge';
+  /** refund-exceeds-remaining: the amount still refundable on the payment. */
+  remaining?: number;
   /** planner-horizon-exceeded: how many days ahead the plan allows. */
   plannerDaysAhead?: number;
   /** planner-horizon-exceeded: the last date (yyyy-MM-dd) the plan allows. */
@@ -191,6 +193,7 @@ export function toProblemDetails(body: unknown, status: number): ProblemDetails 
   if (record.kind === 'recipe' || record.kind === 'menu' || record.kind === 'customMenu' || record.kind === 'cookbook' || record.kind === 'fridge') {
     problem.kind = record.kind;
   }
+  if (typeof record.remaining === 'number' && Number.isFinite(record.remaining)) problem.remaining = record.remaining;
   if (typeof record.plannerDaysAhead === 'number') problem.plannerDaysAhead = record.plannerDaysAhead;
   const lastPlannableDate = asString(record.lastPlannableDate);
   if (lastPlannableDate !== undefined) problem.lastPlannableDate = lastPlannableDate;

@@ -1,0 +1,87 @@
+using System.Text.Json;
+using FridgeFork.Application.Abstractions.Auditing;
+using FridgeFork.Application.Abstractions.Billing;
+using FridgeFork.Application.Abstractions.Persistence;
+using FridgeFork.Application.Common;
+using FridgeFork.Domain.Billing;
+using FridgeFork.Domain.Common;
+
+namespace FridgeFork.Application.Billing;
+
+/// <summary>
+/// The self-service downgrade (<c>PUT /me/plan</c>) for an account whose plan comes from a running Stripe / fake
+/// subscription. Manually granted plans (no running subscription) keep today's immediate downgrade.
+/// <list type="bullet">
+/// <item><b>free</b>: the renewal stops (<c>cancel_at_period_end</c>); the plan stays until the period end. Nothing is
+/// refunded (within 14 days that is a withdrawal). A prepaid year does not renew: 409 <c>subscription-not-renewing</c>.</item>
+/// <item><b>Premium → Pro</b>: the provider subscription moves to Pro from the next renewal (no proration now); Premium stays
+/// until then. Prepaid: 409 <c>subscription-not-renewing</c>.</item>
+/// </list>
+/// Audited (<c>billing.plan-change-scheduled</c>). The role is not touched here, so no session ends.
+/// </summary>
+public sealed class SubscriptionPlanChanges(
+    IBillingStore store,
+    IPaymentGateway gateway,
+    SubscriptionAccess access,
+    IAuditLogWriter audit,
+    TimeProvider timeProvider)
+{
+    /// <summary>
+    /// Handles the downgrade through the subscription and returns true, or returns false when the account has no running
+    /// provider subscription (the caller then changes the role as before).
+    /// </summary>
+    public async Task<bool> TryDowngradeAsync(Guid userId, RoleLevel target, string? ip, CancellationToken cancellationToken)
+    {
+        var subscription = await store.FindCurrentSubscriptionAsync(userId, cancellationToken);
+        if (subscription is null || subscription.Provider is not (PaymentProvider.Stripe or PaymentProvider.Fake))
+        {
+            return false;
+        }
+
+        if (subscription.RenewalMode != RenewalMode.AutoRenew || subscription.ProviderSubscriptionId is not { } providerId)
+        {
+            throw new StateConflictException(BillingProblemCodes.SubscriptionNotRenewing, "A prepaid year does not renew: it ends on its own.");
+        }
+
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        string change;
+        if (target == RoleLevel.User)
+        {
+            change = "free";
+            if (subscription.Status != SubscriptionStatus.CancelAtPeriodEnd)
+            {
+                var snapshot = await gateway.CancelAtPeriodEndAsync(providerId, cancellationToken);
+                subscription.Status = SubscriptionStatus.CancelAtPeriodEnd;
+                subscription.CanceledAt = now;
+                subscription.CurrentPeriodEnd ??= snapshot.CurrentPeriodEnd;
+                await store.UpdateSubscriptionAsync(subscription, cancellationToken);
+                var consent = await store.FindConsentForSubscriptionAsync(subscription.Id, cancellationToken);
+                await access.SendCancellationAsync(
+                    subscription, subscription.CurrentPeriodEnd ?? now, consent?.Language ?? Language.En, cancellationToken);
+            }
+        }
+        else
+        {
+            change = "pro-at-renewal";
+            var snapshot = await gateway.ChangeTierAsync(providerId, BillingTier.Pro, subscription.Period, cancellationToken);
+            subscription.Tier = snapshot.Tier ?? BillingTier.Pro;
+            subscription.Period = snapshot.Period ?? subscription.Period;
+            await store.UpdateSubscriptionAsync(subscription, cancellationToken);
+        }
+
+        await audit.WriteAsync(
+            new AuditEntry(
+                userId,
+                AuditActions.BillingPlanChangeScheduled,
+                "Subscription",
+                subscription.Id.ToString(),
+                ip,
+                JsonSerializer.Serialize(new Dictionary<string, object?>(StringComparer.Ordinal)
+                {
+                    ["change"] = change,
+                    ["effectiveAt"] = Utc.From(subscription.CurrentPeriodEnd),
+                })),
+            cancellationToken);
+        return true;
+    }
+}

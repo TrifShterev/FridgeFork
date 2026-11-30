@@ -231,4 +231,7 @@
   <data name="Title.CompanyUserLimitReached" xml:space="preserve">
     <value>You have used all the user seats your company admin account allows. Delete a member or ask for a higher limit.</value>
   </data>
+  <data name="Title.PaymentProviderError" xml:space="preserve">
+    <value>The payment service did not respond. Nothing was charged by this request; please try again.</value>
+  </data>
 </root>

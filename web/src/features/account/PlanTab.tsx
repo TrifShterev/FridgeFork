@@ -1,7 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { trackSubscriptionStarted } from '../../analytics/events';
+import { getGetMySubscriptionQueryKey, useGetMySubscription } from '../../api/generated/endpoints/billing/billing';
 import { refreshAccessToken } from '../../api/http';
 import {
   getGetCurrentUserQueryKey,
@@ -17,13 +19,18 @@ import { PlanChoice } from '../../api/generated/model/planChoice';
 import { RoleLevel } from '../../api/generated/model/roleLevel';
 import { RequestedPlan } from '../../api/generated/model/requestedPlan';
 import { isApiError } from '../../api/problem';
+import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
+import { usePlanVat } from '../../lib/usePlanPrices';
 import { Button } from '../../ui/Button/Button';
+import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { formatDate } from '../../ui/format';
 import { Modal } from '../../ui/Modal/Modal';
 import { RadioCardGroup } from '../../ui/RadioCard/RadioCard';
 import { useToast } from '../../ui/Toast/toastContext';
 import authStyles from '../auth/Auth.module.css';
+import { isLiveSubscription } from '../billing/billingPlans';
+import { SubscriptionPanel } from '../billing/SubscriptionPanel';
 import { PlanChoiceCards } from '../pro/PlanChoiceCards';
 import styles from './Account.module.css';
 
@@ -58,6 +65,14 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
   const queryClient = useQueryClient();
   const update = useUpdateMyPlanRequest();
   const downgrade = useDowngradeMyPlan();
+  const [searchParams] = useSearchParams();
+  const { rate: vatRate, checkoutEnabled } = usePlanVat();
+  const subscriptionQuery = useGetMySubscription();
+  const subscriptionData = subscriptionQuery.data;
+  // A running subscription gives the plan: it is changed here (cancel, resume, withdraw), not asked for by hand.
+  const live = isLiveSubscription(subscriptionData?.subscription ?? null);
+  const renewNotice = searchParams.get('renew');
+  const hasBilling = subscriptionData !== undefined && (subscriptionData.subscription !== null || subscriptionData.payments.length > 0 || subscriptionData.refunds.length > 0);
   const [downgradeTo, setDowngradeTo] = useState<DowngradePlan | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Display only (which plans and buttons to offer); what a plan allows always comes from capabilities.
@@ -83,6 +98,7 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
           // The server ended our other sessions and changed the role: a new token carries the new level.
           void refreshAccessToken().then(() => {
             void queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
+            void queryClient.invalidateQueries({ queryKey: getGetMySubscriptionQueryKey() });
             void queryClient.invalidateQueries({ queryKey: getGetDashboardQueryKey() });
             void queryClient.invalidateQueries({ queryKey: getGetSpinQuotaQueryKey() });
             void queryClient.invalidateQueries({ queryKey: getGetMyScanQuotaQueryKey() });
@@ -98,6 +114,7 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
           setDowngradeTo(null);
           if (isApiError(failure) && failure.problem.code === 'plan-not-applicable') setError(t('account.plan.notApplicable'));
           else if (isApiError(failure) && failure.problem.code === 'plan-managed-by-company') setError(t('company.errors.plan-managed-by-company'));
+          else if (isApiError(failure) && failure.problem.code === 'subscription-not-renewing') setError(t('billing.errors.subscription-not-renewing'));
           else setError(isApiError(failure) && failure.kind === 'network' ? t('errors.network') : t('account.plan.downgrade.error'));
         },
       },
@@ -204,7 +221,11 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
         ) : null}
       </section>
 
-      {!isStaff && !isPremium && managedBy === null ? (
+      {hasBilling || renewNotice ? (
+        <SubscriptionPanel data={subscriptionData ?? { subscription: null, payments: [], refunds: [], checkoutEnabled }} renewNotice={renewNotice} />
+      ) : null}
+
+      {!isStaff && !isPremium && managedBy === null && !live ? (
         <section className={styles.card} aria-labelledby="account-plan-choose-title" data-cy="account-plan-choose">
           <h2 id="account-plan-choose-title" className={styles.h2}>
             {t('account.plan.choose')}
@@ -223,9 +244,14 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
             <PlanChoiceCards cyPrefix="account-plan" includePro={!isPro} />
           </RadioCardGroup>
           <p className={styles.muted} data-cy="account-plan-vat-note">
-            {t('plans.vatNote')}
+            {vatRate === undefined ? t('plans.vatNoteShort') : t('plans.vatNote', { rate: vatRate })}
           </p>
           <div className={styles.actions}>
+            {checkoutEnabled ? (
+              <ButtonLink to={paths.checkout(lang, choice)} variant="primary" size="lg" data-cy="account-plan-subscribe">
+                {t('account.plan.subscribe', { plan: t(choice === PlanChoice.premiumMonthly || choice === PlanChoice.premiumYearly ? 'pro.compare.planName.premium' : 'pro.compare.planName.pro') })}
+              </ButtonLink>
+            ) : (
             <Button
               variant="primary"
               size="lg"
@@ -238,6 +264,7 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
             >
               {t('account.plan.request', { plan: t(choice === PlanChoice.premiumMonthly || choice === PlanChoice.premiumYearly ? 'pro.compare.planName.premium' : 'pro.compare.planName.pro') })}
             </Button>
+            )}
           </div>
         </section>
       ) : null}
@@ -248,7 +275,7 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
           setDowngradeTo(null);
         }}
         title={t(downgradeTo === DowngradePlan.pro ? 'account.plan.downgrade.titlePro' : 'account.plan.downgrade.titleFree')}
-        description={t('account.plan.downgrade.body')}
+        description={t(live ? (downgradeTo === DowngradePlan.pro ? 'account.plan.downgrade.bodySubscriberPro' : 'account.plan.downgrade.bodySubscriberFree') : 'account.plan.downgrade.body')}
         data-cy="account-plan-downgrade-dialog"
       >
         <div className={styles.actions}>

@@ -231,4 +231,7 @@
   <data name="Title.CompanyUserLimitReached" xml:space="preserve">
     <value>Olet käyttänyt kaikki yrityksen ylläpitäjätilisi sallimat käyttäjäpaikat. Poista jäsen tai pyydä suurempaa rajaa.</value>
   </data>
+  <data name="Title.PaymentProviderError" xml:space="preserve">
+    <value>Maksupalvelu ei vastannut. Tämä pyyntö ei veloittanut mitään; yritä uudelleen.</value>
+  </data>
 </root>

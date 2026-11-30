@@ -18,7 +18,18 @@ export function useSnapFridgeAvailable(): boolean {
   return query.data?.snapFridgeAvailable === true;
 }
 
-/** Pro and Premium prices from GET /plans, formatted for the UI language. Undefined while loading or when the request fails. */
+/** The VAT rate (percent, formatted for the UI language) the plan prices include, and whether checkout is live: both from GET /plans. */
+export function usePlanVat(): { rate: string | undefined; checkoutEnabled: boolean } {
+  const lang = useLanguage();
+  const query = useGetPlans({ query: { staleTime: 10 * 60_000 } });
+  const data = query.data;
+  return {
+    rate: data ? new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(data.displayVatRatePercent) : undefined,
+    checkoutEnabled: data?.checkoutEnabled === true,
+  };
+}
+
+/** Pro and Premium prices (incl. VAT) from GET /plans, formatted for the UI language. Undefined while loading or when the request fails. */
 export function usePlanPrices(): AllPlanPrices | undefined {
   const lang = useLanguage();
   const query = useGetPlans({ query: { staleTime: 10 * 60_000 } });
@@ -29,16 +40,16 @@ export function usePlanPrices(): AllPlanPrices | undefined {
   const premium: PlanPrices | undefined =
     tier.premiumMonthly && tier.premiumYearly
       ? {
-          monthly: formatMoney(lang, tier.premiumMonthly.price, plans.currency),
-          yearly: formatMoney(lang, tier.premiumYearly.price, plans.currency),
-          yearlyPerMonth: formatMoney(lang, tier.premiumYearly.monthlyEquivalent, plans.currency),
+          monthly: formatMoney(lang, tier.premiumMonthly.priceInclVat, plans.currency),
+          yearly: formatMoney(lang, tier.premiumYearly.priceInclVat, plans.currency),
+          yearlyPerMonth: formatMoney(lang, tier.premiumYearly.monthlyEquivalentInclVat, plans.currency),
           savePercent: tier.premiumYearly.discountPercent,
         }
       : undefined;
   return {
-    monthly: formatMoney(lang, plans.proMonthly.price, plans.currency),
-    yearly: formatMoney(lang, plans.proYearly.price, plans.currency),
-    yearlyPerMonth: formatMoney(lang, plans.proYearly.monthlyEquivalent, plans.currency),
+    monthly: formatMoney(lang, plans.proMonthly.priceInclVat, plans.currency),
+    yearly: formatMoney(lang, plans.proYearly.priceInclVat, plans.currency),
+    yearlyPerMonth: formatMoney(lang, plans.proYearly.monthlyEquivalentInclVat, plans.currency),
     savePercent: plans.proYearly.discountPercent,
     ...(premium ? { premium } : {}),
   };

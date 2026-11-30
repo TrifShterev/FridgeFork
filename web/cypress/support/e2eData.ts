@@ -86,6 +86,12 @@ export const E2E_PREMIUM = {
   password: 'E2e-Premium-Passw0rd!',
 } as const;
 
+/** A Pro yearly subscriber (fake provider, concluded two days ago, consent pre-ticked, confirmation sent). Needs Billing__CheckoutEnabled. */
+export const E2E_SUBSCRIBER = {
+  email: 'subscriber@e2e.fridgefork.test',
+  password: 'E2e-Subscriber-Passw0rd!',
+} as const;
+
 export const E2E_USER_TWO = {
   email: 'user2@e2e.fridgefork.test',
   password: 'E2e-User2-Passw0rd!',

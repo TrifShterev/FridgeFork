@@ -21,4 +21,11 @@ export interface PlanPriceDto {
   monthlyEquivalent: number;
   /** The discount on 12 monthly payments, in percent (0 for monthly). */
   discountPercent: number;
+  /**
+     * Price with VAT at `displayVatRatePercent` (2 decimals): an estimate for the plans page ("incl. VAT"); the
+     *         exact VAT for the buyer's country comes from the checkout quote.
+     */
+  priceInclVat: number;
+  /** MonthlyEquivalent with the same VAT estimate (2 decimals). */
+  monthlyEquivalentInclVat: number;
 }

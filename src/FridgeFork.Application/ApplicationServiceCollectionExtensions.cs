@@ -11,6 +11,7 @@ using FridgeFork.Application.Admin.ReviewQueue;
 using FridgeFork.Application.Admin.Translations;
 using FridgeFork.Application.Admin.Users;
 using FridgeFork.Application.Admin.UserSubmissions;
+using FridgeFork.Application.Billing;
 using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Companies;
@@ -176,6 +177,42 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<UndoApprovalBatchHandler>();
         services.TryAddScoped<ReloadCatalogueHandler>();
         services.TryAddScoped<GetGoLiveStatusHandler>();
+
+        // Subscription billing (Stripe / fake). BillingOptions: the API registers the configured value first (Billing:*);
+        // this is the fallback (Fake provider, checkout off). IPaymentGateway comes from AddPayments(), IBillingStore from
+        // AddPersistence() (domain-data). Every /me handler reads the user id from the token.
+        services.TryAddSingleton(new BillingOptions());
+        services.TryAddScoped<SubscriptionAccess>();
+        services.TryAddScoped<GetCheckoutQuoteHandler>();
+        services.TryAddScoped<StartCheckoutHandler>();
+        services.TryAddScoped<HandlePaymentWebhookHandler>();
+        services.TryAddScoped<GetMySubscriptionHandler>();
+        services.TryAddScoped<CancelMySubscriptionHandler>();
+        services.TryAddScoped<ResumeMySubscriptionHandler>();
+        services.TryAddScoped<SubscriptionPlanChanges>();
+        // Withdrawal (account / public form / admin-recorded share the processor), admin billing, background job steps.
+        services.TryAddScoped<WithdrawalProcessor>();
+        services.TryAddScoped<GetWithdrawalPreviewHandler>();
+        services.TryAddScoped<WithdrawMySubscriptionHandler>();
+        services.TryAddScoped<SubmitPublicWithdrawalHandler>();
+        services.TryAddScoped<GetUserBillingHandler>();
+        services.TryAddScoped<IssueRefundHandler>();
+        services.TryAddScoped<RecordWithdrawalHandler>();
+        services.TryAddScoped<ListWithdrawalQueueHandler>();
+        services.TryAddScoped<StartDuePrepaidHandler>();
+        services.TryAddScoped<EndExpiredPrepaidHandler>();
+        services.TryAddScoped<ResendConfirmationsHandler>();
+        services.TryAddScoped<SendPrepaidRenewalRemindersHandler>();
+        services.TryAddScoped<RenewPrepaidHandler>();
+        services.TryAddSingleton<IValidator<WithdrawMySubscriptionRequest>, WithdrawMySubscriptionRequestValidator>();
+        services.TryAddSingleton<IValidator<SubmitPublicWithdrawalRequest>, SubmitPublicWithdrawalRequestValidator>();
+        services.TryAddSingleton<IValidator<IssueRefundCommand>, IssueRefundCommandValidator>();
+        services.TryAddSingleton<IValidator<RecordWithdrawalRequest>, RecordWithdrawalRequestValidator>();
+        services.TryAddSingleton<IValidator<WithdrawalQueueRequest>, WithdrawalQueueRequestValidator>();
+        services.TryAddSingleton<IValidator<AdminUserBillingQuery>, AdminUserBillingQueryValidator>();
+        services.TryAddSingleton<IValidator<CheckoutQuoteRequest>, CheckoutQuoteRequestValidator>();
+        services.TryAddSingleton<IValidator<StartCheckoutRequest>, StartCheckoutRequestValidator>();
+        services.TryAddSingleton<IValidator<PaymentWebhookRequest>, PaymentWebhookRequestValidator>();
 
         // Roles & plans. Every handler checks the caller's level itself (UserAccess / AdminAccess / UserManagementRules).
         // PlanLimitsOptions: the API registers the configured value first (Limits:*); this is the fallback (the defaults).

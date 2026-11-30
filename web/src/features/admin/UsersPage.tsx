@@ -29,6 +29,7 @@ import userStyles from './AdminUsers.module.css';
 import recipeStyles from './AdminRecipes.module.css';
 import { AdminPager, ResultCount, SortSelect } from './AdminListControls';
 import { sortedBy, useListTop } from './adminListHelpers';
+import { UserBillingDialog } from './UserBillingDialog';
 import { UserActionDialog, type UserAction } from './UserActionDialog';
 import { ChangeRoleForm, CreateUserForm } from './UserForms';
 
@@ -109,6 +110,7 @@ function UserList() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<AdminUserDto | null>(null);
+  const [billingFor, setBillingFor] = useState<AdminUserDto | null>(null);
   const [acting, setActing] = useState<{ action: UserAction; user: AdminUserDto } | null>(null);
   const { canManageAdmins } = useCapabilities();
 
@@ -196,6 +198,9 @@ function UserList() {
               canManageAdmins={canManageAdmins}
               onChangeRole={() => {
                 setEditing(item);
+              }}
+              onBilling={() => {
+                setBillingFor(item);
               }}
               onAction={(action) => {
                 setActing({ action, user: item });
@@ -361,6 +366,13 @@ function UserList() {
         ) : null}
       </Modal>
 
+      <UserBillingDialog
+        user={billingFor}
+        onClose={() => {
+          setBillingFor(null);
+        }}
+      />
+
       <UserActionDialog
         target={acting}
         onClose={() => {
@@ -377,10 +389,11 @@ interface UserRowProps {
   /** SuperAdmin: may act on Admin accounts, and restore or erase. */
   canManageAdmins: boolean;
   onChangeRole: () => void;
+  onBilling: () => void;
   onAction: (action: UserAction) => void;
 }
 
-function UserRow({ item, isSelf, canManageAdmins, onChangeRole, onAction }: UserRowProps) {
+function UserRow({ item, isSelf, canManageAdmins, onChangeRole, onBilling, onAction }: UserRowProps) {
   const { t } = useTranslation();
   const lang = useLanguage();
   const isSuperAdmin = item.roleLevel === RoleLevel.superAdmin;
@@ -471,6 +484,17 @@ function UserRow({ item, isSelf, canManageAdmins, onChangeRole, onAction }: User
         >
           {t('admin.users.changeRole')}
         </Button>
+        {!isDeleted ? (
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={t('admin.billing.actionFor', { email: item.email })}
+            onClick={onBilling}
+            data-cy="admin-users-row-billing"
+          >
+            {t('admin.billing.action')}
+          </Button>
+        ) : null}
         {reachable && !isDeleted ? (
           <Button
             variant="outline"

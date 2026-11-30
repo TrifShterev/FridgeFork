@@ -49,6 +49,12 @@ export const paths = {
     const text = query.toString();
     return text === '' ? `/${lang}/pro` : `/${lang}/pro?${text}`;
   },
+  /** Checkout for a paid plan (`plan` is a PlanChoice: proMonthly ... premiumYearly). */
+  checkout: (lang: Language, plan?: string) => (plan ? `/${lang}/checkout?plan=${encodeURIComponent(plan)}` : `/${lang}/checkout`),
+  /** Where the payment provider sends the customer back to (`session_id` is added by the provider). */
+  checkoutReturn: (lang: Language) => `/${lang}/checkout/return`,
+  /** The public online withdrawal form. */
+  withdraw: (lang: Language) => `/${lang}/withdraw`,
   login: (lang: Language) => `/${lang}/login`,
   signup: (lang: Language) => `/${lang}/signup`,
   terms: (lang: Language) => `/${lang}/terms`,
@@ -84,5 +90,6 @@ export const paths = {
   companySubmission: (lang: Language, id: string) => `/${lang}/company/submissions/${encodeURIComponent(id)}`,
   adminOrganizations: (lang: Language) => `/${lang}/admin/organizations`,
   adminOrganization: (lang: Language, id: string) => `/${lang}/admin/organizations/${encodeURIComponent(id)}`,
+  adminWithdrawals: (lang: Language) => `/${lang}/admin/withdrawals`,
   adminAudit: (lang: Language) => `/${lang}/admin/audit`,
 } as const;

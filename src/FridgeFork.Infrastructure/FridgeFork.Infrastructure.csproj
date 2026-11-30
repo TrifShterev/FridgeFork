@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Infrastructure -> Application + Domain.
-       Folders: Persistence (domain-data), Ai (ai-integration), Auth/Storage/Email (application-api). -->
+       Folders: Persistence (domain-data), Ai (ai-integration), Auth/Storage/Email/Payments (application-api). -->
   <PropertyGroup>
     <RootNamespace>FridgeFork.Infrastructure</RootNamespace>
   </PropertyGroup>
@@ -30,6 +30,14 @@
     <PackageReference Include="AWSSDK.S3" />
     <!-- Email (application-api): SMTP transport (Email:Mode=Smtp). -->
     <PackageReference Include="MailKit" />
+    <!-- Payments (application-api): Stripe Billing (Billing:Provider=Stripe). -->
+    <PackageReference Include="Stripe.net" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Test seam: unit tests reach the internal mapping helpers (e.g. StripePaymentGateway.KindOf / MethodOf / StatusOf). -->
+    <InternalsVisibleTo Include="FridgeFork.Application.Tests" />
+    <InternalsVisibleTo Include="FridgeFork.Api.IntegrationTests" />
   </ItemGroup>
 
 </Project>

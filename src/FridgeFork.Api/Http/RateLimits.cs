@@ -87,6 +87,19 @@ internal static class RateLimits
     /// </summary>
     public const string DataExport = "data-export";
 
+    /// <summary>
+    /// Starting a checkout (each one creates a provider session) and asking for checkout quotes (each one is a tax
+    /// calculation). Default 20 per 15 minutes per signed-in user (<c>RateLimits:Checkout:PermitLimit</c>). The payment
+    /// webhook is never rate-limited (the provider retries and must always get through).
+    /// </summary>
+    public const string Checkout = "checkout";
+
+    /// <summary>
+    /// The public withdrawal form (<c>POST /withdrawals</c>; anonymous, may process a refund). Default 5 an hour per IP
+    /// (<c>RateLimits:Withdrawal:PermitLimit</c>); Turnstile guards it too.
+    /// </summary>
+    public const string Withdrawal = "withdrawal";
+
     private static readonly TimeSpan OneMinute = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan PasswordResetWindow = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan OneHour = TimeSpan.FromHours(1);
@@ -127,6 +140,8 @@ internal static class RateLimits
         var contactLimit = Limit("Contact", 5);
         var fridgeScanLimit = Limit("FridgeScan", 6);
         var dataExportLimit = Limit("DataExport", 5);
+        var checkoutLimit = Limit("Checkout", 20);
+        var withdrawalLimit = Limit("Withdrawal", 5);
 
         return new Dictionary<string, Func<HttpContext, RateLimitPartition<string>>>(StringComparer.Ordinal)
         {
@@ -141,6 +156,8 @@ internal static class RateLimits
             [Contact] = context => PerIp(context, Contact, contactLimit, OneHour),
             [FridgeScan] = context => PerUser(context, FridgeScan, fridgeScanLimit, OneMinute),
             [DataExport] = context => PerUser(context, DataExport, dataExportLimit, OneHour),
+            [Checkout] = context => PerUser(context, Checkout, checkoutLimit, PasswordResetWindow),
+            [Withdrawal] = context => PerIp(context, Withdrawal, withdrawalLimit, OneHour),
         };
     }
 

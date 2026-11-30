@@ -4,6 +4,7 @@ using FluentValidation.Results;
 using FridgeFork.Application.Abstractions.Admin;
 using FridgeFork.Application.Abstractions.Auditing;
 using FridgeFork.Application.Abstractions.Auth;
+using FridgeFork.Application.Abstractions.Billing;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Users;
@@ -433,6 +434,8 @@ public sealed class CreateUserHandler(IUserAdministration users, IAuditLogWriter
 /// sign-in carries the new role.</item>
 /// <item>Granting <c>pro</c> or <c>premium</c> to an account with a pending plan request clears the request; without a
 /// <c>proExpiresAt</c> the requested period applies (+1 month for a monthly plan, +1 year for a yearly one).</item>
+/// <item>An account whose plan comes from a running subscription: 409 <c>plan-managed-by-subscription</c> (end it first,
+/// e.g. a refund with <c>endAccess</c>).</item>
 /// <item>Audited as <c>auth.role-changed</c> with the levels before and after.</item>
 /// </list>
 /// </summary>
@@ -442,7 +445,8 @@ public sealed class ChangeUserRoleHandler(
     ISessionActivity sessions,
     IAuditLogWriter audit,
     ICurrentUser caller,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IBillingStore? billing = null)
 {
     public async Task<AdminUserDto> HandleAsync(ChangeUserRoleCommand command, CancellationToken cancellationToken)
     {
@@ -463,6 +467,13 @@ public sealed class ChangeUserRoleHandler(
         if (target.IsDeleted)
         {
             throw new StateConflictException(UserProblemCodes.UserDeleted, "The account is soft-deleted.");
+        }
+
+        // A plan paid through a running subscription is the provider's: ending it is a refund with endAccess (or the
+        // customer's cancel / withdrawal), never a hand-made role change that the next webhook would undo.
+        if (billing is not null && await billing.FindCurrentSubscriptionAsync(command.UserId, cancellationToken) is not null)
+        {
+            throw new StateConflictException(Billing.BillingProblemCodes.PlanManagedBySubscription, "The account's plan is managed by its subscription.");
         }
 
         // A company member stays at User, Pro or Premium, without an expiry, while it is in the company.

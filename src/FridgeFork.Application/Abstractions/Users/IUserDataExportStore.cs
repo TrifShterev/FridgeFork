@@ -73,7 +73,119 @@ public sealed record UserDataExport(
     /// id. Every vote of the user, on any recipe, whatever its visibility now. Never null (empty when none).
     /// </summary>
     public IReadOnlyList<ExportRating> Ratings { get; init; } = [];
+
+    /// <summary>
+    /// The account's billing records (subscriptions, payments, refunds, "start now" consents with the stored IP and user
+    /// agent, withdrawal notices). Never null (<see cref="ExportBilling.Empty"/> when none). domain-data fills it.
+    /// </summary>
+    public ExportBilling Billing { get; init; } = ExportBilling.Empty;
 }
+
+/// <summary>
+/// The account's billing records (Art. 15 / 20). <b>Rules for the store:</b> every row whose <c>UserId</c> is the user
+/// (subscriptions, consents, withdrawal requests matched to the user), the payments of those subscriptions and the refunds
+/// of those payments. Provider ids are included (they identify the user's own payments at the provider); no card or bank
+/// data is stored, so none is exported. Unmatched public-form notices are not linked to an account and are not included.
+/// </summary>
+/// <param name="Subscriptions">By <c>ContractConcludedAt</c>, then id.</param>
+/// <param name="Payments">By <c>PaidAt</c>, then id.</param>
+/// <param name="Refunds">By <c>CreatedAt</c>, then id.</param>
+/// <param name="Consents">By <c>ConsentedAt</c>, then id.</param>
+/// <param name="Withdrawals">By <c>ReceivedAt</c>, then id.</param>
+public sealed record ExportBilling(
+    IReadOnlyList<ExportSubscription> Subscriptions,
+    IReadOnlyList<ExportSubscriptionPayment> Payments,
+    IReadOnlyList<ExportRefund> Refunds,
+    IReadOnlyList<ExportImmediateStartConsent> Consents,
+    IReadOnlyList<ExportWithdrawal> Withdrawals)
+{
+    /// <summary>No billing records.</summary>
+    public static ExportBilling Empty { get; } = new([], [], [], [], []);
+}
+
+/// <summary>A subscription contract (every column of <c>Subscription</c> except <c>UserId</c>).</summary>
+public sealed record ExportSubscription(
+    Guid Id,
+    Domain.Billing.PaymentProvider Provider,
+    string? ProviderCustomerId,
+    string? ProviderSubscriptionId,
+    string? ProviderCheckoutId,
+    Domain.Billing.RenewalMode RenewalMode,
+    Domain.Billing.PaymentMethodType PaymentMethodType,
+    Domain.Billing.BillingTier Tier,
+    Domain.Billing.BillingPeriod Period,
+    Domain.Billing.SubscriptionStatus Status,
+    DateTime ContractConcludedAt,
+    DateTime? ServiceStartsAt,
+    DateTime? ServiceStartedAt,
+    DateTime? CurrentPeriodStart,
+    DateTime? CurrentPeriodEnd,
+    DateTime? CanceledAt,
+    DateTime? WithdrawalDeadline);
+
+/// <summary>A payment (every column of <c>SubscriptionPayment</c>).</summary>
+public sealed record ExportSubscriptionPayment(
+    Guid Id,
+    Guid SubscriptionId,
+    string? ProviderInvoiceId,
+    string? ProviderPaymentRef,
+    DateTime PeriodStart,
+    DateTime PeriodEnd,
+    DateTime PaidAt,
+    decimal AmountNet,
+    decimal Vat,
+    decimal AmountGross,
+    string Currency,
+    decimal RefundedAmount,
+    bool IsInitial);
+
+/// <summary>A refund (every column of <c>Refund</c>; <c>InitiatedBy</c> only says whether an admin issued it, never who).</summary>
+public sealed record ExportRefund(
+    Guid Id,
+    Guid PaymentId,
+    Domain.Billing.RefundKind Kind,
+    decimal Amount,
+    string? Reason,
+    bool IssuedByAdmin,
+    string? ProviderRefundId,
+    Domain.Billing.RefundStatus Status,
+    DateTime CreatedAt,
+    DateTime? CompletedAt);
+
+/// <summary>A "start now" consent (every column of <c>ImmediateStartConsent</c> except <c>UserId</c>, including the stored IP and user agent).</summary>
+public sealed record ExportImmediateStartConsent(
+    Guid Id,
+    Guid? SubscriptionId,
+    string? CheckoutId,
+    bool Ticked,
+    bool InitiallyTicked,
+    DateTime ConsentedAt,
+    string WordingVersion,
+    string WordingTextHash,
+    Language Language,
+    Domain.Billing.BillingTier Tier,
+    Domain.Billing.BillingPeriod Period,
+    decimal QuotedGross,
+    string Currency,
+    string? Ip,
+    string? UserAgent,
+    DateTime? ConfirmationSentAt);
+
+/// <summary>A withdrawal notice matched to the account (every column of <c>WithdrawalRequest</c> except <c>UserId</c>).</summary>
+public sealed record ExportWithdrawal(
+    Guid Id,
+    Guid? SubscriptionId,
+    Domain.Billing.WithdrawalChannel Channel,
+    DateTime ReceivedAt,
+    string? Name,
+    string? Email,
+    string? ContractRef,
+    Domain.Billing.WithdrawalStatus Status,
+    decimal? CompensationAmount,
+    decimal? RefundAmount,
+    string? CalculationJson,
+    DateTime? AckSentAt,
+    DateTime? RefundDueBy);
 
 /// <summary>The account and profile. No credential of any kind.</summary>
 /// <param name="UserId">The account id.</param>

@@ -29,4 +29,8 @@ export interface PlansResponse {
   snapFridgeAvailable: boolean;
   /** The limits of each plan (spins and SnapMyFridge photos per rolling 24 hours, saved items, extra fridges), so every benefit text reads its numbers from here. */
   limits: PlansLimitsDto;
+  /** The VAT rate of the "incl. VAT" estimates (`Plans:DisplayVatRatePercent`, default 25.5, Finland): say "final VAT at checkout". */
+  displayVatRatePercent: number;
+  /** True when plans can be bought online (Subscribe → checkout); false keeps the "request a plan" flow. */
+  checkoutEnabled: boolean;
 }

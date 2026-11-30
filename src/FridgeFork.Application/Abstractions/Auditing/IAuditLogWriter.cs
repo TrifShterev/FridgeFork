@@ -73,6 +73,42 @@ public static class AuditActions
     /// <summary>A Pro or Premium user moved their own plan down (details: levels before and after).</summary>
     public const string PlanDowngraded = "account.plan-downgraded";
 
+    /// <summary>
+    /// A verified, paid webhook gave the account its plan (actor null: the payment provider; details: subscription, tier,
+    /// period end, payment kind). A role change, so it is audited.
+    /// </summary>
+    public const string BillingAccessGranted = "billing.access-granted";
+
+    /// <summary>A subscription ended at the provider and the paid role was removed (actor null; details: subscription, reason).</summary>
+    public const string BillingAccessEnded = "billing.access-ended";
+
+    /// <summary>A user stopped the renewal of their subscription (details: subscription, access until).</summary>
+    public const string BillingSubscriptionCanceled = "billing.subscription-canceled";
+
+    /// <summary>A user turned the renewal of their subscription back on (details: subscription).</summary>
+    public const string BillingSubscriptionResumed = "billing.subscription-resumed";
+
+    /// <summary>
+    /// A statutory withdrawal notice was received and processed (actor: the user, the recording admin, or null for the
+    /// public form; details: withdrawal id, channel, status, refund and compensation amounts; never the name or e-mail).
+    /// </summary>
+    public const string BillingWithdrawalReceived = "billing.withdrawal-received";
+
+    /// <summary>An admin issued a service-defect or goodwill refund (details: payment, kind, amount, end access; the reason).</summary>
+    public const string BillingRefundIssued = "billing.refund-issued";
+
+    /// <summary>An admin looked at a user's billing records (details: none). Admin reads of payment data are audited.</summary>
+    public const string BillingViewed = "billing.viewed";
+
+    /// <summary>An admin opened the withdrawal queue (details: page, overdue filter).</summary>
+    public const string BillingWithdrawalQueueViewed = "billing.withdrawal-queue-viewed";
+
+    /// <summary>A paid prepaid year whose start was deferred began (actor null; details: subscription, access until).</summary>
+    public const string BillingPrepaidStarted = "billing.prepaid-started";
+
+    /// <summary>A user moved a subscription down (free = renewal stopped; Premium → Pro at renewal) through <c>PUT /me/plan</c>.</summary>
+    public const string BillingPlanChangeScheduled = "billing.plan-change-scheduled";
+
     /// <summary>A user accepted changed legal documents (details: the version and the documents; no personal data).</summary>
     public const string LegalAccepted = "account.legal-accepted";
 

@@ -10,7 +10,7 @@ import { BlogLink } from '../blog/BlogLink';
 import { useLanguage } from '../../i18n/useLanguage';
 import { SeoHead } from '../../seo/SeoHead';
 import { usePlanLimitsOrUndefined, type PlanLimits, type TierLimits } from '../../lib/planLimits';
-import { usePlanPrices, useSnapFridgeAvailable, type AllPlanPrices } from '../../lib/usePlanPrices';
+import { usePlanPrices, usePlanVat, useSnapFridgeAvailable, type AllPlanPrices } from '../../lib/usePlanPrices';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { cx } from '../../ui/cx';
 import { formatDate } from '../../ui/format';
@@ -110,9 +110,13 @@ interface PlanCardProps {
   highlighted: boolean;
   /** The signed-in user can ask for this plan (it is above their own and they are not staff). */
   requestable: boolean;
+  /** Payments are live: the button is "Subscribe" and leads to checkout. */
+  checkoutEnabled: boolean;
+  /** The VAT rate the prices include (formatted), once GET /plans has answered. */
+  vatRate: string | undefined;
 }
 
-function PlanCard({ plan, tier, prices, snapAvailable, billing, full, current, highlighted, requestable }: PlanCardProps) {
+function PlanCard({ plan, tier, prices, snapAvailable, billing, full, current, highlighted, requestable, checkoutEnabled, vatRate }: PlanCardProps) {
   const { t } = useTranslation();
   const lang = useLanguage();
   const planPrices = plan === 'pro' ? prices : plan === 'premium' ? prices?.premium : undefined;
@@ -171,7 +175,7 @@ function PlanCard({ plan, tier, prices, snapAvailable, billing, full, current, h
               </>
             )}
             <p className={styles.vat} data-cy={`pro-${plan}-vat`}>
-              {t('pro.compare.exclVat')}
+              {vatRate === undefined ? t('pro.compare.inclVatShort') : t('pro.compare.inclVat', { rate: vatRate })}
             </p>
           </div>
         ) : (
@@ -197,13 +201,17 @@ function PlanCard({ plan, tier, prices, snapAvailable, billing, full, current, h
 
         {requestable ? (
           <ButtonLink
-            to={`${paths.account(lang)}?tab=plan&plan=${plan}`}
+            to={
+              checkoutEnabled
+                ? paths.checkout(lang, `${plan}${billing === 'monthly' ? 'Monthly' : 'Yearly'}`)
+                : `${paths.account(lang)}?tab=plan&plan=${plan}`
+            }
             variant={plan === 'premium' ? 'dark' : 'primary'}
             size="lg"
             block
             data-cy={`pro-request-${plan}`}
           >
-            {t('pro.requestPlan', { plan: name })}
+            {checkoutEnabled ? t('pro.subscribePlan', { plan: name }) : t('pro.requestPlan', { plan: name })}
           </ButtonLink>
         ) : null}
       </section>
@@ -292,6 +300,7 @@ export function ProPage() {
   const [billing, setBilling] = useState<Billing>('monthly');
   const [pickedPlan, setPickedPlan] = useState<Plan | null>(null);
   const prices = usePlanPrices();
+  const { rate: vatRate, checkoutEnabled } = usePlanVat();
   // The numbers come from GET /plans; until they arrive the three plan cards are skeletons, never "0 spins".
   const limits = usePlanLimitsOrUndefined();
   const snapAvailable = useSnapFridgeAvailable();
@@ -319,6 +328,8 @@ export function ProPage() {
       current={currentPlan === plan}
       highlighted={highlighted === plan}
       requestable={requestableFor(plan)}
+      checkoutEnabled={checkoutEnabled}
+      vatRate={vatRate}
     />
   );
 
@@ -368,7 +379,7 @@ export function ProPage() {
         </SkeletonGroup>
       )}
       <p className={styles.vatNote} data-cy="pro-vat-note">
-        {t('plans.vatNote')}
+        {vatRate === undefined ? t('plans.vatNoteShort') : t('plans.vatNote', { rate: vatRate })}
       </p>
       <p className={styles.vatNote} data-cy="pro-snap-link-note">
         <Link to={paths.snapMyFridge(lang)} className={styles.snapLink} data-cy="pro-snap-link">

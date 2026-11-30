@@ -231,4 +231,7 @@
   <data name="Title.CompanyUserLimitReached" xml:space="preserve">
     <value>Използвахте всички места за потребители, които позволява вашият фирмен администраторски акаунт. Изтрийте член или поискайте по-висок лимит.</value>
   </data>
+  <data name="Title.PaymentProviderError" xml:space="preserve">
+    <value>Услугата за плащане не отговори. Тази заявка не е таксувала нищо; опитайте отново.</value>
+  </data>
 </root>

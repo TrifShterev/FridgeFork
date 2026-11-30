@@ -12,6 +12,18 @@ public sealed class UserContentEraser(FridgeForkDbContext db) : IUserContentEras
 {
     public async Task<UserContentErasure> EraseUserContentAsync(Guid userId, CancellationToken cancellationToken)
     {
+        // 0. Billing rows stay (accounting retention); the personal data in them is anonymised. Runs for every erase.
+        await db.ImmediateStartConsents
+            .Where(c => c.UserId == userId)
+            .ExecuteUpdateAsync(set => set
+                .SetProperty(c => c.Ip, (string?)null)
+                .SetProperty(c => c.UserAgent, (string?)null), cancellationToken);
+        await db.WithdrawalRequests
+            .Where(w => w.UserId == userId)
+            .ExecuteUpdateAsync(set => set
+                .SetProperty(w => w.Name, (string?)null)
+                .SetProperty(w => w.Email, (string?)null), cancellationToken);
+
         // 1. Review history is never rewritten.
         if (await db.ApprovalBatches.AsNoTracking().AnyAsync(b => b.AdminId == userId, cancellationToken))
         {

@@ -49,6 +49,9 @@ internal static class ApiV1Endpoints
         // The contact form: e-mails the team (never behind the launch switch).
         v1.MapContact();
 
+        // Subscription billing: checkout, my subscription, the payment webhook (and the Testing-only fake driver).
+        v1.MapBilling(app.ServiceProvider.GetRequiredService<IHostEnvironment>());
+
         // Phase 3: v1.MapModeration();
         // Phase 4: v1.MapWebSuggestions();
         // Every endpoint needs a stable .WithName(): Orval names its hooks from it.

@@ -45,12 +45,20 @@ import type {
 } from '../../model/adminRecipeWriteRequest';
 
 import type {
+  AdminUserBillingDto
+} from '../../model/adminUserBillingDto';
+
+import type {
   AdminUserDto
 } from '../../model/adminUserDto';
 
 import type {
   AdminUserListResponse
 } from '../../model/adminUserListResponse';
+
+import type {
+  AdminWithdrawalDto
+} from '../../model/adminWithdrawalDto';
 
 import type {
   ApprovalPreviewRequest
@@ -121,6 +129,14 @@ import type {
 } from '../../model/httpValidationProblemDetails';
 
 import type {
+  IssueRefundRequest
+} from '../../model/issueRefundRequest';
+
+import type {
+  IssueRefundResponse
+} from '../../model/issueRefundResponse';
+
+import type {
   Language
 } from '../../model/language';
 
@@ -149,6 +165,10 @@ import type {
 } from '../../model/listUsersParams';
 
 import type {
+  ListWithdrawalQueueParams
+} from '../../model/listWithdrawalQueueParams';
+
+import type {
   OrganizationDetailDto
 } from '../../model/organizationDetailDto';
 
@@ -163,6 +183,10 @@ import type {
 import type {
   ProblemDetails
 } from '../../model/problemDetails';
+
+import type {
+  RecordWithdrawalRequest
+} from '../../model/recordWithdrawalRequest';
 
 import type {
   RejectUserRecipeRequest
@@ -191,6 +215,10 @@ import type {
 import type {
   UploadAdminRecipePhotoBody
 } from '../../model/uploadAdminRecipePhotoBody';
+
+import type {
+  WithdrawalQueueDto
+} from '../../model/withdrawalQueueDto';
 
 import { apiFetch } from '../../../http';
 import type { ErrorType , BodyType } from '../../../http';
@@ -4331,3 +4359,389 @@ export const useRevokeCompanyAdmin = <TError = ErrorType<HttpValidationProblemDe
       > => {
       return useMutation(getRevokeCompanyAdminMutationOptions(options), queryClient);
     }
+    export const getGetUserBillingUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/users/${id}/billing`
+}
+
+/**
+ * Admin and above (2FA), the user-management reach (403 `cannot-manage-self` / `user-not-manageable`). Subscriptions (with provider ids), payments (with `remaining`), refunds (with reason and issuer), the "start now" consents (stored IP and user agent included) and withdrawal notices (with `calculationJson`, plain text). `hasCurrentSubscription`: the role change answers 409 `plan-managed-by-subscription`. 404 unknown user. Audited (`billing.viewed`).
+ * @summary A user's billing records (Admin)
+ */
+export const getUserBilling = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<AdminUserBillingDto> => {
+
+  return apiFetch<AdminUserBillingDto>(getGetUserBillingUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetUserBillingQueryKey = (id: string,) => {
+    return [
+    `/api/v1/admin/users/${id}/billing`
+    ] as const;
+    }
+
+
+export const getGetUserBillingQueryOptions = <TData = Awaited<ReturnType<typeof getUserBilling>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserBilling>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetUserBillingQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getUserBilling>>> = ({ signal }) => getUserBilling(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getUserBilling>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetUserBillingQueryResult = NonNullable<Awaited<ReturnType<typeof getUserBilling>>>
+export type GetUserBillingQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useGetUserBilling<TData = Awaited<ReturnType<typeof getUserBilling>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserBilling>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getUserBilling>>,
+          TError,
+          Awaited<ReturnType<typeof getUserBilling>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetUserBilling<TData = Awaited<ReturnType<typeof getUserBilling>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserBilling>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getUserBilling>>,
+          TError,
+          Awaited<ReturnType<typeof getUserBilling>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetUserBilling<TData = Awaited<ReturnType<typeof getUserBilling>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserBilling>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary A user's billing records (Admin)
+ */
+
+export function useGetUserBilling<TData = Awaited<ReturnType<typeof getUserBilling>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserBilling>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetUserBillingQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getIssueRefundUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/users/${id}/refunds`
+}
+
+/**
+ * `paymentId` (must belong to the user in the URL, else 404), `kind` `serviceDefect` | `goodwill`, `amount` (2 decimals, up to `remaining`; omit for all of it), `reason` (1–500, required, stored and audited) and `endAccess` (also end the subscription now: the plan becomes Free and every session ends). Refunds to the original payment method; the customer gets an e-mail. 409 `refund-exceeds-remaining` (with `remaining`) or `payment-not-refundable`; 502 `payment-provider-error` (nothing refunded). 201 with the refund (`status` `pending` until the provider confirms). Audited (`billing.refund-issued`).
+ * @summary Refund a payment for a service defect or as goodwill (Admin)
+ */
+export const issueRefund = async (id: string,
+    issueRefundRequest: IssueRefundRequest, options?: Parameters<typeof apiFetch>[1]): Promise<IssueRefundResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<IssueRefundResponse>(getIssueRefundUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(issueRefundRequest)
+  }
+);}
+
+
+
+
+
+export const getIssueRefundMutationKey = () => ['issueRefund'] as const;
+
+export const getIssueRefundMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof issueRefund>>, TError,IssueRefundMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof issueRefund>>, TError,IssueRefundMutationVariables, TContext> => {
+
+const mutationKey = getIssueRefundMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof issueRefund>>, IssueRefundMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  issueRefund(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type IssueRefundMutationResult = NonNullable<Awaited<ReturnType<typeof issueRefund>>>
+    export type IssueRefundMutationBody = BodyType<IssueRefundRequest>
+    export type IssueRefundMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type IssueRefundMutationVariables = {id: string;data: BodyType<IssueRefundRequest>}
+
+    /**
+ * @summary Refund a payment for a service defect or as goodwill (Admin)
+ */
+export const useIssueRefund = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof issueRefund>>, TError,IssueRefundMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof issueRefund>>,
+        TError,
+        IssueRefundMutationVariables,
+        TContext
+      > => {
+      return useMutation(getIssueRefundMutationOptions(options), queryClient);
+    }
+    export const getRecordWithdrawalUrl = () => {
+
+
+
+
+  return `/api/v1/admin/withdrawals`
+}
+
+/**
+ * `receivedAt` (when it arrived; not in the future; the 14-day period is checked against it), `contractRef` and / or `userId` (the reference must belong to the user when both are given: 400), optional `name` and `email`. Processed like the online withdrawal (refund, end, acknowledgement e-mail to the account); a late or ineligible notice is stored `rejected`; nothing matching is stored `unmatched`. 201 with the notice. Audited (`billing.withdrawal-received`).
+ * @summary Record a withdrawal received by e-mail or post (Admin)
+ */
+export const recordWithdrawal = async (recordWithdrawalRequest: RecordWithdrawalRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminWithdrawalDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<AdminWithdrawalDto>(getRecordWithdrawalUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(recordWithdrawalRequest)
+  }
+);}
+
+
+
+
+
+export const getRecordWithdrawalMutationKey = () => ['recordWithdrawal'] as const;
+
+export const getRecordWithdrawalMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordWithdrawal>>, TError,RecordWithdrawalMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordWithdrawal>>, TError,RecordWithdrawalMutationVariables, TContext> => {
+
+const mutationKey = getRecordWithdrawalMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordWithdrawal>>, RecordWithdrawalMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  recordWithdrawal(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordWithdrawalMutationResult = NonNullable<Awaited<ReturnType<typeof recordWithdrawal>>>
+    export type RecordWithdrawalMutationBody = BodyType<RecordWithdrawalRequest>
+    export type RecordWithdrawalMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RecordWithdrawalMutationVariables = {data: BodyType<RecordWithdrawalRequest>}
+
+    /**
+ * @summary Record a withdrawal received by e-mail or post (Admin)
+ */
+export const useRecordWithdrawal = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordWithdrawal>>, TError,RecordWithdrawalMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof recordWithdrawal>>,
+        TError,
+        RecordWithdrawalMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRecordWithdrawalMutationOptions(options), queryClient);
+    }
+    export const getListWithdrawalQueueUrl = (params?: ListWithdrawalQueueParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/withdrawals?${stringifiedParams}` : `/api/v1/admin/withdrawals`
+}
+
+/**
+ * Notices that need a person: `unmatched`, or `received` with the refund not done (`overdue` once past `refundDueBy`). `overdueOnly=true` keeps the overdue ones. Oldest first; `page` (default 1), `pageSize` 1–100 (default 25). Audited.
+ * @summary The withdrawal queue (Admin)
+ */
+export const listWithdrawalQueue = async (params?: ListWithdrawalQueueParams, options?: Parameters<typeof apiFetch>[1]): Promise<WithdrawalQueueDto> => {
+
+  return apiFetch<WithdrawalQueueDto>(getListWithdrawalQueueUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListWithdrawalQueueQueryKey = (params?: ListWithdrawalQueueParams,) => {
+    return [
+    `/api/v1/admin/withdrawals`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListWithdrawalQueueQueryOptions = <TData = Awaited<ReturnType<typeof listWithdrawalQueue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: ListWithdrawalQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWithdrawalQueue>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListWithdrawalQueueQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listWithdrawalQueue>>> = ({ signal }) => listWithdrawalQueue(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listWithdrawalQueue>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListWithdrawalQueueQueryResult = NonNullable<Awaited<ReturnType<typeof listWithdrawalQueue>>>
+export type ListWithdrawalQueueQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useListWithdrawalQueue<TData = Awaited<ReturnType<typeof listWithdrawalQueue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  ListWithdrawalQueueParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWithdrawalQueue>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listWithdrawalQueue>>,
+          TError,
+          Awaited<ReturnType<typeof listWithdrawalQueue>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListWithdrawalQueue<TData = Awaited<ReturnType<typeof listWithdrawalQueue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListWithdrawalQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWithdrawalQueue>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listWithdrawalQueue>>,
+          TError,
+          Awaited<ReturnType<typeof listWithdrawalQueue>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListWithdrawalQueue<TData = Awaited<ReturnType<typeof listWithdrawalQueue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListWithdrawalQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWithdrawalQueue>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The withdrawal queue (Admin)
+ */
+
+export function useListWithdrawalQueue<TData = Awaited<ReturnType<typeof listWithdrawalQueue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListWithdrawalQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWithdrawalQueue>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListWithdrawalQueueQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+

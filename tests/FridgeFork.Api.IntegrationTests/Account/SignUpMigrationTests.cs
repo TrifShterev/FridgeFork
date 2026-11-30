@@ -130,7 +130,7 @@ public sealed class SignUpMigrationTests(SqlServerFixture database) : AccountTes
         await StartAccountAsync();
         var user = await RegisterAsync();
 
-        // The user accepted the previous documents a while ago; the current version is 2026-11-26.
+        // The user accepted the previous documents a while ago; the current version is 2026-11-29.
         await WithDbAsync(async db =>
         {
             db.UserConsents.RemoveRange(db.UserConsents.Where(c => c.UserId == user.UserId));
@@ -146,7 +146,7 @@ public sealed class SignUpMigrationTests(SqlServerFixture database) : AccountTes
         var me = await MeAsync(user.AccessToken);
 
         me.GetProperty("acceptedLegalVersion").GetString().ShouldBe("2026-11-06");
-        me.GetProperty("legalVersion").GetString().ShouldBe("2026-11-26");
+        me.GetProperty("legalVersion").GetString().ShouldBe("2026-11-29");
         me.GetProperty("legalVersion").GetString().ShouldBe(CurrentLegalVersion);
     }
 
