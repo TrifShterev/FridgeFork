@@ -18,7 +18,13 @@ export function useSnapFridgeAvailable(): boolean {
   return query.data?.snapFridgeAvailable === true;
 }
 
-/** Pro and Premium prices from GET /plans, formatted for the UI language. Undefined while loading or when the request fails. */
+/** Whether GET /plans has loaded, and whether checkout is live (also from GET /plans). */
+export function usePlanVat(): { loaded: boolean; checkoutEnabled: boolean } {
+  const query = useGetPlans({ query: { staleTime: 10 * 60_000 } });
+  return { loaded: query.data !== undefined, checkoutEnabled: query.data?.checkoutEnabled === true };
+}
+
+/** Pro and Premium prices (net, excl. VAT) from GET /plans, formatted for the UI language. Undefined while loading or when the request fails. */
 export function usePlanPrices(): AllPlanPrices | undefined {
   const lang = useLanguage();
   const query = useGetPlans({ query: { staleTime: 10 * 60_000 } });

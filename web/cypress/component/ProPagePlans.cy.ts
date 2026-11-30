@@ -53,14 +53,14 @@ describe('Pro page: the plan cards', () => {
     dc('pro-plan-name-free').should('have.length', 1);
   });
 
-  it('every price surface says the prices exclude VAT', () => {
+  it('every price surface says the prices include VAT', () => {
     stubPlans();
     mountConnected('en', createElement(ProPage));
     cy.wait('@getPlans');
 
-    dc('pro-vat-note').should('have.text', t('en', 'plans.vatNote'));
-    dc('pro-pro-vat').should('have.text', t('en', 'pro.compare.exclVat'));
-    dc('pro-premium-vat').should('have.text', t('en', 'pro.compare.exclVat'));
+    dc('pro-vat-note').should('have.text', t('en', 'plans.vatNote', {}));
+    dc('pro-pro-vat').should('have.text', t('en', 'pro.compare.inclVat', {}));
+    dc('pro-premium-vat').should('have.text', t('en', 'pro.compare.inclVat', {}));
   });
 
   it('a Free account has Free marked current, and Pro suggested when it is asked for (?plan=pro)', () => {

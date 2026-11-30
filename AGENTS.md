@@ -1,7 +1,7 @@
 # FridgeFork — Agent Team Rules
 
 Every AI agent working in this repo follows this file. When it conflicts with an agent's own file, this file wins.
-Product and architecture source of truth: `FridgeFork — App Architecture & Tech Stack.docx` (same content as the `.pdf`; screens: `FridgeFork — Recipe Web App-PDF.pdf`, also packed in `FridgeFork — Recipe Web App.html`), with the overrides below. The phase-by-phase build plan is `docs/implementation-plan.md`. The SnapMyFridge feature (fridge photo → AI detections → user review → My Fridge) follows `docs/snapmyfridge-plan.md`.
+Product and architecture source of truth: `FridgeFork — App Architecture & Tech Stack.docx` (same content as the `.pdf`; screens: `FridgeFork — Recipe Web App-PDF.pdf`, also packed in `FridgeFork — Recipe Web App.html`), with the overrides below. The phase-by-phase build plan is `docs/implementation-plan.md`. The SnapMyFridge feature (fridge photo → AI detections → user review → My Fridge) follows `docs/snapmyfridge-plan.md`. Subscription billing (Stripe), cancellation, statutory withdrawal and refunds follow `docs/billing-withdrawal-plan.md`.
 
 **Visual design source of truth (replaces the older screens above):**
 - The "FridgeFork Kitchen" design system lives in `docs/design/kitchen/system/`: the brand book `README.md`, `tokens.json`, and a `README.md` and `preview.html` per component.
@@ -62,7 +62,7 @@ Each path has exactly one owner, and only that owner may write to it. Every agen
 | Agent | Owns (write) |
 |---|---|
 | `domain-data` | `src/FridgeFork.Domain/**`, `src/FridgeFork.Infrastructure/Persistence/**`, `src/FridgeFork.Importer/**`, `db/**` |
-| `application-api` | `src/FridgeFork.Application/**` **except** `Suggestions/Web/**`, `Translation/**` and `Vision/**`; `src/FridgeFork.Api/**`; `src/FridgeFork.Infrastructure/{Auth,Storage,Email}/**` and `src/FridgeFork.Infrastructure/FridgeFork.Infrastructure.csproj`; `openapi/v1.json`; `FridgeFork.sln`, `Directory.*.props`, `global.json`, `.editorconfig`, `.config/dotnet-tools.json` |
+| `application-api` | `src/FridgeFork.Application/**` **except** `Suggestions/Web/**`, `Translation/**` and `Vision/**`; `src/FridgeFork.Api/**`; `src/FridgeFork.Infrastructure/{Auth,Storage,Email,Payments}/**` and `src/FridgeFork.Infrastructure/FridgeFork.Infrastructure.csproj`; `openapi/v1.json`; `FridgeFork.sln`, `Directory.*.props`, `global.json`, `.editorconfig`, `.config/dotnet-tools.json` |
 | `ai-integration` | `src/FridgeFork.Application/Suggestions/Web/**`, `src/FridgeFork.Application/Translation/**`, `src/FridgeFork.Application/Vision/**`, `src/FridgeFork.Infrastructure/Ai/**` |
 | `frontend` | `web/**` **except** `web/cypress/**`, `web/cypress.config.ts` and `web/src/api/generated/**` (Orval output: regenerate, never hand-edit) |
 | `qa-test` | `tests/**`, `web/cypress/**`, `web/cypress.config.ts` |
@@ -77,7 +77,7 @@ Files nobody owns (CI workflows, root README, `.gitignore`) are changed only by 
 
 ### Seams
 
-- **DI registration.** Each owner exposes its own extension inside its folder: `AddPersistence()` (domain-data), `AddAi()` (ai-integration), `AddAuth()` / `AddStorage()` / `AddEmail()` (application-api). Only `application-api` edits `Api/Program.cs`, which calls them.
+- **DI registration.** Each owner exposes its own extension inside its folder: `AddPersistence()` (domain-data), `AddAi()` (ai-integration), `AddAuth()` / `AddStorage()` / `AddEmail()` / `AddPayments()` (application-api). Only `application-api` edits `Api/Program.cs`, which calls them.
 - **Ports.** The consumer defines the interface. `application-api` owns `Application/Abstractions/**`, and `domain-data` implements the persistence ports. `ai-integration` owns the ports inside `Suggestions/Web`, `Translation` and `Vision`, and implements them in `Infrastructure/Ai`.
 - **SnapMyFridge.** `ai-integration` owns `IFridgeVisionService` (prompt, strict JSON schema, result validator, model choice). `application-api` owns the scan endpoints, handlers, quotas, image processing and the label → catalogue product resolver. `domain-data` owns the scan tables and the fridge store. The AI never supplies product IDs, brands, exact quantities or expiry dates, nothing reaches the fridge without user confirmation, and a scan never removes fridge items.
 - **Web search endpoint.** `POST /api/v1/suggestions/web` and its `Microsoft.AspNetCore.RateLimiting` policy belong to `application-api`. The endpoint uses the `pro` policy: web search is for Pro and above only. The handler behind it and the business limits (a daily limit per Pro user, monthly cap < 5,000, 30-day `WebSearchLog` reuse) belong to `ai-integration`.

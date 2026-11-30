@@ -71,6 +71,8 @@ internal static class ValidationCodes
     {
         FridgeFork.Application.Users.Legal.LegalProblemCodes.DocumentsMismatch,
         FridgeFork.Application.Users.Legal.LegalProblemCodes.VersionMismatch,
+        FridgeFork.Application.Billing.BillingProblemCodes.ConsentWordingOutdated,
+        FridgeFork.Application.Billing.BillingProblemCodes.PrepaidYearlyOnly,
     };
 
     /// <summary>The first known code among <paramref name="failures"/>, or null.</summary>

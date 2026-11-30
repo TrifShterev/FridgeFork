@@ -77,6 +77,8 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<FridgeFork.Application.Abstractions.Companies.ICompanySubmissionReader, CompanySubmissionReader>();
         services.AddScoped<FridgeFork.Application.Abstractions.Companies.ICompanyRecipeReader, CompanyRecipeReader>();
 
+        services.AddScoped<FridgeFork.Application.Abstractions.Billing.IBillingStore, BillingStore>();
+
         return services;
     }
 }

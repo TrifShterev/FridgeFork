@@ -12,7 +12,7 @@ function ctaLabelKey(plan: UpsellPlan) {
   return plan === 'premium' ? 'upsell.goPremium' : 'upsell.getPro';
 }
 
-/** "From €4.99/month, excl. VAT": the entry price of a plan, so an upgrade prompt never hides what it costs. */
+/** "From €4.99/month + VAT": the entry price of a plan, so an upgrade prompt never hides what it costs. */
 export function UpsellPrice({ plan, 'data-cy': dataCy = 'upsell-price' }: { plan: UpsellPlan; 'data-cy'?: string }) {
   const { t } = useTranslation();
   const prices = usePlanPrices();

@@ -190,11 +190,13 @@ export const PLAN_LIMITS = {
 /** The `GET /plans` answer with the default prices (Pro and Premium). */
 export const PLANS: PlansResponse = {
   currency: 'EUR',
-  proMonthly: { plan: 'proMonthly', price: 4.99, period: 'month', monthlyEquivalent: 4.99, discountPercent: 0 },
-  proYearly: { plan: 'proYearly', price: 53.89, period: 'year', monthlyEquivalent: 4.49, discountPercent: 10 },
-  premiumMonthly: { plan: 'premiumMonthly', price: 99, period: 'month', monthlyEquivalent: 99, discountPercent: 0 },
-  premiumYearly: { plan: 'premiumYearly', price: 1068, period: 'year', monthlyEquivalent: 89, discountPercent: 10 },
+  proMonthly: { plan: 'proMonthly', price: 4.99, period: 'month', monthlyEquivalent: 4.99, discountPercent: 0, priceInclVat: 6.26, monthlyEquivalentInclVat: 6.26 },
+  proYearly: { plan: 'proYearly', price: 53.89, period: 'year', monthlyEquivalent: 4.49, discountPercent: 10, priceInclVat: 67.63, monthlyEquivalentInclVat: 5.63 },
+  premiumMonthly: { plan: 'premiumMonthly', price: 99, period: 'month', monthlyEquivalent: 99, discountPercent: 0, priceInclVat: 124.25, monthlyEquivalentInclVat: 124.25 },
+  premiumYearly: { plan: 'premiumYearly', price: 1068, period: 'year', monthlyEquivalent: 89, discountPercent: 10, priceInclVat: 1340.34, monthlyEquivalentInclVat: 111.7 },
   snapFridgeAvailable: true,
+  displayVatRatePercent: 25.5,
+  checkoutEnabled: false,
   limits: PLAN_LIMITS,
 };
 

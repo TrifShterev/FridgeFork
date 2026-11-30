@@ -245,6 +245,58 @@
         }
       }
     },
+    "/api/v1/withdrawals": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "The public withdrawal form (no sign-in)",
+        "description": "`name`, `email` (the account's), `contractRef` (from the confirmation e-mail) and the Turnstile token. When the reference and the e-mail match a contract, the withdrawal is processed like the online function and the acknowledgement goes to the account's e-mail; otherwise it is stored for a person to handle. The answer is always 202 with `reference` and `receivedAt` (show the date and time) and never tells whether it matched. 400 `validation` / `turnstile-failed`; 5 an hour per IP, then 429. Works before launch too.",
+        "operationId": "SubmitPublicWithdrawal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitPublicWithdrawalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicWithdrawalAck"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/products": {
       "get": {
         "tags": [
@@ -7336,7 +7388,7 @@
           "Auth"
         ],
         "summary": "Sign up with e-mail and password",
-        "description": "Creates a free `user` account and signs it in (the refresh cookie is set; same `SessionResponse` as login). Required: `email`, `password` (10–128 characters with a lower-case and an upper-case letter, a digit and a symbol), `displayName`, `phone` (`+`, digits, spaces, brackets, dashes; 7+ digits), `countryCode` (ISO 3166-1 alpha-2, e.g. `FI`), all four `consents` `true` with `consents.version` = the current `legalVersion` (`2026-11-26`), `language` and `turnstileToken`. Optional: `addressLine`, `city`, `postCode`, `avatarPresetId` (one of the 12 presets). `plan` = `proMonthly`/`proYearly`/`premiumMonthly`/`premiumYearly` is stored as a pending request (`requestedPlan`); the account stays free until a SuperAdmin activates the plan. A confirmation link is e-mailed (`emailConfirmed` is false until it is opened; writing recipes needs it). Errors: 400 `validation` (field errors keyed by JSON path, e.g. `consents.privacy`), 400 `turnstile-failed`, 409 `code` = `email-taken`, 403 `prelaunch` before launch.",
+        "description": "Creates a free `user` account and signs it in (the refresh cookie is set; same `SessionResponse` as login). Required: `email`, `password` (10–128 characters with a lower-case and an upper-case letter, a digit and a symbol), `displayName`, `phone` (`+`, digits, spaces, brackets, dashes; 7+ digits), `countryCode` (ISO 3166-1 alpha-2, e.g. `FI`), all four `consents` `true` with `consents.version` = the current `legalVersion` (`2026-11-29`), `language` and `turnstileToken`. Optional: `addressLine`, `city`, `postCode`, `avatarPresetId` (one of the 12 presets). `plan` = `proMonthly`/`proYearly`/`premiumMonthly`/`premiumYearly` is stored as a pending request (`requestedPlan`); the account stays free until a SuperAdmin activates the plan. A confirmation link is e-mailed (`emailConfirmed` is false until it is opened; writing recipes needs it). Errors: 400 `validation` (field errors keyed by JSON path, e.g. `consents.privacy`), 400 `turnstile-failed`, 409 `code` = `email-taken`, 403 `prelaunch` before launch.",
         "operationId": "Register",
         "requestBody": {
           "content": {
@@ -13824,6 +13876,868 @@
           }
         ]
       }
+    },
+    "/api/v1/me/billing/checkout-quote": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Price with VAT and the terms for the checkout page",
+        "description": "`plan` (`proMonthly` … `premiumYearly`), `methodGroup` (`autoRenew`: card, Klarna, SEPA Direct Debit; `prepaid`: MobilePay, bank transfer, yearly plans only — else 400 `code` = `prepaid-yearly-only`) and the billing `country` (ISO alpha-2). Returns net, VAT, the rate and the **total** (`amountGross`, show this), whether it renews, the \"start now\" box's initial state (`startNowDefaultTicked`: render it like this), `startNowText` (show it exactly; plain text), `wordingVersion` (send it back), `compensationMayApply`, the withdrawal deadline for a purchase now and `deferredStartAt` (the start when the box is unticked). 403 `feature-disabled` while checkout is off, `plan-managed-by-company` for company members, `plan-not-purchasable` for staff; 409 `subscription-exists` while a subscription runs; 502 `payment-provider-error`; 503 `code` = `tax-not-configured` when the provider's tax set-up is incomplete (an operator fix, not transient: show \"checkout temporarily unavailable\", never an untaxed price).",
+        "operationId": "GetCheckoutQuote",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutQuoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutQuoteResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/billing/checkout": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Start a hosted checkout",
+        "description": "Stores the \"start now\" consent (`startNow` = the box's state when Pay was pressed, with the shown `wordingVersion`; an outdated one is 400 `code` = `consent-wording-outdated`: reload the quote), creates the payment page and returns `redirectUrl`: send the browser there. After paying the provider returns to `/{lang}/checkout/return?session_id=…`; poll `GET /me/subscription` until `status` is `active` (or `pendingStart` for a deferred start / a delayed payment), then call `POST /auth/refresh` so the token carries the plan. Nothing is granted by this call. Same 403 / 409 / 502 / 503 rules as the quote.",
+        "operationId": "StartCheckout",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartCheckoutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartCheckoutResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/subscription": {
+      "get": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "My subscription, payments and refunds",
+        "description": "`subscription`: the running one (else the newest ended one, else null) with `status` (`pendingStart`, `active`, `cancelAtPeriodEnd`, `ended`, `withdrawn`), `renewsAt` / `endsAt`, the withdrawal deadline and `canWithdraw` (show \"Withdraw from contract here\" while true), `canCancel`, `canResume`. Plus every payment and refund of the account, and `checkoutEnabled`. Only the caller's own data.",
+        "operationId": "GetMySubscription",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MySubscriptionResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/subscription/cancel": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Stop the renewal (access continues to the period end)",
+        "description": "The subscription will not renew; the plan stays until `endsAt` and nothing is refunded (a refund within 14 days is a withdrawal). Sends a confirmation e-mail. Repeating it is harmless. 409 `no-subscription`, or `subscription-not-renewing` for a prepaid year. Returns the subscription.",
+        "operationId": "CancelMySubscription",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/subscription/resume": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Turn the renewal back on",
+        "description": "Undoes a cancel while the paid period still runs. Repeating it is harmless. 409 `no-subscription`, or `subscription-not-canceled` (prepaid). Returns the subscription.",
+        "operationId": "ResumeMySubscription",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/subscription/withdraw/preview": {
+      "get": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Step 1 of \"Withdraw from contract here\": the refund estimate",
+        "description": "What withdrawing the caller's subscription now would refund: `paidGross`, `compensation` (0 unless the proportionate-compensation rule applies; `compensationApplied`), `refundAmount`, `currency`, `noPayment` (nothing charged yet: it just ends), `withdrawalDeadline`. `canWithdraw` false with `ineligibleCode` `withdrawal-period-over` / `withdrawal-not-eligible`, or `alreadyWithdrawn`. The final amount is computed at the confirmation. 409 `no-subscription`. Only the caller's own subscription.",
+        "operationId": "GetWithdrawalPreview",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithdrawalPreviewDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/subscription/withdraw": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Step 2: \"Confirm withdrawal\"",
+        "description": "`confirm` must be true. Withdraws from the caller's contract: refunds (in full unless the compensation rule applies) to the original payment method, ends the subscription at once, the plan becomes Free and the other sessions end (then call `POST /auth/refresh`). Returns the receipt: `receivedAt` (show the date **and time**), `status` (`refunded`, `noPayment`, or `received` = the refund is completed by hand by `refundDueBy`), the amounts and `ackSentAt` (the e-mail acknowledgement). Repeating it returns the earlier receipt with `alreadyReceived` true. 409 `withdrawal-period-over`, `withdrawal-not-eligible`, `no-subscription`. Works while legal documents are pending.",
+        "operationId": "WithdrawMySubscription",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawMySubscriptionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithdrawalReceiptDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/billing": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "A user's billing records (Admin)",
+        "description": "Admin and above (2FA), the user-management reach (403 `cannot-manage-self` / `user-not-manageable`). Subscriptions (with provider ids), payments (with `remaining`), refunds (with reason and issuer), the \"start now\" consents (stored IP and user agent included) and withdrawal notices (with `calculationJson`, plain text). `hasCurrentSubscription`: the role change answers 409 `plan-managed-by-subscription`. 404 unknown user. Audited (`billing.viewed`).",
+        "operationId": "GetUserBilling",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserBillingDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/refunds": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Refund a payment for a service defect or as goodwill (Admin)",
+        "description": "`paymentId` (must belong to the user in the URL, else 404), `kind` `serviceDefect` | `goodwill`, `amount` (2 decimals, up to `remaining`; omit for all of it), `reason` (1–500, required, stored and audited) and `endAccess` (also end the subscription now: the plan becomes Free and every session ends). Refunds to the original payment method; the customer gets an e-mail. 409 `refund-exceeds-remaining` (with `remaining`) or `payment-not-refundable`; 502 `payment-provider-error` (nothing refunded). 201 with the refund (`status` `pending` until the provider confirms). Audited (`billing.refund-issued`).",
+        "operationId": "IssueRefund",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueRefundRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueRefundResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/withdrawals": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Record a withdrawal received by e-mail or post (Admin)",
+        "description": "`receivedAt` (when it arrived; not in the future; the 14-day period is checked against it), `contractRef` and / or `userId` (the reference must belong to the user when both are given: 400), optional `name` and `email`. Processed like the online withdrawal (refund, end, acknowledgement e-mail to the account); a late or ineligible notice is stored `rejected`; nothing matching is stored `unmatched`. 201 with the notice. Audited (`billing.withdrawal-received`).",
+        "operationId": "RecordWithdrawal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordWithdrawalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminWithdrawalDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "The withdrawal queue (Admin)",
+        "description": "Notices that need a person: `unmatched`, or `received` with the refund not done (`overdue` once past `refundDueBy`). `overdueOnly=true` keeps the overdue ones. Oldest first; `page` (default 1), `pageSize` 1–100 (default 25). Audited.",
+        "operationId": "ListWithdrawalQueue",
+        "parameters": [
+          {
+            "name": "overdueOnly",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithdrawalQueueDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -14427,6 +15341,109 @@
         "type": "string",
         "description": "The status filter of the admin list."
       },
+      "AdminConsentDto": {
+        "required": [
+          "id",
+          "subscriptionId",
+          "checkoutId",
+          "ticked",
+          "initiallyTicked",
+          "consentedAt",
+          "wordingVersion",
+          "wordingTextHash",
+          "language",
+          "plan",
+          "quotedGross",
+          "currency",
+          "ip",
+          "userAgent",
+          "confirmationSentAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Consent id.",
+            "format": "uuid"
+          },
+          "subscriptionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Linked subscription, or null.",
+            "format": "uuid"
+          },
+          "checkoutId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Checkout session id, or null."
+          },
+          "ticked": {
+            "type": "boolean",
+            "description": "The box's state at Pay."
+          },
+          "initiallyTicked": {
+            "type": "boolean",
+            "description": "The box's default when shown (pre-ticked = not an express request)."
+          },
+          "consentedAt": {
+            "type": "string",
+            "description": "When (UTC).",
+            "format": "date-time"
+          },
+          "wordingVersion": {
+            "type": "string",
+            "description": "The wording version."
+          },
+          "wordingTextHash": {
+            "type": "string",
+            "description": "SHA-256 of the exact text shown."
+          },
+          "language": {
+            "description": "The text's language.",
+            "$ref": "#/components/schemas/Language"
+          },
+          "plan": {
+            "description": "The plan bought.",
+            "$ref": "#/components/schemas/PlanChoice"
+          },
+          "quotedGross": {
+            "type": "number",
+            "description": "The quoted total.",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217."
+          },
+          "ip": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The buyer's IP (null after an account erase)."
+          },
+          "userAgent": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The buyer's user agent (null after an erase)."
+          },
+          "confirmationSentAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the durable confirmation went out (UTC), or null.",
+            "format": "date-time"
+          }
+        },
+        "description": "A stored \"start now\" consent (the evidence of the request; append-only)."
+      },
       "AdminIngredientDto": {
         "required": [
           "ingredientId",
@@ -14523,6 +15540,41 @@
           }
         },
         "description": "An ingredient line."
+      },
+      "AdminPaymentDto": {
+        "required": [
+          "payment",
+          "providerInvoiceId",
+          "providerPaymentRef",
+          "remaining"
+        ],
+        "type": "object",
+        "properties": {
+          "payment": {
+            "description": "The payment.",
+            "$ref": "#/components/schemas/SubscriptionPaymentDto"
+          },
+          "providerInvoiceId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Invoice (prepaid: payment intent) id, or null."
+          },
+          "providerPaymentRef": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The payment reference refunds go against, or null (not refundable here)."
+          },
+          "remaining": {
+            "type": "number",
+            "description": "What is left to refund: total − refunded (and pending).",
+            "format": "double"
+          }
+        },
+        "description": "A payment with its provider references and what can still be refunded."
       },
       "AdminProductNameDto": {
         "required": [
@@ -15153,6 +16205,52 @@
         },
         "description": "A whole recipe as the admin writes it (`POST /api/v1/admin/recipes` and `PUT /api/v1/admin/recipes/{id}`).\nPlain text only. Ingredient lines and steps are given in order and replace the stored ones as a whole."
       },
+      "AdminRefundDto": {
+        "required": [
+          "refund",
+          "reason",
+          "initiatedBy",
+          "providerRefundId"
+        ],
+        "type": "object",
+        "properties": {
+          "refund": {
+            "description": "The refund.",
+            "$ref": "#/components/schemas/SubscriptionRefundDto"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The reason given, or null."
+          },
+          "initiatedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The admin who issued it; null for the customer's own withdrawal or one made at the provider.",
+            "format": "uuid"
+          },
+          "providerRefundId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Provider refund id, or null."
+          }
+        },
+        "description": "A refund with who issued it and why."
+      },
+      "AdminRefundKind": {
+        "enum": [
+          "serviceDefect",
+          "goodwill"
+        ],
+        "type": "string",
+        "description": "The kinds of refund an admin issues (withdrawal refunds come from the withdrawal flow only). On the wire: `serviceDefect`, `goodwill`."
+      },
       "AdminStepDto": {
         "required": [
           "order",
@@ -15190,6 +16288,48 @@
           }
         },
         "description": "A step."
+      },
+      "AdminSubscriptionDto": {
+        "required": [
+          "subscription",
+          "provider",
+          "providerCustomerId",
+          "providerSubscriptionId",
+          "providerCheckoutId"
+        ],
+        "type": "object",
+        "properties": {
+          "subscription": {
+            "description": "What the user sees (flags as of now).",
+            "$ref": "#/components/schemas/SubscriptionDto"
+          },
+          "provider": {
+            "description": "`stripe` or `fake`.",
+            "$ref": "#/components/schemas/PaymentProvider"
+          },
+          "providerCustomerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Provider customer id, or null."
+          },
+          "providerSubscriptionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Provider subscription id (null for prepaid)."
+          },
+          "providerCheckoutId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Checkout session id, or null."
+          }
+        },
+        "description": "A subscription with its provider ids."
       },
       "AdminTranslationDto": {
         "required": [
@@ -15253,6 +16393,65 @@
           }
         },
         "description": "One language of the recipe."
+      },
+      "AdminUserBillingDto": {
+        "required": [
+          "userId",
+          "hasCurrentSubscription",
+          "subscriptions",
+          "payments",
+          "refunds",
+          "consents",
+          "withdrawals"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "The account.",
+            "format": "uuid"
+          },
+          "hasCurrentSubscription": {
+            "type": "boolean",
+            "description": "A subscription runs: the plan is managed by it (the role change answers 409)."
+          },
+          "subscriptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminSubscriptionDto"
+            },
+            "description": "Every subscription, newest first."
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminPaymentDto"
+            },
+            "description": "Every payment, newest first."
+          },
+          "refunds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRefundDto"
+            },
+            "description": "Every refund, newest first."
+          },
+          "consents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminConsentDto"
+            },
+            "description": "The \"start now\" consent of each subscription (stored IP and user agent included)."
+          },
+          "withdrawals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminWithdrawalDto"
+            },
+            "description": "Every withdrawal notice matched to the account, newest first."
+          }
+        },
+        "description": "A user's billing records for the admin panel (`GET /api/v1/admin/users/{id}/billing`)."
       },
       "AdminUserDto": {
         "required": [
@@ -15389,6 +16588,127 @@
           }
         },
         "description": "A page of accounts."
+      },
+      "AdminWithdrawalDto": {
+        "required": [
+          "id",
+          "subscriptionId",
+          "userId",
+          "channel",
+          "status",
+          "receivedAt",
+          "name",
+          "email",
+          "contractRef",
+          "compensationAmount",
+          "refundAmount",
+          "ackSentAt",
+          "refundDueBy",
+          "overdue",
+          "calculationJson"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Request id.",
+            "format": "uuid"
+          },
+          "subscriptionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Matched subscription, or null (unmatched).",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Matched account, or null.",
+            "format": "uuid"
+          },
+          "channel": {
+            "description": "`account`, `publicForm` or `adminRecorded`.",
+            "$ref": "#/components/schemas/WithdrawalChannel"
+          },
+          "status": {
+            "description": "`received` (refund not done), `refunded`, `noPayment`, `unmatched`, `rejected`.",
+            "$ref": "#/components/schemas/WithdrawalStatus"
+          },
+          "receivedAt": {
+            "type": "string",
+            "description": "Date and time of receipt (UTC).",
+            "format": "date-time"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The name given (public form / recorded), or null."
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The e-mail given, or null."
+          },
+          "contractRef": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The reference given, or null."
+          },
+          "compensationAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The deduction, or null.",
+            "format": "double"
+          },
+          "refundAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The refund, or null.",
+            "format": "double"
+          },
+          "ackSentAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the acknowledgement went out (UTC), or null.",
+            "format": "date-time"
+          },
+          "refundDueBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Refund deadline (UTC), or null.",
+            "format": "date-time"
+          },
+          "overdue": {
+            "type": "boolean",
+            "description": "Still `received` after RefundDueBy: act now."
+          },
+          "calculationJson": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The calculation inputs and every rule gate's outcome (JSON text), or null."
+          }
+        },
+        "description": "A withdrawal notice as the admin sees it."
       },
       "ApprovalAction": {
         "enum": [
@@ -15656,6 +16976,21 @@
         ],
         "type": "string",
         "description": "Where a user's avatar comes from."
+      },
+      "BillingPeriod": {
+        "enum": [
+          "monthly",
+          "yearly"
+        ],
+        "type": "string"
+      },
+      "BillingTier": {
+        "enum": [
+          "pro",
+          "premium"
+        ],
+        "type": "string",
+        "description": "The paid plan level. Its own enum (not RoleLevel) so None/User/Admin cannot be stored by mistake."
       },
       "BrowseRecipesResponse": {
         "required": [
@@ -16044,6 +17379,131 @@
           }
         },
         "description": "A role change (`PUT /api/v1/admin/users/{id}/role`)."
+      },
+      "CheckoutQuoteRequest": {
+        "required": [
+          "plan",
+          "methodGroup",
+          "country"
+        ],
+        "type": "object",
+        "properties": {
+          "plan": {
+            "description": "`proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly`.",
+            "$ref": "#/components/schemas/PlanChoice"
+          },
+          "methodGroup": {
+            "description": "`autoRenew` (card, Klarna, SEPA) or `prepaid` (MobilePay, bank transfer; yearly only).",
+            "$ref": "#/components/schemas/PaymentMethodGroup"
+          },
+          "country": {
+            "type": "string",
+            "description": "The billing country, ISO 3166-1 alpha-2 (e.g. `FI`); decides the VAT."
+          }
+        },
+        "description": "A price question for the checkout page (`POST /api/v1/me/billing/checkout-quote`)."
+      },
+      "CheckoutQuoteResponse": {
+        "required": [
+          "plan",
+          "methodGroup",
+          "methods",
+          "country",
+          "currency",
+          "amountNet",
+          "vat",
+          "vatRatePercent",
+          "amountGross",
+          "period",
+          "renewsAutomatically",
+          "startNowDefaultTicked",
+          "compensationMayApply",
+          "wordingVersion",
+          "startNowText",
+          "withdrawalDeadline",
+          "deferredStartAt"
+        ],
+        "type": "object",
+        "properties": {
+          "plan": {
+            "description": "The plan asked for.",
+            "$ref": "#/components/schemas/PlanChoice"
+          },
+          "methodGroup": {
+            "description": "The payment-method group asked for.",
+            "$ref": "#/components/schemas/PaymentMethodGroup"
+          },
+          "methods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentMethodType"
+            },
+            "description": "The payment methods of the group (`card`, `klarna`, `sepaDebit` / `mobilePay`, `bankTransfer`)."
+          },
+          "country": {
+            "type": "string",
+            "description": "The billing country (upper case)."
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217, e.g. `EUR`."
+          },
+          "amountNet": {
+            "type": "number",
+            "description": "Price without VAT, per period.",
+            "format": "double"
+          },
+          "vat": {
+            "type": "number",
+            "description": "VAT.",
+            "format": "double"
+          },
+          "vatRatePercent": {
+            "type": "number",
+            "description": "VAT rate, e.g. 25.5.",
+            "format": "double"
+          },
+          "amountGross": {
+            "type": "number",
+            "description": "The total charged per period (incl. VAT). Show this as the price.",
+            "format": "double"
+          },
+          "period": {
+            "type": "string",
+            "description": "`month` or `year`."
+          },
+          "renewsAutomatically": {
+            "type": "boolean",
+            "description": "True for `autoRenew`; prepaid years do not renew (a reminder e-mail comes before the end)."
+          },
+          "startNowDefaultTicked": {
+            "type": "boolean",
+            "description": "The initial state of the \"start now\" box: render it like this, never hard-code it."
+          },
+          "compensationMayApply": {
+            "type": "boolean",
+            "description": "True when withdrawing after an early start may cost a proportionate amount (shown in StartNowText)."
+          },
+          "wordingVersion": {
+            "type": "string",
+            "description": "Send this back in `POST /me/billing/checkout`."
+          },
+          "startNowText": {
+            "type": "string",
+            "description": "The box's text in the request language, plain text: show it exactly (it is what the consent stores a hash of)."
+          },
+          "withdrawalDeadline": {
+            "type": "string",
+            "description": "When the withdrawal period would end for a purchase made now (UTC).",
+            "format": "date-time"
+          },
+          "deferredStartAt": {
+            "type": "string",
+            "description": "When access and the first charge start if the box is unticked (UTC): just after the deadline.",
+            "format": "date-time"
+          }
+        },
+        "description": "The price and the terms the checkout page shows."
       },
       "ClassificationStatus": {
         "enum": [
@@ -17761,6 +19221,54 @@
         },
         "description": "What the enrolment screen shows."
       },
+      "ExportBilling": {
+        "required": [
+          "subscriptions",
+          "payments",
+          "refunds",
+          "consents",
+          "withdrawals"
+        ],
+        "type": "object",
+        "properties": {
+          "subscriptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportSubscription"
+            },
+            "description": "By `ContractConcludedAt`, then id."
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportSubscriptionPayment"
+            },
+            "description": "By `PaidAt`, then id."
+          },
+          "refunds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportRefund"
+            },
+            "description": "By `CreatedAt`, then id."
+          },
+          "consents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportImmediateStartConsent"
+            },
+            "description": "By `ConsentedAt`, then id."
+          },
+          "withdrawals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportWithdrawal"
+            },
+            "description": "By `ReceivedAt`, then id."
+          }
+        },
+        "description": "The account's billing records (Art. 15 / 20). <b>Rules for the store:</b> every row whose `UserId` is the user\n(subscriptions, consents, withdrawal requests matched to the user), the payments of those subscriptions and the refunds\nof those payments. Provider ids are included (they identify the user's own payments at the provider); no card or bank\ndata is stored, so none is exported. Unmatched public-form notices are not linked to an account and are not included."
+      },
       "ExportComment": {
         "required": [
           "id",
@@ -18064,6 +19572,98 @@
           }
         },
         "description": "One fridge item."
+      },
+      "ExportImmediateStartConsent": {
+        "required": [
+          "id",
+          "subscriptionId",
+          "checkoutId",
+          "ticked",
+          "initiallyTicked",
+          "consentedAt",
+          "wordingVersion",
+          "wordingTextHash",
+          "language",
+          "tier",
+          "period",
+          "quotedGross",
+          "currency",
+          "ip",
+          "userAgent",
+          "confirmationSentAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subscriptionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "checkoutId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ticked": {
+            "type": "boolean"
+          },
+          "initiallyTicked": {
+            "type": "boolean"
+          },
+          "consentedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "wordingVersion": {
+            "type": "string"
+          },
+          "wordingTextHash": {
+            "type": "string"
+          },
+          "language": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/BillingTier"
+          },
+          "period": {
+            "$ref": "#/components/schemas/BillingPeriod"
+          },
+          "quotedGross": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "ip": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "userAgent": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "confirmationSentAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        },
+        "description": "A \"start now\" consent (every column of `ImmediateStartConsent` except `UserId`, including the stored IP and user agent)."
       },
       "ExportKitchenItem": {
         "required": [
@@ -18555,6 +20155,68 @@
         },
         "description": "A recipe's title and description in one language."
       },
+      "ExportRefund": {
+        "required": [
+          "id",
+          "paymentId",
+          "kind",
+          "amount",
+          "reason",
+          "issuedByAdmin",
+          "providerRefundId",
+          "status",
+          "createdAt",
+          "completedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "paymentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RefundKind"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "issuedByAdmin": {
+            "type": "boolean"
+          },
+          "providerRefundId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/RefundStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        },
+        "description": "A refund (every column of `Refund`; `InitiatedBy` only says whether an admin issued it, never who)."
+      },
       "ExportSavedMenu": {
         "required": [
           "menuId",
@@ -18826,6 +20488,192 @@
         },
         "description": "A recipe's need for a shopping-list product."
       },
+      "ExportSubscription": {
+        "required": [
+          "id",
+          "provider",
+          "providerCustomerId",
+          "providerSubscriptionId",
+          "providerCheckoutId",
+          "renewalMode",
+          "paymentMethodType",
+          "tier",
+          "period",
+          "status",
+          "contractConcludedAt",
+          "serviceStartsAt",
+          "serviceStartedAt",
+          "currentPeriodStart",
+          "currentPeriodEnd",
+          "canceledAt",
+          "withdrawalDeadline"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/PaymentProvider"
+          },
+          "providerCustomerId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "providerSubscriptionId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "providerCheckoutId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "renewalMode": {
+            "$ref": "#/components/schemas/RenewalMode"
+          },
+          "paymentMethodType": {
+            "$ref": "#/components/schemas/PaymentMethodType"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/BillingTier"
+          },
+          "period": {
+            "$ref": "#/components/schemas/BillingPeriod"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SubscriptionStatus"
+          },
+          "contractConcludedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "serviceStartsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "serviceStartedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "currentPeriodStart": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "currentPeriodEnd": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "canceledAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "withdrawalDeadline": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        },
+        "description": "A subscription contract (every column of `Subscription` except `UserId`)."
+      },
+      "ExportSubscriptionPayment": {
+        "required": [
+          "id",
+          "subscriptionId",
+          "providerInvoiceId",
+          "providerPaymentRef",
+          "periodStart",
+          "periodEnd",
+          "paidAt",
+          "amountNet",
+          "vat",
+          "amountGross",
+          "currency",
+          "refundedAmount",
+          "isInitial"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subscriptionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "providerInvoiceId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "providerPaymentRef": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "amountNet": {
+            "type": "number",
+            "format": "double"
+          },
+          "vat": {
+            "type": "number",
+            "format": "double"
+          },
+          "amountGross": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "refundedAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "isInitial": {
+            "type": "boolean"
+          }
+        },
+        "description": "A payment (every column of `SubscriptionPayment`)."
+      },
       "ExportUserRecipe": {
         "required": [
           "id",
@@ -18972,6 +20820,100 @@
           }
         },
         "description": "One of the user's own recipes, in full."
+      },
+      "ExportWithdrawal": {
+        "required": [
+          "id",
+          "subscriptionId",
+          "channel",
+          "receivedAt",
+          "name",
+          "email",
+          "contractRef",
+          "status",
+          "compensationAmount",
+          "refundAmount",
+          "calculationJson",
+          "ackSentAt",
+          "refundDueBy"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subscriptionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "channel": {
+            "$ref": "#/components/schemas/WithdrawalChannel"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contractRef": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/WithdrawalStatus"
+          },
+          "compensationAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "refundAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "calculationJson": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ackSentAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "refundDueBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        },
+        "description": "A withdrawal notice matched to the account (every column of `WithdrawalRequest` except `UserId`)."
       },
       "ExternalProvider": {
         "enum": [
@@ -19808,6 +21750,68 @@
           }
         },
         "description": "An ingredient line's new note."
+      },
+      "IssueRefundRequest": {
+        "required": [
+          "paymentId",
+          "kind",
+          "amount",
+          "reason",
+          "endAccess"
+        ],
+        "type": "object",
+        "properties": {
+          "paymentId": {
+            "type": "string",
+            "description": "The payment (must belong to the user in the URL).",
+            "format": "uuid"
+          },
+          "kind": {
+            "description": "`serviceDefect` or `goodwill`.",
+            "$ref": "#/components/schemas/AdminRefundKind"
+          },
+          "amount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Up to what is left of the payment, 2 decimals; null = everything that is left.",
+            "format": "double"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why (1–500 characters; stored and audited, not e-mailed)."
+          },
+          "endAccess": {
+            "type": "boolean",
+            "description": "Also end the subscription now and take the paid plan away (termination)."
+          }
+        },
+        "description": "An admin refund (`POST /api/v1/admin/users/{id}/refunds`)."
+      },
+      "IssueRefundResponse": {
+        "required": [
+          "refund",
+          "remaining",
+          "accessEnded"
+        ],
+        "type": "object",
+        "properties": {
+          "refund": {
+            "description": "The refund (`pending` until the provider confirms; `failed`: nothing was refunded).",
+            "$ref": "#/components/schemas/AdminRefundDto"
+          },
+          "remaining": {
+            "type": "number",
+            "description": "What is still refundable of the payment.",
+            "format": "double"
+          },
+          "accessEnded": {
+            "type": "boolean",
+            "description": "The subscription was ended and the plan removed."
+          }
+        },
+        "description": "The result of an admin refund."
       },
       "KitchenItemKind": {
         "enum": [
@@ -20910,6 +22914,47 @@
         },
         "description": "A recipe in \"my recipes\"."
       },
+      "MySubscriptionResponse": {
+        "required": [
+          "subscription",
+          "payments",
+          "refunds",
+          "checkoutEnabled"
+        ],
+        "type": "object",
+        "properties": {
+          "subscription": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The running subscription, else the newest ended one, else null (never subscribed).",
+                "$ref": "#/components/schemas/SubscriptionDto"
+              }
+            ]
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionPaymentDto"
+            },
+            "description": "Every payment of every subscription of the account, newest first."
+          },
+          "refunds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionRefundDto"
+            },
+            "description": "Every refund of those payments, newest first."
+          },
+          "checkoutEnabled": {
+            "type": "boolean",
+            "description": "True when new subscriptions can be bought (`Billing:CheckoutEnabled`)."
+          }
+        },
+        "description": "The signed-in user's subscription (`GET /api/v1/me/subscription`)."
+      },
       "NewCookbookRequest": {
         "required": [
           "name"
@@ -21173,6 +23218,35 @@
         },
         "description": "A pantry staple an \"add missing\" put on the shopping list (new, or with a new recipe source)."
       },
+      "PaymentMethodGroup": {
+        "enum": [
+          "autoRenew",
+          "prepaid"
+        ],
+        "type": "string",
+        "description": "The two payment-method groups of the checkout. On the wire: `autoRenew`, `prepaid`."
+      },
+      "PaymentMethodType": {
+        "enum": [
+          "card",
+          "klarna",
+          "sepaDebit",
+          "mobilePay",
+          "bankTransfer"
+        ],
+        "type": "string",
+        "description": "Stored by name: Card, Klarna, SepaDebit, MobilePay, BankTransfer (Stripe: card, klarna, sepa_debit, mobilepay, bank_transfer)."
+      },
+      "PaymentProvider": {
+        "enum": [
+          "stripe",
+          "fake",
+          "appStore",
+          "googlePlay"
+        ],
+        "type": "string",
+        "description": "Who runs the subscription. AppStore and GooglePlay are reserved for a later mobile app."
+      },
       "PendingLegalDto": {
         "required": [
           "version",
@@ -21300,7 +23374,9 @@
           "price",
           "period",
           "monthlyEquivalent",
-          "discountPercent"
+          "discountPercent",
+          "priceInclVat",
+          "monthlyEquivalentInclVat"
         ],
         "type": "object",
         "properties": {
@@ -21325,6 +23401,16 @@
           "discountPercent": {
             "type": "number",
             "description": "The discount on 12 monthly payments, in percent (0 for monthly).",
+            "format": "double"
+          },
+          "priceInclVat": {
+            "type": "number",
+            "description": "Price with VAT at `displayVatRatePercent` (2 decimals): an estimate for the plans page (\"incl. VAT\"); the\n        exact VAT for the buyer's country comes from the checkout quote.",
+            "format": "double"
+          },
+          "monthlyEquivalentInclVat": {
+            "type": "number",
+            "description": "MonthlyEquivalent with the same VAT estimate (2 decimals).",
             "format": "double"
           }
         },
@@ -21385,7 +23471,9 @@
           "premiumMonthly",
           "premiumYearly",
           "snapFridgeAvailable",
-          "limits"
+          "limits",
+          "displayVatRatePercent",
+          "checkoutEnabled"
         ],
         "type": "object",
         "properties": {
@@ -21416,6 +23504,15 @@
           "limits": {
             "description": "The limits of each plan (spins and SnapMyFridge photos per rolling 24 hours, saved items, extra fridges), so every benefit text reads its numbers from here.",
             "$ref": "#/components/schemas/PlansLimitsDto"
+          },
+          "displayVatRatePercent": {
+            "type": "number",
+            "description": "The VAT rate of the \"incl. VAT\" estimates (`Plans:DisplayVatRatePercent`, default 25.5, Finland): say \"final VAT at checkout\".",
+            "format": "double"
+          },
+          "checkoutEnabled": {
+            "type": "boolean",
+            "description": "True when plans can be bought online (Subscribe → checkout); false keeps the \"request a plan\" flow."
           }
         },
         "description": "The Pro and Premium prices (`GET /api/v1/plans`)."
@@ -21621,6 +23718,26 @@
           }
         },
         "description": "The signed-in user's profile (`GET`/`PUT /api/v1/me/profile`)."
+      },
+      "PublicWithdrawalAck": {
+        "required": [
+          "reference",
+          "receivedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "description": "The id of the stored notice (quote it in any later contact).",
+            "format": "uuid"
+          },
+          "receivedAt": {
+            "type": "string",
+            "description": "The date and time of receipt (UTC): show it.",
+            "format": "date-time"
+          }
+        },
+        "description": "The acknowledgement of the public form: the same for every notice, matched or not (it never tells whether the contract\nreference and e-mail matched an account)."
       },
       "QuantityDto": {
         "required": [
@@ -22204,6 +24321,53 @@
         },
         "description": "One step of the method."
       },
+      "RecordWithdrawalRequest": {
+        "required": [
+          "userId",
+          "contractRef",
+          "name",
+          "email",
+          "receivedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The account, when known.",
+            "format": "uuid"
+          },
+          "contractRef": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The contract reference (the subscription id), when given."
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The sender's name (max 100), or null."
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The sender's e-mail (max 254), or null."
+          },
+          "receivedAt": {
+            "type": "string",
+            "description": "When the notice was received (not in the future): the withdrawal period is checked against it.",
+            "format": "date-time"
+          }
+        },
+        "description": "A withdrawal received by e-mail or post (`POST /api/v1/admin/withdrawals`)."
+      },
       "RecoveryCodesResponse": {
         "required": [
           "recoveryCodes"
@@ -22219,6 +24383,22 @@
           }
         },
         "description": "New recovery codes, shown once. Each works once at the sign-in's code step instead of a TOTP code."
+      },
+      "RefundKind": {
+        "enum": [
+          "withdrawal",
+          "serviceDefect",
+          "goodwill"
+        ],
+        "type": "string"
+      },
+      "RefundStatus": {
+        "enum": [
+          "pending",
+          "succeeded",
+          "failed"
+        ],
+        "type": "string"
       },
       "RegisterRequest": {
         "required": [
@@ -22384,6 +24564,13 @@
           }
         },
         "description": "The body of `PATCH /api/v1/me/saved-menus/{menuId}`."
+      },
+      "RenewalMode": {
+        "enum": [
+          "autoRenew",
+          "prepaid"
+        ],
+        "type": "string"
       },
       "RequestedPlan": {
         "enum": [
@@ -23582,6 +25769,63 @@
         },
         "description": "The usage of one spin section in the rolling 24-hour window."
       },
+      "StartCheckoutRequest": {
+        "required": [
+          "plan",
+          "methodGroup",
+          "country",
+          "startNow",
+          "wordingVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "plan": {
+            "description": "`proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly`.",
+            "$ref": "#/components/schemas/PlanChoice"
+          },
+          "methodGroup": {
+            "description": "`autoRenew` or `prepaid` (yearly only).",
+            "$ref": "#/components/schemas/PaymentMethodGroup"
+          },
+          "country": {
+            "type": "string",
+            "description": "The billing country, ISO 3166-1 alpha-2."
+          },
+          "startNow": {
+            "type": "boolean",
+            "description": "The state of the \"start now\" box when the buyer pressed Pay. True: access and the first charge start at once. False: they\nwait until the 14-day withdrawal period is over (auto-renew: a trial until then; prepaid: paid now, access later)."
+          },
+          "wordingVersion": {
+            "type": "string",
+            "description": "The `wordingVersion` of the quote whose `startNowText` was shown."
+          }
+        },
+        "description": "Starts a checkout (`POST /api/v1/me/billing/checkout`)."
+      },
+      "StartCheckoutResponse": {
+        "required": [
+          "checkoutId",
+          "redirectUrl",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "checkoutId": {
+            "type": "string",
+            "description": "The provider's session id (the return page gets it as `session_id`)."
+          },
+          "redirectUrl": {
+            "type": "string",
+            "description": "The hosted payment page."
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "When the payment page stops working (UTC).",
+            "format": "date-time"
+          }
+        },
+        "description": "A started checkout: send the browser to RedirectUrl."
+      },
       "StartTwoFactorRequest": {
         "required": [
           "password"
@@ -23798,6 +26042,314 @@
           }
         },
         "description": "A page of the user-recipe queue."
+      },
+      "SubmitPublicWithdrawalRequest": {
+        "required": [
+          "name",
+          "email",
+          "contractRef",
+          "turnstileToken"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The consumer's name (1–100, one line)."
+          },
+          "email": {
+            "type": "string",
+            "description": "The account's e-mail (max 254)."
+          },
+          "contractRef": {
+            "type": "string",
+            "description": "The contract reference from the confirmation e-mail (max 64)."
+          },
+          "turnstileToken": {
+            "type": "string",
+            "description": "The Cloudflare Turnstile widget's token."
+          }
+        },
+        "description": "The public withdrawal form (`POST /api/v1/withdrawals`; the model withdrawal form, online)."
+      },
+      "SubscriptionDto": {
+        "required": [
+          "id",
+          "contractRef",
+          "plan",
+          "tier",
+          "period",
+          "renewalMode",
+          "paymentMethod",
+          "status",
+          "contractConcludedAt",
+          "serviceStartsAt",
+          "serviceStartedAt",
+          "currentPeriodStart",
+          "currentPeriodEnd",
+          "renewsAt",
+          "endsAt",
+          "canceledAt",
+          "withdrawalDeadline",
+          "canWithdraw",
+          "canCancel",
+          "canResume"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Subscription id.",
+            "format": "uuid"
+          },
+          "contractRef": {
+            "type": "string",
+            "description": "The contract reference (in the confirmation e-mail; the public withdrawal form asks for it)."
+          },
+          "plan": {
+            "description": "The plan (`proMonthly` … `premiumYearly`).",
+            "$ref": "#/components/schemas/PlanChoice"
+          },
+          "tier": {
+            "description": "`pro` or `premium`.",
+            "$ref": "#/components/schemas/BillingTier"
+          },
+          "period": {
+            "description": "`monthly` or `yearly`.",
+            "$ref": "#/components/schemas/BillingPeriod"
+          },
+          "renewalMode": {
+            "description": "`autoRenew` or `prepaid` (no renewal).",
+            "$ref": "#/components/schemas/RenewalMode"
+          },
+          "paymentMethod": {
+            "description": "`card`, `klarna`, `sepaDebit`, `mobilePay` or `bankTransfer`.",
+            "$ref": "#/components/schemas/PaymentMethodType"
+          },
+          "status": {
+            "description": "`pendingStart` (deferred start, or a delayed payment not yet arrived), `active`, `cancelAtPeriodEnd`\n        (renewal off, access until EndsAt), `ended` or `withdrawn`.",
+            "$ref": "#/components/schemas/SubscriptionStatus"
+          },
+          "contractConcludedAt": {
+            "type": "string",
+            "description": "When the contract was concluded (UTC).",
+            "format": "date-time"
+          },
+          "serviceStartsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Deferred start: when access begins (UTC), else null.",
+            "format": "date-time"
+          },
+          "serviceStartedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When access began (UTC), or null.",
+            "format": "date-time"
+          },
+          "currentPeriodStart": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The paid period's start (UTC), or null.",
+            "format": "date-time"
+          },
+          "currentPeriodEnd": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The paid period's end (UTC), or null.",
+            "format": "date-time"
+          },
+          "renewsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the next automatic charge happens (UTC); null when it will not renew.",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When access ends without renewal (cancelled or prepaid; UTC), else null.",
+            "format": "date-time"
+          },
+          "canceledAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When renewal was stopped (UTC), or null.",
+            "format": "date-time"
+          },
+          "withdrawalDeadline": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The end of the 14-day withdrawal period (UTC).",
+            "format": "date-time"
+          },
+          "canWithdraw": {
+            "type": "boolean",
+            "description": "Show \"Withdraw from contract here\": the withdrawal period runs and no withdrawal is pending."
+          },
+          "canCancel": {
+            "type": "boolean",
+            "description": "Renewal can be stopped now."
+          },
+          "canResume": {
+            "type": "boolean",
+            "description": "Renewal can be turned back on now."
+          }
+        },
+        "description": "A subscription contract."
+      },
+      "SubscriptionPaymentDto": {
+        "required": [
+          "id",
+          "subscriptionId",
+          "paidAt",
+          "periodStart",
+          "periodEnd",
+          "amountNet",
+          "vat",
+          "amountGross",
+          "currency",
+          "refundedAmount",
+          "isInitial"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Payment id.",
+            "format": "uuid"
+          },
+          "subscriptionId": {
+            "type": "string",
+            "description": "Its subscription.",
+            "format": "uuid"
+          },
+          "paidAt": {
+            "type": "string",
+            "description": "When it was paid (UTC).",
+            "format": "date-time"
+          },
+          "periodStart": {
+            "type": "string",
+            "description": "The period it pays for: start (UTC).",
+            "format": "date-time"
+          },
+          "periodEnd": {
+            "type": "string",
+            "description": "… and end (UTC).",
+            "format": "date-time"
+          },
+          "amountNet": {
+            "type": "number",
+            "description": "Without VAT.",
+            "format": "double"
+          },
+          "vat": {
+            "type": "number",
+            "description": "VAT.",
+            "format": "double"
+          },
+          "amountGross": {
+            "type": "number",
+            "description": "Total paid.",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217."
+          },
+          "refundedAmount": {
+            "type": "number",
+            "description": "Refunded or being refunded so far.",
+            "format": "double"
+          },
+          "isInitial": {
+            "type": "boolean",
+            "description": "The contract's first payment."
+          }
+        },
+        "description": "One payment."
+      },
+      "SubscriptionRefundDto": {
+        "required": [
+          "id",
+          "paymentId",
+          "kind",
+          "amount",
+          "currency",
+          "status",
+          "createdAt",
+          "completedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Refund id.",
+            "format": "uuid"
+          },
+          "paymentId": {
+            "type": "string",
+            "description": "The refunded payment.",
+            "format": "uuid"
+          },
+          "kind": {
+            "description": "`withdrawal`, `serviceDefect` or `goodwill`.",
+            "$ref": "#/components/schemas/RefundKind"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Refund amount.",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 (the payment's)."
+          },
+          "status": {
+            "description": "`pending`, `succeeded` or `failed`.",
+            "$ref": "#/components/schemas/RefundStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was started (UTC).",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it succeeded or failed (UTC), or null.",
+            "format": "date-time"
+          }
+        },
+        "description": "One refund."
+      },
+      "SubscriptionStatus": {
+        "enum": [
+          "pendingStart",
+          "active",
+          "cancelAtPeriodEnd",
+          "ended",
+          "withdrawn"
+        ],
+        "type": "string"
       },
       "SuggestionGate": {
         "enum": [
@@ -24282,6 +26834,10 @@
               "$ref": "#/components/schemas/ExportRating"
             },
             "description": "The user's recipe ratings (Fork-o-meter votes, `RecipeRating` rows), newest `UpdatedAt` first, then recipe\nid. Every vote of the user, on any recipe, whatever its visibility now. Never null (empty when none)."
+          },
+          "billing": {
+            "description": "The account's billing records (subscriptions, payments, refunds, \"start now\" consents with the stored IP and user\nagent, withdrawal notices). Never null (ExportBilling ExportBilling.Empty when none). domain-data fills it.",
+            "$ref": "#/components/schemas/ExportBilling"
           }
         },
         "description": "Everything a user owns (see IUserDataExportStore)."
@@ -24568,6 +27124,242 @@
           }
         },
         "description": "Approvals in one ISO week."
+      },
+      "WithdrawalChannel": {
+        "enum": [
+          "account",
+          "publicForm",
+          "adminRecorded"
+        ],
+        "type": "string"
+      },
+      "WithdrawalPreviewDto": {
+        "required": [
+          "subscriptionId",
+          "contractRef",
+          "canWithdraw",
+          "ineligibleCode",
+          "alreadyWithdrawn",
+          "noPayment",
+          "paidGross",
+          "compensation",
+          "refundAmount",
+          "currency",
+          "compensationApplied",
+          "withdrawalDeadline",
+          "estimatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "subscriptionId": {
+            "type": "string",
+            "description": "The subscription.",
+            "format": "uuid"
+          },
+          "contractRef": {
+            "type": "string",
+            "description": "Its contract reference."
+          },
+          "canWithdraw": {
+            "type": "boolean",
+            "description": "True when \"Confirm withdrawal\" may be offered."
+          },
+          "ineligibleCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why not: `withdrawal-period-over` or `withdrawal-not-eligible`; null when it can."
+          },
+          "alreadyWithdrawn": {
+            "type": "boolean",
+            "description": "A withdrawal of this contract was already received (see `GET /me/subscription`)."
+          },
+          "noPayment": {
+            "type": "boolean",
+            "description": "Nothing was charged yet (deferred start): withdrawing just ends it, nothing to refund."
+          },
+          "paidGross": {
+            "type": "number",
+            "description": "The first payment's total (0 when none).",
+            "format": "double"
+          },
+          "compensation": {
+            "type": "number",
+            "description": "What would be kept for the service already supplied (0 unless the compensation rule applies).",
+            "format": "double"
+          },
+          "refundAmount": {
+            "type": "number",
+            "description": "What would be refunded now.",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217."
+          },
+          "compensationApplied": {
+            "type": "boolean",
+            "description": "True when a deduction is made (show the breakdown); false: full refund."
+          },
+          "withdrawalDeadline": {
+            "type": "string",
+            "description": "The end of the withdrawal period (UTC).",
+            "format": "date-time"
+          },
+          "estimatedAt": {
+            "type": "string",
+            "description": "The moment the estimate is for (UTC); the real amount is computed at the confirmation.",
+            "format": "date-time"
+          }
+        },
+        "description": "What withdrawing now would do (`GET /api/v1/me/subscription/withdraw/preview`): step 1 of the dialog."
+      },
+      "WithdrawalQueueDto": {
+        "required": [
+          "items",
+          "totalCount",
+          "page",
+          "pageSize"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminWithdrawalDto"
+            }
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "A page of the withdrawal queue."
+      },
+      "WithdrawalReceiptDto": {
+        "required": [
+          "id",
+          "subscriptionId",
+          "contractRef",
+          "channel",
+          "status",
+          "receivedAt",
+          "compensationAmount",
+          "refundAmount",
+          "currency",
+          "refundDueBy",
+          "ackSentAt",
+          "alreadyReceived"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The withdrawal request id.",
+            "format": "uuid"
+          },
+          "subscriptionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The withdrawn subscription.",
+            "format": "uuid"
+          },
+          "contractRef": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its contract reference."
+          },
+          "channel": {
+            "description": "`account`, `publicForm` or `adminRecorded`.",
+            "$ref": "#/components/schemas/WithdrawalChannel"
+          },
+          "status": {
+            "description": "`refunded` (refund sent), `noPayment` (nothing was charged), `received` (the refund is being handled by\n        hand: it will be made by RefundDueBy), `rejected`.",
+            "$ref": "#/components/schemas/WithdrawalStatus"
+          },
+          "receivedAt": {
+            "type": "string",
+            "description": "The date and time the notice was received (UTC): show it.",
+            "format": "date-time"
+          },
+          "compensationAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The deduction for the service supplied, or null (nothing paid).",
+            "format": "double"
+          },
+          "refundAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The refund, or null (nothing paid).",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217."
+          },
+          "refundDueBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The latest refund date (UTC; receipt + 14 days), or null.",
+            "format": "date-time"
+          },
+          "ackSentAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the acknowledgement e-mail went out (UTC), or null.",
+            "format": "date-time"
+          },
+          "alreadyReceived": {
+            "type": "boolean",
+            "description": "True when this contract had been withdrawn before: this is that earlier receipt."
+          }
+        },
+        "description": "The receipt of a withdrawal (shown after \"Confirm withdrawal\"; the same facts are e-mailed)."
+      },
+      "WithdrawalStatus": {
+        "enum": [
+          "received",
+          "refunded",
+          "noPayment",
+          "unmatched",
+          "rejected"
+        ],
+        "type": "string"
+      },
+      "WithdrawMySubscriptionRequest": {
+        "required": [
+          "confirm"
+        ],
+        "type": "object",
+        "properties": {
+          "confirm": {
+            "type": "boolean",
+            "description": "Must be `true`: the \"Confirm withdrawal\" button was pressed."
+          }
+        },
+        "description": "Step 2 of the dialog (`POST /api/v1/me/subscription/withdraw`)."
       }
     },
     "securitySchemes": {
@@ -24594,6 +27386,9 @@
     },
     {
       "name": "Contact"
+    },
+    {
+      "name": "Billing"
     },
     {
       "name": "Products"

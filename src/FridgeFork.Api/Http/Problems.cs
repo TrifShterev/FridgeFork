@@ -92,6 +92,13 @@ internal static class ProblemTypes
     // Retry-After). The saved-items cap is a 409 `conflict` with `code` = `saved-limit-reached`.
     public const string SpinQuotaExceeded = Base + "spin-quota-exceeded";
 
+    // Billing: the payment provider (Stripe) failed or refused a call (502; nothing was charged by that request).
+    public const string PaymentProviderError = Base + "payment-provider-error";
+
+    // Billing: the provider's tax set-up is incomplete (Stripe Tax not activated), so no VAT-inclusive quote or checkout
+    // is possible until an operator fixes it (503; nothing was charged).
+    public const string TaxNotConfigured = Base + "tax-not-configured";
+
     /// <summary>The generic type and title key for a status code.</summary>
     public static (string Type, string TitleKey) ForStatus(int status) => status switch
     {

@@ -1,0 +1,305 @@
+using System.Text.Json;
+using FridgeFork.Application.Abstractions.Auditing;
+using FridgeFork.Application.Abstractions.Auth;
+using FridgeFork.Application.Abstractions.Billing;
+using FridgeFork.Application.Abstractions.Persistence;
+using FridgeFork.Application.Common;
+using FridgeFork.Application.Users;
+using FridgeFork.Domain.Billing;
+using FridgeFork.Domain.Common;
+
+namespace FridgeFork.Application.Billing;
+
+/// <summary>The signed-in user's subscription (<c>GET /api/v1/me/subscription</c>).</summary>
+/// <param name="Subscription">The running subscription, else the newest ended one, else null (never subscribed).</param>
+/// <param name="Payments">Every payment of every subscription of the account, newest first.</param>
+/// <param name="Refunds">Every refund of those payments, newest first.</param>
+/// <param name="CheckoutEnabled">True when new subscriptions can be bought (<c>Billing:CheckoutEnabled</c>).</param>
+public sealed record MySubscriptionResponse(
+    SubscriptionDto? Subscription,
+    IReadOnlyList<SubscriptionPaymentDto> Payments,
+    IReadOnlyList<SubscriptionRefundDto> Refunds,
+    bool CheckoutEnabled);
+
+/// <summary>A subscription contract.</summary>
+/// <param name="Id">Subscription id.</param>
+/// <param name="ContractRef">The contract reference (in the confirmation e-mail; the public withdrawal form asks for it).</param>
+/// <param name="Plan">The plan (<c>proMonthly</c> … <c>premiumYearly</c>).</param>
+/// <param name="Tier"><c>pro</c> or <c>premium</c>.</param>
+/// <param name="Period"><c>monthly</c> or <c>yearly</c>.</param>
+/// <param name="RenewalMode"><c>autoRenew</c> or <c>prepaid</c> (no renewal).</param>
+/// <param name="PaymentMethod"><c>card</c>, <c>klarna</c>, <c>sepaDebit</c>, <c>mobilePay</c> or <c>bankTransfer</c>.</param>
+/// <param name="Status">
+/// <c>pendingStart</c> (deferred start, or a delayed payment not yet arrived), <c>active</c>, <c>cancelAtPeriodEnd</c>
+/// (renewal off, access until <paramref name="EndsAt"/>), <c>ended</c> or <c>withdrawn</c>.
+/// </param>
+/// <param name="ContractConcludedAt">When the contract was concluded (UTC).</param>
+/// <param name="ServiceStartsAt">Deferred start: when access begins (UTC), else null.</param>
+/// <param name="ServiceStartedAt">When access began (UTC), or null.</param>
+/// <param name="CurrentPeriodStart">The paid period's start (UTC), or null.</param>
+/// <param name="CurrentPeriodEnd">The paid period's end (UTC), or null.</param>
+/// <param name="RenewsAt">When the next automatic charge happens (UTC); null when it will not renew.</param>
+/// <param name="EndsAt">When access ends without renewal (cancelled or prepaid; UTC), else null.</param>
+/// <param name="CanceledAt">When renewal was stopped (UTC), or null.</param>
+/// <param name="WithdrawalDeadline">The end of the 14-day withdrawal period (UTC).</param>
+/// <param name="CanWithdraw">Show "Withdraw from contract here": the withdrawal period runs and no withdrawal is pending.</param>
+/// <param name="CanCancel">Renewal can be stopped now.</param>
+/// <param name="CanResume">Renewal can be turned back on now.</param>
+public sealed record SubscriptionDto(
+    Guid Id,
+    string ContractRef,
+    PlanChoice Plan,
+    BillingTier Tier,
+    BillingPeriod Period,
+    RenewalMode RenewalMode,
+    PaymentMethodType PaymentMethod,
+    SubscriptionStatus Status,
+    DateTimeOffset ContractConcludedAt,
+    DateTimeOffset? ServiceStartsAt,
+    DateTimeOffset? ServiceStartedAt,
+    DateTimeOffset? CurrentPeriodStart,
+    DateTimeOffset? CurrentPeriodEnd,
+    DateTimeOffset? RenewsAt,
+    DateTimeOffset? EndsAt,
+    DateTimeOffset? CanceledAt,
+    DateTimeOffset? WithdrawalDeadline,
+    bool CanWithdraw,
+    bool CanCancel,
+    bool CanResume);
+
+/// <summary>One payment.</summary>
+/// <param name="Id">Payment id.</param>
+/// <param name="SubscriptionId">Its subscription.</param>
+/// <param name="PaidAt">When it was paid (UTC).</param>
+/// <param name="PeriodStart">The period it pays for: start (UTC).</param>
+/// <param name="PeriodEnd">… and end (UTC).</param>
+/// <param name="AmountNet">Without VAT.</param>
+/// <param name="Vat">VAT.</param>
+/// <param name="AmountGross">Total paid.</param>
+/// <param name="Currency">ISO 4217.</param>
+/// <param name="RefundedAmount">Refunded or being refunded so far.</param>
+/// <param name="IsInitial">The contract's first payment.</param>
+public sealed record SubscriptionPaymentDto(
+    Guid Id,
+    Guid SubscriptionId,
+    DateTimeOffset PaidAt,
+    DateTimeOffset PeriodStart,
+    DateTimeOffset PeriodEnd,
+    decimal AmountNet,
+    decimal Vat,
+    decimal AmountGross,
+    string Currency,
+    decimal RefundedAmount,
+    bool IsInitial);
+
+/// <summary>One refund.</summary>
+/// <param name="Id">Refund id.</param>
+/// <param name="PaymentId">The refunded payment.</param>
+/// <param name="Kind"><c>withdrawal</c>, <c>serviceDefect</c> or <c>goodwill</c>.</param>
+/// <param name="Amount">Refund amount.</param>
+/// <param name="Currency">ISO 4217 (the payment's).</param>
+/// <param name="Status"><c>pending</c>, <c>succeeded</c> or <c>failed</c>.</param>
+/// <param name="CreatedAt">When it was started (UTC).</param>
+/// <param name="CompletedAt">When it succeeded or failed (UTC), or null.</param>
+public sealed record SubscriptionRefundDto(
+    Guid Id,
+    Guid PaymentId,
+    RefundKind Kind,
+    decimal Amount,
+    string Currency,
+    RefundStatus Status,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? CompletedAt);
+
+/// <summary>
+/// Use case: the signed-in user's subscription, payments and refunds (only their own: the id comes from the token).
+/// <c>canWithdraw</c> is true while the withdrawal deadline has not passed, the contract is not over and no withdrawal is
+/// waiting; company members never can (they do not buy plans).
+/// </summary>
+public sealed class GetMySubscriptionHandler(IBillingStore store, ICurrentUser caller, BillingOptions options, TimeProvider timeProvider)
+{
+    public async Task<MySubscriptionResponse> HandleAsync(CancellationToken cancellationToken)
+    {
+        var userId = caller.RequireSignedIn();
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var subscription = await store.FindCurrentSubscriptionAsync(userId, cancellationToken)
+            ?? (await store.ListSubscriptionsAsync(userId, cancellationToken)).FirstOrDefault();
+        var payments = await store.ListPaymentsForUserAsync(userId, cancellationToken);
+        var refunds = await store.ListRefundsForUserAsync(userId, cancellationToken);
+
+        SubscriptionDto? dto = null;
+        if (subscription is not null)
+        {
+            var withdrawals = await store.ListWithdrawalsForSubscriptionAsync(subscription.Id, cancellationToken);
+            var withdrawalPending = SubscriptionMapping.HasWithdrawal(withdrawals);
+            dto = SubscriptionMapping.ToDto(subscription, now, withdrawalPending);
+        }
+
+        var currencyByPayment = payments.ToDictionary(p => p.Id, p => p.Currency);
+        return new MySubscriptionResponse(
+            dto,
+            [.. payments.Select(SubscriptionMapping.ToDto)],
+            [.. refunds.Select(r => SubscriptionMapping.ToDto(r, currencyByPayment.GetValueOrDefault(r.PaymentId, "EUR")))],
+            options.CheckoutEnabled);
+    }
+}
+
+/// <summary>
+/// Use case: stop the renewal of the signed-in user's subscription (<c>cancel_at_period_end</c> at the provider). The role and
+/// <c>ProExpiresAt</c> stay: paid access continues until the period end. No refund (that is a withdrawal). Idempotent on an
+/// already cancelled subscription. A prepaid year does not renew: 409 <c>subscription-not-renewing</c>; none: 409
+/// <c>no-subscription</c>. Sends the cancellation e-mail and audits <c>billing.subscription-canceled</c>.
+/// </summary>
+public sealed class CancelMySubscriptionHandler(
+    IPaymentGateway gateway,
+    IBillingStore store,
+    SubscriptionAccess access,
+    IAuditLogWriter audit,
+    ICurrentUser caller,
+    TimeProvider timeProvider)
+{
+    public async Task<SubscriptionDto> HandleAsync(Language language, CancellationToken cancellationToken)
+    {
+        var userId = caller.RequireSignedIn();
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var subscription = await store.FindCurrentSubscriptionAsync(userId, cancellationToken)
+            ?? throw new StateConflictException(BillingProblemCodes.NoSubscription, "There is no running subscription.");
+        if (subscription.RenewalMode != RenewalMode.AutoRenew || subscription.ProviderSubscriptionId is null)
+        {
+            throw new StateConflictException(BillingProblemCodes.SubscriptionNotRenewing, "A prepaid year does not renew.");
+        }
+
+        if (subscription.Status != SubscriptionStatus.CancelAtPeriodEnd)
+        {
+            var snapshot = await gateway.CancelAtPeriodEndAsync(subscription.ProviderSubscriptionId, cancellationToken);
+            subscription.Status = SubscriptionStatus.CancelAtPeriodEnd;
+            subscription.CanceledAt = now;
+            subscription.CurrentPeriodEnd ??= snapshot.CurrentPeriodEnd;
+            await store.UpdateSubscriptionAsync(subscription, cancellationToken);
+
+            var accessUntil = subscription.CurrentPeriodEnd ?? subscription.WithdrawalDeadline ?? now;
+            await audit.WriteAsync(
+                new AuditEntry(
+                    userId,
+                    AuditActions.BillingSubscriptionCanceled,
+                    "Subscription",
+                    subscription.Id.ToString(),
+                    caller.IpAddress,
+                    JsonSerializer.Serialize(new Dictionary<string, object?>(StringComparer.Ordinal)
+                    {
+                        ["accessUntil"] = Utc.From(accessUntil),
+                    })),
+                cancellationToken);
+            await access.SendCancellationAsync(subscription, accessUntil, language, cancellationToken);
+        }
+
+        var withdrawals = await store.ListWithdrawalsForSubscriptionAsync(subscription.Id, cancellationToken);
+        return SubscriptionMapping.ToDto(subscription, now, SubscriptionMapping.HasWithdrawal(withdrawals));
+    }
+}
+
+/// <summary>
+/// Use case: turn the renewal back on while the cancelled period still runs. Idempotent on a renewing subscription. Not
+/// cancelled / prepaid: 409 <c>subscription-not-canceled</c>; none: 409 <c>no-subscription</c>. Audits
+/// <c>billing.subscription-resumed</c>.
+/// </summary>
+public sealed class ResumeMySubscriptionHandler(
+    IPaymentGateway gateway,
+    IBillingStore store,
+    IAuditLogWriter audit,
+    ICurrentUser caller,
+    TimeProvider timeProvider)
+{
+    public async Task<SubscriptionDto> HandleAsync(CancellationToken cancellationToken)
+    {
+        var userId = caller.RequireSignedIn();
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var subscription = await store.FindCurrentSubscriptionAsync(userId, cancellationToken)
+            ?? throw new StateConflictException(BillingProblemCodes.NoSubscription, "There is no running subscription.");
+        if (subscription.RenewalMode != RenewalMode.AutoRenew || subscription.ProviderSubscriptionId is null)
+        {
+            throw new StateConflictException(BillingProblemCodes.SubscriptionNotCanceled, "This subscription cannot be resumed.");
+        }
+
+        if (subscription.Status == SubscriptionStatus.CancelAtPeriodEnd)
+        {
+            _ = await gateway.ResumeAsync(subscription.ProviderSubscriptionId, cancellationToken);
+            subscription.Status = subscription.ServiceStartedAt is null ? SubscriptionStatus.PendingStart : SubscriptionStatus.Active;
+            subscription.CanceledAt = null;
+            await store.UpdateSubscriptionAsync(subscription, cancellationToken);
+            await audit.WriteAsync(
+                new AuditEntry(userId, AuditActions.BillingSubscriptionResumed, "Subscription", subscription.Id.ToString(), caller.IpAddress),
+                cancellationToken);
+        }
+
+        var withdrawals = await store.ListWithdrawalsForSubscriptionAsync(subscription.Id, cancellationToken);
+        return SubscriptionMapping.ToDto(subscription, now, SubscriptionMapping.HasWithdrawal(withdrawals));
+    }
+}
+
+/// <summary>Entity → DTO mapping of billing rows.</summary>
+public static class SubscriptionMapping
+{
+    /// <summary>True when a withdrawal of the subscription was received or done (unmatched or rejected ones do not count).</summary>
+    public static bool HasWithdrawal(IEnumerable<WithdrawalRequest> withdrawals) =>
+        withdrawals.Any(w => w.Status is WithdrawalStatus.Received or WithdrawalStatus.Refunded or WithdrawalStatus.NoPayment);
+
+    /// <summary>The subscription with its derived flags at <paramref name="nowUtc"/>.</summary>
+    public static SubscriptionDto ToDto(Subscription s, DateTime nowUtc, bool withdrawalPending)
+    {
+        ArgumentNullException.ThrowIfNull(s);
+        var running = BillingPlans.IsRunning(s.Status);
+        var autoRenew = s.RenewalMode == RenewalMode.AutoRenew && s.ProviderSubscriptionId is not null;
+        DateTime? renewsAt = autoRenew && s.Status is SubscriptionStatus.Active ? s.CurrentPeriodEnd
+            : autoRenew && s.Status is SubscriptionStatus.PendingStart ? s.ServiceStartsAt ?? s.CurrentPeriodEnd
+            : null;
+        DateTime? endsAt = s.Status == SubscriptionStatus.CancelAtPeriodEnd || (running && s.RenewalMode == RenewalMode.Prepaid)
+            ? s.CurrentPeriodEnd
+            : null;
+        var canWithdraw = running && !withdrawalPending && s.WithdrawalDeadline is { } deadline && nowUtc <= deadline;
+        return new SubscriptionDto(
+            s.Id,
+            BillingPlans.ContractRef(s.Id),
+            BillingPlans.ChoiceOf(s.Tier, s.Period),
+            s.Tier,
+            s.Period,
+            s.RenewalMode,
+            s.PaymentMethodType,
+            s.Status,
+            Utc.From(s.ContractConcludedAt),
+            Utc.From(s.ServiceStartsAt),
+            Utc.From(s.ServiceStartedAt),
+            Utc.From(s.CurrentPeriodStart),
+            Utc.From(s.CurrentPeriodEnd),
+            Utc.From(renewsAt),
+            Utc.From(endsAt),
+            Utc.From(s.CanceledAt),
+            Utc.From(s.WithdrawalDeadline),
+            canWithdraw,
+            autoRenew && s.Status is SubscriptionStatus.Active or SubscriptionStatus.PendingStart,
+            autoRenew && s.Status == SubscriptionStatus.CancelAtPeriodEnd);
+    }
+
+    public static SubscriptionPaymentDto ToDto(SubscriptionPayment p)
+    {
+        ArgumentNullException.ThrowIfNull(p);
+        return new SubscriptionPaymentDto(
+            p.Id,
+            p.SubscriptionId,
+            Utc.From(p.PaidAt),
+            Utc.From(p.PeriodStart),
+            Utc.From(p.PeriodEnd),
+            p.AmountNet,
+            p.Vat,
+            p.AmountGross,
+            p.Currency,
+            p.RefundedAmount,
+            p.IsInitial);
+    }
+
+    public static SubscriptionRefundDto ToDto(Refund r, string currency)
+    {
+        ArgumentNullException.ThrowIfNull(r);
+        return new SubscriptionRefundDto(r.Id, r.PaymentId, r.Kind, r.Amount, currency, r.Status, Utc.From(r.CreatedAt), Utc.From(r.CompletedAt));
+    }
+}

@@ -20,6 +20,9 @@ internal sealed class ProblemMessages
     public const string TitleTooManyRequests = "Title.TooManyRequests";
     public const string TitleServerError = "Title.ServerError";
     public const string TitleServiceUnavailable = "Title.ServiceUnavailable";
+    public const string TitlePaymentProviderError = "Title.PaymentProviderError";
+    public const string TitleTaxNotConfigured = "Title.TaxNotConfigured";
+    public const string DetailTaxNotConfigured = "Detail.TaxNotConfigured";
     public const string TitlePrelaunch = "Title.Prelaunch";
     public const string DetailPrelaunch = "Detail.Prelaunch";
     public const string TitleCatalogueNotReady = "Title.CatalogueNotReady";

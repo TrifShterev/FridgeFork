@@ -1,4 +1,5 @@
 using FridgeFork.Domain.Auth;
+using FridgeFork.Domain.Billing;
 using FridgeFork.Domain.Catalogue;
 using FridgeFork.Domain.Comments;
 using FridgeFork.Domain.Common;
@@ -91,6 +92,20 @@ public class FridgeForkDbContext(DbContextOptions<FridgeForkDbContext> options)
     public DbSet<Report> Reports => Set<Report>();
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
+    public DbSet<Subscription> Subscriptions => Set<Subscription>();
+
+    public DbSet<SubscriptionPayment> SubscriptionPayments => Set<SubscriptionPayment>();
+
+    public DbSet<ImmediateStartConsent> ImmediateStartConsents => Set<ImmediateStartConsent>();
+
+    public DbSet<WithdrawalRequest> WithdrawalRequests => Set<WithdrawalRequest>();
+
+    public DbSet<Refund> Refunds => Set<Refund>();
+
+    public DbSet<PaymentWebhookEvent> PaymentWebhookEvents => Set<PaymentWebhookEvent>();
+
+    public DbSet<RenewalReminderClaim> RenewalReminderClaims => Set<RenewalReminderClaim>();
 
     public DbSet<Organization> Organizations => Set<Organization>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using FridgeFork.Api.Auth;
+using FridgeFork.Api.Billing;
 using FridgeFork.Api.Catalogue;
 using FridgeFork.Api.Endpoints;
 using FridgeFork.Api.Http;
@@ -9,6 +10,7 @@ using FridgeFork.Api.Ratings;
 using FridgeFork.Api.RecipeImages;
 using FridgeFork.Api.Scans;
 using FridgeFork.Application;
+using FridgeFork.Application.Billing;
 using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Contact;
@@ -22,6 +24,7 @@ using FridgeFork.Application.UserRecipes;
 using FridgeFork.Infrastructure.Ai;
 using FridgeFork.Infrastructure.Auth;
 using FridgeFork.Infrastructure.Email;
+using FridgeFork.Infrastructure.Payments;
 using FridgeFork.Infrastructure.Sms;
 using FridgeFork.Infrastructure.Storage;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -183,6 +186,15 @@ try
     builder.Services.AddSingleton(provider =>
         provider.GetRequiredService<IConfiguration>().GetSection(PlansOptions.SectionName).Get<PlansOptions>() ?? new PlansOptions());
 
+    // Billing:* (Provider Fake | Stripe, default Fake; CheckoutEnabled false; Stripe:{SecretKey, WebhookSecret} from
+    // user-secrets / env only, Stripe:LookupKeys:*, AutomaticTax, BankTransferCountry NL; Withdrawal:{PeriodDays 14,
+    // TimeZone Europe/Helsinki, ProportionateCompensationEnabled false, StartNowDefaultTicked true,
+    // ApprovedConsentWordingVersions}; RenewalReminders:Enabled false), read lazily so test hosts can override it. Also
+    // feeds checkoutEnabled on GET /plans. Nothing here talks to Stripe: the gateway builds its client on first use.
+    builder.Services.AddSingleton(provider =>
+        provider.GetRequiredService<IConfiguration>().GetSection(BillingOptions.SectionName).Get<BillingOptions>()
+        ?? new BillingOptions());
+
     // TwoFactor:Sms:Enabled (default false): the hidden SMS 2FA. While off, the SMS endpoints answer 404. Read lazily so
     // test hosts can override it.
     builder.Services.AddSingleton(provider => new TwoFactorSmsOptions
@@ -240,6 +252,16 @@ try
     // ---------------------------------------------------------------- Storage
     // Storage:Provider = FileSystem (default: .local/storage) | R2 (Storage:R2:*). Avatars today, recipe photos later.
     builder.Services.AddStorage(builder.Configuration, builder.Environment);  // application-api: FridgeFork.Infrastructure.Storage
+
+    // ---------------------------------------------------------------- Payments
+    // Billing:Provider = Fake (default: in memory; Testing drives it through POST /billing/fake/checkout/{id}/complete) |
+    // Stripe (Billing:Stripe:SecretKey / WebhookSecret from user-secrets or Billing__Stripe__* environment variables).
+    // Registered after AddPersistence(), whose IBillingStore (domain-data) wins over the 503 placeholder.
+    builder.Services.AddPayments();  // application-api: FridgeFork.Infrastructure.Payments
+    // Billing:Jobs:Enabled (default true; Testing false): deferred prepaid starts, ended prepaid years, unsent confirmations;
+    // Billing:RenewalReminders:Enabled (default false): prepaid renewal reminders. First run after
+    // Billing:Jobs:InitialDelayMinutes (2): no database call at start-up or during the build-time OpenAPI run.
+    builder.Services.AddHostedService<BillingJobsWorker>();
 
     // ---------------------------------------------------------------- Recipe photos
     // RecipeImages:Enabled (default false; true in Development only): a background worker finds a CC0 FoodiesFeed photo for

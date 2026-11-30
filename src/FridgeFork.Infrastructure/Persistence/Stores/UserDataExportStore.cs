@@ -61,6 +61,31 @@ public sealed class UserDataExportStore(DbContextOptions<FridgeForkDbContext> op
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
 
+        // ---- billing ----
+        var subs = await db.Subscriptions.Where(s => s.UserId == userId).ToListAsync(cancellationToken);
+        var subIds = subs.Select(s => s.Id).ToList();
+        var pays = await db.SubscriptionPayments.Where(p => subIds.Contains(p.SubscriptionId)).ToListAsync(cancellationToken);
+        var payIds = pays.Select(p => p.Id).ToList();
+        var refunds = await db.Refunds.Where(r => payIds.Contains(r.PaymentId)).ToListAsync(cancellationToken);
+        var startConsents = await db.ImmediateStartConsents.Where(c => c.UserId == userId).ToListAsync(cancellationToken);
+        var withdrawals = await db.WithdrawalRequests.Where(w => w.UserId == userId).ToListAsync(cancellationToken);
+        var billing = new ExportBilling(
+            [.. subs.OrderBy(s => s.ContractConcludedAt).ThenBy(s => s.Id).Select(s => new ExportSubscription(
+                s.Id, s.Provider, s.ProviderCustomerId, s.ProviderSubscriptionId, s.ProviderCheckoutId, s.RenewalMode,
+                s.PaymentMethodType, s.Tier, s.Period, s.Status, s.ContractConcludedAt, s.ServiceStartsAt, s.ServiceStartedAt,
+                s.CurrentPeriodStart, s.CurrentPeriodEnd, s.CanceledAt, s.WithdrawalDeadline))],
+            [.. pays.OrderBy(p => p.PaidAt).ThenBy(p => p.Id).Select(p => new ExportSubscriptionPayment(
+                p.Id, p.SubscriptionId, p.ProviderInvoiceId, p.ProviderPaymentRef, p.PeriodStart, p.PeriodEnd, p.PaidAt,
+                p.AmountNet, p.Vat, p.AmountGross, p.Currency, p.RefundedAmount, p.IsInitial))],
+            [.. refunds.OrderBy(r => r.CreatedAt).ThenBy(r => r.Id).Select(r => new ExportRefund(
+                r.Id, r.PaymentId, r.Kind, r.Amount, r.Reason, r.InitiatedBy != null, r.ProviderRefundId, r.Status, r.CreatedAt, r.CompletedAt))],
+            [.. startConsents.OrderBy(c => c.ConsentedAt).ThenBy(c => c.Id).Select(c => new ExportImmediateStartConsent(
+                c.Id, c.SubscriptionId, c.CheckoutId, c.Ticked, c.InitiallyTicked, c.ConsentedAt, c.WordingVersion,
+                c.WordingTextHash, c.Language, c.Tier, c.Period, c.QuotedGross, c.Currency, c.Ip, c.UserAgent, c.ConfirmationSentAt))],
+            [.. withdrawals.OrderBy(w => w.ReceivedAt).ThenBy(w => w.Id).Select(w => new ExportWithdrawal(
+                w.Id, w.SubscriptionId, w.Channel, w.ReceivedAt, w.Name, w.Email, w.ContractRef, w.Status,
+                w.CompensationAmount, w.RefundAmount, w.CalculationJson, w.AckSentAt, w.RefundDueBy))]);
+
         // ---- readable names ----
         var recipeIds = new HashSet<Guid>();
         recipeIds.UnionWith(savedRecipes.Select(s => s.RecipeId));
@@ -165,7 +190,8 @@ public sealed class UserDataExportStore(DbContextOptions<FridgeForkDbContext> op
             [.. consents.OrderBy(c => c.AcceptedAt).ThenBy(c => (int)c.Kind)
                 .Select(c => new ExportLegalAcceptance(c.Kind, c.DocumentVersion, c.AcceptedAt))])
         {
-            Ratings = [.. ratings.OrderByDescending(r => r.UpdatedAt).ThenBy(r => r.RecipeId)
+            Billing = billing,
+            Ratings =[.. ratings.OrderByDescending(r => r.UpdatedAt).ThenBy(r => r.RecipeId)
                 .Select(r => new ExportRating(r.RecipeId, recipeTitles.GetValueOrDefault(r.RecipeId), r.Stars, r.CreatedAt, r.UpdatedAt))],
         };
     }

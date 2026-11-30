@@ -4,6 +4,7 @@ using FluentValidation.Results;
 using FridgeFork.Application.Abstractions.Admin;
 using FridgeFork.Application.Abstractions.Auditing;
 using FridgeFork.Application.Abstractions.Auth;
+using FridgeFork.Application.Billing;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Users.Security;
 using FridgeFork.Domain.Common;
@@ -35,7 +36,9 @@ public sealed class ChangeMyPlanRequestValidator : AbstractValidator<ChangeMyPla
 
 /// <summary>
 /// Use case: a Pro or Premium account cancels its plan (<c>free</c>) or moves from Premium down to Pro (<c>pro</c>), at
-/// once. No payment is refunded here (there is none yet).
+/// once. No payment is refunded here. When the plan comes from a running Stripe / fake subscription, the change goes
+/// through <see cref="SubscriptionPlanChanges"/> instead: free stops the renewal (the plan stays to the period end),
+/// Premium → Pro applies from the next renewal, a prepaid year answers 409 <c>subscription-not-renewing</c>.
 /// <list type="bullet">
 /// <item>A company member's plan is managed by its company admin: 403 <c>plan-managed-by-company</c>.</item>
 /// <item>Only an account whose <b>effective</b> plan is Pro or Premium may do this: anyone else (free, an expired plan,
@@ -56,7 +59,8 @@ public sealed class ChangeMyPlanHandler(
     ISessionActivity sessions,
     IAuditLogWriter audit,
     ICurrentUser caller,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    SubscriptionPlanChanges? subscriptions = null)
 {
     public async Task HandleAsync(ChangeMyPlanRequest request, CancellationToken cancellationToken)
     {
@@ -78,6 +82,13 @@ public sealed class ChangeMyPlanHandler(
         if (target >= current)
         {
             throw new ValidationException([new ValidationFailure("plan", "'plan' must be below the current plan.")]);
+        }
+
+        // A plan paid through a running subscription changes at the provider: free = renewal stops (access to the period
+        // end), Premium → Pro = from the next renewal. Manually granted plans continue below.
+        if (subscriptions is not null && await subscriptions.TryDowngradeAsync(userId, target, caller.IpAddress, cancellationToken))
+        {
+            return;
         }
 
         var proExpiresAt = target == RoleLevel.Pro ? account.ProExpiresAt : null;

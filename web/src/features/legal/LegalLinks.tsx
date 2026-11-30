@@ -25,6 +25,9 @@ export function LegalLinks({ className, 'data-cy': dataCy, children }: LegalLink
       <Link to={paths.privacy(lang)} className={styles.link} data-cy={dataCy ? `${dataCy}-privacy` : undefined}>
         {t('legal.privacy.title')}
       </Link>
+      <Link to={paths.withdraw(lang)} className={styles.link} data-cy={dataCy ? `${dataCy}-withdraw` : undefined}>
+        {t('legal.withdrawLink')}
+      </Link>
       {children}
     </nav>
   );

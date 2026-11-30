@@ -447,7 +447,7 @@ describe('Sign-up wizard: the plan step', () => {
       cy.wait('@getPlans');
       dc('signup-plan-pro-yearly-price').should('be.visible');
       dc('signup-plan-pro-monthly-price').should('have.text', t(lang, 'plans.proMonthly.price', { price: money(lang, PLANS.proMonthly.price) }));
-      dc('signup-plan-vat-note').should('be.visible').and('have.text', t(lang, 'plans.vatNote'));
+      dc('signup-plan-vat-note').should('be.visible').and('have.text', t(lang, 'plans.vatNote', {}));
       // Under the cards: it follows the radio group in the page.
       dc('signup-plan').then(($group) => {
         dc('signup-plan-vat-note').then(($note) => {
@@ -459,17 +459,17 @@ describe('Sign-up wizard: the plan step', () => {
   });
 
   it('the VAT note is the exact text each language promises', () => {
-    expect(t('en', 'plans.vatNote')).to.equal('All prices exclude VAT.');
-    expect(t('fi', 'plans.vatNote')).to.equal('Hinnat eivät sisällä ALV:tä.');
-    expect(t('bg', 'plans.vatNote')).to.equal('Всички цени са без ДДС.');
+    expect(t('en', 'plans.vatNote')).to.equal('+ VAT. The VAT rate of your country is added at checkout.');
+    expect(t('fi', 'plans.vatNote')).to.equal('+ ALV. Maasi ALV-kanta lisätään kassalla.');
+    expect(t('bg', 'plans.vatNote')).to.equal('+ ДДС. ДДС за вашата държава се добавя при плащането.');
   });
 
   it('the displayed prices are exactly what the API said, so a changed price is shown without a code change', () => {
     stubPlans({
       ...PLANS,
       currency: 'EUR',
-      proMonthly: { plan: 'proMonthly', price: 6, period: 'month', monthlyEquivalent: 6, discountPercent: 0 },
-      proYearly: { plan: 'proYearly', price: 57.6, period: 'year', monthlyEquivalent: 4.8, discountPercent: 20 },
+      proMonthly: { plan: 'proMonthly', price: 6, period: 'month', monthlyEquivalent: 6, discountPercent: 0, priceInclVat: 7.53, monthlyEquivalentInclVat: 7.53 },
+      proYearly: { plan: 'proYearly', price: 57.6, period: 'year', monthlyEquivalent: 4.8, discountPercent: 20, priceInclVat: 72.29, monthlyEquivalentInclVat: 6.02 },
     });
     stubProviders([]);
     mountSignUp();

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using FridgeFork.Domain.Billing;
 using FridgeFork.Domain.Catalogue;
 using FridgeFork.Domain.Common;
 using FridgeFork.Application.Users;
@@ -36,10 +37,12 @@ internal sealed record SeedOptions(
     string CompanyUserEmail = "companyuser@e2e.fridgefork.test",
     string CompanyUserPassword = "E2e-CompanyUser-Passw0rd!",
     string OtherCoEmail = "otherco@e2e.fridgefork.test",
-    string OtherCoPassword = "E2e-OtherCo-Passw0rd!")
+    string OtherCoPassword = "E2e-OtherCo-Passw0rd!",
+    string SubscriberEmail = "subscriber@e2e.fridgefork.test",
+    string SubscriberPassword = "E2e-Subscriber-Passw0rd!")
 {
     /// <summary>Every e2e account email (consents, spin ledger).</summary>
-    public IReadOnlyList<string> AllEmails => [AdminEmail, UserEmail, User2Email, SuperAdminEmail, ProEmail, PremiumEmail, CompanyAdminEmail, CompanyUserEmail, OtherCoEmail];
+    public IReadOnlyList<string> AllEmails => [AdminEmail, UserEmail, User2Email, SuperAdminEmail, ProEmail, PremiumEmail, CompanyAdminEmail, CompanyUserEmail, OtherCoEmail, SubscriberEmail];
 }
 
 internal sealed record SeedResult(
@@ -116,6 +119,7 @@ internal static class E2eSeeder
         var (pIns, pUpd, pSame, productIds) = await SeedProductsAsync(db, ct);
         var (rIns, rUpd, rSame) = await SeedRecipesAsync(db, productIds, adminId, options.Reset, ct);
         await SeedCompanyFridgesAsync(db, options, productIds, ct);
+        await SeedSubscriptionAsync(db, options, ct);
 
         var result = new SeedResult(pIns, pUpd, pSame, rIns, rUpd, rSame, usersChanged);
         log.WriteLine($"products: {pIns} inserted, {pUpd} updated, {pSame} unchanged");
@@ -150,7 +154,68 @@ internal static class E2eSeeder
         changed += await EnsureUserAsync(users, keyStore, options.CompanyAdminEmail, options.CompanyAdminPassword, "E2E Company Admin", companyAdminRoles, null, ct, companyId, companyUserLimit: 25);
         changed += await EnsureUserAsync(users, keyStore, options.CompanyUserEmail, options.CompanyUserPassword, "E2E Company User", Roles.StoredRolesFor(RoleLevel.Pro), null, ct, companyId, createdBy: SeedIds.User(options.CompanyAdminEmail));
         changed += await EnsureUserAsync(users, keyStore, options.OtherCoEmail, options.OtherCoPassword, "E2E Other Co User", Roles.StoredRolesFor(RoleLevel.User), null, ct, otherId);
+        // Pro through a (Fake-provider) yearly subscription; the subscription itself is seeded by SeedSubscriptionAsync.
+        changed += await EnsureUserAsync(users, keyStore, options.SubscriberEmail, options.SubscriberPassword, "E2E Subscriber", Roles.StoredRolesFor(RoleLevel.Pro), null, ct);
         return changed;
+    }
+
+    /// <summary>
+    /// The subscriber account's Active Pro yearly subscription: concluded two days ago (inside the 14-day withdrawal
+    /// window), immediate start ticked, one initial payment (EUR 53.89 net + 25.5 % VAT), confirmation sent. Created once;
+    /// with <c>Reset</c> it is rebuilt (so a withdrawal spec can run again).
+    /// </summary>
+    private static async Task SeedSubscriptionAsync(FridgeForkDbContext db, SeedOptions options, CancellationToken ct)
+    {
+        var userId = SeedIds.User(options.SubscriberEmail);
+        var subscriptionId = SeedIds.For("subscription:e2e-subscriber");
+        var exists = await db.Subscriptions.AnyAsync(s => s.Id == subscriptionId, ct);
+        if (exists && !options.Reset)
+        {
+            return;
+        }
+
+        if (exists)
+        {
+            var paymentIds = db.SubscriptionPayments.Where(p => p.SubscriptionId == subscriptionId).Select(p => p.Id);
+            await db.Refunds.Where(r => paymentIds.Contains(r.PaymentId)).ExecuteDeleteAsync(ct);
+            await db.WithdrawalRequests.Where(w => w.SubscriptionId == subscriptionId).ExecuteDeleteAsync(ct);
+            await db.ImmediateStartConsents.Where(c => c.SubscriptionId == subscriptionId).ExecuteDeleteAsync(ct);
+            await db.SubscriptionPayments.Where(p => p.SubscriptionId == subscriptionId).ExecuteDeleteAsync(ct);
+            await db.Subscriptions.Where(s => s.Id == subscriptionId).ExecuteDeleteAsync(ct);
+        }
+
+        var concluded = DateTime.UtcNow.AddDays(-2);
+        var periodEnd = concluded.AddYears(1);
+        const decimal net = 53.89m;
+        var vat = Math.Round(net * 0.255m, 2, MidpointRounding.AwayFromZero);
+        db.Subscriptions.Add(new Subscription
+        {
+            Id = subscriptionId, UserId = userId, Provider = PaymentProvider.Fake,
+            ProviderCustomerId = "fake_cus_e2e_subscriber", ProviderSubscriptionId = "fake_sub_e2e_subscriber",
+            ProviderCheckoutId = "fake_cs_e2e_subscriber", RenewalMode = RenewalMode.AutoRenew, PaymentMethodType = PaymentMethodType.Card,
+            Tier = BillingTier.Pro, Period = BillingPeriod.Yearly, Status = SubscriptionStatus.Active,
+            ContractConcludedAt = concluded, ServiceStartedAt = concluded, CurrentPeriodStart = concluded, CurrentPeriodEnd = periodEnd,
+            WithdrawalDeadline = concluded.AddDays(14),
+        });
+        await db.SaveChangesAsync(ct);
+
+        db.SubscriptionPayments.Add(new SubscriptionPayment
+        {
+            Id = SeedIds.For("subscription-payment:e2e-subscriber:initial"), SubscriptionId = subscriptionId,
+            ProviderInvoiceId = "fake_in_e2e_subscriber", ProviderPaymentRef = "fake_pi_e2e_subscriber",
+            PeriodStart = concluded, PeriodEnd = periodEnd, PaidAt = concluded,
+            AmountNet = net, Vat = vat, AmountGross = net + vat, Currency = "EUR", RefundedAmount = 0m, IsInitial = true,
+        });
+        db.ImmediateStartConsents.Add(new ImmediateStartConsent
+        {
+            Id = SeedIds.For("subscription-consent:e2e-subscriber"), UserId = userId, CheckoutId = "fake_cs_e2e_subscriber",
+            Ticked = true, InitiallyTicked = true, ConsentedAt = concluded, WordingVersion = "e2e-1",
+            WordingTextHash = new string('0', 64), Language = Language.En, Tier = BillingTier.Pro, Period = BillingPeriod.Yearly,
+            QuotedGross = net + vat, Currency = "EUR", SubscriptionId = subscriptionId, ConfirmationSentAt = concluded,
+        });
+        await db.SaveChangesAsync(ct);
+        await db.Users.Where(u => u.Id == userId)
+            .ExecuteUpdateAsync(set => set.SetProperty(u => u.ProExpiresAt, (DateTime?)periodEnd), ct);
     }
 
     private static async Task<Guid> EnsureOrganizationAsync(FridgeForkDbContext db, Guid id, string name, string registryId, string countryCode, CancellationToken ct)

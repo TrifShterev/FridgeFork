@@ -10,6 +10,7 @@ import type { ConsentsDto } from '../../../api/generated/model/consentsDto';
 import type { SessionResponse } from '../../../api/generated/model/sessionResponse';
 import { paths } from '../../../app/paths';
 import { useLanguage } from '../../../i18n/useLanguage';
+import { usePlanVat } from '../../../lib/usePlanPrices';
 import { useToast } from '../../../ui/Toast/toastContext';
 import { AuthShell } from '../AuthShell';
 import styles from '../Auth.module.css';
@@ -62,6 +63,7 @@ export function SignUpPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const signedIn = useIsSignedIn();
+  const { checkoutEnabled } = usePlanVat();
   const completeSignIn = useCompleteSignIn();
   const [searchParams] = useSearchParams();
   const register = useRegister();
@@ -145,7 +147,12 @@ export function SignUpPage() {
     if (!social) toast.show({ message: t('auth.signup.confirmEmailToast'), tone: 'success', durationMs: 10_000, 'data-cy': 'signup-welcome-toast' });
     // Perform the save the guest asked for before signing up (a toast says how it went).
     replayPendingSave(session.user);
-    void navigate(draft.enableTwoFactor ? `${paths.account(lang)}?tab=security&setup=2fa` : (destination ?? paths.dashboard(lang)), { replace: true });
+    // With payments live, a paid plan continues to checkout (the plan was not requested by hand).
+    const checkoutTarget = checkoutEnabled && draft.plan !== 'free' ? paths.checkout(lang, draft.plan) : null;
+    void navigate(
+      draft.enableTwoFactor ? `${paths.account(lang)}?tab=security&setup=2fa` : (checkoutTarget ?? destination ?? paths.dashboard(lang)),
+      { replace: true },
+    );
   };
 
   const onFailed = (failure: unknown) => {

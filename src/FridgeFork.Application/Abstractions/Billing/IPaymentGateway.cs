@@ -1,0 +1,398 @@
+using FridgeFork.Domain.Billing;
+using FridgeFork.Domain.Common;
+
+namespace FridgeFork.Application.Abstractions.Billing;
+
+/// <summary>
+/// The payment provider (Stripe Billing, or the in-memory fake for tests and E2E). Implemented by application-api in
+/// <c>Infrastructure/Payments</c>, chosen by <c>Billing:Provider</c> in <c>AddPayments()</c>, registered <b>singleton</b>.
+/// Construction makes no network call (the build-time OpenAPI run builds the container).
+/// <para>
+/// Amounts are <see cref="decimal"/> in major units (euros, 2 decimals); implementations convert to minor units.
+/// Every method that changes something at the provider takes or derives an idempotency key, so a retried request never
+/// charges, cancels or refunds twice. Provider failures throw <see cref="PaymentProviderException"/>.
+/// </para>
+/// <para>
+/// <b>Webhooks are thin.</b> <see cref="ParseWebhook"/> only verifies the signature and names the event and its object;
+/// the handler then reads the current state with <see cref="GetCheckoutAsync"/>, <see cref="GetInvoiceAsync"/>,
+/// <see cref="GetSubscriptionAsync"/> or <see cref="ListRefundsAsync"/>, so events that arrive late or out of order
+/// never apply stale data.
+/// </para>
+/// </summary>
+public interface IPaymentGateway
+{
+    /// <summary>Which provider this is (stored on every subscription row).</summary>
+    PaymentProvider Provider { get; }
+
+    /// <summary>
+    /// The provider customer of <paramref name="customer"/>: <paramref name="knownCustomerId"/> when it still exists at the
+    /// provider, else the one tagged with the user id, else a new one. A bank-transfer Checkout needs an existing
+    /// customer, so <c>StartCheckout</c> always calls this first.
+    /// </summary>
+    Task<string> GetOrCreateCustomerAsync(BillingCustomer customer, string? knownCustomerId, CancellationToken cancellationToken);
+
+    /// <summary>The price of a plan with VAT for a billing country (Stripe Tax calculation; the fake uses a fixed VAT table).</summary>
+    Task<TaxQuote> QuoteAsync(QuoteRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Creates a hosted Checkout session and returns where to send the browser.
+    /// <list type="bullet">
+    /// <item><see cref="PaymentMethodGroup.AutoRenew"/>: subscription mode, card / Klarna / SEPA Direct Debit; when
+    /// <see cref="CheckoutRequest.TrialEndsAt"/> is set (the "start now" box was unticked) the first charge and access
+    /// wait until then.</item>
+    /// <item><see cref="PaymentMethodGroup.Prepaid"/>: payment mode, one yearly amount, MobilePay / bank transfer; paid at
+    /// once even when the start is deferred.</item>
+    /// </list>
+    /// The session carries <see cref="CheckoutMetadata"/> (also on the provider subscription or payment), so every later
+    /// event can be traced to the consent row.
+    /// </summary>
+    Task<CheckoutSession> CreateCheckoutAsync(CheckoutRequest request, CancellationToken cancellationToken);
+
+    /// <summary>The current state of a Checkout session, or null when the provider does not know it.</summary>
+    Task<CheckoutSnapshot?> GetCheckoutAsync(string checkoutId, CancellationToken cancellationToken);
+
+    /// <summary>The current state of an invoice, or null when unknown.</summary>
+    Task<InvoiceSnapshot?> GetInvoiceAsync(string invoiceId, CancellationToken cancellationToken);
+
+    /// <summary>The current state of a provider subscription, or null when unknown.</summary>
+    Task<SubscriptionSnapshot?> GetSubscriptionAsync(string providerSubscriptionId, CancellationToken cancellationToken);
+
+    /// <summary>Stops renewal: the subscription ends at the end of the current period (<c>cancel_at_period_end</c>).</summary>
+    Task<SubscriptionSnapshot> CancelAtPeriodEndAsync(string providerSubscriptionId, CancellationToken cancellationToken);
+
+    /// <summary>Undoes <see cref="CancelAtPeriodEndAsync"/> while the period still runs.</summary>
+    Task<SubscriptionSnapshot> ResumeAsync(string providerSubscriptionId, CancellationToken cancellationToken);
+
+    /// <summary>Ends the subscription at once, with no proration and no provider refund (withdrawal; the refund is separate).</summary>
+    Task<SubscriptionSnapshot> CancelNowAsync(string providerSubscriptionId, CancellationToken cancellationToken);
+
+    /// <summary>Moves the subscription to another tier and period from the next renewal on (no proration now).</summary>
+    Task<SubscriptionSnapshot> ChangeTierAsync(string providerSubscriptionId, BillingTier tier, BillingPeriod period, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Refunds <paramref name="amount"/> (≤ what is left of the payment) of the payment <paramref name="paymentRef"/>
+    /// (<see cref="Domain.Billing.SubscriptionPayment.ProviderPaymentRef"/>) through the original payment method. The
+    /// idempotency key is derived from <paramref name="refundId"/> (the reserved <c>Refund</c> row), which also travels as
+    /// provider metadata, so a webhook that arrives before the provider refund id is stored still finds the row.
+    /// </summary>
+    Task<GatewayRefund> RefundAsync(string paymentRef, decimal amount, string currency, Guid refundId, CancellationToken cancellationToken);
+
+    /// <summary>Every refund of a payment as the provider sees it now (after <c>charge.refunded</c>).</summary>
+    Task<IReadOnlyList<GatewayRefund>> ListRefundsAsync(string paymentRef, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Verifies the webhook signature over the <b>raw</b> body and reads the event. Throws
+    /// <see cref="WebhookSignatureException"/> when the signature, timestamp or body is not valid. Makes no network call.
+    /// </summary>
+    PaymentEvent ParseWebhook(string body, string? signature);
+}
+
+/// <summary>The two payment-method groups of the checkout. On the wire: <c>autoRenew</c>, <c>prepaid</c>.</summary>
+public enum PaymentMethodGroup
+{
+    /// <summary>Renews automatically: card, Klarna, SEPA Direct Debit (monthly and yearly).</summary>
+    AutoRenew = 0,
+
+    /// <summary>Pay once for a year: MobilePay, bank transfer (yearly only; no renewal).</summary>
+    Prepaid = 1,
+}
+
+/// <summary>Who the provider customer is for.</summary>
+/// <param name="UserId">The account (stored as provider metadata).</param>
+/// <param name="Email">The account's e-mail (receipts and bank-transfer instructions).</param>
+/// <param name="Name">Display name, or null.</param>
+/// <param name="Language">Preferred language for the provider's own pages and e-mails.</param>
+public sealed record BillingCustomer(Guid UserId, string Email, string? Name, Language Language)
+{
+    public override string ToString() => $"BillingCustomer {{ UserId = {UserId} }}";
+}
+
+/// <summary>A price question.</summary>
+/// <param name="Tier">Pro or Premium.</param>
+/// <param name="Period">Monthly or yearly.</param>
+/// <param name="MethodGroup">Auto-renewing or prepaid (prepaid uses the one-time yearly price).</param>
+/// <param name="Country">ISO 3166-1 alpha-2 billing country (upper case).</param>
+public sealed record QuoteRequest(BillingTier Tier, BillingPeriod Period, PaymentMethodGroup MethodGroup, string Country);
+
+/// <summary>A price with VAT.</summary>
+/// <param name="AmountNet">The price without VAT.</param>
+/// <param name="Vat">The VAT.</param>
+/// <param name="AmountGross">What is charged: net + VAT.</param>
+/// <param name="VatRatePercent">The VAT rate, e.g. 25.5.</param>
+/// <param name="Currency">ISO 4217, upper case.</param>
+public sealed record TaxQuote(decimal AmountNet, decimal Vat, decimal AmountGross, decimal VatRatePercent, string Currency);
+
+/// <summary>What the Checkout session carries back on every event (provider metadata).</summary>
+/// <param name="UserId">The buyer.</param>
+/// <param name="ConsentId">The <c>ImmediateStartConsent</c> row stored before the session was created.</param>
+/// <param name="Tier">Pro or Premium.</param>
+/// <param name="Period">Monthly or yearly.</param>
+/// <param name="StartImmediately">The "start now" box was ticked.</param>
+public sealed record CheckoutMetadata(Guid UserId, Guid ConsentId, BillingTier Tier, BillingPeriod Period, bool StartImmediately);
+
+/// <summary>A new Checkout session.</summary>
+/// <param name="CustomerId">The provider customer (<see cref="IPaymentGateway.GetOrCreateCustomerAsync"/>).</param>
+/// <param name="Tier">Pro or Premium.</param>
+/// <param name="Period">Monthly or yearly (prepaid: yearly only).</param>
+/// <param name="MethodGroup">Which payment methods and mode.</param>
+/// <param name="Metadata">Traced back on every event.</param>
+/// <param name="TrialEndsAt">Auto-renew with a deferred start: no charge and no access until then (UTC). Null: start now.</param>
+/// <param name="Language">The checkout page language.</param>
+/// <param name="Country">The billing country the quote was made for (ISO alpha-2; Stripe collects the address on its page).</param>
+/// <param name="SuccessUrl">Where the provider sends the buyer after paying; may contain <c>{CHECKOUT_SESSION_ID}</c>.</param>
+/// <param name="CancelUrl">Where the provider sends the buyer who gives up.</param>
+/// <param name="IdempotencyKey">Stable per attempt (the consent id).</param>
+public sealed record CheckoutRequest(
+    string CustomerId,
+    BillingTier Tier,
+    BillingPeriod Period,
+    PaymentMethodGroup MethodGroup,
+    CheckoutMetadata Metadata,
+    DateTime? TrialEndsAt,
+    Language Language,
+    string Country,
+    string SuccessUrl,
+    string CancelUrl,
+    string IdempotencyKey);
+
+/// <summary>A created Checkout session.</summary>
+/// <param name="CheckoutId">The provider's session id.</param>
+/// <param name="Url">The hosted page to send the browser to.</param>
+/// <param name="ExpiresAt">When the session stops accepting payment (UTC).</param>
+public sealed record CheckoutSession(string CheckoutId, Uri Url, DateTime ExpiresAt);
+
+/// <summary>The current state of a Checkout session.</summary>
+/// <param name="CheckoutId">Session id.</param>
+/// <param name="Mode">Auto-renewing (subscription mode) or prepaid (payment mode).</param>
+/// <param name="Completed">The buyer finished the checkout (the contract is concluded).</param>
+/// <param name="Paid">The money has arrived (<c>payment_status</c> paid). Delayed methods complete unpaid first.</param>
+/// <param name="CustomerId">Provider customer, or null.</param>
+/// <param name="ProviderSubscriptionId">Auto-renew only: the provider subscription, or null.</param>
+/// <param name="PaymentRef">Prepaid only: the payment (intent) to refund against, or null.</param>
+/// <param name="MethodType">The payment method used, when known.</param>
+/// <param name="Metadata">The metadata set at creation, or null when it is missing or unreadable.</param>
+/// <param name="AmountNet">Net amount (prepaid; auto-renew amounts come from the invoice), or null.</param>
+/// <param name="Vat">VAT, or null.</param>
+/// <param name="AmountGross">Total, or null.</param>
+/// <param name="Currency">ISO 4217, upper case.</param>
+/// <param name="CompletedAt">When the session completed (UTC), or null.</param>
+public sealed record CheckoutSnapshot(
+    string CheckoutId,
+    RenewalMode Mode,
+    bool Completed,
+    bool Paid,
+    string? CustomerId,
+    string? ProviderSubscriptionId,
+    string? PaymentRef,
+    PaymentMethodType? MethodType,
+    CheckoutMetadata? Metadata,
+    decimal? AmountNet,
+    decimal? Vat,
+    decimal? AmountGross,
+    string Currency,
+    DateTime? CompletedAt);
+
+/// <summary>The current state of an invoice (auto-renewing subscriptions).</summary>
+/// <param name="InvoiceId">Invoice id (unique per payment row).</param>
+/// <param name="ProviderSubscriptionId">The subscription it bills, or null (not a subscription invoice).</param>
+/// <param name="CustomerId">Provider customer, or null.</param>
+/// <param name="Paid">The invoice is paid.</param>
+/// <param name="PaymentRef">The payment (intent) to refund against, or null (e.g. a 0 € trial invoice).</param>
+/// <param name="MethodType">The payment method used, when known.</param>
+/// <param name="PeriodStart">Service period start (UTC).</param>
+/// <param name="PeriodEnd">Service period end (UTC).</param>
+/// <param name="AmountNet">Net (subtotal without VAT).</param>
+/// <param name="Vat">VAT.</param>
+/// <param name="AmountGross">Total charged (0 for a trial invoice).</param>
+/// <param name="Currency">ISO 4217, upper case.</param>
+/// <param name="PaidAt">When it was paid (UTC), or null.</param>
+public sealed record InvoiceSnapshot(
+    string InvoiceId,
+    string? ProviderSubscriptionId,
+    string? CustomerId,
+    bool Paid,
+    string? PaymentRef,
+    PaymentMethodType? MethodType,
+    DateTime PeriodStart,
+    DateTime PeriodEnd,
+    decimal AmountNet,
+    decimal Vat,
+    decimal AmountGross,
+    string Currency,
+    DateTime? PaidAt);
+
+/// <summary>The provider subscription's status, provider-neutral.</summary>
+public enum ProviderSubscriptionStatus
+{
+    /// <summary>In the deferred-start period (Stripe <c>trialing</c>): no charge, no access.</summary>
+    Trialing = 0,
+
+    /// <summary>Running and paid.</summary>
+    Active = 1,
+
+    /// <summary>A renewal payment failed and is being retried (Stripe <c>past_due</c> / <c>unpaid</c>).</summary>
+    PastDue = 2,
+
+    /// <summary>The first payment has not succeeded yet (Stripe <c>incomplete</c>).</summary>
+    Incomplete = 3,
+
+    /// <summary>Over (Stripe <c>canceled</c> / <c>incomplete_expired</c>).</summary>
+    Ended = 4,
+
+    /// <summary>Paused or another state FridgeFork does not act on.</summary>
+    Other = 5,
+}
+
+/// <summary>The current state of a provider subscription.</summary>
+/// <param name="ProviderSubscriptionId">Its id.</param>
+/// <param name="CustomerId">Provider customer.</param>
+/// <param name="Status">Provider-neutral status.</param>
+/// <param name="CancelAtPeriodEnd">Renewal is off; it ends at <paramref name="CurrentPeriodEnd"/>.</param>
+/// <param name="CurrentPeriodStart">Current period start (UTC), or null.</param>
+/// <param name="CurrentPeriodEnd">Current period end (UTC), or null.</param>
+/// <param name="TrialEnd">End of the deferred start (UTC), or null.</param>
+/// <param name="CanceledAt">When cancellation was requested (UTC), or null.</param>
+/// <param name="EndedAt">When it ended (UTC), or null.</param>
+/// <param name="Tier">The tier of its price (from the lookup key), or null when unknown.</param>
+/// <param name="Period">The period of its price, or null when unknown.</param>
+/// <param name="Metadata">The checkout metadata copied onto the subscription, or null.</param>
+public sealed record SubscriptionSnapshot(
+    string ProviderSubscriptionId,
+    string? CustomerId,
+    ProviderSubscriptionStatus Status,
+    bool CancelAtPeriodEnd,
+    DateTime? CurrentPeriodStart,
+    DateTime? CurrentPeriodEnd,
+    DateTime? TrialEnd,
+    DateTime? CanceledAt,
+    DateTime? EndedAt,
+    BillingTier? Tier,
+    BillingPeriod? Period,
+    CheckoutMetadata? Metadata);
+
+/// <summary>A refund as the provider sees it.</summary>
+/// <param name="ProviderRefundId">Refund id.</param>
+/// <param name="PaymentRef">The refunded payment.</param>
+/// <param name="Amount">Refunded amount.</param>
+/// <param name="Currency">ISO 4217, upper case.</param>
+/// <param name="Status">Pending, Succeeded or Failed (Stripe <c>requires_action</c> — e.g. bank details for a bank-transfer refund — is Pending).</param>
+/// <param name="RefundId">The FridgeFork <c>Refund</c> row id from the provider metadata, or null (made outside FridgeFork).</param>
+public sealed record GatewayRefund(string ProviderRefundId, string PaymentRef, decimal Amount, string Currency, RefundStatus Status, Guid? RefundId = null);
+
+/// <summary>What a webhook event is about. Everything FridgeFork does not act on is <see cref="Ignored"/>.</summary>
+public enum PaymentEventKind
+{
+    Ignored = 0,
+
+    /// <summary><c>checkout.session.completed</c>: the contract is concluded (maybe not paid yet).</summary>
+    CheckoutCompleted = 1,
+
+    /// <summary><c>checkout.session.async_payment_succeeded</c>: a delayed method (SEPA, bank transfer) was paid.</summary>
+    CheckoutAsyncPaymentSucceeded = 2,
+
+    /// <summary><c>checkout.session.async_payment_failed</c>: a delayed method failed; no access.</summary>
+    CheckoutAsyncPaymentFailed = 3,
+
+    /// <summary><c>payment_intent.succeeded</c>: a prepaid year was paid.</summary>
+    PaymentSucceeded = 4,
+
+    /// <summary><c>invoice.paid</c>: a subscription period was paid.</summary>
+    InvoicePaid = 5,
+
+    /// <summary><c>invoice.payment_failed</c>.</summary>
+    InvoicePaymentFailed = 6,
+
+    /// <summary><c>customer.subscription.updated</c>.</summary>
+    SubscriptionUpdated = 7,
+
+    /// <summary><c>customer.subscription.deleted</c>.</summary>
+    SubscriptionDeleted = 8,
+
+    /// <summary><c>charge.refunded</c>: re-read every refund of the payment.</summary>
+    ChargeRefunded = 9,
+
+    /// <summary><c>refund.created</c> / <c>refund.updated</c> / <c>refund.failed</c>.</summary>
+    RefundUpdated = 10,
+}
+
+/// <summary>A verified webhook event, provider-neutral and thin (ids only).</summary>
+/// <param name="EventId">The provider's event id (idempotency key).</param>
+/// <param name="Type">The provider's event type, e.g. <c>invoice.paid</c>.</param>
+/// <param name="Kind">What FridgeFork does with it.</param>
+/// <param name="ObjectId">The event object's id (session, invoice, subscription, payment intent, charge or refund).</param>
+/// <param name="PaymentRef">The related payment (intent) when the object has one (charge, refund, payment intent), else null.</param>
+/// <param name="ConsentId">The consent id from the object's metadata, when present.</param>
+/// <param name="CreatedAt">When the provider created the event (UTC).</param>
+public sealed record PaymentEvent(
+    string EventId,
+    string Type,
+    PaymentEventKind Kind,
+    string? ObjectId,
+    string? PaymentRef,
+    Guid? ConsentId,
+    DateTime CreatedAt);
+
+/// <summary>The webhook signature, timestamp or body is not valid (answer 400; the provider will not retry forever).</summary>
+public sealed class WebhookSignatureException : Exception
+{
+    public WebhookSignatureException()
+        : base("The webhook signature is not valid.")
+    {
+    }
+
+    public WebhookSignatureException(string message)
+        : base(message)
+    {
+    }
+
+    public WebhookSignatureException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}
+
+/// <summary>
+/// The payment provider refused or failed a call. Maps to <b>502</b> <c>payment-provider-error</c>; never carries card data.
+/// Subclass: <see cref="PaymentTaxNotConfiguredException"/> (503 <c>tax-not-configured</c>).
+/// </summary>
+public class PaymentProviderException : Exception
+{
+    public PaymentProviderException()
+        : base("The payment provider failed.")
+    {
+    }
+
+    public PaymentProviderException(string message)
+        : base(message)
+    {
+    }
+
+    public PaymentProviderException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}
+
+/// <summary>
+/// The provider refused a price or checkout because its tax set-up is incomplete (Stripe: Stripe Tax not activated, or the
+/// head office / origin address missing). An operator problem, not a user one: maps to <b>503</b> <c>tax-not-configured</c>.
+/// Never answered with untaxed prices instead. Derives from <see cref="PaymentProviderException"/>, so existing provider
+/// catches still handle it.
+/// </summary>
+public sealed class PaymentTaxNotConfiguredException : PaymentProviderException
+{
+    public PaymentTaxNotConfiguredException()
+        : base("The payment provider's tax settings are not configured.")
+    {
+    }
+
+    public PaymentTaxNotConfiguredException(string message)
+        : base(message)
+    {
+    }
+
+    public PaymentTaxNotConfiguredException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}

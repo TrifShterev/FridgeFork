@@ -21,6 +21,18 @@ export function safeHttpsUrl(value: string | null | undefined): string | null {
   }
 }
 
+/** Checkout redirect: https, or same origin as this app (the Fake provider's local/E2E return page). */
+export function safeCheckoutRedirect(value: string | null | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    const ok = url.protocol === 'https:' || (url.protocol === 'http:' && url.origin === window.location.origin);
+    return ok ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 /** "2026-11-01T10:00:00Z" → "1 Nov 2026" in the UI language (empty text for an unparsable value). */
 export function formatDate(locale: string, iso: string): string {
   const date = new Date(iso);

@@ -126,6 +126,11 @@ export function AdminLayout() {
               {t('admin.nav.users')}
             </NavLink>
           ) : null}
+          {me.data.capabilities.canManageUsers ? (
+            <NavLink to={paths.adminWithdrawals(lang)} className={styles.subNavLink} data-cy="admin-nav-withdrawals">
+              {t('admin.nav.withdrawals')}
+            </NavLink>
+          ) : null}
           {me.data.capabilities.canManageOrganizations ? (
             <NavLink to={paths.adminOrganizations(lang)} className={styles.subNavLink} data-cy="admin-nav-organizations">
               {t('admin.nav.organizations')}

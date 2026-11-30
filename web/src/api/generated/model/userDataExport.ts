@@ -5,6 +5,7 @@
  * FridgeFork REST API. All routes live under /api/v1. The response language comes from `?lang=bg|en|fi`, then `Accept-Language`, then `bg`, and is echoed in `Content-Language`. Errors are RFC 7807 Problem Details with a stable `type` URI under `{App:PublicWebBaseUrl}/problems/` (default https://fridgefork.app/problems/; branch on its last segment) and a `traceId`. Every response carries `X-Robots-Tag: noindex`.
  * OpenAPI spec version: v1
  */
+import type { ExportBilling } from './exportBilling';
 import type { ExportComment } from './exportComment';
 import type { ExportCookbook } from './exportCookbook';
 import type { ExportCustomMenu } from './exportCustomMenu';
@@ -52,4 +53,9 @@ export interface UserDataExport {
      * id. Every vote of the user, on any recipe, whatever its visibility now. Never null (empty when none).
      */
   ratings?: ExportRating[];
+  /**
+     * The account's billing records (subscriptions, payments, refunds, "start now" consents with the stored IP and user
+     * agent, withdrawal notices). Never null (ExportBilling ExportBilling.Empty when none). domain-data fills it.
+     */
+  billing?: ExportBilling;
 }

@@ -189,8 +189,8 @@ describe('Privacy page: Google Analytics 4 behind consent (2026-11-26)', () => {
   // Stable markers, not whole sentences: the product, the storage key, the cookie, and the retention in each language.
   const RETENTION: Record<Lang, string> = { en: '2 months', bg: '2 месеца', fi: '2 kuukautta' };
 
-  it('the documented legal version is 2026-11-26 (Privacy only changed)', () => {
-    expect(LEGAL_VERSION).to.equal('2026-11-26');
+  it('the documented legal version is 2026-11-29 (Terms and Privacy changed)', () => {
+    expect(LEGAL_VERSION).to.equal('2026-11-29');
   });
 
   LANGS.forEach((lang) => {

@@ -45,6 +45,7 @@ const publicRoutes: RouteObject[] = [
   },
   { path: 'terms', lazy: async () => ({ Component: (await import('../features/legal/TermsPage')).TermsPage }) },
   { path: 'privacy', lazy: async () => ({ Component: (await import('../features/legal/PrivacyPage')).PrivacyPage }) },
+  { path: 'withdraw', lazy: async () => ({ Component: (await import('../features/billing/WithdrawPage')).WithdrawPage }) },
   { path: 'about', lazy: async () => ({ Component: (await import('../features/about/AboutPage')).AboutPage }) },
   { path: 'contact', lazy: async () => ({ Component: (await import('../features/contact/ContactPage')).ContactPage }) },
   // The SnapMyFridge landing and the recipe hubs. The blog: an index and the articles (src/features/blog).
@@ -133,6 +134,16 @@ const appRoutes: RouteObject[] = [
   },
   { path: 'search', handle: NOINDEX, lazy: async () => ({ Component: (await import('../features/search/SearchPage')).SearchPage }) },
   { path: 'pro', lazy: async () => ({ Component: (await import('../features/pro/ProPage')).ProPage }) },
+  {
+    path: 'checkout',
+    handle: NOINDEX,
+    lazy: async () => ({ Component: (await import('../features/billing/CheckoutPage')).CheckoutPage }),
+  },
+  {
+    path: 'checkout/return',
+    handle: NOINDEX,
+    lazy: async () => ({ Component: (await import('../features/billing/CheckoutReturnPage')).CheckoutReturnPage }),
+  },
   { path: 'account', handle: NOINDEX, lazy: async () => ({ Component: (await import('../features/account/AccountPage')).AccountPage }) },
   {
     // The admin area is one lazy chunk group; AdminLayout is the route guard (login, 403, idle timeout).
@@ -168,6 +179,10 @@ const appRoutes: RouteObject[] = [
       {
         path: 'users',
         lazy: async () => ({ Component: (await import('../features/admin/UsersPage')).UsersPage }),
+      },
+      {
+        path: 'withdrawals',
+        lazy: async () => ({ Component: (await import('../features/admin/WithdrawalsPage')).WithdrawalsPage }),
       },
       {
         path: 'comments',

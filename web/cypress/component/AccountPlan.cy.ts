@@ -59,12 +59,12 @@ describe('Account Plan tab: asking for Pro or Premium', () => {
       dc('account-plan-request').should('have.text', t(lang, 'account.plan.request', { plan: t(lang, 'pro.compare.planName.pro') })).and('be.enabled');
     });
 
-    it(`/${lang}: the plan tab says the prices exclude VAT, and the yearly total is in the yearly card only`, () => {
+    it(`/${lang}: the plan tab says the prices include VAT, and the yearly total is in the yearly card only`, () => {
       mountPlan(FREE_USER, lang);
       cy.wait('@getPlans');
       dc('account-plan-pro-yearly-price').should('be.visible');
       dc('account-plan-pro-yearly-description').should('contain.text', money(lang, PLANS.proYearly.price));
-      dc('account-plan-vat-note').should('have.text', t(lang, 'plans.vatNote'));
+      dc('account-plan-vat-note').should('have.text', t(lang, 'plans.vatNote', {}));
     });
   });
 

@@ -14,7 +14,7 @@ public static class LegalDocuments
     /// The version of the documents in force: always the last entry of <see cref="History"/>. Sign-up and
     /// <c>POST /me/legal-acceptance</c> must send exactly this.
     /// </summary>
-    public const string CurrentVersion = "2026-11-26";
+    public const string CurrentVersion = "2026-11-29";
 
     /// <summary>Every agreement, each recorded separately (<c>UserConsent</c>).</summary>
     public static IReadOnlyList<ConsentKind> AllConsents { get; } =
@@ -38,6 +38,14 @@ public static class LegalDocuments
     /// <item><c>2026-11-26</c> (Kitchen redesign + SEO, W11): Privacy Notice only. Google Analytics 4 behind consent
     /// (Consent Mode v2): processor Google Ireland, <c>_ga</c> cookies only after Accept, events and page views without
     /// personal data, 2-month retention; withdraw via Cookie settings.</item>
+    /// <item><c>2026-11-29</c> (subscription billing, DRAFT pending lawyer review): Terms of Use and Privacy Notice. Terms:
+    /// plans and payments (prices incl. VAT, auto-renewing card / Klarna / SEPA Direct Debit, prepaid MobilePay / bank-transfer
+    /// years without renewal), cancellation (renewal stops, access to the period end, no refund), the statutory 14-day right
+    /// of withdrawal with the online withdrawal function ("Withdraw from contract here" + "Confirm withdrawal", e-mail
+    /// acknowledgement with date and time) and the model form, proportionate compensation after a requested early start
+    /// (none while the "start now" box is pre-ticked), service-defect refunds (Directive 2019/770), and the Klarna note
+    /// (withdrawing also ends the linked Klarna credit). Privacy: Stripe as payment processor, the billing records kept for
+    /// accounting retention, and the IP address / user agent stored with the "start now" consent as evidence.</item>
     /// </list>
     /// To publish a change: append an entry naming only the documents whose text changed and set
     /// <see cref="CurrentVersion"/> to its version. A stored version that is not in this list (unknown, older) counts as
@@ -50,6 +58,7 @@ public static class LegalDocuments
         new("2026-11-13.2", [ConsentKind.Terms]),
         new("2026-11-19", [ConsentKind.Terms, ConsentKind.Privacy]),
         new("2026-11-26", [ConsentKind.Privacy]),
+        new("2026-11-29", [ConsentKind.Terms, ConsentKind.Privacy]),
     ];
 
     /// <summary>

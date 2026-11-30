@@ -25,6 +25,8 @@ export function describeAdminError(t: TFunction, error: unknown): string {
       return t('admin.photo.errors.unsupported');
     case 'recipe-has-no-photo':
       return t('admin.photo.errors.noPhoto');
+    case 'plan-managed-by-subscription':
+      return t('admin.users.errors.planManagedBySubscription');
     case 'user-has-admin-history':
       return t('admin.users.errors.userHasAdminHistory');
   }

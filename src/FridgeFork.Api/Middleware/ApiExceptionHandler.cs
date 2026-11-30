@@ -1,6 +1,8 @@
 using FridgeFork.Api.Http;
 using FridgeFork.Api.Localization;
+using FridgeFork.Application.Abstractions.Billing;
 using FridgeFork.Application.Abstractions.Persistence;
+using FridgeFork.Application.Billing;
 using FridgeFork.Application.Abstractions.Storage;
 using FridgeFork.Application.Admin.Users;
 using FridgeFork.Application.Admin.Recipes;
@@ -73,6 +75,10 @@ internal sealed partial class ApiExceptionHandler(
             UnsupportedLanguageException unsupported => Unsupported(unsupported, extensions),
             TranslationFailedException => (StatusCodes.Status503ServiceUnavailable, ProblemTypes.TranslationFailed,
                 ProblemMessages.TitleTranslationFailed, ProblemMessages.DetailTranslationFailed),
+            PaymentTaxNotConfiguredException => TaxNotConfigured(extensions),
+            PaymentProviderException => PaymentProvider(extensions),
+            RefundExceedsRemainingException exceeds => RefundExceeds(exceeds, extensions),
+            WebhookSignatureException => (StatusCodes.Status400BadRequest, ProblemTypes.BadRequest, ProblemMessages.TitleBadRequest, null),
             StateConflictException conflict => Conflict(conflict, extensions),
             ActionForbiddenException forbidden => Forbidden(forbidden, extensions),
             ImageRejectedException image => Image(image, extensions),
@@ -308,6 +314,26 @@ internal sealed partial class ApiExceptionHandler(
                 (StatusCodes.Status400BadRequest, ProblemTypes.InvalidImage, ProblemMessages.TitleInvalidImage, null),
             _ => (StatusCodes.Status415UnsupportedMediaType, ProblemTypes.UnsupportedMediaType, ProblemMessages.TitleUnsupportedMediaType, null),
         };
+    }
+
+    private static (int, string, string, string?) PaymentProvider(Dictionary<string, object?> extensions)
+    {
+        extensions["code"] = BillingProblemCodes.PaymentProviderError;
+        return (StatusCodes.Status502BadGateway, ProblemTypes.PaymentProviderError, ProblemMessages.TitlePaymentProviderError, null);
+    }
+
+    /// <summary>The provider's tax set-up is incomplete (operator fix; the gateway logged a warning). No Retry-After: it is not transient.</summary>
+    private static (int, string, string, string?) TaxNotConfigured(Dictionary<string, object?> extensions)
+    {
+        extensions["code"] = BillingProblemCodes.TaxNotConfigured;
+        return (StatusCodes.Status503ServiceUnavailable, ProblemTypes.TaxNotConfigured, ProblemMessages.TitleTaxNotConfigured, ProblemMessages.DetailTaxNotConfigured);
+    }
+
+    private static (int, string, string, string?) RefundExceeds(RefundExceedsRemainingException exceeds, Dictionary<string, object?> extensions)
+    {
+        extensions["code"] = BillingProblemCodes.RefundExceedsRemaining;
+        extensions["remaining"] = exceeds.Remaining;
+        return (StatusCodes.Status409Conflict, ProblemTypes.Conflict, ProblemMessages.TitleConflict, null);
     }
 
     private static (int, string, string, string?) Conflict(StateConflictException conflict, Dictionary<string, object?> extensions)

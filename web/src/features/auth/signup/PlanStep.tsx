@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { usePlanVat } from '../../../lib/usePlanPrices';
 import { PlanChoiceCards } from '../../pro/PlanChoiceCards';
 import { RadioCardGroup } from '../../../ui/RadioCard/RadioCard';
 import { PLAN_CHOICES, type PlanChoice } from './signupModel';
@@ -17,6 +18,7 @@ function isPlanChoice(value: string): value is PlanChoice {
 /** Step 3: Free, Pro and Premium (each monthly or yearly) as radio cards. A paid plan is requested now and activated later. */
 export function PlanStep({ value, onChange, error }: PlanStepProps) {
   const { t } = useTranslation();
+  const { checkoutEnabled } = usePlanVat();
 
   return (
     <>
@@ -38,7 +40,7 @@ export function PlanStep({ value, onChange, error }: PlanStepProps) {
         {t('plans.vatNote')}
       </p>
       <p className={signup.note} data-cy="signup-payment-note">
-        {t('auth.signup.paymentNote')}
+        {checkoutEnabled ? t('auth.signup.paymentNoteCheckout') : t('auth.signup.paymentNote')}
       </p>
     </>
   );

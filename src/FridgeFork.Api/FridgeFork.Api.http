@@ -996,3 +996,103 @@ Authorization: Bearer {{proToken}}
 ### Admin: SnapMyFridge statistics
 GET {{baseUrl}}/api/v1/admin/fridge-scans/stats?days=30&top=25
 Authorization: Bearer {{adminToken}}
+
+### Billing: checkout quote (403 feature-disabled while Billing:CheckoutEnabled is false)
+POST {{baseUrl}}/api/v1/me/billing/checkout-quote
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "plan": "proYearly", "methodGroup": "autoRenew", "country": "FI" }
+
+### Billing: prepaid on a monthly plan -> 400 code = prepaid-yearly-only
+POST {{baseUrl}}/api/v1/me/billing/checkout-quote
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "plan": "proMonthly", "methodGroup": "prepaid", "country": "FI" }
+
+### Billing: start a checkout (send wordingVersion from the quote) -> redirectUrl
+POST {{baseUrl}}/api/v1/me/billing/checkout
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "plan": "proYearly", "methodGroup": "autoRenew", "country": "FI", "startNow": true, "wordingVersion": "2026-12-01" }
+
+### Billing (Testing environment, fake provider only): finish the checkout -> webhooks run
+# outcome: paid (default) | pending | asyncSucceeded | asyncFailed | renew | end | failNextRefund
+POST {{baseUrl}}/api/v1/billing/fake/checkout/{{checkoutId}}/complete
+Content-Type: application/json
+
+{ "outcome": "paid" }
+
+### Billing: my subscription, payments and refunds
+GET {{baseUrl}}/api/v1/me/subscription
+Authorization: Bearer {{userToken}}
+
+### Billing: stop the renewal (access continues) / turn it back on
+POST {{baseUrl}}/api/v1/me/subscription/cancel
+Authorization: Bearer {{userToken}}
+
+###
+POST {{baseUrl}}/api/v1/me/subscription/resume
+Authorization: Bearer {{userToken}}
+
+### Billing: webhook with a bad signature -> 400 (Stripe sends the real ones; `stripe listen --forward-to ...`)
+POST {{baseUrl}}/api/v1/billing/webhooks/stripe
+Stripe-Signature: t=1,v1=bad
+Content-Type: application/json
+
+{}
+
+### ------------------------------------------------------------------ Withdrawal (CRD art. 11a online function)
+### Step 1: the refund estimate for the caller's subscription (409 no-subscription without one)
+GET {{baseUrl}}/api/v1/me/subscription/withdraw/preview
+Authorization: Bearer {{proToken}}
+
+### Step 2: "Confirm withdrawal" (confirm must be true; a repeat returns the earlier receipt with alreadyReceived)
+POST {{baseUrl}}/api/v1/me/subscription/withdraw
+Authorization: Bearer {{proToken}}
+Content-Type: application/json
+
+{ "confirm": true }
+
+### Invalid: confirm false → 400 validation
+POST {{baseUrl}}/api/v1/me/subscription/withdraw
+Authorization: Bearer {{proToken}}
+Content-Type: application/json
+
+{ "confirm": false }
+
+### Public withdrawal form (anonymous, Turnstile; always 202 whether or not it matched)
+POST {{baseUrl}}/api/v1/withdrawals
+Content-Type: application/json
+
+{ "name": "E2E Subscriber", "email": "subscriber@e2e.fridgefork.test", "contractRef": "00000000-0000-0000-0000-000000000000", "turnstileToken": "dev" }
+
+### Renewal link of a prepaid reminder (browser navigation: 302 to the provider, or to /{lang}/account?tab=plan&renew=invalid)
+GET {{baseUrl}}/api/v1/billing/renew?token=not-a-token
+
+### ------------------------------------------------------------------ Admin billing (Admin+, 2FA)
+@billingUserId = 00000000-0000-0000-0000-000000000000
+
+### A user's subscriptions, payments, refunds, consents, withdrawals
+GET {{baseUrl}}/api/v1/admin/users/{{billingUserId}}/billing
+Authorization: Bearer {{adminToken}}
+
+### Service-defect refund of part of a payment (amount null = everything left; 409 refund-exceeds-remaining over it)
+POST {{baseUrl}}/api/v1/admin/users/{{billingUserId}}/refunds
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "paymentId": "00000000-0000-0000-0000-000000000000", "kind": "serviceDefect", "amount": 2.50, "reason": "Recipe search was down for 3 days", "endAccess": false }
+
+### Record a withdrawal received by e-mail or post
+POST {{baseUrl}}/api/v1/admin/withdrawals
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "userId": "{{billingUserId}}", "contractRef": null, "name": "E2E Subscriber", "email": null, "receivedAt": "2026-11-29T10:00:00Z" }
+
+### The withdrawal queue (unmatched, or refund not done); overdueOnly keeps those past refundDueBy
+GET {{baseUrl}}/api/v1/admin/withdrawals?overdueOnly=false&page=1&pageSize=25
+Authorization: Bearer {{adminToken}}

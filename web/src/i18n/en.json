@@ -836,7 +836,8 @@
       "submit": "Create account",
       "confirmEmailToast": "Welcome to FridgeFork! Please confirm your email: we sent you a link.",
       "externalChecking": "Checking your sign-in…",
-      "avatarUploadFailed": "Your account is ready, but the photo could not be uploaded. You can add it in your account."
+      "avatarUploadFailed": "Your account is ready, but the photo could not be uploaded. You can add it in your account.",
+      "paymentNoteCheckout": "You pay for a paid plan in the next step, after your account is created."
     },
     "externalErrors": {
       "externalEmailExists": "An account with this email already exists. Log in with your email and password instead.",
@@ -929,7 +930,8 @@
       "comments": "Comments",
       "scans": "Photo scans",
       "audit": "Audit log",
-      "organizations": "Companies"
+      "organizations": "Companies",
+      "withdrawals": "Withdrawals"
     },
     "forbidden": {
       "eyebrow": "Error 403",
@@ -1250,7 +1252,8 @@
         "userNotManageable": "You can't manage this account. Admins manage accounts below Admin, and nobody manages a SuperAdmin here.",
         "roleNotAssignable": "Only a SuperAdmin can give the Admin role.",
         "userDeleted": "This account is deleted. A SuperAdmin must restore it first.",
-        "companyMemberNotPromotable": "A company member can't become an Admin. Their plan is set by the company."
+        "companyMemberNotPromotable": "A company member can't become an Admin. Their plan is set by the company.",
+        "planManagedBySubscription": "This account has a running subscription, so its plan is managed by the subscription. Cancel or refund the subscription first."
       },
       "planRequestLabel": "Pro request",
       "planRequestAll": "Any",
@@ -1617,6 +1620,52 @@
         "noPhoto": "This recipe has no photo to remove.",
         "rateLimit": "Too many photo uploads. Please try again later."
       }
+    },
+    "withdrawals": {
+      "title": "Withdrawals",
+      "lead": "Statutory withdrawals received from the app, the public form or recorded by an admin. A refund is due within 14 days.",
+      "overdueOnly": "Show overdue only",
+      "empty": "No withdrawals.",
+      "overdue": "Overdue",
+      "channels": {
+        "account": "In the app",
+        "publicForm": "Public form",
+        "adminRecorded": "Recorded by an admin"
+      }
+    },
+    "billing": {
+      "action": "Billing",
+      "actionFor": "Billing of {{email}}",
+      "title": "Billing: {{email}}",
+      "lead": "Subscriptions, payments, refunds, consent records and withdrawals of this account.",
+      "subscriptions": "Subscriptions",
+      "none": "No subscriptions.",
+      "remaining": "refundable {{amount}}",
+      "consents": "Early-start consents",
+      "consentTicked": "ticked: {{ticked}}, pre-ticked: {{initially}}",
+      "withdrawals": "Withdrawals",
+      "refundTitle": "Refund a payment",
+      "nothingToRefund": "No payment has anything left to refund.",
+      "payment": "Payment",
+      "kind": "Reason type",
+      "amount": "Amount",
+      "amountHint": "Leave empty to refund everything that is left.",
+      "reason": "Reason (kept in the audit log)",
+      "endAccess": "Also end the customer's access now",
+      "refundSubmit": "Refund",
+      "refundDone": "Refund sent.",
+      "recordTitle": "Record a withdrawal",
+      "recordLead": "For a withdrawal received by e-mail or letter. Leave a field empty if unknown.",
+      "recordRef": "Contract reference",
+      "recordReceivedAt": "Received at",
+      "recordSubmit": "Record withdrawal",
+      "recordDone": "Withdrawal recorded.",
+      "errors": {
+        "amount": "Enter an amount above 0, or leave it empty.",
+        "reason": "Choose a payment and write the reason.",
+        "exceeds": "That is more than what is left to refund. Remaining: {{remaining}}.",
+        "receivedAt": "Enter when the withdrawal was received."
+      }
     }
   },
   "placeholder": {
@@ -1639,7 +1688,7 @@
     "extraFridgesBody": "Free keeps one fridge. Extra fridges you can switch between: Free {{free}}, Pro {{pro}} and Premium {{premium}}.",
     "getPro": "Get Pro",
     "goPremium": "Go Premium",
-    "fromPrice": "{{plan}} from {{price}}/month, excl. VAT",
+    "fromPrice": "{{plan}} from {{price}}/month + VAT",
     "planName": {
       "pro": "Pro",
       "premium": "Premium"
@@ -1854,7 +1903,7 @@
     "trySearch": "Search recipes",
     "soonTitle": "Payments are coming soon",
     "comingSoon": "Payments are coming soon. For now, ask for Pro in your account and we'll activate it.",
-    "priceMonthly": "{{price}} per month",
+    "priceMonthly": "{{price}} per month + VAT",
     "snapSoon": "SnapMyFridge (turn a photo of your fridge into products) is coming soon.",
     "youArePremium": "You're on Premium",
     "priceYearlyTotal": "{{price}}/month billed yearly: {{total}} per year (save {{percent}}%)",
@@ -1862,7 +1911,6 @@
     "compare": {
       "yourPlan": "Your plan",
       "suggested": "Suggested",
-      "exclVat": "excl. VAT",
       "freePrice": "€0",
       "freeNote": "No payment needed",
       "unlimited": "Unlimited",
@@ -1900,11 +1948,12 @@
         "premium": "Any recipe"
       },
       "caption": "What each plan includes",
-      "feature": "What you get"
+      "feature": "What you get",
+      "inclVat": "+ VAT"
     },
     "snapLink": "What is SnapMyFridge?",
     "billedMonthly": "Billed every month",
-    "billedYearly": "Billed yearly: {{total}} (save {{percent}}%)",
+    "billedYearly": "Billed yearly: {{total}} + VAT (save {{percent}}%)",
     "billing": {
       "label": "Billing period",
       "monthly": "Monthly",
@@ -1913,7 +1962,8 @@
     },
     "tabs": {
       "label": "Plans"
-    }
+    },
+    "subscribePlan": "Subscribe to {{plan}}"
   },
   "productPicker": {
     "change": "Change product",
@@ -2113,29 +2163,29 @@
     "proMonthly": {
       "title": "Pro monthly",
       "tagline": "At the price of a cappuccino",
-      "price": "{{price}}/month",
+      "price": "{{price}}/month + VAT",
       "description": "Everything in Free, with more room. Spins every 24 hours: {{spins}} for recipes and {{spins}} for menus. Saved recipes: {{recipes}}, saved menus: {{menus}}. Prints your saved recipes. SnapMyFridge: {{photos}} photos every 24 hours."
     },
     "proYearly": {
       "title": "Pro yearly",
-      "price": "{{price}}/month",
+      "price": "{{price}}/month + VAT",
       "description": "The same Pro features, billed once a year."
     },
     "save": "Save {{percent}}%",
     "bestValue": "Best value",
-    "vatNote": "All prices exclude VAT.",
+    "vatNote": "+ VAT. The VAT rate of your country is added at checkout.",
     "premiumMonthly": {
       "title": "Premium monthly",
       "tagline": "Pro, plus unlimited spins and photos",
-      "price": "{{price}}/month",
+      "price": "{{price}}/month + VAT",
       "description": "Everything in Pro, with unlimited spins and photos. Saved recipes: {{recipes}}, saved menus: {{menus}}. Prints any recipe."
     },
     "premiumYearly": {
       "title": "Premium yearly",
-      "price": "{{price}}/month",
+      "price": "{{price}}/month + VAT",
       "description": "The same Premium features, billed once a year."
     },
-    "yearlyTotal": "{{total}} billed yearly, save {{percent}}%"
+    "yearlyTotal": "{{total}} billed yearly + VAT, save {{percent}}%"
   },
   "legal": {
     "nav": "Legal",
@@ -2173,7 +2223,7 @@
         },
         "plans": {
           "title": "Plans and payments",
-          "body": "FridgeFork has a Free plan, a Pro plan and a Premium plan (Pro and Premium are monthly or yearly). Each plan has its own limits on recipe and menu spins, saved recipes and menus, printing and SnapMyFridge photos. The limits are shown on the Plans page. Limits that reset use a rolling 24-hour window.\n\nOnline payments are not available yet. If you ask for a paid plan, your request is saved and we activate it by hand. We will tell you before anything is charged.\n\nPrices and limits are shown on the Plans page and may change in the future. A change never affects a period you have already paid for. If you move to a lower plan, saved recipes and menus above its limit are hidden, not deleted, and they return if you go back to a plan that covers them."
+          "body": "FridgeFork has a Free plan, a Pro plan and a Premium plan (Pro and Premium are monthly or yearly). Each plan has its own limits on recipe and menu spins, saved recipes and menus, printing and SnapMyFridge photos. The limits are shown on the Plans page. Limits that reset use a rolling 24-hour window.\n\nPrices on the Plans page include VAT at the rate shown there; the final VAT depends on your billing country and is shown at checkout before you pay. You pay on a secure payment page of our payment processor, Stripe. A subscription renews automatically (card, Klarna or SEPA Direct Debit) until you cancel it, or you pay once for a year without automatic renewal (MobilePay or bank transfer). A bank transfer activates your plan when the money arrives. We remind you before a prepaid year ends.\n\nPrices and limits may change in the future. A change never affects a period you have already paid for. If you move to a lower plan, saved recipes and menus above its limit are hidden, not deleted, and they return if you go back to a plan that covers them. If your account belongs to a company, the company sets your plan and you cannot buy one yourself."
         },
         "company": {
           "title": "Company accounts",
@@ -2194,6 +2244,18 @@
         "law": {
           "title": "Governing law and contact",
           "body": "These terms are governed by the law of Finland. Finnish courts have jurisdiction, without taking away the mandatory consumer rights you have in your own country.\n\nQuestions: info@fridgefork.com."
+        },
+        "cancellation": {
+          "title": "Cancelling a subscription",
+          "body": "You can cancel a renewing subscription at any time in your account (Plan tab). It then stops renewing and you keep your plan until the end of the period you have paid for. The current period is not refunded, unless the withdrawal right or a service defect (below) applies. You can resume a canceled subscription before it ends. A plan paid for a whole year without renewal ends on its end date."
+        },
+        "withdrawal": {
+          "title": "Right of withdrawal",
+          "body": "If you are a consumer, you have the right to withdraw from a paid subscription without giving a reason within 14 days of concluding the contract. You can do this online with the \"Withdraw from contract here\" button in your account (followed by \"Confirm withdrawal\"), with the public form at the withdrawal page, by e-mail, or with the model withdrawal form shown on that page. We acknowledge your withdrawal by e-mail with the date and time we received it, and refund what you paid to the original payment method within 14 days.\n\nProportionate compensation: if you expressly asked us to start the service during the 14 days and then withdraw, you pay a proportionate amount for the service already provided. This applies only when you ticked the separate \"start now\" box yourself. If you did not ask for an early start, or the box was not your own choice, nothing is deducted and you receive the full amount.\n\nKlarna: if you paid with Klarna, a withdrawal also ends the linked Klarna credit."
+        },
+        "defects": {
+          "title": "Service defects",
+          "body": "If the service does not work as promised, you have the rights the law gives consumers for digital services (Directive (EU) 2019/770): we put the defect right, and if we cannot or do not do so within a reasonable time, you may have a price reduction or a refund. Contact us and we will look at it."
         }
       }
     },
@@ -2207,7 +2269,7 @@
         },
         "data": {
           "title": "Data we collect",
-          "body": "- Account data: your name, email address and phone number, and your password (stored only as a salted hash).\n- Optional profile data: postal address, city, postcode and country, and your avatar (a preset or a photo you upload).\n- Content you create: recipes, comments, saved recipes, menus, product lists and fridge contents.\n- Preferences: language, diets and settings.\n- Technical data: IP address, device and browser information, and security and error logs.\n- SnapMyFridge (Pro and Premium): the photo you choose is analysed and not stored. We keep the result: the products found, what you confirmed or changed, and technical details (time, AI model used, cost).\n\nIf you sign in with Google or Facebook, we receive your name, email address and an account identifier from them. We do not receive your password.\n\nAs a guest, your fridge stays in your browser (local storage). It is not sent to us until you create an account.\n\nAnalytics (only if you accept cookies): if you click \"Accept\" in the cookie banner, Google Analytics 4 receives the pages you view (with a cleaned path: no query string except page and language, and ids masked) and your language; standard device and browser data; and an approximate location derived by Google (Google Analytics 4 does not log or store IP addresses). It also receives a few events about how features are used: sign-up started and completed (and the method used); a SnapMyFridge scan started, reviewed and confirmed (with item counts); a recipe or menu saved; a meal plan or shopping list created; a plan request; clicks on blog calls to action; and a spin started or skipped. We never send your name, email address, account id, anything you type, search queries or recipe text to Google Analytics."
+          "body": "- Account data: your name, email address and phone number, and your password (stored only as a salted hash).\n- Optional profile data: postal address, city, postcode and country, and your avatar (a preset or a photo you upload).\n- Content you create: recipes, comments, saved recipes, menus, product lists and fridge contents.\n- Preferences: language, diets and settings.\n- Technical data: IP address, device and browser information, and security and error logs.\n- SnapMyFridge (Pro and Premium): the photo you choose is analysed and not stored. We keep the result: the products found, what you confirmed or changed, and technical details (time, AI model used, cost).\n\nIf you sign in with Google or Facebook, we receive your name, email address and an account identifier from them. We do not receive your password.\n\nAs a guest, your fridge stays in your browser (local storage). It is not sent to us until you create an account.\n\nAnalytics (only if you accept cookies): if you click \"Accept\" in the cookie banner, Google Analytics 4 receives the pages you view (with a cleaned path: no query string except page and language, and ids masked) and your language; standard device and browser data; and an approximate location derived by Google (Google Analytics 4 does not log or store IP addresses). It also receives a few events about how features are used: sign-up started and completed (and the method used); a SnapMyFridge scan started, reviewed and confirmed (with item counts); a recipe or menu saved; a meal plan or shopping list created; a plan request; clicks on blog calls to action; and a spin started or skipped. We never send your name, email address, account id, anything you type, search queries or recipe text to Google Analytics.\n\nBilling (only if you subscribe): your billing country, payment records, and, as evidence of the \"start now\" consent, the date, wording version, your IP address and browser (user agent) at the time you gave it. Payment card details are held by Stripe, not by us."
         },
         "purposes": {
           "title": "Why we use your data and our legal basis",
@@ -2215,7 +2277,7 @@
         },
         "processors": {
           "title": "Who receives your data (processors)",
-          "body": "We use carefully chosen providers who process data on our instructions:\n- Hosting and database providers that run the service.\n- OpenRouter and the AI model providers it routes requests to. Recipe and comment text, and the photos you send with SnapMyFridge, may be sent for translation, classification, web recipe search and food recognition. We never send your email, phone number or password. For photos we only use providers that do not keep them or train on them.\n- Cloudflare, for Turnstile human verification (it receives technical data such as your IP address) and content delivery.\n- Google and Facebook (Meta), only if you choose to sign in with them.\n- An email provider that delivers our service emails.\n- Google Ireland Limited (Google Analytics 4), under Google's Data Processing Terms, only if you accept analytics cookies. We do not use Google Signals, advertising features or ad personalisation, and all advertising consent is denied.\n\nWe do not sell your personal data."
+          "body": "We use carefully chosen providers who process data on our instructions:\n- Hosting and database providers that run the service.\n- OpenRouter and the AI model providers it routes requests to. Recipe and comment text, and the photos you send with SnapMyFridge, may be sent for translation, classification, web recipe search and food recognition. We never send your email, phone number or password. For photos we only use providers that do not keep them or train on them.\n- Cloudflare, for Turnstile human verification (it receives technical data such as your IP address) and content delivery.\n- Google and Facebook (Meta), only if you choose to sign in with them.\n- An email provider that delivers our service emails.\n- Google Ireland Limited (Google Analytics 4), under Google's Data Processing Terms, only if you accept analytics cookies. We do not use Google Signals, advertising features or ad personalisation, and all advertising consent is denied.\n\nWe do not sell your personal data.\n\nPayments: Stripe, our payment processor, handles card, Klarna, SEPA, MobilePay and bank-transfer payments and calculates VAT. Stripe receives your name, e-mail address, billing country and payment details. We never see your full card number."
         },
         "company": {
           "title": "Company accounts",
@@ -2227,7 +2289,7 @@
         },
         "retention": {
           "title": "How long we keep data",
-          "body": "- Account data: as long as your account exists. It is deleted when you delete your account; backups are overwritten after a short period.\n- Recipes, comments and other content you uploaded: they become part of the FridgeFork database under the Terms of Use. Personal data linked to them is removed or anonymised when you delete your account.\n- SnapMyFridge: photos are not stored. Scan history is kept for 90 days, or until you delete the scan or your account.\n- Security and error logs: a limited period (to be confirmed before launch).\n- Records we must keep by law: for as long as the law requires.\n- Google Analytics 4 event data: 2 months."
+          "body": "- Account data: as long as your account exists. It is deleted when you delete your account; backups are overwritten after a short period.\n- Recipes, comments and other content you uploaded: they become part of the FridgeFork database under the Terms of Use. Personal data linked to them is removed or anonymised when you delete your account.\n- SnapMyFridge: photos are not stored. Scan history is kept for 90 days, or until you delete the scan or your account.\n- Security and error logs: a limited period (to be confirmed before launch).\n- Records we must keep by law: for as long as the law requires.\n- Google Analytics 4 event data: 2 months.\n- Billing records (subscriptions, payments, refunds, withdrawals and the \"start now\" consent): kept for the period the accounting and consumer law require, even after your account is deleted."
         },
         "rights": {
           "title": "Your rights",
@@ -2265,7 +2327,8 @@
         "conduct": "What changed: the community conduct rules were updated.",
         "contentLicence": "What changed: the content licence was updated."
       }
-    }
+    },
+    "withdrawLink": "Withdraw from contract"
   },
   "confirmEmail": {
     "title": "Confirm your email",
@@ -2397,9 +2460,12 @@
         "keep": "Keep my plan",
         "doneFree": "You're on the Free plan now.",
         "donePro": "You're on Pro now.",
-        "error": "We couldn't change your plan. Please try again."
+        "error": "We couldn't change your plan. Please try again.",
+        "bodySubscriberFree": "This stops your subscription from renewing. You keep your plan until the end of the period you have paid for, then you are on Free. Saved recipes and menus above the Free limit are hidden, not deleted.",
+        "bodySubscriberPro": "Premium changes to Pro at your next renewal. You keep Premium until the end of the period you have paid for."
       },
-      "managedByCompany": "Your plan is managed by {{company}}."
+      "managedByCompany": "Your plan is managed by {{company}}.",
+      "subscribe": "Subscribe to {{plan}}"
     },
     "delete": {
       "title": "Delete account",
@@ -3163,7 +3229,11 @@
     "snap": "Snap my fridge",
     "snapMyFridge": "SnapMyFridge",
     "hub": "Recipes",
-    "blog": "Blog"
+    "blog": "Blog",
+    "checkout": "Checkout",
+    "checkoutReturn": "Payment status",
+    "withdraw": "Withdraw from contract",
+    "adminWithdrawals": "Admin: withdrawals"
   },
   "unsaved": {
     "title": "Discard your changes?",
@@ -3538,6 +3608,10 @@
       "title": "Blog: cook more, waste less",
       "description": "Practical guides from the FridgeFork team on cooking from what is in your fridge, planning meals and wasting less food.",
       "pageTitle": "{{title}}, page {{page}}"
+    },
+    "withdraw": {
+      "title": "Withdraw from contract",
+      "description": "Use this form to withdraw from your FridgeFork subscription within 14 days of buying it."
     }
   },
   "spin": {
@@ -3838,5 +3912,192 @@
     "partnersCompany": "How company accounts work",
     "privacyPlain": "In plain words",
     "dietsNotSure": "Not sure what to cook?"
+  },
+  "billing": {
+    "yes": "yes",
+    "no": "no",
+    "errors": {
+      "feature-disabled": "Payments are not available yet.",
+      "plan-managed-by-company": "Your plan is managed by your company.",
+      "plan-not-purchasable": "This plan cannot be bought online.",
+      "subscription-exists": "You already have a subscription. Manage it in your account.",
+      "prepaid-yearly-only": "Paying once is possible for yearly plans only.",
+      "consent-wording-outdated": "The terms on this page changed. Please read them again and press Pay once more.",
+      "payment-provider-error": "The payment provider did not answer. Nothing was charged. Please try again.",
+      "tax-not-configured": "Payments are not available yet: tax calculation is not configured. Nothing was charged.",
+      "withdrawal-period-over": "The 14-day withdrawal period is over.",
+      "withdrawal-not-eligible": "This subscription cannot be withdrawn from online. Contact us.",
+      "no-subscription": "There is no subscription to do this with.",
+      "subscription-not-renewing": "This subscription does not renew (you paid for a full year). It ends on its end date.",
+      "plan-managed-by-subscription": "The plan is managed by the subscription.",
+      "refund-exceeds-remaining": "That is more than what is left to refund.",
+      "payment-not-refundable": "This payment cannot be refunded.",
+      "rateLimited": "Too many tries. Please wait a moment and try again.",
+      "validation": "Check the details and try again.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "period": {
+      "monthly": "month",
+      "yearly": "year"
+    },
+    "method": {
+      "card": "Card",
+      "klarna": "Klarna",
+      "sepaDebit": "SEPA Direct Debit",
+      "mobilePay": "MobilePay",
+      "bankTransfer": "Bank transfer"
+    },
+    "renewalMode": {
+      "autoRenew": "renews automatically",
+      "prepaid": "paid once, no renewal"
+    },
+    "refundKind": {
+      "withdrawal": "Withdrawal",
+      "serviceDefect": "Service defect",
+      "goodwill": "Goodwill"
+    },
+    "refundStatus": {
+      "pending": "pending",
+      "succeeded": "paid out",
+      "failed": "failed"
+    },
+    "history": {
+      "payments": "Payments",
+      "refunds": "Refunds",
+      "refunded": "{{amount}} refunded"
+    },
+    "checkout": {
+      "title": "Subscribe",
+      "lead": "Choose how you pay. You are sent to a secure payment page and come back here.",
+      "guestLead": "Create a free account or log in to subscribe.",
+      "canceled": "The payment was canceled. Nothing was charged.",
+      "disabled": "Online payments are not available yet. You can ask for a plan in your account.",
+      "toAccount": "Go to my plan",
+      "planTitle": "Your plan",
+      "methodTitle": "Billing country and payment",
+      "country": "Billing country",
+      "countryPlaceholder": "Choose a country",
+      "countryHint": "The VAT of this country applies.",
+      "methodLegend": "How do you want to pay?",
+      "autoRenew": {
+        "title": "Renews automatically",
+        "description": "Card, Klarna, SEPA Direct Debit. Renews until you cancel.",
+        "prepaidHint": "Paying with MobilePay or bank transfer? Choose “Pay once for a year”."
+      },
+      "prepaid": {
+        "title": "Pay once for a year — MobilePay or bank transfer",
+        "description": "MobilePay, bank transfer. No automatic renewal.",
+        "note": "This plan does not renew by itself: we remind you before it ends. A bank transfer activates your plan when the money arrives."
+      },
+      "monthlyPrepaidNote": "MobilePay and bank transfer are available with yearly plans.",
+      "switchYearlyPrepaid": "Switch to the yearly plan and pay once",
+      "quoteTitle": "Price and terms",
+      "net": "Price excl. VAT",
+      "vat": "VAT {{rate}} %",
+      "total": "Total",
+      "renewsAuto": "Charged every {{period}} until you cancel. You can cancel any time and keep access to the end of the period.",
+      "noRenewal": "A single payment for one {{period}}. It does not renew.",
+      "methodsLabel": "Payment methods in this option",
+      "startsNow": "Your plan starts as soon as the payment is confirmed.",
+      "deferredStart": "Your plan starts on {{date}}, after the 14-day withdrawal period.",
+      "compensation": "If you withdraw after the service has started, you pay a proportionate amount for what you have already used.",
+      "withdrawalInfo": "You can withdraw from this contract without giving a reason until {{date}}.",
+      "termsLink": "Terms of Use",
+      "withdrawLink": "Model withdrawal form",
+      "pay": "Pay {{amount}}",
+      "payShort": "Pay",
+      "back": "Back to plans"
+    },
+    "return": {
+      "title": "Payment status",
+      "checking": "Checking your payment…",
+      "active": "Thank you! Your {{plan}} plan is active.",
+      "pendingStart": "Thank you! Your subscription is set up and starts on {{date}}.",
+      "waiting": "We have not received the payment confirmation yet. A bank transfer or SEPA payment can take a few days: we activate your plan when the payment arrives and e-mail you. You can leave this page.",
+      "toAccount": "Go to my plan"
+    },
+    "subscription": {
+      "title": "Subscription",
+      "none": "You have no subscription.",
+      "method": "Payment",
+      "contractRef": "Contract reference",
+      "startsOn": "Starts on",
+      "renewsOn": "Renews on",
+      "endsOn": "Access until",
+      "canceledNote": "Renewal is stopped. You keep your plan until the end of the period you paid for.",
+      "statuses": {
+        "pendingStart": "Starts soon",
+        "active": "Active",
+        "cancelAtPeriodEnd": "Ends at period end",
+        "ended": "Ended",
+        "withdrawn": "Withdrawn"
+      },
+      "cancel": "Cancel subscription",
+      "cancelTitle": "Cancel your subscription?",
+      "cancelBody": "It will not renew. You keep your plan until {{date}}. No refund is made for the current period.",
+      "cancelBodyNoDate": "It will not renew. You keep your plan until the end of the period you paid for. No refund is made for the current period.",
+      "cancelConfirm": "Yes, cancel renewal",
+      "keep": "Keep my subscription",
+      "cancelDone": "Renewal canceled. You keep your plan to the end of the period.",
+      "resume": "Resume subscription",
+      "resumeDone": "Your subscription renews again.",
+      "withdraw": "Withdraw from contract here",
+      "withdrawUntil": "You can withdraw until {{date}}.",
+      "renewNotice": {
+        "invalid": "That renewal link is not valid.",
+        "unavailable": "Renewal is not available right now. Please try again later.",
+        "already-renewed": "Your plan is already renewed.",
+        "not-eligible": "This subscription cannot be renewed this way.",
+        "canceled": "The renewal payment was canceled. Nothing was charged."
+      }
+    },
+    "withdraw": {
+      "title": "Withdraw from contract",
+      "lead": "You can withdraw from your subscription without giving a reason within 14 days. First check what you get back, then confirm.",
+      "paid": "You paid",
+      "compensation": "Proportionate amount for the time already used",
+      "refund": "Your refund",
+      "compensationNote": "You asked us to start the service early, so the part you already used is deducted. The final amount is calculated when we receive your withdrawal.",
+      "fullRefund": "You get the full amount back: no payment is deducted.",
+      "deadline": "You can withdraw until {{date}}. Your refund is paid to the original payment method.",
+      "alreadyWithdrawn": "You have already withdrawn from this contract.",
+      "confirm": "Confirm withdrawal",
+      "keep": "Keep my subscription",
+      "receiptTitle": "Withdrawal received",
+      "received": "We received your withdrawal. A confirmation is on its way to your e-mail.",
+      "alreadyReceived": "We already had your withdrawal. This is the receipt.",
+      "receivedAt": "Received on",
+      "status": "Status",
+      "statuses": {
+        "received": "Received",
+        "refunded": "Refunded",
+        "noPayment": "Nothing to refund",
+        "unmatched": "Not matched yet",
+        "rejected": "Rejected"
+      },
+      "refundAmount": "Refund",
+      "refundDueBy": "Refund due by",
+      "contractRef": "Contract reference",
+      "emailAck": "Keep this receipt. We also e-mail it to you."
+    },
+    "publicWithdraw": {
+      "title": "Withdraw from contract",
+      "lead": "Use this form to withdraw from a FridgeFork subscription within 14 days of buying it. You do not need an account.",
+      "name": "Your name",
+      "email": "E-mail used for the purchase",
+      "contractRef": "Contract reference",
+      "contractRefHint": "You find it in the confirmation e-mail we sent when you subscribed.",
+      "submit": "Withdraw from contract",
+      "errors": {
+        "name": "Enter your name.",
+        "email": "Enter a valid e-mail address.",
+        "contractRef": "Enter the contract reference."
+      },
+      "ackText": "We received your withdrawal. We will e-mail you a confirmation.",
+      "reference": "Reference",
+      "ackNote": "Keep the reference. If the details match a subscription, the refund is paid to the original payment method within 14 days.",
+      "modelTitle": "Model withdrawal form",
+      "modelText": "To FridgeFork (Shterev TD):\nI hereby give notice that I withdraw from my contract for the following service: FridgeFork subscription.\nOrdered on / received on: ____\nName of consumer: ____\nContract reference: ____\nDate: ____\n(You can use the form above instead of sending this text.)"
+    }
   }
 }

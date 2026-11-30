@@ -836,7 +836,8 @@
       "submit": "Luo tili",
       "confirmEmailToast": "Tervetuloa FridgeForkiin! Vahvista sähköpostisi: lähetimme sinulle linkin.",
       "externalChecking": "Tarkistetaan kirjautumistasi…",
-      "avatarUploadFailed": "Tilisi on valmis, mutta kuvaa ei voitu ladata. Voit lisätä sen tililläsi."
+      "avatarUploadFailed": "Tilisi on valmis, mutta kuvaa ei voitu ladata. Voit lisätä sen tililläsi.",
+      "paymentNoteCheckout": "Maksullisen paketin maksat seuraavassa vaiheessa, kun tilisi on luotu."
     },
     "externalErrors": {
       "externalEmailExists": "Tällä sähköpostilla on jo tili. Kirjaudu sisään sähköpostilla ja salasanalla.",
@@ -929,7 +930,8 @@
       "comments": "Kommentit",
       "scans": "Kuvaskannaukset",
       "audit": "Tapahtumaloki",
-      "organizations": "Yritykset"
+      "organizations": "Yritykset",
+      "withdrawals": "Peruutukset"
     },
     "forbidden": {
       "eyebrow": "Virhe 403",
@@ -1250,7 +1252,8 @@
         "userNotManageable": "Et voi hallita tätä tiliä. Ylläpitäjät hallitsevat ylläpitäjätason alapuolisia tilejä, eikä SuperAdminia hallita täältä.",
         "roleNotAssignable": "Vain SuperAdmin voi antaa ylläpitäjän roolin.",
         "userDeleted": "Tämä tili on poistettu. SuperAdminin on ensin palautettava se.",
-        "companyMemberNotPromotable": "Yrityksen jäsenestä ei voi tehdä Admin-käyttäjää. Yritys määrittää hänen pakettinsa."
+        "companyMemberNotPromotable": "Yrityksen jäsenestä ei voi tehdä Admin-käyttäjää. Yritys määrittää hänen pakettinsa.",
+        "planManagedBySubscription": "Tilillä on voimassa oleva tilaus, joten paketti määräytyy tilauksen mukaan. Peruuta tai hyvitä tilaus ensin."
       },
       "planRequestLabel": "Pro-pyyntö",
       "planRequestAll": "Kaikki",
@@ -1617,6 +1620,52 @@
         "noPhoto": "Tällä reseptillä ei ole poistettavaa kuvaa.",
         "rateLimit": "Liian monta kuvalatausta. Yritä myöhemmin uudelleen."
       }
+    },
+    "withdrawals": {
+      "title": "Peruutukset",
+      "lead": "Sovelluksesta, julkisella lomakkeella tai ylläpitäjän kirjaamina saadut lakisääteiset peruutukset. Hyvitys erääntyy 14 päivässä.",
+      "overdueOnly": "Näytä vain myöhästyneet",
+      "empty": "Ei peruutuksia.",
+      "overdue": "Myöhässä",
+      "channels": {
+        "account": "Sovelluksessa",
+        "publicForm": "Julkinen lomake",
+        "adminRecorded": "Ylläpitäjän kirjaama"
+      }
+    },
+    "billing": {
+      "action": "Laskutus",
+      "actionFor": "Käyttäjän {{email}} laskutus",
+      "title": "Laskutus: {{email}}",
+      "lead": "Tämän tilin tilaukset, maksut, hyvitykset, suostumustiedot ja peruutukset.",
+      "subscriptions": "Tilaukset",
+      "none": "Ei tilauksia.",
+      "remaining": "hyvitettävissä {{amount}}",
+      "consents": "Aikaisen aloituksen suostumukset",
+      "consentTicked": "valittu: {{ticked}}, esivalittu: {{initially}}",
+      "withdrawals": "Peruutukset",
+      "refundTitle": "Hyvitä maksu",
+      "nothingToRefund": "Yhdestäkään maksusta ei ole hyvitettävää jäljellä.",
+      "payment": "Maksu",
+      "kind": "Syyn tyyppi",
+      "amount": "Summa",
+      "amountHint": "Jätä tyhjäksi, jos haluat hyvittää kaiken jäljellä olevan.",
+      "reason": "Syy (tallennetaan lokiin)",
+      "endAccess": "Päätä asiakkaan käyttöoikeus nyt",
+      "refundSubmit": "Hyvitä",
+      "refundDone": "Hyvitys lähetetty.",
+      "recordTitle": "Kirjaa peruutus",
+      "recordLead": "Sähköpostilla tai kirjeellä saadulle peruutukselle. Jätä kenttä tyhjäksi, jos tieto puuttuu.",
+      "recordRef": "Sopimustunnus",
+      "recordReceivedAt": "Vastaanotettu",
+      "recordSubmit": "Kirjaa peruutus",
+      "recordDone": "Peruutus kirjattu.",
+      "errors": {
+        "amount": "Anna summa, joka on yli 0, tai jätä kenttä tyhjäksi.",
+        "reason": "Valitse maksu ja kirjoita syy.",
+        "exceeds": "Summa ylittää hyvitettävissä olevan määrän. Jäljellä: {{remaining}}.",
+        "receivedAt": "Anna peruutuksen vastaanottoaika."
+      }
     }
   },
   "placeholder": {
@@ -1639,7 +1688,7 @@
     "extraFridgesBody": "Ilmainen paketti sisältää yhden jääkaapin. Lisäjääkaapit, joiden välillä voit vaihtaa: Ilmainen {{free}}, Pro {{pro}} ja Premium {{premium}}.",
     "getPro": "Hanki Pro",
     "goPremium": "Siirry Premiumiin",
-    "fromPrice": "{{plan}} alkaen {{price}}/kk, ilman ALV:tä",
+    "fromPrice": "{{plan}} alkaen {{price}}/kk + ALV",
     "planName": {
       "pro": "Pro",
       "premium": "Premium"
@@ -1854,7 +1903,7 @@
     "trySearch": "Hae reseptejä",
     "soonTitle": "Maksut tulevat pian",
     "comingSoon": "Maksaminen tulee pian käyttöön. Toistaiseksi pyydä Pro-pakettia tililläsi, niin otamme sen käyttöön.",
-    "priceMonthly": "{{price}} kuukaudessa",
+    "priceMonthly": "{{price}} kuukaudessa + ALV",
     "snapSoon": "SnapMyFridge (jääkaapin kuvasta tuotteiksi) tulossa pian.",
     "youArePremium": "Käytössäsi on Premium",
     "priceYearlyTotal": "{{price}}/kk vuosilaskutuksella: {{total}} vuodessa (säästä {{percent}} %)",
@@ -1862,7 +1911,6 @@
     "compare": {
       "yourPlan": "Sinun pakettisi",
       "suggested": "Ehdotettu",
-      "exclVat": "ilman ALV:tä",
       "freePrice": "0 €",
       "freeNote": "Ei maksua",
       "unlimited": "Rajaton",
@@ -1900,11 +1948,12 @@
         "premium": "Mikä tahansa resepti"
       },
       "caption": "Mitä kukin paketti sisältää",
-      "feature": "Mitä saat"
+      "feature": "Mitä saat",
+      "inclVat": "+ ALV"
     },
     "snapLink": "Mikä SnapMyFridge on?",
     "billedMonthly": "Laskutetaan joka kuukausi",
-    "billedYearly": "Laskutetaan vuosittain: {{total}} (säästät {{percent}} %)",
+    "billedYearly": "Laskutetaan vuosittain: {{total}} + ALV (säästät {{percent}} %)",
     "billing": {
       "label": "Laskutusjakso",
       "monthly": "Kuukausittain",
@@ -1913,7 +1962,8 @@
     },
     "tabs": {
       "label": "Paketit"
-    }
+    },
+    "subscribePlan": "Tilaa {{plan}}"
   },
   "productPicker": {
     "change": "Vaihda tuote",
@@ -2113,29 +2163,29 @@
     "proMonthly": {
       "title": "Pro kuukausittain",
       "tagline": "Cappuccinon hinnalla",
-      "price": "{{price}}/kk",
+      "price": "{{price}}/kk + ALV",
       "description": "Kaikki ilmaisesta, enemmän tilaa. Pyöräytykset 24 tunnissa: {{spins}} resepteille ja {{spins}} menuille. Tallennetut reseptit: {{recipes}}, tallennetut menut: {{menus}}. Tulostaa tallentamasi reseptit. SnapMyFridge: {{photos}} kuvaa 24 tunnissa."
     },
     "proYearly": {
       "title": "Pro vuosittain",
-      "price": "{{price}}/kk",
+      "price": "{{price}}/kk + ALV",
       "description": "Samat Pro-ominaisuudet, laskutetaan kerran vuodessa."
     },
     "save": "Säästä {{percent}} %",
     "bestValue": "Edullisin",
-    "vatNote": "Hinnat eivät sisällä ALV:tä.",
+    "vatNote": "+ ALV. Maasi ALV-kanta lisätään kassalla.",
     "premiumMonthly": {
       "title": "Premium kuukausittain",
       "tagline": "Pro sekä rajattomat pyöräytykset ja kuvat",
-      "price": "{{price}}/kk",
+      "price": "{{price}}/kk + ALV",
       "description": "Kaikki Prosta, rajattomat pyöräytykset ja kuvat. Tallennetut reseptit: {{recipes}}, tallennetut menut: {{menus}}. Tulostaa minkä tahansa reseptin."
     },
     "premiumYearly": {
       "title": "Premium vuosittain",
-      "price": "{{price}}/kk",
+      "price": "{{price}}/kk + ALV",
       "description": "Samat Premium-ominaisuudet, laskutetaan kerran vuodessa."
     },
-    "yearlyTotal": "{{total}} vuosilaskutuksella, säästä {{percent}} %"
+    "yearlyTotal": "{{total}} vuosilaskutuksella + ALV, säästä {{percent}} %"
   },
   "legal": {
     "nav": "Oikeudelliset tiedot",
@@ -2173,7 +2223,7 @@
         },
         "plans": {
           "title": "Paketit ja maksut",
-          "body": "FridgeForkissa on ilmainen paketti, Pro-paketti ja Premium-paketti (Pro ja Premium ovat kuukausi- tai vuosilaskutteisia). Jokaisella paketilla on omat rajansa resepti- ja menupyöräytyksille, tallennetuille resepteille ja menuille, tulostukselle ja SnapMyFridge-kuville. Rajat näkyvät Paketit-sivulla. Nollautuvat rajat käyttävät liukuvaa 24 tunnin ikkunaa.\n\nVerkkomaksut eivät ole vielä käytössä. Jos pyydät maksullista pakettia, pyyntösi tallennetaan ja otamme paketin käyttöön käsin. Kerromme ennen kuin mitään veloitetaan.\n\nHinnat ja rajat näkyvät Paketit-sivulla ja voivat muuttua tulevaisuudessa. Muutos ei koskaan vaikuta jo maksamaasi jaksoon. Jos siirryt alempaan pakettiin, sen rajan ylittävät tallennetut reseptit ja menut piilotetaan, mutta niitä ei poisteta, ja ne palaavat, kun olet taas paketissa, joka kattaa ne."
+          "body": "FridgeForkissa on ilmainen paketti, Pro-paketti ja Premium-paketti (Pro ja Premium ovat kuukausi- tai vuosilaskutteisia). Jokaisella paketilla on omat rajansa resepti- ja menupyöräytyksille, tallennetuille resepteille ja menuille, tulostukselle ja SnapMyFridge-kuville. Rajat näkyvät Paketit-sivulla. Nollautuvat rajat käyttävät liukuvaa 24 tunnin jaksoa.\n\nPaketit-sivun hinnat sisältävät ALV:n siellä näytetyllä verokannalla; lopullinen ALV riippuu laskutusmaastasi ja näytetään kassalla ennen maksua. Maksat maksupalvelumme Stripen turvallisella maksusivulla. Tilaus uusiutuu automaattisesti (kortti, Klarna tai SEPA-suoraveloitus), kunnes peruutat sen, tai maksat kerran vuodeksi ilman automaattista uusiutumista (MobilePay tai pankkisiirto). Pankkisiirto aktivoi pakettisi, kun raha saapuu. Muistutamme ennen ennakkoon maksetun vuoden päättymistä.\n\nHinnat ja rajat voivat muuttua tulevaisuudessa. Muutos ei koskaan vaikuta jo maksettuun jaksoon. Jos siirryt alempaan pakettiin, sen rajan ylittävät tallennetut reseptit ja menut piilotetaan, mutta niitä ei poisteta, ja ne palaavat, kun palaat pakettiin, joka kattaa ne. Jos tilisi kuuluu yritykselle, yritys määrittää pakettisi etkä voi ostaa sitä itse."
         },
         "company": {
           "title": "Yritystilit",
@@ -2194,6 +2244,18 @@
         "law": {
           "title": "Sovellettava laki ja yhteystiedot",
           "body": "Näihin ehtoihin sovelletaan Suomen lakia. Suomen tuomioistuimilla on toimivalta, mikä ei poista kuluttajana sinulla omassa maassasi olevia pakottavia oikeuksia.\n\nKysymykset: info@fridgefork.com."
+        },
+        "cancellation": {
+          "title": "Tilauksen peruuttaminen",
+          "body": "Voit peruuttaa uusiutuvan tilauksen milloin tahansa tililläsi (Paketti-välilehti). Tilaus lakkaa silloin uusiutumasta ja paketti pysyy voimassa maksamasi jakson loppuun. Käynnissä olevaa jaksoa ei hyvitetä, ellei peruutusoikeus tai alla oleva palvelun virhe sitä edellytä. Voit jatkaa peruutettua tilausta ennen sen päättymistä. Koko vuodeksi ilman uusiutumista maksettu paketti päättyy päättymispäivänä."
+        },
+        "withdrawal": {
+          "title": "Peruuttamisoikeus",
+          "body": "Jos olet kuluttaja, sinulla on oikeus peruuttaa maksullinen tilaus ilman syytä 14 päivän kuluessa sopimuksen tekemisestä. Voit tehdä sen verkossa tililläsi olevalla painikkeella \"Peruuta sopimus tästä\" (jonka jälkeen \"Vahvista peruutus\"), peruuttamissivun julkisella lomakkeella, sähköpostilla tai samalla sivulla näytettävällä peruuttamislomakkeen mallilla. Vahvistamme peruutuksesi sähköpostilla ja ilmoitamme vastaanottohetken päivämäärän ja kellonajan sekä palautamme maksamasi summan alkuperäiseen maksutapaan 14 päivän kuluessa.\n\nSuhteellinen korvaus: jos pyysit nimenomaisesti palvelun aloittamista 14 päivän aikana ja peruutat sen jälkeen, maksat suhteellisen osuuden jo toimitetusta palvelusta. Tämä koskee vain tilannetta, jossa valitsit erillisen \"aloita nyt\" -ruudun itse. Jos et pyytänyt aikaista aloitusta tai ruutu ei ollut oma valintasi, mitään ei vähennetä ja saat koko summan takaisin.\n\nKlarna: jos maksoit Klarnalla, peruutus päättää myös siihen liittyvän Klarna-luoton."
+        },
+        "defects": {
+          "title": "Palvelun virheet",
+          "body": "Jos palvelu ei toimi luvatulla tavalla, sinulla on lain kuluttajille digitaalisista palveluista antamat oikeudet (direktiivi (EU) 2019/770): korjaamme virheen, ja jos emme voi tai emme korjaa sitä kohtuullisessa ajassa, voit saada hinnanalennuksen tai hyvityksen. Ota yhteyttä, niin selvitämme asian."
         }
       }
     },
@@ -2207,7 +2269,7 @@
         },
         "data": {
           "title": "Mitä tietoja keräämme",
-          "body": "- Tilitiedot: nimesi, sähköpostiosoitteesi ja puhelinnumerosi sekä salasanasi (tallennetaan vain suolattuna tiivisteenä).\n- Valinnaiset profiilitiedot: postiosoite, kaupunki, postinumero ja maa sekä avatarisi (valmis avatar tai lataamasi kuva).\n- Luomasi sisältö: reseptit, kommentit, tallennetut reseptit, menut, tuotelistat ja jääkaapin sisältö.\n- Asetukset: kieli, ruokavaliot ja muut asetukset.\n- Tekniset tiedot: IP-osoite, laite- ja selaintiedot sekä tietoturva- ja virhelokit.\n- SnapMyFridge (Pro ja Premium): valitsemasi kuva analysoidaan, eikä sitä tallenneta. Säilytämme tuloksen: löydetyt tuotteet, mitä vahvistit tai muutit, sekä tekniset tiedot (aika, käytetty tekoälymalli, kustannus).\n\nJos kirjaudut Googlella tai Facebookilla, saamme heiltä nimesi, sähköpostiosoitteesi ja tilitunnisteen. Emme saa salasanaasi.\n\nVierailijana jääkaappisi pysyy selaimessasi (paikallinen tallennustila). Se ei tule meille ennen kuin luot tilin.\n\nAnalytiikka (vain jos hyväksyt evästeet): jos napsautat evästebannerissa \"Hyväksy\", Google Analytics 4 saa katsomasi sivut (siistittynä polkuna: ei kyselyosaa paitsi sivu ja kieli, ja tunnisteet peitettyinä) sekä kielesi; tavanomaiset laite- ja selaintiedot; ja Googlen päättelemän likimääräisen sijainnin (Google Analytics 4 ei kirjaa eikä tallenna IP-osoitteita). Se saa myös muutamia tapahtumia siitä, miten toimintoja käytetään: rekisteröityminen aloitettu ja valmis (ja käytetty tapa); SnapMyFridge-skannaus aloitettu, tarkistettu ja vahvistettu (tuotemäärineen); resepti tai menu tallennettu; ateriasuunnitelma tai ostoslista luotu; tilauspyyntö; blogin toimintakehotteiden napsautukset; sekä pyöräytys aloitettu tai ohitettu. Emme koskaan lähetä Google Analyticsille nimeäsi, sähköpostiosoitettasi, tunnistettasi, kirjoittamaasi tekstiä, hakusanoja emmekä reseptitekstiä."
+          "body": "- Tilitiedot: nimesi, sähköpostiosoitteesi ja puhelinnumerosi sekä salasanasi (tallennetaan vain suolattuna tiivisteenä).\n- Valinnaiset profiilitiedot: postiosoite, kaupunki, postinumero ja maa sekä avatarisi (valmis avatar tai lataamasi kuva).\n- Luomasi sisältö: reseptit, kommentit, tallennetut reseptit, menut, tuotelistat ja jääkaapin sisältö.\n- Asetukset: kieli, ruokavaliot ja muut asetukset.\n- Tekniset tiedot: IP-osoite, laite- ja selaintiedot sekä tietoturva- ja virhelokit.\n- SnapMyFridge (Pro ja Premium): valitsemasi kuva analysoidaan, eikä sitä tallenneta. Säilytämme tuloksen: löydetyt tuotteet, mitä vahvistit tai muutit, sekä tekniset tiedot (aika, käytetty tekoälymalli, kustannus).\n\nJos kirjaudut Googlella tai Facebookilla, saamme heiltä nimesi, sähköpostiosoitteesi ja tilitunnisteen. Emme saa salasanaasi.\n\nVierailijana jääkaappisi pysyy selaimessasi (paikallinen tallennustila). Se ei tule meille ennen kuin luot tilin.\n\nAnalytiikka (vain jos hyväksyt evästeet): jos napsautat evästebannerissa \"Hyväksy\", Google Analytics 4 saa katsomasi sivut (siistittynä polkuna: ei kyselyosaa paitsi sivu ja kieli, ja tunnisteet peitettyinä) sekä kielesi; tavanomaiset laite- ja selaintiedot; ja Googlen päättelemän likimääräisen sijainnin (Google Analytics 4 ei kirjaa eikä tallenna IP-osoitteita). Se saa myös muutamia tapahtumia siitä, miten toimintoja käytetään: rekisteröityminen aloitettu ja valmis (ja käytetty tapa); SnapMyFridge-skannaus aloitettu, tarkistettu ja vahvistettu (tuotemäärineen); resepti tai menu tallennettu; ateriasuunnitelma tai ostoslista luotu; tilauspyyntö; blogin toimintakehotteiden napsautukset; sekä pyöräytys aloitettu tai ohitettu. Emme koskaan lähetä Google Analyticsille nimeäsi, sähköpostiosoitettasi, tunnistettasi, kirjoittamaasi tekstiä, hakusanoja emmekä reseptitekstiä.\n\nLaskutus (vain jos teet tilauksen): laskutusmaasi, maksutiedot sekä \"aloita nyt\" -suostumuksen todisteeksi sen antamishetken päivämäärä, ehtojen versio, IP-osoitteesi ja selaimesi (user agent). Maksukorttitietoja säilyttää Stripe, ei me."
         },
         "purposes": {
           "title": "Miksi käytämme tietojasi ja millä perusteella",
@@ -2215,7 +2277,7 @@
         },
         "processors": {
           "title": "Kuka saa tietosi (henkilötietojen käsittelijät)",
-          "body": "Käytämme huolella valittuja palveluntarjoajia, jotka käsittelevät tietoja ohjeidemme mukaan:\n- palvelua ylläpitävät hosting- ja tietokantapalvelut;\n- OpenRouter ja tekoälymallien tarjoajat, joille se ohjaa pyyntöjä. Reseptien ja kommenttien tekstiä sekä SnapMyFridge-toiminnolla lähettämiäsi kuvia voidaan lähettää käännettäväksi, luokiteltavaksi, verkosta tehtävää reseptihakua ja ruoan tunnistusta varten. Emme koskaan lähetä sähköpostiosoitettasi, puhelinnumeroasi tai salasanaasi. Kuvia varten käytämme vain tarjoajia, jotka eivät säilytä niitä eivätkä kouluta niillä malleja;\n- Cloudflare Turnstile-ihmisyystarkistusta (saa teknisiä tietoja, kuten IP-osoitteesi) ja sisällönjakelua varten;\n- Google ja Facebook (Meta), vain jos valitset kirjautumisen niillä;\n- sähköpostipalvelu, joka toimittaa palveluviestimme.\n- Google Ireland Limited (Google Analytics 4) Googlen tietojenkäsittelyehtojen mukaisesti, vain jos hyväksyt analytiikkaevästeet. Emme käytä Google Signalsia, mainosominaisuuksia emmekä mainosten personointia, ja kaikki mainontaa koskevat suostumukset on evätty.\n\nEmme myy henkilötietojasi."
+          "body": "Käytämme huolella valittuja palveluntarjoajia, jotka käsittelevät tietoja ohjeidemme mukaan:\n- palvelua ylläpitävät hosting- ja tietokantapalvelut;\n- OpenRouter ja tekoälymallien tarjoajat, joille se ohjaa pyyntöjä. Reseptien ja kommenttien tekstiä sekä SnapMyFridge-toiminnolla lähettämiäsi kuvia voidaan lähettää käännettäväksi, luokiteltavaksi, verkosta tehtävää reseptihakua ja ruoan tunnistusta varten. Emme koskaan lähetä sähköpostiosoitettasi, puhelinnumeroasi tai salasanaasi. Kuvia varten käytämme vain tarjoajia, jotka eivät säilytä niitä eivätkä kouluta niillä malleja;\n- Cloudflare Turnstile-ihmisyystarkistusta (saa teknisiä tietoja, kuten IP-osoitteesi) ja sisällönjakelua varten;\n- Google ja Facebook (Meta), vain jos valitset kirjautumisen niillä;\n- sähköpostipalvelu, joka toimittaa palveluviestimme.\n- Google Ireland Limited (Google Analytics 4) Googlen tietojenkäsittelyehtojen mukaisesti, vain jos hyväksyt analytiikkaevästeet. Emme käytä Google Signalsia, mainosominaisuuksia emmekä mainosten personointia, ja kaikki mainontaa koskevat suostumukset on evätty.\n\nEmme myy henkilötietojasi.\n\nMaksut: Stripe, maksupalvelun tarjoajamme, käsittelee kortti-, Klarna-, SEPA-, MobilePay- ja pankkisiirtomaksut ja laskee ALV:n. Stripe saa nimesi, sähköpostiosoitteesi, laskutusmaasi ja maksutiedot. Emme koskaan näe koko kortinnumeroasi."
         },
         "company": {
           "title": "Yritystilit",
@@ -2227,7 +2289,7 @@
         },
         "retention": {
           "title": "Kuinka kauan säilytämme tietoja",
-          "body": "- Tilitiedot: niin kauan kuin tilisi on olemassa. Ne poistetaan, kun poistat tilisi; varmuuskopiot ylikirjoitetaan lyhyen ajan kuluessa.\n- Reseptit, kommentit ja muu lataamasi sisältö: niistä tulee osa FridgeForkin tietokantaa käyttöehtojen mukaisesti. Niihin liittyvät henkilötiedot poistetaan tai anonymisoidaan, kun poistat tilisi.\n- SnapMyFridge: kuvia ei tallenneta. Skannaushistoriaa säilytetään 90 päivää tai kunnes poistat skannauksen tai tilisi.\n- Tietoturva- ja virhelokit: rajoitetun ajan (vahvistetaan ennen julkaisua).\n- Tiedot, jotka meidän on lain mukaan säilytettävä: niin kauan kuin laki vaatii.\n- Google Analytics 4 -tapahtumatiedot: 2 kuukautta."
+          "body": "- Tilitiedot: niin kauan kuin tilisi on olemassa. Ne poistetaan, kun poistat tilisi; varmuuskopiot ylikirjoitetaan lyhyen ajan kuluessa.\n- Reseptit, kommentit ja muu lataamasi sisältö: niistä tulee osa FridgeForkin tietokantaa käyttöehtojen mukaisesti. Niihin liittyvät henkilötiedot poistetaan tai anonymisoidaan, kun poistat tilisi.\n- SnapMyFridge: kuvia ei tallenneta. Skannaushistoriaa säilytetään 90 päivää tai kunnes poistat skannauksen tai tilisi.\n- Tietoturva- ja virhelokit: rajoitetun ajan (vahvistetaan ennen julkaisua).\n- Tiedot, jotka meidän on lain mukaan säilytettävä: niin kauan kuin laki vaatii.\n- Google Analytics 4 -tapahtumatiedot: 2 kuukautta.\n- Laskutustiedot (tilaukset, maksut, hyvitykset, peruutukset ja \"aloita nyt\" -suostumus): säilytetään kirjanpito- ja kuluttajalainsäädännön edellyttämän ajan, myös tilisi poistamisen jälkeen."
         },
         "rights": {
           "title": "Oikeutesi",
@@ -2265,7 +2327,8 @@
         "conduct": "Mikä muuttui: yhteisön käyttäytymissäännöt on päivitetty.",
         "contentLicence": "Mikä muuttui: sisältölisenssi on päivitetty."
       }
-    }
+    },
+    "withdrawLink": "Peruuta sopimus"
   },
   "confirmEmail": {
     "title": "Vahvista sähköpostisi",
@@ -2397,9 +2460,12 @@
         "keep": "Pidä pakettini",
         "doneFree": "Olet nyt ilmaisessa paketissa.",
         "donePro": "Olet nyt Prossa.",
-        "error": "Pakettisi vaihtaminen ei onnistunut. Yritä uudelleen."
+        "error": "Pakettisi vaihtaminen ei onnistunut. Yritä uudelleen.",
+        "bodySubscriberFree": "Tilauksesi ei uusiudu. Paketti pysyy voimassa maksamasi jakson loppuun, minkä jälkeen siirryt Ilmaiseen pakettiin. Ilmaisen paketin rajan ylittävät tallennetut reseptit ja menut piilotetaan, mutta niitä ei poisteta.",
+        "bodySubscriberPro": "Premium vaihtuu Prohon seuraavan uusiutumisen yhteydessä. Premium pysyy voimassa maksamasi jakson loppuun."
       },
-      "managedByCompany": "Yritys {{company}} hallinnoi tilaustasi."
+      "managedByCompany": "Yritys {{company}} hallinnoi tilaustasi.",
+      "subscribe": "Tilaa {{plan}}"
     },
     "delete": {
       "title": "Poista tili",
@@ -3163,7 +3229,11 @@
     "snap": "Kuvaa jääkaappini",
     "snapMyFridge": "SnapMyFridge",
     "hub": "Reseptit",
-    "blog": "Blogi"
+    "blog": "Blogi",
+    "checkout": "Kassa",
+    "checkoutReturn": "Maksun tila",
+    "withdraw": "Peruuta sopimus",
+    "adminWithdrawals": "Ylläpito: peruutukset"
   },
   "unsaved": {
     "title": "Hylätäänkö muutokset?",
@@ -3538,6 +3608,10 @@
       "title": "Blogi: kokkaa enemmän, heitä vähemmän pois",
       "description": "FridgeForkin tiimin käytännön oppaita jääkaapin sisällöllä kokkaamiseen, aterioiden suunnitteluun ja ruokahävikin vähentämiseen.",
       "pageTitle": "{{title}}, sivu {{page}}"
+    },
+    "withdraw": {
+      "title": "Peruuta sopimus",
+      "description": "Tällä lomakkeella voit peruuttaa FridgeFork-tilauksesi 14 päivän kuluessa ostosta."
     }
   },
   "spin": {
@@ -3838,5 +3912,192 @@
     "partnersCompany": "Miten yritystilit toimivat",
     "privacyPlain": "Selkeästi sanottuna",
     "dietsNotSure": "Etkö tiedä mitä kokkaisit?"
+  },
+  "billing": {
+    "yes": "kyllä",
+    "no": "ei",
+    "errors": {
+      "feature-disabled": "Maksut eivät ole vielä käytössä.",
+      "plan-managed-by-company": "Pakettisi määräytyy yrityksesi kautta.",
+      "plan-not-purchasable": "Tätä pakettia ei voi ostaa verkossa.",
+      "subscription-exists": "Sinulla on jo tilaus. Hallinnoi sitä tililläsi.",
+      "prepaid-yearly-only": "Kertamaksu on mahdollinen vain vuosipaketeille.",
+      "consent-wording-outdated": "Tämän sivun ehdot muuttuivat. Lue ne uudelleen ja paina Maksa uudelleen.",
+      "payment-provider-error": "Maksupalvelu ei vastannut. Mitään ei veloitettu. Yritä uudelleen.",
+      "tax-not-configured": "Maksaminen ei ole vielä mahdollista: veron laskentaa ei ole määritetty. Mitään ei veloitettu.",
+      "withdrawal-period-over": "14 päivän peruutusaika on päättynyt.",
+      "withdrawal-not-eligible": "Tätä tilausta ei voi peruuttaa verkossa. Ota meihin yhteyttä.",
+      "no-subscription": "Tilausta, jolle tämän voisi tehdä, ei ole.",
+      "subscription-not-renewing": "Tämä tilaus ei uusiudu (maksoit koko vuoden). Se päättyy päättymispäivänä.",
+      "plan-managed-by-subscription": "Paketti määräytyy tilauksen mukaan.",
+      "refund-exceeds-remaining": "Summa ylittää hyvitettävissä olevan määrän.",
+      "payment-not-refundable": "Tätä maksua ei voi hyvittää.",
+      "rateLimited": "Liian monta yritystä. Odota hetki ja yritä uudelleen.",
+      "validation": "Tarkista tiedot ja yritä uudelleen.",
+      "generic": "Jokin meni pieleen. Yritä uudelleen."
+    },
+    "period": {
+      "monthly": "kuukausi",
+      "yearly": "vuosi"
+    },
+    "method": {
+      "card": "Kortti",
+      "klarna": "Klarna",
+      "sepaDebit": "SEPA-suoraveloitus",
+      "mobilePay": "MobilePay",
+      "bankTransfer": "Pankkisiirto"
+    },
+    "renewalMode": {
+      "autoRenew": "uusiutuu automaattisesti",
+      "prepaid": "kertamaksu, ei uusiudu"
+    },
+    "refundKind": {
+      "withdrawal": "Peruutus",
+      "serviceDefect": "Palvelun virhe",
+      "goodwill": "Hyvittäminen hyvän tahdon eleenä"
+    },
+    "refundStatus": {
+      "pending": "odottaa",
+      "succeeded": "maksettu",
+      "failed": "epäonnistui"
+    },
+    "history": {
+      "payments": "Maksut",
+      "refunds": "Hyvitykset",
+      "refunded": "{{amount}} hyvitetty"
+    },
+    "checkout": {
+      "title": "Tilaa",
+      "lead": "Valitse maksutapa. Siirryt turvalliselle maksusivulle ja palaat sieltä tänne.",
+      "guestLead": "Luo ilmainen tili tai kirjaudu sisään tilataksesi.",
+      "canceled": "Maksu peruttiin. Mitään ei veloitettu.",
+      "disabled": "Verkkomaksut eivät ole vielä käytössä. Voit pyytää pakettia tililläsi.",
+      "toAccount": "Siirry pakettiini",
+      "planTitle": "Pakettisi",
+      "methodTitle": "Laskutusmaa ja maksu",
+      "country": "Laskutusmaa",
+      "countryPlaceholder": "Valitse maa",
+      "countryHint": "Tämän maan ALV:ta sovelletaan.",
+      "methodLegend": "Miten haluat maksaa?",
+      "autoRenew": {
+        "title": "Uusiutuu automaattisesti",
+        "description": "Kortti, Klarna, SEPA-suoraveloitus. Uusiutuu, kunnes peruutat.",
+        "prepaidHint": "Maksatko MobilePaylla tai pankkisiirrolla? Valitse ”Maksa kerran vuodeksi”."
+      },
+      "prepaid": {
+        "title": "Maksa kerran vuodeksi — MobilePay tai pankkisiirto",
+        "description": "MobilePay, pankkisiirto. Ei automaattista uusiutumista.",
+        "note": "Tämä paketti ei uusiudu itsestään: muistutamme ennen sen päättymistä. Pankkisiirto aktivoi pakettisi, kun raha saapuu."
+      },
+      "monthlyPrepaidNote": "MobilePay ja pankkisiirto ovat käytettävissä vuosipaketeilla.",
+      "switchYearlyPrepaid": "Vaihda vuosipakettiin ja maksa kerran",
+      "quoteTitle": "Hinta ja ehdot",
+      "net": "Hinta ilman ALV:tä",
+      "vat": "ALV {{rate}} %",
+      "total": "Yhteensä",
+      "renewsAuto": "Veloitetaan joka {{period}}, kunnes peruutat. Voit peruuttaa milloin tahansa ja pitää käyttöoikeuden jakson loppuun.",
+      "noRenewal": "Yksi maksu yhdeltä jaksolta ({{period}}). Ei uusiudu.",
+      "methodsLabel": "Tämän vaihtoehdon maksutavat",
+      "startsNow": "Pakettisi alkaa heti, kun maksu on vahvistettu.",
+      "deferredStart": "Pakettisi alkaa {{date}}, 14 päivän peruutusajan jälkeen.",
+      "compensation": "Jos peruutat palvelun alettua, maksat suhteellisen osuuden jo käyttämästäsi palvelusta.",
+      "withdrawalInfo": "Voit peruuttaa tämän sopimuksen ilman syytä {{date}} asti.",
+      "termsLink": "Käyttöehdot",
+      "withdrawLink": "Peruuttamislomakkeen malli",
+      "pay": "Maksa {{amount}}",
+      "payShort": "Maksa",
+      "back": "Takaisin paketteihin"
+    },
+    "return": {
+      "title": "Maksun tila",
+      "checking": "Tarkistetaan maksuasi…",
+      "active": "Kiitos! {{plan}}-pakettisi on käytössä.",
+      "pendingStart": "Kiitos! Tilauksesi on tehty ja alkaa {{date}}.",
+      "waiting": "Emme ole vielä saaneet maksun vahvistusta. Pankkisiirto tai SEPA-maksu voi kestää muutaman päivän: aktivoimme pakettisi, kun maksu saapuu, ja lähetämme sähköpostia. Voit poistua tältä sivulta.",
+      "toAccount": "Siirry pakettiini"
+    },
+    "subscription": {
+      "title": "Tilaus",
+      "none": "Sinulla ei ole tilausta.",
+      "method": "Maksutapa",
+      "contractRef": "Sopimustunnus",
+      "startsOn": "Alkaa",
+      "renewsOn": "Uusiutuu",
+      "endsOn": "Käyttöoikeus päättyy",
+      "canceledNote": "Uusiutuminen on lopetettu. Paketti pysyy voimassa maksamasi jakson loppuun.",
+      "statuses": {
+        "pendingStart": "Alkaa pian",
+        "active": "Voimassa",
+        "cancelAtPeriodEnd": "Päättyy jakson lopussa",
+        "ended": "Päättynyt",
+        "withdrawn": "Peruttu"
+      },
+      "cancel": "Peruuta tilaus",
+      "cancelTitle": "Peruutetaanko tilaus?",
+      "cancelBody": "Tilaus ei uusiudu. Paketti pysyy voimassa {{date}} asti. Käynnissä olevasta jaksosta ei hyvitetä.",
+      "cancelBodyNoDate": "Tilaus ei uusiudu. Paketti pysyy voimassa maksamasi jakson loppuun. Käynnissä olevasta jaksosta ei hyvitetä.",
+      "cancelConfirm": "Kyllä, lopeta uusiutuminen",
+      "keep": "Pidä tilaukseni",
+      "cancelDone": "Uusiutuminen peruttu. Paketti pysyy voimassa jakson loppuun.",
+      "resume": "Jatka tilausta",
+      "resumeDone": "Tilauksesi uusiutuu taas.",
+      "withdraw": "Peruuta sopimus tästä",
+      "withdrawUntil": "Voit peruuttaa {{date}} asti.",
+      "renewNotice": {
+        "invalid": "Tämä uusimislinkki ei kelpaa.",
+        "unavailable": "Uusiminen ei ole nyt mahdollista. Yritä myöhemmin uudelleen.",
+        "already-renewed": "Pakettisi on jo uusittu.",
+        "not-eligible": "Tätä tilausta ei voi uusia tällä tavalla.",
+        "canceled": "Uusimismaksu peruttiin. Mitään ei veloitettu."
+      }
+    },
+    "withdraw": {
+      "title": "Peruuta sopimus",
+      "lead": "Voit peruuttaa tilauksesi ilman syytä 14 päivän kuluessa. Katso ensin, paljonko saat takaisin, ja vahvista sitten.",
+      "paid": "Maksoit",
+      "compensation": "Jo käytetyn ajan suhteellinen osuus",
+      "refund": "Hyvityksesi",
+      "compensationNote": "Pyysit palvelun aloittamista etuajassa, joten jo käyttämäsi osuus vähennetään. Lopullinen summa lasketaan, kun saamme peruutuksesi.",
+      "fullRefund": "Saat koko summan takaisin: mitään ei vähennetä.",
+      "deadline": "Voit peruuttaa {{date}} asti. Hyvitys maksetaan alkuperäiseen maksutapaan.",
+      "alreadyWithdrawn": "Olet jo peruuttanut tämän sopimuksen.",
+      "confirm": "Vahvista peruutus",
+      "keep": "Pidä tilaukseni",
+      "receiptTitle": "Peruutus vastaanotettu",
+      "received": "Saimme peruutuksesi. Vahvistus on matkalla sähköpostiisi.",
+      "alreadyReceived": "Peruutuksesi oli jo vastaanotettu. Tämä on kuitti.",
+      "receivedAt": "Vastaanotettu",
+      "status": "Tila",
+      "statuses": {
+        "received": "Vastaanotettu",
+        "refunded": "Hyvitetty",
+        "noPayment": "Ei hyvitettävää",
+        "unmatched": "Ei vielä yhdistetty",
+        "rejected": "Hylätty"
+      },
+      "refundAmount": "Hyvitys",
+      "refundDueBy": "Hyvitys viimeistään",
+      "contractRef": "Sopimustunnus",
+      "emailAck": "Säilytä tämä kuitti. Lähetämme sen myös sähköpostilla."
+    },
+    "publicWithdraw": {
+      "title": "Peruuta sopimus",
+      "lead": "Tällä lomakkeella voit peruuttaa FridgeFork-tilauksen 14 päivän kuluessa ostosta. Tiliä ei tarvita.",
+      "name": "Nimesi",
+      "email": "Ostossa käytetty sähköpostiosoite",
+      "contractRef": "Sopimustunnus",
+      "contractRefHint": "Löydät sen tilauksen yhteydessä lähettämästämme vahvistussähköpostista.",
+      "submit": "Peruuta sopimus",
+      "errors": {
+        "name": "Anna nimesi.",
+        "email": "Anna kelvollinen sähköpostiosoite.",
+        "contractRef": "Anna sopimustunnus."
+      },
+      "ackText": "Saimme peruutuksesi. Lähetämme sinulle vahvistuksen sähköpostilla.",
+      "reference": "Viite",
+      "ackNote": "Säilytä viite. Jos tiedot vastaavat tilausta, hyvitys maksetaan alkuperäiseen maksutapaan 14 päivän kuluessa.",
+      "modelTitle": "Peruuttamislomakkeen malli",
+      "modelText": "Vastaanottaja: FridgeFork (Shterev TD)\nIlmoitan, että peruutan sopimukseni seuraavasta palvelusta: FridgeFork-tilaus.\nTilattu / vastaanotettu: ____\nKuluttajan nimi: ____\nSopimustunnus: ____\nPäivämäärä: ____\n(Voit käyttää yllä olevaa lomaketta tämän tekstin lähettämisen sijaan.)"
+    }
   }
 }

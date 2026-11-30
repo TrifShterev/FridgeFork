@@ -16,6 +16,7 @@ export const PRERENDER_PAGES: readonly PrerenderPage[] = [
   { path: '/diets', modules: ['src/features/diets/DietsPage.tsx'] },
   { path: '/terms', modules: ['src/features/legal/TermsPage.tsx'] },
   { path: '/privacy', modules: ['src/features/legal/PrivacyPage.tsx'] },
+  { path: '/withdraw', modules: ['src/features/billing/WithdrawPage.tsx'] },
   { path: '/snap-my-fridge', modules: ['src/features/landing/SnapLandingPage.tsx'] },
 ];
 
