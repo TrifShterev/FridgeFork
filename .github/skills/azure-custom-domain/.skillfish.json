@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "name": "azure-custom-domain",
+  "owner": "enkira-ai",
+  "repo": "claude-plugins",
+  "path": "plugins/enkira-azure-containerapp/skills/azure-custom-domain",
+  "branch": "main",
+  "sha": "0a2da6cc35846ea4f09c90f15571b6cbe37f692d",
+  "source": "manual"
+}
