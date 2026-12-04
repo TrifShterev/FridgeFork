@@ -155,7 +155,26 @@ flowchart LR
 
 ### Bulgaria
 
-**Not researched yet.** This is Phase 1c, task R-BG: candidates such as eBag, Kaufland, Billa, Lidl and Fantastico are to be checked for official search URLs and terms of use. Because retailers are data, Bulgarian retailers are added through the admin UI once their URLs have been checked by hand. Nothing is assumed here.
+Researched on 4 Dec 2026 (Phase 1c, task R-BG). Pages were only read, never automated: one fetch per page, and one search box test in a browser.
+
+**Finding:** the big chains (Kaufland, BILLA, Fantastico) don't run their own online grocery shop. They sell online only through Glovo or Wolt. **eBag** is the only large Bulgarian online supermarket with its own shop.
+
+| Retailer | Kind | Own online grocery shop | Search URL | Terms / robots | API or partner route | Phase 1 entry |
+|---|---|---|---|---|---|---|
+| **eBag** (Convenience JSC) | Consumer | **Yes** [V]: Sofia, Plovdiv, Pazardzhik, Pernik, Blagoevgrad, Bansko, Dupnitsa and others | The results page is `/search/`. **`?q=` and `?query=` are both dropped on load** [V], so the real parameter is [U]. robots.txt only blocks faceted params (`refinementList`, `sortBy`, ...) [V] | General terms: no clause on bots, scraping or linking found [V]. `/en/llm-info` asks AI assistants to link to ebag.bg for prices and availability [V] | **eBag MCP server** (`https://ebag.bg/mcp`, OAuth per customer) [V]. It can search products, fill the cart and shopping lists, and check slots; it cannot place or pay for orders. Partner page: `/en/partners` [V] | **Public, disabled** until you find the search URL by hand (type a term in the site's search box and copy the address). Then add `ebag.bg` to `AllowedHostSuffixes` |
+| **Kaufland BG** | Consumer | **No**. Online orders "only through Glovo" [V] | Site search `/tursene.html` is for leaflets and info, not ordering [V] | No search rules in robots.txt [V] | None [V by absence] | None (the Glovo route is below) |
+| **BILLA BG** | Consumer | **No**. Online orders "only through Glovo" [V] | — | robots.txt has a sitemap only [V] | None | None |
+| **Fantastico** | Consumer | **No own shop found** [U]. Its stores are on Glovo (Plovdiv) and Wolt (Sofia) [V]. The homepage blocked automated reading | — | robots.txt allows everything [V] | None found | None |
+| **Lidl BG** | Consumer | **Unclear** [U]. The site has an "Online shop" area, but no food delivery is stated | robots.txt blocks `/q/search?id=*` [V] | Not read | None | None until checked by hand |
+| **METRO BG** (MShop) | Wholesale (B2B) | **Yes, for business customers** with a METRO card [V via help.metro.bg / metro.bg/dostavka search snippets] | [U]. metro.bg blocked automated reading | [U] | None found | **Restricted** candidate (like Meira Nova). An Admin adds it after checking the URLs by hand |
+| **Glovo / Wolt** (Kaufland, BILLA, Fantastico stores) | Marketplace | — | Store pages are **per city** (`glovoapp.com/<lang>/bg/<city>/stores/kaufland-<code>`) [V]. In-store search has no URL format [V] | Wolt §13.6 bans bots (see Finland) | Merchant-only APIs | **Not now**: a per-country retailer with one `{q}` template doesn't fit per-city store pages |
+| Pingo (Plovdiv), Randi (Sofia) | Local consumer | Yes, one city each [V] | [U] | Not read | None | Low priority |
+| T Market; Supermag; bgm.bg | — | T Market: physical stores only [V]. Supermag targets offices [V]. bgm.bg blocked reading | — | — | — | None |
+
+**Consequences for the plan:**
+- Bulgaria in Phase 1 is **eBag only**, once its search URL is confirmed by hand. METRO is optional, as a Restricted entry for business users.
+- **eBag's MCP server is the first sign of a real write path** (cart and shopping lists) in either country. It is built for a customer's own AI assistant, and it signs in per customer with OAuth. Using it from FridgeFork's server would still be a Phase 2 integration, so it needs eBag's agreement (contact via `/en/partners`). The Phase 2 rule stands: no work without a signed agreement.
+- Nothing changes in code: Bulgarian retailers are still data, and `ebag.bg` goes into `ShoppingBasket:AllowedHostSuffixes` only when the eBag row is enabled.
 
 ### Product data
 
@@ -640,4 +659,14 @@ Retailer hosts are blocked with `cy.intercept`.
 - world.openfoodfacts.org/terms-of-use
 - docs.instacart.com/developer_platform_api
 - chicory.co creators FAQ
-- Meira Nova, Heino Tukku and Bulgarian retailers: **not yet researched** (Phase 1c)
+- Meira Nova and Heino Tukku: **not yet researched** (Phase 1c)
+
+Bulgaria (accessed 4 Dec 2026):
+- ebag.bg: `/`, `/search/` (tested `?q=` and `?query=` in a browser), `/robots.txt`, `/en/terms`, `/en/llm-info` (updated Nov 2026)
+- kaufland.bg: `/`, `/moyat-kaufland/uslugi/dostavka.html`, `/robots.txt`
+- billa.bg: `/`, `/billa-e-online-v-glovo`, `/robots.txt`
+- lidl.bg: `/`, `/robots.txt`
+- fantastico.bg: `/robots.txt` (the homepage refused automated reading); store listings on glovoapp.com (Plovdiv) and wolt.com (Sofia)
+- metro.bg: `/dostavka`, help.metro.bg (search snippets only; the site refused automated reading)
+- glovoapp.com/en/bg/varna/stores/kaufland-var
+- tmarket.bg, supermag.bg, randi.bg, pingo.bg (homepages); bgm.bg refused reading
