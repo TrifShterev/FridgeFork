@@ -92,6 +92,48 @@ internal sealed class PipelineRunner(ImporterSettings settings)
         return summary.Stopped ? 1 : 0;
     }
 
+    public async Task<int> DraftShopHintsAsync(string? target, IReadOnlyList<string> langs, int top, bool onlyMissing, CancellationToken ct)
+    {
+        var targets = new List<TranslationLanguage>();
+        foreach (var code in langs.SelectMany(l => l.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)))
+        {
+            TranslationLanguage parsed;
+            try
+            {
+                parsed = TranslationLanguages.ParseIsoCode(code);
+            }
+            catch (Exception)
+            {
+                await Console.Error.WriteLineAsync($"Unknown language '{code}' (use bg, en, fi).");
+                return 2;
+            }
+
+            if (!targets.Contains(parsed))
+            {
+                targets.Add(parsed);
+            }
+        }
+
+        if (targets.Count is < 1 or > 3 || top < 1)
+        {
+            await Console.Error.WriteLineAsync("Give 1-3 languages and --top >= 1.");
+            return 2;
+        }
+
+        await using var provider = BuildAi();
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var stage = new ShopHintStage(_staging, provider.GetRequiredService<Application.Translation.ShopHints.IShopHintDrafter>(), Console.Out);
+        var summary = await stage.RunAsync(db, targets, top, onlyMissing, ct);
+        ShopHintStage.Print(summary, Console.Out);
+        return 0;
+    }
+
     private FridgeForkDbContext OpenTarget(string? target)
     {
         var options = new DbContextOptionsBuilder<FridgeForkDbContext>();
@@ -378,6 +420,9 @@ internal sealed class PipelineRunner(ImporterSettings settings)
             }
         }
 
+        sb.AppendLine(File.Exists(ShopHintStage.StateFile(_staging))
+            ? "- Shop hints: a batch is open (run `draft-shop-hints` to poll it)"
+            : "- Shop hints: no open batch");
         sb.AppendLine();
         sb.AppendLine("## Failures");
         sb.AppendLine();

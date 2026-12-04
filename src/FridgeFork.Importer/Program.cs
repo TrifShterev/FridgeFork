@@ -20,7 +20,8 @@ using FridgeFork.Importer.Seeding;
 //   import-csv      English recipe CSV (Kaggle "Food Ingredients and Recipe Dataset with Images", CC BY-SA 3.0) + photos: structure, products, BG/FI drafts, load (EN = Source), photos; resumable in .local/importer/csv/
 //   seed            idempotent e2e test data (--profile e2e): recipes, products, test admin + user
 //   create-admin    create or promote an Admin/SuperAdmin (--role), or rename an account (--rename-from); password from stdin or a prompt
-//   status          progress, failures, unmapped ingredients
+//   draft-shop-hints  AI Draft shop search terms + typical packs for top products [--lang fi] [--top 500] [--only-missing]
+//   status        progress, failures, unmapped ingredients
 // Pipeline state lives in .local/importer/ (JSON lines, resumable; open translate batches in translate-batches.json).
 // Every AI stage stops cleanly on a provider error and resumes on the next run; translate exits 0 while batches are pending. Ai:Provider defaults to Fake (no real calls).
 
@@ -223,6 +224,21 @@ foreach (var option in new Option[] { dietsTarget, dietsAll, dietsLimit, dietsRe
 classifyDiets.SetAction(async (parse, ct) =>
     await new PipelineRunner(ImporterSettings.Load()).ClassifyDietsAsync(parse.GetValue(dietsTarget), parse.GetValue(dietsAll), parse.GetValue(dietsLimit), parse.GetValue(dietsReset), parse.GetValue(dietsOnly), ct));
 root.Subcommands.Add(classifyDiets);
+
+// draft-shop-hints
+var hintsTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
+var hintsLang = new Option<string[]>("--lang") { Description = "Target language(s): fi, en, bg (repeat or comma-separate). Default: fi.", DefaultValueFactory = _ => ["fi"], AllowMultipleArgumentsPerToken = true };
+var hintsTop = new Option<int>("--top") { Description = "How many products (most used on shopping lists, then in recipes).", DefaultValueFactory = _ => 500 };
+var hintsOnlyMissing = new Option<bool>("--only-missing") { Description = "Skip products that already have a term in the target language (any status)." };
+var draftShopHints = new Command("draft-shop-hints", "AI-draft web-shop search terms and typical packs for the top products (Draft only, never over Reviewed). Resumable: re-run while the batch is pending.");
+foreach (var option in new Option[] { hintsTarget, hintsLang, hintsTop, hintsOnlyMissing })
+{
+    draftShopHints.Options.Add(option);
+}
+
+draftShopHints.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).DraftShopHintsAsync(parse.GetValue(hintsTarget), parse.GetValue(hintsLang)!, parse.GetValue(hintsTop), parse.GetValue(hintsOnlyMissing), ct));
+root.Subcommands.Add(draftShopHints);
 
 // status
 var statusReport = new Option<string>("--report") { Description = "Also write the status as markdown to this path (counts only)." };
