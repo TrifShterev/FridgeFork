@@ -17,6 +17,7 @@ import type { ExportRating } from './exportRating';
 import type { ExportSavedMenu } from './exportSavedMenu';
 import type { ExportSavedRecipe } from './exportSavedRecipe';
 import type { ExportScan } from './exportScan';
+import type { ExportShoppingBasket } from './exportShoppingBasket';
 import type { ExportShoppingList } from './exportShoppingList';
 import type { ExportUserRecipe } from './exportUserRecipe';
 
@@ -58,4 +59,9 @@ export interface UserDataExport {
      * agent, withdrawal notices). Never null (ExportBilling ExportBilling.Empty when none). domain-data fills it.
      */
   billing?: ExportBilling;
+  /**
+     * The Smart Shopping Basket data of the account: its remembered shop per country and the retailer access grants made
+     * <b>directly</b> to the user. Never null (ExportShoppingBasket ExportShoppingBasket.Empty when none). domain-data fills it.
+     */
+  shoppingBasket?: ExportShoppingBasket;
 }

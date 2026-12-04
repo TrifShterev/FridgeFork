@@ -1,0 +1,208 @@
+/* Shop missing products: a three-step flow on the shopping list's peach job colour. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-5);
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-1);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-display-l);
+  font-weight: var(--ff-weight-black);
+  line-height: var(--ff-leading-display-l);
+  letter-spacing: var(--ff-tracking-display);
+  text-wrap: balance;
+}
+
+.title:focus-visible {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 4px;
+}
+
+.lead {
+  margin: 0;
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-lead);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+  min-width: 0;
+  padding: var(--ff-space-5) var(--ff-space-6) var(--ff-space-6);
+  border: var(--ff-border-width) solid var(--ff-color-line);
+  border-radius: var(--ff-radius-xl);
+  background: var(--ff-color-surface-card);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-family: var(--ff-font-display);
+  font-size: var(--ff-text-title);
+  font-weight: var(--ff-weight-bold);
+}
+
+.hint {
+  margin: 0;
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-small);
+}
+
+.notice {
+  margin: 0;
+  padding: var(--ff-space-3) var(--ff-space-4);
+  border-radius: var(--ff-radius-md);
+  background: var(--ff-color-peach);
+  color: var(--ff-color-peach-ink);
+  font-size: var(--ff-text-small);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.empty {
+  margin: 0;
+  padding: var(--ff-space-5);
+  border: var(--ff-border-width) dashed var(--ff-color-line-strong);
+  border-radius: var(--ff-radius-lg);
+  color: var(--ff-color-ink-muted);
+  text-align: center;
+}
+
+.countryField {
+  max-width: 24rem;
+}
+
+.shops {
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-2) var(--ff-space-3);
+}
+
+.actionsEnd {
+  justify-content: flex-end;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+}
+
+.groupTitle {
+  margin: 0;
+  font-size: var(--ff-text-small);
+  font-weight: var(--ff-weight-bold);
+  letter-spacing: var(--ff-tracking-eyebrow);
+  text-transform: uppercase;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  padding: var(--ff-space-3) 0;
+  border-bottom: var(--ff-border-width) dashed var(--ff-color-line-strong);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.rowOff {
+  opacity: 0.7;
+}
+
+.rowMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-1) var(--ff-space-2);
+  font-size: var(--ff-text-small);
+  color: var(--ff-color-ink-muted);
+}
+
+.term {
+  font-family: var(--ff-font-mono);
+  overflow-wrap: anywhere;
+}
+
+.rowTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--ff-space-2);
+}
+
+.termInput {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.handoffRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ff-space-2) var(--ff-space-4);
+  padding: var(--ff-space-3) 0;
+  border-bottom: var(--ff-border-width) dashed var(--ff-color-line-strong);
+}
+
+.handoffRow:last-child {
+  border-bottom: 0;
+}
+
+.handoffText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-0-5);
+  min-width: 0;
+}
+
+.handoffName {
+  font-weight: var(--ff-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.handoffLink {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-2);
+}
+
+.locked {
+  margin: 0;
+}
+
+@media (width <= 40rem) {
+  .panel {
+    padding: var(--ff-space-4);
+    border-radius: var(--ff-radius-lg);
+  }
+
+  .actions > * {
+    flex: 1 1 100%;
+  }
+}

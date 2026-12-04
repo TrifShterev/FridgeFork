@@ -20,6 +20,7 @@ const ROUTE_TITLES = [
   [/^\/diets\/?$/, 'routeTitle.diets'],
   [/^\/dashboard\/cookbooks\//, 'routeTitle.cookbook'],
   [/^\/dashboard\/?$/, 'routeTitle.dashboard'],
+  [/^\/shopping-list\/shop\/?$/, 'routeTitle.shoppingBasket'],
   [/^\/shopping-list\/print\/?$/, 'routeTitle.shoppingListPrint'],
   [/^\/my-recipes\/new\/?$/, 'routeTitle.myRecipeNew'],
   [/^\/my-recipes\/[^/]+\/edit\/?$/, 'routeTitle.myRecipeEdit'],

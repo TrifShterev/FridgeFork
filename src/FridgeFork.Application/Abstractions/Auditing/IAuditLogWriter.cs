@@ -236,4 +236,19 @@ public static class AuditActions
 
     /// <summary>An admin restored a deleted comment.</summary>
     public const string CommentRestore = "comments.restore";
+
+    /// <summary>An admin added a retailer (Smart Shopping Basket; details: code, name, country, kind, visibility, hosts).</summary>
+    public const string RetailerCreated = "retailers.create";
+
+    /// <summary>An admin changed a retailer (details: each changed field before and after).</summary>
+    public const string RetailerUpdated = "retailers.update";
+
+    /// <summary>An admin granted a restricted retailer to a user or an organization (details: retailer code and the target id; never an e-mail).</summary>
+    public const string RetailerAccessGranted = "retailers.grant";
+
+    /// <summary>An admin revoked a retailer access grant (details: retailer code and the target id).</summary>
+    public const string RetailerAccessRevoked = "retailers.revoke";
+
+    /// <summary>An admin reviewed or edited a product's shop hints (search term per language, typical pack).</summary>
+    public const string ProductShopHintsReviewed = "products.shop-hints-reviewed";
 }

@@ -16,6 +16,7 @@ using FridgeFork.Application.Common;
 using FridgeFork.Application.Contact;
 using FridgeFork.Application.MyFridge;
 using FridgeFork.Application.MyFridge.Scans;
+using FridgeFork.Application.ShoppingBasket;
 using FridgeFork.Application.ShoppingList;
 using FridgeFork.Application.Site;
 using FridgeFork.Application.Users;
@@ -168,6 +169,13 @@ try
     builder.Services.AddSingleton(provider =>
         provider.GetRequiredService<IConfiguration>().GetSection(SnapFridgeOptions.SectionName).Get<SnapFridgeOptions>()
         ?? new SnapFridgeOptions());
+
+    // ShoppingBasket:Enabled (default true) / ShoppingBasket:AllowedHostSuffixes (default empty = any https host; entries may
+    // hold several suffixes separated by ';'), read lazily so test hosts can override them. Feeds canUseSmartBasket on
+    // GET /me, the /me/shopping-basket handlers and the admin retailer URL validation. No database or network access.
+    builder.Services.AddSingleton(provider =>
+        provider.GetRequiredService<IConfiguration>().GetSection(ShoppingBasketOptions.SectionName).Get<ShoppingBasketOptions>()
+        ?? new ShoppingBasketOptions());
 
     // UserRecipes:DailyLimit (default 5 submissions in any 24 hours; appsettings.Testing.json raises it for the E2E story),
     // read lazily so test hosts can override it.

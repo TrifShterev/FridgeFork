@@ -137,7 +137,8 @@ public sealed class RequestPlanHandler(
     ICurrentUser caller,
     PlanLimitsOptions limits,
     TimeProvider timeProvider,
-    MyFridge.Scans.SnapFridgeOptions? snapFridge = null)
+    MyFridge.Scans.SnapFridgeOptions? snapFridge = null,
+    ShoppingBasket.ShoppingBasketOptions? shoppingBasket = null)
 {
     public async Task<CurrentUserDto> HandleAsync(PlanRequestRequest request, CancellationToken cancellationToken)
     {
@@ -159,7 +160,7 @@ public sealed class RequestPlanHandler(
         await profiles.SetRequestedPlanAsync(
             userId, plan, plan == RequestedPlan.None ? null : timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
         var user = await accounts.FindByIdAsync(userId, cancellationToken) ?? throw new AccessDeniedException(isAuthenticated: false);
-        return CurrentUserDto.From(user, limits, snapFridge);
+        return CurrentUserDto.From(user, limits, snapFridge, shoppingBasket);
     }
 }
 
@@ -198,7 +199,8 @@ public sealed partial class AvatarChanges(
     IImageStore store,
     PlanLimitsOptions limits,
     ILogger<AvatarChanges> logger,
-    MyFridge.Scans.SnapFridgeOptions? snapFridge = null)
+    MyFridge.Scans.SnapFridgeOptions? snapFridge = null,
+    ShoppingBasket.ShoppingBasketOptions? shoppingBasket = null)
 {
     /// <summary>Stores the change, deletes the previous upload (best effort) and returns the signed-in user.</summary>
     public async Task<CurrentUserDto> ApplyAsync(Guid userId, AvatarKind kind, string? presetId, string? imageKey, CancellationToken cancellationToken)
@@ -218,7 +220,7 @@ public sealed partial class AvatarChanges(
         }
 
         var user = await accounts.FindByIdAsync(userId, cancellationToken) ?? throw new AccessDeniedException(isAuthenticated: false);
-        return CurrentUserDto.From(user, limits, snapFridge);
+        return CurrentUserDto.From(user, limits, snapFridge, shoppingBasket);
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The previous avatar image could not be deleted ({ExceptionType})")]

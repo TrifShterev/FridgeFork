@@ -46,6 +46,10 @@ internal static class ApiV1Endpoints
         v1.MapAdminOrganizations();
         v1.MapCompany();
 
+        // Smart Shopping Basket: Admin → Retailers (grants) and the shop-hint review; the shopper side lives under
+        // /me/shopping-basket (MapMe).
+        v1.MapAdminRetailers();
+
         // The contact form: e-mails the team (never behind the launch switch).
         v1.MapContact();
 

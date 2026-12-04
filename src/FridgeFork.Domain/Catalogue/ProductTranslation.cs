@@ -18,4 +18,10 @@ public class ProductTranslation
     public TranslationStatus Status { get; set; }
 
     public DateTime UpdatedAt { get; set; }
+
+    /// <summary>What to type into a shop's search box for this product in this language. Null = none.</summary>
+    public string? ShopSearchTerm { get; set; }
+
+    /// <summary>Null when there is no term. Users only see Reviewed terms.</summary>
+    public FridgeFork.Domain.Retailers.ShopHintStatus? ShopSearchTermStatus { get; set; }
 }

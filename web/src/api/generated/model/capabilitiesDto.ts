@@ -119,4 +119,15 @@ export interface CapabilitiesDto {
   canModerateCompanyRecipes: boolean;
   /** Admin → Organizations: create, edit, deactivate and delete companies and their company admins. SuperAdmin only. */
   canManageOrganizations: boolean;
+  /**
+     * Smart Shopping Basket ("Shop missing products", `/me/shopping-basket`): hand the shopping list off to a retailer's own
+     * site. Pro and above while `ShoppingBasket:Enabled` is on; below Pro show the locked card with the Pro upsell.
+     */
+  canUseSmartBasket: boolean;
+  /**
+     * The Smart Shopping Basket is switched on for this deployment (`ShoppingBasket:Enabled`), whatever the caller's plan.
+     * When false, hide the basket entry points instead of showing the Pro upsell; when true and
+     * CanUseSmartBasket is false, the caller is below Pro (show the upsell).
+     */
+  smartBasketEnabled: boolean;
 }

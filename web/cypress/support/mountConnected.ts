@@ -64,6 +64,8 @@ export const USER: CurrentUserDto = {
     canManageCompanyUsers: false,
     canModerateCompanyRecipes: false,
     canManageOrganizations: false,
+    canUseSmartBasket: false,
+    smartBasketEnabled: true,
   },
   commentEmails: true,
   emailConfirmed: true,

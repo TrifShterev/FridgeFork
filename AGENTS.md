@@ -1,7 +1,7 @@
 # FridgeFork — Agent Team Rules
 
 Every AI agent working in this repo follows this file. When it conflicts with an agent's own file, this file wins.
-Product and architecture source of truth: `FridgeFork — App Architecture & Tech Stack.docx` (same content as the `.pdf`; screens: `FridgeFork — Recipe Web App-PDF.pdf`, also packed in `FridgeFork — Recipe Web App.html`), with the overrides below. The phase-by-phase build plan is `docs/implementation-plan.md`. The SnapMyFridge feature (fridge photo → AI detections → user review → My Fridge) follows `docs/snapmyfridge-plan.md`. Subscription billing (Stripe), cancellation, statutory withdrawal and refunds follow `docs/billing-withdrawal-plan.md`.
+Product and architecture source of truth: `FridgeFork — App Architecture & Tech Stack.docx` (same content as the `.pdf`; screens: `FridgeFork — Recipe Web App-PDF.pdf`, also packed in `FridgeFork — Recipe Web App.html`), with the overrides below. The phase-by-phase build plan is `docs/implementation-plan.md`. The SnapMyFridge feature (fridge photo → AI detections → user review → My Fridge) follows `docs/snapmyfridge-plan.md`. Subscription billing (Stripe), cancellation, statutory withdrawal and refunds follow `docs/billing-withdrawal-plan.md`. The Smart Shopping Basket (country-filtered, Admin-managed retailers; Shopping List handoff to supermarkets) follows `docs/smart-shopping-basket-plan.md`.
 
 **Visual design source of truth (replaces the older screens above):**
 - The "FridgeFork Kitchen" design system lives in `docs/design/kitchen/system/`: the brand book `README.md`, `tokens.json`, and a `README.md` and `preview.html` per component.

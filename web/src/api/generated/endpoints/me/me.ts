@@ -133,6 +133,10 @@ import type {
 } from '../../model/getMyMealPlanParams';
 
 import type {
+  GetShoppingBasketParams
+} from '../../model/getShoppingBasketParams';
+
+import type {
   HttpValidationProblemDetails
 } from '../../model/httpValidationProblemDetails';
 
@@ -159,6 +163,10 @@ import type {
 import type {
   ListMyScansParams
 } from '../../model/listMyScansParams';
+
+import type {
+  ListShopRetailersParams
+} from '../../model/listShopRetailersParams';
 
 import type {
   MealPlanEntryDto
@@ -259,6 +267,18 @@ import type {
 import type {
   SetShoppingListRecipeServingsRequest
 } from '../../model/setShoppingListRecipeServingsRequest';
+
+import type {
+  SetShoppingPreferenceRequest
+} from '../../model/setShoppingPreferenceRequest';
+
+import type {
+  ShopRetailersResponse
+} from '../../model/shopRetailersResponse';
+
+import type {
+  ShoppingBasketResponse
+} from '../../model/shoppingBasketResponse';
 
 import type {
   ShoppingListPreviewResponse
@@ -5061,6 +5081,310 @@ export const useSetMyActiveFridge = <TError = ErrorType<HttpValidationProblemDet
         TContext
       > => {
       return useMutation(getSetMyActiveFridgeMutationOptions(options), queryClient);
+    }
+    export const getListShopRetailersUrl = (params?: ListShopRetailersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/me/shopping-basket/retailers?${stringifiedParams}` : `/api/v1/me/shopping-basket/retailers`
+}
+
+/**
+ * Pro and above (403 `feature-requires-pro` below, `feature-disabled` when the feature is off). `countries`: the ISO codes of countries with at least one retailer visible to the caller (enabled, and public or granted to the caller or the caller's active organization). `country`: `?country=` (two letters) when given, even if it has no retailers (then `retailers` is empty); otherwise the first of the account's country, the organization's country and the UI language (`fi` → FI, `bg` → BG) that is in `countries`; otherwise null. `retailers`: the visible retailers of `country`, in the admin's order (restricted ones look like any other). `preferredRetailerCode`: the shop remembered for `country`, when still visible.
+ * @summary Countries and retailers I can shop at (Pro+)
+ */
+export const listShopRetailers = async (params?: ListShopRetailersParams, options?: Parameters<typeof apiFetch>[1]): Promise<ShopRetailersResponse> => {
+
+  return apiFetch<ShopRetailersResponse>(getListShopRetailersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListShopRetailersQueryKey = (params?: ListShopRetailersParams,) => {
+    return [
+    `/api/v1/me/shopping-basket/retailers`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListShopRetailersQueryOptions = <TData = Awaited<ReturnType<typeof listShopRetailers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: ListShopRetailersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listShopRetailers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListShopRetailersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listShopRetailers>>> = ({ signal }) => listShopRetailers(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listShopRetailers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListShopRetailersQueryResult = NonNullable<Awaited<ReturnType<typeof listShopRetailers>>>
+export type ListShopRetailersQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useListShopRetailers<TData = Awaited<ReturnType<typeof listShopRetailers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  ListShopRetailersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listShopRetailers>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listShopRetailers>>,
+          TError,
+          Awaited<ReturnType<typeof listShopRetailers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListShopRetailers<TData = Awaited<ReturnType<typeof listShopRetailers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListShopRetailersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listShopRetailers>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listShopRetailers>>,
+          TError,
+          Awaited<ReturnType<typeof listShopRetailers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListShopRetailers<TData = Awaited<ReturnType<typeof listShopRetailers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListShopRetailersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listShopRetailers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Countries and retailers I can shop at (Pro+)
+ */
+
+export function useListShopRetailers<TData = Awaited<ReturnType<typeof listShopRetailers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListShopRetailersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listShopRetailers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListShopRetailersQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getGetShoppingBasketUrl = (params?: GetShoppingBasketParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/me/shopping-basket?${stringifiedParams}` : `/api/v1/me/shopping-basket`
+}
+
+/**
+ * Read-only: nothing is ticked, removed or added to the fridge. `retailer` (required): a retailer code visible to the caller; anything else (unknown, disabled, restricted without a grant) answers 404. `items`: the **unchecked** shopping-list items in list order; `skippedChecked`: how many checked items were left out. Per item: `name` (request language), `toBuy` (exactly the list page's `total`), `sourceCount`, `searchTerm` in the retailer's `searchLanguage` (the Admin-reviewed term, else the product name in that language, else English; `searchTermReviewed` = false on a fallback), `packEstimate` (only from a reviewed typical pack in a unit comparable with `toBuy`: `packs` = ceil(max(toBuy) / pack), `buys` = packs × pack; null = check the pack size) and `links.search` (https on the retailer's host, the term URL-escaped; null when the retailer's URL is unusable). `links.product` is always null in this phase.
+ * @summary My shopping list prepared for a retailer (Pro+)
+ */
+export const getShoppingBasket = async (params?: GetShoppingBasketParams, options?: Parameters<typeof apiFetch>[1]): Promise<ShoppingBasketResponse> => {
+
+  return apiFetch<ShoppingBasketResponse>(getGetShoppingBasketUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetShoppingBasketQueryKey = (params?: GetShoppingBasketParams,) => {
+    return [
+    `/api/v1/me/shopping-basket`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetShoppingBasketQueryOptions = <TData = Awaited<ReturnType<typeof getShoppingBasket>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: GetShoppingBasketParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShoppingBasket>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetShoppingBasketQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getShoppingBasket>>> = ({ signal }) => getShoppingBasket(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getShoppingBasket>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetShoppingBasketQueryResult = NonNullable<Awaited<ReturnType<typeof getShoppingBasket>>>
+export type GetShoppingBasketQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useGetShoppingBasket<TData = Awaited<ReturnType<typeof getShoppingBasket>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  GetShoppingBasketParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShoppingBasket>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getShoppingBasket>>,
+          TError,
+          Awaited<ReturnType<typeof getShoppingBasket>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetShoppingBasket<TData = Awaited<ReturnType<typeof getShoppingBasket>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: GetShoppingBasketParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShoppingBasket>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getShoppingBasket>>,
+          TError,
+          Awaited<ReturnType<typeof getShoppingBasket>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetShoppingBasket<TData = Awaited<ReturnType<typeof getShoppingBasket>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: GetShoppingBasketParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShoppingBasket>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary My shopping list prepared for a retailer (Pro+)
+ */
+
+export function useGetShoppingBasket<TData = Awaited<ReturnType<typeof getShoppingBasket>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: GetShoppingBasketParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShoppingBasket>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetShoppingBasketQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getSetShoppingPreferenceUrl = () => {
+
+
+
+
+  return `/api/v1/me/shopping-basket/preference`
+}
+
+/**
+ * `retailerCode` must be visible to the caller (404 otherwise). Its country is the key: one remembered shop per country, returned as `preferredRetailerCode` by `GET /me/shopping-basket/retailers`. 204.
+ * @summary Remember my shop for its country (Pro+)
+ */
+export const setShoppingPreference = async (setShoppingPreferenceRequest: SetShoppingPreferenceRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<void>(getSetShoppingPreferenceUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setShoppingPreferenceRequest)
+  }
+);}
+
+
+
+
+
+export const getSetShoppingPreferenceMutationKey = () => ['setShoppingPreference'] as const;
+
+export const getSetShoppingPreferenceMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setShoppingPreference>>, TError,SetShoppingPreferenceMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setShoppingPreference>>, TError,SetShoppingPreferenceMutationVariables, TContext> => {
+
+const mutationKey = getSetShoppingPreferenceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setShoppingPreference>>, SetShoppingPreferenceMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setShoppingPreference(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetShoppingPreferenceMutationResult = NonNullable<Awaited<ReturnType<typeof setShoppingPreference>>>
+    export type SetShoppingPreferenceMutationBody = BodyType<SetShoppingPreferenceRequest>
+    export type SetShoppingPreferenceMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type SetShoppingPreferenceMutationVariables = {data: BodyType<SetShoppingPreferenceRequest>}
+
+    /**
+ * @summary Remember my shop for its country (Pro+)
+ */
+export const useSetShoppingPreference = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setShoppingPreference>>, TError,SetShoppingPreferenceMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setShoppingPreference>>,
+        TError,
+        SetShoppingPreferenceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetShoppingPreferenceMutationOptions(options), queryClient);
     }
     export const getGetMyProfileUrl = () => {
 

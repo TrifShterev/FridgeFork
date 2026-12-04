@@ -78,6 +78,8 @@ export const GUEST_CAPABILITIES: CapabilitiesDto = {
   cookbookLimit: 0,
   canUsePlanner: false,
   plannerDaysAhead: 0,
+  canUseSmartBasket: false,
+  smartBasketEnabled: false,
   canSaveFridges: false,
   extraFridgeLimit: 0,
   canManageCompanyUsers: false,
