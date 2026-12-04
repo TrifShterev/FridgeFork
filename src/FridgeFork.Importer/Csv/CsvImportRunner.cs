@@ -352,6 +352,7 @@ internal sealed class CsvImportRunner(ImporterSettings settings)
     private ServiceProvider BuildServices()
     {
         var services = new ServiceCollection();
+        services.AddImporterConsoleLogging();
         services.AddAi(settings.Configuration);
         services.AddStorage(settings.Configuration, new ImporterHostEnvironment(ImporterSettings.RepositoryRoot()));
         var provider = services.BuildServiceProvider();
@@ -360,7 +361,7 @@ internal sealed class CsvImportRunner(ImporterSettings settings)
         Console.WriteLine(ai.Provider == AiProvider.Fake
             ? "AI provider: Fake (no real calls)."
             : ai.Provider == AiProvider.OpenRouter
-            ? $"AI provider: OpenRouter, bulk model {ai.OpenRouter.EffectiveBulkModel}, instant model {ai.OpenRouter.InstantModel}, classification model {ai.OpenRouter.ClassificationModel}, fallback model {ai.OpenRouter.FallbackModel ?? "none"}. REAL CALLS: cap {ai.OpenRouter.MaxRequestsPerDay:N0} billable requests per run, {ai.OpenRouter.RequestsPerMinute} per minute."
+            ? ImporterLogging.OpenRouterBanner(ai)
             : $"AI provider: {ai.Provider}, model {ai.Model}. REAL CALLS: the daily cap is {ai.Gemini.MaxRequestsPerDay:N0} requests per run, {ai.Gemini.RequestsPerMinute} per minute.");
 
         var storage = provider.GetRequiredService<IOptions<StorageOptions>>().Value;

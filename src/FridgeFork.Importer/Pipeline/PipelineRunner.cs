@@ -26,13 +26,14 @@ internal sealed class PipelineRunner(ImporterSettings settings)
     private ServiceProvider BuildAi()
     {
         var services = new ServiceCollection();
+        services.AddImporterConsoleLogging();
         services.AddAi(settings.Configuration);
         var provider = services.BuildServiceProvider();
         var ai = provider.GetRequiredService<IOptions<AiOptions>>().Value;
         Console.WriteLine(ai.Provider == AiProvider.Fake
             ? "AI provider: Fake (no real calls)."
             : ai.Provider == AiProvider.OpenRouter
-            ? $"AI provider: OpenRouter, bulk model {ai.OpenRouter.EffectiveBulkModel}, instant model {ai.OpenRouter.InstantModel}, classification model {ai.OpenRouter.ClassificationModel}, fallback model {ai.OpenRouter.FallbackModel ?? "none"}. REAL CALLS: cap {ai.OpenRouter.MaxRequestsPerDay:N0} billable requests per run, {ai.OpenRouter.RequestsPerMinute} per minute."
+            ? ImporterLogging.OpenRouterBanner(ai)
             :$"AI provider: {ai.Provider}, model {ai.Model}. REAL CALLS: the daily cap is {ai.Gemini.MaxRequestsPerDay:N0} requests per run, {ai.Gemini.RequestsPerMinute} per minute.");
         Console.WriteLine($"Staging folder: {_staging.Root}");
         return provider;
