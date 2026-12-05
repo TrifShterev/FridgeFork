@@ -7,6 +7,7 @@ using FridgeFork.Application.Admin.Comments;
 using FridgeFork.Application.Admin.GoLive;
 using FridgeFork.Application.Admin.Organizations;
 using FridgeFork.Application.Admin.Recipes;
+using FridgeFork.Application.Admin.Retailers;
 using FridgeFork.Application.Admin.ReviewQueue;
 using FridgeFork.Application.Admin.Translations;
 using FridgeFork.Application.Admin.Users;
@@ -27,6 +28,7 @@ using FridgeFork.Application.Recipes.GetRecipe;
 using FridgeFork.Application.Recipes.SearchCatalogue;
 using FridgeFork.Application.Recipes.Seo;
 using FridgeFork.Application.Saved;
+using FridgeFork.Application.ShoppingBasket;
 using FridgeFork.Application.ShoppingList;
 using FridgeFork.Application.Spins;
 using FridgeFork.Application.Site;
@@ -511,6 +513,42 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<DeleteMyAccountRequest>, DeleteMyAccountRequestValidator>();
         services.TryAddSingleton<IValidator<SmsCodeRequest>, SmsCodeRequestValidator>();
         services.TryAddSingleton<IValidator<ExternalStartQuery>, ExternalStartQueryValidator>();
+
+        // Smart Shopping Basket (/me/shopping-basket, Pro and above) and its admin side (/admin/retailers, /admin/shop-hints,
+        // Admin and above). ShoppingBasketOptions: the API registers the configured value first (ShoppingBasket:*); this is
+        // the fallback. IRetailerStore, IRetailerGrantStore, IUserShoppingPreferenceStore and IShopHintStore come from
+        // AddPersistence(). No AI port is involved: shop hints are drafted offline by the importer.
+        services.TryAddSingleton(new ShoppingBasketOptions());
+        services.TryAddScoped<ListShopRetailersHandler>();
+        services.TryAddScoped<GetShoppingBasketHandler>();
+        services.TryAddScoped<SetShoppingPreferenceHandler>();
+        services.TryAddScoped<ListAdminRetailersHandler>();
+        services.TryAddScoped<GetAdminRetailerHandler>();
+        services.TryAddScoped<CreateRetailerHandler>();
+        services.TryAddScoped<UpdateRetailerHandler>();
+        services.TryAddScoped<ListRetailerGrantsHandler>();
+        services.TryAddScoped<AddRetailerGrantHandler>();
+        services.TryAddScoped<RevokeRetailerGrantHandler>();
+        services.TryAddScoped<ListRetailerOrganizationOptionsHandler>();
+        services.TryAddSingleton<IValidator<RetailerOrganizationOptionsQuery>, RetailerOrganizationOptionsQueryValidator>();
+        services.TryAddScoped<ListShopHintsHandler>();
+        services.TryAddScoped<ReviewShopHintsHandler>();
+        services.TryAddScoped<UpdateCatalogueHintsHandler>();
+        services.TryAddSingleton<IValidator<ListShopRetailersQuery>, ListShopRetailersQueryValidator>();
+        services.TryAddSingleton<IValidator<GetShoppingBasketQuery>, GetShoppingBasketQueryValidator>();
+        services.TryAddSingleton<IValidator<SetShoppingPreferenceRequest>, SetShoppingPreferenceRequestValidator>();
+        services.TryAddSingleton<IValidator<AdminRetailerListQuery>, AdminRetailerListQueryValidator>();
+        services.TryAddSingleton<IValidator<RetailerIdQuery>, RetailerIdQueryValidator>();
+        services.TryAddSingleton<IValidator<RetailerWriteRequest>, RetailerWriteRequestValidator>();
+        services.TryAddSingleton<IValidator<UpdateRetailerCommand>, UpdateRetailerCommandValidator>();
+        services.TryAddSingleton<IValidator<AddRetailerGrantRequest>, AddRetailerGrantRequestValidator>();
+        services.TryAddSingleton<IValidator<AddRetailerGrantCommand>, AddRetailerGrantCommandValidator>();
+        services.TryAddSingleton<IValidator<RevokeRetailerGrantCommand>, RevokeRetailerGrantCommandValidator>();
+        services.TryAddSingleton<IValidator<ShopHintQueueQuery>, ShopHintQueueQueryValidator>();
+        services.TryAddSingleton<IValidator<ReviewShopHintsRequest>, ReviewShopHintsRequestValidator>();
+        services.TryAddSingleton<IValidator<ReviewShopHintsCommand>, ReviewShopHintsCommandValidator>();
+        services.TryAddSingleton<IValidator<UpdateCatalogueHintsRequest>, UpdateCatalogueHintsRequestValidator>();
+        services.TryAddSingleton<IValidator<UpdateCatalogueHintsCommand>, UpdateCatalogueHintsCommandValidator>();
 
         return services;
     }

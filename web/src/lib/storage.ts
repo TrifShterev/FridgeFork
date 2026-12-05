@@ -69,3 +69,31 @@ export function writeVersioned(key: string, version: number, data: unknown): boo
     return false;
   }
 }
+
+function sessionStore(): Storage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** sessionStorage read (per browser tab); null when missing or unavailable. */
+export function readSessionString(key: string): string | null {
+  try {
+    return sessionStore()?.getItem(key) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeSessionString(key: string, value: string): boolean {
+  try {
+    const s = sessionStore();
+    if (!s) return false;
+    s.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}

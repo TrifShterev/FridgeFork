@@ -1,7 +1,7 @@
 # FridgeFork — Agent Team Rules
 
 Every AI agent working in this repo follows this file. When it conflicts with an agent's own file, this file wins.
-Product and architecture source of truth: `FridgeFork — App Architecture & Tech Stack.docx` (same content as the `.pdf`; screens: `FridgeFork — Recipe Web App-PDF.pdf`, also packed in `FridgeFork — Recipe Web App.html`), with the overrides below. The phase-by-phase build plan is `docs/implementation-plan.md`. The SnapMyFridge feature (fridge photo → AI detections → user review → My Fridge) follows `docs/snapmyfridge-plan.md`. Subscription billing (Stripe), cancellation, statutory withdrawal and refunds follow `docs/billing-withdrawal-plan.md`.
+Product and architecture source of truth: `FridgeFork — App Architecture & Tech Stack.docx` (same content as the `.pdf`; screens: `FridgeFork — Recipe Web App-PDF.pdf`, also packed in `FridgeFork — Recipe Web App.html`), with the overrides below. The phase-by-phase build plan is `docs/implementation-plan.md`. The SnapMyFridge feature (fridge photo → AI detections → user review → My Fridge) follows `docs/snapmyfridge-plan.md`. Subscription billing (Stripe), cancellation, statutory withdrawal and refunds follow `docs/billing-withdrawal-plan.md`. The Smart Shopping Basket (country-filtered, Admin-managed retailers; Shopping List handoff to supermarkets) follows `docs/smart-shopping-basket-plan.md`.
 
 **Visual design source of truth (replaces the older screens above):**
 - The "FridgeFork Kitchen" design system lives in `docs/design/kitchen/system/`: the brand book `README.md`, `tokens.json`, and a `README.md` and `preview.html` per component.
@@ -17,7 +17,7 @@ The current redesign + SEO + blog round follows `docs/redesign-seo-plan.md`. The
 | Frontend | React 19, TypeScript (strict), Vite, React Router, CSS Modules + FridgeFork tokens as CSS variables, TanStack Query via an Orval-generated client, react-i18next (`bg`, `en`, `fi`) |
 | Backend | .NET 10 LTS / C# 14, ASP.NET Core Minimal APIs (a REST API under `/api/v1`), OpenAPI + Scalar, FluentValidation, EF Core 10 (SQL Server), ASP.NET Core Identity + JWT |
 | Database | SQL Server 2025 Developer on the native default instance `MSSQLSERVER` (Windows auth) for development; the `mcr.microsoft.com/mssql/server:2025-latest` container for Testcontainers and CI; Azure SQL free offer in production |
-| AI | OpenRouter. Primary model `google/gemma-4-31b-it` for every task: web recipe search (OpenRouter web search plugin), bulk BG → EN/FI translation and catalogue classification (via the batch API), and instant translation. On failure, a task is retried once on `openai/gpt-6-luna-pro` |
+| AI | OpenRouter. Primary model `google/gemma-4-31b-it` for synchronous tasks: web recipe search (OpenRouter web search plugin), instant translation and catalogue classification. On failure, a task is retried once on `openai/gpt-6-luna-pro`. Bulk jobs on the batch API (BG → EN/FI translation, shop hints) use `openai/gpt-6-luna-pro:batch`, falling back to `google/gemma-4-31b-it`; Gemma has no batch variant on OpenRouter. SnapMyFridge vision uses `google/gemini-3.5-flash-lite`, falling back to `google/gemma-4-31b-it` |
 | Tests | xUnit (unit + integration with Testcontainers SQL Server), Cypress (component tests, E2E **and** the production smoke test). Cypress is the only UI test tool: no Vitest, Jest, Testing Library or Playwright |
 
 **Overrides to the architecture doc:**

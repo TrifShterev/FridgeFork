@@ -37,6 +37,9 @@ public enum AiTask
 
     /// <summary>Listing the food products visible in one fridge photo (SnapMyFridge). Sends an image; synchronous, user-facing, vision model.</summary>
     DetectFridgeProducts = 9,
+
+    /// <summary>Drafting web-shop search terms and typical pack sizes for catalogue products (Smart Shopping Basket). Offline batch only, never at request time.</summary>
+    DraftShopHints = 10,
 }
 
 /// <summary>One image sent with a request (vision tasks). The bytes are never logged.</summary>

@@ -9,11 +9,13 @@ import { ActionMenu, type ActionMenuItem } from '../../ui/ActionMenu/ActionMenu'
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { cx } from '../../ui/cx';
-import { CopyIcon, FridgeIcon, PrintIcon, TrashIcon } from '../../ui/Icon/icons';
+import { CartIcon, CopyIcon, FridgeIcon, PrintIcon, TrashIcon } from '../../ui/Icon/icons';
 import { Modal } from '../../ui/Modal/Modal';
 import { useIsPhone } from '../../ui/useIsPhone';
 import { VisuallyHidden } from '../../ui/VisuallyHidden/VisuallyHidden';
+import { useCapabilities, useCapabilitiesPending } from '../auth/session';
 import { FillFromPlannerCard } from './FillFromPlannerCard';
+import { ShopMissingLocked } from './ShopMissingLocked';
 import styles from './ShoppingPage.module.css';
 import { ShoppingReceiptRow } from './ShoppingReceiptRow';
 
@@ -112,6 +114,9 @@ export function ShoppingListPageView({
   const [announcement, setAnnouncement] = useState('');
   const [deleteOpen, setDeleteOpen] = useState(false);
   const refocus = useRefocus(listRef, headingRef);
+  // Shop missing products: nothing while the capabilities load (they are guest defaults until GET /me answers).
+  const capabilitiesPending = useCapabilitiesPending();
+  const { canUseSmartBasket, smartBasketEnabled } = useCapabilities();
 
   const ordered = useMemo(() => flatOrder(list.items), [list.items]);
   const empty = list.totalCount === 0;
@@ -152,6 +157,9 @@ export function ShoppingListPageView({
     setDeleteOpen(true);
   };
 
+  const canShop = !capabilitiesPending && smartBasketEnabled && canUseSmartBasket && list.totalCount - list.checkedCount > 0;
+  const shopLocked = !capabilitiesPending && smartBasketEnabled && !canUseSmartBasket && !empty;
+
   const menuItems: ActionMenuItem[] = [
     {
       key: 'copy',
@@ -161,6 +169,17 @@ export function ShoppingListPageView({
       'data-cy': 'shopping-list-copy',
     },
   ];
+  if (canShop) {
+    menuItems.unshift({
+      key: 'shop',
+      label: t('shoppingBasket.entry'),
+      icon: <CartIcon size={18} />,
+      onSelect: () => {
+        void navigate(paths.shoppingBasket(lang));
+      },
+      'data-cy': 'shopping-basket-entry',
+    });
+  }
   if (canPrint) {
     menuItems.push({
       key: 'print',
@@ -201,6 +220,11 @@ export function ShoppingListPageView({
           empty ? null : <ActionMenu label={t('shoppingList.moreActions')} items={menuItems} data-cy="shopping-list-menu" />
         ) : empty ? null : (
           <div className={styles.headActions} inert={pickerOpen}>
+            {canShop ? (
+              <ButtonLink to={paths.shoppingBasket(lang)} variant="primary" size="md" iconStart={<CartIcon size={16} />} data-cy="shopping-basket-entry">
+                {t('shoppingBasket.entry')}
+              </ButtonLink>
+            ) : null}
             <Button variant="outline" size="md" iconStart={<CopyIcon size={16} />} onClick={onCopy} data-cy="shopping-list-copy">
               {t('shoppingList.copy')}
             </Button>
@@ -310,6 +334,7 @@ export function ShoppingListPageView({
               </Button>
             </section>
           )}
+          {shopLocked ? <ShopMissingLocked /> : null}
           <FillFromPlannerCard />
         </aside>
       </div>

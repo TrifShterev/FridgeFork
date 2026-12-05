@@ -24,6 +24,10 @@ public sealed class UserContentEraser(FridgeForkDbContext db) : IUserContentEras
                 .SetProperty(w => w.Name, (string?)null)
                 .SetProperty(w => w.Email, (string?)null), cancellationToken);
 
+        // Smart Shopping Basket personal data (also cascades with the account row; explicit so it holds if erase anonymises).
+        await db.UserShoppingPreferences.Where(p => p.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+        await db.RetailerAccessGrants.Where(g => g.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+
         // 1. Review history is never rewritten.
         if (await db.ApprovalBatches.AsNoTracking().AnyAsync(b => b.AdminId == userId, cancellationToken))
         {

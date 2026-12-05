@@ -7382,6 +7382,228 @@
         ]
       }
     },
+    "/api/v1/me/shopping-basket/retailers": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Countries and retailers I can shop at (Pro+)",
+        "description": "Pro and above (403 `feature-requires-pro` below, `feature-disabled` when the feature is off). `countries`: the ISO codes of countries with at least one retailer visible to the caller (enabled, and public or granted to the caller or the caller's active organization). `country`: `?country=` (two letters) when given, even if it has no retailers (then `retailers` is empty); otherwise the first of the account's country, the organization's country and the UI language (`fi` → FI, `bg` → BG) that is in `countries`; otherwise null. `retailers`: the visible retailers of `country`, in the admin's order (restricted ones look like any other). `preferredRetailerCode`: the shop remembered for `country`, when still visible.",
+        "operationId": "ListShopRetailers",
+        "parameters": [
+          {
+            "name": "country",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopRetailersResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/shopping-basket": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "My shopping list prepared for a retailer (Pro+)",
+        "description": "Read-only: nothing is ticked, removed or added to the fridge. `retailer` (required): a retailer code visible to the caller; anything else (unknown, disabled, restricted without a grant) answers 404. `items`: the **unchecked** shopping-list items in list order; `skippedChecked`: how many checked items were left out. Per item: `name` (request language), `toBuy` (exactly the list page's `total`), `sourceCount`, `searchTerm` in the retailer's `searchLanguage` (the Admin-reviewed term, else the product name in that language, else English; `searchTermReviewed` = false on a fallback), `packEstimate` (only from a reviewed typical pack in a unit comparable with `toBuy`: `packs` = ceil(max(toBuy) / pack), `buys` = packs × pack; null = check the pack size) and `links.search` (https on the retailer's host, the term URL-escaped; null when the retailer's URL is unusable). `links.product` is always null in this phase.",
+        "operationId": "GetShoppingBasket",
+        "parameters": [
+          {
+            "name": "retailer",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingBasketResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/shopping-basket/preference": {
+      "put": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Remember my shop for its country (Pro+)",
+        "description": "`retailerCode` must be visible to the caller (404 otherwise). Its country is the key: one remembered shop per country, returned as `preferredRetailerCode` by `GET /me/shopping-basket/retailers`. 204.",
+        "operationId": "SetShoppingPreference",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetShoppingPreferenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/auth/register": {
       "post": {
         "tags": [
@@ -13877,6 +14099,971 @@
         ]
       }
     },
+    "/api/v1/admin/retailers": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "List retailers (Admin)",
+        "description": "Every retailer, enabled or not, public or restricted, ordered by country, sort order, name and code, each with its `grantCount`. Optional `country` (two letters) filters.",
+        "operationId": "ListAdminRetailers",
+        "parameters": [
+          {
+            "name": "country",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRetailerListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Add a retailer (Admin)",
+        "description": "`code` 1–40 letters, digits and single hyphens (stored lower-case; 409 `code` = `retailer-code-taken`), `name` 1–80 chars plain text, `countryCode` two letters, `kind`, `visibility`, `isEnabled`, `sortOrder` 0–10000, `searchLanguage`. URLs (max 300): `homeUrl` absolute https without credentials or fragment, its host allowed by `ShoppingBasket:AllowedHostSuffixes` (empty = any); `searchUrlTemplate` and optional `productUrlTemplate` https on the same host and port as `homeUrl`, exactly one `{q}` in the query or the last path segment, no other braces, credentials or fragment. `capabilities` are set by the server (`searchLink`, plus `productLink` with a product template). Audited (`retailers.create`). 201 with `Location`.",
+        "operationId": "CreateRetailer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetailerWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRetailerDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/retailers/organization-options": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Organizations to grant a retailer to (Admin)",
+        "description": "The organization picker of the grant form: `{ id, name, isActive }` only, no member data. Optional `q` (max 100 chars plain text) matches the name (and the registry id); `limit` 1–50 (default 20). Active and deactivated organizations, ordered by name. Not audited.",
+        "operationId": "ListRetailerOrganizationOptions",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetailerOrganizationOptionsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/retailers/{id}": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "One retailer (Admin)",
+        "description": "404 unknown id.",
+        "operationId": "GetAdminRetailer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRetailerDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Change a retailer (Admin)",
+        "description": "Replaces every field (the same rules as create; 409 `retailer-code-taken`). Set `isEnabled` false to hide it from everyone; there is no delete. Grants and remembered shops are kept. 404 unknown id. Audited (`retailers.update`, each changed field before and after) when something changed.",
+        "operationId": "UpdateRetailer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetailerWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRetailerDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/retailers/{id}/grants": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "A retailer's access grants (Admin)",
+        "description": "Newest first, each with the user's e-mail or the organization's name. 404 unknown retailer.",
+        "operationId": "ListRetailerGrants",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetailerGrantListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Grant a retailer to a user or an organization (Admin)",
+        "description": "Exactly one of `userEmail`, `userId` and `organizationId` (400 on `target` otherwise); optional `note` (max 200 chars plain text). An organization grant applies to its members while the organization is active. Granting a public retailer is allowed and harmless. 404 unknown retailer, user or organization; 409 `code` = `retailer-grant-exists`. Audited (`retailers.grant`; ids only, never the e-mail). 201.",
+        "operationId": "AddRetailerGrant",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddRetailerGrantRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetailerGrantDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/retailers/{id}/grants/{grantId}": {
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Revoke a retailer access grant (Admin)",
+        "description": "The retailer disappears for that user or organization on their next request. 404 when no such grant exists on the retailer. Audited (`retailers.revoke`). 204.",
+        "operationId": "RevokeRetailerGrant",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "grantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/shop-hints": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Shop-hint review queue (Admin)",
+        "description": "Products whose search term in `lang` (`bg`, `en`, `fi`; default the request language) or whose typical pack has `status` (`draft` by default, or `reviewed`), most shopping lists first. Each row has the product's names in every language, both hints as stored (any status) and `listCount`. Paged: `page`, `pageSize` 1–100 (default 25). Users only ever see `reviewed` hints.",
+        "operationId": "ListShopHints",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Language"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ShopHintStatus"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopHintPageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/products/{id}/shop-hints": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Approve or edit a product's shop hints (Admin)",
+        "description": "`lang` (required) names the search term's language. `shopSearchTerm` (1–80 chars plain text) or `removeShopSearchTerm`; `typicalPack` (a single amount above 0 in a real unit) or `removeTypicalPack`; `approve` marks the new or existing values `reviewed` (without it new values are stored as `draft`). At least one must ask for something. 404 unknown product; 409 `code` = `product-translation-missing` when the product has no `lang` translation to hold the term. Audited (`products.shop-hints-reviewed`). Returns the product's hints afterwards.",
+        "operationId": "ReviewShopHints",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewShopHintsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopHintDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/products/{id}/catalogue-hints": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Correct a product's names and set its shop hints in every language (Admin)",
+        "description": "One call from the shop-hint card, applied in one unit of work. `bg`, `en`, `fi` (each optional): `name` (1–100 chars plain text) replaces that language's name — a translated name becomes `Reviewed`, the source name stays `Source`, a language without a name gets one; `shopSearchTerm` (1–80 chars plain text) or `removeShopSearchTerm`. `typicalPack` (a single amount above 0 in a real unit) or `removeTypicalPack`. `approve` marks every given term (for a given language without a term, its existing term) and the new or existing pack `reviewed`; without it new terms and packs are `draft`. At least one part must ask for something. Synonyms are never touched. Product search and the queue show new names at once. Optional `lang` (default the request language) picks `name`/`shopSearchTerm` of the response; `terms` has every language. 404 unknown product; 409 `code` = `product-translation-missing` when a term is set for a language with no name and none is given. Audited (`products.names-updated` with per-language old/new names; `products.shop-hints-reviewed` for terms, pack, approve).",
+        "operationId": "UpdateProductCatalogueHints",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Language"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCatalogueHintsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopHintDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/me/billing/checkout-quote": {
       "post": {
         "tags": [
@@ -14958,6 +16145,48 @@
           }
         },
         "description": "What \"Add to cookbook\" did."
+      },
+      "AddRetailerGrantRequest": {
+        "required": [
+          "userEmail",
+          "userId",
+          "organizationId",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "userEmail": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The user's e-mail (max 256), or null."
+          },
+          "userId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The user's id, or null.",
+            "format": "uuid"
+          },
+          "organizationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The organization's id (every member, while it is active), or null.",
+            "format": "uuid"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Optional note, max 200 characters of one-line plain text (e.g. \"customer number given by the user\")."
+          }
+        },
+        "description": "A new access grant (`POST /api/v1/admin/retailers/{id}/grants`). Give <b>exactly one</b> of `userEmail`,\n`userId` and `organizationId`."
       },
       "AddShoppingListItemsRequest": {
         "required": [
@@ -16251,6 +17480,121 @@
         "type": "string",
         "description": "The kinds of refund an admin issues (withdrawal refunds come from the withdrawal flow only). On the wire: `serviceDefect`, `goodwill`."
       },
+      "AdminRetailerDto": {
+        "required": [
+          "id",
+          "code",
+          "name",
+          "countryCode",
+          "kind",
+          "visibility",
+          "isEnabled",
+          "sortOrder",
+          "homeUrl",
+          "searchUrlTemplate",
+          "productUrlTemplate",
+          "searchLanguage",
+          "capabilities",
+          "grantCount",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The retailer id.",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "description": "Unique lower-case code."
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name (plain text)."
+          },
+          "countryCode": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2."
+          },
+          "kind": {
+            "description": "`consumer` or `wholesale`.",
+            "$ref": "#/components/schemas/RetailerKind"
+          },
+          "visibility": {
+            "description": "`public` (every Pro user of the country) or `restricted` (only granted users and organizations).",
+            "$ref": "#/components/schemas/RetailerVisibility"
+          },
+          "isEnabled": {
+            "type": "boolean",
+            "description": "False hides it from every user (there is no delete)."
+          },
+          "sortOrder": {
+            "type": "integer",
+            "description": "Ascending order within the country.",
+            "format": "int32"
+          },
+          "homeUrl": {
+            "type": "string",
+            "description": "The https home page."
+          },
+          "searchUrlTemplate": {
+            "type": "string",
+            "description": "The https search URL with exactly one `{q}`."
+          },
+          "productUrlTemplate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The https product URL with exactly one `{q}`, or null."
+          },
+          "searchLanguage": {
+            "description": "The language search terms are written in.",
+            "$ref": "#/components/schemas/Language"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RetailerCapability"
+            },
+            "description": "What it supports (`searchLink`; `productLink` with a product template)."
+          },
+          "grantCount": {
+            "type": "integer",
+            "description": "The number of access grants.",
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Created (UTC).",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Last changed (UTC).",
+            "format": "date-time"
+          }
+        },
+        "description": "A retailer as the admin sees it."
+      },
+      "AdminRetailerListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRetailerDto"
+            },
+            "description": "Every retailer (enabled or not), by country, sort order, name, code."
+          }
+        },
+        "description": "The admin's retailer list."
+      },
       "AdminStepDto": {
         "required": [
           "order",
@@ -17061,7 +18405,9 @@
           "canRateRecipes",
           "canManageCompanyUsers",
           "canModerateCompanyRecipes",
-          "canManageOrganizations"
+          "canManageOrganizations",
+          "canUseSmartBasket",
+          "smartBasketEnabled"
         ],
         "type": "object",
         "properties": {
@@ -17236,6 +18582,14 @@
           "canManageOrganizations": {
             "type": "boolean",
             "description": "Admin → Organizations: create, edit, deactivate and delete companies and their company admins. SuperAdmin only."
+          },
+          "canUseSmartBasket": {
+            "type": "boolean",
+            "description": "Smart Shopping Basket (\"Shop missing products\", `/me/shopping-basket`): hand the shopping list off to a retailer's own\nsite. Pro and above while `ShoppingBasket:Enabled` is on; below Pro show the locked card with the Pro upsell."
+          },
+          "smartBasketEnabled": {
+            "type": "boolean",
+            "description": "The Smart Shopping Basket is switched on for this deployment (`ShoppingBasket:Enabled`), whatever the caller's plan.\nWhen false, hide the basket entry points instead of showing the Pro upsell; when true and\nCanUseSmartBasket is false, the caller is below Pro (show the upsell)."
           }
         },
         "description": "What the signed-in user may do. Computed on the server from the role level (`Capabilities.For`), so the\nweb app never re-derives the rules; the server checks them again on every request. Every limit is per account;\n<b>null</b> means unlimited."
@@ -20217,6 +21571,38 @@
         },
         "description": "A refund (every column of `Refund`; `InitiatedBy` only says whether an admin issued it, never who)."
       },
+      "ExportRetailerGrant": {
+        "required": [
+          "retailerCode",
+          "retailerName",
+          "grantedAt",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "retailerCode": {
+            "type": "string",
+            "description": "The retailer's code."
+          },
+          "retailerName": {
+            "type": "string",
+            "description": "The retailer's name."
+          },
+          "grantedAt": {
+            "type": "string",
+            "description": "When it was granted (UTC).",
+            "format": "date-time"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The admin's note on the grant (e.g. \"customer number given by the user\"), or null."
+          }
+        },
+        "description": "A retailer access grant made directly to the user."
+      },
       "ExportSavedMenu": {
         "required": [
           "menuId",
@@ -20357,6 +21743,30 @@
         },
         "description": "A SnapMyFridge scan (metadata only: no photo is stored, and the model and cost fields are not the user's data)."
       },
+      "ExportShoppingBasket": {
+        "required": [
+          "preferences",
+          "grants"
+        ],
+        "type": "object",
+        "properties": {
+          "preferences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportShoppingPreference"
+            },
+            "description": "The remembered shop per country, by `CountryCode`."
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportRetailerGrant"
+            },
+            "description": "Direct access grants, by `GrantedAt`, then grant id."
+          }
+        },
+        "description": "The account's Smart Shopping Basket data. <b>Rules for the store:</b> every `UserShoppingPreferences` row of the\nuser, and every `RetailerAccessGrants` row whose `UserId` is the user. Grants made to the user's organization\nare the organization's data and are <b>not</b> included; the granting admin is never named."
+      },
       "ExportShoppingList": {
         "required": [
           "items",
@@ -20487,6 +21897,35 @@
           }
         },
         "description": "A recipe's need for a shopping-list product."
+      },
+      "ExportShoppingPreference": {
+        "required": [
+          "countryCode",
+          "retailerCode",
+          "retailerName",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "countryCode": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2."
+          },
+          "retailerCode": {
+            "type": "string",
+            "description": "The retailer's code."
+          },
+          "retailerName": {
+            "type": "string",
+            "description": "The retailer's name."
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When it was chosen (UTC).",
+            "format": "date-time"
+          }
+        },
+        "description": "The shop the user remembered for a country."
       },
       "ExportSubscription": {
         "required": [
@@ -22153,6 +23592,35 @@
         "type": "string",
         "description": "Content and UI languages. Bulgarian is the source language of the catalogue."
       },
+      "LanguageCatalogueHintsRequest": {
+        "required": [
+          "name",
+          "shopSearchTerm",
+          "removeShopSearchTerm"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A new product name in this language (1–100 characters of one-line plain text, trimmed), or null to leave it."
+          },
+          "shopSearchTerm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A new shop search term (1–80 characters of one-line plain text, trimmed), or null to leave it."
+          },
+          "removeShopSearchTerm": {
+            "type": "boolean",
+            "description": "Clear the term (not together with `shopSearchTerm`)."
+          }
+        },
+        "description": "One language of UpdateCatalogueHintsRequest."
+      },
       "LocalizedTextDto": {
         "required": [
           "lang",
@@ -23199,6 +24667,30 @@
         ],
         "type": "string"
       },
+      "PackEstimateDto": {
+        "required": [
+          "pack",
+          "packs",
+          "buys"
+        ],
+        "type": "object",
+        "properties": {
+          "pack": {
+            "description": "The typical pack (a single amount).",
+            "$ref": "#/components/schemas/QuantityDto"
+          },
+          "packs": {
+            "type": "integer",
+            "description": "How many packs cover `toBuy` (its upper bound).",
+            "format": "int32"
+          },
+          "buys": {
+            "description": "Packs × pack.",
+            "$ref": "#/components/schemas/QuantityDto"
+          }
+        },
+        "description": "An estimate from the reviewed typical pack: \"≈ `packs` × `pack`, typical pack\". Always an estimate, never the shelf."
+      },
       "PantryStapleAddedDto": {
         "required": [
           "productId",
@@ -23657,6 +25149,38 @@
           }
         },
         "description": "A product's new name in the translation's language."
+      },
+      "ProductNamesDto": {
+        "required": [
+          "bg",
+          "en",
+          "fi"
+        ],
+        "type": "object",
+        "properties": {
+          "bg": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Bulgarian."
+          },
+          "en": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "English."
+          },
+          "fi": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Finnish."
+          }
+        },
+        "description": "A product's names, for the reviewer (null where the product has none in that language)."
       },
       "ProfileDto": {
         "required": [
@@ -24607,6 +26131,235 @@
         },
         "description": "A new password from a reset link (`POST /api/v1/auth/password/reset`)."
       },
+      "RetailerCapability": {
+        "enum": [
+          "searchLink",
+          "productLink",
+          "sharedListImport",
+          "catalogue",
+          "storePrices",
+          "storeAvailability",
+          "savedListWrite",
+          "basketWrite",
+          "accountLink"
+        ],
+        "type": "string",
+        "description": "One retailer capability on the wire (the stored RetailerCapabilities flags, split into a list):\n`searchLink` (Phase 1), `productLink`, and the Phase 2/3 ones (`sharedListImport`, `catalogue`,\n`storePrices`, `storeAvailability`, `savedListWrite`, `basketWrite`, `accountLink`)."
+      },
+      "RetailerGrantDto": {
+        "required": [
+          "id",
+          "retailerId",
+          "userId",
+          "userEmail",
+          "organizationId",
+          "organizationName",
+          "grantedAt",
+          "grantedByUserId",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The grant id (revoke it with `DELETE .../grants/{grantId}`).",
+            "format": "uuid"
+          },
+          "retailerId": {
+            "type": "string",
+            "description": "The retailer.",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The granted user, or null.",
+            "format": "uuid"
+          },
+          "userEmail": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "That user's e-mail, or null."
+          },
+          "organizationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The granted organization, or null.",
+            "format": "uuid"
+          },
+          "organizationName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "That organization's name, or null."
+          },
+          "grantedAt": {
+            "type": "string",
+            "description": "When (UTC).",
+            "format": "date-time"
+          },
+          "grantedByUserId": {
+            "type": "string",
+            "description": "The admin who granted it.",
+            "format": "uuid"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The note (plain text), or null."
+          }
+        },
+        "description": "An access grant as the admin sees it."
+      },
+      "RetailerGrantListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RetailerGrantDto"
+            },
+            "description": "Newest first."
+          }
+        },
+        "description": "The grants of a retailer."
+      },
+      "RetailerKind": {
+        "enum": [
+          "consumer",
+          "wholesale"
+        ],
+        "type": "string"
+      },
+      "RetailerOrganizationOptionDto": {
+        "required": [
+          "id",
+          "name",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The organization id (the grant's `organizationId`).",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The company name (plain text; names may repeat)."
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "False when deactivated: a grant to it has no effect until the organization is active again."
+          }
+        },
+        "description": "An organization the admin can grant a restricted retailer to. No member data."
+      },
+      "RetailerOrganizationOptionsResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RetailerOrganizationOptionDto"
+            },
+            "description": "At most `limit` organizations, active and deactivated, ordered by name, then id."
+          }
+        },
+        "description": "The organization options, ordered by name."
+      },
+      "RetailerVisibility": {
+        "enum": [
+          "public",
+          "restricted"
+        ],
+        "type": "string"
+      },
+      "RetailerWriteRequest": {
+        "required": [
+          "code",
+          "name",
+          "countryCode",
+          "kind",
+          "visibility",
+          "isEnabled",
+          "sortOrder",
+          "homeUrl",
+          "searchUrlTemplate",
+          "productUrlTemplate",
+          "searchLanguage"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Unique code: 1–40 letters, digits and single hyphens (stored lower-case). 409 `retailer-code-taken` when taken."
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name: 1–80 characters of one-line plain text (trimmed)."
+          },
+          "countryCode": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2 (two letters, stored upper-case)."
+          },
+          "kind": {
+            "description": "`consumer` or `wholesale`.",
+            "$ref": "#/components/schemas/RetailerKind"
+          },
+          "visibility": {
+            "description": "`public` or `restricted`.",
+            "$ref": "#/components/schemas/RetailerVisibility"
+          },
+          "isEnabled": {
+            "type": "boolean",
+            "description": "False hides it from every user."
+          },
+          "sortOrder": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Ascending order within the country, 0–10000 (default 0).",
+            "format": "int32"
+          },
+          "homeUrl": {
+            "type": "string",
+            "description": "Absolute https URL without credentials or fragment (max 300); its host must pass `ShoppingBasket:AllowedHostSuffixes`."
+          },
+          "searchUrlTemplate": {
+            "type": "string",
+            "description": "https on the same host as `homeUrl`, exactly one `{q}` in the query or the last path segment, no credentials or fragment (max 300)."
+          },
+          "productUrlTemplate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Optional, the same rules as the search template; null for none."
+          },
+          "searchLanguage": {
+            "description": "The language search terms are written in (`bg`, `en`, `fi`).",
+            "$ref": "#/components/schemas/Language"
+          }
+        },
+        "description": "A new retailer, or its new values (`POST` / `PUT /api/v1/admin/retailers`)."
+      },
       "ReviewQueueItemDto": {
         "required": [
           "recipeId",
@@ -24750,6 +26503,54 @@
           }
         },
         "description": "A non-source translation in the queue."
+      },
+      "ReviewShopHintsRequest": {
+        "required": [
+          "lang",
+          "shopSearchTerm",
+          "removeShopSearchTerm",
+          "typicalPack",
+          "removeTypicalPack",
+          "approve"
+        ],
+        "type": "object",
+        "properties": {
+          "lang": {
+            "description": "The language of the search term.",
+            "$ref": "#/components/schemas/Language"
+          },
+          "shopSearchTerm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A new search term, 1–80 characters of one-line plain text (trimmed), or null to leave it."
+          },
+          "removeShopSearchTerm": {
+            "type": "boolean",
+            "description": "Clear the term (not together with `shopSearchTerm`)."
+          },
+          "typicalPack": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "A new typical pack: a single amount above 0 in a real unit (no range, not \"to taste\"), or null to leave it.",
+                "$ref": "#/components/schemas/QuantityDto"
+              }
+            ]
+          },
+          "removeTypicalPack": {
+            "type": "boolean",
+            "description": "Clear the pack (not together with `typicalPack`)."
+          },
+          "approve": {
+            "type": "boolean",
+            "description": "Mark the new or existing values `reviewed`; without it new values are stored as `draft`."
+          }
+        },
+        "description": "An admin's review of one product's shop hints (`PUT /api/v1/admin/products/{id}/shop-hints`). At least one of\nthe fields below must ask for something."
       },
       "RoleLevel": {
         "enum": [
@@ -25294,6 +27095,289 @@
         },
         "description": "The body of `PUT /api/v1/me/shopping-list/recipes/{recipeId}/servings`."
       },
+      "SetShoppingPreferenceRequest": {
+        "required": [
+          "retailerCode"
+        ],
+        "type": "object",
+        "properties": {
+          "retailerCode": {
+            "type": "string",
+            "description": "The retailer to remember (must be visible to the caller; its country is the key)."
+          }
+        },
+        "description": "The body of `PUT /api/v1/me/shopping-basket/preference`."
+      },
+      "ShopHintDto": {
+        "required": [
+          "productId",
+          "name",
+          "names",
+          "category",
+          "shopSearchTerm",
+          "shopSearchTermStatus",
+          "typicalPack",
+          "typicalPackStatus",
+          "listCount",
+          "terms"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "The product.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The product name in the queried language (the source name when it has none there), or null when the catalogue does not know it."
+          },
+          "names": {
+            "description": "The product's names in every language.",
+            "$ref": "#/components/schemas/ProductNamesDto"
+          },
+          "category": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The product group, or null when the catalogue does not know it.",
+                "$ref": "#/components/schemas/ProductCategory"
+              }
+            ]
+          },
+          "shopSearchTerm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The search term in the queried language, or null."
+          },
+          "shopSearchTermStatus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "`draft` or `reviewed`; null when there is no term.",
+                "$ref": "#/components/schemas/ShopHintStatus"
+              }
+            ]
+          },
+          "typicalPack": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The typical pack, or null.",
+                "$ref": "#/components/schemas/QuantityDto"
+              }
+            ]
+          },
+          "typicalPackStatus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "`draft` or `reviewed`; null when there is no pack.",
+                "$ref": "#/components/schemas/ShopHintStatus"
+              }
+            ]
+          },
+          "listCount": {
+            "type": "integer",
+            "description": "How many shopping lists contain the product.",
+            "format": "int32"
+          },
+          "terms": {
+            "description": "The search term (with its status) in every language, any status.",
+            "$ref": "#/components/schemas/ShopSearchTermsDto"
+          }
+        },
+        "description": "A product's shop hints as stored (any status)."
+      },
+      "ShopHintPageResponse": {
+        "required": [
+          "items",
+          "lang",
+          "status",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopHintDto"
+            },
+            "description": "Products with a hint in the status, most listed first."
+          },
+          "lang": {
+            "description": "The queried language.",
+            "$ref": "#/components/schemas/Language"
+          },
+          "status": {
+            "description": "The queried status.",
+            "$ref": "#/components/schemas/ShopHintStatus"
+          },
+          "page": {
+            "type": "integer",
+            "description": "Page number.",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "Page size.",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "Products matching the query.",
+            "format": "int32"
+          }
+        },
+        "description": "A page of the shop-hint review queue."
+      },
+      "ShopHintStatus": {
+        "enum": [
+          "draft",
+          "reviewed"
+        ],
+        "type": "string"
+      },
+      "ShopLinksDto": {
+        "required": [
+          "search",
+          "product"
+        ],
+        "type": "object",
+        "properties": {
+          "search": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The retailer's own search for `searchTerm` (https, on the retailer's host), or null when the retailer's search URL is unusable."
+          },
+          "product": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A retailer product page (Phase 2, from a reviewed mapping); always null in Phase 1."
+          }
+        },
+        "description": "The handoff links of a basket item."
+      },
+      "ShoppingBasketItemDto": {
+        "required": [
+          "productId",
+          "name",
+          "category",
+          "isPantryStaple",
+          "toBuy",
+          "sourceCount",
+          "searchTerm",
+          "searchTermReviewed",
+          "packEstimate",
+          "links"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "The product.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The product name in the request language (as on the shopping list)."
+          },
+          "category": {
+            "description": "The product group.",
+            "$ref": "#/components/schemas/ProductCategory"
+          },
+          "isPantryStaple": {
+            "type": "boolean",
+            "description": "A pantry staple (untick it by default: \"check your pantry\")."
+          },
+          "toBuy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The amount to buy, exactly the list page's `total`; null when the amounts do not add up or there are none.",
+                "$ref": "#/components/schemas/QuantityDto"
+              }
+            ]
+          },
+          "sourceCount": {
+            "type": "integer",
+            "description": "How many recipes it is on the list for (0 when added by hand only).",
+            "format": "int32"
+          },
+          "searchTerm": {
+            "type": "string",
+            "description": "What to search the retailer for, in the retailer's search language."
+          },
+          "searchTermReviewed": {
+            "type": "boolean",
+            "description": "True when an Admin reviewed the term; false when it fell back to the product name."
+          },
+          "packEstimate": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The pack estimate, only when a reviewed typical pack exists and its unit is comparable with `toBuy`; otherwise null (\"check pack size\").",
+                "$ref": "#/components/schemas/PackEstimateDto"
+              }
+            ]
+          },
+          "links": {
+            "description": "The handoff links.",
+            "$ref": "#/components/schemas/ShopLinksDto"
+          }
+        },
+        "description": "One unchecked shopping-list item, prepared for a retailer."
+      },
+      "ShoppingBasketResponse": {
+        "required": [
+          "retailer",
+          "items",
+          "skippedChecked"
+        ],
+        "type": "object",
+        "properties": {
+          "retailer": {
+            "description": "The retailer.",
+            "$ref": "#/components/schemas/ShopRetailerDto"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShoppingBasketItemDto"
+            },
+            "description": "The unchecked items, in shopping-list order (oldest first)."
+          },
+          "skippedChecked": {
+            "type": "integer",
+            "description": "How many checked (bought) items were left out.",
+            "format": "int32"
+          }
+        },
+        "description": "The caller's shopping list prepared for one retailer (`GET /api/v1/me/shopping-basket`). Read-only."
+      },
       "ShoppingListItemDto": {
         "required": [
           "productId",
@@ -25589,6 +27673,154 @@
           }
         },
         "description": "A recipe a shopping-list item was added for."
+      },
+      "ShopRetailerDto": {
+        "required": [
+          "code",
+          "name",
+          "countryCode",
+          "kind",
+          "homeUrl",
+          "searchLanguage",
+          "capabilities"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The retailer code (use it with `GET /me/shopping-basket?retailer=`)."
+          },
+          "name": {
+            "type": "string",
+            "description": "The display name (plain text; no logos)."
+          },
+          "countryCode": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2."
+          },
+          "kind": {
+            "description": "`consumer` or `wholesale` (a wholesaler usually needs a business sign-in on its site).",
+            "$ref": "#/components/schemas/RetailerKind"
+          },
+          "homeUrl": {
+            "type": "string",
+            "description": "The retailer's https home page."
+          },
+          "searchLanguage": {
+            "description": "The language its search terms are written in.",
+            "$ref": "#/components/schemas/Language"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RetailerCapability"
+            },
+            "description": "What the retailer supports (Phase 1: `searchLink`, sometimes `productLink`)."
+          }
+        },
+        "description": "A retailer as a shopper sees it. Public and restricted retailers look the same."
+      },
+      "ShopRetailersResponse": {
+        "required": [
+          "country",
+          "countries",
+          "retailers",
+          "preferredRetailerCode"
+        ],
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The chosen country: `?country=` when given (even when it has no retailers: then `retailers` is empty);\notherwise the first of the user's country, the organization's country and the UI language (`fi` → FI,\n`bg` → BG) that is in `countries`; otherwise null (the user picks one)."
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The countries with at least one retailer visible to the caller, alphabetical (ISO codes; localise them on the client)."
+          },
+          "retailers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopRetailerDto"
+            },
+            "description": "The retailers of `country` visible to the caller, in the admin's order; empty when none or no country."
+          },
+          "preferredRetailerCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The retailer the caller remembered for `country` when it is still visible, else null."
+          }
+        },
+        "description": "The shop choice (`GET /api/v1/me/shopping-basket/retailers`)."
+      },
+      "ShopSearchTermDto": {
+        "required": [
+          "term",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "term": {
+            "type": "string",
+            "description": "The term."
+          },
+          "status": {
+            "description": "`draft` or `reviewed`.",
+            "$ref": "#/components/schemas/ShopHintStatus"
+          }
+        },
+        "description": "A product's search term in one language."
+      },
+      "ShopSearchTermsDto": {
+        "required": [
+          "bg",
+          "en",
+          "fi"
+        ],
+        "type": "object",
+        "properties": {
+          "bg": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Bulgarian.",
+                "$ref": "#/components/schemas/ShopSearchTermDto"
+              }
+            ]
+          },
+          "en": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "English.",
+                "$ref": "#/components/schemas/ShopSearchTermDto"
+              }
+            ]
+          },
+          "fi": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Finnish.",
+                "$ref": "#/components/schemas/ShopSearchTermDto"
+              }
+            ]
+          }
+        },
+        "description": "A product's search terms per language (null where it has none)."
       },
       "SitemapFeedItemDto": {
         "required": [
@@ -26590,6 +28822,72 @@
         },
         "description": "An unmatched label and how often the AI reported it."
       },
+      "UpdateCatalogueHintsRequest": {
+        "required": [
+          "bg",
+          "en",
+          "fi",
+          "typicalPack",
+          "removeTypicalPack",
+          "approve"
+        ],
+        "type": "object",
+        "properties": {
+          "bg": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Bulgarian name and/or term, or null to leave Bulgarian alone.",
+                "$ref": "#/components/schemas/LanguageCatalogueHintsRequest"
+              }
+            ]
+          },
+          "en": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "English name and/or term, or null.",
+                "$ref": "#/components/schemas/LanguageCatalogueHintsRequest"
+              }
+            ]
+          },
+          "fi": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Finnish name and/or term, or null.",
+                "$ref": "#/components/schemas/LanguageCatalogueHintsRequest"
+              }
+            ]
+          },
+          "typicalPack": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "A new typical pack: a single amount above 0 in a real unit, or null to leave it.",
+                "$ref": "#/components/schemas/QuantityDto"
+              }
+            ]
+          },
+          "removeTypicalPack": {
+            "type": "boolean",
+            "description": "Clear the pack (not together with `typicalPack`)."
+          },
+          "approve": {
+            "type": "boolean",
+            "description": "Mark every given term (and, for a given language without a term, its existing term) and the new or existing pack\n`reviewed`; without it new terms and packs are stored as `draft`. Names are always `reviewed`."
+          }
+        },
+        "description": "An admin's combined edit of one product from the shop-hint card (`PUT /api/v1/admin/products/{id}/catalogue-hints`):\nper language the name and/or the shop search term, plus the typical pack, applied together. Null leaves a part\nunchanged. At least one part must ask for something."
+      },
       "UpdateFridgeItemRequest": {
         "type": "object",
         "properties": {
@@ -26838,6 +29136,10 @@
           "billing": {
             "description": "The account's billing records (subscriptions, payments, refunds, \"start now\" consents with the stored IP and user\nagent, withdrawal notices). Never null (ExportBilling ExportBilling.Empty when none). domain-data fills it.",
             "$ref": "#/components/schemas/ExportBilling"
+          },
+          "shoppingBasket": {
+            "description": "The Smart Shopping Basket data of the account: its remembered shop per country and the retailer access grants made\n<b>directly</b> to the user. Never null (ExportShoppingBasket ExportShoppingBasket.Empty when none). domain-data fills it.",
+            "$ref": "#/components/schemas/ExportShoppingBasket"
           }
         },
         "description": "Everything a user owns (see IUserDataExportStore)."
@@ -26866,7 +29168,7 @@
             "$ref": "#/components/schemas/Language"
           },
           "data": {
-            "description": "The account's data: profile, every fridge (hidden ones included) with its items, saved recipes and menus, custom menus, cookbooks, meal plan, shopping list, own recipes, comments, recipe ratings, SnapMyFridge scans and legal acceptances.",
+            "description": "The account's data: profile, every fridge (hidden ones included) with its items, saved recipes and menus, custom menus, cookbooks, meal plan, shopping list, own recipes, comments, recipe ratings, SnapMyFridge scans, legal acceptances, billing records and the Smart Shopping Basket data (remembered shop per country and retailer access grants made directly to the user; `shoppingBasket`).",
             "$ref": "#/components/schemas/UserDataExport"
           }
         },

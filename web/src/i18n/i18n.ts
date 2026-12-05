@@ -35,6 +35,7 @@ const loaders: Record<string, Record<string, () => Promise<string>>> = {
   hub: import.meta.glob<string>('./{bg,en,fi}.json', { query: '?raw&i18n=hub', import: 'default' }),
   comments: import.meta.glob<string>('./{bg,en,fi}.json', { query: '?raw&i18n=comments', import: 'default' }),
   spin: import.meta.glob<string>('./{bg,en,fi}.json', { query: '?raw&i18n=spin', import: 'default' }),
+  shop: import.meta.glob<string>('./{bg,en,fi}.json', { query: '?raw&i18n=shop', import: 'default' }),
 };
 
 const loading = new Map<string, Promise<void>>();

@@ -12,12 +12,12 @@ namespace FridgeFork.Infrastructure.Ai.OpenRouter;
 /// <summary>
 /// The real <see cref="IAiBatchClient"/> over OpenRouter's Batch API (<c>POST /batches</c>, <c>GET /batches/{id}</c>,
 /// <c>DELETE /batches/{id}</c>). The batch endpoint takes the model slug exactly as configured (<c>Ai:OpenRouter:BulkModel</c>,
-/// including the required <c>:batch</c> suffix), <c>endpoint</c> <c>/v1/chat/completions</c> and the only completion window, <c>24h</c>.
+/// e.g. <c>openai/gpt-6-luna-pro:batch</c>), <c>endpoint</c> <c>/v1/chat/completions</c> and the only completion window, <c>24h</c>.
 /// <list type="bullet">
 /// <item>The key is sent only in the <c>Authorization</c> header, which is redacted from HttpClient logs. It is never logged.</item>
 /// <item>Submit goes through its own HTTP pipeline that retries only 429, so a lost response cannot create a second billed batch.
 /// Reads and deletes use the normal transient retry.</item>
-/// <item>Fallback (once, on <c>FallbackModel</c>, with a warning): if the batch cannot be submitted, its requests are answered one by
+/// <item>Fallback (once, on <c>BulkFallbackModel</c>, with a warning): if the batch cannot be submitted, its requests are answered one by
 /// one with synchronous calls. If a batch fails, expires or is cancelled, or an item fails or breaks the schema, the same is done
 /// for those requests. The rerun needs the original requests, which are remembered in memory, so it works only in the process
 /// that submitted the batch; after a restart the caller sees a failed batch and resubmits.</item>
@@ -76,7 +76,7 @@ public sealed partial class OpenRouterBatchClient(
         catch (AiClientException ex) when (CanFallBack(router, ex) && !cancellationToken.IsCancellationRequested)
         {
             // The batch path itself failed: answer the requests one by one on the fallback model instead.
-            AiModelFallback.LogBatchFallback(logger, "submit", router.EffectiveBulkModel, router.FallbackModel, requests.Count, ex.Message);
+            AiModelFallback.LogBatchFallback(logger, "submit", router.EffectiveBulkModel, router.BulkFallbackModel, requests.Count, ex.Message);
             var fallbackId = "fallback_" + Guid.NewGuid().ToString("N");
             _fallbackResults[fallbackId] = await RunOnFallbackAsync(requests, router, cancellationToken);
             return fallbackId;
@@ -97,15 +97,15 @@ public sealed partial class OpenRouterBatchClient(
         var parsed = await GetBatchAsync(batchId, cancellationToken);
         var router = options.Value.OpenRouter;
         if (parsed.Status.State is AiBatchState.Failed or AiBatchState.Expired or AiBatchState.Cancelled
-            && router.FallbackModel is not null
-            && AiModelFallback.HasFallback(router.EffectiveBulkModel, router.FallbackModel)
+            && router.BulkFallbackModel is not null
+            && AiModelFallback.HasFallback(router.EffectiveBulkModel, router.BulkFallbackModel)
             && _submitted.TryGetValue(batchId, out var requests))
         {
             AiModelFallback.LogBatchFallback(
                 logger,
                 "run (" + parsed.Status.State + ")",
                 router.EffectiveBulkModel,
-                router.FallbackModel,
+                router.BulkFallbackModel,
                 requests.Count,
                 parsed.Status.Error ?? "the batch did not complete");
             var rerun = await RunOnFallbackAsync(requests, router, cancellationToken);
@@ -212,7 +212,7 @@ public sealed partial class OpenRouterBatchClient(
     }
 
     private static bool CanFallBack(OpenRouterOptions router, AiClientException exception) =>
-        AiModelFallback.ShouldFallBack(exception) && AiModelFallback.HasFallback(router.EffectiveBulkModel, router.FallbackModel);
+        AiModelFallback.ShouldFallBack(exception) && AiModelFallback.HasFallback(router.EffectiveBulkModel, router.BulkFallbackModel);
 
     private void Remember(string batchId, IReadOnlyList<AiBatchRequestItem> requests)
     {
@@ -242,7 +242,7 @@ public sealed partial class OpenRouterBatchClient(
         {
             try
             {
-                var response = await syncClient.SendAsync(item.Request, router.FallbackModel, cancellationToken);
+                var response = await syncClient.SendAsync(item.Request, router.BulkFallbackModel, cancellationToken);
                 items.Add(new AiBatchItemResult(item.CustomId, response, null));
                 usage += response.Usage;
             }
@@ -262,7 +262,7 @@ public sealed partial class OpenRouterBatchClient(
     private async Task<AiBatchResults> RerunBadItemsAsync(string batchId, AiBatchResults results, CancellationToken cancellationToken)
     {
         var router = options.Value.OpenRouter;
-        if (!AiModelFallback.HasFallback(router.EffectiveBulkModel, router.FallbackModel)
+        if (!AiModelFallback.HasFallback(router.EffectiveBulkModel, router.BulkFallbackModel)
             || !_submitted.TryGetValue(batchId, out var requests))
         {
             return results;
@@ -293,7 +293,7 @@ public sealed partial class OpenRouterBatchClient(
             return results;
         }
 
-        AiModelFallback.LogBatchFallback(logger, "items", router.EffectiveBulkModel, router.FallbackModel, bad.Count, reasons[0]);
+        AiModelFallback.LogBatchFallback(logger, "items", router.EffectiveBulkModel, router.BulkFallbackModel, bad.Count, reasons[0]);
         var rerun = await RunOnFallbackAsync(bad, router, cancellationToken);
         var rerunById = rerun.Items.ToDictionary(item => item.CustomId, StringComparer.Ordinal);
         var merged = results.Items

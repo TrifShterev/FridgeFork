@@ -25,6 +25,10 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AddRetailerGrantRequest
+} from '../../model/addRetailerGrantRequest';
+
+import type {
   AdminAuditListResponse
 } from '../../model/adminAuditListResponse';
 
@@ -43,6 +47,14 @@ import type {
 import type {
   AdminRecipeWriteRequest
 } from '../../model/adminRecipeWriteRequest';
+
+import type {
+  AdminRetailerDto
+} from '../../model/adminRetailerDto';
+
+import type {
+  AdminRetailerListResponse
+} from '../../model/adminRetailerListResponse';
 
 import type {
   AdminUserBillingDto
@@ -149,12 +161,24 @@ import type {
 } from '../../model/listAdminRecipesParams';
 
 import type {
+  ListAdminRetailersParams
+} from '../../model/listAdminRetailersParams';
+
+import type {
   ListAuditLogParams
 } from '../../model/listAuditLogParams';
 
 import type {
   ListOrganizationsParams
 } from '../../model/listOrganizationsParams';
+
+import type {
+  ListRetailerOrganizationOptionsParams
+} from '../../model/listRetailerOrganizationOptionsParams';
+
+import type {
+  ListShopHintsParams
+} from '../../model/listShopHintsParams';
 
 import type {
   ListUserSubmissionsParams
@@ -193,12 +217,32 @@ import type {
 } from '../../model/rejectUserRecipeRequest';
 
 import type {
+  RetailerGrantDto
+} from '../../model/retailerGrantDto';
+
+import type {
+  RetailerGrantListResponse
+} from '../../model/retailerGrantListResponse';
+
+import type {
+  RetailerOrganizationOptionsResponse
+} from '../../model/retailerOrganizationOptionsResponse';
+
+import type {
+  RetailerWriteRequest
+} from '../../model/retailerWriteRequest';
+
+import type {
   RetryUserSubmissionTranslationParams
 } from '../../model/retryUserSubmissionTranslationParams';
 
 import type {
   ReviewQueueResponse
 } from '../../model/reviewQueueResponse';
+
+import type {
+  ReviewShopHintsRequest
+} from '../../model/reviewShopHintsRequest';
 
 import type {
   SaveTranslationRequest
@@ -209,8 +253,24 @@ import type {
 } from '../../model/setCompanyUserLimitRequest';
 
 import type {
+  ShopHintDto
+} from '../../model/shopHintDto';
+
+import type {
+  ShopHintPageResponse
+} from '../../model/shopHintPageResponse';
+
+import type {
   SubmissionListResponse
 } from '../../model/submissionListResponse';
+
+import type {
+  UpdateCatalogueHintsRequest
+} from '../../model/updateCatalogueHintsRequest';
+
+import type {
+  UpdateProductCatalogueHintsParams
+} from '../../model/updateProductCatalogueHintsParams';
 
 import type {
   UploadAdminRecipePhotoBody
@@ -4358,6 +4418,1061 @@ export const useRevokeCompanyAdmin = <TError = ErrorType<HttpValidationProblemDe
         TContext
       > => {
       return useMutation(getRevokeCompanyAdminMutationOptions(options), queryClient);
+    }
+    export const getListAdminRetailersUrl = (params?: ListAdminRetailersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/retailers?${stringifiedParams}` : `/api/v1/admin/retailers`
+}
+
+/**
+ * Every retailer, enabled or not, public or restricted, ordered by country, sort order, name and code, each with its `grantCount`. Optional `country` (two letters) filters.
+ * @summary List retailers (Admin)
+ */
+export const listAdminRetailers = async (params?: ListAdminRetailersParams, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRetailerListResponse> => {
+
+  return apiFetch<AdminRetailerListResponse>(getListAdminRetailersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminRetailersQueryKey = (params?: ListAdminRetailersParams,) => {
+    return [
+    `/api/v1/admin/retailers`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAdminRetailersQueryOptions = <TData = Awaited<ReturnType<typeof listAdminRetailers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: ListAdminRetailersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRetailers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminRetailersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminRetailers>>> = ({ signal }) => listAdminRetailers(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminRetailers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminRetailersQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminRetailers>>>
+export type ListAdminRetailersQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useListAdminRetailers<TData = Awaited<ReturnType<typeof listAdminRetailers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  ListAdminRetailersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRetailers>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminRetailers>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminRetailers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminRetailers<TData = Awaited<ReturnType<typeof listAdminRetailers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAdminRetailersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRetailers>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminRetailers>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminRetailers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminRetailers<TData = Awaited<ReturnType<typeof listAdminRetailers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAdminRetailersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRetailers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List retailers (Admin)
+ */
+
+export function useListAdminRetailers<TData = Awaited<ReturnType<typeof listAdminRetailers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAdminRetailersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRetailers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminRetailersQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getCreateRetailerUrl = () => {
+
+
+
+
+  return `/api/v1/admin/retailers`
+}
+
+/**
+ * `code` 1–40 letters, digits and single hyphens (stored lower-case; 409 `code` = `retailer-code-taken`), `name` 1–80 chars plain text, `countryCode` two letters, `kind`, `visibility`, `isEnabled`, `sortOrder` 0–10000, `searchLanguage`. URLs (max 300): `homeUrl` absolute https without credentials or fragment, its host allowed by `ShoppingBasket:AllowedHostSuffixes` (empty = any); `searchUrlTemplate` and optional `productUrlTemplate` https on the same host and port as `homeUrl`, exactly one `{q}` in the query or the last path segment, no other braces, credentials or fragment. `capabilities` are set by the server (`searchLink`, plus `productLink` with a product template). Audited (`retailers.create`). 201 with `Location`.
+ * @summary Add a retailer (Admin)
+ */
+export const createRetailer = async (retailerWriteRequest: RetailerWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRetailerDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<AdminRetailerDto>(getCreateRetailerUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(retailerWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getCreateRetailerMutationKey = () => ['createRetailer'] as const;
+
+export const getCreateRetailerMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createRetailer>>, TError,CreateRetailerMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createRetailer>>, TError,CreateRetailerMutationVariables, TContext> => {
+
+const mutationKey = getCreateRetailerMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createRetailer>>, CreateRetailerMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createRetailer(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateRetailerMutationResult = NonNullable<Awaited<ReturnType<typeof createRetailer>>>
+    export type CreateRetailerMutationBody = BodyType<RetailerWriteRequest>
+    export type CreateRetailerMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type CreateRetailerMutationVariables = {data: BodyType<RetailerWriteRequest>}
+
+    /**
+ * @summary Add a retailer (Admin)
+ */
+export const useCreateRetailer = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createRetailer>>, TError,CreateRetailerMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createRetailer>>,
+        TError,
+        CreateRetailerMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateRetailerMutationOptions(options), queryClient);
+    }
+    export const getListRetailerOrganizationOptionsUrl = (params?: ListRetailerOrganizationOptionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/retailers/organization-options?${stringifiedParams}` : `/api/v1/admin/retailers/organization-options`
+}
+
+/**
+ * The organization picker of the grant form: `{ id, name, isActive }` only, no member data. Optional `q` (max 100 chars plain text) matches the name (and the registry id); `limit` 1–50 (default 20). Active and deactivated organizations, ordered by name. Not audited.
+ * @summary Organizations to grant a retailer to (Admin)
+ */
+export const listRetailerOrganizationOptions = async (params?: ListRetailerOrganizationOptionsParams, options?: Parameters<typeof apiFetch>[1]): Promise<RetailerOrganizationOptionsResponse> => {
+
+  return apiFetch<RetailerOrganizationOptionsResponse>(getListRetailerOrganizationOptionsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListRetailerOrganizationOptionsQueryKey = (params?: ListRetailerOrganizationOptionsParams,) => {
+    return [
+    `/api/v1/admin/retailers/organization-options`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListRetailerOrganizationOptionsQueryOptions = <TData = Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: ListRetailerOrganizationOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRetailerOrganizationOptionsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRetailerOrganizationOptions>>> = ({ signal }) => listRetailerOrganizationOptions(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListRetailerOrganizationOptionsQueryResult = NonNullable<Awaited<ReturnType<typeof listRetailerOrganizationOptions>>>
+export type ListRetailerOrganizationOptionsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useListRetailerOrganizationOptions<TData = Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  ListRetailerOrganizationOptionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRetailerOrganizationOptions>>,
+          TError,
+          Awaited<ReturnType<typeof listRetailerOrganizationOptions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListRetailerOrganizationOptions<TData = Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListRetailerOrganizationOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRetailerOrganizationOptions>>,
+          TError,
+          Awaited<ReturnType<typeof listRetailerOrganizationOptions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListRetailerOrganizationOptions<TData = Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListRetailerOrganizationOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Organizations to grant a retailer to (Admin)
+ */
+
+export function useListRetailerOrganizationOptions<TData = Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListRetailerOrganizationOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListRetailerOrganizationOptionsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getGetAdminRetailerUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/retailers/${id}`
+}
+
+/**
+ * 404 unknown id.
+ * @summary One retailer (Admin)
+ */
+export const getAdminRetailer = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRetailerDto> => {
+
+  return apiFetch<AdminRetailerDto>(getGetAdminRetailerUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminRetailerQueryKey = (id: string,) => {
+    return [
+    `/api/v1/admin/retailers/${id}`
+    ] as const;
+    }
+
+
+export const getGetAdminRetailerQueryOptions = <TData = Awaited<ReturnType<typeof getAdminRetailer>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminRetailer>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminRetailerQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminRetailer>>> = ({ signal }) => getAdminRetailer(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminRetailer>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminRetailerQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminRetailer>>>
+export type GetAdminRetailerQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useGetAdminRetailer<TData = Awaited<ReturnType<typeof getAdminRetailer>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminRetailer>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminRetailer>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminRetailer>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminRetailer<TData = Awaited<ReturnType<typeof getAdminRetailer>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminRetailer>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminRetailer>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminRetailer>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminRetailer<TData = Awaited<ReturnType<typeof getAdminRetailer>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminRetailer>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary One retailer (Admin)
+ */
+
+export function useGetAdminRetailer<TData = Awaited<ReturnType<typeof getAdminRetailer>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminRetailer>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminRetailerQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getUpdateRetailerUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/retailers/${id}`
+}
+
+/**
+ * Replaces every field (the same rules as create; 409 `retailer-code-taken`). Set `isEnabled` false to hide it from everyone; there is no delete. Grants and remembered shops are kept. 404 unknown id. Audited (`retailers.update`, each changed field before and after) when something changed.
+ * @summary Change a retailer (Admin)
+ */
+export const updateRetailer = async (id: string,
+    retailerWriteRequest: RetailerWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRetailerDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<AdminRetailerDto>(getUpdateRetailerUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(retailerWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateRetailerMutationKey = () => ['updateRetailer'] as const;
+
+export const getUpdateRetailerMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateRetailer>>, TError,UpdateRetailerMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateRetailer>>, TError,UpdateRetailerMutationVariables, TContext> => {
+
+const mutationKey = getUpdateRetailerMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateRetailer>>, UpdateRetailerMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateRetailer(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateRetailerMutationResult = NonNullable<Awaited<ReturnType<typeof updateRetailer>>>
+    export type UpdateRetailerMutationBody = BodyType<RetailerWriteRequest>
+    export type UpdateRetailerMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type UpdateRetailerMutationVariables = {id: string;data: BodyType<RetailerWriteRequest>}
+
+    /**
+ * @summary Change a retailer (Admin)
+ */
+export const useUpdateRetailer = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateRetailer>>, TError,UpdateRetailerMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateRetailer>>,
+        TError,
+        UpdateRetailerMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateRetailerMutationOptions(options), queryClient);
+    }
+    export const getListRetailerGrantsUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/retailers/${id}/grants`
+}
+
+/**
+ * Newest first, each with the user's e-mail or the organization's name. 404 unknown retailer.
+ * @summary A retailer's access grants (Admin)
+ */
+export const listRetailerGrants = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<RetailerGrantListResponse> => {
+
+  return apiFetch<RetailerGrantListResponse>(getListRetailerGrantsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListRetailerGrantsQueryKey = (id: string,) => {
+    return [
+    `/api/v1/admin/retailers/${id}/grants`
+    ] as const;
+    }
+
+
+export const getListRetailerGrantsQueryOptions = <TData = Awaited<ReturnType<typeof listRetailerGrants>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRetailerGrants>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRetailerGrantsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRetailerGrants>>> = ({ signal }) => listRetailerGrants(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRetailerGrants>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListRetailerGrantsQueryResult = NonNullable<Awaited<ReturnType<typeof listRetailerGrants>>>
+export type ListRetailerGrantsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useListRetailerGrants<TData = Awaited<ReturnType<typeof listRetailerGrants>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRetailerGrants>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRetailerGrants>>,
+          TError,
+          Awaited<ReturnType<typeof listRetailerGrants>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListRetailerGrants<TData = Awaited<ReturnType<typeof listRetailerGrants>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRetailerGrants>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRetailerGrants>>,
+          TError,
+          Awaited<ReturnType<typeof listRetailerGrants>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListRetailerGrants<TData = Awaited<ReturnType<typeof listRetailerGrants>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRetailerGrants>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary A retailer's access grants (Admin)
+ */
+
+export function useListRetailerGrants<TData = Awaited<ReturnType<typeof listRetailerGrants>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRetailerGrants>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListRetailerGrantsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getAddRetailerGrantUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/retailers/${id}/grants`
+}
+
+/**
+ * Exactly one of `userEmail`, `userId` and `organizationId` (400 on `target` otherwise); optional `note` (max 200 chars plain text). An organization grant applies to its members while the organization is active. Granting a public retailer is allowed and harmless. 404 unknown retailer, user or organization; 409 `code` = `retailer-grant-exists`. Audited (`retailers.grant`; ids only, never the e-mail). 201.
+ * @summary Grant a retailer to a user or an organization (Admin)
+ */
+export const addRetailerGrant = async (id: string,
+    addRetailerGrantRequest: AddRetailerGrantRequest, options?: Parameters<typeof apiFetch>[1]): Promise<RetailerGrantDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<RetailerGrantDto>(getAddRetailerGrantUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(addRetailerGrantRequest)
+  }
+);}
+
+
+
+
+
+export const getAddRetailerGrantMutationKey = () => ['addRetailerGrant'] as const;
+
+export const getAddRetailerGrantMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addRetailerGrant>>, TError,AddRetailerGrantMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addRetailerGrant>>, TError,AddRetailerGrantMutationVariables, TContext> => {
+
+const mutationKey = getAddRetailerGrantMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addRetailerGrant>>, AddRetailerGrantMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  addRetailerGrant(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddRetailerGrantMutationResult = NonNullable<Awaited<ReturnType<typeof addRetailerGrant>>>
+    export type AddRetailerGrantMutationBody = BodyType<AddRetailerGrantRequest>
+    export type AddRetailerGrantMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type AddRetailerGrantMutationVariables = {id: string;data: BodyType<AddRetailerGrantRequest>}
+
+    /**
+ * @summary Grant a retailer to a user or an organization (Admin)
+ */
+export const useAddRetailerGrant = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addRetailerGrant>>, TError,AddRetailerGrantMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof addRetailerGrant>>,
+        TError,
+        AddRetailerGrantMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAddRetailerGrantMutationOptions(options), queryClient);
+    }
+    export const getRevokeRetailerGrantUrl = (id: string,
+    grantId: string,) => {
+
+
+
+
+  return `/api/v1/admin/retailers/${id}/grants/${grantId}`
+}
+
+/**
+ * The retailer disappears for that user or organization on their next request. 404 when no such grant exists on the retailer. Audited (`retailers.revoke`). 204.
+ * @summary Revoke a retailer access grant (Admin)
+ */
+export const revokeRetailerGrant = async (id: string,
+    grantId: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getRevokeRetailerGrantUrl(id,grantId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRevokeRetailerGrantMutationKey = () => ['revokeRetailerGrant'] as const;
+
+export const getRevokeRetailerGrantMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeRetailerGrant>>, TError,RevokeRetailerGrantMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof revokeRetailerGrant>>, TError,RevokeRetailerGrantMutationVariables, TContext> => {
+
+const mutationKey = getRevokeRetailerGrantMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revokeRetailerGrant>>, RevokeRetailerGrantMutationVariables> = (props) => {
+          const {id,grantId} = props ?? {};
+
+          return  revokeRetailerGrant(id,grantId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevokeRetailerGrantMutationResult = NonNullable<Awaited<ReturnType<typeof revokeRetailerGrant>>>
+
+    export type RevokeRetailerGrantMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RevokeRetailerGrantMutationVariables = {id: string;grantId: string}
+
+    /**
+ * @summary Revoke a retailer access grant (Admin)
+ */
+export const useRevokeRetailerGrant = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeRetailerGrant>>, TError,RevokeRetailerGrantMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof revokeRetailerGrant>>,
+        TError,
+        RevokeRetailerGrantMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRevokeRetailerGrantMutationOptions(options), queryClient);
+    }
+    export const getListShopHintsUrl = (params?: ListShopHintsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/shop-hints?${stringifiedParams}` : `/api/v1/admin/shop-hints`
+}
+
+/**
+ * Products whose search term in `lang` (`bg`, `en`, `fi`; default the request language) or whose typical pack has `status` (`draft` by default, or `reviewed`), most shopping lists first. Each row has the product's names in every language, both hints as stored (any status) and `listCount`. Paged: `page`, `pageSize` 1–100 (default 25). Users only ever see `reviewed` hints.
+ * @summary Shop-hint review queue (Admin)
+ */
+export const listShopHints = async (params?: ListShopHintsParams, options?: Parameters<typeof apiFetch>[1]): Promise<ShopHintPageResponse> => {
+
+  return apiFetch<ShopHintPageResponse>(getListShopHintsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListShopHintsQueryKey = (params?: ListShopHintsParams,) => {
+    return [
+    `/api/v1/admin/shop-hints`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListShopHintsQueryOptions = <TData = Awaited<ReturnType<typeof listShopHints>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: ListShopHintsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listShopHints>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListShopHintsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listShopHints>>> = ({ signal }) => listShopHints(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listShopHints>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListShopHintsQueryResult = NonNullable<Awaited<ReturnType<typeof listShopHints>>>
+export type ListShopHintsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useListShopHints<TData = Awaited<ReturnType<typeof listShopHints>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  ListShopHintsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listShopHints>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listShopHints>>,
+          TError,
+          Awaited<ReturnType<typeof listShopHints>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListShopHints<TData = Awaited<ReturnType<typeof listShopHints>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListShopHintsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listShopHints>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listShopHints>>,
+          TError,
+          Awaited<ReturnType<typeof listShopHints>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListShopHints<TData = Awaited<ReturnType<typeof listShopHints>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListShopHintsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listShopHints>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Shop-hint review queue (Admin)
+ */
+
+export function useListShopHints<TData = Awaited<ReturnType<typeof listShopHints>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListShopHintsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listShopHints>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListShopHintsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getReviewShopHintsUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/products/${id}/shop-hints`
+}
+
+/**
+ * `lang` (required) names the search term's language. `shopSearchTerm` (1–80 chars plain text) or `removeShopSearchTerm`; `typicalPack` (a single amount above 0 in a real unit) or `removeTypicalPack`; `approve` marks the new or existing values `reviewed` (without it new values are stored as `draft`). At least one must ask for something. 404 unknown product; 409 `code` = `product-translation-missing` when the product has no `lang` translation to hold the term. Audited (`products.shop-hints-reviewed`). Returns the product's hints afterwards.
+ * @summary Approve or edit a product's shop hints (Admin)
+ */
+export const reviewShopHints = async (id: string,
+    reviewShopHintsRequest: ReviewShopHintsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ShopHintDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<ShopHintDto>(getReviewShopHintsUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(reviewShopHintsRequest)
+  }
+);}
+
+
+
+
+
+export const getReviewShopHintsMutationKey = () => ['reviewShopHints'] as const;
+
+export const getReviewShopHintsMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewShopHints>>, TError,ReviewShopHintsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reviewShopHints>>, TError,ReviewShopHintsMutationVariables, TContext> => {
+
+const mutationKey = getReviewShopHintsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewShopHints>>, ReviewShopHintsMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reviewShopHints(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReviewShopHintsMutationResult = NonNullable<Awaited<ReturnType<typeof reviewShopHints>>>
+    export type ReviewShopHintsMutationBody = BodyType<ReviewShopHintsRequest>
+    export type ReviewShopHintsMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type ReviewShopHintsMutationVariables = {id: string;data: BodyType<ReviewShopHintsRequest>}
+
+    /**
+ * @summary Approve or edit a product's shop hints (Admin)
+ */
+export const useReviewShopHints = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewShopHints>>, TError,ReviewShopHintsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reviewShopHints>>,
+        TError,
+        ReviewShopHintsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReviewShopHintsMutationOptions(options), queryClient);
+    }
+    export const getUpdateProductCatalogueHintsUrl = (id: string,
+    params?: UpdateProductCatalogueHintsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/products/${id}/catalogue-hints?${stringifiedParams}` : `/api/v1/admin/products/${id}/catalogue-hints`
+}
+
+/**
+ * One call from the shop-hint card, applied in one unit of work. `bg`, `en`, `fi` (each optional): `name` (1–100 chars plain text) replaces that language's name — a translated name becomes `Reviewed`, the source name stays `Source`, a language without a name gets one; `shopSearchTerm` (1–80 chars plain text) or `removeShopSearchTerm`. `typicalPack` (a single amount above 0 in a real unit) or `removeTypicalPack`. `approve` marks every given term (for a given language without a term, its existing term) and the new or existing pack `reviewed`; without it new terms and packs are `draft`. At least one part must ask for something. Synonyms are never touched. Product search and the queue show new names at once. Optional `lang` (default the request language) picks `name`/`shopSearchTerm` of the response; `terms` has every language. 404 unknown product; 409 `code` = `product-translation-missing` when a term is set for a language with no name and none is given. Audited (`products.names-updated` with per-language old/new names; `products.shop-hints-reviewed` for terms, pack, approve).
+ * @summary Correct a product's names and set its shop hints in every language (Admin)
+ */
+export const updateProductCatalogueHints = async (id: string,
+    updateCatalogueHintsRequest: UpdateCatalogueHintsRequest,
+    params?: UpdateProductCatalogueHintsParams, options?: Parameters<typeof apiFetch>[1]): Promise<ShopHintDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<ShopHintDto>(getUpdateProductCatalogueHintsUrl(id,params),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateCatalogueHintsRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateProductCatalogueHintsMutationKey = () => ['updateProductCatalogueHints'] as const;
+
+export const getUpdateProductCatalogueHintsMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProductCatalogueHints>>, TError,UpdateProductCatalogueHintsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateProductCatalogueHints>>, TError,UpdateProductCatalogueHintsMutationVariables, TContext> => {
+
+const mutationKey = getUpdateProductCatalogueHintsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateProductCatalogueHints>>, UpdateProductCatalogueHintsMutationVariables> = (props) => {
+          const {id,data,params} = props ?? {};
+
+          return  updateProductCatalogueHints(id,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateProductCatalogueHintsMutationResult = NonNullable<Awaited<ReturnType<typeof updateProductCatalogueHints>>>
+    export type UpdateProductCatalogueHintsMutationBody = BodyType<UpdateCatalogueHintsRequest>
+    export type UpdateProductCatalogueHintsMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type UpdateProductCatalogueHintsMutationVariables = {id: string;data: BodyType<UpdateCatalogueHintsRequest>;params?: UpdateProductCatalogueHintsParams}
+
+    /**
+ * @summary Correct a product's names and set its shop hints in every language (Admin)
+ */
+export const useUpdateProductCatalogueHints = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProductCatalogueHints>>, TError,UpdateProductCatalogueHintsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateProductCatalogueHints>>,
+        TError,
+        UpdateProductCatalogueHintsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateProductCatalogueHintsMutationOptions(options), queryClient);
     }
     export const getGetUserBillingUrl = (id: string,) => {
 

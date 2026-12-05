@@ -150,13 +150,19 @@ public sealed class OpenRouterOptions
     public Uri BaseUrl { get; set; } = new("https://openrouter.ai/api/v1/");
 
     /// <summary>
-    /// The model for the initial bulk translation, run through the batch API. Sent exactly as configured: the batch
-    /// endpoint requires the slug WITH the <c>:batch</c> suffix. Gemma is the primary model for every task, so the default
-    /// is its batch slug. Whether OpenRouter's batch API accepts a Gemma 4 batch slug is not confirmed: if a submit is
-    /// rejected, the requests run one by one on <see cref="FallbackModel"/> (with a warning), and this setting can be
-    /// pointed at another batch-capable slug.
+    /// The model for every bulk job (translate, draft-shop-hints), run through the batch API. Sent exactly as
+    /// configured. OpenRouter accepts both the base slug and the <c>:batch</c> variant and resolves the batch variant itself;
+    /// we keep the explicit <c>:batch</c> id because that is the id it lists. A model with no batch variant (Gemma 4 has
+    /// none) is answered with HTTP 400. If a submit fails, or a batch or item fails, the requests run one by one on
+    /// <see cref="BulkFallbackModel"/> (with a warning).
     /// </summary>
-    public string BulkModel { get; set; } = "google/gemma-4-31b-it:batch";
+    public string BulkModel { get; set; } = "openai/gpt-6-luna-pro:batch";
+
+    /// <summary>
+    /// The one-shot fallback of the bulk path: synchronous calls, one request at a time (Gemma, a different model from the
+    /// bulk one). Empty, or equal to <see cref="BulkModel"/>, means no fallback.
+    /// </summary>
+    public string BulkFallbackModel { get; set; } = "google/gemma-4-31b-it";
 
     /// <summary>
     /// The model for instant (single-recipe) translation, run as synchronous chat completions: the primary model, with
@@ -221,7 +227,8 @@ public sealed class OpenRouterOptions
             or FridgeFork.Application.Translation.Ai.AiTask.ClassifyProductDiets
             or FridgeFork.Application.Translation.Ai.AiTask.ClassifyRecipeDiets
             or FridgeFork.Application.Translation.Ai.AiTask.PickRecipePhoto
-            or FridgeFork.Application.Translation.Ai.AiTask.StructureRecipes => ClassificationModel,
+            or FridgeFork.Application.Translation.Ai.AiTask.StructureRecipes
+            or FridgeFork.Application.Translation.Ai.AiTask.DraftShopHints => ClassificationModel,
         _ => InstantModel,
     };
 
@@ -274,7 +281,7 @@ public sealed class OpenRouterOptions
     /// <summary><c>Ai:OpenRouter:UserRecipe:*</c>: the tighter budget of the instant user-recipe translation (primary plus fallback).</summary>
     public UserRecipeTimeoutOptions UserRecipe { get; set; } = new();
 
-    /// <summary><see cref="BulkModel"/> exactly as configured (the batch endpoint needs the <c>:batch</c> suffix).</summary>
+    /// <summary><see cref="BulkModel"/> exactly as configured (the explicit <c>:batch</c> id is the one OpenRouter lists).</summary>
     public string EffectiveBulkModel => BulkModel;
 }
 
@@ -404,7 +411,12 @@ public sealed partial class AiOptionsValidator : IValidateOptions<AiOptions>
 
             if (string.IsNullOrWhiteSpace(router.BulkModel) || !OpenRouterModelPattern().IsMatch(router.EffectiveBulkModel))
             {
-                failures.Add("Ai:OpenRouter:BulkModel must be an OpenRouter model slug such as 'google/gemma-4-31b-it:batch'.");
+                failures.Add("Ai:OpenRouter:BulkModel must be an OpenRouter model slug such as 'openai/gpt-6-luna-pro:batch'.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(router.BulkFallbackModel))
+            {
+                RequireModel(failures, "BulkFallbackModel", router.BulkFallbackModel, "google/gemma-4-31b-it");
             }
 
             RequireModel(failures, "InstantModel", router.InstantModel, "google/gemma-4-31b-it");

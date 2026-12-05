@@ -252,6 +252,7 @@ internal static class MeEndpoints
         me.MapFridge();
         me.MapFridges();
         me.MapKitchen();
+        me.MapShoppingBasket();
 
         return v1;
     }

@@ -119,6 +119,7 @@ internal static class E2eSeeder
         var (pIns, pUpd, pSame, productIds) = await SeedProductsAsync(db, ct);
         var (rIns, rUpd, rSame) = await SeedRecipesAsync(db, productIds, adminId, options.Reset, ct);
         await SeedCompanyFridgesAsync(db, options, productIds, ct);
+        await SeedRetailersAsync(db, ct);
         await SeedSubscriptionAsync(db, options, ct);
 
         var result = new SeedResult(pIns, pUpd, pSame, rIns, rUpd, rSame, usersChanged);
@@ -142,8 +143,8 @@ internal static class E2eSeeder
         changed += await EnsureUserAsync(users, keyStore, options.UserEmail, options.UserPassword, "E2E User", Roles.StoredRolesFor(RoleLevel.User), null, ct);
         changed += await EnsureUserAsync(users, keyStore, options.User2Email, options.User2Password, "E2E User Two", Roles.StoredRolesFor(RoleLevel.User), null, ct);
         // Pro and Premium without an expiry (ProExpiresAt stays null).
-        changed += await EnsureUserAsync(users, keyStore, options.ProEmail, options.ProPassword, "E2E Pro", Roles.StoredRolesFor(RoleLevel.Pro), null, ct);
-        changed += await EnsureUserAsync(users, keyStore, options.PremiumEmail, options.PremiumPassword, "E2E Premium", Roles.StoredRolesFor(RoleLevel.Premium), null, ct);
+        changed += await EnsureUserAsync(users, keyStore, options.ProEmail, options.ProPassword, "E2E Pro", Roles.StoredRolesFor(RoleLevel.Pro), null, ct, countryCode: "FI");
+        changed += await EnsureUserAsync(users, keyStore, options.PremiumEmail, options.PremiumPassword, "E2E Premium", Roles.StoredRolesFor(RoleLevel.Premium), null, ct, countryCode: "FI");
 
         // Organizations and their members. A company admin holds the Premium ladder roles plus CompanyAdmin (outside the
         // ladder), has no 2FA and no expiry. The company user is Pro so the extra fridge stays visible.
@@ -151,8 +152,8 @@ internal static class E2eSeeder
         var companyId = await EnsureOrganizationAsync(db, SeedIds.For("org:e2e-company"), "E2E Company", "E2E-0001", "BG", ct);
         var otherId = await EnsureOrganizationAsync(db, SeedIds.For("org:e2e-other-co"), "E2E Other Co", "E2E-0002", "FI", ct);
         string[] companyAdminRoles = [.. Roles.StoredRolesFor(RoleLevel.Premium), Roles.CompanyAdmin];
-        changed += await EnsureUserAsync(users, keyStore, options.CompanyAdminEmail, options.CompanyAdminPassword, "E2E Company Admin", companyAdminRoles, null, ct, companyId, companyUserLimit: 25);
-        changed += await EnsureUserAsync(users, keyStore, options.CompanyUserEmail, options.CompanyUserPassword, "E2E Company User", Roles.StoredRolesFor(RoleLevel.Pro), null, ct, companyId, createdBy: SeedIds.User(options.CompanyAdminEmail));
+        changed += await EnsureUserAsync(users, keyStore, options.CompanyAdminEmail, options.CompanyAdminPassword, "E2E Company Admin", companyAdminRoles, null, ct, companyId, companyUserLimit: 25, countryCode: "FI");
+        changed += await EnsureUserAsync(users, keyStore, options.CompanyUserEmail, options.CompanyUserPassword, "E2E Company User", Roles.StoredRolesFor(RoleLevel.Pro), null, ct, companyId, createdBy: SeedIds.User(options.CompanyAdminEmail), countryCode: "FI");
         changed += await EnsureUserAsync(users, keyStore, options.OtherCoEmail, options.OtherCoPassword, "E2E Other Co User", Roles.StoredRolesFor(RoleLevel.User), null, ct, otherId);
         // Pro through a (Fake-provider) yearly subscription; the subscription itself is seeded by SeedSubscriptionAsync.
         changed += await EnsureUserAsync(users, keyStore, options.SubscriberEmail, options.SubscriberPassword, "E2E Subscriber", Roles.StoredRolesFor(RoleLevel.Pro), null, ct);
@@ -245,6 +246,28 @@ internal static class E2eSeeder
         return id;
     }
 
+    private static async Task SeedRetailersAsync(FridgeForkDbContext db, CancellationToken ct)
+    {
+        await EnsureRetailerAsync(db, "e2e-shop", "E2E Shop", FridgeFork.Domain.Retailers.RetailerKind.Consumer, FridgeFork.Domain.Retailers.RetailerVisibility.Public, "https://shop.e2e.test/", "https://shop.e2e.test/search?q={q}", 10, ct);
+        await EnsureRetailerAsync(db, "e2e-wholesale", "E2E Wholesale", FridgeFork.Domain.Retailers.RetailerKind.Wholesale, FridgeFork.Domain.Retailers.RetailerVisibility.Restricted, "https://wholesale.e2e.test/", "https://wholesale.e2e.test/haku?q={q}", 20, ct);
+    }
+
+    private static async Task EnsureRetailerAsync(FridgeForkDbContext db, string code, string name, FridgeFork.Domain.Retailers.RetailerKind kind, FridgeFork.Domain.Retailers.RetailerVisibility visibility, string home, string search, int sort, CancellationToken ct)
+    {
+        var r = await db.Retailers.FirstOrDefaultAsync(x => x.Code == code, ct);
+        var now = DateTime.UtcNow;
+        if (r is null)
+        {
+            r = new FridgeFork.Domain.Retailers.Retailer { Id = SeedIds.For("retailer:" + code), Code = code, CreatedAt = now };
+            db.Retailers.Add(r);
+        }
+
+        r.Name = name; r.CountryCode = "FI"; r.Kind = kind; r.Visibility = visibility; r.IsEnabled = true; r.SortOrder = sort;
+        r.HomeUrl = home; r.SearchUrlTemplate = search; r.SearchLanguage = Language.Fi;
+        r.Capabilities = FridgeFork.Domain.Retailers.RetailerCapabilities.SearchLink; r.UpdatedAt = now;
+        await db.SaveChangesAsync(ct);
+    }
+
     // The company user's fridges: the main fridge (active) and one extra fridge, each with a few products.
     private static async Task SeedCompanyFridgesAsync(FridgeForkDbContext db, SeedOptions options, Dictionary<string, Guid> productIds, CancellationToken ct)
     {
@@ -294,7 +317,7 @@ internal static class E2eSeeder
     }
 
     private static async Task<int> EnsureUserAsync(
-        UserManager<ApplicationUser> users, IUserAuthenticatorKeyStore<ApplicationUser> store, string email, string password, string displayName, IReadOnlyList<string> roleNames, string? totpKey, CancellationToken ct, Guid? organizationId = null, Guid? createdBy = null, int? companyUserLimit = null)
+        UserManager<ApplicationUser> users, IUserAuthenticatorKeyStore<ApplicationUser> store, string email, string password, string displayName, IReadOnlyList<string> roleNames, string? totpKey, CancellationToken ct, Guid? organizationId = null, Guid? createdBy = null, int? companyUserLimit = null, string? countryCode = null)
     {
         var changed = false;
         var user = await users.FindByEmailAsync(email);
@@ -312,13 +335,14 @@ internal static class E2eSeeder
                 OrganizationId = organizationId,
                 CreatedBy = createdBy,
                 CompanyUserLimit = companyUserLimit,
+                CountryCode = countryCode,
             };
             IdentitySupport.Throw(await users.CreateAsync(user, password), "create user " + email);
             changed = true;
         }
         else
         {
-            if (!user.EmailConfirmed || user.DisplayName != displayName || user.OrganizationId != organizationId || user.CreatedBy != createdBy || user.CompanyUserLimit != companyUserLimit || user.LockoutEnd is not null || user.AccessFailedCount != 0
+            if (!user.EmailConfirmed || user.DisplayName != displayName || user.OrganizationId != organizationId || user.CreatedBy != createdBy || user.CompanyUserLimit != companyUserLimit || (countryCode is not null && user.CountryCode != countryCode) || user.LockoutEnd is not null || user.AccessFailedCount != 0
                 || user.FailedLoginWindowStartedAt is not null || user.DeletedAt is not null || user.DeletedBy is not null)
             {
                 user.DeletedAt = null;
@@ -328,6 +352,11 @@ internal static class E2eSeeder
                 user.OrganizationId = organizationId;
                 user.CreatedBy = createdBy;
                 user.CompanyUserLimit = companyUserLimit;
+                if (countryCode is not null)
+                {
+                    user.CountryCode = countryCode;
+                }
+
                 user.LockoutEnd = null;
                 user.AccessFailedCount = 0;
                 user.FailedLoginWindowStartedAt = null;

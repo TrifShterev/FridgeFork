@@ -87,6 +87,30 @@ public sealed class CatalogueIndex(TimeProvider timeProvider)
             _data = new CatalogueData(recipes, products, timeProvider.GetUtcNow());
         }
     }
+
+    /// <summary>
+    /// Replaces the names of one product (after an admin edit; <paramref name="names"/> is every translation row of the
+    /// product as stored). Everything else about the product and every recipe stay as they are, so no database read is
+    /// needed. Ignored before the first full load and for a product the index does not hold (the next load picks it up).
+    /// </summary>
+    public void ApplyProductNames(Guid productId, IReadOnlyList<CatalogueProductNameRow> names)
+    {
+        ArgumentNullException.ThrowIfNull(names);
+        lock (_writeLock)
+        {
+            var current = _data;
+            if (current is null || !current.ProductRows.TryGetValue(productId, out var row))
+            {
+                return;
+            }
+
+            var products = new Dictionary<Guid, CatalogueProductRow>(current.ProductRows)
+            {
+                [productId] = row with { Names = [.. names] },
+            };
+            _data = new CatalogueData(new Dictionary<Guid, CatalogueRecipeRow>(current.RecipeRows), products, timeProvider.GetUtcNow());
+        }
+    }
 }
 
 /// <summary>

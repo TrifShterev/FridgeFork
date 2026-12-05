@@ -49,7 +49,8 @@ export type UpsellFeature =
   | 'planner'
   | 'plannerHorizon'
   | 'cookbooks'
-  | 'savedRecipes';
+  | 'savedRecipes'
+  | 'smartBasket';
 
 export interface SaveGateApi {
   /**

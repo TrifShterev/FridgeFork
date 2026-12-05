@@ -18,6 +18,13 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.DietTraits).HasConversion<int>().HasDefaultValue(ProductDietTraits.None);
         builder.Property(p => p.DietStatus).HasDefaultValue(ClassificationStatus.Unclassified);
 
+        builder.ComplexProperty(p => p.TypicalPack, q =>
+        {
+            q.Property(x => x.Amount).HasColumnName("TypicalPackAmount").HasPrecision(10, 3);
+            q.Property(x => x.AmountMax).HasColumnName("TypicalPackAmountMax").HasPrecision(10, 3);
+            q.Property(x => x.Unit).HasColumnName("TypicalPackUnit");
+        });
+
         builder.HasMany(p => p.Translations)
             .WithOne()
             .HasForeignKey(t => t.ProductId)
@@ -33,6 +40,7 @@ internal sealed class ProductTranslationConfiguration : IEntityTypeConfiguration
         builder.HasKey(t => new { t.ProductId, t.Lang });
 
         builder.Property(t => t.Name).HasMaxLength(100);
+        builder.Property(t => t.ShopSearchTerm).HasMaxLength(80);
 
         // JSON array of strings in an nvarchar(max) column.
         builder.PrimitiveCollection(t => t.Synonyms);

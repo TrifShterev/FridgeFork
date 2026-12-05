@@ -294,7 +294,8 @@
     "missing": "Puuttuu",
     "source": "Näytä alkuperäinen resepti",
     "sourceSite": "Lähde: {{site}}",
-    "opensNewTab": "(avautuu uuteen välilehteen)"
+    "opensNewTab": "(avautuu uuteen välilehteen)",
+    "openShop": "Avaa kauppa"
   },
   "stepper": {
     "decrease": "Vähennä",
@@ -931,7 +932,9 @@
       "scans": "Kuvaskannaukset",
       "audit": "Tapahtumaloki",
       "organizations": "Yritykset",
-      "withdrawals": "Peruutukset"
+      "withdrawals": "Peruutukset",
+      "retailers": "Kaupat",
+      "shopHints": "Kauppavihjeet"
     },
     "forbidden": {
       "eyebrow": "Virhe 403",
@@ -1666,6 +1669,141 @@
         "exceeds": "Summa ylittää hyvitettävissä olevan määrän. Jäljellä: {{remaining}}.",
         "receivedAt": "Anna peruutuksen vastaanottoaika."
       }
+    },
+    "retailers": {
+      "title": "Kaupat",
+      "lead": "Kaupat, joihin ihmiset voivat viedä ostoslistansa. Julkiset kaupat näkyvät kaikille maan Pro-käyttäjille; rajoitetut vain niille henkilöille ja organisaatioille, joille annat oikeuden.",
+      "create": "Lisää kauppa",
+      "createTitle": "Lisää kauppa",
+      "back": "Kaikki kaupat",
+      "empty": "Kauppoja ei ole vielä.",
+      "filterCountry": "Maa",
+      "allCountries": "Kaikki maat",
+      "count_one": "{{count}} kauppa",
+      "count_other": "{{count}} kauppaa",
+      "sortOrderValue": "Järjestys {{order}}",
+      "grantCount_one": "{{count}} oikeus",
+      "grantCount_other": "{{count}} oikeutta",
+      "enabled": "Käytössä",
+      "disabled": "Pois käytöstä",
+      "created": "Kauppa lisätty.",
+      "updated": "Kauppa tallennettu.",
+      "tabsLabel": "Kaupan osiot",
+      "tabDetails": "Tiedot",
+      "tabGrants_one": "Oikeudet ({{count}})",
+      "tabGrants_other": "Oikeudet ({{count}})",
+      "visibility": {
+        "public": "Julkinen",
+        "restricted": "Rajoitettu"
+      },
+      "form": {
+        "code": "Koodi",
+        "codeHint": "Kirjaimia, numeroita ja yksittäisiä yhdysmerkkejä, esimerkiksi k-ruoka. Käytetään tallennetussa valinnassa.",
+        "name": "Nimi",
+        "country": "Maa",
+        "chooseCountry": "Valitse maa",
+        "searchLanguage": "Hakukieli",
+        "searchLanguageHint": "Tähän kauppaan lähetettävien hakusanojen kieli.",
+        "kind": "Tyyppi",
+        "visibility": "Näkyvyys",
+        "visibilityHint": "Rajoitetut kaupat eivät näy kenellekään ilman oikeutta.",
+        "sortOrder": "Järjestysnumero",
+        "sortOrderHint": "Pienemmät numerot tulevat ensin. Jätä tyhjäksi, niin kauppa tulee viimeiseksi.",
+        "enabled": "Käytössä",
+        "enabledHint": "Kauppoja ei voi poistaa. Piilota kauppa kytkemällä se pois.",
+        "homeUrl": "Etusivu",
+        "homeUrlHint": "https-osoite, esimerkiksi https://www.example.fi",
+        "searchTemplate": "Hakulinkin malli",
+        "templateHint": "https samalla sivustolla kuin etusivu, ja {q} täsmälleen kerran kyselyssä tai polun viimeisessä osassa.",
+        "testLink": "Testaa linkki",
+        "testLinkHint": "Avaa esimerkkihaun uuteen välilehteen. FridgeFork ei koskaan käy kauppojen sivustoilla itse.",
+        "productTemplate": "Tuotelinkin malli (valinnainen)",
+        "productTemplateHint": "Samat säännöt kuin hakumallilla.",
+        "submit": "Tallenna kauppa",
+        "sampleTerm": "maito"
+      },
+      "errors": {
+        "codeTaken": "Toinen kauppa käyttää jo tätä koodia.",
+        "grantExists": "Tällä henkilöllä tai organisaatiolla on jo pääsy.",
+        "notFound": "Kauppaa tai henkilöä ei löytynyt.",
+        "code": "Käytä kirjaimia, numeroita ja yksittäisiä yhdysmerkkejä, enintään 40 merkkiä.",
+        "name": "Anna nimi, enintään 80 merkkiä.",
+        "country": "Valitse maa.",
+        "sortOrder": "Anna kokonaisluku väliltä 0–{{max}} tai jätä tyhjäksi.",
+        "urlLength": "Käytä enintään {{max}} merkkiä.",
+        "serverTemplate": "Palvelin hylkäsi tämän linkkimallin.",
+        "serverHome": "Palvelin hylkäsi tämän etusivun osoitteen.",
+        "url": {
+          "required": "Anna osoite.",
+          "invalid": "Osoite ei kelpaa.",
+          "notHttps": "Osoitteen on alettava https://.",
+          "credentials": "Osoite ei saa sisältää käyttäjätunnusta tai salasanaa.",
+          "fragment": "Osoite ei saa sisältää #-osaa.",
+          "otherHost": "Osoitteen on oltava samalla sivustolla kuin etusivu.",
+          "placeholder": "Osoitteessa on oltava {q} täsmälleen kerran kyselyssä tai polun viimeisessä osassa."
+        }
+      },
+      "grants": {
+        "lead": "Kuka näkee tämän kaupan, kun se on rajoitettu: henkilö sähköpostilla tai kaikki organisaation jäsenet. Peruttu oikeus lakkaa heti.",
+        "target": "Oikeus kohteelle",
+        "byEmail": "Henkilö (sähköpostilla)",
+        "byOrganization": "Organisaatio",
+        "email": "Sähköpostiosoite",
+        "organization": "Organisaatio",
+        "chooseOrganization": "Valitse organisaatio",
+        "organizationSearch": "Hae organisaatioita",
+        "deactivated": "poistettu käytöstä",
+        "deactivatedNote": "Tämä organisaatio on poistettu käytöstä: oikeus ei vaikuta ennen kuin organisaatio aktivoidaan uudelleen.",
+        "note": "Muistiinpano (valinnainen)",
+        "add": "Anna oikeus",
+        "added": "Oikeus annettu.",
+        "revoke": "Peru",
+        "revoked": "Oikeus peruttu.",
+        "revokeTitle": "Perutaanko oikeus?",
+        "revokeBody": "{{who}} ei enää näe tätä kauppaa.",
+        "empty": "Oikeuksia ei ole vielä.",
+        "grantedOn": "Annettu {{date}}",
+        "kindUser": "Henkilö",
+        "kindOrganization": "Organisaatio",
+        "errors": {
+          "email": "Anna kelvollinen sähköpostiosoite.",
+          "organization": "Valitse organisaatio."
+        }
+      }
+    },
+    "shopHints": {
+      "title": "Kauppavihjeet",
+      "lead": "Ostoksia varten luonnostellut hakusanat ja tyypilliset pakkauskoot. Ihmiset näkevät vain sen, minkä hyväksyt tässä.",
+      "status": {
+        "label": "Tila",
+        "draft": "Luonnos",
+        "reviewed": "Tarkistettu"
+      },
+      "language": "Kieli",
+      "count_one": "{{count}} tuote",
+      "count_other": "{{count}} tuotetta",
+      "emptyDraft": "Ei tarkistettavia luonnoksia.",
+      "emptyReviewed": "Mitään ei ole vielä tarkistettu.",
+      "listCount_one": "{{count}} ostoslistalla",
+      "listCount_other": "{{count}} ostoslistalla",
+      "name": "Nimi",
+      "term": "Hakusana",
+      "packAmount": "Tyypillinen pakkaus",
+      "packUnit": "Yksikkö",
+      "packStatus": "Pakkaus: {{status}}",
+      "approve": "Hyväksy",
+      "save": "Tallenna luonnoksena",
+      "keys": "Enter hyväksyy tuotteen. Tyhjennetty hakusana poistetaan hyväksyttäessä.",
+      "approved": "Hyväksytty.",
+      "saved": "Tallennettu luonnoksena.",
+      "errors": {
+        "translationMissing": "Tuotteella ei ole vielä nimeä tällä kielellä.",
+        "name": "Käytä 1–{{max}} merkkiä.",
+        "nameFirst": "Anna ensin nimi tällä kielellä",
+        "nothing": "Ei vielä muutoksia.",
+        "term": "Käytä enintään {{max}} merkkiä.",
+        "pack": "Anna positiivinen luku."
+      }
     }
   },
   "placeholder": {
@@ -1700,7 +1838,9 @@
     "cookbooksTitle": "Useampi keittokirja kuuluu pakettiin",
     "cookbooksBody": "Keittokirjat pitävät reseptit ja ruokalistat yhdessä: Ilmainen {{free}}, Pro {{pro}} ja Premium {{premium}}.",
     "savedRecipesTitle": "Tallenna enemmän reseptejä paketilla",
-    "savedRecipesBody": "Keittokirjaan lisääminen tallentaa reseptin. Ilmainen tallentaa {{free}} reseptiä, Pro {{pro}} ja Premium {{premium}}. Poista yksi tai valitse paketti, jossa on enemmän tilaa."
+    "savedRecipesBody": "Keittokirjaan lisääminen tallentaa reseptin. Ilmainen tallentaa {{free}} reseptiä, Pro {{pro}} ja Premium {{premium}}. Poista yksi tai valitse paketti, jossa on enemmän tilaa.",
+    "smartBasketTitle": "Ostosapu kuuluu Pro-tasoon",
+    "smartBasketBody": "Pro valmistelee puuttuvat tuotteesi valitsemaasi kauppaan: yksi hakulinkki tuotetta kohden sekä lista kopioitavaksi tai jaettavaksi. FridgeForkissa ei tilata eikä makseta mitään."
   },
   "saved": {
     "recipeSaved": "Resepti tallennettu.",
@@ -3225,6 +3365,10 @@
     "companySubmission": "Hyväksyttävä resepti",
     "adminOrganizations": "Ylläpito: yritykset",
     "adminOrganization": "Ylläpito: yritys",
+    "adminShopHints": "Ylläpito: kauppavihjeet",
+    "adminRetailers": "Ylläpito: kaupat",
+    "adminRetailerNew": "Ylläpito: uusi kauppa",
+    "adminRetailer": "Ylläpito: kauppa",
     "shoppingList": "Ostoslista",
     "snap": "Kuvaa jääkaappini",
     "snapMyFridge": "SnapMyFridge",
@@ -3233,7 +3377,8 @@
     "checkout": "Kassa",
     "checkoutReturn": "Maksun tila",
     "withdraw": "Peruuta sopimus",
-    "adminWithdrawals": "Ylläpito: peruutukset"
+    "adminWithdrawals": "Ylläpito: peruutukset",
+    "shoppingBasket": "Osta puuttuvat tuotteet"
   },
   "unsaved": {
     "title": "Hylätäänkö muutokset?",
@@ -4098,6 +4243,83 @@
       "ackNote": "Säilytä viite. Jos tiedot vastaavat tilausta, hyvitys maksetaan alkuperäiseen maksutapaan 14 päivän kuluessa.",
       "modelTitle": "Peruuttamislomakkeen malli",
       "modelText": "Vastaanottaja: FridgeFork (Shterev TD)\nIlmoitan, että peruutan sopimukseni seuraavasta palvelusta: FridgeFork-tilaus.\nTilattu / vastaanotettu: ____\nKuluttajan nimi: ____\nSopimustunnus: ____\nPäivämäärä: ____\n(Voit käyttää yllä olevaa lomaketta tämän tekstin lähettämisen sijaan.)"
+    }
+  },
+  "shoppingBasket": {
+    "title": "Osta puuttuvat tuotteet",
+    "lead": "Valitse kauppa, tarkista lista ja viimeistele ostokset kaupassa.",
+    "entry": "Osta puuttuvat",
+    "backToList": "Takaisin ostoslistaan",
+    "back": "Takaisin",
+    "shopGone": "Tämä kauppa ei ole enää saatavilla. Valitse toinen.",
+    "disabled": "Ostosapu on toistaiseksi pois käytöstä.",
+    "steps": {
+      "label": "Ostosten vaiheet",
+      "choose": "Valitse kauppa",
+      "review": "Tarkista tuotteet",
+      "handoff": "Kauppaan"
+    },
+    "kind": {
+      "consumer": "Kuluttaja",
+      "wholesale": "Tukku"
+    },
+    "locked": {
+      "title": "Tee ostokset listastasi Prolla",
+      "body": "Pro muuttaa listasi puuttuvat tuotteet yhdeksi hakulinkiksi tuotetta kohden valitsemaasi kauppaan sekä listaksi kopioitavaksi tai jaettavaksi. Viimeistelet ja maksat kaupassa."
+    },
+    "choose": {
+      "title": "Missä ostat?",
+      "country": "Maa",
+      "legend": "Kaupat",
+      "remember": "Muista valintani",
+      "rememberFailed": "Valintaa ei voitu tallentaa. Voit silti jatkaa.",
+      "neverOrder": "FridgeFork ei tilaa eikä ota maksuja. Viimeistelet ostokset kaupassa.",
+      "continue": "Jatka",
+      "empty": "Maalle {{country}} ei ole vielä kauppoja.",
+      "emptyNoCountry": "Kauppoja ei ole vielä saatavilla.",
+      "countryPlaceholder": "Valitse maa"
+    },
+    "review": {
+      "title": "Listasi kauppaan {{shop}}",
+      "lead": "Poista valinta tuotteista, joita et tarvitse. Hakusanat ovat ehdotuksiamme; voit muuttaa yhtä tätä käyntiä varten.",
+      "skipped_one": "{{count}} jo ostettu tuote on jätetty pois.",
+      "skipped_other": "{{count}} jo ostettua tuotetta on jätetty pois.",
+      "nothing": "Listallasi ei ole enää ostettavaa.",
+      "continue_one": "Jatka {{count}} tuotteella",
+      "continue_other": "Jatka {{count}} tuotteella",
+      "searchFor": "Haku:",
+      "unreviewed": "Ehdotettu sana",
+      "edited": "Muokattu",
+      "pantry": "Ruokakomero",
+      "pantryNote": "Tarkista ensin ruokakomerosi. Valitse tuote, jos tarvitset sen.",
+      "editLabel": "Hakusana tuotteelle {{name}}",
+      "editDone": "Valmis",
+      "editReset": "Käytä ehdotusta",
+      "editTerm": "Muokkaa sanaa",
+      "pack": "≈ {{packs}} × {{pack}}, tyypillinen pakkaus",
+      "chooseAnother": "Valitse toinen kauppa"
+    },
+    "group": {
+      "ready": "Valmiit",
+      "readyHint": "Määrä ja tyypillinen pakkauskoko tiedetään.",
+      "checkPack": "Tarkista pakkauskoko",
+      "checkPackHint": "Määrää ei voitu verrata pakkaukseen. Tarkista pakkaus kaupassa.",
+      "noAmount": "Ei määrää",
+      "noAmountHint": "Näille tuotteille ei ole asetettu määrää."
+    },
+    "handoff": {
+      "title": "Kauppaan {{shop}}",
+      "notice": "Mitään ei ole vielä tilattu eikä maksettu. Viimeistelet ostokset kaupassa {{shop}}.",
+      "wholesale": "Sinun on kirjauduttava {{shop}}-yritystilillesi.",
+      "openIn": "Avaa kaupassa {{shop}}",
+      "goTo": "Siirry kauppaan {{shop}}",
+      "copy": "Kopioi lista",
+      "share": "Jaa",
+      "copied": "Lista kopioitu.",
+      "opened": "Avattu",
+      "noLink": "Tälle tuotteelle ei ole linkkiä",
+      "editedNote": "Linkki hakee edelleen sanaa \"{{term}}\". Muokkauksesi on käytössä kopioidussa ja jaetussa listassa.",
+      "backToReview": "Takaisin tuotteisiin"
     }
   }
 }

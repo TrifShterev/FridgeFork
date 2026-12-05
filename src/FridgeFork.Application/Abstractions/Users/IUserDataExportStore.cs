@@ -79,7 +79,42 @@ public sealed record UserDataExport(
     /// agent, withdrawal notices). Never null (<see cref="ExportBilling.Empty"/> when none). domain-data fills it.
     /// </summary>
     public ExportBilling Billing { get; init; } = ExportBilling.Empty;
+
+    /// <summary>
+    /// The Smart Shopping Basket data of the account: its remembered shop per country and the retailer access grants made
+    /// <b>directly</b> to the user. Never null (<see cref="ExportShoppingBasket.Empty"/> when none). domain-data fills it.
+    /// </summary>
+    public ExportShoppingBasket ShoppingBasket { get; init; } = ExportShoppingBasket.Empty;
 }
+
+/// <summary>
+/// The account's Smart Shopping Basket data. <b>Rules for the store:</b> every <c>UserShoppingPreferences</c> row of the
+/// user, and every <c>RetailerAccessGrants</c> row whose <c>UserId</c> is the user. Grants made to the user's organization
+/// are the organization's data and are <b>not</b> included; the granting admin is never named.
+/// </summary>
+/// <param name="Preferences">The remembered shop per country, by <c>CountryCode</c>.</param>
+/// <param name="Grants">Direct access grants, by <c>GrantedAt</c>, then grant id.</param>
+public sealed record ExportShoppingBasket(
+    IReadOnlyList<ExportShoppingPreference> Preferences,
+    IReadOnlyList<ExportRetailerGrant> Grants)
+{
+    /// <summary>No basket data.</summary>
+    public static ExportShoppingBasket Empty { get; } = new([], []);
+}
+
+/// <summary>The shop the user remembered for a country.</summary>
+/// <param name="CountryCode">ISO 3166-1 alpha-2.</param>
+/// <param name="RetailerCode">The retailer's code.</param>
+/// <param name="RetailerName">The retailer's name.</param>
+/// <param name="UpdatedAt">When it was chosen (UTC).</param>
+public sealed record ExportShoppingPreference(string CountryCode, string RetailerCode, string RetailerName, DateTime UpdatedAt);
+
+/// <summary>A retailer access grant made directly to the user.</summary>
+/// <param name="RetailerCode">The retailer's code.</param>
+/// <param name="RetailerName">The retailer's name.</param>
+/// <param name="GrantedAt">When it was granted (UTC).</param>
+/// <param name="Note">The admin's note on the grant (e.g. "customer number given by the user"), or null.</param>
+public sealed record ExportRetailerGrant(string RetailerCode, string RetailerName, DateTime GrantedAt, string? Note);
 
 /// <summary>
 /// The account's billing records (Art. 15 / 20). <b>Rules for the store:</b> every row whose <c>UserId</c> is the user
