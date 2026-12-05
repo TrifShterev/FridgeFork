@@ -1,0 +1,8158 @@
+{
+  "header": {
+    "formatVersion": 1,
+    "exportedAtUtc": "2026-12-05T18:00:26.7803108Z",
+    "note": "Reviewed shop hints. A product is included when it has a Reviewed term or Reviewed pack, or an admin edited its names (audit action products.names-updated). For included products every name with status Reviewed or Source is exported; terms and packs only when Reviewed (Draft is never exported). Keyed by Product.ExternalId.",
+    "counts": {
+      "products": 500,
+      "names": 1500,
+      "terms": 1495,
+      "packs": 412
+    }
+  },
+  "products": [
+    {
+      "externalId": "en:agave nectar",
+      "names": {
+        "bg": "агаве нектар",
+        "en": "agave nectar",
+        "fi": "agavenektari"
+      },
+      "terms": {
+        "bg": "агаве нектар",
+        "en": "agave nectar",
+        "fi": "agavenektari"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "en:all-purpose flour",
+      "names": {
+        "bg": "брашно",
+        "en": "all-purpose flour",
+        "fi": "vehnäjauho"
+      },
+      "terms": {
+        "bg": "брашно",
+        "en": "all-purpose flour",
+        "fi": "vehnäjauho"
+      },
+      "pack": {
+        "amount": 1000,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:apple cider",
+      "names": {
+        "bg": "ябълков сайдер",
+        "en": "apple cider",
+        "fi": "omenasiideri"
+      },
+      "terms": {
+        "bg": "ябълков сайдер",
+        "en": "apple cider",
+        "fi": "omenasiideri"
+      },
+      "pack": {
+        "amount": 0.33,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "en:beet",
+      "names": {
+        "bg": "червено цвекло",
+        "en": "beetroot",
+        "fi": "punajuuri"
+      },
+      "terms": {
+        "bg": "червено цвекло",
+        "en": "beetroot",
+        "fi": "punajuuri"
+      }
+    },
+    {
+      "externalId": "en:bittersweet chocolate",
+      "names": {
+        "bg": "черен шоколад",
+        "en": "dark chocolate",
+        "fi": "tumma suklaa"
+      },
+      "terms": {
+        "bg": "черен шоколад",
+        "en": "dark chocolate",
+        "fi": "tumma suklaa"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:black peppercorn",
+      "names": {
+        "bg": "черен пипер на зърна",
+        "en": "black pepper seeds",
+        "fi": "mustapippuri kokonainen"
+      },
+      "terms": {
+        "bg": "черен пипер на зърна",
+        "en": "black pepper seeds",
+        "fi": "mustapippuri kokonainen"
+      },
+      "pack": {
+        "amount": 50,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:broccolini",
+      "names": {
+        "bg": "броколини",
+        "en": "broccolini",
+        "fi": "broccolini"
+      },
+      "terms": {
+        "bg": "броколини",
+        "en": "broccolini",
+        "fi": "broccolini"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:butternut squash",
+      "names": {
+        "bg": "мускатна тиква",
+        "en": "butternut squash",
+        "fi": "myskikurpitsa"
+      },
+      "terms": {
+        "bg": "мускатна тиква",
+        "en": "butternut squash",
+        "fi": "myskikurpitsa"
+      }
+    },
+    {
+      "externalId": "en:canola oil",
+      "names": {
+        "bg": "рапично масло",
+        "en": "canola oil",
+        "fi": "rypsiöljy"
+      },
+      "terms": {
+        "bg": "рапично масло",
+        "en": "canola oil",
+        "fi": "rypsiöljy"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "en:cayenne",
+      "names": {
+        "bg": "кайенски пипер",
+        "en": "cayenne",
+        "fi": "cayennepippuri"
+      },
+      "terms": {
+        "bg": "кайенски пипер",
+        "en": "cayenne",
+        "fi": "cayennepippuri"
+      },
+      "pack": {
+        "amount": 35,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:chicken stock",
+      "names": {
+        "bg": "пилешки бульон",
+        "en": "chicken stock",
+        "fi": "kanaliemi"
+      },
+      "terms": {
+        "bg": "пилешки бульон",
+        "en": "chicken stock",
+        "fi": "kanaliemi"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "en:chicken thigh",
+      "names": {
+        "bg": "пилешки бут",
+        "en": "chicken thigh",
+        "fi": "kanareisipala"
+      },
+      "terms": {
+        "bg": "пилешки бут",
+        "en": "chicken thigh",
+        "fi": "kanan reisipalat"
+      },
+      "pack": {
+        "amount": 700,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:chile",
+      "names": {
+        "bg": "чили",
+        "en": "chile",
+        "fi": "chili"
+      },
+      "terms": {
+        "bg": "чили",
+        "en": "chile",
+        "fi": "chili"
+      }
+    },
+    {
+      "externalId": "en:chile de árbol",
+      "names": {
+        "bg": "чили де арбол",
+        "en": "chile de árbol",
+        "fi": "árbol-chili"
+      },
+      "terms": {
+        "bg": "чили де арбол",
+        "en": "chile de árbol",
+        "fi": "árbol-chili"
+      }
+    },
+    {
+      "externalId": "en:chili powder",
+      "names": {
+        "bg": "чили на прах",
+        "en": "chili powder",
+        "fi": "chilijauhe"
+      },
+      "terms": {
+        "bg": "чили на прах",
+        "en": "chili powder",
+        "fi": "chilijauhe"
+      },
+      "pack": {
+        "amount": 25,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:cider vinegar",
+      "names": {
+        "bg": "ябълков оцет",
+        "en": "cider vinegar",
+        "fi": "omenaviinietikka"
+      },
+      "terms": {
+        "bg": "ябълков оцет",
+        "en": "cider vinegar",
+        "fi": "omenaviinietikka"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "en:cinnamon stick",
+      "names": {
+        "bg": "пръчка канела",
+        "en": "cinnamon stick",
+        "fi": "kanelitanko"
+      },
+      "terms": {
+        "bg": "пръчка канела",
+        "en": "cinnamon stick",
+        "fi": "kanelitanko"
+      },
+      "pack": {
+        "amount": 20,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:club soda",
+      "names": {
+        "bg": "газирана вода",
+        "en": "soda water",
+        "fi": "soodavesi"
+      },
+      "terms": {
+        "bg": "газирана вода",
+        "en": "soda water",
+        "fi": "soodavesi"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "en:confectioners sugar",
+      "names": {
+        "bg": "пудра захар",
+        "en": "confectioners sugar",
+        "fi": "tomusokeri"
+      },
+      "terms": {
+        "bg": "пудра захар",
+        "en": "confectioners sugar",
+        "fi": "tomusokeri"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:confectioners' sugar",
+      "names": {
+        "bg": "пудра захар",
+        "en": "confectioners' sugar",
+        "fi": "tomusokeri"
+      },
+      "terms": {
+        "bg": "пудра захар",
+        "en": "confectioners sugar",
+        "fi": "tomusokeri"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:cooking spray",
+      "names": {
+        "bg": "спрей за готвене",
+        "en": "cooking spray",
+        "fi": "paistospray"
+      },
+      "terms": {
+        "bg": "спрей за готвене",
+        "en": "cooking spray",
+        "fi": "paistospray"
+      }
+    },
+    {
+      "externalId": "en:coriander seed",
+      "names": {
+        "bg": "семена от кориандър",
+        "en": "coriander seed",
+        "fi": "koriannerinsiemen"
+      },
+      "terms": {
+        "bg": "семена от кориандър",
+        "en": "coriander seed",
+        "fi": "korianterinsiemen"
+      },
+      "pack": {
+        "amount": 25,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:coriander seeds",
+      "names": {
+        "bg": "семена от кориандър",
+        "en": "coriander seeds",
+        "fi": "koriannerinsiemenet"
+      },
+      "terms": {
+        "bg": "семена от кориандър",
+        "en": "coriander seeds",
+        "fi": "korianterinsiemenet"
+      },
+      "pack": {
+        "amount": 20,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:corn syrup",
+      "names": {
+        "bg": "царевичен сироп",
+        "en": "corn syrup",
+        "fi": "maissisiirappi"
+      },
+      "terms": {
+        "bg": "царевичен сироп",
+        "en": "corn syrup",
+        "fi": "maissisiirappi"
+      }
+    },
+    {
+      "externalId": "en:corn tortilla",
+      "names": {
+        "bg": "царевична тортиля",
+        "en": "corn tortilla",
+        "fi": "maissitortilla"
+      },
+      "terms": {
+        "bg": "царевична тортиля",
+        "en": "corn tortilla",
+        "fi": "maissitortilla"
+      },
+      "pack": {
+        "amount": 8,
+        "unit": "Piece"
+      }
+    },
+    {
+      "externalId": "en:crabmeat",
+      "names": {
+        "bg": "месо от рак",
+        "en": "crabmeat",
+        "fi": "rapuliha"
+      },
+      "terms": {
+        "bg": "месо от рак",
+        "en": "crabmeat",
+        "fi": "rapuliha"
+      }
+    },
+    {
+      "externalId": "en:cream of tartar",
+      "names": {
+        "bg": "винна & калциева сол",
+        "en": "calcium tartrate",
+        "fi": "kalsiumtartraatti"
+      },
+      "terms": {
+        "bg": "винна & калциева сол",
+        "en": "calcium tartrate",
+        "fi": "kalsiumtartraatti"
+      },
+      "pack": {
+        "amount": 50,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:crystallized ginger",
+      "names": {
+        "bg": "захаросан джинджифил",
+        "en": "crystallized ginger",
+        "fi": "sokerattu inkivääri"
+      },
+      "terms": {
+        "bg": "захаросан джинджифил",
+        "en": "crystallized ginger",
+        "fi": "sokeroitu inkivääri"
+      },
+      "pack": {
+        "amount": 100,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:curry powder",
+      "names": {
+        "bg": "къри на прах",
+        "en": "curry powder",
+        "fi": "curryjauhe"
+      },
+      "terms": {
+        "bg": "къри на прах",
+        "en": "curry powder",
+        "fi": "curryjauhe"
+      },
+      "pack": {
+        "amount": 25,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:dark brown sugar",
+      "names": {
+        "bg": "тъмно кафява захар",
+        "en": "dark brown sugar",
+        "fi": "tummanruskea sokeri"
+      },
+      "terms": {
+        "bg": "тъмно кафява захар",
+        "en": "dark brown sugar",
+        "fi": "tummanruskea sokeri"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:dry white wine",
+      "names": {
+        "bg": "сухо бяло вино",
+        "en": "dry white wine",
+        "fi": "kuiva valkoviini"
+      },
+      "terms": {
+        "bg": "сухо бяло вино",
+        "en": "dry white wine",
+        "fi": "valkoviini"
+      },
+      "pack": {
+        "amount": 0.75,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "en:eggplant",
+      "names": {
+        "bg": "патладжан",
+        "en": "eggplant",
+        "fi": "munakoiso"
+      },
+      "terms": {
+        "bg": "патладжан",
+        "en": "eggplant",
+        "fi": "munakoiso"
+      }
+    },
+    {
+      "externalId": "en:espresso powder",
+      "names": {
+        "bg": "еспресо на прах",
+        "en": "espresso powder",
+        "fi": "espressojauhe"
+      },
+      "terms": {
+        "bg": "еспресо на прах",
+        "en": "espresso powder",
+        "fi": "espressojauhe"
+      }
+    },
+    {
+      "externalId": "en:fennel bulb",
+      "names": {
+        "bg": "фенел/резене",
+        "en": "fennel",
+        "fi": "fenkoli"
+      },
+      "terms": {
+        "bg": "фенел",
+        "en": "fennel",
+        "fi": "fenkoli"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Piece"
+      }
+    },
+    {
+      "externalId": "en:flat-leaf parsley",
+      "names": {
+        "bg": "магданоз с плоски листа",
+        "en": "flat-leaf parsley",
+        "fi": "lehtipersilja"
+      },
+      "terms": {
+        "bg": "магданоз с плоски листа",
+        "en": "flat-leaf parsley",
+        "fi": "lehtipersilja"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Bunch"
+      }
+    },
+    {
+      "externalId": "en:fontina cheese",
+      "names": {
+        "bg": "фонтина сирене",
+        "en": "fontina cheese",
+        "fi": "fontina-juusto"
+      },
+      "terms": {
+        "bg": "фонтина сирене",
+        "en": "fontina cheese",
+        "fi": "fontina-juusto"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:fresno chile",
+      "names": {
+        "bg": "чушка фресно",
+        "en": "fresno chile",
+        "fi": "Fresno-chili"
+      },
+      "terms": {
+        "bg": "чушка фресно",
+        "en": "fresno chile",
+        "fi": "fresno-chili"
+      }
+    },
+    {
+      "externalId": "en:grapeseed oil",
+      "names": {
+        "bg": "олио от гроздови семки",
+        "en": "grapeseed oil",
+        "fi": "rypäleiden siemenöljy"
+      },
+      "terms": {
+        "bg": "олио от гроздови семки",
+        "en": "grapeseed oil",
+        "fi": "rypäleensiemenöljy"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "en:greek yogurt",
+      "names": {
+        "bg": "гръцко кисело мляко",
+        "en": "greek yogurt",
+        "fi": "kreikkalainen jogurtti"
+      },
+      "terms": {
+        "bg": "гръцко кисело мляко",
+        "en": "greek yogurt",
+        "fi": "kreikkalainen jogurtti"
+      },
+      "pack": {
+        "amount": 400,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:ground cinnamon",
+      "names": {
+        "bg": "смляна канела",
+        "en": "ground cinnamon",
+        "fi": "jauhettu kaneli"
+      },
+      "terms": {
+        "bg": "смляна канела",
+        "en": "ground cinnamon",
+        "fi": "kanelijauhe"
+      },
+      "pack": {
+        "amount": 40,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:half-and-half",
+      "names": {
+        "bg": "сметана и мляко",
+        "en": "cream and milk",
+        "fi": "kahvikerma"
+      },
+      "terms": {
+        "bg": "сметана и мляко",
+        "en": "cream and milk",
+        "fi": "kahvikerma"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "en:heavy cream",
+      "names": {
+        "bg": "гъста сметана",
+        "en": "heavy cream",
+        "fi": "kuohukerma"
+      },
+      "terms": {
+        "bg": "гъста сметана",
+        "en": "heavy cream",
+        "fi": "kuohukerma"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "en:heavy whipping cream",
+      "names": {
+        "bg": "гъста сметана за разбиване",
+        "en": "heavy whipping cream",
+        "fi": "viispikerma"
+      },
+      "terms": {
+        "bg": "гъста сметана за разбиване",
+        "en": "heavy whipping cream",
+        "fi": "viispikerma"
+      },
+      "pack": {
+        "amount": 250,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "en:ice cube",
+      "names": {
+        "bg": "кубче лед",
+        "en": "ice cube",
+        "fi": "jääpala"
+      },
+      "terms": {
+        "bg": "кубче лед",
+        "en": "ice cube",
+        "fi": "jääpala"
+      },
+      "pack": {
+        "amount": 2,
+        "unit": "Kilogram"
+      }
+    },
+    {
+      "externalId": "en:italian parsley",
+      "names": {
+        "bg": "италиански магданоз",
+        "en": "italian parsley",
+        "fi": "italialainen persilja"
+      },
+      "terms": {
+        "bg": "италиански магданоз",
+        "en": "italian parsley",
+        "fi": "persilja"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Bunch"
+      }
+    },
+    {
+      "externalId": "en:jalapeño",
+      "names": {
+        "bg": "халапеньо",
+        "en": "jalapeño",
+        "fi": "jalapeño"
+      },
+      "terms": {
+        "bg": "халапеньо",
+        "en": "jalapeño",
+        "fi": "jalapeño"
+      },
+      "pack": {
+        "amount": 220,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:jalapeño pepper",
+      "names": {
+        "bg": "чушка халапеньо",
+        "en": "jalapeño",
+        "fi": "jalapeño"
+      },
+      "terms": {
+        "bg": "чушка халапеньо",
+        "en": "jalapeño",
+        "fi": "jalapeño"
+      }
+    },
+    {
+      "externalId": "en:light brown sugar",
+      "names": {
+        "bg": "светлокафява захар",
+        "en": "light brown sugar",
+        "fi": "vaaleanruskea sokeri"
+      },
+      "terms": {
+        "bg": "светлокафява захар",
+        "en": "light brown sugar",
+        "fi": "vaaleanruskea sokeri"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:monterey jack cheese",
+      "names": {
+        "bg": "сирене Монтерей Джак",
+        "en": "monterey jack cheese",
+        "fi": "monterey jack -juusto"
+      },
+      "terms": {
+        "bg": "сирене Монтерей Джак",
+        "en": "monterey jack cheese",
+        "fi": "monterey jack -juusto"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:mozzarella cheese",
+      "names": {
+        "bg": "моцарела",
+        "en": "mozzarella cheese",
+        "fi": "mozzarellajuusto"
+      },
+      "terms": {
+        "bg": "моцарела",
+        "en": "mozzarella cheese",
+        "fi": "mozzarella"
+      },
+      "pack": {
+        "amount": 125,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:oats",
+      "names": {
+        "bg": "овесени ядки",
+        "en": "oats",
+        "fi": "kaura"
+      },
+      "terms": {
+        "bg": "овесени ядки",
+        "en": "oats",
+        "fi": "kaurahiutaleet"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Kilogram"
+      }
+    },
+    {
+      "externalId": "en:oil",
+      "names": {
+        "bg": "масло",
+        "en": "butter",
+        "fi": "voi"
+      },
+      "terms": {
+        "bg": "масло",
+        "en": "butter",
+        "fi": "voi"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:pancetta",
+      "names": {
+        "bg": "панчета",
+        "en": "pancetta",
+        "fi": "pancetta"
+      },
+      "terms": {
+        "bg": "панчета",
+        "en": "pancetta",
+        "fi": "pancetta"
+      },
+      "pack": {
+        "amount": 100,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:panko",
+      "names": {
+        "bg": "панко",
+        "en": "panko",
+        "fi": "panko"
+      },
+      "terms": {
+        "bg": "панко",
+        "en": "panko",
+        "fi": "panko"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:parmigiano-reggiano",
+      "names": {
+        "bg": "пармиджано-реджано",
+        "en": "parmigiano-reggiano",
+        "fi": "parmigiano reggiano"
+      },
+      "terms": {
+        "bg": "пармиджано-реджано",
+        "en": "parmigiano-reggiano",
+        "fi": "parmigiano reggiano"
+      },
+      "pack": {
+        "amount": 150,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:peanut oil",
+      "names": {
+        "bg": "фъстъчено масло",
+        "en": "peanut butter",
+        "fi": "maapähkinävoi"
+      },
+      "terms": {
+        "bg": "фъстъчено масло",
+        "en": "peanut butter",
+        "fi": "maapähkinävoi"
+      },
+      "pack": {
+        "amount": 350,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:pink peppercorns",
+      "names": {
+        "bg": "розов пипер на зърна",
+        "en": "pink peppercorns",
+        "fi": "roseepippuri"
+      },
+      "terms": {
+        "bg": "розов пипер на зърна",
+        "en": "pink peppercorns",
+        "fi": "roseepippuri"
+      },
+      "pack": {
+        "amount": 15,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:plum tomato",
+      "names": {
+        "bg": "яйцевиден домат",
+        "en": "plum tomato",
+        "fi": "plum-tomaatti"
+      },
+      "terms": {
+        "bg": "яйцевиден домат",
+        "en": "plum tomato",
+        "fi": "luumutomaatti"
+      }
+    },
+    {
+      "externalId": "en:poblano chile",
+      "names": {
+        "bg": "поблано чушка",
+        "en": "poblano chile",
+        "fi": "poblano-chili"
+      },
+      "terms": {
+        "bg": "поблано чушка",
+        "en": "poblano chile",
+        "fi": "poblano-chili"
+      }
+    },
+    {
+      "externalId": "en:red chile",
+      "names": {
+        "bg": "червено чили",
+        "en": "red chile",
+        "fi": "punainen chili"
+      },
+      "terms": {
+        "bg": "червено чили",
+        "en": "red chile",
+        "fi": "punainen chili"
+      }
+    },
+    {
+      "externalId": "en:red pepper flakes",
+      "names": {
+        "bg": "червен пипер на люспи",
+        "en": "red pepper flakes",
+        "fi": "chilihiutale"
+      },
+      "terms": {
+        "bg": "червен пипер на люспи",
+        "en": "red pepper flakes",
+        "fi": "chilihiutale"
+      },
+      "pack": {
+        "amount": 15,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:red wine vinegar",
+      "names": {
+        "bg": "червен винен оцет",
+        "en": "red wine vinegar",
+        "fi": "punaviinietikka"
+      },
+      "terms": {
+        "bg": "червен винен оцет",
+        "en": "red wine vinegar",
+        "fi": "punaviinietikka"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "en:red-wine vinegar",
+      "names": {
+        "bg": "оцет от червено вино",
+        "en": "red-wine vinegar",
+        "fi": "punaviinietikka"
+      },
+      "terms": {
+        "bg": "оцет от червено вино",
+        "en": "red-wine vinegar",
+        "fi": "punaviinietikka"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "en:ricotta cheese",
+      "names": {
+        "bg": "рикота сирене",
+        "en": "ricotta cheese",
+        "fi": "ricotta-juusto/raejuusto"
+      },
+      "terms": {
+        "bg": "рикота сирене",
+        "en": "ricotta cheese",
+        "fi": "ricotta"
+      },
+      "pack": {
+        "amount": 250,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:romaine lettuce",
+      "names": {
+        "bg": "ромайна салата",
+        "en": "romaine lettuce",
+        "fi": "romainesalaatti"
+      },
+      "terms": {
+        "bg": "ромайна салата",
+        "en": "romaine lettuce",
+        "fi": "romainesalaatti"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Head"
+      }
+    },
+    {
+      "externalId": "en:russet potato",
+      "names": {
+        "bg": "картоф ръсет",
+        "en": "russet potato",
+        "fi": "russet-peruna"
+      },
+      "terms": {
+        "bg": "картоф ръсет",
+        "en": "russet potato",
+        "fi": "peruna"
+      }
+    },
+    {
+      "externalId": "en:salt and black pepper",
+      "names": {
+        "bg": "сол и черен пипер",
+        "en": "salt and black pepper",
+        "fi": "suola ja mustapippuri"
+      },
+      "terms": {
+        "bg": "сол и черен пипер",
+        "en": "salt and black pepper",
+        "fi": "suola mustapippuri"
+      }
+    },
+    {
+      "externalId": "en:salt and pepper",
+      "names": {
+        "bg": "сол и черен пипер",
+        "en": "salt and pepper",
+        "fi": "suola ja pippuri"
+      },
+      "terms": {
+        "bg": "сол и черен пипер",
+        "en": "salt and pepper",
+        "fi": "suola ja mustapippuri"
+      }
+    },
+    {
+      "externalId": "en:scallion",
+      "names": {
+        "bg": "зелен лук",
+        "en": "scallion",
+        "fi": "kevätsipuli"
+      },
+      "terms": {
+        "bg": "зелен лук",
+        "en": "scallion",
+        "fi": "kevätsipuli"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Bunch"
+      }
+    },
+    {
+      "externalId": "en:serrano chile",
+      "names": {
+        "bg": "чушка серано",
+        "en": "serrano chile",
+        "fi": "serrano-chili"
+      },
+      "terms": {
+        "bg": "чушка серано",
+        "en": "serrano chile",
+        "fi": "serrano-chili"
+      }
+    },
+    {
+      "externalId": "en:sherry vinegar",
+      "names": {
+        "bg": "шери оцет",
+        "en": "sherry vinegar",
+        "fi": "sherry-etikka"
+      },
+      "terms": {
+        "bg": "шери оцет",
+        "en": "sherry vinegar",
+        "fi": "sherry-etikka"
+      },
+      "pack": {
+        "amount": 250,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "en:sweetened condensed milk",
+      "names": {
+        "bg": "Кондензирано мляко",
+        "en": "sweetened condensed milk",
+        "fi": "makeutettu kondensoitu maito"
+      },
+      "terms": {
+        "bg": "Кондензирано мляко",
+        "en": "condensed milk",
+        "fi": "makeutettu kondensoitu maito"
+      },
+      "pack": {
+        "amount": 397,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:thai chile",
+      "names": {
+        "bg": "тайландска люта чушка",
+        "en": "thai chile",
+        "fi": "thai chili"
+      },
+      "terms": {
+        "bg": "тайландска люта чушка",
+        "en": "thai chile",
+        "fi": "thai chili"
+      }
+    },
+    {
+      "externalId": "en:thyme",
+      "names": {
+        "bg": "мащерка",
+        "en": "thyme",
+        "fi": "timjami"
+      },
+      "terms": {
+        "bg": "мащерка",
+        "en": "thyme",
+        "fi": "timjami"
+      },
+      "pack": {
+        "amount": 20,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:tomatillo",
+      "names": {
+        "bg": "томатило",
+        "en": "tomatillo",
+        "fi": "tomatillo"
+      },
+      "terms": {
+        "bg": "томатило",
+        "en": "tomatillo",
+        "fi": "tomatillo"
+      }
+    },
+    {
+      "externalId": "en:turkey stock",
+      "names": {
+        "bg": "пуешки бульон",
+        "en": "turkey stock",
+        "fi": "kalkkunaliemi"
+      },
+      "terms": {
+        "bg": "пуешки бульон",
+        "en": "turkey stock",
+        "fi": "kalkkunaliemi"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "en:vegetable oil spray",
+      "names": {
+        "bg": "растително олио спрей",
+        "en": "vegetable oil spray",
+        "fi": "kasvisöljyspray"
+      },
+      "terms": {
+        "bg": "растително олио спрей",
+        "en": "vegetable oil spray",
+        "fi": "kasviöljyspray"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "en:vegetable shortening",
+      "names": {
+        "bg": "растителна мазнина",
+        "en": "vegetable shortening",
+        "fi": "kasvisrasva"
+      },
+      "terms": {
+        "bg": "растителна мазнина",
+        "en": "vegetable shortening",
+        "fi": "kasvisrasva"
+      }
+    },
+    {
+      "externalId": "en:whole milk",
+      "names": {
+        "bg": "прясно мляко",
+        "en": "whole milk",
+        "fi": "täysmaito"
+      },
+      "terms": {
+        "bg": "прясно мляко",
+        "en": "whole milk",
+        "fi": "täysmaito"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "en:wooden skewer",
+      "names": {
+        "bg": "дървено шишче",
+        "en": "wooden skewer",
+        "fi": "puutikku"
+      },
+      "terms": {
+        "bg": "дървено шишче",
+        "en": "wooden skewer",
+        "fi": "puutikku"
+      },
+      "pack": {
+        "amount": 20,
+        "unit": "Piece"
+      }
+    },
+    {
+      "externalId": "en:yogurt",
+      "names": {
+        "bg": "кисело мляко",
+        "en": "yogurt",
+        "fi": "jogurtti"
+      },
+      "terms": {
+        "bg": "кисело мляко",
+        "en": "yogurt",
+        "fi": "jogurtti"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Kilogram"
+      }
+    },
+    {
+      "externalId": "en:yukon gold potato",
+      "names": {
+        "bg": "картоф Юкон Голд",
+        "en": "yukon gold potato",
+        "fi": "yukon gold -peruna"
+      },
+      "terms": {
+        "bg": "картоф Юкон Голд",
+        "en": "yukon gold potato",
+        "fi": "peruna"
+      }
+    },
+    {
+      "externalId": "авокадо",
+      "names": {
+        "bg": "авокадо",
+        "en": "Avocado",
+        "fi": "avokado"
+      },
+      "terms": {
+        "bg": "авокадо",
+        "en": "Avocado",
+        "fi": "avokado"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Piece"
+      }
+    },
+    {
+      "externalId": "агне",
+      "names": {
+        "bg": "агне",
+        "en": "Lamb",
+        "fi": "lammas"
+      },
+      "terms": {
+        "bg": "агне",
+        "en": "Lamb",
+        "fi": "lammas"
+      }
+    },
+    {
+      "externalId": "агнешко месо",
+      "names": {
+        "bg": "агнешко месо",
+        "en": "Lamb meat",
+        "fi": "lampaanliha"
+      },
+      "terms": {
+        "bg": "агнешко месо",
+        "en": "Lamb meat",
+        "fi": "lampaanliha"
+      }
+    },
+    {
+      "externalId": "ананас",
+      "names": {
+        "bg": "ананас",
+        "en": "Pineapple",
+        "fi": "ananas"
+      },
+      "terms": {
+        "bg": "ананас",
+        "en": "Pineapple",
+        "fi": "ananas"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Piece"
+      }
+    },
+    {
+      "externalId": "аншоа",
+      "names": {
+        "bg": "аншоа",
+        "en": "Anchovy",
+        "fi": "anchovis"
+      },
+      "terms": {
+        "bg": "аншоа",
+        "en": "Anchovy",
+        "fi": "anchovis"
+      },
+      "pack": {
+        "amount": 50,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "артишок",
+      "names": {
+        "bg": "артишок",
+        "en": "Artichoke",
+        "fi": "artisokka"
+      },
+      "terms": {
+        "bg": "артишок",
+        "en": "Artichoke",
+        "fi": "artisokka"
+      }
+    },
+    {
+      "externalId": "аспержи",
+      "names": {
+        "bg": "аспержи",
+        "en": "Asparagus",
+        "fi": "parsa"
+      },
+      "terms": {
+        "bg": "аспержи",
+        "en": "Asparagus",
+        "fi": "parsa"
+      },
+      "pack": {
+        "amount": 250,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "багета",
+      "names": {
+        "bg": "багета",
+        "en": "Baguette",
+        "fi": "patonki"
+      },
+      "terms": {
+        "bg": "багета",
+        "en": "Baguette",
+        "fi": "patonki"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Piece"
+      }
+    },
+    {
+      "externalId": "бадем",
+      "names": {
+        "bg": "бадем",
+        "en": "almond",
+        "fi": "manteli"
+      },
+      "terms": {
+        "bg": "бадем",
+        "en": "almond",
+        "fi": "manteli"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "бадеми",
+      "names": {
+        "bg": "бадеми",
+        "en": "Almond",
+        "fi": "manteli"
+      },
+      "terms": {
+        "bg": "бадеми",
+        "en": "Almond",
+        "fi": "manteli"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "бадемов екстракт",
+      "names": {
+        "bg": "бадемов екстракт",
+        "en": "Almond extract",
+        "fi": "manteliuute"
+      },
+      "terms": {
+        "bg": "бадемов екстракт",
+        "en": "Almond extract",
+        "fi": "manteliuute"
+      },
+      "pack": {
+        "amount": 30,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "бадемово брашно",
+      "names": {
+        "bg": "бадемово брашно",
+        "en": "Almond flour",
+        "fi": "mantelijauho"
+      },
+      "terms": {
+        "bg": "бадемово брашно",
+        "en": "Almond flour",
+        "fi": "mantelijauho"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "бакплувер",
+      "names": {
+        "bg": "бакплувер",
+        "en": "Baking powder",
+        "fi": "leivinjauhe"
+      },
+      "terms": {
+        "bg": "бакплувер",
+        "en": "Baking powder",
+        "fi": "leivinjauhe"
+      },
+      "pack": {
+        "amount": 10,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "бакпулвер",
+      "names": {
+        "bg": "бакпулвер",
+        "en": "baking powder",
+        "fi": "leivinjauhe"
+      },
+      "terms": {
+        "bg": "бакпулвер",
+        "en": "baking powder",
+        "fi": "leivinjauhe"
+      },
+      "pack": {
+        "amount": 10,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "баласамов оцет",
+      "names": {
+        "bg": "баласамов оцет",
+        "en": "Balsamic vinegar",
+        "fi": "balsamietikka"
+      },
+      "terms": {
+        "bg": "баласамов оцет",
+        "en": "Balsamic vinegar",
+        "fi": "balsamietikka"
+      },
+      "pack": {
+        "amount": 250,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "балсамов оцет",
+      "names": {
+        "bg": "балсамов оцет",
+        "en": "Balsamic vinegar",
+        "fi": "balsamietikka"
+      },
+      "terms": {
+        "bg": "балсамов оцет",
+        "en": "Balsamic vinegar",
+        "fi": "balsamietikka"
+      },
+      "pack": {
+        "amount": 250,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "банан",
+      "names": {
+        "bg": "банан",
+        "en": "Banana",
+        "fi": "banaani"
+      },
+      "terms": {
+        "bg": "банан",
+        "en": "Banana",
+        "fi": "banaani"
+      }
+    },
+    {
+      "externalId": "банани",
+      "names": {
+        "bg": "банани",
+        "en": "Banana",
+        "fi": "banaanit"
+      },
+      "terms": {
+        "bg": "банани",
+        "en": "Banana",
+        "fi": "banaani"
+      }
+    },
+    {
+      "externalId": "батат",
+      "names": {
+        "bg": "батат",
+        "en": "sweet potato",
+        "fi": "bataatti"
+      },
+      "terms": {
+        "bg": "батат",
+        "en": "sweet potato",
+        "fi": "bataatti"
+      }
+    },
+    {
+      "externalId": "бахар",
+      "names": {
+        "bg": "бахар",
+        "en": "allspice",
+        "fi": "maustepippuri"
+      },
+      "terms": {
+        "bg": "бахар",
+        "en": "allspice",
+        "fi": "maustepippuri"
+      },
+      "pack": {
+        "amount": 20,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "башно",
+      "names": {
+        "bg": "башно",
+        "en": "Flour",
+        "fi": "vehnäjauho"
+      },
+      "terms": {
+        "bg": "башно",
+        "en": "white flour",
+        "fi": "vehnäjauho"
+      },
+      "pack": {
+        "amount": 1000,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "бейби спанак",
+      "names": {
+        "bg": "бейби спанак",
+        "en": "baby spinach",
+        "fi": "baby pinaatti"
+      },
+      "terms": {
+        "bg": "бейби спанак",
+        "en": "baby spinach",
+        "fi": "baby-pinaatti"
+      },
+      "pack": {
+        "amount": 65,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "бекон",
+      "names": {
+        "bg": "бекон",
+        "en": "Bacon",
+        "fi": "pekoni"
+      },
+      "terms": {
+        "bg": "бекон",
+        "en": "Bacon",
+        "fi": "pekoni"
+      },
+      "pack": {
+        "amount": 150,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "белтък от яйце",
+      "names": {
+        "bg": "белтък от яйце",
+        "en": "egg white",
+        "fi": "valkuainen"
+      },
+      "terms": {
+        "bg": "белтък от яйце",
+        "en": "egg white",
+        "fi": "valkuainen"
+      },
+      "pack": {
+        "amount": 100,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "белтъци",
+      "names": {
+        "bg": "белтъци",
+        "en": "Egg white",
+        "fi": "valkuaiset"
+      },
+      "terms": {
+        "bg": "белтъци",
+        "en": "Egg white",
+        "fi": "valkuainen"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "билки",
+      "names": {
+        "bg": "билки",
+        "en": "herbs",
+        "fi": "yrtit"
+      },
+      "terms": {
+        "bg": "билки",
+        "en": "herbs",
+        "fi": "yrtit"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Bunch"
+      }
+    },
+    {
+      "externalId": "бира",
+      "names": {
+        "bg": "бира",
+        "en": "beer",
+        "fi": "olut"
+      },
+      "terms": {
+        "bg": "бира",
+        "en": "beer",
+        "fi": "olut"
+      },
+      "pack": {
+        "amount": 0.5,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "бисквити",
+      "names": {
+        "bg": "бисквити",
+        "en": "Biscuit",
+        "fi": "keksi"
+      },
+      "terms": {
+        "bg": "бисквити",
+        "en": "Biscuit",
+        "fi": "keksi"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "бита сметана",
+      "names": {
+        "bg": "бита сметана",
+        "en": "whipped cream",
+        "fi": "kermavaahto"
+      },
+      "terms": {
+        "bg": "бита сметана",
+        "en": "whipped cream",
+        "fi": "kermavaahto"
+      },
+      "pack": {
+        "amount": 250,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "бишкоти",
+      "names": {
+        "bg": "бишкоти",
+        "en": "Biscotti",
+        "fi": "Savoiardikeksit / Kissankielet"
+      },
+      "terms": {
+        "bg": "бишкоти",
+        "en": "Biscotti",
+        "fi": "Savoiardikeksit"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "боб",
+      "names": {
+        "bg": "бял боб",
+        "en": "Dried beans",
+        "fi": "valkoiset pavut"
+      },
+      "terms": {
+        "bg": "бял боб",
+        "en": "Dried beans",
+        "fi": "valkoiset pavut"
+      },
+      "pack": {
+        "amount": 250,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "боровинки",
+      "names": {
+        "bg": "боровинки",
+        "en": "Blueberry",
+        "fi": "mustikka"
+      },
+      "terms": {
+        "bg": "боровинки",
+        "en": "Blueberry",
+        "fi": "mustikka"
+      },
+      "pack": {
+        "amount": 125,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "боселек",
+      "names": {
+        "bg": "босилек",
+        "en": "Basil",
+        "fi": "basilika"
+      },
+      "terms": {
+        "bg": "босилек",
+        "en": "Basil",
+        "fi": "basilika"
+      },
+      "pack": {
+        "amount": 50,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "босилек",
+      "names": {
+        "bg": "босилек",
+        "en": "Basil",
+        "fi": "basilika"
+      },
+      "terms": {
+        "bg": "босилек",
+        "en": "Basil",
+        "fi": "basilika"
+      },
+      "pack": {
+        "amount": 50,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "брашно",
+      "names": {
+        "bg": "брашно",
+        "en": "flour",
+        "fi": "vehnäjauho"
+      },
+      "terms": {
+        "bg": "брашно",
+        "en": "flour",
+        "fi": "vehnäjauho"
+      },
+      "pack": {
+        "amount": 2000,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "брашно ата",
+      "names": {
+        "bg": "пълнозърнесто брашно",
+        "en": "Atta flour",
+        "fi": "täysjyvävehnäjauho"
+      },
+      "terms": {
+        "bg": "пълнозърнесто брашно",
+        "en": "Atta flour",
+        "fi": "täysjyvävehnäjauho"
+      },
+      "pack": {
+        "amount": 1000,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "брашно за кекс",
+      "names": {
+        "bg": "брашно за кекс",
+        "en": "Cake flour",
+        "fi": "Erikoisvehnäjauho"
+      },
+      "terms": {
+        "bg": "брашно за кекс",
+        "en": "Cake flour",
+        "fi": "Erikoisvehnäjauho"
+      },
+      "pack": {
+        "amount": 1000,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "бренди",
+      "names": {
+        "bg": "бренди",
+        "en": "Brandy",
+        "fi": "brandy"
+      },
+      "terms": {
+        "bg": "бренди",
+        "en": "Brandy",
+        "fi": "brandy"
+      },
+      "pack": {
+        "amount": 0.7,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "броколи",
+      "names": {
+        "bg": "броколи",
+        "en": "Broccoli",
+        "fi": "parsakaali"
+      },
+      "terms": {
+        "bg": "броколи",
+        "en": "Broccoli",
+        "fi": "parsakaali"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Piece"
+      }
+    },
+    {
+      "externalId": "брюкселско зеле",
+      "names": {
+        "bg": "брюкселско зеле",
+        "en": "Brussels sprout",
+        "fi": "ruusukaali"
+      },
+      "terms": {
+        "bg": "брюкселско зеле",
+        "en": "Brussels sprout",
+        "fi": "ruusukaali"
+      },
+      "pack": {
+        "amount": 300,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "булгур",
+      "names": {
+        "bg": "булгур",
+        "en": "Bulgur",
+        "fi": "bulgur"
+      },
+      "terms": {
+        "bg": "булгур",
+        "en": "Bulgur",
+        "fi": "bulgur"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "бульон",
+      "names": {
+        "bg": "бульон",
+        "en": "broth",
+        "fi": "liemi"
+      },
+      "terms": {
+        "bg": "бульон",
+        "en": "broth",
+        "fi": "liemi"
+      },
+      "pack": {
+        "amount": 100,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "бутер тесто",
+      "names": {
+        "bg": "бутер тесто",
+        "en": "Puff pastry",
+        "fi": "lehtitaikina"
+      },
+      "terms": {
+        "bg": "бутер тесто",
+        "en": "Puff pastry",
+        "fi": "lehtitaikina"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "бутертесто",
+      "names": {
+        "bg": "бутертесто",
+        "en": "Puff pastry",
+        "fi": "lehtitaikina"
+      },
+      "terms": {
+        "bg": "бутертесто",
+        "en": "Puff pastry",
+        "fi": "lehtitaikina"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "бърбън",
+      "names": {
+        "bg": "бърбън",
+        "en": "Bourbon",
+        "fi": "bourbon-viski"
+      },
+      "terms": {
+        "bg": "бърбън",
+        "en": "Bourbon",
+        "fi": "bourbon-viski"
+      },
+      "pack": {
+        "amount": 0.7,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "бътермилк",
+      "names": {
+        "bg": "бътермилк/мътеница",
+        "en": "buttermilk",
+        "fi": "piimä"
+      },
+      "terms": {
+        "bg": "мътеница",
+        "en": "buttermilk",
+        "fi": "piimä"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "бял боб",
+      "names": {
+        "bg": "бял боб",
+        "en": "white beans",
+        "fi": "valkoiset pavut"
+      },
+      "terms": {
+        "bg": "бял боб",
+        "en": "white beans",
+        "fi": "valkoiset pavut"
+      },
+      "pack": {
+        "amount": 400,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "бял винен оцет",
+      "names": {
+        "bg": "бял винен оцет",
+        "en": "white wine vinegar",
+        "fi": "valkoviinietikka"
+      },
+      "terms": {
+        "bg": "бял винен оцет",
+        "en": "white wine vinegar",
+        "fi": "valkoviinietikka"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "бял лук",
+      "names": {
+        "bg": "бял лук",
+        "en": "white onion",
+        "fi": "valkoinen sipuli"
+      },
+      "terms": {
+        "bg": "бял лук",
+        "en": "white onion",
+        "fi": "valkoinen sipuli"
+      }
+    },
+    {
+      "externalId": "бял ориз",
+      "names": {
+        "bg": "бял ориз",
+        "en": "White rice",
+        "fi": "valkoinen riisi"
+      },
+      "terms": {
+        "bg": "бял ориз",
+        "en": "White rice",
+        "fi": "riisi"
+      },
+      "pack": {
+        "amount": 1000,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "бял оцет",
+      "names": {
+        "bg": "бял оцет",
+        "en": "White vinegar",
+        "fi": "valkoinen etikka"
+      },
+      "terms": {
+        "bg": "бял оцет",
+        "en": "White vinegar",
+        "fi": "valkoinen etikka"
+      },
+      "pack": {
+        "amount": 0.5,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "бял пипер",
+      "names": {
+        "bg": "бял пипер",
+        "en": "White pepper",
+        "fi": "valkoinen pippuri"
+      },
+      "terms": {
+        "bg": "бял пипер",
+        "en": "White pepper",
+        "fi": "valkopippuri"
+      },
+      "pack": {
+        "amount": 20,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "бял хляб",
+      "names": {
+        "bg": "бял хляб",
+        "en": "White bread",
+        "fi": "valkoinen leipä"
+      },
+      "terms": {
+        "bg": "бял хляб",
+        "en": "White bread",
+        "fi": "vaalea leipä"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "бял шоколад",
+      "names": {
+        "bg": "бял шоколад",
+        "en": "White chocolate",
+        "fi": "valkosuklaa"
+      },
+      "terms": {
+        "bg": "бял шоколад",
+        "en": "White chocolate",
+        "fi": "valkosuklaa"
+      },
+      "pack": {
+        "amount": 100,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "бяла риба",
+      "names": {
+        "bg": "бяла риба",
+        "en": "White fish",
+        "fi": "valkoinen kala"
+      },
+      "terms": {
+        "bg": "бяла риба",
+        "en": "White fish",
+        "fi": "vaalea kala"
+      },
+      "pack": {
+        "amount": 300,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "бяло",
+      "names": {
+        "bg": "бяло вино",
+        "en": "white wine",
+        "fi": "valkoviini"
+      },
+      "terms": {
+        "bg": "бяло вино",
+        "en": "white wine",
+        "fi": "valkoviini"
+      },
+      "pack": {
+        "amount": 750,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "бяло вино",
+      "names": {
+        "bg": "бяло вино",
+        "en": "white wine",
+        "fi": "valkoviini"
+      },
+      "terms": {
+        "bg": "бяло вино",
+        "en": "white wine",
+        "fi": "valkoviini"
+      },
+      "pack": {
+        "amount": 750,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "ванилии",
+      "names": {
+        "bg": "ванилия",
+        "en": "Vanilla",
+        "fi": "vanilja"
+      },
+      "terms": {
+        "bg": "ванилия",
+        "en": "Vanilla",
+        "fi": "vanilja"
+      }
+    },
+    {
+      "externalId": "ванилия",
+      "names": {
+        "bg": "ванилия",
+        "en": "vanilla",
+        "fi": "vanilja"
+      },
+      "terms": {
+        "bg": "ванилия",
+        "en": "vanilla",
+        "fi": "vanilja"
+      },
+      "pack": {
+        "amount": 5,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "ванилия екстракт",
+      "names": {
+        "bg": "ванилия екстракт",
+        "en": "Vanilla extract",
+        "fi": "vaniljauute"
+      },
+      "terms": {
+        "bg": "ванилия екстракт",
+        "en": "Vanilla extract",
+        "fi": "vaniljauute"
+      },
+      "pack": {
+        "amount": 10,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "ванилов сладолед",
+      "names": {
+        "bg": "ванилов сладолед",
+        "en": "Vanilla ice cream",
+        "fi": "vaniljajäätelö"
+      },
+      "terms": {
+        "bg": "ванилов сладолед",
+        "en": "Vanilla ice cream",
+        "fi": "vaniljajäätelö"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "вино",
+      "names": {
+        "bg": "вино",
+        "en": "Wine",
+        "fi": "viini"
+      },
+      "terms": {
+        "bg": "вино",
+        "en": "Wine",
+        "fi": "viini"
+      },
+      "pack": {
+        "amount": 750,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "вишни",
+      "names": {
+        "bg": "вишни",
+        "en": "Sour cherry",
+        "fi": "hapankirsikka"
+      },
+      "terms": {
+        "bg": "вишни",
+        "en": "Sour cherry",
+        "fi": "hapankirsikka"
+      }
+    },
+    {
+      "externalId": "вода",
+      "names": {
+        "bg": "вода",
+        "en": "water",
+        "fi": "vesi"
+      },
+      "terms": {
+        "bg": "вода",
+        "en": "water",
+        "fi": "vesi"
+      },
+      "pack": {
+        "amount": 1.5,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "водка",
+      "names": {
+        "bg": "водка",
+        "en": "Vodka",
+        "fi": "vodka"
+      },
+      "terms": {
+        "bg": "водка",
+        "en": "Vodka",
+        "fi": "vodka"
+      },
+      "pack": {
+        "amount": 0.7,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "газирана вода",
+      "names": {
+        "bg": "газирана вода",
+        "en": "Sparkling water",
+        "fi": "hiilihapollinen vesi"
+      },
+      "terms": {
+        "bg": "газирана вода",
+        "en": "Sparkling water",
+        "fi": "hiilihapotettu vesi"
+      },
+      "pack": {
+        "amount": 1.5,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "галета",
+      "names": {
+        "bg": "галета",
+        "en": "Breadcrumbs",
+        "fi": "korppujauho"
+      },
+      "terms": {
+        "bg": "галета",
+        "en": "Breadcrumbs",
+        "fi": "korppujauho"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "гарам масала",
+      "names": {
+        "bg": "гарам масала",
+        "en": "Garam masala",
+        "fi": "garam masala"
+      },
+      "terms": {
+        "bg": "гарам масала",
+        "en": "Garam masala",
+        "fi": "garam masala"
+      },
+      "pack": {
+        "amount": 35,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "говежда кайма",
+      "names": {
+        "bg": "говежда кайма",
+        "en": "beef mince",
+        "fi": "naudan jauheliha"
+      },
+      "terms": {
+        "bg": "говежда кайма",
+        "en": "beef mince",
+        "fi": "naudan jauheliha"
+      },
+      "pack": {
+        "amount": 400,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "говежди бульон",
+      "names": {
+        "bg": "говежди бульон",
+        "en": "Beef broth",
+        "fi": "naudanliemi"
+      },
+      "terms": {
+        "bg": "говежди бульон",
+        "en": "Beef broth",
+        "fi": "naudanliemi"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Packet"
+      }
+    },
+    {
+      "externalId": "горчица",
+      "names": {
+        "bg": "горчица",
+        "en": "mustard",
+        "fi": "sinappi"
+      },
+      "terms": {
+        "bg": "горчица",
+        "en": "mustard",
+        "fi": "sinappi"
+      },
+      "pack": {
+        "amount": 275,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "градински чай/салвия",
+      "names": {
+        "bg": "градински чай/салвия",
+        "en": "sage",
+        "fi": "salvia"
+      },
+      "terms": {
+        "bg": "градински чай/салвия",
+        "en": "sage",
+        "fi": "salvia"
+      },
+      "pack": {
+        "amount": 10,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "грах",
+      "names": {
+        "bg": "грах",
+        "en": "peas",
+        "fi": "herneet"
+      },
+      "terms": {
+        "bg": "грах",
+        "en": "peas",
+        "fi": "herneet"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "грейпфрут",
+      "names": {
+        "bg": "грейпфрут",
+        "en": "Grapefruit",
+        "fi": "greippi"
+      },
+      "terms": {
+        "bg": "грейпфрут",
+        "en": "Grapefruit",
+        "fi": "greippi"
+      }
+    },
+    {
+      "externalId": "грис",
+      "names": {
+        "bg": "грис",
+        "en": "Semolina",
+        "fi": "mannasuurimo"
+      },
+      "terms": {
+        "bg": "грис",
+        "en": "Semolina",
+        "fi": "mannasuurimot"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "гъби",
+      "names": {
+        "bg": "гъби",
+        "en": "Mushroom",
+        "fi": "sienet"
+      },
+      "terms": {
+        "bg": "гъби",
+        "en": "Mushroom",
+        "fi": "sienet"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "гъби шийтаке",
+      "names": {
+        "bg": "гъби шийтаке",
+        "en": "shiitake mushrooms",
+        "fi": "shiitake-sienet"
+      },
+      "terms": {
+        "bg": "гъби шийтаке",
+        "en": "shiitake mushrooms",
+        "fi": "shiitake-sienet"
+      },
+      "pack": {
+        "amount": 150,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "дафинов лист",
+      "names": {
+        "bg": "дафинов лист",
+        "en": "Bay leaf",
+        "fi": "laakerinlehti"
+      },
+      "terms": {
+        "bg": "дафинов лист",
+        "en": "Bay leaf",
+        "fi": "laakerinlehti"
+      },
+      "pack": {
+        "amount": 5,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "джин",
+      "names": {
+        "bg": "джин",
+        "en": "gin",
+        "fi": "gin"
+      },
+      "terms": {
+        "bg": "джин",
+        "en": "gin",
+        "fi": "gin"
+      },
+      "pack": {
+        "amount": 0.7,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "джинджифил",
+      "names": {
+        "bg": "джинджифил",
+        "en": "ginger",
+        "fi": "inkivääri"
+      },
+      "terms": {
+        "bg": "джинджифил",
+        "en": "ginger",
+        "fi": "inkivääri"
+      }
+    },
+    {
+      "externalId": "джоджен",
+      "names": {
+        "bg": "джоджен/мента",
+        "en": "Mint",
+        "fi": "minttu"
+      },
+      "terms": {
+        "bg": "джоджен",
+        "en": "Mint",
+        "fi": "minttu"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Bunch"
+      }
+    },
+    {
+      "externalId": "дижонска горчица",
+      "names": {
+        "bg": "дижонска горчица",
+        "en": "Dijon mustard",
+        "fi": "Dijon-sinappi"
+      },
+      "terms": {
+        "bg": "дижонска горчица",
+        "en": "Dijon mustard",
+        "fi": "Dijon-sinappi"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "диня",
+      "names": {
+        "bg": "диня",
+        "en": "Watermelon",
+        "fi": "vesimeloni"
+      },
+      "terms": {
+        "bg": "диня",
+        "en": "Watermelon",
+        "fi": "vesimeloni"
+      }
+    },
+    {
+      "externalId": "домата",
+      "names": {
+        "bg": "домата",
+        "en": "Tomato",
+        "fi": "tomaatti"
+      },
+      "terms": {
+        "bg": "домати",
+        "en": "Tomato",
+        "fi": "tomaatti"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Kilogram"
+      }
+    },
+    {
+      "externalId": "доматен сок",
+      "names": {
+        "bg": "доматен сок",
+        "en": "Tomato juice",
+        "fi": "tomaattimehu"
+      },
+      "terms": {
+        "bg": "доматен сок",
+        "en": "Tomato juice",
+        "fi": "tomaattimehu"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "доматен сос",
+      "names": {
+        "bg": "доматен сос",
+        "en": "tomato sauce",
+        "fi": "tomaattikastike"
+      },
+      "terms": {
+        "bg": "доматен сос",
+        "en": "tomato sauce",
+        "fi": "tomaattikastike"
+      },
+      "pack": {
+        "amount": 400,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "доматена паста",
+      "names": {
+        "bg": "доматена паста",
+        "en": "Tomato paste",
+        "fi": "tomaattitahna"
+      },
+      "terms": {
+        "bg": "доматена паста",
+        "en": "Tomato paste",
+        "fi": "tomaattitahna"
+      },
+      "pack": {
+        "amount": 70,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "доматено пюре",
+      "names": {
+        "bg": "доматено пюре",
+        "en": "tomato purée",
+        "fi": "tomaattipyree"
+      },
+      "terms": {
+        "bg": "доматено пюре",
+        "en": "tomato purée",
+        "fi": "tomaattipyree"
+      },
+      "pack": {
+        "amount": 70,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "домати",
+      "names": {
+        "bg": "домати",
+        "en": "tomato",
+        "fi": "tomaatti"
+      },
+      "terms": {
+        "bg": "домати",
+        "en": "tomato",
+        "fi": "tomaatti"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Kilogram"
+      }
+    },
+    {
+      "externalId": "естрагон",
+      "names": {
+        "bg": "естрагон",
+        "en": "tarragon",
+        "fi": "rakuuna"
+      },
+      "terms": {
+        "bg": "естрагон",
+        "en": "tarragon",
+        "fi": "rakuuna"
+      },
+      "pack": {
+        "amount": 10,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "желатин",
+      "names": {
+        "bg": "желатин",
+        "en": "gelatine",
+        "fi": "Liivatelehti"
+      },
+      "terms": {
+        "bg": "желатин",
+        "en": "gelatine",
+        "fi": "Liivatelehti"
+      },
+      "pack": {
+        "amount": 20,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "жива мая",
+      "names": {
+        "bg": "жива мая",
+        "en": "fresh yeast",
+        "fi": "tuorehiiva"
+      },
+      "terms": {
+        "bg": "жива мая",
+        "en": "fresh yeast",
+        "fi": "tuorehiiva"
+      },
+      "pack": {
+        "amount": 15,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "жълтък от яйца",
+      "names": {
+        "bg": "жълтък от яйца",
+        "en": "egg yolk",
+        "fi": "kananmunan keltuainen"
+      },
+      "terms": {
+        "bg": "жълтък от яйца",
+        "en": "egg yolk",
+        "fi": "keltuainen"
+      }
+    },
+    {
+      "externalId": "жълтъци",
+      "names": {
+        "bg": "жълтъци",
+        "en": "egg yolk",
+        "fi": "keltuainen"
+      },
+      "terms": {
+        "bg": "жълтъци",
+        "en": "egg yolk",
+        "fi": "keltuainen"
+      }
+    },
+    {
+      "externalId": "заквасена сметана",
+      "names": {
+        "bg": "заквасена сметана",
+        "en": "sour cream",
+        "fi": "smetana"
+      },
+      "terms": {
+        "bg": "заквасена сметана",
+        "en": "sour cream",
+        "fi": "smetana"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "зален фасул",
+      "names": {
+        "bg": "зален фасул",
+        "en": "green bean",
+        "fi": "vihreät pavut"
+      },
+      "terms": {
+        "bg": "зален фасул",
+        "en": "green bean",
+        "fi": "vihreät pavut"
+      },
+      "pack": {
+        "amount": 250,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "заха",
+      "names": {
+        "bg": "захар",
+        "en": "sugar",
+        "fi": "sokeri"
+      },
+      "terms": {
+        "bg": "захар",
+        "en": "sugar",
+        "fi": "sokeri"
+      },
+      "pack": {
+        "amount": 1000,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "захар",
+      "names": {
+        "bg": "захар",
+        "en": "sugar",
+        "fi": "sokeri"
+      },
+      "terms": {
+        "bg": "захар",
+        "en": "sugar",
+        "fi": "sokeri"
+      },
+      "pack": {
+        "amount": 1000,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "захар кафява",
+      "names": {
+        "bg": "захар кафява",
+        "en": "brown sugar",
+        "fi": "fariinisokeri"
+      },
+      "terms": {
+        "bg": "захар кафява",
+        "en": "brown sugar",
+        "fi": "fariinisokeri"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "захар кристал",
+      "names": {
+        "bg": "захар кристал",
+        "en": "Granulated sugar",
+        "fi": "kristallisokeri"
+      },
+      "terms": {
+        "bg": "захар кристал",
+        "en": "Granulated sugar",
+        "fi": "kristallisokeri"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Kilogram"
+      }
+    },
+    {
+      "externalId": "захарен сироп",
+      "names": {
+        "bg": "захарен сироп",
+        "en": "sugar syrup",
+        "fi": "sokerisiirappi"
+      },
+      "terms": {
+        "bg": "захарен сироп",
+        "en": "sugar syrup",
+        "fi": "sokerisiirappi"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "звездовиден анасон",
+      "names": {
+        "bg": "звездовиден анасон",
+        "en": "Star anise",
+        "fi": "tähtianis"
+      },
+      "terms": {
+        "bg": "звездовиден анасон",
+        "en": "Star anise",
+        "fi": "tähtianis"
+      },
+      "pack": {
+        "amount": 15,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "зеле",
+      "names": {
+        "bg": "зеле",
+        "en": "cabbage",
+        "fi": "kaali"
+      },
+      "terms": {
+        "bg": "зеле",
+        "en": "cabbage",
+        "fi": "kaali"
+      }
+    },
+    {
+      "externalId": "зелен лук",
+      "names": {
+        "bg": "зелен лук",
+        "en": "spring onion",
+        "fi": "kevätsipuli"
+      },
+      "terms": {
+        "bg": "зелен лук",
+        "en": "spring onion",
+        "fi": "kevätsipuli"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Bunch"
+      }
+    },
+    {
+      "externalId": "зелен фасул",
+      "names": {
+        "bg": "зелен фасул",
+        "en": "green bean",
+        "fi": "vihreä papu"
+      },
+      "terms": {
+        "bg": "зелен фасул",
+        "en": "green bean",
+        "fi": "vihreät pavut"
+      }
+    },
+    {
+      "externalId": "зелен чушка",
+      "names": {
+        "bg": "зелен чушка",
+        "en": "green bell pepper",
+        "fi": "vihreä paprika"
+      },
+      "terms": {
+        "bg": "зелен чушка",
+        "en": "green bell pepper",
+        "fi": "vihreä paprika"
+      }
+    },
+    {
+      "externalId": "зелена салата",
+      "names": {
+        "bg": "зелена салата",
+        "en": "green salad",
+        "fi": "vihreä salaatti"
+      },
+      "terms": {
+        "bg": "зелена салата",
+        "en": "green salad",
+        "fi": "lehtisalaatti"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Head"
+      }
+    },
+    {
+      "externalId": "зелени маслини",
+      "names": {
+        "bg": "зелени маслини",
+        "en": "green olives",
+        "fi": "vihreät oliivit"
+      },
+      "terms": {
+        "bg": "зелени маслини",
+        "en": "green olives",
+        "fi": "vihreät oliivit"
+      },
+      "pack": {
+        "amount": 300,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "зелени чушки",
+      "names": {
+        "bg": "зелени чушки",
+        "en": "green peppers",
+        "fi": "vihreät paprikat"
+      },
+      "terms": {
+        "bg": "зелени чушки",
+        "en": "green peppers",
+        "fi": "vihreä paprika"
+      }
+    },
+    {
+      "externalId": "зетин",
+      "names": {
+        "bg": "зехтин",
+        "en": "olive oil",
+        "fi": "oliiviöljy"
+      },
+      "terms": {
+        "bg": "зехтин",
+        "en": "olive oil",
+        "fi": "oliiviöljy"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "зехтин",
+      "names": {
+        "bg": "зехтин",
+        "en": "olive oil",
+        "fi": "oliiviöljy"
+      },
+      "terms": {
+        "bg": "зехтин",
+        "en": "olive oil",
+        "fi": "oliiviöljy"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "златни стафиди",
+      "names": {
+        "bg": "златни стафиди",
+        "en": "golden raisins",
+        "fi": "vaaleat rusinat"
+      },
+      "terms": {
+        "bg": "златни стафиди",
+        "en": "golden raisins",
+        "fi": "vaaleat rusinat"
+      },
+      "pack": {
+        "amount": 250,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "зрял лук",
+      "names": {
+        "bg": "лук",
+        "en": "onion",
+        "fi": "sipuli"
+      },
+      "terms": {
+        "bg": "лук",
+        "en": "onion",
+        "fi": "sipuli"
+      }
+    },
+    {
+      "externalId": "извара",
+      "names": {
+        "bg": "извара",
+        "en": "curd cheese",
+        "fi": "rahka"
+      },
+      "terms": {
+        "bg": "извара",
+        "en": "curd cheese",
+        "fi": "rahka"
+      },
+      "pack": {
+        "amount": 250,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "индийско орехче",
+      "names": {
+        "bg": "индийско орехче",
+        "en": "nutmeg",
+        "fi": "muskottipähkinä"
+      },
+      "terms": {
+        "bg": "индийско орехче",
+        "en": "nutmeg",
+        "fi": "muskottipähkinä"
+      },
+      "pack": {
+        "amount": 25,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "италианска наденица",
+      "names": {
+        "bg": "италианска наденица",
+        "en": "Italian sausage",
+        "fi": "italialainen makkara"
+      },
+      "terms": {
+        "bg": "италианска наденица",
+        "en": "Italian sausage",
+        "fi": "italialainen makkara"
+      },
+      "pack": {
+        "amount": 300,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "кайенски пипер",
+      "names": {
+        "bg": "кайенски пипер",
+        "en": "cayenne pepper",
+        "fi": "cayennepippuri"
+      },
+      "terms": {
+        "bg": "кайенски пипер",
+        "en": "cayenne pepper",
+        "fi": "cayennepippuri"
+      },
+      "pack": {
+        "amount": 30,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "кайма",
+      "names": {
+        "bg": "кайма",
+        "en": "minced meat",
+        "fi": "jauheliha"
+      },
+      "terms": {
+        "bg": "кайма",
+        "en": "minced meat",
+        "fi": "jauheliha"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "кайсии",
+      "names": {
+        "bg": "кайсии",
+        "en": "apricots",
+        "fi": "aprikoosit"
+      },
+      "terms": {
+        "bg": "кайсии",
+        "en": "apricots",
+        "fi": "aprikoosit"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Kilogram"
+      }
+    },
+    {
+      "externalId": "кайсия",
+      "names": {
+        "bg": "кайсия",
+        "en": "Apricot",
+        "fi": "aprikoosi"
+      },
+      "terms": {
+        "bg": "кайсия",
+        "en": "Apricot",
+        "fi": "aprikoosi"
+      }
+    },
+    {
+      "externalId": "какаио",
+      "names": {
+        "bg": "какао",
+        "en": "Cocoa powder",
+        "fi": "kaakaojauhe"
+      },
+      "terms": {
+        "bg": "какао",
+        "en": "Cocoa powder",
+        "fi": "kaakaojauhe"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "какао",
+      "names": {
+        "bg": "какао на прах",
+        "en": "cocoa powder",
+        "fi": "kaakaojauhe"
+      },
+      "terms": {
+        "bg": "какао на прах",
+        "en": "cocoa powder",
+        "fi": "kaakaojauhe"
+      },
+      "pack": {
+        "amount": 100,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "канела",
+      "names": {
+        "bg": "канела",
+        "en": "cinnamon",
+        "fi": "kaneli"
+      },
+      "terms": {
+        "bg": "канела",
+        "en": "cinnamon",
+        "fi": "kaneli"
+      },
+      "pack": {
+        "amount": 18,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "каперси",
+      "names": {
+        "bg": "каперси",
+        "en": "capers",
+        "fi": "kapris"
+      },
+      "terms": {
+        "bg": "каперси",
+        "en": "capers",
+        "fi": "kapris"
+      },
+      "pack": {
+        "amount": 100,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "карамфил",
+      "names": {
+        "bg": "карамфил",
+        "en": "clove",
+        "fi": "neilikka"
+      },
+      "terms": {
+        "bg": "карамфил",
+        "en": "clove",
+        "fi": "neilikka"
+      },
+      "pack": {
+        "amount": 20,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "карамфилчета",
+      "names": {
+        "bg": "карамфилчета",
+        "en": "cloves",
+        "fi": "neilikka"
+      },
+      "terms": {
+        "bg": "карамфилчета",
+        "en": "cloves",
+        "fi": "neilikka"
+      },
+      "pack": {
+        "amount": 10,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "кардамон",
+      "names": {
+        "bg": "кардамон",
+        "en": "cardamom",
+        "fi": "kardemumma"
+      },
+      "terms": {
+        "bg": "кардамон",
+        "en": "cardamom",
+        "fi": "kardemumma"
+      },
+      "pack": {
+        "amount": 20,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "картофа",
+      "names": {
+        "bg": "картофи",
+        "en": "potato",
+        "fi": "peruna"
+      },
+      "terms": {
+        "bg": "картофи",
+        "en": "potato",
+        "fi": "peruna"
+      },
+      "pack": {
+        "amount": 1000,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "картофи",
+      "names": {
+        "bg": "картофи",
+        "en": "potato",
+        "fi": "peruna"
+      },
+      "terms": {
+        "bg": "картофи",
+        "en": "potato",
+        "fi": "peruna"
+      }
+    },
+    {
+      "externalId": "карфиол",
+      "names": {
+        "bg": "карфиол",
+        "en": "cauliflower",
+        "fi": "kukkakaali"
+      },
+      "terms": {
+        "bg": "карфиол",
+        "en": "cauliflower",
+        "fi": "kukkakaali"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Piece"
+      }
+    },
+    {
+      "externalId": "кафе",
+      "names": {
+        "bg": "кафе",
+        "en": "coffee",
+        "fi": "kahvi"
+      },
+      "terms": {
+        "bg": "кафе",
+        "en": "coffee",
+        "fi": "kahvi"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "кафява захар",
+      "names": {
+        "bg": "кафява захар",
+        "en": "brown sugar",
+        "fi": "fariinisokeri"
+      },
+      "terms": {
+        "bg": "кафява захар",
+        "en": "brown sugar",
+        "fi": "fariinisokeri"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "кашкавал",
+      "names": {
+        "bg": "кашкавал",
+        "en": "yellow cheese (kashkaval)",
+        "fi": "juusto"
+      },
+      "terms": {
+        "bg": "кашкавал",
+        "en": "cheese",
+        "fi": "juusto"
+      },
+      "pack": {
+        "amount": 250,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "кашу",
+      "names": {
+        "bg": "кашу",
+        "en": "cashew",
+        "fi": "cashewpähkinät"
+      },
+      "terms": {
+        "bg": "кашу",
+        "en": "cashew",
+        "fi": "cashewpähkinät"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "кедрови ядки",
+      "names": {
+        "bg": "кедрови ядки",
+        "en": "pine nuts",
+        "fi": "pinjansiemenet"
+      },
+      "terms": {
+        "bg": "кедрови ядки",
+        "en": "pine nuts",
+        "fi": "pinjansiemenet"
+      },
+      "pack": {
+        "amount": 50,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "кейл",
+      "names": {
+        "bg": "кейл",
+        "en": "kale",
+        "fi": "lehtikaali"
+      },
+      "terms": {
+        "bg": "кейл",
+        "en": "kale",
+        "fi": "lehtikaali"
+      },
+      "pack": {
+        "amount": 100,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "кервиз",
+      "names": {
+        "bg": "кервиз",
+        "en": "celery",
+        "fi": "selleri"
+      },
+      "terms": {
+        "bg": "кервиз",
+        "en": "celery",
+        "fi": "selleri"
+      }
+    },
+    {
+      "externalId": "кестени",
+      "names": {
+        "bg": "кестени",
+        "en": "chestnuts",
+        "fi": "kastanjat"
+      },
+      "terms": {
+        "bg": "кестени",
+        "en": "chestnuts",
+        "fi": "kastanjat"
+      }
+    },
+    {
+      "externalId": "кетчуп",
+      "names": {
+        "bg": "кетчуп",
+        "en": "ketchup",
+        "fi": "ketsuppi"
+      },
+      "terms": {
+        "bg": "кетчуп",
+        "en": "ketchup",
+        "fi": "ketsuppi"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "ким",
+      "names": {
+        "bg": "ким",
+        "en": "cumin",
+        "fi": "kim"
+      },
+      "terms": {
+        "bg": "ким",
+        "en": "cumin",
+        "fi": "juustokumina"
+      },
+      "pack": {
+        "amount": 20,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "кимион",
+      "names": {
+        "bg": "кимион",
+        "en": "cumin",
+        "fi": "juustokumina"
+      },
+      "terms": {
+        "bg": "кимион",
+        "en": "cumin",
+        "fi": "juustokumina"
+      },
+      "pack": {
+        "amount": 20,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "киноа",
+      "names": {
+        "bg": "киноа",
+        "en": "quinoa",
+        "fi": "kvinoa"
+      },
+      "terms": {
+        "bg": "киноа",
+        "en": "quinoa",
+        "fi": "kvinoa"
+      },
+      "pack": {
+        "amount": 400,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "кисели краставички",
+      "names": {
+        "bg": "кисели краставички",
+        "en": "pickled cucumber",
+        "fi": "suolakurkut"
+      },
+      "terms": {
+        "bg": "кисели краставички",
+        "en": "pickled cucumber",
+        "fi": "suolakurkut"
+      },
+      "pack": {
+        "amount": 720,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "кисело зеле",
+      "names": {
+        "bg": "кисело зеле",
+        "en": "sauerkraut",
+        "fi": "hapankaali"
+      },
+      "terms": {
+        "bg": "кисело зеле",
+        "en": "sauerkraut",
+        "fi": "hapankaali"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "кисело мляко",
+      "names": {
+        "bg": "кисело мляко",
+        "en": "yoghurt",
+        "fi": "jogurtti"
+      },
+      "terms": {
+        "bg": "кисело мляко",
+        "en": "yoghurt",
+        "fi": "jogurtti"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "китайско зеле",
+      "names": {
+        "bg": "китайско зеле",
+        "en": "Chinese cabbage",
+        "fi": "kiinankaali"
+      },
+      "terms": {
+        "bg": "китайско зеле",
+        "en": "Chinese cabbage",
+        "fi": "kiinankaali"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Head"
+      }
+    },
+    {
+      "externalId": "кладница",
+      "names": {
+        "bg": "гъба кладница",
+        "en": "Oyster mushroom",
+        "fi": "Osterivinokas"
+      },
+      "terms": {
+        "bg": "гъба кладница",
+        "en": "Oyster mushroom",
+        "fi": "Osterivinokas"
+      },
+      "pack": {
+        "amount": 100,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "кленов сироп",
+      "names": {
+        "bg": "кленов сироп",
+        "en": "maple syrup",
+        "fi": "vaahterasiirappi"
+      },
+      "terms": {
+        "bg": "кленов сироп",
+        "en": "maple syrup",
+        "fi": "vaahterasiirappi"
+      },
+      "pack": {
+        "amount": 250,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "козе сирене",
+      "names": {
+        "bg": "козе сирене",
+        "en": "goat cheese",
+        "fi": "vuohenjuusto"
+      },
+      "terms": {
+        "bg": "козе сирене",
+        "en": "goat cheese",
+        "fi": "vuohenjuusto"
+      },
+      "pack": {
+        "amount": 150,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "кокос",
+      "names": {
+        "bg": "кокос",
+        "en": "coconut",
+        "fi": "kookos"
+      },
+      "terms": {
+        "bg": "кокос",
+        "en": "coconut",
+        "fi": "kookos"
+      }
+    },
+    {
+      "externalId": "кокосов мляко",
+      "names": {
+        "bg": "кокосово мляко",
+        "en": "Coconut milk",
+        "fi": "kookosmaito"
+      },
+      "terms": {
+        "bg": "кокосово мляко",
+        "en": "Coconut milk",
+        "fi": "kookosmaito"
+      },
+      "pack": {
+        "amount": 400,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "кокосови стърготини",
+      "names": {
+        "bg": "кокосови стърготини",
+        "en": "desiccated coconut",
+        "fi": "kookosraaste"
+      },
+      "terms": {
+        "bg": "кокосови стърготини",
+        "en": "desiccated coconut",
+        "fi": "kookosraaste"
+      },
+      "pack": {
+        "amount": 100,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "кокосово масло",
+      "names": {
+        "bg": "кокосово масло",
+        "en": "coconut oil",
+        "fi": "kookosöljy"
+      },
+      "terms": {
+        "bg": "кокосово масло",
+        "en": "coconut oil",
+        "fi": "kookosöljy"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "колбас",
+      "names": {
+        "bg": "колбас",
+        "en": "sausage",
+        "fi": "makkara"
+      },
+      "terms": {
+        "bg": "колбас",
+        "en": "sausage",
+        "fi": "makkara"
+      },
+      "pack": {
+        "amount": 300,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "колбаси",
+      "names": {
+        "bg": "колбаси",
+        "en": "sausages",
+        "fi": "makkarat"
+      },
+      "terms": {
+        "bg": "колбаси",
+        "en": "sausages",
+        "fi": "makkara"
+      }
+    },
+    {
+      "externalId": "кондензирано мляко",
+      "names": {
+        "bg": "кондензирано мляко",
+        "en": "condensed milk",
+        "fi": "kondensoitu maito"
+      },
+      "terms": {
+        "bg": "кондензирано мляко",
+        "en": "condensed milk",
+        "fi": "kondensoitu maito"
+      },
+      "pack": {
+        "amount": 397,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "коняк",
+      "names": {
+        "bg": "коняк",
+        "en": "cognac",
+        "fi": "konjakki"
+      },
+      "terms": {
+        "bg": "коняк",
+        "en": "cognac",
+        "fi": "konjakki"
+      },
+      "pack": {
+        "amount": 700,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "коприва",
+      "names": {
+        "bg": "коприва",
+        "en": "nettle",
+        "fi": "nokkonen"
+      },
+      "terms": {
+        "bg": "коприва",
+        "en": "nettle",
+        "fi": "nokkonen"
+      }
+    },
+    {
+      "externalId": "копър",
+      "names": {
+        "bg": "копър",
+        "en": "dill",
+        "fi": "tilli"
+      },
+      "terms": {
+        "bg": "копър",
+        "en": "dill",
+        "fi": "tilli"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Bunch"
+      }
+    },
+    {
+      "externalId": "кора лимон",
+      "names": {
+        "bg": "кора от лимон",
+        "en": "lemon zest",
+        "fi": "sitruunankuori"
+      },
+      "terms": {
+        "bg": "лимон",
+        "en": "lemon",
+        "fi": "sitruunankuori"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Kilogram"
+      }
+    },
+    {
+      "externalId": "кора от лайм",
+      "names": {
+        "bg": "кора от лайм",
+        "en": "lime zest",
+        "fi": "limettikuori"
+      },
+      "terms": {
+        "bg": "кора от лайм",
+        "en": "lime zest",
+        "fi": "lime"
+      }
+    },
+    {
+      "externalId": "кора от портокал",
+      "names": {
+        "bg": "кора от портокал",
+        "en": "orange zest",
+        "fi": "appelsiinin kuori"
+      },
+      "terms": {
+        "bg": "кора от портокал",
+        "en": "orange zest",
+        "fi": "appelsiini"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Piece"
+      }
+    },
+    {
+      "externalId": "кори",
+      "names": {
+        "bg": "кори за баница",
+        "en": "pastry sheets",
+        "fi": "filotaikina"
+      },
+      "terms": {
+        "bg": "кори за баница",
+        "fi": "filotaikina"
+      },
+      "pack": {
+        "amount": 250,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "кори за баница",
+      "names": {
+        "bg": "кори за баница",
+        "en": "filo sheets",
+        "fi": "filotaikina"
+      },
+      "terms": {
+        "bg": "кори за баница",
+        "en": "filo sheets",
+        "fi": "filotaikina"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "кори за лазаня",
+      "names": {
+        "bg": "кори за лазаня",
+        "en": "lasagne sheets",
+        "fi": "lasagnalevy"
+      },
+      "terms": {
+        "bg": "кори за лазаня",
+        "en": "lasagne sheets",
+        "fi": "lasagnelevyt"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "кориандър",
+      "names": {
+        "bg": "кориандър",
+        "en": "coriander",
+        "fi": "korianteri"
+      },
+      "terms": {
+        "bg": "кориандър",
+        "en": "coriander",
+        "fi": "korianteri"
+      },
+      "pack": {
+        "amount": 20,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "кориансър",
+      "names": {
+        "bg": "кориандър",
+        "en": "coriander",
+        "fi": "korianteri"
+      },
+      "terms": {
+        "bg": "кориандър",
+        "en": "coriander",
+        "fi": "tuore korianteri"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Bunch"
+      }
+    },
+    {
+      "externalId": "краставици",
+      "names": {
+        "bg": "краставици",
+        "en": "cucumber",
+        "fi": "kurkku"
+      },
+      "terms": {
+        "bg": "краставици",
+        "en": "cucumber",
+        "fi": "kurkku"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Piece"
+      }
+    },
+    {
+      "externalId": "крем",
+      "names": {
+        "bg": "течна сметана",
+        "en": "cream",
+        "fi": "kerma"
+      },
+      "terms": {
+        "bg": "течна сметана",
+        "fi": "kerma"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "крем сирене",
+      "names": {
+        "bg": "крем сирене",
+        "en": "cream cheese",
+        "fi": "tuorejuusto"
+      },
+      "terms": {
+        "bg": "крем сирене",
+        "en": "cream cheese",
+        "fi": "tuorejuusto"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "крем фреш",
+      "names": {
+        "bg": "крем фреш",
+        "en": "crème fraîche",
+        "fi": "crème fraîche/ranskankerma"
+      },
+      "terms": {
+        "bg": "крем фреш",
+        "en": "crème fraîche",
+        "fi": "ranskankerma"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "крема сирене",
+      "names": {
+        "bg": "крема сирене",
+        "en": "cream cheese",
+        "fi": "tuorejuusto"
+      },
+      "terms": {
+        "bg": "крема сирене",
+        "en": "cream cheese",
+        "fi": "tuorejuusto"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "кренвирши",
+      "names": {
+        "bg": "кренвирши",
+        "en": "wieners",
+        "fi": "nakit"
+      },
+      "terms": {
+        "bg": "кренвирши",
+        "en": "wieners",
+        "fi": "nakit"
+      },
+      "pack": {
+        "amount": 400,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "кресон",
+      "names": {
+        "bg": "кресон",
+        "en": "watercress",
+        "fi": "vesikrassi"
+      },
+      "terms": {
+        "bg": "кресон",
+        "en": "watercress",
+        "fi": "vesikrassi"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Bunch"
+      }
+    },
+    {
+      "externalId": "круша",
+      "names": {
+        "bg": "круша",
+        "en": "pear",
+        "fi": "päärynä"
+      },
+      "terms": {
+        "bg": "круша",
+        "en": "pear",
+        "fi": "päärynä"
+      }
+    },
+    {
+      "externalId": "круши",
+      "names": {
+        "bg": "круши",
+        "en": "pears",
+        "fi": "päärynät"
+      },
+      "terms": {
+        "bg": "круши",
+        "en": "pears",
+        "fi": "päärynät"
+      }
+    },
+    {
+      "externalId": "куркума",
+      "names": {
+        "bg": "куркума",
+        "en": "turmeric",
+        "fi": "kurkuma"
+      },
+      "terms": {
+        "bg": "куркума",
+        "en": "turmeric",
+        "fi": "kurkuma"
+      },
+      "pack": {
+        "amount": 35,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "кускус",
+      "names": {
+        "bg": "кускус",
+        "en": "couscous",
+        "fi": "kuskus"
+      },
+      "terms": {
+        "bg": "кускус",
+        "en": "couscous",
+        "fi": "kuskus"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "къпини",
+      "names": {
+        "bg": "къпини",
+        "en": "blackberries",
+        "fi": "karhunvatukat"
+      },
+      "terms": {
+        "bg": "къпини",
+        "en": "blackberries",
+        "fi": "karhunvatukat"
+      },
+      "pack": {
+        "amount": 125,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "къри",
+      "names": {
+        "bg": "къри",
+        "en": "curry",
+        "fi": "curry"
+      },
+      "terms": {
+        "bg": "къри",
+        "en": "curry",
+        "fi": "curry"
+      },
+      "pack": {
+        "amount": 20,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "лайм",
+      "names": {
+        "bg": "лайм",
+        "en": "lime",
+        "fi": "lime"
+      },
+      "terms": {
+        "bg": "лайм",
+        "en": "lime",
+        "fi": "lime"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Piece"
+      }
+    },
+    {
+      "externalId": "лапад",
+      "names": {
+        "bg": "лапад",
+        "en": "dock leaf",
+        "fi": "hieraka"
+      },
+      "terms": {
+        "bg": "лапад",
+        "en": "dock leaf",
+        "fi": "hieraka"
+      }
+    },
+    {
+      "externalId": "леблебия",
+      "names": {
+        "bg": "нахут",
+        "en": "chickpeas",
+        "fi": "kikherneet"
+      },
+      "terms": {
+        "bg": "нахут",
+        "en": "chickpeas",
+        "fi": "kikherneet"
+      },
+      "pack": {
+        "amount": 380,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "левурда",
+      "names": {
+        "bg": "левурда",
+        "en": "wild garlic",
+        "fi": "karhunlaukka"
+      },
+      "terms": {
+        "bg": "левурда",
+        "en": "wild garlic",
+        "fi": "karhunlaukka"
+      },
+      "pack": {
+        "amount": 50,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "лед",
+      "names": {
+        "bg": "лед",
+        "en": "ice",
+        "fi": "jääpalat"
+      },
+      "terms": {
+        "bg": "лед",
+        "en": "ice",
+        "fi": "jääpalat"
+      },
+      "pack": {
+        "amount": 2,
+        "unit": "Kilogram"
+      }
+    },
+    {
+      "externalId": "ленено семе",
+      "names": {
+        "bg": "ленено семе",
+        "en": "flaxseed",
+        "fi": "pellavansiemenet"
+      },
+      "terms": {
+        "bg": "ленено семе",
+        "en": "flaxseed",
+        "fi": "pellavansiemenet"
+      },
+      "pack": {
+        "amount": 300,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "лешник",
+      "names": {
+        "bg": "лешник",
+        "en": "hazelnut",
+        "fi": "hasselpähkinä"
+      },
+      "terms": {
+        "bg": "лешник",
+        "en": "hazelnut",
+        "fi": "hasselpähkinät"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "лешници",
+      "names": {
+        "bg": "лешници",
+        "en": "hazelnuts",
+        "fi": "hasselpähkinät"
+      },
+      "terms": {
+        "bg": "лешници",
+        "en": "hazelnuts",
+        "fi": "hasselpähkinät"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "леща",
+      "names": {
+        "bg": "леща",
+        "en": "lentils",
+        "fi": "linssit"
+      },
+      "terms": {
+        "bg": "леща",
+        "en": "lentils",
+        "fi": "linssit"
+      },
+      "pack": {
+        "amount": 250,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "лим. сок",
+      "names": {
+        "bg": "лимонов сок",
+        "en": "lemon juice",
+        "fi": "sitruunamehu"
+      },
+      "terms": {
+        "bg": "лимонов сок",
+        "en": "lemon juice",
+        "fi": "sitruunamehu"
+      },
+      "pack": {
+        "amount": 100,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "лимони",
+      "names": {
+        "bg": "лимони",
+        "en": "lemon",
+        "fi": "sitruuna"
+      },
+      "terms": {
+        "bg": "лимони",
+        "en": "lemon",
+        "fi": "sitruuna"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Kilogram"
+      }
+    },
+    {
+      "externalId": "лимонов сок",
+      "names": {
+        "bg": "лимонов сок",
+        "en": "lemon juice",
+        "fi": "sitruunamehu"
+      },
+      "terms": {
+        "bg": "лимонов сок",
+        "en": "lemon juice",
+        "fi": "sitruunamehu"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "лимонова кора",
+      "names": {
+        "bg": "лимонова кора",
+        "en": "lemon zest",
+        "fi": "sitruunankuori"
+      },
+      "terms": {
+        "bg": "лимонова кора",
+        "en": "lemon zest",
+        "fi": "sitruuna"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Kilogram"
+      }
+    },
+    {
+      "externalId": "лимонова трева",
+      "names": {
+        "bg": "лимонова трева",
+        "en": "lemongrass",
+        "fi": "sitruunaruoho"
+      },
+      "terms": {
+        "bg": "лимонова трева",
+        "en": "lemongrass",
+        "fi": "sitruunaruoho"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Bunch"
+      }
+    },
+    {
+      "externalId": "локум",
+      "names": {
+        "bg": "локум",
+        "en": "Turkish delight",
+        "fi": "lokum"
+      },
+      "terms": {
+        "bg": "локум",
+        "en": "Turkish delight",
+        "fi": "lokum"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "лук",
+      "names": {
+        "bg": "лук",
+        "en": "onion",
+        "fi": "sipuli"
+      },
+      "terms": {
+        "bg": "лук",
+        "en": "onion",
+        "fi": "sipuli"
+      }
+    },
+    {
+      "externalId": "лук на прах",
+      "names": {
+        "bg": "лук на прах",
+        "en": "Onion powder",
+        "fi": "sipulijauhe"
+      },
+      "terms": {
+        "bg": "лук на прах",
+        "en": "Onion powder",
+        "fi": "sipulijauhe"
+      },
+      "pack": {
+        "amount": 30,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "лук шалот",
+      "names": {
+        "bg": "лук шалот",
+        "en": "Shallot",
+        "fi": "salottisipuli"
+      },
+      "terms": {
+        "bg": "лук шалот",
+        "en": "Shallot",
+        "fi": "salottisipuli"
+      }
+    },
+    {
+      "externalId": "лучена трева",
+      "names": {
+        "bg": "див лук",
+        "en": "Chives",
+        "fi": "ruohosipuli"
+      },
+      "terms": {
+        "bg": "див лук",
+        "en": "Chives",
+        "fi": "ruohosipuli"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Piece"
+      }
+    },
+    {
+      "externalId": "лучена тревана",
+      "names": {
+        "bg": "див лук",
+        "en": "chive",
+        "fi": "ruohosipuli"
+      },
+      "terms": {
+        "bg": "див лук",
+        "fi": "ruohosipuli"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Bunch"
+      }
+    },
+    {
+      "externalId": "лют сос",
+      "names": {
+        "bg": "лют сос",
+        "en": "Hot sauce",
+        "fi": "tulinen kastike"
+      },
+      "terms": {
+        "bg": "лют сос",
+        "en": "Hot sauce",
+        "fi": "chilikastike"
+      },
+      "pack": {
+        "amount": 150,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "лют червен пипер",
+      "names": {
+        "bg": "лют червен пипер",
+        "en": "Hot paprika",
+        "fi": "tulinen paprikajauhe"
+      },
+      "terms": {
+        "bg": "лют червен пипер",
+        "en": "Hot paprika",
+        "fi": "tulinen paprikajauhe"
+      },
+      "pack": {
+        "amount": 30,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "лютеница",
+      "names": {
+        "bg": "лютеница",
+        "en": "Lyutenitsa",
+        "fi": "lyutenitsa"
+      },
+      "terms": {
+        "bg": "лютеница",
+        "en": "lyutenitsa",
+        "fi": "lyutenitsa"
+      },
+      "pack": {
+        "amount": 300,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "люти чушки",
+      "names": {
+        "bg": "люти чушки",
+        "en": "Hot chili peppers",
+        "fi": "chili"
+      },
+      "terms": {
+        "bg": "люти чушки",
+        "en": "Hot chili peppers",
+        "fi": "chili"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Piece"
+      }
+    },
+    {
+      "externalId": "магдано",
+      "names": {
+        "bg": "магданоз",
+        "en": "parsley",
+        "fi": "persilja"
+      },
+      "terms": {
+        "bg": "магданоз",
+        "en": "parsley",
+        "fi": "persilja"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Bunch"
+      }
+    },
+    {
+      "externalId": "магданоз",
+      "names": {
+        "bg": "магданоз",
+        "en": "Parsley",
+        "fi": "persilja"
+      },
+      "terms": {
+        "bg": "магданоз",
+        "en": "Parsley",
+        "fi": "persilja"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Bunch"
+      }
+    },
+    {
+      "externalId": "мазнина",
+      "names": {
+        "bg": "мазнина",
+        "en": "Fat",
+        "fi": "rasva"
+      },
+      "terms": {
+        "bg": "мазнина",
+        "en": "Fat",
+        "fi": "laardi"
+      },
+      "pack": {
+        "amount": 250,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "майонеза",
+      "names": {
+        "bg": "майонеза",
+        "en": "mayonnaise",
+        "fi": "majoneesi"
+      },
+      "terms": {
+        "bg": "майонеза",
+        "en": "mayonnaise",
+        "fi": "majoneesi"
+      },
+      "pack": {
+        "amount": 400,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "майорана",
+      "names": {
+        "bg": "майорана",
+        "en": "Marjoram",
+        "fi": "meirami"
+      },
+      "terms": {
+        "bg": "майорана",
+        "en": "Marjoram",
+        "fi": "meirami"
+      },
+      "pack": {
+        "amount": 10,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "мак",
+      "names": {
+        "bg": "маково семе",
+        "en": "Poppy seed",
+        "fi": "unikonsiemenet"
+      },
+      "terms": {
+        "bg": "маково семе",
+        "en": "Poppy seed",
+        "fi": "unikonsiemenet"
+      },
+      "pack": {
+        "amount": 100,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "макарони",
+      "names": {
+        "bg": "макарони",
+        "en": "Macaroni",
+        "fi": "makaroni"
+      },
+      "terms": {
+        "bg": "макарони",
+        "en": "Macaroni",
+        "fi": "makaroni"
+      },
+      "pack": {
+        "amount": 400,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "малини",
+      "names": {
+        "bg": "малини",
+        "en": "Raspberry",
+        "fi": "vadelmat"
+      },
+      "terms": {
+        "bg": "малини",
+        "en": "Raspberry",
+        "fi": "vadelmat"
+      },
+      "pack": {
+        "amount": 125,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "манатарки",
+      "names": {
+        "bg": "манатарки",
+        "en": "Cep mushroom",
+        "fi": "herkkutatti"
+      },
+      "terms": {
+        "bg": "манатарки",
+        "en": "Cep mushroom",
+        "fi": "herkkutatti"
+      }
+    },
+    {
+      "externalId": "манго",
+      "names": {
+        "bg": "манго",
+        "en": "Mango",
+        "fi": "mango"
+      },
+      "terms": {
+        "bg": "манго",
+        "en": "Mango",
+        "fi": "mango"
+      }
+    },
+    {
+      "externalId": "маргарин",
+      "names": {
+        "bg": "маргарин",
+        "en": "Margarine",
+        "fi": "margariini"
+      },
+      "terms": {
+        "bg": "маргарин",
+        "en": "Margarine",
+        "fi": "margariini"
+      },
+      "pack": {
+        "amount": 400,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "марули",
+      "names": {
+        "bg": "марули",
+        "en": "lettuce",
+        "fi": "salaatti"
+      },
+      "terms": {
+        "bg": "марули",
+        "en": "lettuce",
+        "fi": "salaatti"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Head"
+      }
+    },
+    {
+      "externalId": "маруля",
+      "names": {
+        "bg": "маруля",
+        "en": "Lettuce",
+        "fi": "salaatti"
+      },
+      "terms": {
+        "bg": "маруля",
+        "en": "Lettuce",
+        "fi": "salaatti"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Head"
+      }
+    },
+    {
+      "externalId": "мас",
+      "names": {
+        "bg": "мас",
+        "en": "Lard",
+        "fi": "laardi"
+      },
+      "terms": {
+        "bg": "мас",
+        "en": "Lard",
+        "fi": "laardi"
+      }
+    },
+    {
+      "externalId": "маскарпоне",
+      "names": {
+        "bg": "маскарпоне",
+        "en": "Mascarpone",
+        "fi": "mascarpone"
+      },
+      "terms": {
+        "bg": "маскарпоне",
+        "en": "Mascarpone",
+        "fi": "mascarpone"
+      },
+      "pack": {
+        "amount": 250,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "маслина",
+      "names": {
+        "bg": "маслина",
+        "en": "olive",
+        "fi": "oliivi"
+      },
+      "terms": {
+        "bg": "маслина",
+        "en": "olive",
+        "fi": "oliivit"
+      },
+      "pack": {
+        "amount": 300,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "маслини",
+      "names": {
+        "bg": "маслини",
+        "en": "Olive",
+        "fi": "oliivit"
+      },
+      "terms": {
+        "bg": "маслини",
+        "en": "Olive",
+        "fi": "oliivit"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Jar"
+      }
+    },
+    {
+      "externalId": "маслини каламата",
+      "names": {
+        "bg": "маслини каламата",
+        "en": "Kalamata olive",
+        "fi": "kalamata-oliivit"
+      },
+      "terms": {
+        "bg": "маслини каламата",
+        "en": "Kalamata olive",
+        "fi": "kalamata-oliivit"
+      },
+      "pack": {
+        "amount": 300,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "масло",
+      "names": {
+        "bg": "масло",
+        "en": "butter",
+        "fi": "voi"
+      },
+      "terms": {
+        "bg": "масло",
+        "en": "butter",
+        "fi": "voi"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "мацарела",
+      "names": {
+        "bg": "моцарела",
+        "en": "mozzarella",
+        "fi": "mozzarella"
+      },
+      "terms": {
+        "bg": "моцарела",
+        "en": "mozzarella",
+        "fi": "mozzarella"
+      },
+      "pack": {
+        "amount": 125,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "мащерка",
+      "names": {
+        "bg": "майорана",
+        "en": "marjoram",
+        "fi": "meirami"
+      },
+      "terms": {
+        "bg": "майорана",
+        "en": "marjoram",
+        "fi": "meirami"
+      },
+      "pack": {
+        "amount": 20,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "мая",
+      "names": {
+        "bg": "мая",
+        "en": "yeast",
+        "fi": "hiiva"
+      },
+      "terms": {
+        "bg": "мая",
+        "en": "yeast",
+        "fi": "hiiva"
+      },
+      "pack": {
+        "amount": 11,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "мед",
+      "names": {
+        "bg": "мед",
+        "en": "honey",
+        "fi": "hunaja"
+      },
+      "terms": {
+        "bg": "мед",
+        "en": "honey",
+        "fi": "hunaja"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "меласа",
+      "names": {
+        "bg": "меласа",
+        "en": "molasses",
+        "fi": "melassi"
+      },
+      "terms": {
+        "bg": "меласа",
+        "en": "molasses",
+        "fi": "melassi"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "мента",
+      "names": {
+        "bg": "мента",
+        "en": "Mint",
+        "fi": "minttu"
+      },
+      "terms": {
+        "bg": "мента",
+        "en": "Mint",
+        "fi": "minttu"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Bunch"
+      }
+    },
+    {
+      "externalId": "месо пилешко",
+      "names": {
+        "bg": "месо пилешко",
+        "en": "chicken",
+        "fi": "kana"
+      },
+      "terms": {
+        "bg": "месо пилешко",
+        "en": "chicken",
+        "fi": "kana"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "миди",
+      "names": {
+        "bg": "миди",
+        "en": "Mussels",
+        "fi": "simpukat"
+      },
+      "terms": {
+        "bg": "миди",
+        "en": "Mussels",
+        "fi": "simpukat"
+      }
+    },
+    {
+      "externalId": "мирин",
+      "names": {
+        "bg": "мирин",
+        "en": "Mirin",
+        "fi": "mirin"
+      },
+      "terms": {
+        "bg": "мирин",
+        "en": "Mirin",
+        "fi": "mirin"
+      },
+      "pack": {
+        "amount": 150,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "мисо",
+      "names": {
+        "bg": "мисо",
+        "en": "Miso",
+        "fi": "miso"
+      },
+      "terms": {
+        "bg": "мисо",
+        "en": "Miso",
+        "fi": "misotahna"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "млечен шоколад",
+      "names": {
+        "bg": "млечен шоколад",
+        "en": "Milk chocolate",
+        "fi": "maitosuklaa"
+      },
+      "terms": {
+        "bg": "млечен шоколад",
+        "en": "Milk chocolate",
+        "fi": "maitosuklaa"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "млян кимион",
+      "names": {
+        "bg": "млян кимион",
+        "en": "Ground cumin",
+        "fi": "jauhettu juustokumina"
+      },
+      "terms": {
+        "bg": "млян кимион",
+        "en": "Ground cumin",
+        "fi": "juustokumina"
+      },
+      "pack": {
+        "amount": 35,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "моркови",
+      "names": {
+        "bg": "моркови",
+        "en": "carrot",
+        "fi": "porkkana"
+      },
+      "terms": {
+        "bg": "моркови",
+        "en": "carrot",
+        "fi": "porkkana"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "моцарела",
+      "names": {
+        "bg": "моцарела",
+        "en": "Mozzarella",
+        "fi": "mozzarella"
+      },
+      "terms": {
+        "bg": "моцарела",
+        "en": "Mozzarella",
+        "fi": "mozzarella"
+      },
+      "pack": {
+        "amount": 125,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "наденица",
+      "names": {
+        "bg": "наденица",
+        "en": "Sausage",
+        "fi": "makkara"
+      },
+      "terms": {
+        "bg": "наденица",
+        "en": "Sausage",
+        "fi": "makkara"
+      },
+      "pack": {
+        "amount": 400,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "натурален шоколад",
+      "names": {
+        "bg": "натурален шоколад",
+        "en": "Dark chocolate",
+        "fi": "tumma suklaa"
+      },
+      "terms": {
+        "bg": "натурален шоколад",
+        "en": "Dark chocolate",
+        "fi": "tumma suklaa"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "натурално нишесте",
+      "names": {
+        "bg": "натурално нишесте",
+        "en": "Cornstarch",
+        "fi": "maissitärkkelys"
+      },
+      "terms": {
+        "bg": "натурално нишесте",
+        "en": "Cornstarch",
+        "fi": "maissitärkkelys"
+      },
+      "pack": {
+        "amount": 400,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "нахут",
+      "names": {
+        "bg": "нахут",
+        "en": "Chickpeas",
+        "fi": "kikherneet"
+      },
+      "terms": {
+        "bg": "нахут",
+        "en": "Chickpeas",
+        "fi": "kikherneet"
+      }
+    },
+    {
+      "externalId": "несолено масло",
+      "names": {
+        "bg": "несолено масло",
+        "en": "Unsalted butter",
+        "fi": "suolaamaton voi"
+      },
+      "terms": {
+        "bg": "несолено масло",
+        "en": "Unsalted butter",
+        "fi": "suolaamaton voi"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "нишесте",
+      "names": {
+        "bg": "нишесте",
+        "en": "Starch",
+        "fi": "tärkkelys"
+      },
+      "terms": {
+        "bg": "нишесте",
+        "en": "Starch",
+        "fi": "tärkkelys"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "овесени ядки",
+      "names": {
+        "bg": "овесени ядки",
+        "en": "Oat flakes",
+        "fi": "kaurahiutaleet"
+      },
+      "terms": {
+        "bg": "овесени ядки",
+        "en": "Oat flakes",
+        "fi": "kaurahiutaleet"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Kilogram"
+      }
+    },
+    {
+      "externalId": "олио",
+      "names": {
+        "bg": "олио",
+        "en": "sunflower oil",
+        "fi": "auringonkukkaöljy"
+      },
+      "terms": {
+        "bg": "олио",
+        "en": "sunflower oil",
+        "fi": "auringonkukkaöljy"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "орехи",
+      "names": {
+        "bg": "орехи",
+        "en": "walnuts",
+        "fi": "saksanpähkinät"
+      },
+      "terms": {
+        "bg": "орехи",
+        "en": "walnuts",
+        "fi": "saksanpähkinät"
+      },
+      "pack": {
+        "amount": 100,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "ориз",
+      "names": {
+        "bg": "ориз",
+        "en": "rice",
+        "fi": "riisi"
+      },
+      "terms": {
+        "bg": "ориз",
+        "en": "rice",
+        "fi": "riisi"
+      },
+      "pack": {
+        "amount": 1000,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "ориз арборио",
+      "names": {
+        "bg": "ориз арборио",
+        "en": "Arborio rice",
+        "fi": "arborio riisi"
+      },
+      "terms": {
+        "bg": "ориз арборио",
+        "en": "Arborio rice",
+        "fi": "arborio riisi"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "оризов оцет",
+      "names": {
+        "bg": "оризов оцет",
+        "en": "Rice vinegar",
+        "fi": "riisietikka"
+      },
+      "terms": {
+        "bg": "оризов оцет",
+        "en": "Rice vinegar",
+        "fi": "riisietikka"
+      },
+      "pack": {
+        "amount": 300,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "оризово брашно",
+      "names": {
+        "bg": "оризово брашно",
+        "en": "Rice flour",
+        "fi": "riisijauho"
+      },
+      "terms": {
+        "bg": "оризово брашно",
+        "en": "Rice flour",
+        "fi": "riisijauho"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "оцен",
+      "names": {
+        "bg": "оцет",
+        "en": "vinegar",
+        "fi": "etikka"
+      },
+      "terms": {
+        "bg": "оцет",
+        "en": "vinegar",
+        "fi": "etikka"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "оцет",
+      "names": {
+        "bg": "оцет",
+        "en": "vinegar",
+        "fi": "etikka"
+      },
+      "terms": {
+        "bg": "оцет",
+        "en": "vinegar",
+        "fi": "etikka"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "панировка",
+      "names": {
+        "bg": "панировка",
+        "en": "breading",
+        "fi": "korppujauho"
+      },
+      "terms": {
+        "bg": "панировка",
+        "en": "breading",
+        "fi": "korppujauho"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "паприка",
+      "names": {
+        "bg": "паприка/ чушка камба",
+        "en": "paprika",
+        "fi": "paprika"
+      },
+      "terms": {
+        "bg": "паприка/ чушка камба",
+        "en": "paprika",
+        "fi": "paprika"
+      }
+    },
+    {
+      "externalId": "пармезан",
+      "names": {
+        "bg": "пармезан",
+        "en": "parmesan",
+        "fi": "parmesaani"
+      },
+      "terms": {
+        "bg": "пармезан",
+        "en": "parmesan",
+        "fi": "parmesaani"
+      },
+      "pack": {
+        "amount": 150,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "пасата",
+      "names": {
+        "bg": "пасата",
+        "en": "passata",
+        "fi": "Paseerattu tomaatti"
+      },
+      "terms": {
+        "bg": "пасата",
+        "en": "passata",
+        "fi": "Paseerattu tomaatti"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "паста",
+      "names": {
+        "bg": "паста",
+        "en": "pasta",
+        "fi": "pasta"
+      },
+      "terms": {
+        "bg": "паста",
+        "en": "pasta",
+        "fi": "pasta"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "патладжани",
+      "names": {
+        "bg": "патладжани",
+        "en": "aubergine/eggplants",
+        "fi": "munakoiso"
+      },
+      "terms": {
+        "bg": "патладжани",
+        "en": "eggplants",
+        "fi": "munakoiso"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Piece"
+      }
+    },
+    {
+      "externalId": "пащърнак",
+      "names": {
+        "bg": "пащърнак",
+        "en": "Parsnip",
+        "fi": "palsternakka"
+      },
+      "terms": {
+        "bg": "пащърнак",
+        "en": "Parsnip",
+        "fi": "palsternakka"
+      }
+    },
+    {
+      "externalId": "пекан",
+      "names": {
+        "bg": "пекан",
+        "en": "Pecan",
+        "fi": "pekaani"
+      },
+      "terms": {
+        "bg": "пекан",
+        "en": "Pecan",
+        "fi": "pekaani"
+      },
+      "pack": {
+        "amount": 100,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "пене",
+      "names": {
+        "bg": "пене паста",
+        "en": "Penne pasta",
+        "fi": "penne pasta"
+      },
+      "terms": {
+        "bg": "пене паста",
+        "en": "Penne pasta",
+        "fi": "penne pasta"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "песто",
+      "names": {
+        "bg": "песто",
+        "en": "Pesto",
+        "fi": "pesto"
+      },
+      "terms": {
+        "bg": "песто",
+        "en": "Pesto",
+        "fi": "pesto"
+      },
+      "pack": {
+        "amount": 190,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "печена червена чушка",
+      "names": {
+        "bg": "печена червена чушка",
+        "en": "roasted red pepper",
+        "fi": "paahdettu paprika"
+      },
+      "terms": {
+        "bg": "печена червена чушка",
+        "en": "roasted red pepper",
+        "fi": "paahdettu paprika"
+      },
+      "pack": {
+        "amount": 300,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "печурки",
+      "names": {
+        "bg": "печурки",
+        "en": "Button mushroom",
+        "fi": "herkkusienet"
+      },
+      "terms": {
+        "bg": "печурки",
+        "en": "Button mushroom",
+        "fi": "herkkusieni"
+      },
+      "pack": {
+        "amount": 250,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "пиле",
+      "names": {
+        "bg": "пиле",
+        "en": "Chicken",
+        "fi": "kana"
+      },
+      "terms": {
+        "bg": "пиле",
+        "en": "Chicken",
+        "fi": "kana"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Kilogram"
+      }
+    },
+    {
+      "externalId": "пилешки бутчета",
+      "names": {
+        "bg": "пилешки бутчета",
+        "en": "chicken drumsticks",
+        "fi": "kanankoivet"
+      },
+      "terms": {
+        "bg": "пилешки бутчета",
+        "en": "chicken drumsticks",
+        "fi": "kanankoivet"
+      },
+      "pack": {
+        "amount": 700,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "пилешки гърди",
+      "names": {
+        "bg": "пилешки гърди",
+        "en": "Chicken breast",
+        "fi": "broilerin rintafilee"
+      },
+      "terms": {
+        "bg": "пилешки гърди",
+        "en": "Chicken breast",
+        "fi": "broilerin rintafilee"
+      },
+      "pack": {
+        "amount": 400,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "пилешки дробчета",
+      "names": {
+        "bg": "пилешки дробчета",
+        "en": "Chicken liver",
+        "fi": "kananmaksa"
+      },
+      "terms": {
+        "bg": "пилешки дробчета",
+        "en": "Chicken liver",
+        "fi": "kananmaksa"
+      },
+      "pack": {
+        "amount": 300,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "пилешко месо",
+      "names": {
+        "bg": "пилешко месо",
+        "en": "Chicken",
+        "fi": "kana"
+      },
+      "terms": {
+        "bg": "пилешко месо",
+        "en": "Chicken",
+        "fi": "kana"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "пилешко филе",
+      "names": {
+        "bg": "пилешко филе",
+        "en": "chicken fillet",
+        "fi": "broilerin rintafilee"
+      },
+      "terms": {
+        "bg": "пилешко филе",
+        "en": "chicken fillet",
+        "fi": "broilerin rintafilee"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "пипер",
+      "names": {
+        "bg": "черен пипер",
+        "en": "black pepper",
+        "fi": "mustapippuri"
+      },
+      "terms": {
+        "bg": "черен пипер",
+        "en": "black pepper",
+        "fi": "mustapippuri"
+      },
+      "pack": {
+        "amount": 30,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "пипер черен",
+      "names": {
+        "bg": "пипер черен",
+        "en": "black pepper",
+        "fi": "mustapippuri"
+      },
+      "terms": {
+        "bg": "пипер черен",
+        "en": "black pepper",
+        "fi": "mustapippuri"
+      }
+    },
+    {
+      "externalId": "питка",
+      "names": {
+        "bg": "питка",
+        "en": "pita bread",
+        "fi": "pitaleipä"
+      },
+      "terms": {
+        "bg": "питка",
+        "en": "pita bread",
+        "fi": "pitaleipä"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Packet"
+      }
+    },
+    {
+      "externalId": "питки",
+      "names": {
+        "bg": "питки",
+        "en": "Flatbread",
+        "fi": "pitaleipä"
+      },
+      "terms": {
+        "bg": "питки",
+        "en": "Flatbread",
+        "fi": "pitaleipä"
+      },
+      "pack": {
+        "amount": 6,
+        "unit": "Piece"
+      }
+    },
+    {
+      "externalId": "плодове",
+      "names": {
+        "bg": "плодове",
+        "en": "Fruits",
+        "fi": "hedelmät"
+      },
+      "terms": {
+        "bg": "плодове",
+        "en": "Fruits",
+        "fi": "hedelmät"
+      }
+    },
+    {
+      "externalId": "подправки",
+      "names": {
+        "bg": "подправки",
+        "en": "Seasonings",
+        "fi": "mausteet"
+      },
+      "terms": {
+        "bg": "подправки",
+        "en": "Seasonings",
+        "fi": "mausteet"
+      }
+    },
+    {
+      "externalId": "полента",
+      "names": {
+        "bg": "полента",
+        "en": "Polenta",
+        "fi": "polenta"
+      },
+      "terms": {
+        "bg": "полента",
+        "en": "Polenta",
+        "fi": "polenta"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "портокали",
+      "names": {
+        "bg": "портокали",
+        "en": "Orange",
+        "fi": "appelsiinit"
+      },
+      "terms": {
+        "bg": "портокали",
+        "en": "Orange",
+        "fi": "appelsiini"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Kilogram"
+      }
+    },
+    {
+      "externalId": "портокалов ликьор",
+      "names": {
+        "bg": "портокалов ликьор",
+        "en": "Orange liqueur",
+        "fi": "appelsiinilikööri"
+      },
+      "terms": {
+        "bg": "портокалов ликьор",
+        "en": "Orange liqueur",
+        "fi": "appelsiinilikööri"
+      },
+      "pack": {
+        "amount": 0.5,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "портокалов сок",
+      "names": {
+        "bg": "портокалов сок",
+        "en": "Orange juice",
+        "fi": "appelsiinimehu"
+      },
+      "terms": {
+        "bg": "портокалов сок",
+        "en": "Orange juice",
+        "fi": "appelsiinimehu"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "портокалова кора",
+      "names": {
+        "bg": "портокалова кора",
+        "en": "Orange zest",
+        "fi": "appelsiinikuori"
+      },
+      "terms": {
+        "bg": "портокалова кора",
+        "en": "Orange zest",
+        "fi": "appelsiininkuori"
+      }
+    },
+    {
+      "externalId": "портокалови корички",
+      "names": {
+        "bg": "портокалови корички",
+        "en": "orange peel",
+        "fi": "appelsiininkuori"
+      },
+      "terms": {
+        "bg": "портокалови корички",
+        "en": "orange peel",
+        "fi": "appelsiini"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Kilogram"
+      }
+    },
+    {
+      "externalId": "праз лук",
+      "names": {
+        "bg": "праз лук",
+        "en": "leek",
+        "fi": "purjo"
+      },
+      "terms": {
+        "bg": "праз лук",
+        "en": "leek",
+        "fi": "purjo"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Piece"
+      }
+    },
+    {
+      "externalId": "праскова",
+      "names": {
+        "bg": "праскова",
+        "en": "peach",
+        "fi": "persikka"
+      },
+      "terms": {
+        "bg": "праскова",
+        "en": "peach",
+        "fi": "persikka"
+      }
+    },
+    {
+      "externalId": "праскови",
+      "names": {
+        "bg": "праскови",
+        "en": "Peach",
+        "fi": "persikat"
+      },
+      "terms": {
+        "bg": "праскови",
+        "en": "Peach",
+        "fi": "persikat"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Kilogram"
+      }
+    },
+    {
+      "externalId": "пресен чесън",
+      "names": {
+        "bg": "пресен чесън",
+        "en": "Spring garlic",
+        "fi": "kevätvalkosipuli"
+      },
+      "terms": {
+        "bg": "пресен чесън",
+        "en": "Spring garlic",
+        "fi": "kevätvalkosipuli"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Piece"
+      }
+    },
+    {
+      "externalId": "приз",
+      "names": {
+        "bg": "ориз",
+        "en": "Rice",
+        "fi": "riisi"
+      },
+      "terms": {
+        "bg": "ориз",
+        "en": "Rice",
+        "fi": "riisi"
+      },
+      "pack": {
+        "amount": 300,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "прошуто",
+      "names": {
+        "bg": "прошуто",
+        "en": "Prosciutto",
+        "fi": "prosciutto"
+      },
+      "terms": {
+        "bg": "прошуто",
+        "en": "Prosciutto",
+        "fi": "prosciutto"
+      },
+      "pack": {
+        "amount": 70,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "прясна мляко",
+      "names": {
+        "bg": "прясна мляко",
+        "en": "milk",
+        "fi": "maito"
+      },
+      "terms": {
+        "bg": "прясна мляко",
+        "en": "milk",
+        "fi": "maito"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "прясно мляко",
+      "names": {
+        "bg": "прясно мляко",
+        "en": "milk",
+        "fi": "maito"
+      },
+      "terms": {
+        "bg": "прясно мляко",
+        "en": "milk",
+        "fi": "maito"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "пудинг",
+      "names": {
+        "bg": "пудинг",
+        "en": "pudding",
+        "fi": "vanukas"
+      },
+      "terms": {
+        "bg": "пудинг",
+        "en": "pudding",
+        "fi": "vanukas"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Packet"
+      }
+    },
+    {
+      "externalId": "пудра захар",
+      "names": {
+        "bg": "пудра захар",
+        "en": "powdered sugar",
+        "fi": "tomusokeri"
+      },
+      "terms": {
+        "bg": "пудра захар",
+        "en": "powdered sugar",
+        "fi": "tomusokeri"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "пуйка",
+      "names": {
+        "bg": "пуйка",
+        "en": "turkey",
+        "fi": "kalkkuna"
+      },
+      "terms": {
+        "bg": "пуйка",
+        "en": "turkey",
+        "fi": "kalkkuna"
+      }
+    },
+    {
+      "externalId": "пушен червен пипер",
+      "names": {
+        "bg": "пушен червен пипер",
+        "en": "smoked paprika",
+        "fi": "savustettu paprikajauhe"
+      },
+      "terms": {
+        "bg": "пушен червен пипер",
+        "en": "smoked paprika",
+        "fi": "savustettu paprikajauhe"
+      },
+      "pack": {
+        "amount": 40,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "пълнозърнесто брашно",
+      "names": {
+        "bg": "пълнозърнесто брашно",
+        "en": "whole grain flour",
+        "fi": "täydenjyvävehnäjauho"
+      },
+      "terms": {
+        "bg": "пълнозърнесто брашно",
+        "en": "whole grain flour",
+        "fi": "täysjyvävehnäjauho"
+      },
+      "pack": {
+        "amount": 1000,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "радикио",
+      "names": {
+        "bg": "радикио",
+        "en": "radicchio",
+        "fi": "punasalaatti"
+      },
+      "terms": {
+        "bg": "радикио",
+        "en": "radicchio",
+        "fi": "punasalaatti"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Head"
+      }
+    },
+    {
+      "externalId": "ревен",
+      "names": {
+        "bg": "ревен",
+        "en": "rhubarb",
+        "fi": "raparperi"
+      },
+      "terms": {
+        "bg": "ревен",
+        "en": "rhubarb",
+        "fi": "raparperi"
+      }
+    },
+    {
+      "externalId": "резене",
+      "names": {
+        "bg": "резене / фенел",
+        "en": "fennel",
+        "fi": "fenkoli"
+      },
+      "terms": {
+        "bg": "фенел",
+        "en": "fennel",
+        "fi": "fenkoli"
+      }
+    },
+    {
+      "externalId": "репи",
+      "names": {
+        "bg": "репички",
+        "en": "radish",
+        "fi": "retiisi"
+      },
+      "terms": {
+        "bg": "репички",
+        "en": "radish",
+        "fi": "retiisi"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Bunch"
+      }
+    },
+    {
+      "externalId": "риба",
+      "names": {
+        "bg": "риба",
+        "en": "fish",
+        "fi": "kala"
+      },
+      "terms": {
+        "bg": "риба",
+        "en": "fish",
+        "fi": "kala"
+      }
+    },
+    {
+      "externalId": "риба тон",
+      "names": {
+        "bg": "риба тон",
+        "en": "tuna",
+        "fi": "tonnikala"
+      },
+      "terms": {
+        "bg": "риба тон",
+        "en": "tuna",
+        "fi": "tonnikala"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Can"
+      }
+    },
+    {
+      "externalId": "рибен сос",
+      "names": {
+        "bg": "рибен сос",
+        "en": "fish sauce",
+        "fi": "kalakastike"
+      },
+      "terms": {
+        "bg": "рибен сос",
+        "en": "fish sauce",
+        "fi": "kalakastike"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "риган",
+      "names": {
+        "bg": "риган",
+        "en": "oregano",
+        "fi": "origano"
+      },
+      "terms": {
+        "bg": "риган",
+        "en": "oregano",
+        "fi": "origano"
+      },
+      "pack": {
+        "amount": 10,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "рикота",
+      "names": {
+        "bg": "рикота",
+        "en": "ricotta",
+        "fi": "ricotta"
+      },
+      "terms": {
+        "bg": "рикота",
+        "en": "ricotta",
+        "fi": "ricotta"
+      },
+      "pack": {
+        "amount": 250,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "розмарин",
+      "names": {
+        "bg": "розмарин",
+        "en": "rosemary",
+        "fi": "rosmariini"
+      },
+      "terms": {
+        "bg": "розмарин",
+        "en": "rosemary",
+        "fi": "rosmariini"
+      },
+      "pack": {
+        "amount": 100,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "ром",
+      "names": {
+        "bg": "ром",
+        "en": "rum",
+        "fi": "rommi"
+      },
+      "terms": {
+        "bg": "ром",
+        "en": "rum",
+        "fi": "rommi"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "рукола",
+      "names": {
+        "bg": "рукола",
+        "en": "arugula",
+        "fi": "rucola"
+      },
+      "terms": {
+        "bg": "рукола",
+        "en": "arugula",
+        "fi": "rucola"
+      },
+      "pack": {
+        "amount": 65,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "ряпа",
+      "names": {
+        "bg": "ряпа",
+        "en": "turnip",
+        "fi": "nauris"
+      },
+      "terms": {
+        "bg": "ряпа",
+        "en": "turnip",
+        "fi": "nauris"
+      }
+    },
+    {
+      "externalId": "салам",
+      "names": {
+        "bg": "салам",
+        "en": "salami",
+        "fi": "salami"
+      },
+      "terms": {
+        "bg": "салам",
+        "en": "salami",
+        "fi": "salami"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "свинска плешка",
+      "names": {
+        "bg": "свинска плешка",
+        "en": "pork shoulder",
+        "fi": "porsaan lapa"
+      },
+      "terms": {
+        "bg": "свинска плешка",
+        "en": "pork shoulder",
+        "fi": "porsaan lapa"
+      }
+    },
+    {
+      "externalId": "свински котлети",
+      "names": {
+        "bg": "свински котлети",
+        "en": "pork chops",
+        "fi": "porsaankyljykset"
+      },
+      "terms": {
+        "bg": "свински котлети",
+        "en": "pork chops",
+        "fi": "porsaankyljykset"
+      },
+      "pack": {
+        "amount": 400,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "свинско бон филе",
+      "names": {
+        "bg": "свинско бон филе",
+        "en": "pork tenderloin",
+        "fi": "sian sisäfilee"
+      },
+      "terms": {
+        "bg": "свинско бон филе",
+        "en": "pork tenderloin",
+        "fi": "porsaan sisäfilee"
+      },
+      "pack": {
+        "amount": 400,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "свинско месо",
+      "names": {
+        "bg": "свинско месо",
+        "en": "pork",
+        "fi": "sianliha"
+      },
+      "terms": {
+        "bg": "свинско месо",
+        "en": "pork",
+        "fi": "sianliha"
+      },
+      "pack": {
+        "amount": 400,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "семена от кимион",
+      "names": {
+        "bg": "семена от кимион",
+        "en": "cumin seeds",
+        "fi": "juustokuminansiemenet"
+      },
+      "terms": {
+        "bg": "семена от кимион",
+        "en": "cumin seeds",
+        "fi": "juustokuminansiemenet"
+      },
+      "pack": {
+        "amount": 20,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "семена от фенел",
+      "names": {
+        "bg": "семена от фенел",
+        "en": "fennel seeds",
+        "fi": "fenkolinsiemenet"
+      },
+      "terms": {
+        "bg": "семена от фенел",
+        "en": "fennel seeds",
+        "fi": "fenkolinsiemenet"
+      },
+      "pack": {
+        "amount": 20,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "синап",
+      "names": {
+        "bg": "синап",
+        "en": "sinap",
+        "fi": "sinappi"
+      },
+      "terms": {
+        "bg": "синап",
+        "en": "sinap",
+        "fi": "sinapinsiemenet"
+      },
+      "pack": {
+        "amount": 30,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "сини сливи",
+      "names": {
+        "bg": "сини сливи",
+        "en": "plums",
+        "fi": "luumut"
+      },
+      "terms": {
+        "bg": "сини сливи",
+        "en": "plums",
+        "fi": "luumut"
+      }
+    },
+    {
+      "externalId": "синьо сирене",
+      "names": {
+        "bg": "синьо сирене",
+        "en": "blue cheese",
+        "fi": "sinihomejuusto"
+      },
+      "terms": {
+        "bg": "синьо сирене",
+        "en": "blue cheese",
+        "fi": "sinihomejuusto"
+      },
+      "pack": {
+        "amount": 150,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "сирача сос",
+      "names": {
+        "bg": "сирача сос",
+        "en": "syracha sauce",
+        "fi": "srirachakastike"
+      },
+      "terms": {
+        "bg": "сирача сос",
+        "en": "syracha sauce",
+        "fi": "srirachakastike"
+      },
+      "pack": {
+        "amount": 455,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "сирена",
+      "names": {
+        "bg": "сирена",
+        "en": "cheese",
+        "fi": "juustot"
+      },
+      "terms": {
+        "bg": "сирена",
+        "en": "cheese",
+        "fi": "juusto"
+      }
+    },
+    {
+      "externalId": "сирене",
+      "names": {
+        "bg": "сирене",
+        "en": "white brine cheese",
+        "fi": "fetajuusto"
+      },
+      "terms": {
+        "bg": "сирене",
+        "en": "white brine cheese",
+        "fi": "fetajuusto"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "сирене грюер",
+      "names": {
+        "bg": "сирене грюер",
+        "en": "Gruyère cheese",
+        "fi": "gruyère-juusto"
+      },
+      "terms": {
+        "bg": "сирене грюер",
+        "en": "Gruyère cheese",
+        "fi": "gruyère-juusto"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "сирене пармезан",
+      "names": {
+        "bg": "сирене пармезан",
+        "en": "parmesan cheese",
+        "fi": "parmesaanijuusto"
+      },
+      "terms": {
+        "bg": "сирене пармезан",
+        "en": "parmesan cheese",
+        "fi": "parmesaanijuusto"
+      },
+      "pack": {
+        "amount": 150,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "сирене фета",
+      "names": {
+        "bg": "сирене",
+        "en": "feta cheese",
+        "fi": "fetajuusto"
+      },
+      "terms": {
+        "bg": "сирене",
+        "en": "feta cheese",
+        "fi": "fetajuusto"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "сирене чедър",
+      "names": {
+        "bg": "сирене чедър",
+        "en": "cheddar cheese",
+        "fi": "cheddar-juusto"
+      },
+      "terms": {
+        "bg": "сирене чедър",
+        "en": "cheddar cheese",
+        "fi": "cheddarjuusto"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "скариди",
+      "names": {
+        "bg": "скариди",
+        "en": "shrimp",
+        "fi": "katkaravut"
+      },
+      "terms": {
+        "bg": "скариди",
+        "en": "shrimp",
+        "fi": "katkaravut"
+      },
+      "pack": {
+        "amount": 250,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "скумрия",
+      "names": {
+        "bg": "скумрия",
+        "en": "mackerel",
+        "fi": "makrilli"
+      },
+      "terms": {
+        "bg": "скумрия",
+        "en": "mackerel",
+        "fi": "makrilli"
+      }
+    },
+    {
+      "externalId": "сладкарска боя",
+      "names": {
+        "bg": "сладкарска боя",
+        "en": "food coloring",
+        "fi": "elintarvikeväri"
+      },
+      "terms": {
+        "bg": "сладкарска боя",
+        "en": "food coloring",
+        "fi": "elintarvikeväri"
+      },
+      "pack": {
+        "amount": 10,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "сладкарска сметана",
+      "names": {
+        "bg": "сладкарска сметана",
+        "en": "whipping cream",
+        "fi": "vispikerma"
+      },
+      "terms": {
+        "fi": "vispikerma"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "сладко",
+      "names": {
+        "bg": "сладко",
+        "en": "jam",
+        "fi": "hillo"
+      },
+      "terms": {
+        "bg": "сладко",
+        "en": "jam",
+        "fi": "hillo"
+      },
+      "pack": {
+        "amount": 400,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "сладолед",
+      "names": {
+        "bg": "сладолед",
+        "en": "ice cream",
+        "fi": "jäätelö"
+      },
+      "terms": {
+        "bg": "сладолед",
+        "en": "ice cream",
+        "fi": "jäätelö"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "сланина",
+      "names": {
+        "bg": "сланина",
+        "en": "fatback",
+        "fi": "silava"
+      },
+      "terms": {
+        "bg": "сланина",
+        "en": "fatback",
+        "fi": "silava"
+      }
+    },
+    {
+      "externalId": "сметана",
+      "names": {
+        "bg": "течна сметана за готвене",
+        "en": "cream",
+        "fi": "kerma"
+      },
+      "terms": {
+        "bg": "течна сметана за готвене",
+        "en": "cream",
+        "fi": "kerma"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "смокини",
+      "names": {
+        "bg": "смокини",
+        "en": "figs",
+        "fi": "viikuna"
+      },
+      "terms": {
+        "bg": "смокини",
+        "en": "figs",
+        "fi": "viikunat"
+      }
+    },
+    {
+      "externalId": "сода бикарбонат",
+      "names": {
+        "bg": "сода бикарбонат",
+        "en": "bicarbonate soda",
+        "fi": "ruokasooda"
+      },
+      "terms": {
+        "bg": "сода бикарбонат",
+        "en": "bicarbonate of soda",
+        "fi": "ruokasooda"
+      },
+      "pack": {
+        "amount": 50,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "соев сос",
+      "names": {
+        "bg": "соев сос",
+        "en": "soy sauce",
+        "fi": "soijakastike"
+      },
+      "terms": {
+        "bg": "соев сос",
+        "en": "soy sauce",
+        "fi": "soijakastike"
+      },
+      "pack": {
+        "amount": 150,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "соево сирене",
+      "names": {
+        "bg": "тофу",
+        "en": "tofu",
+        "fi": "tofu"
+      },
+      "terms": {
+        "bg": "тофу",
+        "en": "tofu",
+        "fi": "tofu"
+      },
+      "pack": {
+        "amount": 250,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "сок от грейпфрут",
+      "names": {
+        "bg": "сок от грейпфрут",
+        "en": "grapefruit juice",
+        "fi": "greippimehu"
+      },
+      "terms": {
+        "bg": "сок от грейпфрут",
+        "en": "grapefruit juice",
+        "fi": "greippimehu"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "сок от лайм",
+      "names": {
+        "bg": "сок от лайм",
+        "en": "lime juice",
+        "fi": "limettimehu"
+      },
+      "terms": {
+        "bg": "сок от лайм",
+        "en": "lime juice",
+        "fi": "limettimehu"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "сок от нар",
+      "names": {
+        "bg": "сок от нар",
+        "en": "pomegranate juice",
+        "fi": "granaattiomenamehu"
+      },
+      "terms": {
+        "bg": "сок от нар",
+        "en": "pomegranate juice",
+        "fi": "granaattiomenamehu"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "сол",
+      "names": {
+        "bg": "сол",
+        "en": "salt",
+        "fi": "suola"
+      },
+      "terms": {
+        "bg": "сол",
+        "en": "salt",
+        "fi": "suola"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "сос уорчестер",
+      "names": {
+        "bg": "сос уорчестер",
+        "en": "Worcestershire sauce",
+        "fi": "worcestershire-kastike"
+      },
+      "terms": {
+        "bg": "сос уорчестер",
+        "en": "Worcestershire sauce",
+        "fi": "worcestershire-kastike"
+      },
+      "pack": {
+        "amount": 150,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "спагети",
+      "names": {
+        "bg": "спагети",
+        "en": "spaghetti",
+        "fi": "spagetti"
+      },
+      "terms": {
+        "bg": "спагети",
+        "en": "spaghetti",
+        "fi": "spagetti"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "спанак",
+      "names": {
+        "bg": "спанак",
+        "en": "spinach",
+        "fi": "pinaatti"
+      },
+      "terms": {
+        "bg": "спанак",
+        "en": "spinach",
+        "fi": "pinaatti"
+      },
+      "pack": {
+        "amount": 65,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "стафиди",
+      "names": {
+        "bg": "стафиди",
+        "en": "raisins",
+        "fi": "rusinat"
+      },
+      "terms": {
+        "bg": "стафиди",
+        "en": "raisins",
+        "fi": "rusinat"
+      },
+      "pack": {
+        "amount": 250,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "стриди",
+      "names": {
+        "bg": "стриди",
+        "en": "oysters",
+        "fi": "osterit"
+      },
+      "terms": {
+        "bg": "стриди",
+        "en": "oysters",
+        "fi": "osterit"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Piece"
+      }
+    },
+    {
+      "externalId": "сусам",
+      "names": {
+        "bg": "сусам",
+        "en": "sesame",
+        "fi": "seesaminsiemenet"
+      },
+      "terms": {
+        "bg": "сусам",
+        "en": "sesame",
+        "fi": "seesaminsiemenet"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "сусамов тахан",
+      "names": {
+        "bg": "сусамов тахан",
+        "en": "tahini",
+        "fi": "tahini"
+      },
+      "terms": {
+        "bg": "сусамов тахан",
+        "en": "tahini",
+        "fi": "tahini"
+      },
+      "pack": {
+        "amount": 300,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "сусамово масло",
+      "names": {
+        "bg": "сусамово масло",
+        "en": "sesame oil",
+        "fi": "seesamiöljy"
+      },
+      "terms": {
+        "bg": "сусамово масло",
+        "en": "sesame oil",
+        "fi": "seesamiöljy"
+      },
+      "pack": {
+        "amount": 250,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "сусамово семе",
+      "names": {
+        "bg": "сусамово семе",
+        "en": "sesame seed",
+        "fi": "seesaminsiemen"
+      },
+      "terms": {
+        "bg": "сусамово семе",
+        "en": "sesame seed",
+        "fi": "seesaminsiemen"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "сух риган",
+      "names": {
+        "bg": "сух риган",
+        "en": "dried oregano",
+        "fi": "kuivattu oregano"
+      },
+      "terms": {
+        "bg": "сух риган",
+        "en": "dried oregano",
+        "fi": "kuivattu oregano"
+      },
+      "pack": {
+        "amount": 10,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "сушени домати",
+      "names": {
+        "bg": "сушени домати",
+        "en": "sun-dried tomatoes",
+        "fi": "aurinko kuivatut tomaatit"
+      },
+      "terms": {
+        "bg": "сушени домати",
+        "en": "sun-dried tomatoes",
+        "fi": "aurinko kuivatut tomaatit"
+      },
+      "pack": {
+        "amount": 180,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "сьомга",
+      "names": {
+        "bg": "сьомга",
+        "en": "salmon",
+        "fi": "lohi"
+      },
+      "terms": {
+        "bg": "сьомга",
+        "en": "salmon",
+        "fi": "lohi"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Kilogram"
+      }
+    },
+    {
+      "externalId": "телешка кайма",
+      "names": {
+        "bg": "телешка кайма",
+        "en": "minced beef",
+        "fi": "naudan jauheliha"
+      },
+      "terms": {
+        "bg": "телешка кайма",
+        "en": "minced beef",
+        "fi": "naudan jauheliha"
+      },
+      "pack": {
+        "amount": 400,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "телешко месо",
+      "names": {
+        "bg": "телешко месо",
+        "en": "beef",
+        "fi": "naudanliha"
+      },
+      "terms": {
+        "bg": "телешко месо",
+        "en": "beef",
+        "fi": "naudanliha"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "тесто за пица",
+      "names": {
+        "bg": "тесто за пица",
+        "en": "pizza dough",
+        "fi": "pizzataikina"
+      },
+      "terms": {
+        "bg": "тесто за пица",
+        "en": "pizza dough",
+        "fi": "pizzataikina"
+      },
+      "pack": {
+        "amount": 400,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "течен шоколад",
+      "names": {
+        "bg": "течен шоколад",
+        "en": "chocolate spread",
+        "fi": "suklaalevite"
+      },
+      "terms": {
+        "bg": "течен шоколад",
+        "en": "chocolate spread",
+        "fi": "suklaalevite"
+      },
+      "pack": {
+        "amount": 100,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "тиква",
+      "names": {
+        "bg": "тиква",
+        "en": "pumpkin",
+        "fi": "kurpitsa"
+      },
+      "terms": {
+        "bg": "тиква",
+        "en": "pumpkin",
+        "fi": "kurpitsa"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Kilogram"
+      }
+    },
+    {
+      "externalId": "тиквено семе",
+      "names": {
+        "bg": "тиквено семе",
+        "en": "pumpkin seed",
+        "fi": "kurpitsansiemen"
+      },
+      "terms": {
+        "bg": "тиквено семе",
+        "en": "pumpkin seed",
+        "fi": "kurpitsansiemenet"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "тиквички",
+      "names": {
+        "bg": "тиквички",
+        "en": "zucchini",
+        "fi": "kesäkurpitsa"
+      },
+      "terms": {
+        "bg": "тиквички",
+        "en": "zucchini",
+        "fi": "kesäkurpitsa"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Kilogram"
+      }
+    },
+    {
+      "externalId": "топено сирене",
+      "names": {
+        "bg": "топено сирене",
+        "en": "processed cheese",
+        "fi": "sulatejuusto"
+      },
+      "terms": {
+        "bg": "топено сирене",
+        "en": "processed cheese",
+        "fi": "sulatejuusto"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "тъмен ром",
+      "names": {
+        "bg": "тъмен ром",
+        "en": "dark rum",
+        "fi": "tumma rommi"
+      },
+      "terms": {
+        "bg": "тъмен ром",
+        "en": "dark rum",
+        "fi": "tumma rommi"
+      },
+      "pack": {
+        "amount": 700,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "универсална подправка",
+      "names": {
+        "bg": "универсална подправка",
+        "en": "all-purpose seasoning",
+        "fi": "yleismauste"
+      },
+      "terms": {
+        "bg": "универсална подправка",
+        "en": "all-purpose seasoning",
+        "fi": "yleismauste"
+      },
+      "pack": {
+        "amount": 100,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "фета",
+      "names": {
+        "bg": "сирене",
+        "en": "feta cheese",
+        "fi": "fetajuusto"
+      },
+      "terms": {
+        "bg": "сирене",
+        "en": "feta",
+        "fi": "fetajuusto"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "фиде",
+      "names": {
+        "bg": "фиде",
+        "en": "vermicelli",
+        "fi": "vermiselli"
+      },
+      "terms": {
+        "bg": "фиде",
+        "en": "vermicelli",
+        "fi": "vermiselli"
+      },
+      "pack": {
+        "amount": 250,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "филе от аншоа",
+      "names": {
+        "bg": "филе от аншоа",
+        "en": "anchovy fillet",
+        "fi": "anjovisfilee"
+      },
+      "terms": {
+        "bg": "филе от аншоа",
+        "en": "anchovy fillet",
+        "fi": "anjovisfilee"
+      },
+      "pack": {
+        "amount": 50,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "филе от съомга",
+      "names": {
+        "bg": "филе от съомга",
+        "en": "salmon fillet",
+        "fi": "lohi-filee"
+      },
+      "terms": {
+        "bg": "филе от съомга",
+        "en": "salmon fillet",
+        "fi": "lohi"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "франзела",
+      "names": {
+        "bg": "франзела",
+        "en": "baguette",
+        "fi": "patonki"
+      },
+      "terms": {
+        "bg": "франзела",
+        "en": "baguette",
+        "fi": "patonki"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Piece"
+      }
+    },
+    {
+      "externalId": "фузили",
+      "names": {
+        "bg": "фузили",
+        "en": "fusilli",
+        "fi": "fusilli"
+      },
+      "terms": {
+        "bg": "фузили",
+        "en": "fusilli",
+        "fi": "fusilli"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "фурми",
+      "names": {
+        "bg": "фурми",
+        "en": "dates",
+        "fi": "taatelit"
+      },
+      "terms": {
+        "bg": "фурми",
+        "en": "dates",
+        "fi": "taatelit"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "фъстъци",
+      "names": {
+        "bg": "фъстъци",
+        "en": "peanuts",
+        "fi": "maapähkinät"
+      },
+      "terms": {
+        "bg": "фъстъци",
+        "en": "peanuts",
+        "fi": "maapähkinät"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "фъстъчено масло",
+      "names": {
+        "bg": "фъстъчено масло",
+        "en": "peanut butter",
+        "fi": "maapähkinävoi"
+      },
+      "terms": {
+        "bg": "фъстъчено масло",
+        "en": "peanut butter",
+        "fi": "maapähkinävoi"
+      },
+      "pack": {
+        "amount": 350,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "хималайска сол",
+      "names": {
+        "bg": "хималайска сол",
+        "en": "Himalayan salt",
+        "fi": "himalaajasuola"
+      },
+      "terms": {
+        "bg": "хималайска сол",
+        "en": "Himalayan salt",
+        "fi": "himalaajasuola"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "хлебна сода",
+      "names": {
+        "bg": "хлебна сода",
+        "en": "baking soda",
+        "fi": "ruokasooda"
+      },
+      "terms": {
+        "bg": "хлебна сода",
+        "en": "baking soda",
+        "fi": "ruokasooda"
+      },
+      "pack": {
+        "amount": 50,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "хляб",
+      "names": {
+        "bg": "хляб",
+        "en": "bread",
+        "fi": "leipä"
+      },
+      "terms": {
+        "bg": "хляб",
+        "en": "bread",
+        "fi": "leipä"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Piece"
+      }
+    },
+    {
+      "externalId": "хрян",
+      "names": {
+        "bg": "хрян",
+        "en": "horseradish",
+        "fi": "piparjuuri"
+      },
+      "terms": {
+        "bg": "хрян",
+        "en": "horseradish",
+        "fi": "piparjuuri"
+      }
+    },
+    {
+      "externalId": "царевица",
+      "names": {
+        "bg": "царевица",
+        "en": "sweetcorn",
+        "fi": "maissi"
+      },
+      "terms": {
+        "bg": "царевица",
+        "en": "sweetcorn",
+        "fi": "maissi"
+      },
+      "pack": {
+        "amount": 340,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "царевичен грис",
+      "names": {
+        "bg": "царевичен грис",
+        "en": "cornmeal",
+        "fi": "maissijauho"
+      },
+      "terms": {
+        "bg": "царевичен грис",
+        "en": "cornmeal",
+        "fi": "maissijauho"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "царевично брашно",
+      "names": {
+        "bg": "царевично брашно",
+        "en": "corn flour",
+        "fi": "maissijauho"
+      },
+      "terms": {
+        "bg": "царевично брашно",
+        "en": "corn flour",
+        "fi": "maissijauho"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "царевично нишесте",
+      "names": {
+        "bg": "царевично нишесте",
+        "en": "corn starch",
+        "fi": "maissitärkkelys"
+      },
+      "terms": {
+        "bg": "царевично нишесте",
+        "en": "corn starch",
+        "fi": "maissitärkkelys"
+      },
+      "pack": {
+        "amount": 400,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "целина",
+      "names": {
+        "bg": "целина",
+        "en": "celery",
+        "fi": "selleri"
+      },
+      "terms": {
+        "bg": "целина",
+        "en": "celery",
+        "fi": "selleri"
+      }
+    },
+    {
+      "externalId": "чедър",
+      "names": {
+        "bg": "чедър",
+        "en": "cheddar",
+        "fi": "cheddarjuusto"
+      },
+      "terms": {
+        "bg": "чедър",
+        "en": "cheddar",
+        "fi": "cheddarjuusto"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "червен кромид",
+      "names": {
+        "bg": "червен кромид",
+        "en": "red onion",
+        "fi": "punasipuli"
+      },
+      "terms": {
+        "bg": "червен кромид",
+        "en": "red onion",
+        "fi": "punasipuli"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Piece"
+      }
+    },
+    {
+      "externalId": "червен лук",
+      "names": {
+        "bg": "червен лук",
+        "en": "red onion",
+        "fi": "punasipuli"
+      },
+      "terms": {
+        "bg": "червен лук",
+        "en": "red onion",
+        "fi": "punasipuli"
+      }
+    },
+    {
+      "externalId": "червен пипер",
+      "names": {
+        "bg": "червен пипер",
+        "en": "paprika",
+        "fi": "paprikajauhe"
+      },
+      "terms": {
+        "bg": "червен пипер",
+        "en": "paprika",
+        "fi": "paprikajauhe"
+      },
+      "pack": {
+        "amount": 25,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "червена капия",
+      "names": {
+        "bg": "червена капия",
+        "en": "red pepper",
+        "fi": "punainen paprika"
+      },
+      "terms": {
+        "bg": "червена капия",
+        "en": "red pepper",
+        "fi": "suippopaprika"
+      }
+    },
+    {
+      "externalId": "червена леща",
+      "names": {
+        "bg": "червена леща",
+        "en": "red lentils",
+        "fi": "punaiset linssit"
+      },
+      "terms": {
+        "bg": "червена леща",
+        "en": "red lentils",
+        "fi": "punaiset linssit"
+      },
+      "pack": {
+        "amount": 500,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "червени боровинки",
+      "names": {
+        "bg": "червени боровинки",
+        "en": "cranberries",
+        "fi": "karpalo"
+      },
+      "terms": {
+        "bg": "червени боровинки",
+        "en": "cranberries",
+        "fi": "karpalo"
+      }
+    },
+    {
+      "externalId": "червени вино",
+      "names": {
+        "bg": "червени вино",
+        "en": "red wine",
+        "fi": "punaviini"
+      },
+      "terms": {
+        "bg": "червени вино",
+        "en": "red wine",
+        "fi": "punaviini"
+      },
+      "pack": {
+        "amount": 0.75,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "червени чушки",
+      "names": {
+        "bg": "червени чушки",
+        "en": "red bell peppers",
+        "fi": "punaiset paprika"
+      },
+      "terms": {
+        "bg": "червени чушки",
+        "en": "red bell peppers",
+        "fi": "punaiset paprika"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Kilogram"
+      }
+    },
+    {
+      "externalId": "червено вино",
+      "names": {
+        "bg": "червено вино",
+        "en": "red wine",
+        "fi": "punaviini"
+      },
+      "terms": {
+        "bg": "червено вино",
+        "en": "red wine",
+        "fi": "punaviini"
+      },
+      "pack": {
+        "amount": 0.75,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "червено цвекло",
+      "names": {
+        "bg": "червено цвекло",
+        "en": "red beetroot",
+        "fi": "punajuuri"
+      },
+      "terms": {
+        "bg": "червено цвекло",
+        "en": "red beetroot",
+        "fi": "punajuuri"
+      }
+    },
+    {
+      "externalId": "черен боб",
+      "names": {
+        "bg": "черен боб",
+        "en": "black beans",
+        "fi": "mustat pavut"
+      },
+      "terms": {
+        "bg": "черен боб",
+        "en": "black beans",
+        "fi": "mustat pavut"
+      }
+    },
+    {
+      "externalId": "черен пипер",
+      "names": {
+        "bg": "черен пипер",
+        "en": "black pepper",
+        "fi": "mustapippuri"
+      },
+      "terms": {
+        "bg": "черен пипер",
+        "en": "black pepper",
+        "fi": "mustapippuri"
+      }
+    },
+    {
+      "externalId": "черен шоколад",
+      "names": {
+        "bg": "черен шоколад",
+        "en": "dark chocolate",
+        "fi": "tumma suklaa"
+      },
+      "terms": {
+        "bg": "черен шоколад",
+        "en": "dark chocolate",
+        "fi": "tumma suklaa"
+      },
+      "pack": {
+        "amount": 100,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "череши",
+      "names": {
+        "bg": "череши",
+        "en": "cherries",
+        "fi": "kirsikat"
+      },
+      "terms": {
+        "bg": "череши",
+        "en": "cherries",
+        "fi": "kirsikat"
+      }
+    },
+    {
+      "externalId": "чери домати",
+      "names": {
+        "bg": "чери домати",
+        "en": "cherry tomato",
+        "fi": "kirsikkatomaatti"
+      },
+      "terms": {
+        "bg": "чери домати",
+        "en": "cherry tomato",
+        "fi": "kirsikkatomaatti"
+      },
+      "pack": {
+        "amount": 250,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "черни маслини",
+      "names": {
+        "bg": "черни маслини",
+        "en": "black olives",
+        "fi": "mustat oliivit"
+      },
+      "terms": {
+        "bg": "черни маслини",
+        "en": "black olives",
+        "fi": "mustat oliivit"
+      },
+      "pack": {
+        "amount": 350,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "чесън",
+      "names": {
+        "bg": "чесън",
+        "en": "garlic",
+        "fi": "valkosipuli"
+      },
+      "terms": {
+        "bg": "чесън",
+        "en": "garlic",
+        "fi": "valkosipuli"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Head"
+      }
+    },
+    {
+      "externalId": "чесън на прах",
+      "names": {
+        "bg": "чесън на прах",
+        "en": "garlic powder",
+        "fi": "valkosipulijauhe"
+      },
+      "terms": {
+        "bg": "чесън на прах",
+        "en": "garlic powder",
+        "fi": "valkosipulijauhe"
+      },
+      "pack": {
+        "amount": 40,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "чили",
+      "names": {
+        "bg": "чили",
+        "en": "chilli",
+        "fi": "chili"
+      },
+      "terms": {
+        "bg": "чили",
+        "en": "chilli",
+        "fi": "chili"
+      }
+    },
+    {
+      "externalId": "чия",
+      "names": {
+        "bg": "чия",
+        "en": "chia",
+        "fi": "chia"
+      },
+      "terms": {
+        "bg": "чия",
+        "en": "chia",
+        "fi": "chia-siemenet"
+      },
+      "pack": {
+        "amount": 300,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "чоризо",
+      "names": {
+        "bg": "чоризо",
+        "en": "chorizo",
+        "fi": "chorizo"
+      },
+      "terms": {
+        "bg": "чоризо",
+        "en": "chorizo",
+        "fi": "chorizo"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "чубрица",
+      "names": {
+        "bg": "чубрица",
+        "en": "savory",
+        "fi": "kynteli"
+      },
+      "terms": {
+        "bg": "чубрица",
+        "en": "savory",
+        "fi": "kynteli"
+      },
+      "pack": {
+        "amount": 10,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "чушки",
+      "names": {
+        "bg": "чушки",
+        "en": "bell pepper",
+        "fi": "paprika"
+      },
+      "terms": {
+        "bg": "чушки",
+        "en": "bell pepper",
+        "fi": "paprika"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Piece"
+      }
+    },
+    {
+      "externalId": "шам фъстък",
+      "names": {
+        "bg": "шам фъстък",
+        "en": "pistachio",
+        "fi": "pistaasi"
+      },
+      "terms": {
+        "bg": "шам фъстък",
+        "en": "pistachio",
+        "fi": "pistaasi"
+      },
+      "pack": {
+        "amount": 100,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "шампанско",
+      "names": {
+        "bg": "шампанско",
+        "en": "champagne",
+        "fi": "samppanja"
+      },
+      "terms": {
+        "bg": "шампанско",
+        "en": "champagne",
+        "fi": "samppanja"
+      },
+      "pack": {
+        "amount": 0.75,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "шарлан",
+      "names": {
+        "bg": "студено-пресовано слънчогледово олио(шарлан)",
+        "en": "cold-pressed sunflower oil(sharlan)",
+        "fi": "kylmäpuristettu auringonkukkaöljy(sharlan)"
+      },
+      "terms": {
+        "bg": "студено-пресовано слънчогледово олио",
+        "en": "cold-pressed sunflower oil",
+        "fi": "kylmäpuristettu auringonkukkaöljy"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "шафран",
+      "names": {
+        "bg": "шафран",
+        "en": "saffron",
+        "fi": "sahrami"
+      },
+      "terms": {
+        "bg": "шафран",
+        "en": "saffron",
+        "fi": "sahrami"
+      },
+      "pack": {
+        "amount": 2,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "шери",
+      "names": {
+        "bg": "шери",
+        "en": "sherry",
+        "fi": "sherry"
+      },
+      "terms": {
+        "bg": "шери",
+        "en": "sherry",
+        "fi": "sherry"
+      },
+      "pack": {
+        "amount": 750,
+        "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "шоколад",
+      "names": {
+        "bg": "шоколад",
+        "en": "chocolate",
+        "fi": "suklaa"
+      },
+      "terms": {
+        "bg": "шоколад",
+        "en": "chocolate",
+        "fi": "suklaa"
+      },
+      "pack": {
+        "amount": 100,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "шоколадов чипс",
+      "names": {
+        "bg": "шоколадов чипс",
+        "en": "chocolate chips",
+        "fi": "suklaahiput"
+      },
+      "terms": {
+        "bg": "шоколадов чипс",
+        "en": "chocolate chips",
+        "fi": "suklaahiput"
+      },
+      "pack": {
+        "amount": 100,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "шунка",
+      "names": {
+        "bg": "шунка",
+        "en": "ham",
+        "fi": "kinkku"
+      },
+      "terms": {
+        "bg": "шунка",
+        "en": "ham",
+        "fi": "kinkku"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "шушулка ванилия",
+      "names": {
+        "bg": "шушулка ванилия",
+        "en": "vanilla bean",
+        "fi": "vaniljatanko"
+      },
+      "terms": {
+        "bg": "шушулка ванилия",
+        "en": "vanilla bean",
+        "fi": "vaniljatanko"
+      },
+      "pack": {
+        "amount": 1,
+        "unit": "Piece"
+      }
+    },
+    {
+      "externalId": "ябълки",
+      "names": {
+        "bg": "ябълки",
+        "en": "apple",
+        "fi": "omena"
+      },
+      "terms": {
+        "bg": "ябълки",
+        "en": "apple",
+        "fi": "omena"
+      }
+    },
+    {
+      "externalId": "ягоди",
+      "names": {
+        "bg": "ягоди",
+        "en": "strawberries",
+        "fi": "mansikat"
+      },
+      "terms": {
+        "bg": "ягоди",
+        "en": "strawberries",
+        "fi": "mansikat"
+      },
+      "pack": {
+        "amount": 250,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "ядки",
+      "names": {
+        "bg": "ядки",
+        "en": "nuts",
+        "fi": "pähkinät"
+      },
+      "terms": {
+        "bg": "ядки",
+        "en": "nuts",
+        "fi": "pähkinät"
+      },
+      "pack": {
+        "amount": 200,
+        "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "яйца",
+      "names": {
+        "bg": "яйца",
+        "en": "egg",
+        "fi": "kananmuna"
+      },
+      "terms": {
+        "bg": "яйца",
+        "en": "eggs",
+        "fi": "kananmuna"
+      },
+      "pack": {
+        "amount": 10,
+        "unit": "Piece"
+      }
+    }
+  ]
+}

@@ -107,6 +107,10 @@ public class FridgeForkDbContext(DbContextOptions<FridgeForkDbContext> options)
 
     public DbSet<RenewalReminderClaim> RenewalReminderClaims => Set<RenewalReminderClaim>();
 
+    public DbSet<FridgeFork.Domain.Retailers.Retailer> Retailers => Set<FridgeFork.Domain.Retailers.Retailer>();
+    public DbSet<FridgeFork.Domain.Retailers.RetailerAccessGrant> RetailerAccessGrants => Set<FridgeFork.Domain.Retailers.RetailerAccessGrant>();
+    public DbSet<FridgeFork.Domain.Retailers.UserShoppingPreference> UserShoppingPreferences => Set<FridgeFork.Domain.Retailers.UserShoppingPreference>();
+
     public DbSet<Organization> Organizations => Set<Organization>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 

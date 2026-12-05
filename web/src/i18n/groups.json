@@ -31,6 +31,7 @@
     "info": ["about", "contact"],
     "hub": ["hub"],
     "comments": ["comments"],
+    "shop": ["shoppingBasket"],
     "spin": ["spin"]
   }
 }

@@ -131,6 +131,12 @@ export function AdminLayout() {
               {t('admin.nav.withdrawals')}
             </NavLink>
           ) : null}
+          <NavLink to={paths.adminRetailers(lang)} className={styles.subNavLink} data-cy="admin-nav-retailers">
+            {t('admin.nav.retailers')}
+          </NavLink>
+          <NavLink to={paths.adminShopHints(lang)} className={styles.subNavLink} data-cy="admin-nav-shop-hints">
+            {t('admin.nav.shopHints')}
+          </NavLink>
           {me.data.capabilities.canManageOrganizations ? (
             <NavLink to={paths.adminOrganizations(lang)} className={styles.subNavLink} data-cy="admin-nav-organizations">
               {t('admin.nav.organizations')}

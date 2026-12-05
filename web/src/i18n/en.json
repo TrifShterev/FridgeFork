@@ -294,7 +294,8 @@
     "missing": "Missing",
     "source": "View the original recipe",
     "sourceSite": "Source: {{site}}",
-    "opensNewTab": "(opens in a new tab)"
+    "opensNewTab": "(opens in a new tab)",
+    "openShop": "Open the shop"
   },
   "stepper": {
     "decrease": "Decrease",
@@ -931,7 +932,9 @@
       "scans": "Photo scans",
       "audit": "Audit log",
       "organizations": "Companies",
-      "withdrawals": "Withdrawals"
+      "withdrawals": "Withdrawals",
+      "retailers": "Shops",
+      "shopHints": "Shop hints"
     },
     "forbidden": {
       "eyebrow": "Error 403",
@@ -1666,6 +1669,141 @@
         "exceeds": "That is more than what is left to refund. Remaining: {{remaining}}.",
         "receivedAt": "Enter when the withdrawal was received."
       }
+    },
+    "retailers": {
+      "title": "Shops",
+      "lead": "The shops people can hand their shopping list to. Public shops are shown to every Pro user in the country; restricted shops only to the people and organizations you grant.",
+      "create": "Add a shop",
+      "createTitle": "Add a shop",
+      "back": "All shops",
+      "empty": "No shops yet.",
+      "filterCountry": "Country",
+      "allCountries": "All countries",
+      "count_one": "{{count}} shop",
+      "count_other": "{{count}} shops",
+      "sortOrderValue": "Order {{order}}",
+      "grantCount_one": "{{count}} grant",
+      "grantCount_other": "{{count}} grants",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "created": "Shop added.",
+      "updated": "Shop saved.",
+      "tabsLabel": "Shop sections",
+      "tabDetails": "Details",
+      "tabGrants_one": "Grants ({{count}})",
+      "tabGrants_other": "Grants ({{count}})",
+      "visibility": {
+        "public": "Public",
+        "restricted": "Restricted"
+      },
+      "form": {
+        "code": "Code",
+        "codeHint": "Letters, digits and single hyphens, for example k-ruoka. Used in the saved choice.",
+        "name": "Name",
+        "country": "Country",
+        "chooseCountry": "Choose a country",
+        "searchLanguage": "Search language",
+        "searchLanguageHint": "The language of the search terms sent to this shop.",
+        "kind": "Kind",
+        "visibility": "Visibility",
+        "visibilityHint": "Restricted shops are invisible to everyone without a grant.",
+        "sortOrder": "Sort order",
+        "sortOrderHint": "Lower numbers come first. Leave empty to put the shop last.",
+        "enabled": "Enabled",
+        "enabledHint": "Shops cannot be deleted. Switch one off to hide it.",
+        "homeUrl": "Home page",
+        "homeUrlHint": "An https address, for example https://www.example.fi",
+        "searchTemplate": "Search link template",
+        "templateHint": "https on the same site as the home page, with {q} exactly once, in the query or the last path segment.",
+        "testLink": "Test link",
+        "testLinkHint": "Opens a sample search in a new tab. FridgeFork never visits shop sites itself.",
+        "productTemplate": "Product link template (optional)",
+        "productTemplateHint": "Same rules as the search template.",
+        "submit": "Save shop",
+        "sampleTerm": "milk"
+      },
+      "errors": {
+        "codeTaken": "That code is already used by another shop.",
+        "grantExists": "That person or organization already has access.",
+        "notFound": "That shop or person was not found.",
+        "code": "Use letters, digits and single hyphens, up to 40 characters.",
+        "name": "Enter a name of up to 80 characters.",
+        "country": "Choose a country.",
+        "sortOrder": "Enter a whole number from 0 to {{max}}, or leave it empty.",
+        "urlLength": "Use at most {{max}} characters.",
+        "serverTemplate": "The server rejected this link template.",
+        "serverHome": "The server rejected this home page address.",
+        "url": {
+          "required": "Enter an address.",
+          "invalid": "This is not a valid address.",
+          "notHttps": "The address must start with https://.",
+          "credentials": "The address must not contain a user name or password.",
+          "fragment": "The address must not contain a # fragment.",
+          "otherHost": "The address must be on the same site as the home page.",
+          "placeholder": "The address needs {q} exactly once, in the query or the last path segment."
+        }
+      },
+      "grants": {
+        "lead": "Who can see this shop when it is restricted: a person by e-mail, or everyone in an organization. A revoked grant works at once.",
+        "target": "Grant to",
+        "byEmail": "A person (by e-mail)",
+        "byOrganization": "An organization",
+        "email": "E-mail address",
+        "organization": "Organization",
+        "chooseOrganization": "Choose an organization",
+        "organizationSearch": "Search organizations",
+        "deactivated": "deactivated",
+        "deactivatedNote": "This organization is deactivated: the grant has no effect until it is reactivated.",
+        "note": "Note (optional)",
+        "add": "Add grant",
+        "added": "Access granted.",
+        "revoke": "Revoke",
+        "revoked": "Access revoked.",
+        "revokeTitle": "Revoke access?",
+        "revokeBody": "{{who}} will no longer see this shop.",
+        "empty": "No grants yet.",
+        "grantedOn": "Granted {{date}}",
+        "kindUser": "Person",
+        "kindOrganization": "Organization",
+        "errors": {
+          "email": "Enter a valid e-mail address.",
+          "organization": "Choose an organization."
+        }
+      }
+    },
+    "shopHints": {
+      "title": "Shop hints",
+      "lead": "Drafted search words and typical pack sizes for shopping. People only see what you approve here.",
+      "status": {
+        "label": "Status",
+        "draft": "Draft",
+        "reviewed": "Reviewed"
+      },
+      "language": "Language",
+      "count_one": "{{count}} product",
+      "count_other": "{{count}} products",
+      "emptyDraft": "No drafts to review.",
+      "emptyReviewed": "Nothing has been reviewed yet.",
+      "listCount_one": "On {{count}} shopping list",
+      "listCount_other": "On {{count}} shopping lists",
+      "name": "Name",
+      "term": "Search word",
+      "packAmount": "Typical pack",
+      "packUnit": "Unit",
+      "packStatus": "Pack: {{status}}",
+      "approve": "Approve",
+      "save": "Save as draft",
+      "keys": "Enter approves the product. Emptying a search word and approving removes it.",
+      "approved": "Approved.",
+      "saved": "Saved as a draft.",
+      "errors": {
+        "translationMissing": "This product has no name in that language yet.",
+        "name": "Use 1 to {{max}} characters.",
+        "nameFirst": "Enter a name in this language first",
+        "nothing": "Nothing changed yet.",
+        "term": "Use at most {{max}} characters.",
+        "pack": "Enter a positive number."
+      }
     }
   },
   "placeholder": {
@@ -1700,7 +1838,9 @@
     "cookbooksTitle": "More cookbooks come with a plan",
     "cookbooksBody": "Cookbooks keep your recipes and menus together: Free {{free}}, Pro {{pro}} and Premium {{premium}}.",
     "savedRecipesTitle": "Keep more recipes with a plan",
-    "savedRecipesBody": "Adding to a cookbook saves the recipe. Free keeps {{free}} saved recipes, Pro {{pro}} and Premium {{premium}}. Remove one, or pick a plan with more room."
+    "savedRecipesBody": "Adding to a cookbook saves the recipe. Free keeps {{free}} saved recipes, Pro {{pro}} and Premium {{premium}}. Remove one, or pick a plan with more room.",
+    "smartBasketTitle": "Shopping help comes with Pro",
+    "smartBasketBody": "Pro prepares your missing products for a shop of your choice: one search link per product, plus a list to copy or share. Nothing is ordered or paid in FridgeFork."
   },
   "saved": {
     "recipeSaved": "Recipe saved.",
@@ -3225,6 +3365,10 @@
     "companySubmission": "Recipe to approve",
     "adminOrganizations": "Admin: companies",
     "adminOrganization": "Admin: company",
+    "adminShopHints": "Admin: shop hints",
+    "adminRetailers": "Admin: retailers",
+    "adminRetailerNew": "Admin: new retailer",
+    "adminRetailer": "Admin: retailer",
     "shoppingList": "Shopping list",
     "snap": "Snap my fridge",
     "snapMyFridge": "SnapMyFridge",
@@ -3233,7 +3377,8 @@
     "checkout": "Checkout",
     "checkoutReturn": "Payment status",
     "withdraw": "Withdraw from contract",
-    "adminWithdrawals": "Admin: withdrawals"
+    "adminWithdrawals": "Admin: withdrawals",
+    "shoppingBasket": "Shop missing products"
   },
   "unsaved": {
     "title": "Discard your changes?",
@@ -4098,6 +4243,83 @@
       "ackNote": "Keep the reference. If the details match a subscription, the refund is paid to the original payment method within 14 days.",
       "modelTitle": "Model withdrawal form",
       "modelText": "To FridgeFork (Shterev TD):\nI hereby give notice that I withdraw from my contract for the following service: FridgeFork subscription.\nOrdered on / received on: ____\nName of consumer: ____\nContract reference: ____\nDate: ____\n(You can use the form above instead of sending this text.)"
+    }
+  },
+  "shoppingBasket": {
+    "title": "Shop missing products",
+    "lead": "Pick a shop, check the list, then finish at the shop.",
+    "entry": "Shop missing products",
+    "backToList": "Back to the shopping list",
+    "back": "Back",
+    "shopGone": "That shop is no longer available. Please choose another.",
+    "disabled": "Shopping help is switched off for now.",
+    "steps": {
+      "label": "Shopping steps",
+      "choose": "Choose a shop",
+      "review": "Check products",
+      "handoff": "Go shopping"
+    },
+    "kind": {
+      "consumer": "Consumer",
+      "wholesale": "Wholesale"
+    },
+    "locked": {
+      "title": "Shop your list with Pro",
+      "body": "Pro turns the missing products on your list into one search link per product for the shop you choose, plus a list to copy or share. You finish and pay at the shop."
+    },
+    "choose": {
+      "title": "Where do you shop?",
+      "country": "Country",
+      "legend": "Shops",
+      "remember": "Remember my choice",
+      "rememberFailed": "Could not save your choice. You can still continue.",
+      "neverOrder": "FridgeFork does not order or take payment. You finish at the shop.",
+      "continue": "Continue",
+      "empty": "No shops are available for {{country}} yet.",
+      "emptyNoCountry": "No shops are available yet.",
+      "countryPlaceholder": "Choose a country"
+    },
+    "review": {
+      "title": "Your list for {{shop}}",
+      "lead": "Untick what you do not need. Search words are the suggestions we use; you can change one for this visit.",
+      "skipped_one": "{{count}} product you already bought is left out.",
+      "skipped_other": "{{count}} products you already bought are left out.",
+      "nothing": "There is nothing left to buy on your list.",
+      "continue_one": "Continue with {{count}} product",
+      "continue_other": "Continue with {{count}} products",
+      "searchFor": "Search for:",
+      "unreviewed": "Suggested word",
+      "edited": "Edited",
+      "pantry": "Pantry",
+      "pantryNote": "Check your pantry first. Tick it if you need it.",
+      "editLabel": "Search word for {{name}}",
+      "editDone": "Done",
+      "editReset": "Use the suggestion",
+      "editTerm": "Edit word",
+      "pack": "≈ {{packs}} × {{pack}}, typical pack",
+      "chooseAnother": "Choose another shop"
+    },
+    "group": {
+      "ready": "Ready",
+      "readyHint": "An amount and a typical pack size are known.",
+      "checkPack": "Check pack size",
+      "checkPackHint": "We could not compare the amount with a pack. Check the pack at the shop.",
+      "noAmount": "No amount",
+      "noAmountHint": "No amount is set for these products."
+    },
+    "handoff": {
+      "title": "Go shopping at {{shop}}",
+      "notice": "Nothing is ordered or paid yet. You finish at {{shop}}.",
+      "wholesale": "You'll need to sign in to your {{shop}} business account.",
+      "openIn": "Open in {{shop}}",
+      "goTo": "Go to {{shop}}",
+      "copy": "Copy list",
+      "share": "Share",
+      "copied": "List copied.",
+      "opened": "Opened",
+      "noLink": "No link for this product",
+      "editedNote": "The link still searches for \"{{term}}\". Your edit is used in the copied and shared list.",
+      "backToReview": "Back to the products"
     }
   }
 }

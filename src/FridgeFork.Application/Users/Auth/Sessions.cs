@@ -155,7 +155,8 @@ public sealed class GetCurrentUserHandler(
     IUserAccounts accounts,
     ICurrentUser caller,
     PlanLimitsOptions limits,
-    MyFridge.Scans.SnapFridgeOptions? snapFridge = null)
+    MyFridge.Scans.SnapFridgeOptions? snapFridge = null,
+    ShoppingBasket.ShoppingBasketOptions? shoppingBasket = null)
 {
     public async Task<CurrentUserDto> HandleAsync(CancellationToken cancellationToken)
     {
@@ -166,6 +167,6 @@ public sealed class GetCurrentUserHandler(
 
         var user = await accounts.FindByIdAsync(userId, cancellationToken)
             ?? throw new AccessDeniedException(isAuthenticated: false);
-        return CurrentUserDto.From(user, limits, snapFridge);
+        return CurrentUserDto.From(user, limits, snapFridge, shoppingBasket);
     }
 }

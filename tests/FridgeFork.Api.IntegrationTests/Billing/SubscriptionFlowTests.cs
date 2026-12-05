@@ -159,7 +159,9 @@ public sealed class SubscriptionFlowTests(SqlServerFixture database) : BillingTe
         (await StatusAsync(session.AccessToken)).ShouldBe("pendingStart");
         (await HasPaidRoleAsync(user.Id)).ShouldBeFalse();
 
-        App.Clock.Advance(TimeSpan.FromDays(16));
+        // Worst case for the deadline: concluded on a local Saturday -> day 14 is a Saturday -> rolled to Monday
+        // end-of-day, just under 17 days later. 18 days is past it whatever weekday the suite runs on.
+        App.Clock.Advance(TimeSpan.FromDays(18));
         await using (var scope = App.Factory.Services.CreateAsyncScope())
         {
             await scope.ServiceProvider.GetRequiredService<StartDuePrepaidHandler>().HandleAsync(Token);

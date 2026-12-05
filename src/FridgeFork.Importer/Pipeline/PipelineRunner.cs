@@ -26,13 +26,14 @@ internal sealed class PipelineRunner(ImporterSettings settings)
     private ServiceProvider BuildAi()
     {
         var services = new ServiceCollection();
+        services.AddImporterConsoleLogging();
         services.AddAi(settings.Configuration);
         var provider = services.BuildServiceProvider();
         var ai = provider.GetRequiredService<IOptions<AiOptions>>().Value;
         Console.WriteLine(ai.Provider == AiProvider.Fake
             ? "AI provider: Fake (no real calls)."
             : ai.Provider == AiProvider.OpenRouter
-            ? $"AI provider: OpenRouter, bulk model {ai.OpenRouter.EffectiveBulkModel}, instant model {ai.OpenRouter.InstantModel}, classification model {ai.OpenRouter.ClassificationModel}, fallback model {ai.OpenRouter.FallbackModel ?? "none"}. REAL CALLS: cap {ai.OpenRouter.MaxRequestsPerDay:N0} billable requests per run, {ai.OpenRouter.RequestsPerMinute} per minute."
+            ? ImporterLogging.OpenRouterBanner(ai)
             :$"AI provider: {ai.Provider}, model {ai.Model}. REAL CALLS: the daily cap is {ai.Gemini.MaxRequestsPerDay:N0} requests per run, {ai.Gemini.RequestsPerMinute} per minute.");
         Console.WriteLine($"Staging folder: {_staging.Root}");
         return provider;
@@ -90,6 +91,102 @@ internal sealed class PipelineRunner(ImporterSettings settings)
             doRecipes: !string.Equals(only, "products", StringComparison.OrdinalIgnoreCase));
         DietStages.Print(summary, Console.Out);
         return summary.Stopped ? 1 : 0;
+    }
+
+    public async Task<int> DraftShopHintsAsync(string? target, IReadOnlyList<string> langs, int top, bool onlyMissing, CancellationToken ct)
+    {
+        var targets = new List<TranslationLanguage>();
+        foreach (var code in langs.SelectMany(l => l.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)))
+        {
+            TranslationLanguage parsed;
+            try
+            {
+                parsed = TranslationLanguages.ParseIsoCode(code);
+            }
+            catch (Exception)
+            {
+                await Console.Error.WriteLineAsync($"Unknown language '{code}' (use bg, en, fi).");
+                return 2;
+            }
+
+            if (!targets.Contains(parsed))
+            {
+                targets.Add(parsed);
+            }
+        }
+
+        if (targets.Count is < 1 or > 3 || top < 1)
+        {
+            await Console.Error.WriteLineAsync("Give 1-3 languages and --top >= 1.");
+            return 2;
+        }
+
+        await using var provider = BuildAi();
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var stage = new ShopHintStage(_staging, provider.GetRequiredService<Application.Translation.ShopHints.IShopHintDrafter>(), Console.Out);
+        var summary = await stage.RunAsync(db, targets, top, onlyMissing, ct);
+        ShopHintStage.Print(summary, Console.Out);
+        return 0;
+    }
+
+    public async Task<int> ExportShopHintsAsync(string? target, string? outPath, CancellationToken ct)
+    {
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var (file, skipped) = await ShopHintTransferRunner.ExportAsync(db, DateTime.UtcNow, ct);
+        var path = Path.GetFullPath(outPath ?? ShopHintTransferRunner.DefaultPath());
+        await ShopHintTransferRunner.WriteFileAsync(path, file, ct);
+        var c = file.Header.Counts;
+        Console.WriteLine($"Exported {c.Products:N0} products ({c.Names:N0} names, {c.Terms:N0} reviewed terms, {c.Packs:N0} reviewed packs) to {path}. Skipped {skipped:N0} products with no ExternalId.");
+        return 0;
+    }
+
+    public async Task<int> ImportShopHintsAsync(string? target, string? inPath, bool dryRun, CancellationToken ct)
+    {
+        var path = Path.GetFullPath(inPath ?? ShopHintTransferRunner.DefaultPath());
+        if (!File.Exists(path))
+        {
+            await Console.Error.WriteLineAsync($"File not found: {path}");
+            return 2;
+        }
+
+        ShopHintFile file;
+        try
+        {
+            file = await ShopHintTransferRunner.ReadFileAsync(path, ct);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or System.Text.Json.JsonException)
+        {
+            await Console.Error.WriteLineAsync($"Cannot read {path}: {ex.Message}");
+            return 2;
+        }
+
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var summary = await ShopHintTransferRunner.ImportAsync(db, file, dryRun, DateTime.UtcNow, ct);
+        summary.Print(Console.Out, dryRun);
+        if (!dryRun && (summary.NamesChanged + summary.TermsSet + summary.PacksSet) > 0)
+        {
+            Console.WriteLine("A running API keeps the catalogue in memory: call POST /api/v1/admin/catalogue/reload (Admin) so it picks up the new names.");
+        }
+
+        return 0;
     }
 
     private FridgeForkDbContext OpenTarget(string? target)
@@ -378,6 +475,9 @@ internal sealed class PipelineRunner(ImporterSettings settings)
             }
         }
 
+        sb.AppendLine(File.Exists(ShopHintStage.StateFile(_staging))
+            ? "- Shop hints: a batch is open (run `draft-shop-hints` to poll it)"
+            : "- Shop hints: no open batch");
         sb.AppendLine();
         sb.AppendLine("## Failures");
         sb.AppendLine();

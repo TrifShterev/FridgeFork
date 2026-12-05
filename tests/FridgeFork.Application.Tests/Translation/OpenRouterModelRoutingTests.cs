@@ -19,6 +19,7 @@ public sealed class OpenRouterModelRoutingTests
 {
     private const string Gemma = "google/gemma-4-31b-it";
     private const string GemmaBatch = "google/gemma-4-31b-it:batch";
+    private const string LunaBatch = "openai/gpt-6-luna-pro:batch";
     private const string Luna = "openai/gpt-6-luna-pro";
 
     private static readonly AiSchema SingleTextSchema =
@@ -42,15 +43,16 @@ public sealed class OpenRouterModelRoutingTests
     }
 
     [Fact]
-    public void Defaults_AllFourModelSettingsAreGemma_BulkIsTheBatchSlug_AndFallbackIsLuna()
+    public void Defaults_InstantClassificationWebSearchAreGemma_BulkIsLunaBatch_BulkFallbackIsGemma_AndFallbackIsLuna()
     {
         var options = new OpenRouterOptions();
 
         options.InstantModel.ShouldBe(Gemma);
         options.ClassificationModel.ShouldBe(Gemma);
         options.WebSearchModel.ShouldBe(Gemma);
-        options.BulkModel.ShouldBe(GemmaBatch);
-        options.EffectiveBulkModel.ShouldBe(GemmaBatch);
+        options.BulkModel.ShouldBe(LunaBatch);
+        options.EffectiveBulkModel.ShouldBe(LunaBatch);
+        options.BulkFallbackModel.ShouldBe(Gemma);
         options.FallbackModel.ShouldBe(Luna);
     }
 
@@ -72,7 +74,8 @@ public sealed class OpenRouterModelRoutingTests
         configuration.GetSection(AiOptions.SectionName).Bind(options);
 
         options.OpenRouter.ModelFor(AiTask.ClassifyRecipes).ShouldBe(Gemma);
-        options.OpenRouter.EffectiveBulkModel.ShouldBe(GemmaBatch);
+        options.OpenRouter.EffectiveBulkModel.ShouldBe(LunaBatch);
+        options.OpenRouter.BulkFallbackModel.ShouldBe(Gemma);
         options.OpenRouter.FallbackModel.ShouldBe(Luna);
     }
 
@@ -132,7 +135,7 @@ public sealed class OpenRouterModelRoutingTests
     {
         var submit = OpenRouterRequestBuilder.BuildBatchSubmit([new AiBatchRequestItem("a-1", TextRequest())], new OpenRouterOptions());
 
-        submit["model"]!.GetValue<string>().ShouldBe(GemmaBatch);
+        submit["model"]!.GetValue<string>().ShouldBe(LunaBatch);
         submit["endpoint"]!.GetValue<string>().ShouldBe(OpenRouterRequestBuilder.ChatEndpoint);
         submit["completion_window"]!.GetValue<string>().ShouldBe("24h");
     }
@@ -164,12 +167,22 @@ public sealed class OpenRouterModelRoutingTests
     }
 
     [Fact]
-    public void BuildBatchSubmit_Bodies_CarryTemperatureForTheGemmaBatchSlug()
+    public void BuildBatchSubmit_Bodies_OmitTemperature_ForTheDefaultLunaBatchSlug()
     {
         var submit = OpenRouterRequestBuilder.BuildBatchSubmit([new AiBatchRequestItem("a-1", TextRequest())], new OpenRouterOptions());
 
+        submit["requests"]![0]!["body"]!.AsObject().ContainsKey("temperature").ShouldBeFalse();
+    }
+
+    [Fact]
+    public void BuildBatchSubmit_Bodies_CarryTemperature_WhenBulkModelIsOverriddenToAGemmaLikeSlug()
+    {
+        var options = new OpenRouterOptions { BulkModel = GemmaBatch };
+
+        var submit = OpenRouterRequestBuilder.BuildBatchSubmit([new AiBatchRequestItem("a-1", TextRequest())], options);
+
         var body = submit["requests"]![0]!["body"]!.AsObject();
-        body["temperature"]!.GetValue<double>().ShouldBe(0.2);
+        body["temperature"]!.GetValue<double>().ShouldBe(options.Temperature);
     }
 
     [Fact]
@@ -277,6 +290,31 @@ public sealed class OpenRouterModelRoutingTests
     public void Validator_AcceptsTheDefaults_WithTheFakeProvider()
     {
         new AiOptionsValidator().Validate(null, new AiOptions()).Failed.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Validator_RejectsAnInvalidBulkFallbackModelSlug()
+    {
+        var options = new AiOptions { Provider = AiProvider.OpenRouter };
+        options.OpenRouter.ApiKey = "test-key-not-a-secret";
+        options.OpenRouter.BulkFallbackModel = "not a slug";
+
+        var result = new AiOptionsValidator().Validate(null, options);
+
+        result.Failed.ShouldBeTrue();
+        result.FailureMessage.ShouldContain("Ai:OpenRouter:BulkFallbackModel");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Validator_AcceptsAnEmptyBulkFallbackModel(string value)
+    {
+        var options = new AiOptions { Provider = AiProvider.OpenRouter };
+        options.OpenRouter.ApiKey = "test-key-not-a-secret";
+        options.OpenRouter.BulkFallbackModel = value;
+
+        new AiOptionsValidator().Validate(null, options).Failed.ShouldBeFalse();
     }
 
     [Fact]

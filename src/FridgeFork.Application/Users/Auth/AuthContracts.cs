@@ -60,7 +60,11 @@ public sealed record CurrentUserDto(
     CompanyMembershipDto? Company,
     DateTimeOffset? CreatedAt)
 {
-    public static CurrentUserDto From(UserAccount account, PlanLimitsOptions limits, MyFridge.Scans.SnapFridgeOptions? snapFridge = null)
+    public static CurrentUserDto From(
+        UserAccount account,
+        PlanLimitsOptions limits,
+        MyFridge.Scans.SnapFridgeOptions? snapFridge = null,
+        ShoppingBasket.ShoppingBasketOptions? shoppingBasket = null)
     {
         ArgumentNullException.ThrowIfNull(account);
         ArgumentNullException.ThrowIfNull(limits);
@@ -73,7 +77,7 @@ public sealed record CurrentUserDto(
             account.TwoFactorEnabled,
             level,
             account.ProExpiresAt,
-            Users.Capabilities.For(account, limits, snapFridge),
+            Users.Capabilities.For(account, limits, snapFridge, shoppingBasket),
             account.CommentEmails,
             account.EmailConfirmed,
             AvatarDto.From(account),
@@ -251,7 +255,8 @@ public sealed class AuthSessionIssuer(
     AuthSettings settings,
     PlanLimitsOptions limits,
     TimeProvider timeProvider,
-    MyFridge.Scans.SnapFridgeOptions? snapFridge = null)
+    MyFridge.Scans.SnapFridgeOptions? snapFridge = null,
+    ShoppingBasket.ShoppingBasketOptions? shoppingBasket = null)
 {
     /// <summary>The <c>amr</c> values for an account: admins and 2FA users only ever sign in with a TOTP code.</summary>
     public static IReadOnlyCollection<string> MethodsFor(UserAccount user)
@@ -298,7 +303,7 @@ public sealed class AuthSessionIssuer(
             access.Token,
             new DateTimeOffset(access.ExpiresAt, TimeSpan.Zero),
             isAdmin ? (int)settings.AdminIdleTimeout.TotalMinutes : null,
-            CurrentUserDto.From(user, limits, snapFridge));
+            CurrentUserDto.From(user, limits, snapFridge, shoppingBasket));
         return AuthResult<SessionResponse>.Ok(session, new RefreshCookie(issued.Token, new DateTimeOffset(issued.ExpiresAt, TimeSpan.Zero)));
     }
 }

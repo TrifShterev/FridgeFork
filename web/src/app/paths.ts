@@ -32,6 +32,8 @@ export const paths = {
   /** Page `page` of the blog index: `/blog` for page 1, `/blog/page/N` after that. */
   blogPage: (lang: Language, page: number) => (page > 1 ? `/${lang}/blog/page/${String(page)}` : `/${lang}/blog`),
   blogPost: (lang: Language, slug: string) => `/${lang}/blog/${encodeURIComponent(slug)}`,
+  /** Shop missing products: pick a shop, review, hand off (Pro and above). */
+  shoppingBasket: (lang: Language) => `/${lang}/shopping-list/shop`,
   shoppingListPrint: (lang: Language) => `/${lang}/shopping-list/print`,
   myRecipes: (lang: Language) => `/${lang}/my-recipes`,
   myRecipeNew: (lang: Language) => `/${lang}/my-recipes/new`,
@@ -88,6 +90,10 @@ export const paths = {
   companyUser: (lang: Language, id: string) => `/${lang}/company/users/${encodeURIComponent(id)}`,
   companySubmissions: (lang: Language) => `/${lang}/company/submissions`,
   companySubmission: (lang: Language, id: string) => `/${lang}/company/submissions/${encodeURIComponent(id)}`,
+  adminRetailers: (lang: Language) => `/${lang}/admin/retailers`,
+  adminRetailerNew: (lang: Language) => `/${lang}/admin/retailers/new`,
+  adminRetailer: (lang: Language, id: string) => `/${lang}/admin/retailers/${encodeURIComponent(id)}`,
+  adminShopHints: (lang: Language) => `/${lang}/admin/shop-hints`,
   adminOrganizations: (lang: Language) => `/${lang}/admin/organizations`,
   adminOrganization: (lang: Language, id: string) => `/${lang}/admin/organizations/${encodeURIComponent(id)}`,
   adminWithdrawals: (lang: Language) => `/${lang}/admin/withdrawals`,

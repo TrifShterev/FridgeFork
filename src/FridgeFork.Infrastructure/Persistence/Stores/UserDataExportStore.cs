@@ -67,6 +67,14 @@ public sealed class UserDataExportStore(DbContextOptions<FridgeForkDbContext> op
         var pays = await db.SubscriptionPayments.Where(p => subIds.Contains(p.SubscriptionId)).ToListAsync(cancellationToken);
         var payIds = pays.Select(p => p.Id).ToList();
         var refunds = await db.Refunds.Where(r => payIds.Contains(r.PaymentId)).ToListAsync(cancellationToken);
+        var basketPrefs = await db.UserShoppingPreferences
+            .Where(p => p.UserId == userId)
+            .Join(db.Retailers, p => p.RetailerId, r => r.Id, (p, r) => new { p.CountryCode, r.Code, r.Name, p.UpdatedAt })
+            .ToListAsync(cancellationToken);
+        var basketGrants = await db.RetailerAccessGrants
+            .Where(g => g.UserId == userId)
+            .Join(db.Retailers, g => g.RetailerId, r => r.Id, (g, r) => new { r.Code, r.Name, g.GrantedAt, g.Id, g.Note })
+            .ToListAsync(cancellationToken);
         var startConsents = await db.ImmediateStartConsents.Where(c => c.UserId == userId).ToListAsync(cancellationToken);
         var withdrawals = await db.WithdrawalRequests.Where(w => w.UserId == userId).ToListAsync(cancellationToken);
         var billing = new ExportBilling(
@@ -191,6 +199,11 @@ public sealed class UserDataExportStore(DbContextOptions<FridgeForkDbContext> op
                 .Select(c => new ExportLegalAcceptance(c.Kind, c.DocumentVersion, c.AcceptedAt))])
         {
             Billing = billing,
+            ShoppingBasket = new ExportShoppingBasket(
+                [.. basketPrefs.OrderBy(p => p.CountryCode, StringComparer.Ordinal)
+                    .Select(p => new ExportShoppingPreference(p.CountryCode, p.Code, p.Name, p.UpdatedAt))],
+                [.. basketGrants.OrderBy(g => g.GrantedAt).ThenBy(g => g.Id)
+                    .Select(g => new ExportRetailerGrant(g.Code, g.Name, g.GrantedAt, g.Note))]),
             Ratings =[.. ratings.OrderByDescending(r => r.UpdatedAt).ThenBy(r => r.RecipeId)
                 .Select(r => new ExportRating(r.RecipeId, recipeTitles.GetValueOrDefault(r.RecipeId), r.Stars, r.CreatedAt, r.UpdatedAt))],
         };

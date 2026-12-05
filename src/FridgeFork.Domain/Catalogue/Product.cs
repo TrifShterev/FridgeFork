@@ -49,6 +49,12 @@ public class Product : Entity
     /// </summary>
     public string? ExternalId { get; set; }
 
+    /// <summary>Typical retail pack size, used to turn a needed amount into packs. Null = unknown.</summary>
+    public Quantity? TypicalPack { get; set; }
+
+    /// <summary>Null when there is no pack. Users only see Reviewed values.</summary>
+    public FridgeFork.Domain.Retailers.ShopHintStatus? TypicalPackStatus { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     public DateTime UpdatedAt { get; set; }

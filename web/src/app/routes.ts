@@ -113,6 +113,11 @@ const appRoutes: RouteObject[] = [
     lazy: async () => ({ Component: (await import('../features/shoppingList/ShoppingListPage')).ShoppingListPage }),
   },
   {
+    path: 'shopping-list/shop',
+    handle: NOINDEX,
+    lazy: async () => ({ Component: (await import('../features/shoppingBasket/ShoppingBasketPage')).ShoppingBasketPage }),
+  },
+  {
     path: 'shopping-list/print',
     handle: NOINDEX,
     lazy: async () => ({ Component: (await import('../features/shoppingList/ShoppingListPrintPage')).ShoppingListPrintPage }),
@@ -199,6 +204,22 @@ const appRoutes: RouteObject[] = [
       {
         path: 'go-live',
         lazy: async () => ({ Component: (await import('../features/admin/GoLivePage')).GoLivePage }),
+      },
+      {
+        path: 'retailers',
+        lazy: async () => ({ Component: (await import('../features/admin/retailers/RetailersPage')).RetailersPage }),
+      },
+      {
+        path: 'retailers/new',
+        lazy: async () => ({ Component: (await import('../features/admin/retailers/RetailerPage')).RetailerPage }),
+      },
+      {
+        path: 'retailers/:id',
+        lazy: async () => ({ Component: (await import('../features/admin/retailers/RetailerPage')).RetailerPage }),
+      },
+      {
+        path: 'shop-hints',
+        lazy: async () => ({ Component: (await import('../features/admin/retailers/ShopHintsPage')).ShopHintsPage }),
       },
       {
         path: 'organizations',

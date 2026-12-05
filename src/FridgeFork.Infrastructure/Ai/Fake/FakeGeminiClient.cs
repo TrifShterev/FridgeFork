@@ -173,6 +173,7 @@ public sealed partial class FakeGeminiClient(
             AiTask.PickRecipePhoto => PickRecipePhotos(request.UserContent, badPhotoSlugRefs),
             AiTask.StructureRecipes => StructureRecipes(request.UserContent),
             AiTask.DetectFridgeProducts => DetectFridgeProducts(request),
+            AiTask.DraftShopHints => DraftShopHints(request.UserContent),
             _ => throw new NotSupportedException($"The fake AI client does not support {request.Task}."),
         };
 
@@ -277,6 +278,20 @@ public sealed partial class FakeGeminiClient(
     {
         var input = AiJson.Deserialize<RecipeStructureInputPayload>(userContent);
         return AiJson.Serialize(new RecipeStructureOutputPayload(input.Recipes.Select(FakeStructuringRules.Structure).ToArray()));
+    }
+
+    /// <summary>Shop-hint drafting, offline: see <see cref="FakeShopHintRules"/>. Echoes exactly the keys it was sent, in order.</summary>
+    private static string DraftShopHints(string userContent)
+    {
+        var input = AiJson.Deserialize<FridgeFork.Application.Translation.ShopHints.ShopHintInputPayload>(userContent);
+        var target = TranslationLanguages.ParseIsoCode(input.TargetLanguage);
+        return AiJson.Serialize(new FridgeFork.Application.Translation.ShopHints.ShopHintOutputPayload(
+            input.Products.Select(product =>
+            {
+                var (term, amount, unit, confidence) = FakeShopHintRules.Draft(
+                    target, product.Category, product.IsPantryStaple, product.Bg.Name, product.En.Name, product.Fi.Name);
+                return new FridgeFork.Application.Translation.ShopHints.ShopHintResultPayload(product.Key, term, amount, unit, confidence);
+            }).ToArray()));
     }
 
     private static string ClassifyProductDiets(string userContent)

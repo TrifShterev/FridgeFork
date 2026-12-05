@@ -21,7 +21,7 @@ import { useLanguage } from '../../i18n/useLanguage';
 import { compareParams, usePlanLimitsOrUndefined, type PlanLimits } from '../../lib/planLimits';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
-import { BookIcon, BookmarkIcon, CalendarIcon, FridgeIcon, LockIcon, PrintIcon, SpinIcon } from '../../ui/Icon/icons';
+import { BookIcon, BookmarkIcon, CalendarIcon, CartIcon, FridgeIcon, LockIcon, PrintIcon, SpinIcon } from '../../ui/Icon/icons';
 import { Modal } from '../../ui/Modal/Modal';
 import { useToast } from '../../ui/Toast/toastContext';
 import { FridgeNameDialog } from '../fridge/FridgeNameDialog';
@@ -438,6 +438,7 @@ function dialogIcon(dialog: Dialog): ReactNode {
   if (dialog.feature === 'planner' || dialog.feature === 'plannerHorizon') return <CalendarIcon size={24} />;
   if (dialog.feature === 'cookbooks') return <BookIcon size={24} />;
   if (dialog.feature === 'savedRecipes') return <BookmarkIcon size={24} />;
+  if (dialog.feature === 'smartBasket') return <CartIcon size={24} />;
   if (dialog.feature === 'print') return <PrintIcon size={24} />;
   if (dialog.feature === 'saveMenu') return <BookmarkIcon size={24} />;
   return <SpinIcon size={24} />;
@@ -454,6 +455,7 @@ function dialogTitle(t: Translate, dialog: Dialog | null): string {
     if (dialog.feature === 'plannerHorizon') return t('upsell.plannerHorizonTitle');
     if (dialog.feature === 'cookbooks') return t('upsell.cookbooksTitle');
     if (dialog.feature === 'savedRecipes') return t('upsell.savedRecipesTitle');
+    if (dialog.feature === 'smartBasket') return t('upsell.smartBasketTitle');
     return dialog.feature === 'print' ? t('upsell.printTitle') : t('upsell.spinRecipesTitle');
   }
   return t('gate.title');
@@ -463,6 +465,7 @@ function dialogDescription(t: Translate, dialog: Dialog | null, limits: PlanLimi
   if (dialog === null || dialog.type === 'saveFridge') return {};
   if (dialog.type === 'upsell') {
     if (dialog.feature === 'print') return { description: t('upsell.printBody') };
+    if (dialog.feature === 'smartBasket') return { description: t('upsell.smartBasketBody') };
     // The other texts print plan numbers: without the server's figures they are left out rather than shown as 0.
     if (limits === undefined) return {};
     if (dialog.feature === 'extraFridges')

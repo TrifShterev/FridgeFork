@@ -65,3 +65,22 @@ export function splitAroundSlot(render: (slot: string) => string): [before: stri
   const at = text.indexOf(PLACEHOLDER);
   return at < 0 ? [text, ''] : [text.slice(0, at), text.slice(at + PLACEHOLDER.length)];
 }
+
+export interface ShopListLine {
+  /** What to search for at the shop (the session-edited term, or the server's). */
+  term: string;
+  /** "2 × 400 g" or "1 l", already formatted; '' when there is no amount. */
+  amount: string;
+}
+
+/**
+ * The products picked for a shop as plain text: a title with the shop, one line per product. No prices, no links.
+ *
+ *     Shopping list · K-Ruoka
+ *     - milk · 1 l
+ */
+export function formatShopListText(t: TFunction, shopName: string, lines: readonly ShopListLine[]): string {
+  if (lines.length === 0) return '';
+  const rows = lines.map((line) => (line.amount === '' ? `- ${line.term}` : `- ${line.term}${SEPARATOR}${line.amount}`));
+  return [`${t('shoppingList.title')}${SEPARATOR}${shopName}`, ...rows].join('\n');
+}

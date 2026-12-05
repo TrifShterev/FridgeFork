@@ -1,4 +1,5 @@
 using FridgeFork.Application.MyFridge.Scans;
+using FridgeFork.Application.ShoppingBasket;
 using FridgeFork.Domain.Common;
 
 namespace FridgeFork.Application.Users;
@@ -69,6 +70,15 @@ public enum RecipePrintRule
 /// included). The same rule as <paramref name="CanManageCompanyUsers"/>.
 /// </param>
 /// <param name="CanManageOrganizations">Admin → Organizations: create, edit, deactivate and delete companies and their company admins. SuperAdmin only.</param>
+/// <param name="CanUseSmartBasket">
+/// Smart Shopping Basket ("Shop missing products", <c>/me/shopping-basket</c>): hand the shopping list off to a retailer's own
+/// site. Pro and above while <c>ShoppingBasket:Enabled</c> is on; below Pro show the locked card with the Pro upsell.
+/// </param>
+/// <param name="SmartBasketEnabled">
+/// The Smart Shopping Basket is switched on for this deployment (<c>ShoppingBasket:Enabled</c>), whatever the caller's plan.
+/// When false, hide the basket entry points instead of showing the Pro upsell; when true and
+/// <paramref name="CanUseSmartBasket"/> is false, the caller is below Pro (show the upsell).
+/// </param>
 public sealed record CapabilitiesDto(
     bool CanSpinMenus,
     bool CanSpinRecipes,
@@ -103,7 +113,9 @@ public sealed record CapabilitiesDto(
     bool CanRateRecipes,
     bool CanManageCompanyUsers,
     bool CanModerateCompanyRecipes,
-    bool CanManageOrganizations);
+    bool CanManageOrganizations,
+    bool CanUseSmartBasket,
+    bool SmartBasketEnabled);
 
 /// <summary>
 /// The capability matrix, the single source of truth (docs/implementation-plan.md, "Roles &amp; Pro"). Each level
@@ -117,19 +129,24 @@ public static class Capabilities
     /// <summary>The SnapMyFridge defaults used when no configured options are passed (on, Pro and above, 3 per 24 h for Pro).</summary>
     private static readonly SnapFridgeOptions DefaultSnapFridge = new();
 
+    /// <summary>The Smart Shopping Basket defaults used when no configured options are passed (on).</summary>
+    private static readonly ShoppingBasketOptions DefaultShoppingBasket = new();
+
     /// <summary>
     /// The capabilities of <paramref name="level"/>. <paramref name="emailConfirmed"/>: the account's e-mail is confirmed
     /// (writing recipes needs it). Every signed-in caller passes the account's real value
-    /// (<see cref="For(Abstractions.Auth.UserAccount, PlanLimitsOptions, SnapFridgeOptions)"/>).
+    /// (<see cref="For(Abstractions.Auth.UserAccount, PlanLimitsOptions, SnapFridgeOptions, ShoppingBasketOptions)"/>).
     /// </summary>
     public static CapabilitiesDto For(
         RoleLevel level,
         PlanLimitsOptions? limits = null,
         bool emailConfirmed = true,
-        SnapFridgeOptions? snapFridge = null)
+        SnapFridgeOptions? snapFridge = null,
+        ShoppingBasketOptions? shoppingBasket = null)
     {
         var tier = (limits ?? DefaultLimits).For(level);
         var snap = snapFridge ?? DefaultSnapFridge;
+        var basket = shoppingBasket ?? DefaultShoppingBasket;
         var signedIn = level >= RoleLevel.User;
         return new CapabilitiesDto(
             CanSpinMenus: signedIn,
@@ -165,19 +182,25 @@ public static class Capabilities
             CanRateRecipes: signedIn,
             CanManageCompanyUsers: false,
             CanModerateCompanyRecipes: false,
-            CanManageOrganizations: level >= RoleLevel.SuperAdmin);
+            CanManageOrganizations: level >= RoleLevel.SuperAdmin,
+            CanUseSmartBasket: ShoppingBasketAccess.CanUse(level, basket),
+            SmartBasketEnabled: basket.Enabled);
     }
 
     /// <summary>
     /// The capabilities of an account: its effective level, the configured limits, its e-mail confirmation and, for a company
     /// admin of an active organization, the company tools.
     /// </summary>
-    public static CapabilitiesDto For(Abstractions.Auth.UserAccount account, PlanLimitsOptions limits, SnapFridgeOptions? snapFridge = null)
+    public static CapabilitiesDto For(
+        Abstractions.Auth.UserAccount account,
+        PlanLimitsOptions limits,
+        SnapFridgeOptions? snapFridge = null,
+        ShoppingBasketOptions? shoppingBasket = null)
     {
         ArgumentNullException.ThrowIfNull(account);
         ArgumentNullException.ThrowIfNull(limits);
         var companyAdmin = account.IsCompanyAdmin && account.OrganizationActive;
-        return For(account.Level, limits, account.EmailConfirmed, snapFridge) with
+        return For(account.Level, limits, account.EmailConfirmed, snapFridge, shoppingBasket) with
         {
             CanManageCompanyUsers = companyAdmin,
             CanModerateCompanyRecipes = companyAdmin,
