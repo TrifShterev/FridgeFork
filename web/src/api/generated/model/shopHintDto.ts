@@ -9,6 +9,7 @@ import type { ProductCategory } from './productCategory';
 import type { ProductNamesDto } from './productNamesDto';
 import type { QuantityDto } from './quantityDto';
 import type { ShopHintStatus } from './shopHintStatus';
+import type { ShopSearchTermsDto } from './shopSearchTermsDto';
 
 /**
  * A product's shop hints as stored (any status).
@@ -34,4 +35,6 @@ export interface ShopHintDto {
   typicalPackStatus: null | ShopHintStatus;
   /** How many shopping lists contain the product. */
   listCount: number;
+  /** The search term (with its status) in every language, any status. */
+  terms: ShopSearchTermsDto;
 }

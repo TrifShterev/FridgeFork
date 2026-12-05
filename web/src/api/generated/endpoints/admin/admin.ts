@@ -265,6 +265,14 @@ import type {
 } from '../../model/submissionListResponse';
 
 import type {
+  UpdateCatalogueHintsRequest
+} from '../../model/updateCatalogueHintsRequest';
+
+import type {
+  UpdateProductCatalogueHintsParams
+} from '../../model/updateProductCatalogueHintsParams';
+
+import type {
   UploadAdminRecipePhotoBody
 } from '../../model/uploadAdminRecipePhotoBody';
 
@@ -5367,6 +5375,104 @@ export const useReviewShopHints = <TError = ErrorType<HttpValidationProblemDetai
         TContext
       > => {
       return useMutation(getReviewShopHintsMutationOptions(options), queryClient);
+    }
+    export const getUpdateProductCatalogueHintsUrl = (id: string,
+    params?: UpdateProductCatalogueHintsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/products/${id}/catalogue-hints?${stringifiedParams}` : `/api/v1/admin/products/${id}/catalogue-hints`
+}
+
+/**
+ * One call from the shop-hint card, applied in one unit of work. `bg`, `en`, `fi` (each optional): `name` (1–100 chars plain text) replaces that language's name — a translated name becomes `Reviewed`, the source name stays `Source`, a language without a name gets one; `shopSearchTerm` (1–80 chars plain text) or `removeShopSearchTerm`. `typicalPack` (a single amount above 0 in a real unit) or `removeTypicalPack`. `approve` marks every given term (for a given language without a term, its existing term) and the new or existing pack `reviewed`; without it new terms and packs are `draft`. At least one part must ask for something. Synonyms are never touched. Product search and the queue show new names at once. Optional `lang` (default the request language) picks `name`/`shopSearchTerm` of the response; `terms` has every language. 404 unknown product; 409 `code` = `product-translation-missing` when a term is set for a language with no name and none is given. Audited (`products.names-updated` with per-language old/new names; `products.shop-hints-reviewed` for terms, pack, approve).
+ * @summary Correct a product's names and set its shop hints in every language (Admin)
+ */
+export const updateProductCatalogueHints = async (id: string,
+    updateCatalogueHintsRequest: UpdateCatalogueHintsRequest,
+    params?: UpdateProductCatalogueHintsParams, options?: Parameters<typeof apiFetch>[1]): Promise<ShopHintDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<ShopHintDto>(getUpdateProductCatalogueHintsUrl(id,params),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateCatalogueHintsRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateProductCatalogueHintsMutationKey = () => ['updateProductCatalogueHints'] as const;
+
+export const getUpdateProductCatalogueHintsMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProductCatalogueHints>>, TError,UpdateProductCatalogueHintsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateProductCatalogueHints>>, TError,UpdateProductCatalogueHintsMutationVariables, TContext> => {
+
+const mutationKey = getUpdateProductCatalogueHintsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateProductCatalogueHints>>, UpdateProductCatalogueHintsMutationVariables> = (props) => {
+          const {id,data,params} = props ?? {};
+
+          return  updateProductCatalogueHints(id,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateProductCatalogueHintsMutationResult = NonNullable<Awaited<ReturnType<typeof updateProductCatalogueHints>>>
+    export type UpdateProductCatalogueHintsMutationBody = BodyType<UpdateCatalogueHintsRequest>
+    export type UpdateProductCatalogueHintsMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type UpdateProductCatalogueHintsMutationVariables = {id: string;data: BodyType<UpdateCatalogueHintsRequest>;params?: UpdateProductCatalogueHintsParams}
+
+    /**
+ * @summary Correct a product's names and set its shop hints in every language (Admin)
+ */
+export const useUpdateProductCatalogueHints = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProductCatalogueHints>>, TError,UpdateProductCatalogueHintsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateProductCatalogueHints>>,
+        TError,
+        UpdateProductCatalogueHintsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateProductCatalogueHintsMutationOptions(options), queryClient);
     }
     export const getGetUserBillingUrl = (id: string,) => {
 

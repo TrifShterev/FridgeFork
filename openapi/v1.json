@@ -14949,6 +14949,121 @@
         ]
       }
     },
+    "/api/v1/admin/products/{id}/catalogue-hints": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Correct a product's names and set its shop hints in every language (Admin)",
+        "description": "One call from the shop-hint card, applied in one unit of work. `bg`, `en`, `fi` (each optional): `name` (1–100 chars plain text) replaces that language's name — a translated name becomes `Reviewed`, the source name stays `Source`, a language without a name gets one; `shopSearchTerm` (1–80 chars plain text) or `removeShopSearchTerm`. `typicalPack` (a single amount above 0 in a real unit) or `removeTypicalPack`. `approve` marks every given term (for a given language without a term, its existing term) and the new or existing pack `reviewed`; without it new terms and packs are `draft`. At least one part must ask for something. Synonyms are never touched. Product search and the queue show new names at once. Optional `lang` (default the request language) picks `name`/`shopSearchTerm` of the response; `terms` has every language. 404 unknown product; 409 `code` = `product-translation-missing` when a term is set for a language with no name and none is given. Audited (`products.names-updated` with per-language old/new names; `products.shop-hints-reviewed` for terms, pack, approve).",
+        "operationId": "UpdateProductCatalogueHints",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Language"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCatalogueHintsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopHintDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/me/billing/checkout-quote": {
       "post": {
         "tags": [
@@ -23477,6 +23592,35 @@
         "type": "string",
         "description": "Content and UI languages. Bulgarian is the source language of the catalogue."
       },
+      "LanguageCatalogueHintsRequest": {
+        "required": [
+          "name",
+          "shopSearchTerm",
+          "removeShopSearchTerm"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A new product name in this language (1–100 characters of one-line plain text, trimmed), or null to leave it."
+          },
+          "shopSearchTerm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A new shop search term (1–80 characters of one-line plain text, trimmed), or null to leave it."
+          },
+          "removeShopSearchTerm": {
+            "type": "boolean",
+            "description": "Clear the term (not together with `shopSearchTerm`)."
+          }
+        },
+        "description": "One language of UpdateCatalogueHintsRequest."
+      },
       "LocalizedTextDto": {
         "required": [
           "lang",
@@ -26974,7 +27118,8 @@
           "shopSearchTermStatus",
           "typicalPack",
           "typicalPackStatus",
-          "listCount"
+          "listCount",
+          "terms"
         ],
         "type": "object",
         "properties": {
@@ -27049,6 +27194,10 @@
             "type": "integer",
             "description": "How many shopping lists contain the product.",
             "format": "int32"
+          },
+          "terms": {
+            "description": "The search term (with its status) in every language, any status.",
+            "$ref": "#/components/schemas/ShopSearchTermsDto"
           }
         },
         "description": "A product's shop hints as stored (any status)."
@@ -27610,6 +27759,68 @@
           }
         },
         "description": "The shop choice (`GET /api/v1/me/shopping-basket/retailers`)."
+      },
+      "ShopSearchTermDto": {
+        "required": [
+          "term",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "term": {
+            "type": "string",
+            "description": "The term."
+          },
+          "status": {
+            "description": "`draft` or `reviewed`.",
+            "$ref": "#/components/schemas/ShopHintStatus"
+          }
+        },
+        "description": "A product's search term in one language."
+      },
+      "ShopSearchTermsDto": {
+        "required": [
+          "bg",
+          "en",
+          "fi"
+        ],
+        "type": "object",
+        "properties": {
+          "bg": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Bulgarian.",
+                "$ref": "#/components/schemas/ShopSearchTermDto"
+              }
+            ]
+          },
+          "en": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "English.",
+                "$ref": "#/components/schemas/ShopSearchTermDto"
+              }
+            ]
+          },
+          "fi": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Finnish.",
+                "$ref": "#/components/schemas/ShopSearchTermDto"
+              }
+            ]
+          }
+        },
+        "description": "A product's search terms per language (null where it has none)."
       },
       "SitemapFeedItemDto": {
         "required": [
@@ -28610,6 +28821,72 @@
           }
         },
         "description": "An unmatched label and how often the AI reported it."
+      },
+      "UpdateCatalogueHintsRequest": {
+        "required": [
+          "bg",
+          "en",
+          "fi",
+          "typicalPack",
+          "removeTypicalPack",
+          "approve"
+        ],
+        "type": "object",
+        "properties": {
+          "bg": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Bulgarian name and/or term, or null to leave Bulgarian alone.",
+                "$ref": "#/components/schemas/LanguageCatalogueHintsRequest"
+              }
+            ]
+          },
+          "en": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "English name and/or term, or null.",
+                "$ref": "#/components/schemas/LanguageCatalogueHintsRequest"
+              }
+            ]
+          },
+          "fi": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Finnish name and/or term, or null.",
+                "$ref": "#/components/schemas/LanguageCatalogueHintsRequest"
+              }
+            ]
+          },
+          "typicalPack": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "A new typical pack: a single amount above 0 in a real unit, or null to leave it.",
+                "$ref": "#/components/schemas/QuantityDto"
+              }
+            ]
+          },
+          "removeTypicalPack": {
+            "type": "boolean",
+            "description": "Clear the pack (not together with `typicalPack`)."
+          },
+          "approve": {
+            "type": "boolean",
+            "description": "Mark every given term (and, for a given language without a term, its existing term) and the new or existing pack\n`reviewed`; without it new terms and packs are stored as `draft`. Names are always `reviewed`."
+          }
+        },
+        "description": "An admin's combined edit of one product from the shop-hint card (`PUT /api/v1/admin/products/{id}/catalogue-hints`):\nper language the name and/or the shop search term, plus the typical pack, applied together. Null leaves a part\nunchanged. At least one part must ask for something."
       },
       "UpdateFridgeItemRequest": {
         "type": "object",

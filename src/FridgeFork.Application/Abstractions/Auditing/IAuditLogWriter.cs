@@ -251,4 +251,7 @@ public static class AuditActions
 
     /// <summary>An admin reviewed or edited a product's shop hints (search term per language, typical pack).</summary>
     public const string ProductShopHintsReviewed = "products.shop-hints-reviewed";
+
+    /// <summary>An admin corrected a product's names (details: per language the old and new name and translation status).</summary>
+    public const string ProductNamesUpdated = "products.names-updated";
 }

@@ -52,6 +52,7 @@ public sealed record ProductNamesDto(string? Bg, string? En, string? Fi);
 /// <param name="TypicalPack">The typical pack, or null.</param>
 /// <param name="TypicalPackStatus"><c>draft</c> or <c>reviewed</c>; null when there is no pack.</param>
 /// <param name="ListCount">How many shopping lists contain the product.</param>
+/// <param name="Terms">The search term (with its status) in every language, any status.</param>
 public sealed record ShopHintDto(
     Guid ProductId,
     string? Name,
@@ -61,7 +62,8 @@ public sealed record ShopHintDto(
     ShopHintStatus? ShopSearchTermStatus,
     QuantityDto? TypicalPack,
     ShopHintStatus? TypicalPackStatus,
-    int ListCount)
+    int ListCount,
+    ShopSearchTermsDto Terms)
 {
     internal static ShopHintDto From(ShopHintRecord record, CatalogueData catalogue, Language language)
     {
@@ -77,7 +79,27 @@ public sealed record ShopHintDto(
             record.ShopSearchTermStatus,
             record.TypicalPack is null ? null : QuantityDto.From(record.TypicalPack),
             record.TypicalPackStatus,
-            record.ListCount);
+            record.ListCount,
+            ShopSearchTermsDto.From(record.Terms));
+    }
+}
+
+/// <summary>A product's search term in one language.</summary>
+/// <param name="Term">The term.</param>
+/// <param name="Status"><c>draft</c> or <c>reviewed</c>.</param>
+public sealed record ShopSearchTermDto(string Term, ShopHintStatus Status);
+
+/// <summary>A product's search terms per language (null where it has none).</summary>
+/// <param name="Bg">Bulgarian.</param>
+/// <param name="En">English.</param>
+/// <param name="Fi">Finnish.</param>
+public sealed record ShopSearchTermsDto(ShopSearchTermDto? Bg, ShopSearchTermDto? En, ShopSearchTermDto? Fi)
+{
+    internal static ShopSearchTermsDto From(IReadOnlyList<ShopTermRecord> terms)
+    {
+        ShopSearchTermDto? Of(Language lang) =>
+            terms.FirstOrDefault(t => t.Lang == lang && !string.IsNullOrWhiteSpace(t.Term)) is { } t ? new ShopSearchTermDto(t.Term, t.Status) : null;
+        return new ShopSearchTermsDto(Of(Language.Bg), Of(Language.En), Of(Language.Fi));
     }
 }
 

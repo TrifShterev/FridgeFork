@@ -533,6 +533,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<RetailerOrganizationOptionsQuery>, RetailerOrganizationOptionsQueryValidator>();
         services.TryAddScoped<ListShopHintsHandler>();
         services.TryAddScoped<ReviewShopHintsHandler>();
+        services.TryAddScoped<UpdateCatalogueHintsHandler>();
         services.TryAddSingleton<IValidator<ListShopRetailersQuery>, ListShopRetailersQueryValidator>();
         services.TryAddSingleton<IValidator<GetShoppingBasketQuery>, GetShoppingBasketQueryValidator>();
         services.TryAddSingleton<IValidator<SetShoppingPreferenceRequest>, SetShoppingPreferenceRequestValidator>();
@@ -546,6 +547,8 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<ShopHintQueueQuery>, ShopHintQueueQueryValidator>();
         services.TryAddSingleton<IValidator<ReviewShopHintsRequest>, ReviewShopHintsRequestValidator>();
         services.TryAddSingleton<IValidator<ReviewShopHintsCommand>, ReviewShopHintsCommandValidator>();
+        services.TryAddSingleton<IValidator<UpdateCatalogueHintsRequest>, UpdateCatalogueHintsRequestValidator>();
+        services.TryAddSingleton<IValidator<UpdateCatalogueHintsCommand>, UpdateCatalogueHintsCommandValidator>();
 
         return services;
     }

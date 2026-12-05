@@ -10,8 +10,8 @@ namespace FridgeFork.Api.Endpoints;
 
 /// <summary>
 /// Admin → Retailers (<c>/admin/retailers</c>) and the shop-hint review (<c>/admin/shop-hints</c>,
-/// <c>/admin/products/{id}/shop-hints</c>) of the Smart Shopping Basket. Admin and above: the <c>admin</c> policy (Admin
-/// signed in with TOTP) guards the group and every handler checks again. Every change is audited. Responses are
+/// <c>/admin/products/{id}/shop-hints</c>, <c>/admin/products/{id}/catalogue-hints</c>) of the Smart Shopping Basket.
+/// Admin and above: the <c>admin</c> policy (Admin signed in with TOTP) guards the group and every handler checks again. Every change is audited. Responses are
 /// <c>no-store</c>. Not behind the launch switch. There is no delete: a retailer is disabled instead.
 /// </summary>
 internal static class AdminRetailerEndpoints
@@ -292,6 +292,52 @@ internal static class AdminRetailerEndpoints
                 "least one must ask for something. 404 unknown product; 409 `code` = `product-translation-missing` when " +
                 "the product has no `lang` translation to hold the term. Audited (`products.shop-hints-reviewed`). " +
                 "Returns the product's hints afterwards.");
+
+        admin.MapPut("/products/{id:guid}/catalogue-hints", async Task<Results<Ok<ShopHintDto>, ValidationProblem>> (
+                Guid id,
+                [FromQuery(Name = "lang"), EnumParameter(typeof(Language))] string? lang,
+                UpdateCatalogueHintsRequest body,
+                UpdateCatalogueHintsHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+                var language = EnumParameter.Parse<Language>(lang, "lang", errors);
+                if (EnumParameter.Problem(context, errors, ("lang", typeof(Language))) is { } unknownValue)
+                {
+                    return unknownValue;
+                }
+
+                if (await ValidationFilter<UpdateCatalogueHintsRequest>.CheckAsync(context, body) is { } invalidBody)
+                {
+                    return invalidBody;
+                }
+
+                var command = new UpdateCatalogueHintsCommand(id, language ?? context.GetRequestLanguage(), body);
+                if (await ValidationFilter<UpdateCatalogueHintsCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(command, cancellationToken));
+            })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+            .WithName("UpdateProductCatalogueHints")
+            .WithSummary("Correct a product's names and set its shop hints in every language (Admin)")
+            .WithDescription(
+                "One call from the shop-hint card, applied in one unit of work. `bg`, `en`, `fi` (each optional): `name` " +
+                "(1–100 chars plain text) replaces that language's name — a translated name becomes `Reviewed`, the source " +
+                "name stays `Source`, a language without a name gets one; `shopSearchTerm` (1–80 chars plain text) or " +
+                "`removeShopSearchTerm`. `typicalPack` (a single amount above 0 in a real unit) or `removeTypicalPack`. " +
+                "`approve` marks every given term (for a given language without a term, its existing term) and the new or " +
+                "existing pack `reviewed`; without it new terms and packs are `draft`. At least one part must ask for " +
+                "something. Synonyms are never touched. Product search and the queue show new names at once. Optional " +
+                "`lang` (default the request language) picks `name`/`shopSearchTerm` of the response; `terms` has every " +
+                "language. 404 unknown product; 409 `code` = `product-translation-missing` when a term is set for a " +
+                "language with no name and none is given. Audited (`products.names-updated` with per-language old/new " +
+                "names; `products.shop-hints-reviewed` for terms, pack, approve).");
     }
 
     private static async ValueTask<object?> NoStore(EndpointFilterInvocationContext context, EndpointFilterDelegate next)

@@ -2,7 +2,13 @@
 
 <!-- Source of truth for the Smart Shopping Basket round. Branch: feature/smart-shopping-basket. -->
 
-> **Status:** approved 4 Dec 2026 (revision 2). Phase 1a in progress on `feature/smart-shopping-basket`.
+> **Status:** approved 4 Dec 2026 (revision 2), on `feature/smart-shopping-basket`.
+> - **Phase 1a** done 4 Dec 2026.
+> - **Phase 1b** done 5 Dec 2026 (dev database). The FI top 500 was drafted by AI. An Admin reviewed it on `/admin/shop-hints`, which since 5 Dec also edits product names and search terms in BG, EN and FI in one call (`PUT /admin/products/{id}/catalogue-hints`).
+>   - Reviewed: FI terms 500/500, BG 499, EN 496, typical packs 412. 133 product names were corrected.
+>   - Gate: reviewed FI terms cover 100 % of shopping-list items (≥ 90 % required).
+>   - Open: the reviewed hints and corrected names exist only in the dev database. Moving them to other environments is not built yet.
+> - **Phase 1c** next: retailer URLs checked by hand, then entered as admin data.
 > **Retailer research:** done on 3 Dec 2026. Retailer claims are marked **[V]** (verified, with a source in §18) or **[U]** (unverified or assumed).
 >
 > **Revision 2 changes:**
