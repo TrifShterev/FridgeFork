@@ -135,6 +135,60 @@ internal sealed class PipelineRunner(ImporterSettings settings)
         return 0;
     }
 
+    public async Task<int> ExportShopHintsAsync(string? target, string? outPath, CancellationToken ct)
+    {
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var (file, skipped) = await ShopHintTransferRunner.ExportAsync(db, DateTime.UtcNow, ct);
+        var path = Path.GetFullPath(outPath ?? ShopHintTransferRunner.DefaultPath());
+        await ShopHintTransferRunner.WriteFileAsync(path, file, ct);
+        var c = file.Header.Counts;
+        Console.WriteLine($"Exported {c.Products:N0} products ({c.Names:N0} names, {c.Terms:N0} reviewed terms, {c.Packs:N0} reviewed packs) to {path}. Skipped {skipped:N0} products with no ExternalId.");
+        return 0;
+    }
+
+    public async Task<int> ImportShopHintsAsync(string? target, string? inPath, bool dryRun, CancellationToken ct)
+    {
+        var path = Path.GetFullPath(inPath ?? ShopHintTransferRunner.DefaultPath());
+        if (!File.Exists(path))
+        {
+            await Console.Error.WriteLineAsync($"File not found: {path}");
+            return 2;
+        }
+
+        ShopHintFile file;
+        try
+        {
+            file = await ShopHintTransferRunner.ReadFileAsync(path, ct);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or System.Text.Json.JsonException)
+        {
+            await Console.Error.WriteLineAsync($"Cannot read {path}: {ex.Message}");
+            return 2;
+        }
+
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var summary = await ShopHintTransferRunner.ImportAsync(db, file, dryRun, DateTime.UtcNow, ct);
+        summary.Print(Console.Out, dryRun);
+        if (!dryRun && (summary.NamesChanged + summary.TermsSet + summary.PacksSet) > 0)
+        {
+            Console.WriteLine("A running API keeps the catalogue in memory: call POST /api/v1/admin/catalogue/reload (Admin) so it picks up the new names.");
+        }
+
+        return 0;
+    }
+
     private FridgeForkDbContext OpenTarget(string? target)
     {
         var options = new DbContextOptionsBuilder<FridgeForkDbContext>();

@@ -7,7 +7,7 @@
 > - **Phase 1b** done 5 Dec 2026 (dev database). The FI top 500 was drafted by AI. An Admin reviewed it on `/admin/shop-hints`, which since 5 Dec also edits product names and search terms in BG, EN and FI in one call (`PUT /admin/products/{id}/catalogue-hints`).
 >   - Reviewed: FI terms 500/500, BG 499, EN 496, typical packs 412. 133 product names were corrected.
 >   - Gate: reviewed FI terms cover 100 % of shopping-list items (≥ 90 % required).
->   - Open: the reviewed hints and corrected names exist only in the dev database. Moving them to other environments is not built yet.
+>   - The reviewed hints and corrected names are carried to other databases through `db/catalogue/shop-hints.json` (`export-shop-hints` / `import-shop-hints`, see §11).
 > - **Phase 1c** next: retailer URLs checked by hand, then entered as admin data.
 > **Retailer research:** done on 3 Dec 2026. Retailer claims are marked **[V]** (verified, with a source in §18) or **[U]** (unverified or assumed).
 >
@@ -505,6 +505,10 @@ Retailer hosts are blocked with `cy.intercept`.
   - Configuration: `ShoppingBasket:Enabled` and `ShoppingBasket:AllowedHostSuffixes` (e.g. `s-kaupat.fi;k-ruoka.fi;meiranova.fi;heinotukku.fi`).
   - Retailers are entered through the admin UI after deploy, with S-kaupat (FI, Public) first.
 - The migration must also be applied to `FridgeFork_E2E`.
+- **Reviewed shop hints and corrected names** live in `db/catalogue/shop-hints.json`. It is exported from the dev database with `export-shop-hints` and committed after each admin review session.
+  - Run `import-shop-hints --dry-run` and then `import-shop-hints` on every other database: a fresh import, pre-launch or production. Run it after `load`, `import-ids` or `import-csv`.
+  - Only Reviewed values are carried. Drafts in the target stay Drafts. Products are matched by `ExternalId` and never created.
+  - Then call `POST /api/v1/admin/catalogue/reload` on a running API so it picks up the names.
 - **Monitoring:**
   - A structured log per basket build: retailer, item count, number of terms that fell back.
   - A client event `basket_handoff`, sent only with consent.

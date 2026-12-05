@@ -21,6 +21,7 @@ using FridgeFork.Importer.Seeding;
 //   seed            idempotent e2e test data (--profile e2e): recipes, products, test admin + user
 //   create-admin    create or promote an Admin/SuperAdmin (--role), or rename an account (--rename-from); password from stdin or a prompt
 //   draft-shop-hints  AI Draft shop search terms + typical packs for top products [--lang fi] [--top 500] [--only-missing]
+//   export-shop-hints / import-shop-hints  carry Reviewed shop terms, packs and corrected product names between databases via db/catalogue/shop-hints.json
 //   status        progress, failures, unmapped ingredients
 // Pipeline state lives in .local/importer/ (JSON lines, resumable; open translate batches in translate-batches.json).
 // Every AI stage stops cleanly on a provider error and resumes on the next run; translate exits 0 while batches are pending. Ai:Provider defaults to Fake (no real calls).
@@ -239,6 +240,27 @@ foreach (var option in new Option[] { hintsTarget, hintsLang, hintsTop, hintsOnl
 draftShopHints.SetAction(async (parse, ct) =>
     await new PipelineRunner(ImporterSettings.Load()).DraftShopHintsAsync(parse.GetValue(hintsTarget), parse.GetValue(hintsLang)!, parse.GetValue(hintsTop), parse.GetValue(hintsOnlyMissing), ct));
 root.Subcommands.Add(draftShopHints);
+
+// export-shop-hints / import-shop-hints
+var shTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
+var shOut = new Option<string>("--out") { Description = "Output file. Default: db/catalogue/shop-hints.json under the repository root." };
+var exportShopHints = new Command("export-shop-hints", "Write the reviewed shop hints of the target database to a deterministic JSON file keyed by Product.ExternalId. "
+    + "Included: products with a Reviewed term or Reviewed pack, or with names edited by an admin (audit products.names-updated); for those, every name with status Reviewed or Source, Reviewed terms and Reviewed packs only (Draft never exported). Products without ExternalId are skipped and counted.");
+exportShopHints.Options.Add(shTarget);
+exportShopHints.Options.Add(shOut);
+exportShopHints.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).ExportShopHintsAsync(parse.GetValue(shTarget), parse.GetValue(shOut), ct));
+root.Subcommands.Add(exportShopHints);
+
+var shIn = new Option<string>("--in") { Description = "Input file. Default: db/catalogue/shop-hints.json under the repository root." };
+var shDry = new Option<bool>("--dry-run") { Description = "Print the summary and write nothing." };
+var importShopHints = new Command("import-shop-hints", "Apply a shop-hints file to the target database (idempotent). Products match by ExternalId (unknown ones are reported, never created). Names overwrite when different (Source stays Source, else Reviewed; synonyms kept; a missing translation row is created Reviewed). Terms and packs are set Reviewed; values absent from the file are never touched. Writes no AuditLog rows.");
+importShopHints.Options.Add(shTarget);
+importShopHints.Options.Add(shIn);
+importShopHints.Options.Add(shDry);
+importShopHints.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).ImportShopHintsAsync(parse.GetValue(shTarget), parse.GetValue(shIn), parse.GetValue(shDry), ct));
+root.Subcommands.Add(importShopHints);
 
 // status
 var statusReport = new Option<string>("--report") { Description = "Also write the status as markdown to this path (counts only)." };
