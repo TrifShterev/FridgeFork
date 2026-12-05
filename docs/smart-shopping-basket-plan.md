@@ -8,7 +8,10 @@
 >   - Reviewed: FI terms 500/500, BG 499, EN 496, typical packs 412. 133 product names were corrected.
 >   - Gate: reviewed FI terms cover 100 % of shopping-list items (≥ 90 % required).
 >   - The reviewed hints and corrected names are carried to other databases through `db/catalogue/shop-hints.json` (`export-shop-hints` / `import-shop-hints`, see §11).
-> - **Phase 1c** next: retailer URLs checked by hand, then entered as admin data.
+> - **Phase 1c** started 5 Dec 2026 and is **on hold**. Done: the Meira Nova and Heino Tukku research in §4. Open:
+>   - The hand checks of the K-Ruoka, eBag, Heino Tukku and Meira Nova search links.
+>   - The `AllowedHostSuffixes` fix: `heinotukku.fi` should be `heinontukku.fi`; add `ebag.bg` once eBag checks out.
+>   - Entering the retailers, S-kaupat first. The dev database has none yet.
 > **Retailer research:** done on 3 Dec 2026. Retailer claims are marked **[V]** (verified, with a source in §18) or **[U]** (unverified or assumed).
 >
 > **Revision 2 changes:**
@@ -153,8 +156,8 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | **S-kaupat** (SOK / S Group; Prisma groceries are sold here) | Consumer | None found [V by absence] | None found; would mean contacting SOK [U] | None for third parties. S Group's own recipes have "klikkaa ainekset kerralla koriin" ("add the ingredients to the basket in one click"), and Yhteishyvä Ruoka → S-ostoslista [V] | **Search `https://www.s-kaupat.fi/hakutulokset?queryString=<q>` works** [V], though it is not documented as an integration. Product URLs are `/tuote/<slug>/<13-digit code>`; the code looks like an EAN [U] | **Public, enabled** |
 | **K-Ruoka** (Kesko) | Consumer | `developer.kesko.fi` has a "Grocery trade APIs" category [V]. What it contains can't be seen without signing in [U] | Probably needs an agreement [U] | No third-party write found. Own recipes have "Lisää ainekset ostoskoriin" ("add the ingredients to the basket"); shared list links exist in the app [V], but their format is not public [U] | Search URL **not confirmed** [U] | Public, **disabled** until you check the search URL by hand |
-| **Meira Nova** (Kesko-owned foodservice wholesaler) | Wholesale (B2B) | Not researched [U] | [U] | [U] | Probably a login-only web shop for business customers [U] | **Restricted**. An Admin adds it after checking the URLs by hand |
-| **Heino Tukku** | Wholesale (B2B) | Not researched [U] | [U] | [U] | Probably a login-only web shop [U] | **Restricted**, same as Meira Nova |
+| **Meira Nova** (Kesko-owned foodservice wholesaler) | Wholesale (B2B) | Orders also flow in from kitchen systems (Aromi, Jamix) [V], which are not open to third parties [U] | [U] | [U] | **Login-only web shop for business customers** [V]: login at `meiranova.fi/tee-tilaus`. It has product search, order templates and live availability. The search URL can only be checked from a business account [U] | **Restricted**. An Admin adds it only after someone with an account checks the search URL by hand |
+| **Heino Tukku** (Heinon Tukku Oy, owned by Valio) | Wholesale (B2B) | [U] | [U] | [U] | **The domain is `heinontukku.fi`** [V], not `heinotukku.fi`. It has a wholesale web shop and a public "pikatukku" (cash-and-carry) range page, `/pikatukkujen-verkkopalvelu/` [V]. The search URL is unconfirmed [U] | **Restricted**, same as Meira Nova. Fix the `AllowedHostSuffixes` entry |
 | **Wolt** | Marketplace | Merchant-only APIs [V] | Retail access on request [V] | No consumer basket API [V] | Venue pages only; terms §13.6 ban bots [V] | Not now |
 | Lidl FI; Kauppahalli24; Foodie.fi | — | No online grocery shop [V]; Kauppahalli24 and Foodie are closed [V] | — | — | — | None |
 | Instacart, Samsung Food, Chicory | Recipe-to-cart services | North America only; no Finnish retailers [U, very likely] | — | — | — | None |
@@ -669,7 +672,10 @@ Retailer hosts are blocked with `cy.intercept`.
 - world.openfoodfacts.org/terms-of-use
 - docs.instacart.com/developer_platform_api
 - chicory.co creators FAQ
-- Meira Nova and Heino Tukku: **not yet researched** (Phase 1c)
+- Meira Nova and Heino Tukku (Phase 1c, web search results, accessed 5 Dec 2026):
+  - meiranova.fi: `/tee-tilaus`, `/meira-nova/nettikauppa`, `/palvelut/tilauspalvelut`
+  - heinontukku.fi: `/pikatukkujen-verkkopalvelu/`
+  - Valio press release on buying Heinon Tukku; fi.wikipedia.org/wiki/TukkuHeino
 
 Bulgaria (accessed 4 Dec 2026):
 - ebag.bg: `/`, `/search/` (tested `?q=` and `?query=` in a browser), `/robots.txt`, `/en/terms`, `/en/llm-info` (updated Nov 2026)
