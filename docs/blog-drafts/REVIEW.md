@@ -175,12 +175,54 @@ One row per article and language. Every file is `draft: true` until it's approve
 
 ---
 
+## B2B round (published 2026-12-06)
+
+These went live straight away, at the owner's request; review them after publishing. Check every claim against the agreed wording in README §11:
+- handoff only;
+- "onboarding local markets and suppliers";
+- ordering "on our roadmap";
+- no retailer names, no prices, no plan-limit numbers.
+
+### G1 · kitchen-features-for-food-businesses
+
+| Lang | Slug | Status | What to check | Approved |
+|---|---|---|---|---|
+| EN | `kitchen-features-for-food-businesses` | Ready for review | Feature list matches the app; SnapMyFridge "rolling out", no accuracy claim | |
+| BG | `funktsii-za-kuhnyata-na-vashiya-biznes` | Needs native check | B2B tone („вие“); UI terms from bg.json | |
+| FI | `keittiotyokalut-ruoka-alan-yrityksille` | Needs native check | Register as in F1-FI; UI terms from fi.json | |
+
+### G2 · from-shopping-list-to-local-markets-and-suppliers
+
+| Lang | Slug | Status | What to check | Approved |
+|---|---|---|---|---|
+| EN | `from-shopping-list-to-local-markets-and-suppliers` | Ready for review | Handoff steps match `shoppingBasket.*`; "Nothing is ordered or paid yet" | |
+| BG | `ot-spisaka-za-pazaruvane-do-pazara-i-dostavchika` | Needs native check | B2B tone; basket labels from bg.json | |
+| FI | `ostoslistasta-toreille-ja-tukkuihin` | Needs native check | Basket labels from fi.json; tori, kauppahalli and lähiruokapiiri only as examples | |
+
+### G3 · connect-local-food-markets-to-fridgefork
+
+| Lang | Slug | Status | What to check | Approved |
+|---|---|---|---|---|
+| EN | `connect-local-food-markets-to-fridgefork` | Ready for review | Integration levels: only levels 1–2 exist today; 3–5 are "on our roadmap" | |
+| BG | `svarzhete-mestniya-pazar-s-fridgefork` | Needs native check | B2B tone; no named markets or producers | |
+| FI | `lahiruokamarkkinat-fridgeforkiin` | Needs native check | kauppahalli, tori and REKO only as general examples, never as partners | |
+
+### F1 update · manage-restaurant-kitchens (2026-12-06)
+
+| Lang | Slug | Status | What to check | Approved |
+|---|---|---|---|---|
+| EN | `manage-restaurant-kitchens` | Ready for review | New "From the list to your markets and suppliers" subsection; FAQ "Not yet …" | |
+| BG | `upravlenie-na-nyakolko-restorantski-kuhni` | Needs native check | New subsection and FAQ wording | |
+| FI | `useamman-ravintolakeittion-varastonhallinta` | Needs native check | New subsection and FAQ wording | |
+
+---
+
 ## Shared files
 
 | File | What to check | Approved |
 |---|---|---|
 | `authors.json` | One team author ("FridgeFork", Organization), links to /about. BG and FI strings need a native check | |
-| `images/CREDITS.md` | 19 photos, all CC0 Foodiesfeed, no individual photographer named on any page | |
+| `images/CREDITS.md` | 22 photos, all CC0 Foodiesfeed, no individual photographer named on any page | |
 
 ## Recipe titles to fix in admin (all have Reviewed status, so they show on recipe pages)
 

@@ -57,6 +57,18 @@ describe('HandOff: the notice and the shop kind', () => {
   });
 });
 
+describe('HandOff: the blog link', () => {
+  // G2 (from-shopping-list-to-local-markets-and-suppliers) per language.
+  const SLUGS = { en: 'from-shopping-list-to-local-markets-and-suppliers', bg: 'ot-spisaka-za-pazaruvane-do-pazara-i-dostavchika', fi: 'ostoslistasta-toreille-ja-tukkuihin' } as const;
+  LANGS.forEach((lang) => {
+    it(`${lang}: links to the markets and suppliers article`, () => {
+      mountHandOff({}, lang);
+
+      dc('shop-handoff-blog-link').should('be.visible').and('have.attr', 'href', `/${lang}/blog/${SLUGS[lang]}`);
+    });
+  });
+});
+
 describe('HandOff: one safe link per product', () => {
   it('each row opens the shop search in a new tab with rel "noopener noreferrer" and the server\'s link', () => {
     mountHandOff();

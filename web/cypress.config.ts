@@ -22,12 +22,21 @@ interface BlogFact {
   list: boolean;
   inlineCta: boolean;
   faq: number;
+  /** Front matter `date` / `updated` (YYYY-MM-DD) and a `pillar: <id>` (the id of the main article this one belongs to). */
+  date: string;
+  updated: string;
+  pillarOf: string;
 }
 
 /**
  * The blog articles on disk (web/content/blog/{lang}/*.md), read at config time and handed to the specs as
  * `Cypress.expose("blogFacts")`, so no spec hard-codes the article list. Owner: qa-test.
  */
+/** A front-matter date (YAML parses it to a Date) as YYYY-MM-DD. */
+function isoDay(value: unknown): string {
+  return value instanceof Date ? value.toISOString().slice(0, 10) : String(value ?? '').slice(0, 10);
+}
+
 function readBlogFacts(): BlogFact[] {
   const root = path.resolve(process.cwd(), 'content', 'blog');
   const out: BlogFact[] = [];
@@ -45,6 +54,9 @@ function readBlogFacts(): BlogFact[] {
         slug: file.replace(/\.md$/, ''),
         title: String(data.title ?? ''),
         pillar: data.pillar === true,
+        pillarOf: typeof data.pillar === 'string' ? data.pillar : '',
+        date: isoDay(data.date),
+        updated: isoDay(data.updated ?? data.date),
         draft: data.draft === true,
         table: lines.some((line) => /^\|.*\|$/.test(line)),
         list: lines.some((line) => /^([-*]|\d+\.)\s+\S/.test(line)),

@@ -425,7 +425,7 @@ async function main(): Promise<void> {
   await write('robots.txt', robots.join('\n'));
 
   // 5b. llms.txt: the public file lists the main guides once they are published (English versions; nothing is listed for a draft).
-  const llmsGuides = ['what-to-cook-with-whats-in-your-fridge', 'how-to-stop-wasting-food', 'meal-planning-for-beginners', 'manage-restaurant-kitchens', 'ai-food-photo-test', 'best-before-vs-use-by']
+  const llmsGuides = ['what-to-cook-with-whats-in-your-fridge', 'how-to-stop-wasting-food', 'meal-planning-for-beginners', 'manage-restaurant-kitchens', 'from-shopping-list-to-local-markets-and-suppliers', 'connect-local-food-markets-to-fridgefork', 'ai-food-photo-test', 'best-before-vs-use-by']
     .flatMap((id) => published.filter((post) => post.lang === 'en' && post.id === id))
     .map((post) => `- ${post.title}: ${origin}/en/blog/${post.slug}`);
   // The recipe hubs (indexable, allowed by robots.txt) come from the facets snapshot: the course hubs and the biggest cuisine hubs.
