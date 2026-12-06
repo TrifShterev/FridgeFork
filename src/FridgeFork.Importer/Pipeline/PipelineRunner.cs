@@ -27,6 +27,7 @@ internal sealed class PipelineRunner(ImporterSettings settings)
     {
         var services = new ServiceCollection();
         services.AddImporterConsoleLogging();
+        services.AddPersistence(settings.PersistenceConfiguration);
         services.AddAi(settings.Configuration);
         var provider = services.BuildServiceProvider();
         var ai = provider.GetRequiredService<IOptions<AiOptions>>().Value;

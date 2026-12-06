@@ -37,6 +37,12 @@ internal sealed class ImporterSettings
             ? Path.GetFullPath(configured)
             : Path.Combine(RepositoryRoot(), ".local", "importer");
 
+    /// <summary>The configuration plus <c>ConnectionStrings:FridgeFork</c> = the Target connection (what <c>AddPersistence()</c> reads), so the AI router can read the AI configuration from the target database.</summary>
+    public IConfiguration PersistenceConfiguration =>
+        new ConfigurationBuilder().AddConfiguration(_configuration)
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:FridgeFork"] = _configuration.GetConnectionString("Target") })
+            .Build();
+
     public string SourceConnectionString => Require("Source");
 
     public string TargetConnectionString => Require("Target");

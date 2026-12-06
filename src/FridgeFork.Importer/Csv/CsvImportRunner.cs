@@ -353,6 +353,7 @@ internal sealed class CsvImportRunner(ImporterSettings settings)
     {
         var services = new ServiceCollection();
         services.AddImporterConsoleLogging();
+        services.AddPersistence(settings.PersistenceConfiguration);
         services.AddAi(settings.Configuration);
         services.AddStorage(settings.Configuration, new ImporterHostEnvironment(ImporterSettings.RepositoryRoot()));
         var provider = services.BuildServiceProvider();

@@ -48,6 +48,10 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<IAdminRecipeEditor, AdminRecipeEditor>();
         services.AddScoped<IGoLiveStatsReader, GoLiveStatsReader>();
         services.AddScoped<IAuditLogWriter, AuditLogWriter>();
+        services.AddScoped<FridgeFork.Application.Translation.Ai.Routing.IAiConfigStore, AiConfigStore>();
+        services.AddScoped<FridgeFork.Application.Translation.Ai.Routing.IAiUsageRecorder, AiUsageRecorder>();
+        services.AddScoped<FridgeFork.Application.Translation.Ai.Routing.IAiUsageReader, AiUsageReader>();
+        services.AddScoped<FridgeFork.Application.Translation.Ai.Routing.IAiModelTestStore, AiModelTestStore>();
         services.AddScoped<ISavedItemsStore, SavedItemsStore>();
         services.AddScoped<FridgeFork.Application.Abstractions.Ratings.IRecipeRatingStore, RecipeRatingStore>();
         services.AddScoped<FridgeFork.Application.Abstractions.Saved.IOwnRecipeCardReader, OwnRecipeCardReader>();
