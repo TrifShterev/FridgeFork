@@ -9,7 +9,7 @@ namespace FridgeFork.Infrastructure.Ai;
 /// <list type="bullet">
 /// <item>The primary fails when the call throws <see cref="AiClientException"/> after the normal retries, or when a
 /// completed answer fails the response schema or its length bounds (<see cref="AiSchemaValidator"/>).</item>
-/// <item>No fallback for a used-up budget, for a bad key (401) or for no credits (402), because the fallback model would
+/// <item>No fallback for a disabled feature or the kill switch (<see cref="AiFeatureUnavailableException"/>), for a used-up budget, for a bad key (401) or for no credits (402), because the fallback model would
 /// fail the same way, or for a truncated or blocked answer, which the caller handles.</item>
 /// <item>Skipped when the fallback is not set or equals the primary model.</item>
 /// <item>The fallback's answer is returned as it is (flagged <see cref="AiJsonResponse.FromFallback"/>): when it is bad too,
@@ -87,7 +87,7 @@ public static partial class AiModelFallback
     public static bool ShouldFallBack(AiClientException exception)
     {
         ArgumentNullException.ThrowIfNull(exception);
-        return exception is not AiBudgetExceededException && exception.StatusCode is not (401 or 402);
+        return exception is not (AiBudgetExceededException or AiFeatureUnavailableException) && exception.StatusCode is not (401 or 402);
     }
 
     private static string Describe(AiClientException exception) =>

@@ -28,6 +28,7 @@ public sealed class ShopHintDrafter(IAiBatchClient client, TranslationGlossary g
         }
 
         var batchId = await client.SubmitAsync(
+            FridgeFork.Domain.Ai.AiFeatureKeys.BulkShopHints,
             plan.Units.Select(unit => new AiBatchRequestItem(unit.CustomId, unit.Request)).ToArray(),
             cancellationToken);
         return new BatchTranslationTicket(batchId, plan.Units.Count, plan.Rejected);

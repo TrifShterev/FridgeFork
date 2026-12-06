@@ -22,7 +22,9 @@ public sealed record OpenRouterParsedBatch(
     string? RawStatus,
     bool ResultsReady,
     AiBatchResults? Results,
-    decimal? Cost);
+    decimal? Cost,
+    long ReasoningTokens = 0,
+    long CachedTokens = 0);
 
 /// <summary>
 /// Reads OpenRouter's response envelopes. Envelopes are read leniently (the provider adds fields over time); the model's
@@ -137,10 +139,18 @@ public static class OpenRouterResponseParser
             }
 
             var usage = envelope.Usage ?? new UsageEnvelope();
-            results = new AiBatchResults(items, new AiUsage(items.Count, usage.PromptTokens, usage.CompletionTokens));
+            // The batch cost is carried through (it used to be dropped here), so callers and the usage log see it.
+            results = new AiBatchResults(items, new AiUsage(items.Count, usage.PromptTokens, usage.CompletionTokens, usage.Cost));
         }
 
-        return new OpenRouterParsedBatch(status, envelope.Status, ready, results, envelope.Usage?.Cost);
+        return new OpenRouterParsedBatch(
+            status,
+            envelope.Status,
+            ready,
+            results,
+            envelope.Usage?.Cost,
+            envelope.Usage?.CompletionTokensDetails?.ReasoningTokens ?? 0,
+            envelope.Usage?.PromptTokensDetails?.CachedTokens ?? 0);
     }
 
     public static AiBatchState MapBatchState(string? status) => status switch

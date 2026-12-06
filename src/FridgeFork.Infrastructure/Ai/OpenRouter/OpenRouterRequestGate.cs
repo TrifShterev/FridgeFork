@@ -1,4 +1,6 @@
 using FridgeFork.Application.Translation.Ai;
+using FridgeFork.Application.Translation.Ai.Routing;
+using FridgeFork.Infrastructure.Ai.Routing;
 using Microsoft.Extensions.Options;
 
 namespace FridgeFork.Infrastructure.Ai.OpenRouter;
@@ -11,9 +13,10 @@ namespace FridgeFork.Infrastructure.Ai.OpenRouter;
 /// <c>MaxRequestsPerDay</c> cap. Past it, <see cref="AiBudgetExceededException"/> is thrown and nothing is sent.
 /// Polls (GET) and deletes are paced but not counted, so a day-long batch wait cannot use up the budget.</item>
 /// </list>
-/// The day is a UTC day. Counts are in memory only.
+/// The day is a UTC day. Counts are in memory only. The two limits come from the AI configuration snapshot (read at every attempt, so a change applies
+/// at once); a gate built without a router reads <c>Ai:OpenRouter</c>.
 /// </summary>
-public sealed class OpenRouterRequestGate(IOptions<AiOptions> options, TimeProvider timeProvider) : IDisposable
+public sealed class OpenRouterRequestGate(IOptions<AiOptions> options, TimeProvider timeProvider, IAiRouteProvider? routes = null) : IDisposable
 {
     private readonly SemaphoreSlim _lock = new(1, 1);
     private DateOnly _day;
@@ -25,7 +28,9 @@ public sealed class OpenRouterRequestGate(IOptions<AiOptions> options, TimeProvi
 
     public async Task AcquireAsync(bool billable, CancellationToken cancellationToken)
     {
-        var router = options.Value.OpenRouter;
+        var settings = routes is null
+            ? AiConfigSeeder.SettingsOf(options.Value.OpenRouter)
+            : await routes.GetSettingsAsync(cancellationToken);
         await _lock.WaitAsync(cancellationToken);
         try
         {
@@ -37,10 +42,10 @@ public sealed class OpenRouterRequestGate(IOptions<AiOptions> options, TimeProvi
                 Volatile.Write(ref _billableToday, 0);
             }
 
-            if (billable && _billableToday >= router.MaxRequestsPerDay)
+            if (billable && _billableToday >= settings.MaxRequestsPerDay)
             {
                 throw new AiBudgetExceededException(
-                    $"The OpenRouter budget of {router.MaxRequestsPerDay} requests per day (Ai:OpenRouter:MaxRequestsPerDay) is used up. Resume after midnight UTC.");
+                    $"The OpenRouter budget of {settings.MaxRequestsPerDay} requests per day (AI settings: MaxRequestsPerDay) is used up. Resume after midnight UTC.");
             }
 
             var wait = _nextSlot - now;
@@ -55,7 +60,7 @@ public sealed class OpenRouterRequestGate(IOptions<AiOptions> options, TimeProvi
                 Volatile.Write(ref _billableToday, _billableToday + 1);
             }
 
-            _nextSlot = now + (TimeSpan.FromMinutes(1) / router.RequestsPerMinute);
+            _nextSlot = now + (TimeSpan.FromMinutes(1) / settings.RequestsPerMinute);
         }
         finally
         {

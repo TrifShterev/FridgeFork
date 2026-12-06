@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using FridgeFork.Application.Translation;
 using FridgeFork.Application.Translation.Ai;
+using FridgeFork.Application.Translation.Ai.Routing;
+using FridgeFork.Domain.Ai;
 
 namespace FridgeFork.Infrastructure.Ai.Fake;
 
@@ -21,7 +23,16 @@ public sealed class FakeAiBatchClient(FakeGeminiClient inner) : IAiBatchClient
     /// </summary>
     public int FallbackBatchCount => Volatile.Read(ref _fallbackBatchCount);
 
-    public async Task<string> SubmitAsync(IReadOnlyList<AiBatchRequestItem> requests, CancellationToken cancellationToken = default)
+    public Task<string> SubmitAsync(IReadOnlyList<AiBatchRequestItem> requests, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(requests);
+        return SubmitAsync(
+            requests.Count > 0 ? AiFeatureCatalog.BatchFeatureForTask(requests[0].Request.Task) : AiFeatureKeys.BulkTranslate,
+            requests,
+            cancellationToken);
+    }
+
+    public async Task<string> SubmitAsync(string featureKey, IReadOnlyList<AiBatchRequestItem> requests, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(requests);
         if (requests.Count == 0)
@@ -29,8 +40,22 @@ public sealed class FakeAiBatchClient(FakeGeminiClient inner) : IAiBatchClient
             throw new ArgumentException("A batch needs at least one request.", nameof(requests));
         }
 
+        var route = await inner.Routes.GetBatchRouteAsync(featureKey, cancellationToken);
+        if (!route.IsAvailable)
+        {
+            await inner.Usage.RecordAsync(new AiCallRecord(
+                DateTimeOffset.UtcNow, route.FeatureKey, AiExecutionMode.Batch, AiCallTier.Primary, route.Primary.Slug, null, AiCallOutcome.Disabled,
+                null, 0, 0, 0, 0, 0m, false, 0, null, requests.Count, inner.Usage.Source));
+            throw new AiFeatureUnavailableException(
+                route.AiEnabled ? $"The AI feature '{route.FeatureKey}' is switched off." : "AI is switched off (the global AI kill switch).")
+            {
+                FeatureKey = route.AiEnabled ? route.FeatureKey : null,
+            };
+        }
+
         // A simulated primary failure takes the batch path down: every request is answered on the fallback model instead.
-        var primaryFailed = inner.PrimaryFailure is FakePrimaryFailure.ProviderError or FakePrimaryFailure.InvalidOutput;
+        var primaryFailed = route.Fallback is not null
+            && inner.PrimaryFailure is FakePrimaryFailure.ProviderError or FakePrimaryFailure.InvalidOutput;
         if (primaryFailed)
         {
             Interlocked.Increment(ref _fallbackBatchCount);
@@ -41,14 +66,22 @@ public sealed class FakeAiBatchClient(FakeGeminiClient inner) : IAiBatchClient
         foreach (var item in requests)
         {
             var response = primaryFailed
-                ? await inner.GenerateOnFallbackAsync(item.Request, cancellationToken)
-                : await inner.GenerateJsonAsync(item.Request, cancellationToken);
+                ? await inner.GenerateOnFallbackAsync(item.Request, route, cancellationToken)
+                : await inner.GenerateOnBatchPrimaryAsync(item.Request, route, cancellationToken);
             items.Add(new AiBatchItemResult(item.CustomId, response, null));
             usage += response.Usage;
         }
 
         var id = "fake_" + Guid.NewGuid().ToString("N");
         _batches[id] = new AiBatchResults(items, usage);
+
+        // Like the real client: one aggregated usage row for the batch (the fallback calls above recorded their own).
+        if (!primaryFailed)
+        {
+            await inner.Usage.RecordBatchAsync(new AiBatchCompletionRecord(
+                DateTimeOffset.UtcNow, route.FeatureKey, route.Primary.Slug, id, items.Count, 0, usage.InputTokens, usage.OutputTokens, 0, 0, 0m, false, inner.Usage.Source));
+        }
+
         return id;
     }
 
