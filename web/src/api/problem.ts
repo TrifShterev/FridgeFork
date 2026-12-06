@@ -1,3 +1,12 @@
+/** One compatibility finding on an ai-model-incompatible problem. */
+export interface ProblemIssue {
+  code: string;
+  severity: string;
+  message: string;
+  role: string | null;
+  slug: string | null;
+}
+
 /** RFC 7807 Problem Details as returned by the FridgeFork API. */
 export interface ProblemDetails {
   type?: string;
@@ -10,6 +19,8 @@ export interface ProblemDetails {
   errors?: Record<string, string[]>;
   /** Machine-readable sub-code on some 409s, e.g. "batch-already-undone". */
   code?: string;
+  /** ai-model-incompatible: every compatibility finding of the proposed route. */
+  issues?: ProblemIssue[];
   /** count-mismatch: the count the admin confirmed. */
   expectedCount?: number;
   /** count-mismatch: the count the server found. */
@@ -151,6 +162,24 @@ function asString(value: unknown): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }
 
+function asIssues(value: unknown): ProblemIssue[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const out: ProblemIssue[] = [];
+  for (const item of value) {
+    if (typeof item !== 'object' || item === null) continue;
+    const r = item as Record<string, unknown>;
+    if (typeof r.code !== 'string') continue;
+    out.push({
+      code: r.code,
+      severity: typeof r.severity === 'string' ? r.severity : 'error',
+      message: typeof r.message === 'string' ? r.message : '',
+      role: typeof r.role === 'string' ? r.role : null,
+      slug: typeof r.slug === 'string' ? r.slug : null,
+    });
+  }
+  return out;
+}
+
 function asErrors(value: unknown): Record<string, string[]> | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
   const out: Record<string, string[]> = {};
@@ -177,6 +206,8 @@ export function toProblemDetails(body: unknown, status: number): ProblemDetails 
   if (instance !== undefined) problem.instance = instance;
   if (traceId !== undefined) problem.traceId = traceId;
   if (errors !== undefined) problem.errors = errors;
+  const issues = asIssues(record.issues);
+  if (issues !== undefined) problem.issues = issues;
   const code = asString(record.code);
   if (code !== undefined) problem.code = code;
   if (typeof record.expectedCount === 'number') problem.expectedCount = record.expectedCount;

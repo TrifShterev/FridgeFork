@@ -934,7 +934,8 @@
       "organizations": "Yritykset",
       "withdrawals": "Peruutukset",
       "retailers": "Kaupat",
-      "shopHints": "Kauppavihjeet"
+      "shopHints": "Kauppavihjeet",
+      "ai": "Tekoäly"
     },
     "forbidden": {
       "eyebrow": "Virhe 403",
@@ -1803,6 +1804,311 @@
         "nothing": "Ei vielä muutoksia.",
         "term": "Käytä enintään {{max}} merkkiä.",
         "pack": "Anna positiivinen luku."
+      }
+    },
+    "ai": {
+      "title": "Tekoälyn hallinta",
+      "lead": "Valitse, mitä mallia kukin tekoälyominaisuus käyttää, kokeile uusia malleja ja seuraa käyttöä ja kustannuksia. Muutokset tulevat voimaan minuutissa ja kirjautuvat auditointilokiin.",
+      "forbiddenBody": "Tekoälyn hallinta on vain SuperAdminille.",
+      "tabsLabel": "Tekoälyn hallinnan osiot",
+      "tabs": {
+        "features": "Ominaisuudet",
+        "models": "Mallit",
+        "usage": "Käyttö",
+        "settings": "Asetukset",
+        "history": "Historia"
+      },
+      "overview": {
+        "label": "Tekoälyn yleiskatsaus",
+        "fakeBanner": "Näennäispalveluntarjoaja: oikeita kutsuja ei tehdä. Tämän sivun kustannukset ja vastaukset ovat testidataa.",
+        "killedBanner": "Tekoäly on pois päältä. Kaikki tekoälyominaisuudet ovat pysäytettyinä, kunnes katkaisin kytketään takaisin päälle.",
+        "provider": "Palveluntarjoaja",
+        "apiKey": "API-avain",
+        "keyConfigured": "Asetettu",
+        "keyMissing": "Ei asetettu",
+        "killSwitch": "Tekoäly",
+        "on": "Päällä",
+        "off": "Pois päältä",
+        "monthCalls": "Kutsut tässä kuussa",
+        "monthCost": "Kustannus tässä kuussa",
+        "monthErrorRate": "Virheitä tässä kuussa"
+      },
+      "features": {
+        "lead": "Yksi kortti jokaista tekoälyominaisuutta kohti. Avaa kortti vaihtaaksesi mallit ja asetukset.",
+        "enabled": "Käytössä",
+        "disabled": "Pois käytöstä",
+        "modeSync": "Reaaliaikainen",
+        "modeBatch": "Erä",
+        "userFacing": "Käytössä suoraan kävijöille",
+        "image": "Kuvasyöte",
+        "existing": "Olemassa oleva, ei testattu uudelleen",
+        "notBuilt": "Ei vielä rakennettu",
+        "primary": "Ensisijainen",
+        "fallback": "Varamalli",
+        "noFallback": "ei ole",
+        "calls24h": "{{value}} kutsua 24 tunnissa",
+        "errorRate": "{{value}} virheitä",
+        "fallbackRate": "{{value}} varamallia",
+        "edit": "Muokkaa",
+        "translateRecipes": {
+          "name": "Reseptien käännös",
+          "description": "Kääntää tuodut reseptit bulgariasta englanniksi ja suomeksi."
+        },
+        "translateProducts": {
+          "name": "Tuotteiden käännös",
+          "description": "Kääntää tuotekatalogin tuotenimet."
+        },
+        "translateUserRecipe": {
+          "name": "Käyttäjien reseptien käännös",
+          "description": "Kääntää juuri tallennetun jäsenen reseptin."
+        },
+        "classifyRecipes": {
+          "name": "Reseptien luokittelu",
+          "description": "Määrittää reseptien kategoriat ja keittiöt."
+        },
+        "classifyProducts": {
+          "name": "Tuotteiden luokittelu",
+          "description": "Määrittää katalogin tuotteiden kategoriat."
+        },
+        "classifyProductDiets": {
+          "name": "Tuotteiden ruokavaliot",
+          "description": "Merkitsee, mihin ruokavalioihin tuote sopii."
+        },
+        "classifyRecipeDiets": {
+          "name": "Reseptien ruokavaliot",
+          "description": "Merkitsee, mihin ruokavalioihin resepti sopii."
+        },
+        "pickRecipePhoto": {
+          "name": "Reseptikuvan valinta",
+          "description": "Valitsee reseptille parhaan kuvan."
+        },
+        "structureRecipes": {
+          "name": "Reseptien jäsennys",
+          "description": "Jakaa reseptitekstin ainesosiin ja vaiheisiin."
+        },
+        "draftShopHints": {
+          "name": "Kauppahakujen luonnokset",
+          "description": "Ehdottaa hakusanoja tuotteen etsimiseen kaupoista."
+        },
+        "detectFridgeProducts": {
+          "name": "Jääkaapin tuotteiden tunnistus",
+          "description": "Lukee jääkaapin kuvan ja listaa näkyvät tuotteet."
+        },
+        "bulkTranslate": {
+          "name": "Massakäännös",
+          "description": "Monen reseptin eräkäännös kerralla."
+        },
+        "bulkShopHints": {
+          "name": "Kauppahakujen massaluonnokset",
+          "description": "Hakusanojen erätuotanto monelle tuotteelle."
+        },
+        "webRecipeSearch": {
+          "name": "Reseptihaku verkosta",
+          "description": "Varattu reseptien etsimiseen verkosta. Ei vielä rakennettu."
+        }
+      },
+      "editor": {
+        "title": "Muokkaa: {{name}}",
+        "enabled": "Ominaisuus käytössä",
+        "primary": "Ensisijainen malli",
+        "fallback": "Varamalli",
+        "noFallback": "Ei varamallia",
+        "advanced": "Lisäasetukset",
+        "advancedHint": "Jätä kenttä tyhjäksi, niin käytetään Asetukset-välilehden yleistä arvoa (näkyy harmaana).",
+        "attemptTimeout": "Yrityksen aikaraja (sekuntia)",
+        "totalTimeout": "Kokonaisaikaraja (sekuntia)",
+        "maxRetries": "Uudelleenyrityksiä enintään",
+        "transientRetries": "Uudelleenyritykset tilapäisissä virheissä",
+        "temperature": "Lämpötila",
+        "maxOutputTokens": "Vastauksen enimmäistokenit",
+        "structuredOutputs": "Jäsennellyt vastaukset",
+        "structuredOutputsHint": "Pyytää tiukkaa JSON-vastausta. Reitti voi vain poistaa tämän käytöstä.",
+        "imageFirst": "Lähetä kuva ennen tekstiä",
+        "dataCollectionDeny": "Kieltäydy palveluntarjoajista, jotka säilyttävät kehotteet",
+        "dataCollectionDenyHint": "Koskee kaikkia tämän ominaisuuden pyyntöjä.",
+        "invalidNumber": "Anna kelvollinen luku tai jätä kenttä tyhjäksi.",
+        "invalidTotal": "Kokonaisaikarajan on oltava kelvollinen luku ja vähintään yrityksen aikaraja.",
+        "reload": "Lataa uudelleen",
+        "save": "Tallenna",
+        "saved": "Ominaisuus tallennettu.",
+        "testPassedOn": "Testi läpäisty {{date}}",
+        "testRequired": "Tämä malli ei ole vielä läpäissyt testiä tälle ominaisuudelle.",
+        "testNotNeeded": "Ominaisuus käyttää mallia jo, testiä ei tarvita.",
+        "runTest": "Aja testi"
+      },
+      "issues": {
+        "label": "Yhteensopivuushavainnot",
+        "error": "Virhe",
+        "warning": "Varoitus",
+        "featureUnknown": "Ominaisuutta ei tunnisteta.",
+        "featureNotBuilt": "Ominaisuutta ei ole vielä rakennettu, eikä sitä voi ottaa käyttöön.",
+        "syncBatchSlug": "{{slug}} on vain erätyöhön tarkoitettu tunniste, eikä sovi reaaliaikaiseen ominaisuuteen.",
+        "batchPrimaryNotBatchId": "Eräominaisuus tarvitsee mallin erätunnisteen, mutta {{slug}} ei ole sellainen.",
+        "batchPrimaryNotCapable": "Mallilla {{slug}} ei ole eräversiota, joten se ei voi olla eräominaisuuden ensisijainen malli.",
+        "batchFallbackBatchSlug": "Varamalli {{slug}} on erätunniste. Käytä varamallina tavallista mallin tunnistetta.",
+        "imageInputRequired": "{{slug}} ei hyväksy kuvasyötettä, jota ominaisuus tarvitsee.",
+        "structuredOutputsUnsupported": "{{slug}} ei tue jäsenneltyjä vastauksia.",
+        "contextTooShort": "Mallin {{slug}} kontekstiikkuna on liian lyhyt tälle ominaisuudelle.",
+        "modelDisabled": "{{slug}} on poissa käytöstä.",
+        "samePrimaryAndFallback": "Ensisijainen malli ja varamalli ovat sama malli.",
+        "capabilitiesUnknown": "Mallin {{slug}} ominaisuuksia ei tiedetä. Päivitä malli tarkistaaksesi ne."
+      },
+      "test": {
+        "passed": "Läpäisty",
+        "failed": "Epäonnistui",
+        "accuracy": "ainesosien tarkkuus {{value}}"
+      },
+      "testErrors": {
+        "featureNotTestable": "Tätä ominaisuutta ei voi testata.",
+        "validationFailed": "Vastaus ei vastannut odotettua muotoa.",
+        "timeout": "Malli vastasi liian hitaasti.",
+        "providerError": "Palveluntarjoaja palautti virheen.",
+        "budgetExceeded": "Pyynnön budjetti loppui.",
+        "aiUnavailable": "Tekoäly on pois päältä.",
+        "unsupportedLanguage": "Vastaus oli väärällä kielellä.",
+        "http": "Palveluntarjoaja vastasi HTTP {{status}}.",
+        "unknown": "Testi epäonnistui."
+      },
+      "errors": {
+        "configChanged": "Joku muu on muuttanut tätä kohdetta. Lataa se uudelleen ja yritä uudestaan.",
+        "modelIncompatible": "Malli ei sovi ominaisuudelle. Katso havainnot.",
+        "modelNotTested": "Mallin on ensin läpäistävä testi tälle ominaisuudelle.",
+        "modelUnknown": "Tätä mallia ei ole rekisteröity.",
+        "modelExists": "Tämä malli on jo rekisteröity.",
+        "modelNotInCatalogue": "Palveluntarjoaja ei enää listaa tätä mallia.",
+        "catalogueUnavailable": "Palveluntarjoajan mallilista ei ole juuri nyt saatavilla. Yritä hetken kuluttua uudelleen.",
+        "modelInUse": "Jokin ominaisuus käyttää vielä tätä mallia. Anna sille ensin toinen malli.",
+        "configUnavailable": "Tekoälyn asetukset eivät ole juuri nyt saatavilla. Yritä hetken kuluttua uudelleen.",
+        "rateLimit": "Liian monta testiä. Odota hetki ja yritä uudelleen."
+      },
+      "models": {
+        "add": "Lisää OpenRouterista",
+        "lead": "Vain rekisteröityjä malleja voi antaa ominaisuuksille.",
+        "empty": "Malleja ei ole vielä rekisteröity.",
+        "tableLabel": "Rekisteröidyt tekoälymallit",
+        "model": "Malli",
+        "context": "Konteksti",
+        "modalities": "Syöte",
+        "promptPrice": "Syöte, miljoonaa tokenia kohti",
+        "completionPrice": "Vastaus, miljoonaa tokenia kohti",
+        "assigned": "Käyttäjä",
+        "tests": "Viimeisimmät testit",
+        "actions": "Toiminnot",
+        "sourceSeeded": "Oletus",
+        "sourceAdded": "Lisätty",
+        "enabled": "Käytössä",
+        "disabled": "Pois käytöstä",
+        "batchCapable": "Erä",
+        "unknownCapabilities": "tuntematon",
+        "neverTested": "Ei testattu",
+        "test": "Testaa",
+        "refresh": "Päivitä",
+        "enable": "Ota käyttöön",
+        "disable": "Poista käytöstä",
+        "edit": "Muokkaa",
+        "remove": "Poista",
+        "refreshed": "{{slug}} päivitetty.",
+        "testTitle": "Testaa {{name}}",
+        "testBody": "Lähettää yhden pienen pyynnön ominaisuuden omalla tarkistuksella. Se tekee oikean kutsun ja maksaa hieman.",
+        "testFeature": "Ominaisuus",
+        "runTest": "Aja testi",
+        "editTitle": "Muokkaa mallia {{name}}",
+        "displayName": "Näyttönimi",
+        "nameRequired": "Anna nimi (enintään 200 merkkiä).",
+        "sendsTemperature": "Lähetä lämpötila",
+        "sendsTemperatureHint": "Poista käytöstä malleille, jotka hylkäävät lämpötilan.",
+        "disableReasoning": "Pyydä mallia olemaan päättelemättä",
+        "disableReasoningHint": "Säästää tokeneita malleilla, jotka pohtivat oletuksena.",
+        "saved": "Malli tallennettu.",
+        "removed": "{{slug}} poistettu.",
+        "removeTitle": "Poistetaanko {{name}}?",
+        "removeBody": "{{slug}} poistuu rekisteristä. Käyttöhistoria säilyy. Mallia, jota jokin ominaisuus käyttää, ei voi poistaa."
+      },
+      "catalogue": {
+        "title": "Lisää malli OpenRouterista",
+        "body": "Hae palveluntarjoajan listasta. Lisätyt mallit ovat käytössä, mutta niiden on läpäistävä testi ennen kuin ominaisuus voi käyttää niitä.",
+        "search": "Hae nimellä tai tunnisteella",
+        "mode": "Tila",
+        "modeAny": "Kaikki mallit",
+        "modeBatch": "Erätyöhön sopivat",
+        "modeSync": "Vain reaaliaikaiset",
+        "imageInput": "Hyväksyy kuvia",
+        "added": "{{slug}} lisätty.",
+        "empty": "Ei hakua vastaavia malleja.",
+        "count": "Näytetään {{shown}} / {{total}}",
+        "contextUnknown": "Konteksti tuntematon",
+        "context": "Konteksti {{value}}",
+        "prices": "Miljoonaa tokenia kohti: syöte {{prompt}}, vastaus {{completion}}",
+        "structured": "Jäsennellyt vastaukset",
+        "batchId": "Erätunniste",
+        "alreadyAdded": "Jo lisätty",
+        "add": "Lisää"
+      },
+      "usage": {
+        "from": "Alkaen",
+        "to": "Asti",
+        "feature": "Ominaisuus",
+        "model": "Malli",
+        "groupBy": "Ryhmittely",
+        "allFeatures": "Kaikki ominaisuudet",
+        "allModels": "Kaikki mallit",
+        "byDay": "Päivä",
+        "byFeature": "Ominaisuus",
+        "byModel": "Malli",
+        "rangeRequired": "Valitse molemmat päivämäärät.",
+        "rangeInvalid": "Loppupäivä on ennen alkupäivää.",
+        "rangeTooLong": "Valitse enintään {{days}} päivää.",
+        "errorsTitle": "Viimeisimmät virheet",
+        "errorsEmpty": "Ei virheitä tällä jaksolla.",
+        "when": "Milloin",
+        "tier": "Taso",
+        "outcome": "Tulos",
+        "httpStatus": "HTTP",
+        "latency": "Aika",
+        "source": "Lähde",
+        "calls": "Kutsut",
+        "items": "Kohteet",
+        "tokensIn": "Tokenit sisään",
+        "tokensOut": "Tokenit ulos",
+        "cost": "Kustannus (USD)",
+        "errorRate": "Virheosuus",
+        "fallbackRate": "Varamalliosuus",
+        "p95": "Viive p95",
+        "chartTitle": "Kustannus päivittäin",
+        "chartLabel": "Kustannus päivittäin, suurin päivä {{max}}",
+        "empty": "Ei käyttöä tällä jaksolla."
+      },
+      "settings": {
+        "lead": "Yleiset oletukset. Ominaisuus voi ohittaa aikarajat, uudelleenyritykset, lämpötilan ja tokenirajat.",
+        "killSwitch": "Tekoäly käytössä",
+        "killSwitchHint": "Poista käytöstä pysäyttääksesi kaikki tekoälyominaisuudet kerralla.",
+        "requestsPerMinute": "Pyyntöjä minuutissa",
+        "maxRequestsPerDay": "Pyyntöjä enintään päivässä",
+        "maxRetryAttempts": "Uudelleenyrityksiä enintään",
+        "retryBaseDelay": "Uudelleenyrityksen perusviive (sekuntia)",
+        "maxRetryDelay": "Uudelleenyrityksen enimmäisviive (sekuntia)",
+        "attemptTimeout": "Yrityksen aikaraja (sekuntia)",
+        "totalTimeout": "Kokonaisaikaraja (sekuntia)",
+        "temperature": "Lämpötila",
+        "maxOutputTokens": "Vastauksen enimmäistokenit",
+        "bulkMaxOutputTokens": "Vastauksen enimmäistokenit (erä)",
+        "structuredOutputs": "Jäsennellyt vastaukset",
+        "structuredOutputsHint": "Pyytää oletuksena tiukkaa JSON-vastausta.",
+        "range": "Anna arvo väliltä {{min}}–{{max}}.",
+        "maxDelayBelowBase": "Enimmäisviiveen on oltava vähintään perusviive.",
+        "totalBelowAttempt": "Kokonaisaikarajan on oltava vähintään yrityksen aikaraja.",
+        "saved": "Asetukset tallennettu.",
+        "save": "Tallenna asetukset",
+        "confirmOffTitle": "Kytketäänkö tekoäly pois päältä?",
+        "confirmOffBody": "Tämä pysäyttää kaikki tekoälyominaisuudet: käännökset, jääkaappikuvat ja muut. Tallenna asetukset, jotta muutos tulee voimaan.",
+        "keepOn": "Pidä tekoäly päällä",
+        "turnOff": "Kytke tekoäly pois"
+      },
+      "history": {
+        "lead": "Tekoälyn asetusten, ominaisuuksien ja mallien muutokset.",
+        "fullLog": "Avaa koko auditointiloki",
+        "empty": "Tekoälyn muutoksia ei ole vielä kirjattu.",
+        "tableLabel": "Tekoälyn auditointimerkinnät"
       }
     }
   },
@@ -3378,7 +3684,8 @@
     "checkoutReturn": "Maksun tila",
     "withdraw": "Peruuta sopimus",
     "adminWithdrawals": "Ylläpito: peruutukset",
-    "shoppingBasket": "Osta puuttuvat tuotteet"
+    "shoppingBasket": "Osta puuttuvat tuotteet",
+    "adminAi": "Ylläpito: tekoälyn hallinta"
   },
   "unsaved": {
     "title": "Hylätäänkö muutokset?",

@@ -934,7 +934,8 @@
       "organizations": "Companies",
       "withdrawals": "Withdrawals",
       "retailers": "Shops",
-      "shopHints": "Shop hints"
+      "shopHints": "Shop hints",
+      "ai": "AI"
     },
     "forbidden": {
       "eyebrow": "Error 403",
@@ -1803,6 +1804,311 @@
         "nothing": "Nothing changed yet.",
         "term": "Use at most {{max}} characters.",
         "pack": "Enter a positive number."
+      }
+    },
+    "ai": {
+      "title": "AI management",
+      "lead": "Choose which model each AI feature uses, test new models, and watch usage and cost. Changes apply within a minute and are recorded in the audit log.",
+      "forbiddenBody": "AI management is for the SuperAdmin only.",
+      "tabsLabel": "AI management sections",
+      "tabs": {
+        "features": "Features",
+        "models": "Models",
+        "usage": "Usage",
+        "settings": "Settings",
+        "history": "History"
+      },
+      "overview": {
+        "label": "AI overview",
+        "fakeBanner": "Fake provider: no real calls are made. Costs and answers on this page are test data.",
+        "killedBanner": "AI is switched off. Every AI feature is stopped until the kill switch is turned back on.",
+        "provider": "Provider",
+        "apiKey": "API key",
+        "keyConfigured": "Configured",
+        "keyMissing": "Not configured",
+        "killSwitch": "AI",
+        "on": "On",
+        "off": "Off",
+        "monthCalls": "Calls this month",
+        "monthCost": "Cost this month",
+        "monthErrorRate": "Error rate this month"
+      },
+      "features": {
+        "lead": "One card per AI feature. Open a card to change its models and settings.",
+        "enabled": "Enabled",
+        "disabled": "Disabled",
+        "modeSync": "Sync",
+        "modeBatch": "Batch",
+        "userFacing": "Used live by visitors",
+        "image": "Image input",
+        "existing": "Existing, not re-tested",
+        "notBuilt": "Not built",
+        "primary": "Primary",
+        "fallback": "Fallback",
+        "noFallback": "none",
+        "calls24h": "{{value}} calls in 24 h",
+        "errorRate": "{{value}} errors",
+        "fallbackRate": "{{value}} fallbacks",
+        "edit": "Edit",
+        "translateRecipes": {
+          "name": "Translate recipes",
+          "description": "Translates imported recipes from Bulgarian into English and Finnish."
+        },
+        "translateProducts": {
+          "name": "Translate products",
+          "description": "Translates product names for the catalogue."
+        },
+        "translateUserRecipe": {
+          "name": "Translate user recipes",
+          "description": "Translates a recipe a member has just saved."
+        },
+        "classifyRecipes": {
+          "name": "Classify recipes",
+          "description": "Assigns categories and cuisines to recipes."
+        },
+        "classifyProducts": {
+          "name": "Classify products",
+          "description": "Assigns categories to catalogue products."
+        },
+        "classifyProductDiets": {
+          "name": "Classify product diets",
+          "description": "Marks which diets a product fits."
+        },
+        "classifyRecipeDiets": {
+          "name": "Classify recipe diets",
+          "description": "Marks which diets a recipe fits."
+        },
+        "pickRecipePhoto": {
+          "name": "Pick recipe photo",
+          "description": "Chooses the best photo for a recipe."
+        },
+        "structureRecipes": {
+          "name": "Structure recipes",
+          "description": "Splits recipe text into ingredients and steps."
+        },
+        "draftShopHints": {
+          "name": "Draft shop hints",
+          "description": "Suggests shop search terms for a product."
+        },
+        "detectFridgeProducts": {
+          "name": "Detect fridge products",
+          "description": "Reads a fridge photo and lists the products it sees."
+        },
+        "bulkTranslate": {
+          "name": "Bulk translation",
+          "description": "Batch translation of many recipes at once."
+        },
+        "bulkShopHints": {
+          "name": "Bulk shop hints",
+          "description": "Batch drafting of shop hints for many products."
+        },
+        "webRecipeSearch": {
+          "name": "Web recipe search",
+          "description": "Reserved for finding recipes on the web. Not built yet."
+        }
+      },
+      "editor": {
+        "title": "Edit: {{name}}",
+        "enabled": "Feature enabled",
+        "primary": "Primary model",
+        "fallback": "Fallback model",
+        "noFallback": "No fallback",
+        "advanced": "Advanced",
+        "advancedHint": "Leave a field empty to use the global value from Settings (shown in grey).",
+        "attemptTimeout": "Attempt timeout (seconds)",
+        "totalTimeout": "Total timeout (seconds)",
+        "maxRetries": "Max retries",
+        "transientRetries": "Retries on temporary errors",
+        "temperature": "Temperature",
+        "maxOutputTokens": "Max output tokens",
+        "structuredOutputs": "Structured outputs",
+        "structuredOutputsHint": "Ask for strict JSON answers. A route can only turn this off.",
+        "imageFirst": "Send the image before the text",
+        "dataCollectionDeny": "Refuse providers that keep prompts",
+        "dataCollectionDenyHint": "Applies to every request of this feature.",
+        "invalidNumber": "Enter a valid number or leave it empty.",
+        "invalidTotal": "The total timeout must be a valid number and at least the attempt timeout.",
+        "reload": "Reload",
+        "save": "Save",
+        "saved": "Feature saved.",
+        "testPassedOn": "Test passed on {{date}}",
+        "testRequired": "This model has not passed a test for this feature yet.",
+        "testNotNeeded": "Already used by this feature, no test needed.",
+        "runTest": "Run test"
+      },
+      "issues": {
+        "label": "Compatibility findings",
+        "error": "Error",
+        "warning": "Warning",
+        "featureUnknown": "This feature is not known.",
+        "featureNotBuilt": "This feature is not built yet and cannot be switched on.",
+        "syncBatchSlug": "{{slug}} is a batch-only model id and cannot serve a live feature.",
+        "batchPrimaryNotBatchId": "A batch feature needs the batch id of the model, but {{slug}} is not one.",
+        "batchPrimaryNotCapable": "{{slug}} has no batch version, so it cannot be the primary of a batch feature.",
+        "batchFallbackBatchSlug": "The fallback {{slug}} is a batch id. Use the normal model id as a fallback.",
+        "imageInputRequired": "{{slug}} does not accept image input, which this feature needs.",
+        "structuredOutputsUnsupported": "{{slug}} does not support structured outputs.",
+        "contextTooShort": "{{slug}} has a context window that is too short for this feature.",
+        "modelDisabled": "{{slug}} is disabled.",
+        "samePrimaryAndFallback": "The primary and the fallback are the same model.",
+        "capabilitiesUnknown": "The capabilities of {{slug}} are unknown. Refresh the model to check them."
+      },
+      "test": {
+        "passed": "Passed",
+        "failed": "Failed",
+        "accuracy": "ingredient accuracy {{value}}"
+      },
+      "testErrors": {
+        "featureNotTestable": "This feature cannot be tested.",
+        "validationFailed": "The answer did not match the expected format.",
+        "timeout": "The model took too long to answer.",
+        "providerError": "The provider returned an error.",
+        "budgetExceeded": "The request budget ran out.",
+        "aiUnavailable": "AI is switched off.",
+        "unsupportedLanguage": "The answer was in the wrong language.",
+        "http": "The provider answered with HTTP {{status}}.",
+        "unknown": "The test failed."
+      },
+      "errors": {
+        "configChanged": "This item was changed by someone else. Reload it and try again.",
+        "modelIncompatible": "This model is not compatible with the feature. See the findings.",
+        "modelNotTested": "This model must pass a test for the feature first.",
+        "modelUnknown": "That model is not registered.",
+        "modelExists": "That model is already registered.",
+        "modelNotInCatalogue": "The provider no longer lists this model.",
+        "catalogueUnavailable": "The provider's model list is not available right now. Try again in a moment.",
+        "modelInUse": "A feature still uses this model. Assign another model to it first.",
+        "configUnavailable": "The AI configuration is not available. Try again in a moment.",
+        "rateLimit": "Too many tests. Wait a while and try again."
+      },
+      "models": {
+        "add": "Add from OpenRouter",
+        "lead": "Only registered models can be assigned to a feature.",
+        "empty": "No models registered yet.",
+        "tableLabel": "Registered AI models",
+        "model": "Model",
+        "context": "Context",
+        "modalities": "Input",
+        "promptPrice": "Prompt, per 1M tokens",
+        "completionPrice": "Completion, per 1M tokens",
+        "assigned": "Used by",
+        "tests": "Latest tests",
+        "actions": "Actions",
+        "sourceSeeded": "Seeded",
+        "sourceAdded": "Added",
+        "enabled": "Enabled",
+        "disabled": "Disabled",
+        "batchCapable": "Batch",
+        "unknownCapabilities": "unknown",
+        "neverTested": "Never tested",
+        "test": "Test",
+        "refresh": "Refresh",
+        "enable": "Enable",
+        "disable": "Disable",
+        "edit": "Edit",
+        "remove": "Remove",
+        "refreshed": "{{slug}} refreshed.",
+        "testTitle": "Test {{name}}",
+        "testBody": "Runs one small request with the feature's own check. It makes a real call and costs a little.",
+        "testFeature": "Feature",
+        "runTest": "Run test",
+        "editTitle": "Edit {{name}}",
+        "displayName": "Display name",
+        "nameRequired": "Enter a name (up to 200 characters).",
+        "sendsTemperature": "Send the temperature",
+        "sendsTemperatureHint": "Turn off for models that reject a temperature.",
+        "disableReasoning": "Ask the model not to reason",
+        "disableReasoningHint": "Saves tokens on models that think by default.",
+        "saved": "Model saved.",
+        "removed": "{{slug}} removed.",
+        "removeTitle": "Remove {{name}}?",
+        "removeBody": "{{slug}} leaves the registry. Usage history is kept. A model that a feature uses cannot be removed."
+      },
+      "catalogue": {
+        "title": "Add a model from OpenRouter",
+        "body": "Search the provider's list. Added models start enabled but must pass a test before a feature can use them.",
+        "search": "Search by name or id",
+        "mode": "Mode",
+        "modeAny": "All models",
+        "modeBatch": "Batch-capable",
+        "modeSync": "Sync only",
+        "imageInput": "Accepts images",
+        "added": "{{slug}} added.",
+        "empty": "No models match.",
+        "count": "Showing {{shown}} of {{total}}",
+        "contextUnknown": "Context unknown",
+        "context": "Context {{value}}",
+        "prices": "Per 1M tokens: prompt {{prompt}}, completion {{completion}}",
+        "structured": "Structured outputs",
+        "batchId": "Batch id",
+        "alreadyAdded": "Already added",
+        "add": "Add"
+      },
+      "usage": {
+        "from": "From",
+        "to": "To",
+        "feature": "Feature",
+        "model": "Model",
+        "groupBy": "Group by",
+        "allFeatures": "All features",
+        "allModels": "All models",
+        "byDay": "Day",
+        "byFeature": "Feature",
+        "byModel": "Model",
+        "rangeRequired": "Choose both dates.",
+        "rangeInvalid": "The end date is before the start date.",
+        "rangeTooLong": "Choose at most {{days}} days.",
+        "errorsTitle": "Latest errors",
+        "errorsEmpty": "No errors in this range.",
+        "when": "When",
+        "tier": "Tier",
+        "outcome": "Outcome",
+        "httpStatus": "HTTP",
+        "latency": "Time",
+        "source": "Source",
+        "calls": "Calls",
+        "items": "Items",
+        "tokensIn": "Tokens in",
+        "tokensOut": "Tokens out",
+        "cost": "Cost (USD)",
+        "errorRate": "Error rate",
+        "fallbackRate": "Fallback rate",
+        "p95": "p95 latency",
+        "chartTitle": "Cost per day",
+        "chartLabel": "Cost per day, highest day {{max}}",
+        "empty": "No usage in this range."
+      },
+      "settings": {
+        "lead": "Global defaults. A feature can override the timeouts, retries, temperature and token limits.",
+        "killSwitch": "AI enabled",
+        "killSwitchHint": "Turn off to stop every AI feature at once.",
+        "requestsPerMinute": "Requests per minute",
+        "maxRequestsPerDay": "Max requests per day",
+        "maxRetryAttempts": "Max retry attempts",
+        "retryBaseDelay": "Retry base delay (seconds)",
+        "maxRetryDelay": "Retry max delay (seconds)",
+        "attemptTimeout": "Attempt timeout (seconds)",
+        "totalTimeout": "Total timeout (seconds)",
+        "temperature": "Temperature",
+        "maxOutputTokens": "Max output tokens",
+        "bulkMaxOutputTokens": "Bulk max output tokens",
+        "structuredOutputs": "Structured outputs",
+        "structuredOutputsHint": "Ask for strict JSON answers by default.",
+        "range": "Enter a value from {{min}} to {{max}}.",
+        "maxDelayBelowBase": "The max delay must be at least the base delay.",
+        "totalBelowAttempt": "The total timeout must be at least the attempt timeout.",
+        "saved": "Settings saved.",
+        "save": "Save settings",
+        "confirmOffTitle": "Turn AI off?",
+        "confirmOffBody": "This stops every AI feature: translations, photo scans and the rest. Save the settings to apply it.",
+        "keepOn": "Keep AI on",
+        "turnOff": "Turn AI off"
+      },
+      "history": {
+        "lead": "Changes to AI settings, features and models.",
+        "fullLog": "Open the full audit log",
+        "empty": "No AI changes recorded yet.",
+        "tableLabel": "AI audit entries"
       }
     }
   },
@@ -3378,7 +3684,8 @@
     "checkoutReturn": "Payment status",
     "withdraw": "Withdraw from contract",
     "adminWithdrawals": "Admin: withdrawals",
-    "shoppingBasket": "Shop missing products"
+    "shoppingBasket": "Shop missing products",
+    "adminAi": "Admin: AI management"
   },
   "unsaved": {
     "title": "Discard your changes?",
