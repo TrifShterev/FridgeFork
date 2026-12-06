@@ -130,4 +130,9 @@ export interface CapabilitiesDto {
      * CanUseSmartBasket is false, the caller is below Pro (show the upsell).
      */
   smartBasketEnabled: boolean;
+  /**
+     * SuperAdmin → AI Management (`/admin/ai`): AI models, feature routes, global AI settings, model tests and usage. SuperAdmin
+     * only (signed in with TOTP); show the nav link only when true.
+     */
+  canManageAi: boolean;
 }

@@ -100,6 +100,12 @@ internal static class RateLimits
     /// </summary>
     public const string Withdrawal = "withdrawal";
 
+    /// <summary>
+    /// SuperAdmin → AI Management model tests (<c>POST /admin/ai/models/{id}/tests</c>; each one is a paid AI call). Default 20
+    /// an hour per signed-in user (<c>RateLimits:AiModelTest:PermitLimit</c>).
+    /// </summary>
+    public const string AiModelTest = "ai-model-test";
+
     private static readonly TimeSpan OneMinute = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan PasswordResetWindow = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan OneHour = TimeSpan.FromHours(1);
@@ -142,6 +148,7 @@ internal static class RateLimits
         var dataExportLimit = Limit("DataExport", 5);
         var checkoutLimit = Limit("Checkout", 20);
         var withdrawalLimit = Limit("Withdrawal", 5);
+        var aiModelTestLimit = Limit("AiModelTest", 20);
 
         return new Dictionary<string, Func<HttpContext, RateLimitPartition<string>>>(StringComparer.Ordinal)
         {
@@ -158,6 +165,7 @@ internal static class RateLimits
             [DataExport] = context => PerUser(context, DataExport, dataExportLimit, OneHour),
             [Checkout] = context => PerUser(context, Checkout, checkoutLimit, PasswordResetWindow),
             [Withdrawal] = context => PerIp(context, Withdrawal, withdrawalLimit, OneHour),
+            [AiModelTest] = context => PerUser(context, AiModelTest, aiModelTestLimit, OneHour),
         };
     }
 

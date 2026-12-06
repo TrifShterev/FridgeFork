@@ -15064,6 +15064,1453 @@
         ]
       }
     },
+    "/api/v1/admin/ai/overview": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "AI Management overview (SuperAdmin)",
+        "description": "`provider` (`Ai:Provider`: `Fake`, `OpenRouter`, `Gemini`), `apiKeyConfigured` (yes/no only; the key is never returned), `realCalls`, the kill switch `aiEnabled`, the global `settings`, `monthToDate` usage (calls, tokens, cost, errors; `key` = `yyyy-MM`), feature and model counts and the configuration version. The first read on an empty database seeds the configuration from the effective `Ai:OpenRouter` options (audited `ai.config.seeded`). 503 `code` = `ai-config-unavailable` when it cannot be read.",
+        "operationId": "GetAiOverview",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiOverviewDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/ai/settings": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Change the global AI settings and the kill switch (SuperAdmin)",
+        "description": "Every field: `aiEnabled` (false = kill switch: every AI feature answers \"AI unavailable\"), `requestsPerMinute` 1–1,000, `maxRequestsPerDay` 1–100,000, `maxRetryAttempts` 1–10, `retryBaseDelayMs` 100–60,000, `maxRetryDelayMs` 1,000–600,000 (≥ base), `attemptTimeoutMs` 5,000–1,800,000, `totalTimeoutMs` ≥ attempt and ≤ 7,200,000, `temperature` 0–2, `maxOutputTokens` and `bulkMaxOutputTokens` 256–262,144, `structuredOutputs`. No rowVersion: the last write wins. Takes effect at once on this instance and within 30 s on others. Audited (`ai.settings.update`, changed fields before and after).",
+        "operationId": "UpdateAiSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAiSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/ai/catalogue": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "The provider's model catalogue (SuperAdmin)",
+        "description": "The models the provider offers (cached for 1 hour; `refresh=true` re-reads it), by slug: `search` (max 100 chars) matches slug or name; `input` (`text`, `image`, `file`, `audio`, `video`) keeps models accepting that input; `batch=true` keeps batch-capable models, `batch=false` drops `:batch` slugs; `take` 1–200 (default 50). `total` counts the matches before `take`. `registeredModelId` marks slugs already in the registry. With the Fake provider a fixed list is returned and no request is sent. 503 `ai-catalogue-unavailable`.",
+        "operationId": "ListAiCatalogue",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "input",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "batch",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "take",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiCatalogueResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/ai/features": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "AI features and their routes (SuperAdmin)",
+        "description": "Every routable feature in catalogue order: `mode` (`sync`/`batch`), `userFacing`, `needsImage`, `minContextLength`, `canBeEnabled`/`notBuilt`, `testable`, `enabled`, `available` (enabled and the kill switch off), `primary` and `fallback` models, `parameters` (each override next to its effective value; durations in ms), `existing` (seeded, not re-tested), `rowVersion`, and `last24h` usage (calls, error, fallback and success rates, cost, p95 latency).",
+        "operationId": "ListAiFeatures",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiFeatureListResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/ai/features/{key}": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "One AI feature (SuperAdmin)",
+        "description": "The feature (as in the list), the compatibility `issues` of its current route and the test status of its primary and fallback models (`newToRoute`, `testRequired`, `latestPassing`, `satisfied`). 404 unknown key.",
+        "operationId": "GetAiFeature",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiFeatureDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Change an AI feature's route (SuperAdmin)",
+        "description": "Replaces the route: `enabled`, `primaryModelId`, `fallbackModelId` (≠ primary, or null), the overrides `attemptTimeoutMs` (2,000–1,800,000), `totalTimeoutMs` (≥ attempt, ≤ 7,200,000; user-facing features: both ≤ 240,000), `maxRetries` and `transientRetries` (1–10), `temperature` (0–2), `maxOutputTokens` (256–262,144) — null uses the global value — and `structuredOutputs`, `imageFirst`, `dataCollectionDeny`, with the `rowVersion` read (409 `code` = `ai-config-changed` when stale). 422 `validation` with `code`: `ai-model-incompatible` (every finding in `issues`: `code`, `severity`, `message`, `role`, `slug`), `ai-model-not-tested` (a model new to the route has no passing test for this feature in the last 7 days) or `ai-model-unknown`. Models already on the route (seeded \"existing\" ones included) and parameter-only edits need no test. Changing a model clears `existing`. 404 unknown key. Returns the feature and the non-blocking `warnings`. Takes effect at once on this instance and within 30 s on others. Audited (`ai.feature.update`).",
+        "operationId": "UpdateAiFeature",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAiFeatureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateAiFeatureResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/ai/features/{key}/check": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Dry-run an AI feature assignment (SuperAdmin)",
+        "description": "Checks `enabled`, `primaryModelId`, `fallbackModelId` and `structuredOutputs` (null keeps the route's) without saving: `compatible`, `testRequirementMet`, `canSave`, every compatibility finding in `issues`, and the test status of each proposed model. 404 unknown key; 422 `ai-model-unknown` for an unregistered model. Not audited.",
+        "operationId": "CheckAiFeature",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckAiFeatureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckAiFeatureResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/ai/models": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "The AI model registry (SuperAdmin)",
+        "description": "Every registered model by slug: provider, `enabled`, `source` (`seeded`/`added`), `capabilities` (context length, input modalities, supported parameters), `pricing` (USD per million prompt/completion tokens, per image, per request), `batchCapable`, `isBatchSlug`, the request flags `sendsTemperature` and `disableReasoning`, `refreshedAt`, `rowVersion`, `assignedTo` (feature and role) and the latest test per feature.",
+        "operationId": "ListAiModels",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiModelListResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Register a model from the provider's catalogue (SuperAdmin)",
+        "description": "`slug` (max 140, `vendor/model` or `vendor/model:variant`) must be listed by the provider's catalogue (422 `code` = `ai-model-not-in-catalogue`); optional `displayName` (1–200 chars plain text; default the catalogue name) and `enabled` (default true). Capabilities, prices and batch support are copied from the catalogue; `sendsTemperature` follows the supported parameters; `disableReasoning` is false. 409 `ai-model-exists`; 503 `ai-catalogue-unavailable`. A new model must pass a test before it can be assigned. Audited (`ai.model.add`). 201 with `Location`.",
+        "operationId": "AddAiModel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddAiModelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiModelDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/ai/models/{id}": {
+      "patch": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Change a model (SuperAdmin)",
+        "description": "Any of `enabled`, `displayName` (1–200 chars plain text), `sendsTemperature`, `disableReasoning` (null leaves a value; at least one), with the `rowVersion` read (409 `ai-config-changed` when stale). Disabling an assigned model answers 409 `ai-model-in-use`. Seeded models may be changed too. 404 unknown id. Audited (`ai.model.update`).",
+        "operationId": "UpdateAiModel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAiModelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiModelDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Remove a model (SuperAdmin)",
+        "description": "Only while no feature uses it (409 `code` = `ai-model-in-use`). Usage history keeps the slug; its test runs go with it. 404 unknown id. Audited (`ai.model.remove`). 204.",
+        "operationId": "RemoveAiModel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/ai/models/{id}/refresh": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Re-read a model's catalogue snapshot (SuperAdmin)",
+        "description": "Reads the provider's catalogue afresh and updates only the capability and price snapshot and `batchCapable` (values the provider no longer reports are kept), and stamps `refreshedAt`. The switch, name and request flags are never changed. 422 `ai-model-not-in-catalogue` when the provider no longer lists it; 503 `ai-catalogue-unavailable`. 404 unknown id. Audited (`ai.model.update`, `refresh` = true).",
+        "operationId": "RefreshAiModel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiModelDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/ai/models/{id}/tests": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Test a model for a feature (SuperAdmin)",
+        "description": "Runs the feature's fixed canary (`featureKey`: a built feature) on this model only — no fallback — through the feature's real prompts, schema and validators; usage is recorded as tier `test`. A failed test is a result (`passed` false with `errorCode`), not an error. A pass allows assigning the model to the feature for 7 days (`validUntil`). Batch features are tested synchronously on the base slug. Each run is a paid AI call with a real provider: 20 an hour per user (429 with Retry-After). 404 unknown model. Audited (`ai.model.test`).",
+        "operationId": "RunAiModelTest",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunAiModelTestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiModelTestRunDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "A model's test runs (SuperAdmin)",
+        "description": "Newest first, `take` 1–200 (default 50), each with `validUntil` and `countsForAssignment`. 404 unknown model.",
+        "operationId": "ListAiModelTests",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "take",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiModelTestRunListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/ai/usage": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "AI usage and cost (SuperAdmin)",
+        "description": "Aggregates of every provider call (test runs included) for UTC days `from`..`to` inclusive (`yyyy-MM-dd`; default the last 30 days up to today; at most 400 days; `from` ≤ `to`, else 400), optionally one `feature` and one requested `model` slug, grouped by `groupBy` = `day` (default), `feature` or `model`. Each row and `totals`: calls, items, prompt/completion/reasoning/cached tokens, cost (USD), errors with `errorRate` and `errorsByOutcome`, fallbacks with `fallbackRate`, p50 and p95 latency. No user data.",
+        "operationId": "GetAiUsage",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "feature",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "groupBy",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/AiUsageGroupBy"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiUsageReportDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/ai/usage/errors": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Recent failed AI calls (SuperAdmin)",
+        "description": "The newest failed provider calls (`take` 1–200, default 50) in the same day range as the usage query, optionally one `feature` and one requested `model`: time, feature, tier, model, outcome, HTTP status, latency, source. No prompt or response content and no user data.",
+        "operationId": "ListAiUsageErrors",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "feature",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "take",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiErrorListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/me/billing/checkout-quote": {
       "post": {
         "tags": [
@@ -15949,6 +17396,35 @@
           }
         },
         "description": "Accepting the changed legal documents (`POST /api/v1/me/legal-acceptance`)."
+      },
+      "AddAiModelRequest": {
+        "required": [
+          "slug",
+          "displayName",
+          "enabled"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "description": "The exact slug the catalogue lists (max 140), e.g. `mistralai/mistral-large-3`."
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Optional name (1–200 chars plain text); default the catalogue's name."
+          },
+          "enabled": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Optional; default true."
+          }
+        },
+        "description": "A model to register from the provider's catalogue (`POST /api/v1/admin/ai/models`)."
       },
       "AddFridgeItemDto": {
         "required": [
@@ -18054,6 +19530,1390 @@
         },
         "description": "A withdrawal notice as the admin sees it."
       },
+      "AiCallOutcome": {
+        "enum": [
+          "success",
+          "httpError",
+          "timeout",
+          "schemaInvalid",
+          "truncated",
+          "blocked",
+          "budget",
+          "disabled",
+          "transportError"
+        ],
+        "type": "string"
+      },
+      "AiCallSource": {
+        "enum": [
+          "api",
+          "importer"
+        ],
+        "type": "string"
+      },
+      "AiCallTier": {
+        "enum": [
+          "primary",
+          "fallback",
+          "test"
+        ],
+        "type": "string"
+      },
+      "AiCatalogueModelDto": {
+        "required": [
+          "slug",
+          "name",
+          "capabilities",
+          "pricing",
+          "batchCapable",
+          "isBatchSlug",
+          "supportsTemperature",
+          "registeredModelId"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "description": "The provider slug."
+          },
+          "name": {
+            "type": "string",
+            "description": "The provider's name."
+          },
+          "capabilities": {
+            "description": "What it can do.",
+            "$ref": "#/components/schemas/AiModelCapabilitiesDto"
+          },
+          "pricing": {
+            "description": "Its prices.",
+            "$ref": "#/components/schemas/AiModelPricingDto"
+          },
+          "batchCapable": {
+            "type": "boolean",
+            "description": "A `:batch` id exists for it."
+          },
+          "isBatchSlug": {
+            "type": "boolean",
+            "description": "The slug ends with `:batch`."
+          },
+          "supportsTemperature": {
+            "type": "boolean",
+            "description": "The supported parameters include `temperature`."
+          },
+          "registeredModelId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The registered model with this slug, or null when not registered.",
+            "format": "uuid"
+          }
+        },
+        "description": "One model the provider offers."
+      },
+      "AiCatalogueResponse": {
+        "required": [
+          "total",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "Matching models before `take`.",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiCatalogueModelDto"
+            },
+            "description": "At most `take`, by slug."
+          }
+        },
+        "description": "The filtered catalogue."
+      },
+      "AiCompatibilityIssueDto": {
+        "required": [
+          "code",
+          "severity",
+          "message",
+          "role",
+          "slug"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Stable code: `feature-unknown`, `feature-not-built`, `sync-batch-slug`, `batch-primary-not-batch-id`, `batch-primary-not-capable`, `batch-fallback-batch-slug`, `image-input-required`, `structured-outputs-unsupported`, `context-too-short`, `model-disabled`, `same-primary-and-fallback`, `capabilities-unknown`."
+          },
+          "severity": {
+            "description": "`error` refuses the assignment (422); `warning` is shown but does not block.",
+            "$ref": "#/components/schemas/AiIssueSeverity"
+          },
+          "message": {
+            "type": "string",
+            "description": "English explanation for logs and tooltips (the web app translates by `code`)."
+          },
+          "role": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The model the finding is about, or null for the whole route.",
+                "$ref": "#/components/schemas/AiModelRole"
+              }
+            ]
+          },
+          "slug": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "That model's slug, or null."
+          }
+        },
+        "description": "One compatibility finding (see `AiCompatibilityChecker`)."
+      },
+      "AiErrorEntryDto": {
+        "required": [
+          "createdAt",
+          "featureKey",
+          "tier",
+          "requestedModel",
+          "outcome",
+          "httpStatus",
+          "latencyMs",
+          "source"
+        ],
+        "type": "object",
+        "properties": {
+          "createdAt": {
+            "type": "string",
+            "description": "When (UTC).",
+            "format": "date-time"
+          },
+          "featureKey": {
+            "type": "string",
+            "description": "The feature."
+          },
+          "tier": {
+            "description": "`primary`, `fallback` or `test`.",
+            "$ref": "#/components/schemas/AiCallTier"
+          },
+          "requestedModel": {
+            "type": "string",
+            "description": "The slug that was asked for."
+          },
+          "outcome": {
+            "description": "How it ended.",
+            "$ref": "#/components/schemas/AiCallOutcome"
+          },
+          "httpStatus": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The provider's HTTP status, or null.",
+            "format": "int32"
+          },
+          "latencyMs": {
+            "type": "integer",
+            "description": "How long it took.",
+            "format": "int32"
+          },
+          "source": {
+            "description": "`api` or `importer`.",
+            "$ref": "#/components/schemas/AiCallSource"
+          }
+        },
+        "description": "One failed provider call (no content, no user)."
+      },
+      "AiErrorListResponse": {
+        "required": [
+          "from",
+          "to",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "First day (UTC, inclusive).",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "description": "Last day (UTC, inclusive).",
+            "format": "date"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiErrorEntryDto"
+            },
+            "description": "Newest first."
+          }
+        },
+        "description": "Recent failed calls."
+      },
+      "AiExecutionMode": {
+        "enum": [
+          "sync",
+          "batch"
+        ],
+        "type": "string"
+      },
+      "AiFeatureDetailDto": {
+        "required": [
+          "feature",
+          "issues",
+          "primaryTest",
+          "fallbackTest"
+        ],
+        "type": "object",
+        "properties": {
+          "feature": {
+            "description": "The feature and its route.",
+            "$ref": "#/components/schemas/AiFeatureDto"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiCompatibilityIssueDto"
+            },
+            "description": "The compatibility findings of the current route (errors would refuse a save)."
+          },
+          "primaryTest": {
+            "description": "The primary model's latest passing test for this feature.",
+            "$ref": "#/components/schemas/AiModelTestStatusDto"
+          },
+          "fallbackTest": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The fallback model's, or null without a fallback.",
+                "$ref": "#/components/schemas/AiModelTestStatusDto"
+              }
+            ]
+          }
+        },
+        "description": "One feature with its compatibility and test status."
+      },
+      "AiFeatureDto": {
+        "required": [
+          "key",
+          "mode",
+          "userFacing",
+          "needsImage",
+          "minContextLength",
+          "canBeEnabled",
+          "notBuilt",
+          "testable",
+          "enabled",
+          "available",
+          "primary",
+          "fallback",
+          "parameters",
+          "existing",
+          "updatedAt",
+          "updatedBy",
+          "rowVersion",
+          "last24h"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The feature key, e.g. `translate-user-recipe`."
+          },
+          "mode": {
+            "description": "`sync` (chat completions) or `batch` (the provider's batch API).",
+            "$ref": "#/components/schemas/AiExecutionMode"
+          },
+          "userFacing": {
+            "type": "boolean",
+            "description": "Runs inside a user's request (the total timeout is one budget for primary plus fallback)."
+          },
+          "needsImage": {
+            "type": "boolean",
+            "description": "The model must accept image input."
+          },
+          "minContextLength": {
+            "type": "integer",
+            "description": "The smallest context window the feature needs.",
+            "format": "int32"
+          },
+          "canBeEnabled": {
+            "type": "boolean",
+            "description": "False for a reserved feature that is not built (`web-recipe-search`)."
+          },
+          "notBuilt": {
+            "type": "boolean",
+            "description": "The opposite of `canBeEnabled`: show \"not built\"."
+          },
+          "testable": {
+            "type": "boolean",
+            "description": "The feature has a canary, so models can be tested for it."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "The feature's switch."
+          },
+          "available": {
+            "type": "boolean",
+            "description": "Enabled and the global kill switch is off."
+          },
+          "primary": {
+            "description": "The primary model.",
+            "$ref": "#/components/schemas/AiModelRefDto"
+          },
+          "fallback": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The fallback model, or null.",
+                "$ref": "#/components/schemas/AiModelRefDto"
+              }
+            ]
+          },
+          "parameters": {
+            "description": "Overrides and effective values.",
+            "$ref": "#/components/schemas/AiFeatureParametersDto"
+          },
+          "existing": {
+            "type": "boolean",
+            "description": "Seeded from the configuration and not changed since (\"existing, not re-tested\")."
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Last change (UTC).",
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Who changed it last, or null (the seed).",
+            "format": "uuid"
+          },
+          "rowVersion": {
+            "type": "string",
+            "description": "Send it back with `PUT` (base64); a stale one answers 409 `ai-config-changed`."
+          },
+          "last24h": {
+            "description": "Usage of the last 24 hours.",
+            "$ref": "#/components/schemas/AiFeatureUsageSummaryDto"
+          }
+        },
+        "description": "One routable AI feature and its route."
+      },
+      "AiFeatureListResponse": {
+        "required": [
+          "aiEnabled",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "aiEnabled": {
+            "type": "boolean",
+            "description": "The global kill switch: false stops every feature."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiFeatureDto"
+            },
+            "description": "In catalogue order."
+          }
+        },
+        "description": "Every routable feature."
+      },
+      "AiFeatureParametersDto": {
+        "required": [
+          "attemptTimeoutMs",
+          "effectiveAttemptTimeoutMs",
+          "totalTimeoutMs",
+          "effectiveTotalTimeoutMs",
+          "effectiveCallTimeoutMs",
+          "maxRetries",
+          "effectiveMaxRetries",
+          "transientRetries",
+          "effectiveTransientRetries",
+          "temperature",
+          "effectiveTemperature",
+          "maxOutputTokens",
+          "effectiveMaxOutputTokens",
+          "structuredOutputs",
+          "effectiveStructuredOutputs",
+          "imageFirst",
+          "dataCollectionDeny"
+        ],
+        "type": "object",
+        "properties": {
+          "attemptTimeoutMs": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Override of one HTTP attempt's timeout, or null.",
+            "format": "int32"
+          },
+          "effectiveAttemptTimeoutMs": {
+            "type": "integer",
+            "description": "The attempt timeout in use.",
+            "format": "int32"
+          },
+          "totalTimeoutMs": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Override of the total timeout, or null. For a user-facing feature it is one budget for primary plus fallback.",
+            "format": "int32"
+          },
+          "effectiveTotalTimeoutMs": {
+            "type": "integer",
+            "description": "The total timeout in use.",
+            "format": "int32"
+          },
+          "effectiveCallTimeoutMs": {
+            "type": "integer",
+            "description": "One model call with its retries (user-facing: at most half the total).",
+            "format": "int32"
+          },
+          "maxRetries": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Override of the retries, or null.",
+            "format": "int32"
+          },
+          "effectiveMaxRetries": {
+            "type": "integer",
+            "description": "The retries in use.",
+            "format": "int32"
+          },
+          "transientRetries": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Override of the transient (408/429/5xx/network) retries, or null (= max retries).",
+            "format": "int32"
+          },
+          "effectiveTransientRetries": {
+            "type": "integer",
+            "description": "The transient retries in use.",
+            "format": "int32"
+          },
+          "temperature": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Override of the temperature, or null.",
+            "format": "double"
+          },
+          "effectiveTemperature": {
+            "type": "number",
+            "description": "The temperature in use (sent only to models with `sendsTemperature`).",
+            "format": "double"
+          },
+          "maxOutputTokens": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Override of the output-token cap, or null.",
+            "format": "int32"
+          },
+          "effectiveMaxOutputTokens": {
+            "type": "integer",
+            "description": "The output-token cap in use.",
+            "format": "int32"
+          },
+          "structuredOutputs": {
+            "type": "boolean",
+            "description": "The route's switch (it can only turn the global one off)."
+          },
+          "effectiveStructuredOutputs": {
+            "type": "boolean",
+            "description": "Global switch and route switch."
+          },
+          "imageFirst": {
+            "type": "boolean",
+            "description": "Requests with images send the image before the text (vision)."
+          },
+          "dataCollectionDeny": {
+            "type": "boolean",
+            "description": "Providers that keep prompts are refused (`data_collection: deny`); seeded on for vision."
+          }
+        },
+        "description": "A route's parameters: each override (null = the global setting) next to the effective value the router uses. Durations\nare milliseconds."
+      },
+      "AiFeatureUsageSummaryDto": {
+        "required": [
+          "calls",
+          "errors",
+          "errorRate",
+          "fallbacks",
+          "fallbackRate",
+          "successRate",
+          "costUsd",
+          "p95LatencyMs"
+        ],
+        "type": "object",
+        "properties": {
+          "calls": {
+            "type": "integer",
+            "description": "Provider calls.",
+            "format": "int64"
+          },
+          "errors": {
+            "type": "integer",
+            "description": "Calls that did not succeed.",
+            "format": "int64"
+          },
+          "errorRate": {
+            "type": "number",
+            "description": "Errors ÷ calls (0 without calls).",
+            "format": "double"
+          },
+          "fallbacks": {
+            "type": "integer",
+            "description": "Calls served by the fallback model.",
+            "format": "int64"
+          },
+          "fallbackRate": {
+            "type": "number",
+            "description": "Fallbacks ÷ calls (0 without calls).",
+            "format": "double"
+          },
+          "successRate": {
+            "type": "number",
+            "description": "1 − error rate (1 without calls).",
+            "format": "double"
+          },
+          "costUsd": {
+            "type": "number",
+            "description": "Cost in USD.",
+            "format": "double"
+          },
+          "p95LatencyMs": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "95th-percentile latency, or null.",
+            "format": "int32"
+          }
+        },
+        "description": "A feature's usage in the last 24 hours (test runs included)."
+      },
+      "AiIssueSeverity": {
+        "enum": [
+          "error",
+          "warning"
+        ],
+        "type": "string"
+      },
+      "AiModelAssignmentDto": {
+        "required": [
+          "featureKey",
+          "role",
+          "featureEnabled"
+        ],
+        "type": "object",
+        "properties": {
+          "featureKey": {
+            "type": "string",
+            "description": "The feature."
+          },
+          "role": {
+            "description": "Primary or fallback.",
+            "$ref": "#/components/schemas/AiModelRole"
+          },
+          "featureEnabled": {
+            "type": "boolean",
+            "description": "Whether that feature is switched on."
+          }
+        },
+        "description": "Where a model is assigned."
+      },
+      "AiModelCapabilitiesDto": {
+        "required": [
+          "contextLength",
+          "inputModalities",
+          "supportedParameters",
+          "acceptsImages",
+          "supportsStructuredOutputs",
+          "known"
+        ],
+        "type": "object",
+        "properties": {
+          "contextLength": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The context window in tokens, or null when unknown.",
+            "format": "int32"
+          },
+          "inputModalities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "E.g. `text`, `image`."
+          },
+          "supportedParameters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "E.g. `temperature`, `response_format`, `structured_outputs`, `reasoning`."
+          },
+          "acceptsImages": {
+            "type": "boolean",
+            "description": "The input modalities include `image`."
+          },
+          "supportsStructuredOutputs": {
+            "type": "boolean",
+            "description": "The supported parameters include `structured_outputs` or `response_format`."
+          },
+          "known": {
+            "type": "boolean",
+            "description": "False when the provider reported neither modalities nor parameters (refresh the model)."
+          }
+        },
+        "description": "What the provider reports a model can do. Empty lists mean \"unknown\" (no rule is enforced on them)."
+      },
+      "AiModelDto": {
+        "required": [
+          "id",
+          "slug",
+          "displayName",
+          "provider",
+          "enabled",
+          "source",
+          "capabilities",
+          "pricing",
+          "batchCapable",
+          "isBatchSlug",
+          "sendsTemperature",
+          "disableReasoning",
+          "createdAt",
+          "refreshedAt",
+          "rowVersion",
+          "assignedTo",
+          "latestTests"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The model id.",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string",
+            "description": "The provider slug (unique)."
+          },
+          "displayName": {
+            "type": "string",
+            "description": "The display name."
+          },
+          "provider": {
+            "type": "string",
+            "description": "The provider, e.g. `OpenRouter`."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Disabled models cannot be assigned."
+          },
+          "source": {
+            "description": "`seeded` (from the configuration) or `added` (from the catalogue).",
+            "$ref": "#/components/schemas/AiModelSource"
+          },
+          "capabilities": {
+            "description": "The capability snapshot.",
+            "$ref": "#/components/schemas/AiModelCapabilitiesDto"
+          },
+          "pricing": {
+            "description": "The price snapshot.",
+            "$ref": "#/components/schemas/AiModelPricingDto"
+          },
+          "batchCapable": {
+            "type": "boolean",
+            "description": "The provider lists a `:batch` id for it."
+          },
+          "isBatchSlug": {
+            "type": "boolean",
+            "description": "The slug ends with `:batch` (batch API only; never a real-time feature)."
+          },
+          "sendsTemperature": {
+            "type": "boolean",
+            "description": "The temperature is sent to this model."
+          },
+          "disableReasoning": {
+            "type": "boolean",
+            "description": "Requests ask the model not to reason."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Registered (UTC).",
+            "format": "date-time"
+          },
+          "refreshedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The snapshot was last re-read from the catalogue (UTC), or null.",
+            "format": "date-time"
+          },
+          "rowVersion": {
+            "type": "string",
+            "description": "Send it back with `PATCH` (base64)."
+          },
+          "assignedTo": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiModelAssignmentDto"
+            },
+            "description": "The routes that use it."
+          },
+          "latestTests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiModelTestRunDto"
+            },
+            "description": "The newest test run per feature, newest first."
+          }
+        },
+        "description": "A registered model."
+      },
+      "AiModelListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiModelDto"
+            },
+            "description": "By slug."
+          }
+        },
+        "description": "The model registry."
+      },
+      "AiModelPricingDto": {
+        "required": [
+          "promptPerMillionUsd",
+          "completionPerMillionUsd",
+          "imageUsd",
+          "requestUsd"
+        ],
+        "type": "object",
+        "properties": {
+          "promptPerMillionUsd": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Per million prompt (input) tokens.",
+            "format": "double"
+          },
+          "completionPerMillionUsd": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Per million completion (output) tokens.",
+            "format": "double"
+          },
+          "imageUsd": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Per input image.",
+            "format": "double"
+          },
+          "requestUsd": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Per request.",
+            "format": "double"
+          }
+        },
+        "description": "A model's prices (USD). Null when the provider gave none."
+      },
+      "AiModelRefDto": {
+        "required": [
+          "id",
+          "slug",
+          "displayName",
+          "enabled"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The registered model's id.",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string",
+            "description": "The provider slug, e.g. `google/gemma-4-31b-it`."
+          },
+          "displayName": {
+            "type": "string",
+            "description": "The display name."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "False when the model is disabled."
+          }
+        },
+        "description": "A model on a route, by reference."
+      },
+      "AiModelRole": {
+        "enum": [
+          "primary",
+          "fallback"
+        ],
+        "type": "string"
+      },
+      "AiModelSource": {
+        "enum": [
+          "seeded",
+          "added"
+        ],
+        "type": "string"
+      },
+      "AiModelTestRunDto": {
+        "required": [
+          "id",
+          "modelId",
+          "featureKey",
+          "passed",
+          "errorCode",
+          "errorDetail",
+          "latencyMs",
+          "promptTokens",
+          "completionTokens",
+          "costUsd",
+          "ingredientAccuracy",
+          "actorId",
+          "createdAt",
+          "validUntil",
+          "countsForAssignment"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The run id.",
+            "format": "uuid"
+          },
+          "modelId": {
+            "type": "string",
+            "description": "The tested model.",
+            "format": "uuid"
+          },
+          "featureKey": {
+            "type": "string",
+            "description": "The feature whose canary ran."
+          },
+          "passed": {
+            "type": "boolean",
+            "description": "The feature's own schema and validators accepted the answer."
+          },
+          "errorCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why it failed: `feature-not-testable`, `validation-failed`, `timeout`, `provider-error`, `budget-exceeded`, `ai-unavailable`, `unsupported-language`; null when passed."
+          },
+          "errorDetail": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Plain-text detail (max 500), or null."
+          },
+          "latencyMs": {
+            "type": "integer",
+            "description": "Run time.",
+            "format": "int32"
+          },
+          "promptTokens": {
+            "type": "integer",
+            "description": "Prompt tokens used.",
+            "format": "int32"
+          },
+          "completionTokens": {
+            "type": "integer",
+            "description": "Completion tokens used.",
+            "format": "int32"
+          },
+          "costUsd": {
+            "type": "number",
+            "description": "Cost in USD.",
+            "format": "double"
+          },
+          "ingredientAccuracy": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Translation canaries only: advisory share (0–1) of ingredient names that matched the expected names.",
+            "format": "double"
+          },
+          "actorId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The SuperAdmin who ran it, or null.",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it ran (UTC).",
+            "format": "date-time"
+          },
+          "validUntil": {
+            "type": "string",
+            "description": "A passing run allows assigning the model to the feature until then (7 days).",
+            "format": "date-time"
+          },
+          "countsForAssignment": {
+            "type": "boolean",
+            "description": "Passed and still within the 7 days."
+          }
+        },
+        "description": "One stored model test run (no prompt or response content)."
+      },
+      "AiModelTestRunListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiModelTestRunDto"
+            },
+            "description": "Newest first."
+          }
+        },
+        "description": "A model's test runs."
+      },
+      "AiModelTestStatusDto": {
+        "required": [
+          "modelId",
+          "slug",
+          "role",
+          "newToRoute",
+          "testRequired",
+          "latestPassing",
+          "satisfied"
+        ],
+        "type": "object",
+        "properties": {
+          "modelId": {
+            "type": "string",
+            "description": "The model.",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Its slug."
+          },
+          "role": {
+            "description": "Its role on the (proposed) route.",
+            "$ref": "#/components/schemas/AiModelRole"
+          },
+          "newToRoute": {
+            "type": "boolean",
+            "description": "The model is not on the current route in any role."
+          },
+          "testRequired": {
+            "type": "boolean",
+            "description": "New to the route: a passing test for this feature within 7 days is needed."
+          },
+          "latestPassing": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The newest passing test of the model for the feature within 7 days, or null.",
+                "$ref": "#/components/schemas/AiModelTestRunDto"
+              }
+            ]
+          },
+          "satisfied": {
+            "type": "boolean",
+            "description": "No test is required, or a passing one exists."
+          }
+        },
+        "description": "Whether a model may be (or stay) assigned to a feature's route under the \"test before activation\" rule."
+      },
+      "AiOutcomeCountDto": {
+        "required": [
+          "outcome",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "description": "The outcome.",
+            "$ref": "#/components/schemas/AiCallOutcome"
+          },
+          "count": {
+            "type": "integer",
+            "description": "The number of calls.",
+            "format": "int64"
+          }
+        },
+        "description": "How many calls ended with one outcome."
+      },
+      "AiOverviewDto": {
+        "required": [
+          "provider",
+          "apiKeyConfigured",
+          "realCalls",
+          "aiEnabled",
+          "settings",
+          "monthToDate",
+          "featureCount",
+          "enabledFeatureCount",
+          "modelCount",
+          "configVersion",
+          "seededAt",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "description": "`Ai:Provider`: `Fake` (no real calls), `OpenRouter` or `Gemini`."
+          },
+          "apiKeyConfigured": {
+            "type": "boolean",
+            "description": "Whether the provider's API key is configured (the key itself is never shown)."
+          },
+          "realCalls": {
+            "type": "boolean",
+            "description": "True when AI calls reach a real provider."
+          },
+          "aiEnabled": {
+            "type": "boolean",
+            "description": "The kill switch: false stops every AI call."
+          },
+          "settings": {
+            "description": "The global settings.",
+            "$ref": "#/components/schemas/AiSettingsDto"
+          },
+          "monthToDate": {
+            "description": "Usage from the first day of the current UTC month until now (`key` = `yyyy-MM`).",
+            "$ref": "#/components/schemas/AiUsageRowDto"
+          },
+          "featureCount": {
+            "type": "integer",
+            "description": "Routable features.",
+            "format": "int32"
+          },
+          "enabledFeatureCount": {
+            "type": "integer",
+            "description": "Features switched on.",
+            "format": "int32"
+          },
+          "modelCount": {
+            "type": "integer",
+            "description": "Registered models.",
+            "format": "int32"
+          },
+          "configVersion": {
+            "type": "integer",
+            "description": "Bumped by every configuration write.",
+            "format": "int64"
+          },
+          "seededAt": {
+            "type": "string",
+            "description": "When the configuration was seeded (UTC).",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Last configuration write (UTC).",
+            "format": "date-time"
+          }
+        },
+        "description": "The landing card of SuperAdmin → AI Management."
+      },
+      "AiSettingsDto": {
+        "required": [
+          "aiEnabled",
+          "requestsPerMinute",
+          "maxRequestsPerDay",
+          "maxRetryAttempts",
+          "retryBaseDelayMs",
+          "maxRetryDelayMs",
+          "attemptTimeoutMs",
+          "totalTimeoutMs",
+          "temperature",
+          "maxOutputTokens",
+          "bulkMaxOutputTokens",
+          "structuredOutputs"
+        ],
+        "type": "object",
+        "properties": {
+          "aiEnabled": {
+            "type": "boolean",
+            "description": "The global kill switch: false stops every AI call (features answer \"AI unavailable\")."
+          },
+          "requestsPerMinute": {
+            "type": "integer",
+            "description": "Provider requests per minute (1–1,000).",
+            "format": "int32"
+          },
+          "maxRequestsPerDay": {
+            "type": "integer",
+            "description": "Provider requests per UTC day (1–100,000).",
+            "format": "int32"
+          },
+          "maxRetryAttempts": {
+            "type": "integer",
+            "description": "Default retries per call (1–10).",
+            "format": "int32"
+          },
+          "retryBaseDelayMs": {
+            "type": "integer",
+            "description": "First retry delay (100–60,000 ms).",
+            "format": "int32"
+          },
+          "maxRetryDelayMs": {
+            "type": "integer",
+            "description": "Longest retry delay (1,000–600,000 ms, at least the base delay).",
+            "format": "int32"
+          },
+          "attemptTimeoutMs": {
+            "type": "integer",
+            "description": "Default timeout of one HTTP attempt (5,000–1,800,000 ms).",
+            "format": "int32"
+          },
+          "totalTimeoutMs": {
+            "type": "integer",
+            "description": "Default timeout of one call with retries (at least the attempt timeout, at most 7,200,000 ms).",
+            "format": "int32"
+          },
+          "temperature": {
+            "type": "number",
+            "description": "Default temperature (0–2), sent only to models whose `sendsTemperature` is true.",
+            "format": "double"
+          },
+          "maxOutputTokens": {
+            "type": "integer",
+            "description": "Output-token cap of synchronous calls (256–262,144).",
+            "format": "int32"
+          },
+          "bulkMaxOutputTokens": {
+            "type": "integer",
+            "description": "Output-token cap of batch calls (256–262,144).",
+            "format": "int32"
+          },
+          "structuredOutputs": {
+            "type": "boolean",
+            "description": "Global switch for strict JSON-schema answers (a route can only turn it off)."
+          }
+        },
+        "description": "The global AI settings (the single `AiSettings` row). Durations are milliseconds."
+      },
+      "AiUsageGroupBy": {
+        "enum": [
+          "day",
+          "feature",
+          "model"
+        ],
+        "type": "string"
+      },
+      "AiUsageReportDto": {
+        "required": [
+          "from",
+          "to",
+          "feature",
+          "model",
+          "groupBy",
+          "rows",
+          "totals"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "First day (UTC, inclusive).",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "description": "Last day (UTC, inclusive).",
+            "format": "date"
+          },
+          "feature": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The feature filter, or null."
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The model filter, or null."
+          },
+          "groupBy": {
+            "description": "The grouping.",
+            "$ref": "#/components/schemas/AiUsageGroupBy"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiUsageRowDto"
+            },
+            "description": "One row per group, ordered by key."
+          },
+          "totals": {
+            "description": "All groups together (`key` = `total`).",
+            "$ref": "#/components/schemas/AiUsageRowDto"
+          }
+        },
+        "description": "Usage aggregates."
+      },
+      "AiUsageRowDto": {
+        "required": [
+          "key",
+          "calls",
+          "items",
+          "promptTokens",
+          "completionTokens",
+          "reasoningTokens",
+          "cachedTokens",
+          "costUsd",
+          "errors",
+          "errorRate",
+          "errorsByOutcome",
+          "fallbacks",
+          "fallbackRate",
+          "p50LatencyMs",
+          "p95LatencyMs"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The group: a UTC day `yyyy-MM-dd`, a feature key, a model slug, `yyyy-MM` for month-to-date or `total`."
+          },
+          "calls": {
+            "type": "integer",
+            "description": "Provider calls (rows).",
+            "format": "int64"
+          },
+          "items": {
+            "type": "integer",
+            "description": "Items processed (a batch row counts its items).",
+            "format": "int64"
+          },
+          "promptTokens": {
+            "type": "integer",
+            "description": "Prompt tokens.",
+            "format": "int64"
+          },
+          "completionTokens": {
+            "type": "integer",
+            "description": "Completion tokens.",
+            "format": "int64"
+          },
+          "reasoningTokens": {
+            "type": "integer",
+            "description": "Reasoning tokens.",
+            "format": "int64"
+          },
+          "cachedTokens": {
+            "type": "integer",
+            "description": "Cached prompt tokens.",
+            "format": "int64"
+          },
+          "costUsd": {
+            "type": "number",
+            "description": "Cost in USD (estimated from stored prices where the provider gave none).",
+            "format": "double"
+          },
+          "errors": {
+            "type": "integer",
+            "description": "Calls whose outcome is not `success`.",
+            "format": "int64"
+          },
+          "errorRate": {
+            "type": "number",
+            "description": "Errors ÷ calls (0 without calls).",
+            "format": "double"
+          },
+          "errorsByOutcome": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiOutcomeCountDto"
+            },
+            "description": "The errors per outcome."
+          },
+          "fallbacks": {
+            "type": "integer",
+            "description": "Calls served on the fallback tier.",
+            "format": "int64"
+          },
+          "fallbackRate": {
+            "type": "number",
+            "description": "Fallbacks ÷ calls (0 without calls).",
+            "format": "double"
+          },
+          "p50LatencyMs": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Median latency, or null without calls.",
+            "format": "int32"
+          },
+          "p95LatencyMs": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "95th-percentile latency, or null without calls.",
+            "format": "int32"
+          }
+        },
+        "description": "Usage totals for a period (test runs included: they cost money too)."
+      },
       "ApprovalAction": {
         "enum": [
           "approve",
@@ -18407,7 +21267,8 @@
           "canModerateCompanyRecipes",
           "canManageOrganizations",
           "canUseSmartBasket",
-          "smartBasketEnabled"
+          "smartBasketEnabled",
+          "canManageAi"
         ],
         "type": "object",
         "properties": {
@@ -18590,6 +21451,10 @@
           "smartBasketEnabled": {
             "type": "boolean",
             "description": "The Smart Shopping Basket is switched on for this deployment (`ShoppingBasket:Enabled`), whatever the caller's plan.\nWhen false, hide the basket entry points instead of showing the Pro upsell; when true and\nCanUseSmartBasket is false, the caller is below Pro (show the upsell)."
+          },
+          "canManageAi": {
+            "type": "boolean",
+            "description": "SuperAdmin → AI Management (`/admin/ai`): AI models, feature routes, global AI settings, model tests and usage. SuperAdmin\nonly (signed in with TOTP); show the nav link only when true."
           }
         },
         "description": "What the signed-in user may do. Computed on the server from the role level (`Capabilities.For`), so the\nweb app never re-derives the rules; the server checks them again on every request. Every limit is per account;\n<b>null</b> means unlimited."
@@ -18733,6 +21598,90 @@
           }
         },
         "description": "A role change (`PUT /api/v1/admin/users/{id}/role`)."
+      },
+      "CheckAiFeatureRequest": {
+        "required": [
+          "enabled",
+          "primaryModelId",
+          "fallbackModelId",
+          "structuredOutputs"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "The proposed switch."
+          },
+          "primaryModelId": {
+            "type": "string",
+            "description": "The proposed primary model.",
+            "format": "uuid"
+          },
+          "fallbackModelId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The proposed fallback model, or null.",
+            "format": "uuid"
+          },
+          "structuredOutputs": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "The proposed route switch, or null to keep the current one."
+          }
+        },
+        "description": "A proposed assignment to dry-run (`POST /api/v1/admin/ai/features/{key}/check`). Nothing is saved."
+      },
+      "CheckAiFeatureResponse": {
+        "required": [
+          "compatible",
+          "testRequirementMet",
+          "canSave",
+          "issues",
+          "primary",
+          "fallback"
+        ],
+        "type": "object",
+        "properties": {
+          "compatible": {
+            "type": "boolean",
+            "description": "No compatibility error."
+          },
+          "testRequirementMet": {
+            "type": "boolean",
+            "description": "Every model new to the route has a passing test for the feature within 7 days."
+          },
+          "canSave": {
+            "type": "boolean",
+            "description": "Compatible and the test requirement is met."
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiCompatibilityIssueDto"
+            },
+            "description": "Every finding, errors and warnings."
+          },
+          "primary": {
+            "description": "The proposed primary's test status.",
+            "$ref": "#/components/schemas/AiModelTestStatusDto"
+          },
+          "fallback": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The proposed fallback's, or null.",
+                "$ref": "#/components/schemas/AiModelTestStatusDto"
+              }
+            ]
+          }
+        },
+        "description": "The dry-run result: what a save of this proposal would answer."
       },
       "CheckoutQuoteRequest": {
         "required": [
@@ -26564,6 +29513,19 @@
         "type": "string",
         "description": "The role levels, ordered: each level inherits everything below it (SuperAdmin ⊃ Admin ⊃ Premium ⊃ Pro ⊃ User).\nRoleLevel.None is a caller with no recognised role (a guest)."
       },
+      "RunAiModelTestRequest": {
+        "required": [
+          "featureKey"
+        ],
+        "type": "object",
+        "properties": {
+          "featureKey": {
+            "type": "string",
+            "description": "The feature whose canary runs (a built feature)."
+          }
+        },
+        "description": "A model test to run (`POST /api/v1/admin/ai/models/{id}/tests`)."
+      },
       "SavedMenuDto": {
         "required": [
           "menuId",
@@ -28821,6 +31783,240 @@
           }
         },
         "description": "An unmatched label and how often the AI reported it."
+      },
+      "UpdateAiFeatureRequest": {
+        "required": [
+          "enabled",
+          "primaryModelId",
+          "fallbackModelId",
+          "attemptTimeoutMs",
+          "totalTimeoutMs",
+          "maxRetries",
+          "transientRetries",
+          "temperature",
+          "maxOutputTokens",
+          "structuredOutputs",
+          "imageFirst",
+          "dataCollectionDeny",
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "The feature's switch (`web-recipe-search` cannot be switched on)."
+          },
+          "primaryModelId": {
+            "type": "string",
+            "description": "The primary model (registered).",
+            "format": "uuid"
+          },
+          "fallbackModelId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The fallback model, different from the primary, or null.",
+            "format": "uuid"
+          },
+          "attemptTimeoutMs": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "2,000–1,800,000, or null (global). User-facing features: at most 240,000.",
+            "format": "int32"
+          },
+          "totalTimeoutMs": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "At least the attempt timeout, at most 7,200,000, or null (global). User-facing features: at most 240,000.",
+            "format": "int32"
+          },
+          "maxRetries": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "1–10, or null (global).",
+            "format": "int32"
+          },
+          "transientRetries": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "1–10, or null (= max retries).",
+            "format": "int32"
+          },
+          "temperature": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "0–2, or null (global).",
+            "format": "double"
+          },
+          "maxOutputTokens": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "256–262,144, or null (global).",
+            "format": "int32"
+          },
+          "structuredOutputs": {
+            "type": "boolean",
+            "description": "The route's switch."
+          },
+          "imageFirst": {
+            "type": "boolean",
+            "description": "Requests with images send the image before the text (only matters for vision)."
+          },
+          "dataCollectionDeny": {
+            "type": "boolean",
+            "description": "Refuse providers that keep prompts (`data_collection: deny`); applies to every request of the route."
+          },
+          "rowVersion": {
+            "type": "string",
+            "description": "The `rowVersion` read with the feature (base64)."
+          }
+        },
+        "description": "A feature's new route (`PUT /api/v1/admin/ai/features/{key}`). Every field is written as given: null clears an override.\nDurations are milliseconds."
+      },
+      "UpdateAiFeatureResponse": {
+        "required": [
+          "feature",
+          "warnings"
+        ],
+        "type": "object",
+        "properties": {
+          "feature": {
+            "description": "The feature after the save.",
+            "$ref": "#/components/schemas/AiFeatureDto"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiCompatibilityIssueDto"
+            },
+            "description": "Compatibility warnings (e.g. `capabilities-unknown`)."
+          }
+        },
+        "description": "The saved route and the warnings that did not block it."
+      },
+      "UpdateAiModelRequest": {
+        "required": [
+          "enabled",
+          "displayName",
+          "sendsTemperature",
+          "disableReasoning",
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "False disables it (409 `ai-model-in-use` while assigned)."
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "1–200 chars plain text."
+          },
+          "sendsTemperature": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Send the temperature to this model."
+          },
+          "disableReasoning": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Ask the model not to reason."
+          },
+          "rowVersion": {
+            "type": "string",
+            "description": "The `rowVersion` read with the model (base64)."
+          }
+        },
+        "description": "A partial model update (`PATCH /api/v1/admin/ai/models/{id}`). Null leaves a value as it is; at least one value is required."
+      },
+      "UpdateAiSettingsRequest": {
+        "required": [
+          "aiEnabled",
+          "requestsPerMinute",
+          "maxRequestsPerDay",
+          "maxRetryAttempts",
+          "retryBaseDelayMs",
+          "maxRetryDelayMs",
+          "attemptTimeoutMs",
+          "totalTimeoutMs",
+          "temperature",
+          "maxOutputTokens",
+          "bulkMaxOutputTokens",
+          "structuredOutputs"
+        ],
+        "type": "object",
+        "properties": {
+          "aiEnabled": {
+            "type": "boolean"
+          },
+          "requestsPerMinute": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxRequestsPerDay": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxRetryAttempts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "retryBaseDelayMs": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxRetryDelayMs": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "attemptTimeoutMs": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalTimeoutMs": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "temperature": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxOutputTokens": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bulkMaxOutputTokens": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "structuredOutputs": {
+            "type": "boolean"
+          }
+        },
+        "description": "The new global settings (`PUT /api/v1/admin/ai/settings`): every field, with the ranges of AiSettingsDto.\nThere is no rowVersion: the last write wins."
       },
       "UpdateCatalogueHintsRequest": {
         "required": [

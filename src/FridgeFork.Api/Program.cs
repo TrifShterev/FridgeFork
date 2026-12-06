@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using FridgeFork.Api.Ai;
 using FridgeFork.Api.Auth;
 using FridgeFork.Api.Billing;
 using FridgeFork.Api.Catalogue;
@@ -22,7 +23,9 @@ using FridgeFork.Application.Site;
 using FridgeFork.Application.Users;
 using FridgeFork.Application.Users.Auth;
 using FridgeFork.Application.UserRecipes;
+using FridgeFork.Application.Abstractions.Ai;
 using FridgeFork.Infrastructure.Ai;
+using FridgeFork.Infrastructure.Ai.Routing;
 using FridgeFork.Infrastructure.Auth;
 using FridgeFork.Infrastructure.Email;
 using FridgeFork.Infrastructure.Payments;
@@ -142,6 +145,12 @@ try
     //
     builder.Services.AddPersistence(builder.Configuration);  // domain-data
     builder.Services.AddAi(builder.Configuration);           // ai-integration (Ai:Provider defaults to Fake)
+
+    // AI Management: the API is the host that seeds the managed AI configuration (first read on an empty database, from the
+    // effective Ai:OpenRouter options; usage rows are then recorded with source Api). The router is lazy: nothing is read at
+    // start-up. The importer never seeds. SuperAdmin → AI Management shows the provider and whether its key is set.
+    builder.Services.Configure<AiRoutingOptions>(routing => routing.SeedIfEmpty = true);
+    builder.Services.AddSingleton<IAiProviderStatus, AiProviderStatus>();
 
     // Limits:{Free,Pro,Premium}:{RecipeSpins,MenuSpins,SavedRecipes,SavedMenus,CustomMenus,Cookbooks,PlannerDaysAhead}
     // (defaults 1/1/1/1/0/0/0, 5/5/3/3/3/2/14, ∞/∞/99/99/99/99/366; null = unlimited), read lazily so test hosts can
@@ -303,6 +312,11 @@ try
     // ---------------------------------------------------------------- SnapMyFridge retention
     // Daily: deletes scan history older than SnapFridge:HistoryRetentionDays (default 90). First run 10 minutes after start.
     builder.Services.AddHostedService<FridgeScanRetentionWorker>();
+
+    // ---------------------------------------------------------------- AI usage-log retention
+    // Daily: deletes AiCallLogs rows older than 400 days in bounded batches. First run 15 minutes after start; skipped until
+    // domain-data registers IAiCallLogRetention.
+    builder.Services.AddHostedService<AiCallLogRetentionWorker>();
 
     // ---------------------------------------------------------------- DI validation
     // Development validates the container (scopes and every registration) on build, so a missing port fails start-up.

@@ -254,4 +254,27 @@ public static class AuditActions
 
     /// <summary>An admin corrected a product's names (details: per language the old and new name and translation status).</summary>
     public const string ProductNamesUpdated = "products.names-updated";
+
+    // ---------------------------------------------------------------- AI Management (SuperAdmin). The whole family filters as "ai".
+
+    /// <summary>The API seeded the AI configuration from its effective options (actor null: the system; written by the store).</summary>
+    public const string AiConfigSeeded = "ai.config.seeded";
+
+    /// <summary>A SuperAdmin changed the global AI settings or the kill switch (details: changed fields before and after).</summary>
+    public const string AiSettingsUpdated = "ai.settings.update";
+
+    /// <summary>A SuperAdmin changed a feature's route: models, enabled, parameters (details: changed fields before and after).</summary>
+    public const string AiFeatureUpdated = "ai.feature.update";
+
+    /// <summary>A SuperAdmin registered a model from the provider's catalogue (details: slug, name, capabilities, prices, flags).</summary>
+    public const string AiModelAdded = "ai.model.add";
+
+    /// <summary>A SuperAdmin changed a model (enabled, name, flags) or refreshed its catalogue snapshot (details: changed fields).</summary>
+    public const string AiModelUpdated = "ai.model.update";
+
+    /// <summary>A SuperAdmin removed an unassigned model (details: its fields; usage history keeps the slug).</summary>
+    public const string AiModelRemoved = "ai.model.remove";
+
+    /// <summary>A SuperAdmin ran a model test for a feature (details: feature, slug, passed, error code, latency, cost).</summary>
+    public const string AiModelTested = "ai.model.test";
 }

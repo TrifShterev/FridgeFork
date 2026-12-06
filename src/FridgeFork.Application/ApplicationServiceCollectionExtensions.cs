@@ -1,6 +1,7 @@
 using FluentValidation;
 using FridgeFork.Application.Abstractions.Spins;
 using FridgeFork.Application.Admin;
+using FridgeFork.Application.Admin.Ai;
 using FridgeFork.Application.Admin.Audit;
 using FridgeFork.Application.Admin.Catalogue;
 using FridgeFork.Application.Admin.Comments;
@@ -549,6 +550,43 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<ReviewShopHintsCommand>, ReviewShopHintsCommandValidator>();
         services.TryAddSingleton<IValidator<UpdateCatalogueHintsRequest>, UpdateCatalogueHintsRequestValidator>();
         services.TryAddSingleton<IValidator<UpdateCatalogueHintsCommand>, UpdateCatalogueHintsCommandValidator>();
+
+        // SuperAdmin → AI Management (/admin/ai). The ports come from elsewhere: IAiConfigStore, IAiUsageReader and
+        // IAiModelTestStore from AddPersistence(); IAiRouteProvider, IAiModelDiscovery and IAiModelTester from AddAi();
+        // IAiProviderStatus from the API. IAiCallLogRetention (domain-data) is optional for the purge handler.
+        services.TryAddScoped<GetAiOverviewHandler>();
+        services.TryAddScoped<UpdateAiSettingsHandler>();
+        services.TryAddScoped<ListAiFeaturesHandler>();
+        services.TryAddScoped<GetAiFeatureHandler>();
+        services.TryAddScoped<UpdateAiFeatureHandler>();
+        services.TryAddScoped<CheckAiFeatureHandler>();
+        services.TryAddScoped<ListAiModelsHandler>();
+        services.TryAddScoped<AddAiModelHandler>();
+        services.TryAddScoped<UpdateAiModelHandler>();
+        services.TryAddScoped<RemoveAiModelHandler>();
+        services.TryAddScoped<RefreshAiModelHandler>();
+        services.TryAddScoped<ListAiCatalogueHandler>();
+        services.TryAddScoped<RunAiModelTestHandler>();
+        services.TryAddScoped<ListAiModelTestsHandler>();
+        services.TryAddScoped<GetAiUsageHandler>();
+        services.TryAddScoped<ListAiUsageErrorsHandler>();
+        services.TryAddScoped<PurgeAiCallLogsHandler>();
+        services.TryAddSingleton<IValidator<UpdateAiSettingsRequest>, UpdateAiSettingsRequestValidator>();
+        services.TryAddSingleton<IValidator<AiFeatureKeyQuery>, AiFeatureKeyQueryValidator>();
+        services.TryAddSingleton<IValidator<UpdateAiFeatureRequest>, UpdateAiFeatureRequestValidator>();
+        services.TryAddSingleton<IValidator<UpdateAiFeatureCommand>, UpdateAiFeatureCommandValidator>();
+        services.TryAddSingleton<IValidator<CheckAiFeatureRequest>, CheckAiFeatureRequestValidator>();
+        services.TryAddSingleton<IValidator<CheckAiFeatureCommand>, CheckAiFeatureCommandValidator>();
+        services.TryAddSingleton<IValidator<AddAiModelRequest>, AddAiModelRequestValidator>();
+        services.TryAddSingleton<IValidator<UpdateAiModelRequest>, UpdateAiModelRequestValidator>();
+        services.TryAddSingleton<IValidator<UpdateAiModelCommand>, UpdateAiModelCommandValidator>();
+        services.TryAddSingleton<IValidator<AiModelIdCommand>, AiModelIdCommandValidator>();
+        services.TryAddSingleton<IValidator<RunAiModelTestRequest>, RunAiModelTestRequestValidator>();
+        services.TryAddSingleton<IValidator<RunAiModelTestCommand>, RunAiModelTestCommandValidator>();
+        services.TryAddSingleton<IValidator<AiModelTestListQuery>, AiModelTestListQueryValidator>();
+        services.TryAddSingleton<IValidator<AiCatalogueQuery>, AiCatalogueQueryValidator>();
+        services.TryAddSingleton<IValidator<AiUsageQueryRequest>, AiUsageQueryRequestValidator>();
+        services.TryAddSingleton<IValidator<AiUsageErrorsQuery>, AiUsageErrorsQueryValidator>();
 
         return services;
     }

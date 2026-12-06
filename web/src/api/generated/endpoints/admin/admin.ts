@@ -25,6 +25,10 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AddAiModelRequest
+} from '../../model/addAiModelRequest';
+
+import type {
   AddRetailerGrantRequest
 } from '../../model/addRetailerGrantRequest';
 
@@ -73,6 +77,50 @@ import type {
 } from '../../model/adminWithdrawalDto';
 
 import type {
+  AiCatalogueResponse
+} from '../../model/aiCatalogueResponse';
+
+import type {
+  AiErrorListResponse
+} from '../../model/aiErrorListResponse';
+
+import type {
+  AiFeatureDetailDto
+} from '../../model/aiFeatureDetailDto';
+
+import type {
+  AiFeatureListResponse
+} from '../../model/aiFeatureListResponse';
+
+import type {
+  AiModelDto
+} from '../../model/aiModelDto';
+
+import type {
+  AiModelListResponse
+} from '../../model/aiModelListResponse';
+
+import type {
+  AiModelTestRunDto
+} from '../../model/aiModelTestRunDto';
+
+import type {
+  AiModelTestRunListResponse
+} from '../../model/aiModelTestRunListResponse';
+
+import type {
+  AiOverviewDto
+} from '../../model/aiOverviewDto';
+
+import type {
+  AiSettingsDto
+} from '../../model/aiSettingsDto';
+
+import type {
+  AiUsageReportDto
+} from '../../model/aiUsageReportDto';
+
+import type {
   ApprovalPreviewRequest
 } from '../../model/approvalPreviewRequest';
 
@@ -95,6 +143,14 @@ import type {
 import type {
   ChangeUserRoleRequest
 } from '../../model/changeUserRoleRequest';
+
+import type {
+  CheckAiFeatureRequest
+} from '../../model/checkAiFeatureRequest';
+
+import type {
+  CheckAiFeatureResponse
+} from '../../model/checkAiFeatureResponse';
 
 import type {
   CompanyAdminDto
@@ -123,6 +179,10 @@ import type {
 import type {
   FridgeScanStatsResponse
 } from '../../model/fridgeScanStatsResponse';
+
+import type {
+  GetAiUsageParams
+} from '../../model/getAiUsageParams';
 
 import type {
   GetFridgeScanStatsParams
@@ -163,6 +223,18 @@ import type {
 import type {
   ListAdminRetailersParams
 } from '../../model/listAdminRetailersParams';
+
+import type {
+  ListAiCatalogueParams
+} from '../../model/listAiCatalogueParams';
+
+import type {
+  ListAiModelTestsParams
+} from '../../model/listAiModelTestsParams';
+
+import type {
+  ListAiUsageErrorsParams
+} from '../../model/listAiUsageErrorsParams';
 
 import type {
   ListAuditLogParams
@@ -245,6 +317,10 @@ import type {
 } from '../../model/reviewShopHintsRequest';
 
 import type {
+  RunAiModelTestRequest
+} from '../../model/runAiModelTestRequest';
+
+import type {
   SaveTranslationRequest
 } from '../../model/saveTranslationRequest';
 
@@ -263,6 +339,22 @@ import type {
 import type {
   SubmissionListResponse
 } from '../../model/submissionListResponse';
+
+import type {
+  UpdateAiFeatureRequest
+} from '../../model/updateAiFeatureRequest';
+
+import type {
+  UpdateAiFeatureResponse
+} from '../../model/updateAiFeatureResponse';
+
+import type {
+  UpdateAiModelRequest
+} from '../../model/updateAiModelRequest';
+
+import type {
+  UpdateAiSettingsRequest
+} from '../../model/updateAiSettingsRequest';
 
 import type {
   UpdateCatalogueHintsRequest
@@ -5474,7 +5566,1531 @@ export const useUpdateProductCatalogueHints = <TError = ErrorType<HttpValidation
       > => {
       return useMutation(getUpdateProductCatalogueHintsMutationOptions(options), queryClient);
     }
-    export const getGetUserBillingUrl = (id: string,) => {
+    export const getGetAiOverviewUrl = () => {
+
+
+
+
+  return `/api/v1/admin/ai/overview`
+}
+
+/**
+ * `provider` (`Ai:Provider`: `Fake`, `OpenRouter`, `Gemini`), `apiKeyConfigured` (yes/no only; the key is never returned), `realCalls`, the kill switch `aiEnabled`, the global `settings`, `monthToDate` usage (calls, tokens, cost, errors; `key` = `yyyy-MM`), feature and model counts and the configuration version. The first read on an empty database seeds the configuration from the effective `Ai:OpenRouter` options (audited `ai.config.seeded`). 503 `code` = `ai-config-unavailable` when it cannot be read.
+ * @summary AI Management overview (SuperAdmin)
+ */
+export const getAiOverview = async ( options?: Parameters<typeof apiFetch>[1]): Promise<AiOverviewDto> => {
+
+  return apiFetch<AiOverviewDto>(getGetAiOverviewUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAiOverviewQueryKey = () => {
+    return [
+    `/api/v1/admin/ai/overview`
+    ] as const;
+    }
+
+
+export const getGetAiOverviewQueryOptions = <TData = Awaited<ReturnType<typeof getAiOverview>>, TError = ErrorType<ProblemDetails>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiOverview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAiOverviewQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAiOverview>>> = ({ signal }) => getAiOverview({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAiOverview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAiOverviewQueryResult = NonNullable<Awaited<ReturnType<typeof getAiOverview>>>
+export type GetAiOverviewQueryError = ErrorType<ProblemDetails>
+
+
+export function useGetAiOverview<TData = Awaited<ReturnType<typeof getAiOverview>>, TError = ErrorType<ProblemDetails>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiOverview>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAiOverview>>,
+          TError,
+          Awaited<ReturnType<typeof getAiOverview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAiOverview<TData = Awaited<ReturnType<typeof getAiOverview>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiOverview>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAiOverview>>,
+          TError,
+          Awaited<ReturnType<typeof getAiOverview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAiOverview<TData = Awaited<ReturnType<typeof getAiOverview>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiOverview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary AI Management overview (SuperAdmin)
+ */
+
+export function useGetAiOverview<TData = Awaited<ReturnType<typeof getAiOverview>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiOverview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAiOverviewQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getUpdateAiSettingsUrl = () => {
+
+
+
+
+  return `/api/v1/admin/ai/settings`
+}
+
+/**
+ * Every field: `aiEnabled` (false = kill switch: every AI feature answers "AI unavailable"), `requestsPerMinute` 1–1,000, `maxRequestsPerDay` 1–100,000, `maxRetryAttempts` 1–10, `retryBaseDelayMs` 100–60,000, `maxRetryDelayMs` 1,000–600,000 (≥ base), `attemptTimeoutMs` 5,000–1,800,000, `totalTimeoutMs` ≥ attempt and ≤ 7,200,000, `temperature` 0–2, `maxOutputTokens` and `bulkMaxOutputTokens` 256–262,144, `structuredOutputs`. No rowVersion: the last write wins. Takes effect at once on this instance and within 30 s on others. Audited (`ai.settings.update`, changed fields before and after).
+ * @summary Change the global AI settings and the kill switch (SuperAdmin)
+ */
+export const updateAiSettings = async (updateAiSettingsRequest: UpdateAiSettingsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AiSettingsDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<AiSettingsDto>(getUpdateAiSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateAiSettingsRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateAiSettingsMutationKey = () => ['updateAiSettings'] as const;
+
+export const getUpdateAiSettingsMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAiSettings>>, TError,UpdateAiSettingsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAiSettings>>, TError,UpdateAiSettingsMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAiSettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAiSettings>>, UpdateAiSettingsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAiSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAiSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateAiSettings>>>
+    export type UpdateAiSettingsMutationBody = BodyType<UpdateAiSettingsRequest>
+    export type UpdateAiSettingsMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type UpdateAiSettingsMutationVariables = {data: BodyType<UpdateAiSettingsRequest>}
+
+    /**
+ * @summary Change the global AI settings and the kill switch (SuperAdmin)
+ */
+export const useUpdateAiSettings = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAiSettings>>, TError,UpdateAiSettingsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAiSettings>>,
+        TError,
+        UpdateAiSettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAiSettingsMutationOptions(options), queryClient);
+    }
+    export const getListAiCatalogueUrl = (params?: ListAiCatalogueParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/ai/catalogue?${stringifiedParams}` : `/api/v1/admin/ai/catalogue`
+}
+
+/**
+ * The models the provider offers (cached for 1 hour; `refresh=true` re-reads it), by slug: `search` (max 100 chars) matches slug or name; `input` (`text`, `image`, `file`, `audio`, `video`) keeps models accepting that input; `batch=true` keeps batch-capable models, `batch=false` drops `:batch` slugs; `take` 1–200 (default 50). `total` counts the matches before `take`. `registeredModelId` marks slugs already in the registry. With the Fake provider a fixed list is returned and no request is sent. 503 `ai-catalogue-unavailable`.
+ * @summary The provider's model catalogue (SuperAdmin)
+ */
+export const listAiCatalogue = async (params?: ListAiCatalogueParams, options?: Parameters<typeof apiFetch>[1]): Promise<AiCatalogueResponse> => {
+
+  return apiFetch<AiCatalogueResponse>(getListAiCatalogueUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAiCatalogueQueryKey = (params?: ListAiCatalogueParams,) => {
+    return [
+    `/api/v1/admin/ai/catalogue`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAiCatalogueQueryOptions = <TData = Awaited<ReturnType<typeof listAiCatalogue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: ListAiCatalogueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiCatalogue>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAiCatalogueQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAiCatalogue>>> = ({ signal }) => listAiCatalogue(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAiCatalogue>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAiCatalogueQueryResult = NonNullable<Awaited<ReturnType<typeof listAiCatalogue>>>
+export type ListAiCatalogueQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useListAiCatalogue<TData = Awaited<ReturnType<typeof listAiCatalogue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  ListAiCatalogueParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiCatalogue>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAiCatalogue>>,
+          TError,
+          Awaited<ReturnType<typeof listAiCatalogue>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAiCatalogue<TData = Awaited<ReturnType<typeof listAiCatalogue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAiCatalogueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiCatalogue>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAiCatalogue>>,
+          TError,
+          Awaited<ReturnType<typeof listAiCatalogue>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAiCatalogue<TData = Awaited<ReturnType<typeof listAiCatalogue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAiCatalogueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiCatalogue>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The provider's model catalogue (SuperAdmin)
+ */
+
+export function useListAiCatalogue<TData = Awaited<ReturnType<typeof listAiCatalogue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAiCatalogueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiCatalogue>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAiCatalogueQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getListAiFeaturesUrl = () => {
+
+
+
+
+  return `/api/v1/admin/ai/features`
+}
+
+/**
+ * Every routable feature in catalogue order: `mode` (`sync`/`batch`), `userFacing`, `needsImage`, `minContextLength`, `canBeEnabled`/`notBuilt`, `testable`, `enabled`, `available` (enabled and the kill switch off), `primary` and `fallback` models, `parameters` (each override next to its effective value; durations in ms), `existing` (seeded, not re-tested), `rowVersion`, and `last24h` usage (calls, error, fallback and success rates, cost, p95 latency).
+ * @summary AI features and their routes (SuperAdmin)
+ */
+export const listAiFeatures = async ( options?: Parameters<typeof apiFetch>[1]): Promise<AiFeatureListResponse> => {
+
+  return apiFetch<AiFeatureListResponse>(getListAiFeaturesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAiFeaturesQueryKey = () => {
+    return [
+    `/api/v1/admin/ai/features`
+    ] as const;
+    }
+
+
+export const getListAiFeaturesQueryOptions = <TData = Awaited<ReturnType<typeof listAiFeatures>>, TError = ErrorType<ProblemDetails>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiFeatures>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAiFeaturesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAiFeatures>>> = ({ signal }) => listAiFeatures({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAiFeatures>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAiFeaturesQueryResult = NonNullable<Awaited<ReturnType<typeof listAiFeatures>>>
+export type ListAiFeaturesQueryError = ErrorType<ProblemDetails>
+
+
+export function useListAiFeatures<TData = Awaited<ReturnType<typeof listAiFeatures>>, TError = ErrorType<ProblemDetails>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiFeatures>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAiFeatures>>,
+          TError,
+          Awaited<ReturnType<typeof listAiFeatures>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAiFeatures<TData = Awaited<ReturnType<typeof listAiFeatures>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiFeatures>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAiFeatures>>,
+          TError,
+          Awaited<ReturnType<typeof listAiFeatures>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAiFeatures<TData = Awaited<ReturnType<typeof listAiFeatures>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiFeatures>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary AI features and their routes (SuperAdmin)
+ */
+
+export function useListAiFeatures<TData = Awaited<ReturnType<typeof listAiFeatures>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiFeatures>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAiFeaturesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getGetAiFeatureUrl = (key: string,) => {
+
+
+
+
+  return `/api/v1/admin/ai/features/${key}`
+}
+
+/**
+ * The feature (as in the list), the compatibility `issues` of its current route and the test status of its primary and fallback models (`newToRoute`, `testRequired`, `latestPassing`, `satisfied`). 404 unknown key.
+ * @summary One AI feature (SuperAdmin)
+ */
+export const getAiFeature = async (key: string, options?: Parameters<typeof apiFetch>[1]): Promise<AiFeatureDetailDto> => {
+
+  return apiFetch<AiFeatureDetailDto>(getGetAiFeatureUrl(key),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAiFeatureQueryKey = (key: string,) => {
+    return [
+    `/api/v1/admin/ai/features/${key}`
+    ] as const;
+    }
+
+
+export const getGetAiFeatureQueryOptions = <TData = Awaited<ReturnType<typeof getAiFeature>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiFeature>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAiFeatureQueryKey(key);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAiFeature>>> = ({ signal }) => getAiFeature(key, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: key !== null && key !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAiFeature>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAiFeatureQueryResult = NonNullable<Awaited<ReturnType<typeof getAiFeature>>>
+export type GetAiFeatureQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useGetAiFeature<TData = Awaited<ReturnType<typeof getAiFeature>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ key: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiFeature>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAiFeature>>,
+          TError,
+          Awaited<ReturnType<typeof getAiFeature>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAiFeature<TData = Awaited<ReturnType<typeof getAiFeature>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiFeature>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAiFeature>>,
+          TError,
+          Awaited<ReturnType<typeof getAiFeature>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAiFeature<TData = Awaited<ReturnType<typeof getAiFeature>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiFeature>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary One AI feature (SuperAdmin)
+ */
+
+export function useGetAiFeature<TData = Awaited<ReturnType<typeof getAiFeature>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiFeature>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAiFeatureQueryOptions(key,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getUpdateAiFeatureUrl = (key: string,) => {
+
+
+
+
+  return `/api/v1/admin/ai/features/${key}`
+}
+
+/**
+ * Replaces the route: `enabled`, `primaryModelId`, `fallbackModelId` (≠ primary, or null), the overrides `attemptTimeoutMs` (2,000–1,800,000), `totalTimeoutMs` (≥ attempt, ≤ 7,200,000; user-facing features: both ≤ 240,000), `maxRetries` and `transientRetries` (1–10), `temperature` (0–2), `maxOutputTokens` (256–262,144) — null uses the global value — and `structuredOutputs`, `imageFirst`, `dataCollectionDeny`, with the `rowVersion` read (409 `code` = `ai-config-changed` when stale). 422 `validation` with `code`: `ai-model-incompatible` (every finding in `issues`: `code`, `severity`, `message`, `role`, `slug`), `ai-model-not-tested` (a model new to the route has no passing test for this feature in the last 7 days) or `ai-model-unknown`. Models already on the route (seeded "existing" ones included) and parameter-only edits need no test. Changing a model clears `existing`. 404 unknown key. Returns the feature and the non-blocking `warnings`. Takes effect at once on this instance and within 30 s on others. Audited (`ai.feature.update`).
+ * @summary Change an AI feature's route (SuperAdmin)
+ */
+export const updateAiFeature = async (key: string,
+    updateAiFeatureRequest: UpdateAiFeatureRequest, options?: Parameters<typeof apiFetch>[1]): Promise<UpdateAiFeatureResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<UpdateAiFeatureResponse>(getUpdateAiFeatureUrl(key),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateAiFeatureRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateAiFeatureMutationKey = () => ['updateAiFeature'] as const;
+
+export const getUpdateAiFeatureMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAiFeature>>, TError,UpdateAiFeatureMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAiFeature>>, TError,UpdateAiFeatureMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAiFeatureMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAiFeature>>, UpdateAiFeatureMutationVariables> = (props) => {
+          const {key,data} = props ?? {};
+
+          return  updateAiFeature(key,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAiFeatureMutationResult = NonNullable<Awaited<ReturnType<typeof updateAiFeature>>>
+    export type UpdateAiFeatureMutationBody = BodyType<UpdateAiFeatureRequest>
+    export type UpdateAiFeatureMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type UpdateAiFeatureMutationVariables = {key: string;data: BodyType<UpdateAiFeatureRequest>}
+
+    /**
+ * @summary Change an AI feature's route (SuperAdmin)
+ */
+export const useUpdateAiFeature = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAiFeature>>, TError,UpdateAiFeatureMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAiFeature>>,
+        TError,
+        UpdateAiFeatureMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAiFeatureMutationOptions(options), queryClient);
+    }
+    export const getCheckAiFeatureUrl = (key: string,) => {
+
+
+
+
+  return `/api/v1/admin/ai/features/${key}/check`
+}
+
+/**
+ * Checks `enabled`, `primaryModelId`, `fallbackModelId` and `structuredOutputs` (null keeps the route's) without saving: `compatible`, `testRequirementMet`, `canSave`, every compatibility finding in `issues`, and the test status of each proposed model. 404 unknown key; 422 `ai-model-unknown` for an unregistered model. Not audited.
+ * @summary Dry-run an AI feature assignment (SuperAdmin)
+ */
+export const checkAiFeature = async (key: string,
+    checkAiFeatureRequest: CheckAiFeatureRequest, options?: Parameters<typeof apiFetch>[1]): Promise<CheckAiFeatureResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<CheckAiFeatureResponse>(getCheckAiFeatureUrl(key),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(checkAiFeatureRequest)
+  }
+);}
+
+
+
+
+
+export const getCheckAiFeatureMutationKey = () => ['checkAiFeature'] as const;
+
+export const getCheckAiFeatureMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkAiFeature>>, TError,CheckAiFeatureMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof checkAiFeature>>, TError,CheckAiFeatureMutationVariables, TContext> => {
+
+const mutationKey = getCheckAiFeatureMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof checkAiFeature>>, CheckAiFeatureMutationVariables> = (props) => {
+          const {key,data} = props ?? {};
+
+          return  checkAiFeature(key,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CheckAiFeatureMutationResult = NonNullable<Awaited<ReturnType<typeof checkAiFeature>>>
+    export type CheckAiFeatureMutationBody = BodyType<CheckAiFeatureRequest>
+    export type CheckAiFeatureMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type CheckAiFeatureMutationVariables = {key: string;data: BodyType<CheckAiFeatureRequest>}
+
+    /**
+ * @summary Dry-run an AI feature assignment (SuperAdmin)
+ */
+export const useCheckAiFeature = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkAiFeature>>, TError,CheckAiFeatureMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof checkAiFeature>>,
+        TError,
+        CheckAiFeatureMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCheckAiFeatureMutationOptions(options), queryClient);
+    }
+    export const getListAiModelsUrl = () => {
+
+
+
+
+  return `/api/v1/admin/ai/models`
+}
+
+/**
+ * Every registered model by slug: provider, `enabled`, `source` (`seeded`/`added`), `capabilities` (context length, input modalities, supported parameters), `pricing` (USD per million prompt/completion tokens, per image, per request), `batchCapable`, `isBatchSlug`, the request flags `sendsTemperature` and `disableReasoning`, `refreshedAt`, `rowVersion`, `assignedTo` (feature and role) and the latest test per feature.
+ * @summary The AI model registry (SuperAdmin)
+ */
+export const listAiModels = async ( options?: Parameters<typeof apiFetch>[1]): Promise<AiModelListResponse> => {
+
+  return apiFetch<AiModelListResponse>(getListAiModelsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAiModelsQueryKey = () => {
+    return [
+    `/api/v1/admin/ai/models`
+    ] as const;
+    }
+
+
+export const getListAiModelsQueryOptions = <TData = Awaited<ReturnType<typeof listAiModels>>, TError = ErrorType<ProblemDetails>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiModels>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAiModelsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAiModels>>> = ({ signal }) => listAiModels({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAiModels>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAiModelsQueryResult = NonNullable<Awaited<ReturnType<typeof listAiModels>>>
+export type ListAiModelsQueryError = ErrorType<ProblemDetails>
+
+
+export function useListAiModels<TData = Awaited<ReturnType<typeof listAiModels>>, TError = ErrorType<ProblemDetails>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiModels>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAiModels>>,
+          TError,
+          Awaited<ReturnType<typeof listAiModels>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAiModels<TData = Awaited<ReturnType<typeof listAiModels>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiModels>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAiModels>>,
+          TError,
+          Awaited<ReturnType<typeof listAiModels>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAiModels<TData = Awaited<ReturnType<typeof listAiModels>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiModels>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The AI model registry (SuperAdmin)
+ */
+
+export function useListAiModels<TData = Awaited<ReturnType<typeof listAiModels>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiModels>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAiModelsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getAddAiModelUrl = () => {
+
+
+
+
+  return `/api/v1/admin/ai/models`
+}
+
+/**
+ * `slug` (max 140, `vendor/model` or `vendor/model:variant`) must be listed by the provider's catalogue (422 `code` = `ai-model-not-in-catalogue`); optional `displayName` (1–200 chars plain text; default the catalogue name) and `enabled` (default true). Capabilities, prices and batch support are copied from the catalogue; `sendsTemperature` follows the supported parameters; `disableReasoning` is false. 409 `ai-model-exists`; 503 `ai-catalogue-unavailable`. A new model must pass a test before it can be assigned. Audited (`ai.model.add`). 201 with `Location`.
+ * @summary Register a model from the provider's catalogue (SuperAdmin)
+ */
+export const addAiModel = async (addAiModelRequest: AddAiModelRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AiModelDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<AiModelDto>(getAddAiModelUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(addAiModelRequest)
+  }
+);}
+
+
+
+
+
+export const getAddAiModelMutationKey = () => ['addAiModel'] as const;
+
+export const getAddAiModelMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addAiModel>>, TError,AddAiModelMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addAiModel>>, TError,AddAiModelMutationVariables, TContext> => {
+
+const mutationKey = getAddAiModelMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addAiModel>>, AddAiModelMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  addAiModel(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddAiModelMutationResult = NonNullable<Awaited<ReturnType<typeof addAiModel>>>
+    export type AddAiModelMutationBody = BodyType<AddAiModelRequest>
+    export type AddAiModelMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type AddAiModelMutationVariables = {data: BodyType<AddAiModelRequest>}
+
+    /**
+ * @summary Register a model from the provider's catalogue (SuperAdmin)
+ */
+export const useAddAiModel = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addAiModel>>, TError,AddAiModelMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof addAiModel>>,
+        TError,
+        AddAiModelMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAddAiModelMutationOptions(options), queryClient);
+    }
+    export const getUpdateAiModelUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/ai/models/${id}`
+}
+
+/**
+ * Any of `enabled`, `displayName` (1–200 chars plain text), `sendsTemperature`, `disableReasoning` (null leaves a value; at least one), with the `rowVersion` read (409 `ai-config-changed` when stale). Disabling an assigned model answers 409 `ai-model-in-use`. Seeded models may be changed too. 404 unknown id. Audited (`ai.model.update`).
+ * @summary Change a model (SuperAdmin)
+ */
+export const updateAiModel = async (id: string,
+    updateAiModelRequest: UpdateAiModelRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AiModelDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<AiModelDto>(getUpdateAiModelUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateAiModelRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateAiModelMutationKey = () => ['updateAiModel'] as const;
+
+export const getUpdateAiModelMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAiModel>>, TError,UpdateAiModelMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAiModel>>, TError,UpdateAiModelMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAiModelMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAiModel>>, UpdateAiModelMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateAiModel(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAiModelMutationResult = NonNullable<Awaited<ReturnType<typeof updateAiModel>>>
+    export type UpdateAiModelMutationBody = BodyType<UpdateAiModelRequest>
+    export type UpdateAiModelMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type UpdateAiModelMutationVariables = {id: string;data: BodyType<UpdateAiModelRequest>}
+
+    /**
+ * @summary Change a model (SuperAdmin)
+ */
+export const useUpdateAiModel = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAiModel>>, TError,UpdateAiModelMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAiModel>>,
+        TError,
+        UpdateAiModelMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAiModelMutationOptions(options), queryClient);
+    }
+    export const getRemoveAiModelUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/ai/models/${id}`
+}
+
+/**
+ * Only while no feature uses it (409 `code` = `ai-model-in-use`). Usage history keeps the slug; its test runs go with it. 404 unknown id. Audited (`ai.model.remove`). 204.
+ * @summary Remove a model (SuperAdmin)
+ */
+export const removeAiModel = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getRemoveAiModelUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveAiModelMutationKey = () => ['removeAiModel'] as const;
+
+export const getRemoveAiModelMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeAiModel>>, TError,RemoveAiModelMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeAiModel>>, TError,RemoveAiModelMutationVariables, TContext> => {
+
+const mutationKey = getRemoveAiModelMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeAiModel>>, RemoveAiModelMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  removeAiModel(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveAiModelMutationResult = NonNullable<Awaited<ReturnType<typeof removeAiModel>>>
+
+    export type RemoveAiModelMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RemoveAiModelMutationVariables = {id: string}
+
+    /**
+ * @summary Remove a model (SuperAdmin)
+ */
+export const useRemoveAiModel = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeAiModel>>, TError,RemoveAiModelMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeAiModel>>,
+        TError,
+        RemoveAiModelMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemoveAiModelMutationOptions(options), queryClient);
+    }
+    export const getRefreshAiModelUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/ai/models/${id}/refresh`
+}
+
+/**
+ * Reads the provider's catalogue afresh and updates only the capability and price snapshot and `batchCapable` (values the provider no longer reports are kept), and stamps `refreshedAt`. The switch, name and request flags are never changed. 422 `ai-model-not-in-catalogue` when the provider no longer lists it; 503 `ai-catalogue-unavailable`. 404 unknown id. Audited (`ai.model.update`, `refresh` = true).
+ * @summary Re-read a model's catalogue snapshot (SuperAdmin)
+ */
+export const refreshAiModel = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<AiModelDto> => {
+
+  return apiFetch<AiModelDto>(getRefreshAiModelUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRefreshAiModelMutationKey = () => ['refreshAiModel'] as const;
+
+export const getRefreshAiModelMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refreshAiModel>>, TError,RefreshAiModelMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof refreshAiModel>>, TError,RefreshAiModelMutationVariables, TContext> => {
+
+const mutationKey = getRefreshAiModelMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof refreshAiModel>>, RefreshAiModelMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  refreshAiModel(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RefreshAiModelMutationResult = NonNullable<Awaited<ReturnType<typeof refreshAiModel>>>
+
+    export type RefreshAiModelMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RefreshAiModelMutationVariables = {id: string}
+
+    /**
+ * @summary Re-read a model's catalogue snapshot (SuperAdmin)
+ */
+export const useRefreshAiModel = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refreshAiModel>>, TError,RefreshAiModelMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof refreshAiModel>>,
+        TError,
+        RefreshAiModelMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRefreshAiModelMutationOptions(options), queryClient);
+    }
+    export const getRunAiModelTestUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/ai/models/${id}/tests`
+}
+
+/**
+ * Runs the feature's fixed canary (`featureKey`: a built feature) on this model only — no fallback — through the feature's real prompts, schema and validators; usage is recorded as tier `test`. A failed test is a result (`passed` false with `errorCode`), not an error. A pass allows assigning the model to the feature for 7 days (`validUntil`). Batch features are tested synchronously on the base slug. Each run is a paid AI call with a real provider: 20 an hour per user (429 with Retry-After). 404 unknown model. Audited (`ai.model.test`).
+ * @summary Test a model for a feature (SuperAdmin)
+ */
+export const runAiModelTest = async (id: string,
+    runAiModelTestRequest: RunAiModelTestRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AiModelTestRunDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<AiModelTestRunDto>(getRunAiModelTestUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(runAiModelTestRequest)
+  }
+);}
+
+
+
+
+
+export const getRunAiModelTestMutationKey = () => ['runAiModelTest'] as const;
+
+export const getRunAiModelTestMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runAiModelTest>>, TError,RunAiModelTestMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof runAiModelTest>>, TError,RunAiModelTestMutationVariables, TContext> => {
+
+const mutationKey = getRunAiModelTestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof runAiModelTest>>, RunAiModelTestMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  runAiModelTest(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RunAiModelTestMutationResult = NonNullable<Awaited<ReturnType<typeof runAiModelTest>>>
+    export type RunAiModelTestMutationBody = BodyType<RunAiModelTestRequest>
+    export type RunAiModelTestMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RunAiModelTestMutationVariables = {id: string;data: BodyType<RunAiModelTestRequest>}
+
+    /**
+ * @summary Test a model for a feature (SuperAdmin)
+ */
+export const useRunAiModelTest = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runAiModelTest>>, TError,RunAiModelTestMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof runAiModelTest>>,
+        TError,
+        RunAiModelTestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRunAiModelTestMutationOptions(options), queryClient);
+    }
+    export const getListAiModelTestsUrl = (id: string,
+    params?: ListAiModelTestsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/ai/models/${id}/tests?${stringifiedParams}` : `/api/v1/admin/ai/models/${id}/tests`
+}
+
+/**
+ * Newest first, `take` 1–200 (default 50), each with `validUntil` and `countsForAssignment`. 404 unknown model.
+ * @summary A model's test runs (SuperAdmin)
+ */
+export const listAiModelTests = async (id: string,
+    params?: ListAiModelTestsParams, options?: Parameters<typeof apiFetch>[1]): Promise<AiModelTestRunListResponse> => {
+
+  return apiFetch<AiModelTestRunListResponse>(getListAiModelTestsUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAiModelTestsQueryKey = (id: string,
+    params?: ListAiModelTestsParams,) => {
+    return [
+    `/api/v1/admin/ai/models/${id}/tests`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAiModelTestsQueryOptions = <TData = Awaited<ReturnType<typeof listAiModelTests>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(id: string,
+    params?: ListAiModelTestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiModelTests>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAiModelTestsQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAiModelTests>>> = ({ signal }) => listAiModelTests(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAiModelTests>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAiModelTestsQueryResult = NonNullable<Awaited<ReturnType<typeof listAiModelTests>>>
+export type ListAiModelTestsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useListAiModelTests<TData = Awaited<ReturnType<typeof listAiModelTests>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string,
+    params: undefined |  ListAiModelTestsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiModelTests>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAiModelTests>>,
+          TError,
+          Awaited<ReturnType<typeof listAiModelTests>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAiModelTests<TData = Awaited<ReturnType<typeof listAiModelTests>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string,
+    params?: ListAiModelTestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiModelTests>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAiModelTests>>,
+          TError,
+          Awaited<ReturnType<typeof listAiModelTests>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAiModelTests<TData = Awaited<ReturnType<typeof listAiModelTests>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string,
+    params?: ListAiModelTestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiModelTests>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary A model's test runs (SuperAdmin)
+ */
+
+export function useListAiModelTests<TData = Awaited<ReturnType<typeof listAiModelTests>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string,
+    params?: ListAiModelTestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiModelTests>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAiModelTestsQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getGetAiUsageUrl = (params?: GetAiUsageParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/ai/usage?${stringifiedParams}` : `/api/v1/admin/ai/usage`
+}
+
+/**
+ * Aggregates of every provider call (test runs included) for UTC days `from`..`to` inclusive (`yyyy-MM-dd`; default the last 30 days up to today; at most 400 days; `from` ≤ `to`, else 400), optionally one `feature` and one requested `model` slug, grouped by `groupBy` = `day` (default), `feature` or `model`. Each row and `totals`: calls, items, prompt/completion/reasoning/cached tokens, cost (USD), errors with `errorRate` and `errorsByOutcome`, fallbacks with `fallbackRate`, p50 and p95 latency. No user data.
+ * @summary AI usage and cost (SuperAdmin)
+ */
+export const getAiUsage = async (params?: GetAiUsageParams, options?: Parameters<typeof apiFetch>[1]): Promise<AiUsageReportDto> => {
+
+  return apiFetch<AiUsageReportDto>(getGetAiUsageUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAiUsageQueryKey = (params?: GetAiUsageParams,) => {
+    return [
+    `/api/v1/admin/ai/usage`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAiUsageQueryOptions = <TData = Awaited<ReturnType<typeof getAiUsage>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: GetAiUsageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiUsage>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAiUsageQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAiUsage>>> = ({ signal }) => getAiUsage(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAiUsage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAiUsageQueryResult = NonNullable<Awaited<ReturnType<typeof getAiUsage>>>
+export type GetAiUsageQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useGetAiUsage<TData = Awaited<ReturnType<typeof getAiUsage>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  GetAiUsageParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiUsage>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAiUsage>>,
+          TError,
+          Awaited<ReturnType<typeof getAiUsage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAiUsage<TData = Awaited<ReturnType<typeof getAiUsage>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: GetAiUsageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiUsage>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAiUsage>>,
+          TError,
+          Awaited<ReturnType<typeof getAiUsage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAiUsage<TData = Awaited<ReturnType<typeof getAiUsage>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: GetAiUsageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiUsage>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary AI usage and cost (SuperAdmin)
+ */
+
+export function useGetAiUsage<TData = Awaited<ReturnType<typeof getAiUsage>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: GetAiUsageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiUsage>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAiUsageQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getListAiUsageErrorsUrl = (params?: ListAiUsageErrorsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/ai/usage/errors?${stringifiedParams}` : `/api/v1/admin/ai/usage/errors`
+}
+
+/**
+ * The newest failed provider calls (`take` 1–200, default 50) in the same day range as the usage query, optionally one `feature` and one requested `model`: time, feature, tier, model, outcome, HTTP status, latency, source. No prompt or response content and no user data.
+ * @summary Recent failed AI calls (SuperAdmin)
+ */
+export const listAiUsageErrors = async (params?: ListAiUsageErrorsParams, options?: Parameters<typeof apiFetch>[1]): Promise<AiErrorListResponse> => {
+
+  return apiFetch<AiErrorListResponse>(getListAiUsageErrorsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAiUsageErrorsQueryKey = (params?: ListAiUsageErrorsParams,) => {
+    return [
+    `/api/v1/admin/ai/usage/errors`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAiUsageErrorsQueryOptions = <TData = Awaited<ReturnType<typeof listAiUsageErrors>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: ListAiUsageErrorsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiUsageErrors>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAiUsageErrorsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAiUsageErrors>>> = ({ signal }) => listAiUsageErrors(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAiUsageErrors>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAiUsageErrorsQueryResult = NonNullable<Awaited<ReturnType<typeof listAiUsageErrors>>>
+export type ListAiUsageErrorsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useListAiUsageErrors<TData = Awaited<ReturnType<typeof listAiUsageErrors>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  ListAiUsageErrorsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiUsageErrors>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAiUsageErrors>>,
+          TError,
+          Awaited<ReturnType<typeof listAiUsageErrors>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAiUsageErrors<TData = Awaited<ReturnType<typeof listAiUsageErrors>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAiUsageErrorsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiUsageErrors>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAiUsageErrors>>,
+          TError,
+          Awaited<ReturnType<typeof listAiUsageErrors>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAiUsageErrors<TData = Awaited<ReturnType<typeof listAiUsageErrors>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAiUsageErrorsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiUsageErrors>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Recent failed AI calls (SuperAdmin)
+ */
+
+export function useListAiUsageErrors<TData = Awaited<ReturnType<typeof listAiUsageErrors>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAiUsageErrorsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiUsageErrors>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAiUsageErrorsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getGetUserBillingUrl = (id: string,) => {
 
 
 
