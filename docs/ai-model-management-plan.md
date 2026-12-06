@@ -187,10 +187,15 @@ Per-model flags today: temperature is left out for `openai/gpt-6*` and `google/g
   4. Add a model from the fake catalogue, test it, assign it, and confirm the next AI call reports the new model.
   5. Confirm that an Admin gets 403.
 
-## Deployment instructions (to be written into the doc)
-1. Before deploy, record the current `Ai__*` env vars and secrets of the Container App. The key stays there.
-2. Deploy. The migration only adds tables.
-3. The first AI call or admin page load seeds from the effective config, and the audit row `ai.config.seeded` appears.
-4. Open AI Management and compare it with step 1. It must be identical.
-5. Rollback is safe: the old code ignores the new tables.
-6. Real model changes happen afterwards in the UI only: test, then assign.
+## Deployment instructions
+
+The repo has no deploy pipeline yet (only `ci.yml`), so these steps apply to any environment: a pre-launch or production Container App, or a local database.
+
+1. **Record what runs today.** List every `Ai__*` environment variable and secret of the API (for a Container App: `az containerapp show -n <app> -g <rg> --query "properties.template.containers[0].env"`). Note the effective models, including the defaults in `AiOptions.cs` for anything that is not set. The `Ai__OpenRouter__ApiKey` secret stays where it is.
+2. **Apply the migration** `20261206_Ai_ModelManagement` to the target database, the same way other migrations are applied (`dotnet ef database update` or a migrations bundle). It only creates the five `Ai*` tables and changes no existing data.
+3. **Deploy the API and web.** The API must run with `AiRoutingOptions.SeedIfEmpty = true`, which `Program.cs` sets.
+4. **Seed.** The first AI call, or opening **Admin → AI Management** as SuperAdmin, writes the config from the effective settings of step 1. One `ai.config.seeded` row appears in the audit log, and its details list every feature as primary / fallback.
+5. **Verify.** In AI Management, each feature must show exactly the models of step 1 with the "Existing" badge. The API log must not contain the drift warning ("Ai:OpenRouter model settings differ…"). If anything differs, stop: do not edit the database by hand. Find out why the running config differed.
+6. **From now on, change models in the UI only.** Add the model from the catalogue, run the test for the feature, then assign it. `Ai:OpenRouter:*Model` settings are seed values only, and the API logs a warning when they differ from the managed config.
+7. **Rollback.** Redeploy the previous version. It ignores the new tables. Drop them only if you do not want to redeploy this version later; otherwise keep them, so the configured models and the usage history survive.
+8. **Importer.** The importer reads the same database config and records usage with source `Importer`. It never seeds: on a database with no config it uses its own settings and prints a warning. Seed the database through the API first.

@@ -268,6 +268,7 @@ All routes are under `/api/v1`, except `/health`, which stays at the root as in 
    - `load` stores the original BG title, description and steps as the BG `Source` text.
    - Every stage is resumable and persists after each batch.
 3. **Run** with the real OpenRouter key (`Ai:Provider=OpenRouter`, `Ai:OpenRouter:ApiKey`), explicitly configured in user-secrets. Bulk translation uses `google/gemma-4-31b-it` through OpenRouter's batch API (resumable, 24h window; the first catalogue run used `openai/gpt-4o-mini`), as do instant translations; `openai/gpt-6-luna-pro` is the one-retry fallback when Gemma fails. Then `load` into the local `FridgeFork` database, and run `load` a second time to prove it adds nothing.
+   *Update 2026-12-06:* since 7434477, bulk jobs use `openai/gpt-6-luna-pro:batch`, because Gemma has no batch variant. Since the AI Model Management round (`docs/ai-model-management-plan.md`), the model for each feature is chosen in **SuperAdmin → AI Management** and stored in the database. The importer reads those models and never writes them.
 4. **Review burden:** the BG `Source` text is the original and needs no review. The admin review page shows it beside the EN/FI drafts.
 
 **Status (25 Oct 2026).** The pipeline is built and tested on the fake client (50-recipe smoke run, second `load` adds 0 rows). You decided:
