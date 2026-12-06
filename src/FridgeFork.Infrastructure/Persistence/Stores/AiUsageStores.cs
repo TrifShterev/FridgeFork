@@ -193,3 +193,22 @@ public sealed class AiModelTestStore(FridgeForkDbContext db) : IAiModelTestStore
             .Take(Math.Clamp(take, 1, 500))
             .ToListAsync(cancellationToken);
 }
+
+/// <summary>Bounded retention delete of old usage rows: one statement, oldest first, served by the CreatedAt index.</summary>
+public sealed class AiCallLogRetention(FridgeForkDbContext db) : FridgeFork.Application.Abstractions.Ai.IAiCallLogRetention
+{
+    public Task<int> DeleteOlderThanAsync(DateTimeOffset cutoff, int maxRows, CancellationToken cancellationToken = default)
+    {
+        if (maxRows <= 0)
+        {
+            return Task.FromResult(0);
+        }
+
+        var oldest = db.AiCallLogs
+            .Where(l => l.CreatedAt < cutoff)
+            .OrderBy(l => l.CreatedAt)
+            .Take(maxRows)
+            .Select(l => l.Id);
+        return db.AiCallLogs.Where(l => oldest.Contains(l.Id)).ExecuteDeleteAsync(cancellationToken);
+    }
+}
