@@ -127,6 +127,16 @@ public sealed class CapabilitiesMatrixTests
         pro.CanWebSearch.ShouldBeTrue();
     }
 
+    [Theory]
+    [InlineData(RoleLevel.None, false)]
+    [InlineData(RoleLevel.User, false)]
+    [InlineData(RoleLevel.Pro, false)]
+    [InlineData(RoleLevel.Premium, false)]
+    [InlineData(RoleLevel.Admin, false)]
+    [InlineData(RoleLevel.SuperAdmin, true)]
+    public void ManagingAi_IsSuperAdminOnly(RoleLevel level, bool expected) =>
+        Capabilities.For(level).CanManageAi.ShouldBe(expected);
+
     // ---------------------------------------------------------------- company capabilities
 
     [Theory]

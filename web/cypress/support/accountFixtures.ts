@@ -69,7 +69,7 @@ export const SUPER_ADMIN_USER: CurrentUserDto = {
   displayName: 'Sam Super',
   roles: ['User', 'Pro', 'Admin', 'SuperAdmin'],
   roleLevel: 'superAdmin',
-  capabilities: { ...ADMIN_USER.capabilities, canManageAdmins: true, canManageOrganizations: true },
+  capabilities: { ...ADMIN_USER.capabilities, canManageAdmins: true, canManageOrganizations: true, canManageAi: true },
 };
 
 /** The company of the company fixtures. */
