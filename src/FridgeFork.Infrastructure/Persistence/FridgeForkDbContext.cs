@@ -110,6 +110,11 @@ public class FridgeForkDbContext(DbContextOptions<FridgeForkDbContext> options)
     public DbSet<FridgeFork.Domain.Retailers.Retailer> Retailers => Set<FridgeFork.Domain.Retailers.Retailer>();
     public DbSet<FridgeFork.Domain.Retailers.RetailerAccessGrant> RetailerAccessGrants => Set<FridgeFork.Domain.Retailers.RetailerAccessGrant>();
     public DbSet<FridgeFork.Domain.Retailers.UserShoppingPreference> UserShoppingPreferences => Set<FridgeFork.Domain.Retailers.UserShoppingPreference>();
+    public DbSet<FridgeFork.Domain.Ai.AiModel> AiModels => Set<FridgeFork.Domain.Ai.AiModel>();
+    public DbSet<FridgeFork.Domain.Ai.AiFeatureRoute> AiFeatureRoutes => Set<FridgeFork.Domain.Ai.AiFeatureRoute>();
+    public DbSet<FridgeFork.Domain.Ai.AiSettings> AiSettings => Set<FridgeFork.Domain.Ai.AiSettings>();
+    public DbSet<FridgeFork.Domain.Ai.AiCallLog> AiCallLogs => Set<FridgeFork.Domain.Ai.AiCallLog>();
+    public DbSet<FridgeFork.Domain.Ai.AiModelTestRun> AiModelTestRuns => Set<FridgeFork.Domain.Ai.AiModelTestRun>();
 
     public DbSet<Organization> Organizations => Set<Organization>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
