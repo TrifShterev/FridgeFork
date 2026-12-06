@@ -50,6 +50,10 @@ internal static class ApiV1Endpoints
         // /me/shopping-basket (MapMe).
         v1.MapAdminRetailers();
 
+        // SuperAdmin → AI Management: settings and kill switch, feature routes, the model registry and catalogue, model
+        // tests and usage (/admin/ai).
+        v1.MapAdminAi();
+
         // The contact form: e-mails the team (never behind the launch switch).
         v1.MapContact();
 

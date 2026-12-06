@@ -4,6 +4,7 @@ using FridgeFork.Application.Abstractions.Billing;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Billing;
 using FridgeFork.Application.Abstractions.Storage;
+using FridgeFork.Application.Admin.Ai;
 using FridgeFork.Application.Admin.Users;
 using FridgeFork.Application.Admin.Recipes;
 using FridgeFork.Application.Comments;
@@ -53,6 +54,11 @@ internal sealed partial class ApiExceptionHandler(
             return await WriteValidationAsync(httpContext, validation);
         }
 
+        if (exception is AiConfigRejectedException rejected)
+        {
+            return await WriteAiRejectedAsync(httpContext, rejected);
+        }
+
         var extensions = new Dictionary<string, object?>(StringComparer.Ordinal);
         (int Status, string Type, string Title, string? Detail)? mapped = exception switch
         {
@@ -71,6 +77,7 @@ internal sealed partial class ApiExceptionHandler(
             CompanyUserLimitReachedException companyLimit => CompanyUserLimit(companyLimit, extensions),
             PlannerHorizonExceededException horizon => PlannerHorizon(horizon, extensions),
             ScanUnavailableException scanUnavailable => ScanUnavailable(scanUnavailable.RetryAfter, extensions),
+            AiAdminUnavailableException aiUnavailable => AiUnavailable(aiUnavailable, extensions),
             FridgeVisionUnavailableException => ScanUnavailable(TimeSpan.FromSeconds(ScanRetryAfterSeconds), extensions),
             UnsupportedLanguageException unsupported => Unsupported(unsupported, extensions),
             TranslationFailedException => (StatusCodes.Status503ServiceUnavailable, ProblemTypes.TranslationFailed,
@@ -183,6 +190,47 @@ internal sealed partial class ApiExceptionHandler(
             ProblemDetails = details,
             Exception = validation,
         });
+    }
+
+    /// <summary>
+    /// An AI Management change the rules refuse: 422 <c>validation</c> with the field errors, <c>code</c>
+    /// (<c>ai-model-incompatible</c>, <c>ai-model-not-tested</c>, <c>ai-model-unknown</c>, <c>ai-model-not-in-catalogue</c>) and,
+    /// for compatibility errors, every finding in <c>issues</c>.
+    /// </summary>
+    private async ValueTask<bool> WriteAiRejectedAsync(HttpContext httpContext, AiConfigRejectedException rejected)
+    {
+        LogMapped(logger, nameof(AiConfigRejectedException), StatusCodes.Status422UnprocessableEntity);
+        var errors = rejected.Errors
+            .GroupBy(e => e.Field, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Select(e => e.Message).Distinct(StringComparer.Ordinal).ToArray(), StringComparer.Ordinal);
+
+        httpContext.Response.StatusCode = StatusCodes.Status422UnprocessableEntity;
+        var details = new HttpValidationProblemDetails(errors)
+        {
+            Status = StatusCodes.Status422UnprocessableEntity,
+            Type = ProblemTypes.Validation,
+            Title = localizer[ProblemMessages.TitleValidation].Value,
+            Instance = httpContext.Request.Path,
+        };
+        details.Extensions["code"] = rejected.Code;
+        if (rejected.Issues.Count > 0)
+        {
+            details.Extensions["issues"] = rejected.Issues;
+        }
+
+        return await problemDetails.TryWriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = httpContext,
+            ProblemDetails = details,
+            Exception = rejected,
+        });
+    }
+
+    /// <summary>The AI configuration or the provider's catalogue cannot be read: 503 with <c>code</c>.</summary>
+    private static (int, string, string, string?) AiUnavailable(AiAdminUnavailableException unavailable, Dictionary<string, object?> extensions)
+    {
+        extensions["code"] = unavailable.Code;
+        return (StatusCodes.Status503ServiceUnavailable, ProblemTypes.ServiceUnavailable, ProblemMessages.TitleServiceUnavailable, null);
     }
 
     private static (int, string, string, string?) Count(CountMismatchException mismatch, Dictionary<string, object?> extensions)

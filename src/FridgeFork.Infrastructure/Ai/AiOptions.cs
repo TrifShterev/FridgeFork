@@ -139,7 +139,13 @@ public sealed class VisionTimeoutOptions
 }
 
 /// <summary>
-/// The <c>Ai:OpenRouter</c> section. Defaults are conservative. The key belongs in user-secrets or the
+/// The <c>Ai:OpenRouter</c> section. Defaults are conservative.
+/// <para>
+/// <b>Model slugs, timeouts, retries and the per-model request flags in this section are SEED VALUES.</b> On the first read of an empty
+/// AI configuration the API writes them to the database (SuperAdmin → AI Management); from then on the managed configuration wins and a
+/// warning is logged when these settings differ from it. Hosts without a configuration store (unit tests, the benchmark, the importer on an
+/// empty database) use them directly, in memory. The global settings (rate, caps, retry delays, temperature, structured outputs) are seeded the same way.
+/// </para> The key belongs in user-secrets or the
 /// <c>Ai__OpenRouter__ApiKey</c> environment variable, never in appsettings or the repo.
 /// </summary>
 public sealed class OpenRouterOptions
@@ -214,11 +220,11 @@ public sealed class OpenRouterOptions
     /// <summary><c>Ai:OpenRouter:Vision:*</c>: timeouts and retry of the vision task.</summary>
     public VisionTimeoutOptions Vision { get; set; } = new();
 
-    /// <summary>The fallback model of a task: <see cref="VisionFallbackModel"/> for vision, <see cref="FallbackModel"/> for the rest.</summary>
+    /// <summary>Seed-only: the fallback model of a task (<see cref="VisionFallbackModel"/> for vision, <see cref="FallbackModel"/> for the rest). Read by <c>AiConfigSeeder</c> only; calls resolve through the router.</summary>
     public string? FallbackFor(FridgeFork.Application.Translation.Ai.AiTask task) =>
         task == FridgeFork.Application.Translation.Ai.AiTask.DetectFridgeProducts ? VisionFallbackModel : FallbackModel;
 
-    /// <summary>The primary model for a synchronous task: classification uses <see cref="ClassificationModel"/>, translation <see cref="InstantModel"/>.</summary>
+    /// <summary>Seed-only: the primary model for a synchronous task. Read by <c>AiConfigSeeder</c> only; calls resolve through the router. Classification uses <see cref="ClassificationModel"/>, translation <see cref="InstantModel"/>.</summary>
     public string ModelFor(FridgeFork.Application.Translation.Ai.AiTask task) => task switch
     {
         FridgeFork.Application.Translation.Ai.AiTask.DetectFridgeProducts => VisionModel,
@@ -281,7 +287,7 @@ public sealed class OpenRouterOptions
     /// <summary><c>Ai:OpenRouter:UserRecipe:*</c>: the tighter budget of the instant user-recipe translation (primary plus fallback).</summary>
     public UserRecipeTimeoutOptions UserRecipe { get; set; } = new();
 
-    /// <summary><see cref="BulkModel"/> exactly as configured (the explicit <c>:batch</c> id is the one OpenRouter lists).</summary>
+    /// <summary>Seed-only: <see cref="BulkModel"/> exactly as configured (the explicit <c>:batch</c> id is the one OpenRouter lists).</summary>
     public string EffectiveBulkModel => BulkModel;
 }
 

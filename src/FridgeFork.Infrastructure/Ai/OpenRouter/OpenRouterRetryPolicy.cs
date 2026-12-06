@@ -1,7 +1,9 @@
 using System.Net;
+using FridgeFork.Application.Translation.Ai.Routing;
 using Microsoft.Extensions.Http.Resilience;
 using Polly;
 using Polly.Retry;
+using Polly.Timeout;
 
 namespace FridgeFork.Infrastructure.Ai.OpenRouter;
 
@@ -29,6 +31,58 @@ public static class OpenRouterRetryPolicy
 
     public static HttpRetryStrategyOptions CreateSubmitOptions(OpenRouterOptions router) =>
         Create(router, static args => ValueTask.FromResult(args.Outcome.Result?.StatusCode == HttpStatusCode.TooManyRequests));
+
+    /// <summary>The most retries any request may be given (the pipeline's ceiling; the route's own count is applied per request).</summary>
+    public const int RetryCeiling = 10;
+
+    /// <summary>
+    /// Makes a retry strategy follow the request: the number of retries and the back-off delay come from the request's route
+    /// (<see cref="OpenRouterHttp.RetriesKey"/>, set by <see cref="OpenRouterHttp.ApplyRoute"/>) and the live AI settings, not from values frozen when the
+    /// pipeline was built. A request without route options (batch reads, deletes) keeps <paramref name="defaultRetries"/> and the delays of <paramref name="router"/>.
+    /// A server-sent Retry-After still wins.
+    /// </summary>
+    public static void UsePerRequestSettings(HttpRetryStrategyOptions options, OpenRouterOptions router, int defaultRetries, IAiRouteProvider? routes)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(router);
+        var inner = options.ShouldHandle;
+        options.MaxRetryAttempts = RetryCeiling;
+        options.ShouldHandle = async args =>
+            args.AttemptNumber < RetriesOf(args.Context, defaultRetries) && await inner(args);
+
+        var maxDelay = router.MaxRetryDelay;
+        options.DelayGenerator = async args =>
+        {
+            var server = GetServerDelay(args.Outcome, routes is null ? maxDelay : (await routes.GetSettingsAsync(args.Context.CancellationToken)).MaxRetryDelay);
+            if (server is not null)
+            {
+                return server;
+            }
+
+            var settings = routes is null ? null : await routes.GetSettingsAsync(args.Context.CancellationToken);
+            return ComputeBackoff(
+                args.AttemptNumber,
+                settings?.RetryBaseDelay ?? router.RetryBaseDelay,
+                settings?.MaxRetryDelay ?? router.MaxRetryDelay,
+                Random.Shared.NextDouble());
+        };
+    }
+
+    /// <summary>Exponential back-off (base * 2^attempt) capped at the maximum, with up to 50 % jitter taken off. <paramref name="jitter"/> is 0 to 1.</summary>
+    public static TimeSpan ComputeBackoff(int attemptNumber, TimeSpan baseDelay, TimeSpan maxDelay, double jitter)
+    {
+        var factor = Math.Pow(2, Math.Min(Math.Max(attemptNumber, 0), 20));
+        var delay = TimeSpan.FromTicks((long)Math.Min(maxDelay.Ticks, baseDelay.Ticks * factor));
+        return TimeSpan.FromTicks((long)(delay.Ticks * (1d - (0.5d * Math.Clamp(jitter, 0d, 1d)))));
+    }
+
+    /// <summary>The timeout of a request: the per-request value when its route set one, otherwise the pipeline default.</summary>
+    public static TimeSpan TimeoutOf(Polly.ResilienceContext context, HttpRequestOptionsKey<TimeSpan> key, TimeSpan fallback) =>
+        context.GetRequestMessage() is { } message && message.Options.TryGetValue(key, out var value) && value > TimeSpan.Zero ? value : fallback;
+
+    /// <summary>The retry count of a request: the per-request value when its route set one, otherwise the pipeline default.</summary>
+    public static int RetriesOf(Polly.ResilienceContext context, int fallback) =>
+        context.GetRequestMessage() is { } message && message.Options.TryGetValue(OpenRouterHttp.RetriesKey, out var value) ? Math.Clamp(value, 0, RetryCeiling) : fallback;
 
     private static HttpRetryStrategyOptions Create(
         OpenRouterOptions router,

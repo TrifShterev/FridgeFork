@@ -3,6 +3,9 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Unicode;
 using FridgeFork.Application.Translation.Ai;
+using FridgeFork.Application.Translation.Ai.Routing;
+using FridgeFork.Domain.Ai;
+using FridgeFork.Infrastructure.Ai.Routing;
 
 namespace FridgeFork.Infrastructure.Ai.OpenRouter;
 
@@ -24,21 +27,38 @@ public static class OpenRouterRequestBuilder
         WriteIndented = false,
     };
 
-    /// <summary>The body of a synchronous <c>chat/completions</c> call.</summary>
+    /// <summary>
+    /// The body of a synchronous <c>chat/completions</c> call, from the options alone (the route the options give the request's
+    /// task). Kept for callers without a router; the clients use the route overload.
+    /// </summary>
     public static JsonObject BuildChat(AiJsonRequest request, OpenRouterOptions options, string model)
     {
+        ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentException.ThrowIfNullOrWhiteSpace(model);
-        var body = BuildBody(request, options, options.MaxOutputTokens, model);
-        body["model"] = model;
+        return BuildChat(request, AiConfigSeeder.RouteFor(options, AiFeatureCatalog.ForTask(request.Task)), AiConfigSeeder.ModelFlags(options, model));
+    }
+
+    /// <summary>
+    /// The body of a synchronous <c>chat/completions</c> call for a resolved route and the model actually used.
+    /// Temperature is left out when the model does not send it, reasoning is switched off for an image feature on a model flagged
+    /// <c>DisableReasoning</c>, and fridge photos only go to providers that do not collect data (the route's flag).
+    /// </summary>
+    public static JsonObject BuildChat(AiJsonRequest request, AiRoute route, AiRouteModel model)
+    {
+        ArgumentNullException.ThrowIfNull(route);
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentException.ThrowIfNullOrWhiteSpace(model.Slug);
+        var body = BuildBody(request, route, model);
+        body["model"] = model.Slug;
         var provider = new JsonObject();
-        if (options.StructuredOutputs)
+        if (route.StructuredOutputs)
         {
             // Route only to providers that really support the json_schema response format.
             provider["require_parameters"] = true;
         }
 
-        if (request.Task == AiTask.DetectFridgeProducts)
+        if (route.DataCollectionDeny)
         {
             // Fridge photos are personal data: only providers that do not store or train on prompts may serve them.
             provider["data_collection"] = "deny";
@@ -49,8 +69,7 @@ public static class OpenRouterRequestBuilder
             body["provider"] = provider;
         }
 
-        if (request.Task == AiTask.DetectFridgeProducts
-            && options.VisionDisableReasoningForModelPrefixes.Any(prefix => model.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+        if (route.NeedsImage && model.DisableReasoning)
         {
             body["reasoning"] = new JsonObject { ["enabled"] = false };
         }
@@ -58,18 +77,39 @@ public static class OpenRouterRequestBuilder
         return body;
     }
 
-    /// <summary>The body of one request inside a batch: the same as the synchronous body, without <c>model</c> (the batch holds it).</summary>
-    public static JsonObject BuildBatchRequestBody(AiJsonRequest request, OpenRouterOptions options) =>
-        BuildBody(request, options, options.BulkMaxOutputTokens, options.EffectiveBulkModel);
+    /// <summary>The body of one request inside a batch, from the options alone: the same as the synchronous body, without <c>model</c> (the batch holds it).</summary>
+    public static JsonObject BuildBatchRequestBody(AiJsonRequest request, OpenRouterOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(options);
+        var route = AiConfigSeeder.RouteFor(options, AiFeatureCatalog.Get(AiFeatureCatalog.BatchFeatureForTask(request.Task)));
+        return BuildBatchRequestBody(request, route);
+    }
+
+    /// <summary>The body of one request inside a batch for the batch route (its primary model's flags, the bulk token cap).</summary>
+    public static JsonObject BuildBatchRequestBody(AiJsonRequest request, AiRoute batchRoute)
+    {
+        ArgumentNullException.ThrowIfNull(batchRoute);
+        return BuildBody(request, batchRoute, batchRoute.Primary);
+    }
 
     /// <summary>
-    /// The body of <c>POST /batches</c>. <c>endpoint</c>, <c>model</c> and <c>completion_window</c> come before <c>requests</c>,
-    /// because OpenRouter reads the body as a stream and rejects it otherwise.
+    /// The body of <c>POST /batches</c>, from the options alone (the batch feature of the first request's task).
+    /// <c>endpoint</c>, <c>model</c> and <c>completion_window</c> come before <c>requests</c>, because OpenRouter reads the body as a stream and rejects it otherwise.
     /// </summary>
     public static JsonObject BuildBatchSubmit(IReadOnlyList<AiBatchRequestItem> requests, OpenRouterOptions options)
     {
         ArgumentNullException.ThrowIfNull(requests);
         ArgumentNullException.ThrowIfNull(options);
+        var feature = requests.Count > 0 ? AiFeatureCatalog.BatchFeatureForTask(requests[0].Request.Task) : AiFeatureKeys.BulkTranslate;
+        return BuildBatchSubmit(requests, AiConfigSeeder.RouteFor(options, AiFeatureCatalog.Get(feature)));
+    }
+
+    /// <summary>The body of <c>POST /batches</c> for a batch route: its primary model is the batch's model.</summary>
+    public static JsonObject BuildBatchSubmit(IReadOnlyList<AiBatchRequestItem> requests, AiRoute batchRoute)
+    {
+        ArgumentNullException.ThrowIfNull(requests);
+        ArgumentNullException.ThrowIfNull(batchRoute);
 
         var array = new JsonArray();
         foreach (var item in requests)
@@ -77,14 +117,14 @@ public static class OpenRouterRequestBuilder
             array.Add(new JsonObject
             {
                 ["custom_id"] = item.CustomId,
-                ["body"] = BuildBatchRequestBody(item.Request, options),
+                ["body"] = BuildBatchRequestBody(item.Request, batchRoute),
             });
         }
 
         return new JsonObject
         {
             ["endpoint"] = ChatEndpoint,
-            ["model"] = options.EffectiveBulkModel,
+            ["model"] = batchRoute.Primary.Slug,
             ["completion_window"] = "24h",
             ["requests"] = array,
         };
@@ -96,29 +136,27 @@ public static class OpenRouterRequestBuilder
         return JsonSerializer.SerializeToUtf8Bytes(body, SerializerOptions);
     }
 
-    private static JsonObject BuildBody(AiJsonRequest request, OpenRouterOptions options, int maxOutputTokens, string model)
+    private static JsonObject BuildBody(AiJsonRequest request, AiRoute route, AiRouteModel model)
     {
         ArgumentNullException.ThrowIfNull(request);
-        ArgumentNullException.ThrowIfNull(options);
 
         var body = new JsonObject
         {
             ["messages"] = new JsonArray(
                 new JsonObject { ["role"] = "system", ["content"] = request.SystemInstruction },
-                new JsonObject { ["role"] = "user", ["content"] = UserContent(request, options) }),
-            ["response_format"] = ResponseFormat(request.ResponseSchema, options.StructuredOutputs),
+                new JsonObject { ["role"] = "user", ["content"] = UserContent(request, route.ImageFirst) }),
+            ["response_format"] = ResponseFormat(request.ResponseSchema, route.StructuredOutputs),
         };
 
         // OpenRouter lists no "temperature" parameter for the gpt-6 reasoning models (the fallback model). With
-        // provider.require_parameters it would route to no endpoint at all, so it is left out for the configured prefixes.
-        // Decided per request on the model used: Gemma (the primary) keeps the temperature.
-        if (!options.OmitTemperatureForModelPrefixes.Any(prefix => model.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+        // provider.require_parameters it would route to no endpoint at all, so it is left out for models flagged SendsTemperature = false.
+        // Decided per request on the model used: Gemma (the primary) keeps the temperature. Vision runs at temperature 0 (repeatable).
+        if (model.SendsTemperature)
         {
-            // Detection should be repeatable: vision runs at temperature 0.
-            body["temperature"] = request.Task == AiTask.DetectFridgeProducts ? 0d : options.Temperature;
+            body["temperature"] = route.Temperature;
         }
 
-        body["max_tokens"] = Math.Clamp(request.MaxOutputTokens, 1, maxOutputTokens);
+        body["max_tokens"] = Math.Clamp(request.MaxOutputTokens, 1, route.MaxOutputTokens);
         body["stream"] = false;
         return body;
     }
@@ -127,7 +165,7 @@ public static class OpenRouterRequestBuilder
     /// The user message content: the plain payload string, or, when the request has images, a parts array with one text part
     /// and one <c>image_url</c> data-URI part per image (image parts first when <c>VisionImageFirst</c> is set).
     /// </summary>
-    private static JsonNode UserContent(AiJsonRequest request, OpenRouterOptions options)
+    private static JsonNode UserContent(AiJsonRequest request, bool imageFirst)
     {
         if (request.Images is not { Count: > 0 } images)
         {
@@ -145,7 +183,7 @@ public static class OpenRouterRequestBuilder
         });
 
         var parts = new JsonArray();
-        if (options.VisionImageFirst)
+        if (imageFirst)
         {
             foreach (var part in imageParts)
             {

@@ -79,6 +79,10 @@ public enum RecipePrintRule
 /// When false, hide the basket entry points instead of showing the Pro upsell; when true and
 /// <paramref name="CanUseSmartBasket"/> is false, the caller is below Pro (show the upsell).
 /// </param>
+/// <param name="CanManageAi">
+/// SuperAdmin → AI Management (<c>/admin/ai</c>): AI models, feature routes, global AI settings, model tests and usage. SuperAdmin
+/// only (signed in with TOTP); show the nav link only when true.
+/// </param>
 public sealed record CapabilitiesDto(
     bool CanSpinMenus,
     bool CanSpinRecipes,
@@ -115,7 +119,8 @@ public sealed record CapabilitiesDto(
     bool CanModerateCompanyRecipes,
     bool CanManageOrganizations,
     bool CanUseSmartBasket,
-    bool SmartBasketEnabled);
+    bool SmartBasketEnabled,
+    bool CanManageAi);
 
 /// <summary>
 /// The capability matrix, the single source of truth (docs/implementation-plan.md, "Roles &amp; Pro"). Each level
@@ -184,7 +189,8 @@ public static class Capabilities
             CanModerateCompanyRecipes: false,
             CanManageOrganizations: level >= RoleLevel.SuperAdmin,
             CanUseSmartBasket: ShoppingBasketAccess.CanUse(level, basket),
-            SmartBasketEnabled: basket.Enabled);
+            SmartBasketEnabled: basket.Enabled,
+            CanManageAi: level >= RoleLevel.SuperAdmin);
     }
 
     /// <summary>

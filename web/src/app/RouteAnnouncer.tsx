@@ -57,6 +57,7 @@ const ROUTE_TITLES = [
   [/^\/admin\/retailers\/new\/?$/, 'routeTitle.adminRetailerNew'],
   [/^\/admin\/retailers\/[^/]+\/?$/, 'routeTitle.adminRetailer'],
   [/^\/admin\/retailers\/?$/, 'routeTitle.adminRetailers'],
+  [/^\/admin\/ai\/?$/, 'routeTitle.adminAi'],
   [/^\/admin\/organizations\/[^/]+\/?$/, 'routeTitle.adminOrganization'],
   [/^\/admin\/organizations\/?$/, 'routeTitle.adminOrganizations'],
   [/^\/admin\/?$/, 'routeTitle.admin'],

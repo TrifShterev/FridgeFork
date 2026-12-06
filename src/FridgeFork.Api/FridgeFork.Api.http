@@ -1096,3 +1096,93 @@ Content-Type: application/json
 ### The withdrawal queue (unmatched, or refund not done); overdueOnly keeps those past refundDueBy
 GET {{baseUrl}}/api/v1/admin/withdrawals?overdueOnly=false&page=1&pageSize=25
 Authorization: Bearer {{adminToken}}
+
+### ------------------------------------------------------------------ SuperAdmin → AI Management (SuperAdmin, 2FA)
+# With Ai:Provider=Fake every call below is offline: the catalogue is a fixed list and model tests use the fake client.
+@aiModelId = 00000000-0000-0000-0000-000000000000
+
+### Overview: provider, key configured (yes/no), kill switch, settings, month-to-date usage (seeds an empty database)
+GET {{baseUrl}}/api/v1/admin/ai/overview
+Authorization: Bearer {{superAdminToken}}
+
+### Global settings and the kill switch (last write wins)
+PUT {{baseUrl}}/api/v1/admin/ai/settings
+Authorization: Bearer {{superAdminToken}}
+Content-Type: application/json
+
+{ "aiEnabled": true, "requestsPerMinute": 20, "maxRequestsPerDay": 2000, "maxRetryAttempts": 4, "retryBaseDelayMs": 2000, "maxRetryDelayMs": 60000, "attemptTimeoutMs": 180000, "totalTimeoutMs": 600000, "temperature": 0.2, "maxOutputTokens": 32768, "bulkMaxOutputTokens": 16384, "structuredOutputs": true }
+
+### Features (routes, parameters, last-24h usage)
+GET {{baseUrl}}/api/v1/admin/ai/features
+Authorization: Bearer {{superAdminToken}}
+
+### One feature with compatibility findings and test status (404 for an unknown key)
+GET {{baseUrl}}/api/v1/admin/ai/features/translate-user-recipe
+Authorization: Bearer {{superAdminToken}}
+
+### Dry-run an assignment (nothing saved)
+POST {{baseUrl}}/api/v1/admin/ai/features/translate-user-recipe/check
+Authorization: Bearer {{superAdminToken}}
+Content-Type: application/json
+
+{ "enabled": true, "primaryModelId": "{{aiModelId}}", "fallbackModelId": null, "structuredOutputs": null }
+
+### Change a route (rowVersion from the GET; 422 ai-model-not-tested for an untested new model; 409 ai-config-changed when stale)
+PUT {{baseUrl}}/api/v1/admin/ai/features/translate-user-recipe
+Authorization: Bearer {{superAdminToken}}
+Content-Type: application/json
+
+{ "enabled": true, "primaryModelId": "{{aiModelId}}", "fallbackModelId": null, "attemptTimeoutMs": 45000, "totalTimeoutMs": 100000, "maxRetries": null, "transientRetries": null, "temperature": null, "maxOutputTokens": null, "structuredOutputs": true, "imageFirst": false, "dataCollectionDeny": false, "rowVersion": "AAAAAAAAB9E=" }
+
+### Model registry
+GET {{baseUrl}}/api/v1/admin/ai/models
+Authorization: Bearer {{superAdminToken}}
+
+### The provider's catalogue: image input, no :batch slugs
+GET {{baseUrl}}/api/v1/admin/ai/catalogue?search=qwen&input=image&batch=false&take=20
+Authorization: Bearer {{superAdminToken}}
+
+### Register a model from the catalogue (422 ai-model-not-in-catalogue for an unlisted slug; 409 ai-model-exists)
+POST {{baseUrl}}/api/v1/admin/ai/models
+Authorization: Bearer {{superAdminToken}}
+Content-Type: application/json
+
+{ "slug": "qwen/qwen3.5-vl-72b", "displayName": null, "enabled": true }
+
+### Change a model (409 ai-model-in-use when disabling an assigned one)
+PATCH {{baseUrl}}/api/v1/admin/ai/models/{{aiModelId}}
+Authorization: Bearer {{superAdminToken}}
+Content-Type: application/json
+
+{ "enabled": false, "displayName": null, "sendsTemperature": null, "disableReasoning": null, "rowVersion": "AAAAAAAAB9E=" }
+
+### Re-read the model's catalogue snapshot
+POST {{baseUrl}}/api/v1/admin/ai/models/{{aiModelId}}/refresh
+Authorization: Bearer {{superAdminToken}}
+
+### Test the model for a feature (paid with a real provider; 20 an hour)
+POST {{baseUrl}}/api/v1/admin/ai/models/{{aiModelId}}/tests
+Authorization: Bearer {{superAdminToken}}
+Content-Type: application/json
+
+{ "featureKey": "detect-fridge-products" }
+
+### The model's test runs
+GET {{baseUrl}}/api/v1/admin/ai/models/{{aiModelId}}/tests?take=20
+Authorization: Bearer {{superAdminToken}}
+
+### Remove an unassigned model (409 ai-model-in-use otherwise)
+DELETE {{baseUrl}}/api/v1/admin/ai/models/{{aiModelId}}
+Authorization: Bearer {{superAdminToken}}
+
+### Usage by feature for November (at most 400 days; default the last 30)
+GET {{baseUrl}}/api/v1/admin/ai/usage?from=2026-11-01&to=2026-11-30&groupBy=feature
+Authorization: Bearer {{superAdminToken}}
+
+### Invalid range → 400
+GET {{baseUrl}}/api/v1/admin/ai/usage?from=2025-01-01&to=2026-11-30
+Authorization: Bearer {{superAdminToken}}
+
+### Recent failed calls
+GET {{baseUrl}}/api/v1/admin/ai/usage/errors?take=20
+Authorization: Bearer {{superAdminToken}}

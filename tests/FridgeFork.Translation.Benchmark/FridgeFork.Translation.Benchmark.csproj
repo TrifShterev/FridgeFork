@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Manual translation-quality benchmark for AI Management (docs/ai-model-management-plan.md). Owner: qa-test.
+       It is NOT in FridgeFork.sln: dotnet test and CI never build or run it. It refuses to run unless
+       FRIDGEFORK_TRANSLATION_BENCHMARK=1 is set, and it makes REAL, PAID OpenRouter calls with the key from the
+       user-secrets of src/FridgeFork.Api. It reads reviewed recipes from a database at run time and commits nothing. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>FridgeFork.Translation.Benchmark</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\FridgeFork.Domain\FridgeFork.Domain.csproj" />
+    <ProjectReference Include="..\..\src\FridgeFork.Application\FridgeFork.Application.csproj" />
+    <ProjectReference Include="..\..\src\FridgeFork.Infrastructure\FridgeFork.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Brings Microsoft.Extensions.Configuration.UserSecrets (the same way the Vision benchmark gets it). Version lives in Directory.Packages.props. -->
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+
+</Project>

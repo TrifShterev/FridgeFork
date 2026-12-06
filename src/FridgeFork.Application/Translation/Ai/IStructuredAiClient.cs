@@ -65,7 +65,16 @@ public sealed record AiJsonRequest(
     AiSchema ResponseSchema,
     int MaxOutputTokens,
     AiModelTier Tier = AiModelTier.Primary,
-    IReadOnlyList<AiImagePart>? Images = null);
+    IReadOnlyList<AiImagePart>? Images = null,
+    AiModelOverride? ModelOverride = null);
+
+/// <summary>
+/// Forces one exact model for a request (the admin "test this model" path, <see cref="AiModelTier.Test"/>). The client sends it
+/// to that model only: no routing, no fallback. The per-model request flags come from here because the model may not be
+/// assigned to any feature yet. <c>FeatureKey</c> is the feature under test: the client takes that route's timeouts and
+/// parameters and attributes the call to it (null: the route of the request's task).
+/// </summary>
+public sealed record AiModelOverride(string Slug, bool SendsTemperature = true, bool DisableReasoning = false, string? FeatureKey = null);
 
 /// <summary>Which model a request asks for. See <see cref="AiJsonRequest"/>.</summary>
 public enum AiModelTier
@@ -78,6 +87,12 @@ public enum AiModelTier
     /// <see cref="AiFallbackUnavailableException"/> without sending anything when there is no distinct fallback model.
     /// </summary>
     Fallback = 1,
+
+    /// <summary>
+    /// A model test: the request carries an <see cref="AiModelOverride"/> and is sent to exactly that model, with no fallback.
+    /// The client records the call as a test (not as production traffic) and ignores the feature's enabled flag, but never the kill switch.
+    /// </summary>
+    Test = 2,
 }
 
 /// <summary>How the model stopped.</summary>
@@ -144,6 +159,31 @@ public sealed class AiFallbackUnavailableException : AiClientException
         : base(message, innerException)
     {
     }
+}
+
+/// <summary>
+/// The feature is switched off in the AI configuration, or the global AI kill switch is on. No request was sent and the model
+/// fallback does NOT run (another model would be refused for the same reason). Callers treat it as "AI unavailable": a user
+/// recipe is saved untranslated, a fridge scan answers 503.
+/// </summary>
+public sealed class AiFeatureUnavailableException : AiClientException
+{
+    public AiFeatureUnavailableException()
+    {
+    }
+
+    public AiFeatureUnavailableException(string message)
+        : base(message)
+    {
+    }
+
+    public AiFeatureUnavailableException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+
+    /// <summary>The feature key that is unavailable, or null for the global kill switch.</summary>
+    public string? FeatureKey { get; init; }
 }
 
 /// <summary>

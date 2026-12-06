@@ -10,10 +10,13 @@ namespace FridgeFork.Infrastructure.Ai;
 /// </summary>
 internal static class AiCallBudget
 {
-    /// <summary>True for the tasks that run inside a user's HTTP request and get the tighter budget.</summary>
+    // OpenRouter: the deadline comes from the route (AiRoute.OverallBudget); only user-facing features have one.
+    // The legacy Gemini client keeps using the task check below with its own options.
+
+    /// <summary>True for the tasks that run inside a user's HTTP request (the legacy Gemini client uses it).</summary>
     public static bool IsUserFacing(AiTask task) => task is AiTask.TranslateUserRecipe or AiTask.DetectFridgeProducts;
 
-    /// <summary>The total deadline for a user-facing task (vision has its own block, the user-recipe path the other).</summary>
+    /// <summary>The options' total deadline of a user-facing task. The OpenRouter clients read it from the route instead (the same value after seeding); kept as a reference for the defaults.</summary>
     public static TimeSpan TotalFor(AiTask task, OpenRouterOptions router) =>
         task == AiTask.DetectFridgeProducts ? router.Vision.TotalTimeout : router.UserRecipe.TotalTimeout;
 

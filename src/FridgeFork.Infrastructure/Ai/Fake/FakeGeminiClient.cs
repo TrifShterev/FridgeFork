@@ -1,6 +1,9 @@
 using System.Text.RegularExpressions;
 using FridgeFork.Application.Translation;
 using FridgeFork.Application.Translation.Ai;
+using FridgeFork.Application.Translation.Ai.Routing;
+using FridgeFork.Domain.Ai;
+using FridgeFork.Infrastructure.Ai.Routing;
 using FridgeFork.Application.Translation.Glossary;
 using FridgeFork.Application.Translation.Wire;
 using FridgeFork.Application.Vision;
@@ -24,8 +27,14 @@ namespace FridgeFork.Infrastructure.Ai.Fake;
 public sealed partial class FakeGeminiClient(
     TranslationGlossary glossary,
     ILogger<FakeGeminiClient> logger,
-    IOptions<AiOptions>? options = null) : IStructuredAiClient
+    IOptions<AiOptions>? options = null,
+    IAiRouteProvider? routeProvider = null,
+    AiUsageSink? usageSink = null,
+    TimeProvider? timeProvider = null) : IStructuredAiClient
 {
+    private readonly IAiRouteProvider _routes = routeProvider ?? new StaticAiRouteProvider(options ?? Microsoft.Extensions.Options.Options.Create(new AiOptions()));
+    private readonly AiUsageSink _usage = usageSink ?? AiUsageSink.None;
+    private readonly TimeProvider _time = timeProvider ?? TimeProvider.System;
     private int _callCount;
     private int _fallbackCallCount;
     private string? _lastServedModel;
@@ -93,37 +102,140 @@ public sealed partial class FakeGeminiClient(
             _tiers.Add(request.Tier);
         }
 
-        var router = options?.Value.OpenRouter ?? new OpenRouterOptions();
-        var primary = router.ModelFor(request.Task);
+        // A model test: exactly the given model, no fallback. The feature may be switched off, the kill switch still applies.
+        if (request.Tier == AiModelTier.Test)
+        {
+            var forced = request.ModelOverride ?? throw new ArgumentException("A test request needs a ModelOverride.", nameof(request));
+            var testRoute = forced.FeatureKey is { } key
+                ? await _routes.GetRouteAsync(key, cancellationToken)
+                : await _routes.GetRouteAsync(request.Task, cancellationToken);
+            await EnsureAvailableAsync(testRoute, AiCallTier.Test, requireEnabled: false);
+            return await ServeRecordedAsync(
+                request,
+                testRoute,
+                new AiRouteModel(null, forced.Slug, forced.SendsTemperature, forced.DisableReasoning),
+                forced.Slug,
+                hasFallback: false,
+                AiCallTier.Test);
+        }
+
+        var route = await _routes.GetRouteAsync(request.Task, cancellationToken);
+        await EnsureAvailableAsync(route, AiCallTier.Primary, requireEnabled: true);
+        var primary = route.Primary.Slug;
+        var fallback = route.Fallback;
 
         // Asked for the fallback model directly: one call, nothing before it and no further fallback.
         if (request.Tier == AiModelTier.Fallback)
         {
-            if (!AiModelFallback.HasFallback(primary, router.FallbackFor(request.Task)))
+            if (fallback is null)
             {
                 throw new AiFallbackUnavailableException("No fallback model is configured for this task.");
             }
 
-            return Serve(request, router.FallbackFor(request.Task)!, primary, hasFallback: true) with { FromFallback = true };
+            return (await ServeRecordedAsync(request, route, fallback, primary, hasFallback: true, AiCallTier.Fallback)) with { FromFallback = true };
         }
 
         return await AiModelFallback.RunAsync(
             logger,
             request.Task,
             primary,
-            router.FallbackFor(request.Task),
+            fallback?.Slug,
             request.ResponseSchema,
-            (model, _) => Task.FromResult(Serve(request, model, primary, AiModelFallback.HasFallback(primary, router.FallbackFor(request.Task)))),
+            (model, _) => string.Equals(model, primary, StringComparison.OrdinalIgnoreCase)
+                ? ServeRecordedAsync(request, route, route.Primary, primary, fallback is not null, AiCallTier.Primary)
+                : ServeRecordedAsync(request, route, fallback!, primary, hasFallback: true, AiCallTier.Fallback),
             cancellationToken);
     }
 
-    /// <summary>Answers a request as the fallback model would, without trying the primary model (the fake batch client uses it after a simulated batch failure).</summary>
-    public Task<AiJsonResponse> GenerateOnFallbackAsync(AiJsonRequest request, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Answers a request as the batch route's fallback model would, without trying the primary model (the fake batch client uses
+    /// it after a simulated batch failure). The request keeps its own task's synchronous parameters; the model is the batch fallback.
+    /// </summary>
+    public async Task<AiJsonResponse> GenerateOnFallbackAsync(AiJsonRequest request, AiRoute batchRoute, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(batchRoute);
+        cancellationToken.ThrowIfCancellationRequested();
+        var fallback = batchRoute.Fallback ?? throw new AiFallbackUnavailableException("No fallback model is configured for this batch.");
+        return await ServeRecordedAsync(request, batchRoute, fallback, batchRoute.Primary.Slug, hasFallback: true, AiCallTier.Fallback);
+    }
+
+    /// <summary>Answers a request as the batch route's primary (batch) model would. The batch client records one aggregated row itself, so none is recorded here.</summary>
+    public Task<AiJsonResponse> GenerateOnBatchPrimaryAsync(AiJsonRequest request, AiRoute batchRoute, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(batchRoute);
+        cancellationToken.ThrowIfCancellationRequested();
+        return ServeRecordedAsync(request, batchRoute, batchRoute.Primary, batchRoute.Primary.Slug, hasFallback: batchRoute.Fallback is not null, AiCallTier.Primary, record: false);
+    }
+
+    /// <summary>The route provider this client resolves models from (the fake batch client shares it).</summary>
+    internal IAiRouteProvider Routes => _routes;
+
+    /// <summary>The usage sink of this client (the fake batch client shares it).</summary>
+    internal AiUsageSink Usage => _usage;
+
+    /// <summary>The same with the fallback model of the request task's own route (kept for callers that have no batch route).</summary>
+    public async Task<AiJsonResponse> GenerateOnFallbackAsync(AiJsonRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
-        var router = options?.Value.OpenRouter ?? new OpenRouterOptions();
-        return Task.FromResult(Serve(request, router.FallbackFor(request.Task)!, router.ModelFor(request.Task), hasFallback: true));
+        var route = await _routes.GetRouteAsync(request.Task, cancellationToken);
+        var fallback = route.Fallback ?? throw new AiFallbackUnavailableException("No fallback model is configured for this task.");
+        return await ServeRecordedAsync(request, route, fallback, route.Primary.Slug, hasFallback: true, AiCallTier.Fallback);
+    }
+
+    private async Task EnsureAvailableAsync(AiRoute route, AiCallTier tier, bool requireEnabled)
+    {
+        if (route.AiEnabled && (route.Enabled || !requireEnabled))
+        {
+            return;
+        }
+
+        await _usage.RecordAsync(new AiCallRecord(
+            _time.GetUtcNow(), route.FeatureKey, route.Mode, tier, route.Primary.Slug, null, AiCallOutcome.Disabled,
+            null, 0, 0, 0, 0, 0m, false, 0, null, 1, _usage.Source));
+        throw new AiFeatureUnavailableException(
+            route.AiEnabled
+                ? $"The AI feature '{route.FeatureKey}' is switched off."
+                : "AI is switched off (the global AI kill switch).")
+        {
+            FeatureKey = route.AiEnabled ? route.FeatureKey : null,
+        };
+    }
+
+    /// <summary>Serves one request on <paramref name="model"/> and records it as a usage row (best effort), like the real client does.</summary>
+    private async Task<AiJsonResponse> ServeRecordedAsync(
+        AiJsonRequest request,
+        AiRoute route,
+        AiRouteModel model,
+        string primary,
+        bool hasFallback,
+        AiCallTier tier,
+        bool record = true)
+    {
+        var mode = tier == AiCallTier.Test ? AiExecutionMode.Sync : route.Mode;
+        try
+        {
+            var response = Serve(request, model.Slug, primary, hasFallback);
+            if (!record)
+            {
+                return response;
+            }
+
+            await _usage.RecordAsync(new AiCallRecord(
+                _time.GetUtcNow(), route.FeatureKey, mode, tier, model.Slug, model.Slug, AiUsageSink.OutcomeOf(response, request.ResponseSchema),
+                null, (int)Math.Min(int.MaxValue, response.Usage.InputTokens), (int)Math.Min(int.MaxValue, response.Usage.OutputTokens), 0, 0,
+                0m, false, 0, null, 1, _usage.Source));
+            return response;
+        }
+        catch (AiClientException ex) when (record)
+        {
+            await _usage.RecordAsync(new AiCallRecord(
+                _time.GetUtcNow(), route.FeatureKey, mode, tier, model.Slug, null, AiUsageSink.OutcomeOf(ex),
+                ex.StatusCode, 0, 0, 0, 0, 0m, false, 0, null, 1, _usage.Source));
+            throw;
+        }
     }
 
     private AiJsonResponse Serve(AiJsonRequest request, string model, string primary, bool hasFallback) =>

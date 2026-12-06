@@ -177,6 +177,7 @@ public sealed class BatchTranslationService(IAiBatchClient client, TranslationGl
         }
 
         var batchId = await client.SubmitAsync(
+            FridgeFork.Domain.Ai.AiFeatureKeys.BulkTranslate,
             plan.Units.Select(unit => new AiBatchRequestItem(unit.CustomId, unit.Request)).ToArray(),
             cancellationToken);
         return new BatchTranslationTicket(batchId, plan.Units.Count, plan.Rejected);
