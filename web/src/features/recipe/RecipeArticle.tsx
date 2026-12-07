@@ -16,6 +16,7 @@ import { LeafIcon } from '../../ui/Icon/icons';
 import { PlaceholderPhoto } from '../../ui/PlaceholderPhoto/PlaceholderPhoto';
 import { RecipeTicket } from '../../ui/RecipeTicket/RecipeTicket';
 import { SourceLink } from '../../ui/SourceLink/SourceLink';
+import { DietAllergyNote } from '../../ui/DietAllergyNote/DietAllergyNote';
 import { Tag } from '../../ui/Tag/Tag';
 import { cardRating } from '../results/cardRating';
 import { TicketRail } from '../spin/TicketRail';
@@ -315,15 +316,18 @@ export function RecipeArticle({
           {actions ? <div className={styles.actions}>{actions}</div> : null}
 
           {recipe.diets.length > 0 ? (
-            <ul className={styles.diets} aria-label={t('recipe.dietsLabel')} data-cy="recipe-diets">
-              {recipe.diets.map((diet) => (
-                <li key={diet} data-cy={`recipe-diet-${diet}`}>
-                  <Tag tone="diet" icon={<LeafIcon size={12} />}>
-                    {t(`diets.${diet}.title`)}
-                  </Tag>
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className={styles.diets} aria-label={t('recipe.dietsLabel')} data-cy="recipe-diets">
+                {recipe.diets.map((diet) => (
+                  <li key={diet} data-cy={`recipe-diet-${diet}`}>
+                    <Tag tone="diet" icon={<LeafIcon size={12} />}>
+                      {t(`diets.${diet}.title`)}
+                    </Tag>
+                  </li>
+                ))}
+              </ul>
+              <DietAllergyNote compact />
+            </>
           ) : null}
         </div>
       </header>

@@ -44,6 +44,7 @@
     "eatLabel": "Syö",
     "avoidLabel": "Vältä",
     "cook": "Kokkaa tällä ruokavaliolla",
+    "allergyNote": "Ruokavaliosuodattimet eivät sovellu ruoka-allergioihin. Laktoosittomat tuotteet voivat silti sisältää maitoproteiinia. Jos sinulla on allergia, tarkista aina tuotteen pakkausmerkinnät.",
     "disclaimer": "Yleistä tietoa, ei lääketieteellistä neuvontaa. Jos sinulla on allergia, keliakia tai jokin sairaus, keskustele lääkärin tai ravitsemusterapeutin kanssa.",
     "sourcesTitle": "Lähteet",
     "vegetarian": {

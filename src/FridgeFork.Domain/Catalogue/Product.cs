@@ -40,6 +40,45 @@ public class Product : Entity
         DietStatus = ClassificationStatus.Confirmed;
     }
 
+    /// <summary>EU Annex II allergens of the generic product. Meaningful only when <see cref="AllergenStatus"/> is Confirmed.</summary>
+    public Allergen Allergens { get; set; } = Allergen.None;
+
+    /// <summary>Where <see cref="Allergens"/> came from. Only Confirmed values may reach users.</summary>
+    public ClassificationStatus AllergenStatus { get; set; } = ClassificationStatus.Unclassified;
+
+    public DateTime? AllergensReviewedAt { get; set; }
+
+    /// <summary>Reviewing admin. No FK; cleared when that account is erased.</summary>
+    public Guid? AllergensReviewedBy { get; set; }
+
+    /// <summary>Records AI-suggested allergens. Never overwrites confirmed ones; returns whether applied.</summary>
+    public bool SuggestAllergens(Allergen allergens)
+    {
+        if (AllergenStatus == ClassificationStatus.Confirmed)
+        {
+            return false;
+        }
+
+        Allergens = AllergenRules.Normalize(allergens);
+        AllergenStatus = ClassificationStatus.Suggested;
+        return true;
+    }
+
+    /// <summary>Records reviewer-confirmed allergens.</summary>
+    public void ConfirmAllergens(Allergen allergens, Guid reviewedBy, DateTime reviewedAt)
+    {
+        var normalized = AllergenRules.Normalize(allergens);
+        if (!AllergenRules.IsValid(normalized))
+        {
+            throw new ArgumentException("Invalid allergen combination.", nameof(allergens));
+        }
+
+        Allergens = normalized;
+        AllergenStatus = ClassificationStatus.Confirmed;
+        AllergensReviewedBy = reviewedBy;
+        AllergensReviewedAt = reviewedAt;
+    }
+
     /// <summary>Products added by the web engine or suggested by users wait for review.</summary>
     public ProductStatus Status { get; set; } = ProductStatus.Active;
 

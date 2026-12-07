@@ -44,6 +44,7 @@
     "eatLabel": "Eat",
     "avoidLabel": "Avoid",
     "cook": "Cook with this diet",
+    "allergyNote": "Diet filters are not meant for food allergies. Lactose-free products can still contain milk protein. If you have an allergy, always check the product packaging.",
     "disclaimer": "General information, not medical advice. If you have an allergy, coeliac disease or a medical condition, check with a doctor or dietitian.",
     "sourcesTitle": "Sources",
     "vegetarian": {

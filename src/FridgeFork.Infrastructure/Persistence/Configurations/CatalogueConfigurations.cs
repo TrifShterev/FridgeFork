@@ -18,6 +18,10 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.DietTraits).HasConversion<int>().HasDefaultValue(ProductDietTraits.None);
         builder.Property(p => p.DietStatus).HasDefaultValue(ClassificationStatus.Unclassified);
 
+        builder.Property(p => p.Allergens).HasConversion<long>().HasDefaultValue(Allergen.None);
+        builder.Property(p => p.AllergenStatus).HasDefaultValue(ClassificationStatus.Unclassified);
+        // AllergensReviewedBy has no FK (like ApplicationUser.CreatedBy); UserContentEraser clears it.
+
         builder.ComplexProperty(p => p.TypicalPack, q =>
         {
             q.Property(x => x.Amount).HasColumnName("TypicalPackAmount").HasPrecision(10, 3);

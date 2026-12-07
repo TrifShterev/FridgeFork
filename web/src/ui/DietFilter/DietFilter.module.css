@@ -121,7 +121,11 @@
 }
 
 @media (width <= 768px) {
-  .compact,
+  .compact {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
   .compact .options {
     flex-wrap: nowrap;
   }

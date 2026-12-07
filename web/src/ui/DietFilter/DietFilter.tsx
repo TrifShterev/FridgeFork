@@ -4,6 +4,7 @@ import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
 import { DIETS, type DietId } from '../../lib/diets';
 import { cx } from '../cx';
+import { DietAllergyNote } from '../DietAllergyNote/DietAllergyNote';
 import styles from './DietFilter.module.css';
 
 export interface DietFilterProps {
@@ -49,6 +50,7 @@ export function DietFilter({ value, onChange, onSurface = false, compact = false
       <Link to={paths.diets(lang)} className={styles.info} data-cy="diet-filter-info">
         {t('dietFilter.info')}
       </Link>
+      <DietAllergyNote compact />
     </fieldset>
   );
 }
