@@ -173,6 +173,14 @@ import type {
 } from '../../model/confirmClassificationRequest';
 
 import type {
+  ConfirmProductAllergensBulkRequest
+} from '../../model/confirmProductAllergensBulkRequest';
+
+import type {
+  ConfirmProductAllergensBulkResponse
+} from '../../model/confirmProductAllergensBulkResponse';
+
+import type {
   ConfirmProductAllergensRequest
 } from '../../model/confirmProductAllergensRequest';
 
@@ -5883,6 +5891,94 @@ export const useConfirmProductAllergens = <TError = ErrorType<HttpValidationProb
         TContext
       > => {
       return useMutation(getConfirmProductAllergensMutationOptions(options), queryClient);
+    }
+    export const getConfirmProductAllergensBulkUrl = () => {
+
+
+
+
+  return `/api/v1/admin/allergens/confirm`
+}
+
+/**
+ * `items` (required, 1–100, each `productId` at most once): per product, `allergens` with exactly the rules of `PUT /admin/products/{id}/allergens` (empty list = none of the 14; unknown codes, `gluten` without a cereal or `nuts` without a nut are rejected). Any invalid item rejects the whole request (400, keys like `items[3].allergens`) before anything is stored. Each product is then confirmed like the single endpoint (in-memory catalogue updated, one `products.allergens-reviewed` audit row per product with `bulk: true`). Unknown product ids are skipped and returned in `notFound`, not an error. Returns the confirmed review rows in request order.
+ * @summary Confirm a page of products' allergens (Admin)
+ */
+export const confirmProductAllergensBulk = async (confirmProductAllergensBulkRequest: ConfirmProductAllergensBulkRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ConfirmProductAllergensBulkResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<ConfirmProductAllergensBulkResponse>(getConfirmProductAllergensBulkUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(confirmProductAllergensBulkRequest)
+  }
+);}
+
+
+
+
+
+export const getConfirmProductAllergensBulkMutationKey = () => ['confirmProductAllergensBulk'] as const;
+
+export const getConfirmProductAllergensBulkMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmProductAllergensBulk>>, TError,ConfirmProductAllergensBulkMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmProductAllergensBulk>>, TError,ConfirmProductAllergensBulkMutationVariables, TContext> => {
+
+const mutationKey = getConfirmProductAllergensBulkMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmProductAllergensBulk>>, ConfirmProductAllergensBulkMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  confirmProductAllergensBulk(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmProductAllergensBulkMutationResult = NonNullable<Awaited<ReturnType<typeof confirmProductAllergensBulk>>>
+    export type ConfirmProductAllergensBulkMutationBody = BodyType<ConfirmProductAllergensBulkRequest>
+    export type ConfirmProductAllergensBulkMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type ConfirmProductAllergensBulkMutationVariables = {data: BodyType<ConfirmProductAllergensBulkRequest>}
+
+    /**
+ * @summary Confirm a page of products' allergens (Admin)
+ */
+export const useConfirmProductAllergensBulk = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmProductAllergensBulk>>, TError,ConfirmProductAllergensBulkMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmProductAllergensBulk>>,
+        TError,
+        ConfirmProductAllergensBulkMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmProductAllergensBulkMutationOptions(options), queryClient);
     }
     export const getGetAiOverviewUrl = () => {
 

@@ -2154,7 +2154,22 @@
       "needCereal": "Pick at least one cereal for gluten.",
       "needNut": "Pick at least one nut for nuts.",
       "approve": "Approve",
-      "approveNone": "Approve: none"
+      "approveNone": "Approve: none",
+      "bulk": {
+        "button_one": "Approve this page ({{count}})",
+        "button_other": "Approve this page ({{count}})",
+        "confirmTitle": "Approve this page?",
+        "confirmBody_one": "{{count}} product will be approved with the allergens shown. {{skipped}} not ready (missing cereal or nut) stay pending.",
+        "confirmBody_other": "{{count}} products will be approved with the allergens shown. {{skipped}} not ready (missing cereal or nut) stay pending.",
+        "confirm_one": "Approve {{count}}",
+        "confirm_other": "Approve {{count}}",
+        "approved_one": "Approved {{count}} product.",
+        "approved_other": "Approved {{count}} products.",
+        "skipped_one": "{{count}} skipped (needs a cereal or nut).",
+        "skipped_other": "{{count}} skipped (need a cereal or nut).",
+        "notFound_one": "{{count}} not found.",
+        "notFound_other": "{{count}} not found."
+      }
     }
   },
   "placeholder": {

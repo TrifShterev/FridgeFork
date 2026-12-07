@@ -174,16 +174,33 @@ public sealed record AllergenCodesResponse(
 /// confirms "none of the 14". A cereal or nut code adds its category; <c>gluten</c> needs a cereal and <c>nuts</c> a nut.
 /// </param>
 public sealed record ConfirmProductAllergensRequest(
-    [property: System.Text.Json.Serialization.JsonRequired] IReadOnlyList<string>? Allergens)
+    [property: System.Text.Json.Serialization.JsonRequired] IReadOnlyList<string>? Allergens) : IAllergenCodeList
 {
     /// <summary>The most codes one request may carry (every code once, with room for repeats).</summary>
+    public const int MaxCodes = AllergenCodeList.MaxCodes;
+
+    /// <summary>The OR of the codes, normalized (cereal ⇒ gluten, nut ⇒ nuts). Unknown codes are ignored (the validator rejects them).</summary>
+    internal Allergen ToFlags() => AllergenCodeList.ToFlags(Allergens);
+}
+
+/// <summary>Anything that carries a list of allergen codes to confirm (one product's set).</summary>
+public interface IAllergenCodeList
+{
+    /// <summary>The allergen codes (see <c>GET /admin/allergens/codes</c>); null when missing.</summary>
+    IReadOnlyList<string>? Allergens { get; }
+}
+
+/// <summary>Helpers for an allergen code list.</summary>
+public static class AllergenCodeList
+{
+    /// <summary>The most codes one product's list may carry (every code once, with room for repeats).</summary>
     public const int MaxCodes = 64;
 
     /// <summary>The OR of the codes, normalized (cereal ⇒ gluten, nut ⇒ nuts). Unknown codes are ignored (the validator rejects them).</summary>
-    internal Allergen ToFlags()
+    internal static Allergen ToFlags(IReadOnlyList<string>? codes)
     {
         var flags = Allergen.None;
-        foreach (var code in Allergens ?? [])
+        foreach (var code in codes ?? [])
         {
             if (AllergenCode.TryParse(code, out var flag))
             {
@@ -195,13 +212,19 @@ public sealed record ConfirmProductAllergensRequest(
     }
 }
 
-/// <summary>Rules for <see cref="ConfirmProductAllergensRequest"/>: an allow-list of codes and the Annex II detail rules.</summary>
-public sealed class ConfirmProductAllergensRequestValidator : AbstractValidator<ConfirmProductAllergensRequest>
+/// <summary>
+/// The allergen code rules shared by the single and the bulk confirmation: an allow-list of codes and the Annex II detail
+/// rules. Every error key is <c>allergens</c> (under a collection: <c>items[3].allergens</c>).
+/// </summary>
+/// <typeparam name="T">The model that carries the codes.</typeparam>
+public abstract class AllergenCodeListValidator<T> : AbstractValidator<T>
+    where T : IAllergenCodeList
 {
-    public ConfirmProductAllergensRequestValidator()
+    protected AllergenCodeListValidator()
     {
-        RuleFor(r => r.Allergens).NotNull().WithMessage("'allergens' is required (an empty list means none of the 14).");
-        RuleFor(r => r.Allergens!.Count).LessThanOrEqualTo(ConfirmProductAllergensRequest.MaxCodes)
+        RuleFor(r => r.Allergens).NotNull()
+            .WithMessage("'allergens' is required (an empty list means none of the 14).");
+        RuleFor(r => r.Allergens!.Count).LessThanOrEqualTo(AllergenCodeList.MaxCodes)
             .OverridePropertyName("allergens")
             .When(r => r.Allergens is not null);
         // One rule on the list (not RuleForEach), so the error key is exactly "allergens", never "allergens[0]".
@@ -209,25 +232,99 @@ public sealed class ConfirmProductAllergensRequestValidator : AbstractValidator<
             .Must(codes => codes!.All(code => AllergenCode.TryParse(code, out _)))
             .WithMessage(r => $"Not allergen codes: {string.Join(", ", r.Allergens!.Where(code => !AllergenCode.TryParse(code, out _)).Distinct(StringComparer.Ordinal).Select(code => $"'{code}'"))}.")
             .OverridePropertyName("allergens")
-            .When(r => r.Allergens is not null && r.Allergens.Count <= ConfirmProductAllergensRequest.MaxCodes);
+            .When(r => r.Allergens is not null && r.Allergens.Count <= AllergenCodeList.MaxCodes);
         RuleFor(r => r)
-            .Must(r => (r.ToFlags() & Allergen.Gluten) == Allergen.None || (r.ToFlags() & AllergenMasks.Cereals) != Allergen.None)
+            .Must(r => (AllergenCodeList.ToFlags(r.Allergens) & Allergen.Gluten) == Allergen.None || (AllergenCodeList.ToFlags(r.Allergens) & AllergenMasks.Cereals) != Allergen.None)
             .WithMessage($"'gluten' needs at least one cereal: {string.Join(", ", AllergenCode.ToCodes(AllergenMasks.Cereals))}.")
             .OverridePropertyName("allergens")
             .When(AllCodesKnown);
         RuleFor(r => r)
-            .Must(r => (r.ToFlags() & Allergen.Nuts) == Allergen.None || (r.ToFlags() & AllergenMasks.Nuts) != Allergen.None)
+            .Must(r => (AllergenCodeList.ToFlags(r.Allergens) & Allergen.Nuts) == Allergen.None || (AllergenCodeList.ToFlags(r.Allergens) & AllergenMasks.Nuts) != Allergen.None)
             .WithMessage($"'nuts' needs at least one nut: {string.Join(", ", AllergenCode.ToCodes(AllergenMasks.Nuts))}.")
             .OverridePropertyName("allergens")
             .When(AllCodesKnown);
         // Known codes can set no undefined bit, so the two rules above are exactly AllergenRules.IsValid.
     }
 
-    private static bool AllCodesKnown(ConfirmProductAllergensRequest r) =>
+    private static bool AllCodesKnown(T r) =>
         r.Allergens is not null
-        && r.Allergens.Count <= ConfirmProductAllergensRequest.MaxCodes
+        && r.Allergens.Count <= AllergenCodeList.MaxCodes
         && r.Allergens.All(code => AllergenCode.TryParse(code, out _));
 }
+
+/// <summary>Rules for <see cref="ConfirmProductAllergensRequest"/>: an allow-list of codes and the Annex II detail rules.</summary>
+public sealed class ConfirmProductAllergensRequestValidator : AllergenCodeListValidator<ConfirmProductAllergensRequest>;
+
+/// <summary>One product of a bulk allergen confirmation.</summary>
+/// <param name="ProductId">The product.</param>
+/// <param name="Allergens">
+/// Every allergen the generic product contains, as codes. Required; an empty list confirms "none of the 14". Same rules
+/// as the single confirmation.
+/// </param>
+public sealed record ConfirmProductAllergensBulkItem(
+    Guid ProductId,
+    [property: System.Text.Json.Serialization.JsonRequired] IReadOnlyList<string>? Allergens) : IAllergenCodeList;
+
+/// <summary>
+/// An admin's confirmation of a page of products' allergens (<c>POST /api/v1/admin/allergens/confirm</c>).
+/// </summary>
+/// <param name="Items">1..100 products, each at most once.</param>
+public sealed record ConfirmProductAllergensBulkRequest(
+    [property: System.Text.Json.Serialization.JsonRequired] IReadOnlyList<ConfirmProductAllergensBulkItem>? Items)
+{
+    /// <summary>The most products one bulk confirmation may carry (the review queue's largest page).</summary>
+    public const int MaxItems = AllergenReviewQueueQuery.MaxPageSize;
+}
+
+/// <summary>Rules for <see cref="ConfirmProductAllergensBulkItem"/>: a product id and the single confirmation's code rules.</summary>
+public sealed class ConfirmProductAllergensBulkItemValidator : AllergenCodeListValidator<ConfirmProductAllergensBulkItem>
+{
+    public ConfirmProductAllergensBulkItemValidator()
+    {
+        RuleFor(i => i.ProductId).NotEmpty();
+    }
+}
+
+/// <summary>
+/// Rules for <see cref="ConfirmProductAllergensBulkRequest"/>: 1..100 items, no product twice, and every item valid
+/// (the whole request is rejected otherwise; keys like <c>items[3].allergens</c>).
+/// </summary>
+public sealed class ConfirmProductAllergensBulkRequestValidator : AbstractValidator<ConfirmProductAllergensBulkRequest>
+{
+    public ConfirmProductAllergensBulkRequestValidator()
+    {
+        RuleFor(r => r.Items).NotNull().WithMessage("'items' is required.");
+        RuleFor(r => r.Items!.Count).InclusiveBetween(1, ConfirmProductAllergensBulkRequest.MaxItems)
+            .OverridePropertyName("items")
+            .When(r => r.Items is not null);
+        RuleFor(r => r.Items)
+            .Must(items => DuplicateIds(items!).Count == 0)
+            .WithMessage(r => $"Products listed more than once: {string.Join(", ", DuplicateIds(r.Items!))}.")
+            .OverridePropertyName("items")
+            .When(WithinSize);
+        RuleForEach(r => r.Items)
+            .NotNull()
+            .SetValidator(new ConfirmProductAllergensBulkItemValidator())
+            .When(WithinSize);
+    }
+
+    private static bool WithinSize(ConfirmProductAllergensBulkRequest r) =>
+        r.Items is not null && r.Items.Count is >= 1 and <= ConfirmProductAllergensBulkRequest.MaxItems;
+
+    internal static List<Guid> DuplicateIds(IReadOnlyList<ConfirmProductAllergensBulkItem?> items) =>
+        [.. items
+            .Where(i => i is not null && i.ProductId != Guid.Empty)
+            .GroupBy(i => i!.ProductId)
+            .Where(g => g.Count() > 1)
+            .Select(g => g.Key)];
+}
+
+/// <summary>The outcome of a bulk allergen confirmation.</summary>
+/// <param name="Items">The confirmed products' review rows afterwards, in request order.</param>
+/// <param name="NotFound">The requested product ids that do not exist (skipped, not an error), in request order.</param>
+public sealed record ConfirmProductAllergensBulkResponse(
+    IReadOnlyList<AllergenReviewRowDto> Items,
+    IReadOnlyList<Guid> NotFound);
 
 /// <summary>A confirmation: the route's product and the body.</summary>
 /// <param name="ProductId">The product (route).</param>
@@ -313,30 +410,113 @@ public sealed class ConfirmProductAllergensHandler(
             throw new ArgumentException("Invalid allergen combination.", nameof(command));
         }
 
+        return await ProductAllergenConfirmer.ConfirmOneAsync(
+                store, index, audit, timeProvider, actor, command.ProductId, allergens, bulk: false, cancellationToken)
+            ?? throw new EntityNotFoundException("Product", command.ProductId.ToString());
+    }
+}
+
+/// <summary>
+/// Use case: confirm a page of products' allergens at once (Admin and above). For each item, in request order, exactly
+/// what <see cref="ConfirmProductAllergensHandler"/> does (store, patch the in-memory catalogue, one audit row
+/// <c>products.allergens-reviewed</c> per product, with <c>"bulk": true</c>). Unknown products are skipped and listed in
+/// <c>notFound</c>. Each product is its own write: a failure part-way keeps the products confirmed before it.
+/// </summary>
+public sealed class ConfirmProductAllergensBulkHandler(
+    IProductAllergenStore store,
+    CatalogueIndex index,
+    IAuditLogWriter audit,
+    ICurrentUser caller,
+    TimeProvider timeProvider)
+{
+    public async Task<ConfirmProductAllergensBulkResponse> HandleAsync(ConfirmProductAllergensBulkRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var actor = caller.RequireAdmin();
+
+        // The validator ran at the endpoint; these guard direct callers before anything is written.
+        var items = request.Items ?? throw new ArgumentException("Items are required.", nameof(request));
+        if (items.Count is 0 or > ConfirmProductAllergensBulkRequest.MaxItems
+            || items.Any(i => i is null || i.ProductId == Guid.Empty)
+            || ConfirmProductAllergensBulkRequestValidator.DuplicateIds(items).Count > 0)
+        {
+            throw new ArgumentException("Invalid bulk allergen confirmation.", nameof(request));
+        }
+
+        var planned = items.Select(i => (i.ProductId, Allergens: AllergenCodeList.ToFlags(i.Allergens))).ToList();
+        if (planned.Any(p => !AllergenRules.IsValid(p.Allergens)))
+        {
+            throw new ArgumentException("Invalid allergen combination.", nameof(request));
+        }
+
+        var confirmed = new List<AllergenReviewRowDto>(planned.Count);
+        var notFound = new List<Guid>();
+        foreach (var (productId, allergens) in planned)
+        {
+            var row = await ProductAllergenConfirmer.ConfirmOneAsync(
+                store, index, audit, timeProvider, actor, productId, allergens, bulk: true, cancellationToken);
+            if (row is null)
+            {
+                notFound.Add(productId);
+            }
+            else
+            {
+                confirmed.Add(row);
+            }
+        }
+
+        return new ConfirmProductAllergensBulkResponse(confirmed, notFound);
+    }
+}
+
+/// <summary>The one-product confirmation shared by the single and the bulk handler.</summary>
+internal static class ProductAllergenConfirmer
+{
+    /// <summary>
+    /// Stores the (valid, normalized) set as confirmed, patches the in-memory catalogue and writes the audit row.
+    /// Returns the review row afterwards, or null for an unknown product (nothing written).
+    /// </summary>
+    public static async Task<AllergenReviewRowDto?> ConfirmOneAsync(
+        IProductAllergenStore store,
+        CatalogueIndex index,
+        IAuditLogWriter audit,
+        TimeProvider timeProvider,
+        ActorContext actor,
+        Guid productId,
+        Allergen allergens,
+        bool bulk,
+        CancellationToken cancellationToken)
+    {
         var result = await store.ConfirmAsync(
-            new AllergenConfirmation(command.ProductId, allergens, actor.ActorId, timeProvider.GetUtcNow().UtcDateTime),
+            new AllergenConfirmation(productId, allergens, actor.ActorId, timeProvider.GetUtcNow().UtcDateTime),
             cancellationToken);
         if (!result.Found || result.After is null)
         {
-            throw new EntityNotFoundException("Product", command.ProductId.ToString());
+            return null;
         }
 
-        index.ApplyProductAllergens(command.ProductId, result.After.Allergens, isConfirmed: result.After.Status == ClassificationStatus.Confirmed);
+        index.ApplyProductAllergens(productId, result.After.Allergens, isConfirmed: result.After.Status == ClassificationStatus.Confirmed);
+
+        var payload = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["old"] = result.StatusBefore == ClassificationStatus.Unclassified ? Array.Empty<string>() : AllergenCode.ToCodes(result.AllergensBefore),
+            ["new"] = AllergenCode.ToCodes(result.After.Allergens),
+            ["statusBefore"] = result.StatusBefore.ToString(),
+            ["draftConfidence"] = result.After.DraftConfidence,
+        };
+        if (bulk)
+        {
+            payload["bulk"] = true;
+        }
 
         await audit.WriteAsync(
             new AuditEntry(
                 actor.ActorId,
                 AuditActions.ProductAllergensReviewed,
                 "Product",
-                command.ProductId.ToString(),
+                productId.ToString(),
                 actor.Ip,
-                System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object?>(StringComparer.Ordinal)
-                {
-                    ["old"] = result.StatusBefore == ClassificationStatus.Unclassified ? Array.Empty<string>() : AllergenCode.ToCodes(result.AllergensBefore),
-                    ["new"] = AllergenCode.ToCodes(result.After.Allergens),
-                    ["statusBefore"] = result.StatusBefore.ToString(),
-                    ["draftConfidence"] = result.After.DraftConfidence,
-                })),
+                System.Text.Json.JsonSerializer.Serialize(payload)),
             cancellationToken);
 
         return AllergenReviewRowDto.From(result.After);

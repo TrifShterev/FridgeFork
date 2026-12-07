@@ -15302,6 +15302,73 @@
         ]
       }
     },
+    "/api/v1/admin/allergens/confirm": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Confirm a page of products' allergens (Admin)",
+        "description": "`items` (required, 1–100, each `productId` at most once): per product, `allergens` with exactly the rules of `PUT /admin/products/{id}/allergens` (empty list = none of the 14; unknown codes, `gluten` without a cereal or `nuts` without a nut are rejected). Any invalid item rejects the whole request (400, keys like `items[3].allergens`) before anything is stored. Each product is then confirmed like the single endpoint (in-memory catalogue updated, one `products.allergens-reviewed` audit row per product with `bulk: true`). Unknown product ids are skipped and returned in `notFound`, not an error. Returns the confirmed review rows in request order.",
+        "operationId": "ConfirmProductAllergensBulk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmProductAllergensBulkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmProductAllergensBulkResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/admin/ai/overview": {
       "get": {
         "tags": [
@@ -23067,6 +23134,75 @@
           }
         },
         "description": "The confirmation link's values (`POST /api/v1/auth/email/confirm`)."
+      },
+      "ConfirmProductAllergensBulkItem": {
+        "required": [
+          "productId",
+          "allergens"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "The product.",
+            "format": "uuid"
+          },
+          "allergens": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Every allergen the generic product contains, as codes. Required; an empty list confirms \"none of the 14\". Same rules\nas the single confirmation."
+          }
+        },
+        "description": "One product of a bulk allergen confirmation."
+      },
+      "ConfirmProductAllergensBulkRequest": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ConfirmProductAllergensBulkItem"
+            },
+            "description": "1..100 products, each at most once."
+          }
+        },
+        "description": "An admin's confirmation of a page of products' allergens (`POST /api/v1/admin/allergens/confirm`)."
+      },
+      "ConfirmProductAllergensBulkResponse": {
+        "required": [
+          "items",
+          "notFound"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AllergenReviewRowDto"
+            },
+            "description": "The confirmed products' review rows afterwards, in request order."
+          },
+          "notFound": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The requested product ids that do not exist (skipped, not an error), in request order."
+          }
+        },
+        "description": "The outcome of a bulk allergen confirmation."
       },
       "ConfirmProductAllergensRequest": {
         "required": [

@@ -346,3 +346,208 @@ describe('AllergensPage: a single page', () => {
     dc('admin-allergens-pagination-next').should('be.disabled');
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// "Approve this page": one POST for every ready row of the page, behind a confirm dialog.
+
+const BULK_PATH = '/api/v1/admin/allergens/confirm';
+const topButton = () => dc('admin-allergens-approve-page');
+const bottomButton = () => dc('admin-allergens-approve-page-bottom');
+const rowChip = (key: string, code: string) => dc(`admin-allergens-row-e2e:${key}`).find(`[data-cy="admin-allergens-chip-${code}"]`);
+const rowStatus = (key: string) => dc(`admin-allergens-row-e2e:${key}`).find('[data-cy="admin-allergens-status"]');
+const label = (count: number) => t('en', 'admin.allergens.bulk.button', { count });
+
+interface BulkBody {
+  items: { productId: string; allergens: string[] }[];
+}
+
+/** Replies like the server: every requested product is confirmed with exactly the codes sent. */
+function stubBulk(notFound: string[] = []) {
+  cy.intercept({ method: 'POST', pathname: BULK_PATH }, (req) => {
+    const body = req.body as BulkBody;
+    req.reply({
+      body: {
+        items: body.items.map((item) => row(item.productId.replace('id-', ''), { status: 'confirmed', allergens: item.allergens, reviewedAt: '2026-12-07T10:00:00Z' })),
+        notFound,
+      },
+    });
+  }).as('bulk');
+}
+
+describe('AllergensPage: approve this page', () => {
+  it('both buttons show how many rows are ready', () => {
+    mountPage([row('a'), row('b'), row('c', { status: 'suggested', allergens: ['milk'] })]);
+
+    topButton().should('be.enabled').and('have.text', label(3));
+    bottomButton().should('be.enabled').and('have.text', label(3));
+  });
+
+  it('is disabled when no row is left to approve', () => {
+    mountPage([row('a', { status: 'confirmed', allergens: ['milk'] }), row('b', { status: 'confirmed', allergens: [] })]);
+
+    topButton().should('be.disabled').and('have.text', label(0));
+    bottomButton().should('be.disabled');
+  });
+
+  it('leaves out confirmed rows and rows missing a cereal or nut, also after an unsaved chip edit', () => {
+    mountPage([
+      row('a'),
+      row('b', { status: 'confirmed', allergens: ['milk'] }),
+      row('c', { status: 'suggested', allergens: ['gluten'] }),
+    ]);
+
+    topButton().should('have.text', label(1));
+
+    rowChip('a', 'nuts').click();
+    topButton().should('have.text', label(0)).and('be.disabled');
+    rowChip('a', 'almond').click();
+    topButton().should('have.text', label(1)).and('be.enabled');
+
+    rowChip('c', 'rye').click();
+    topButton().should('have.text', label(2));
+    bottomButton().should('have.text', label(2));
+  });
+
+  it('Cancel has the focus, closes the dialog and sends nothing', () => {
+    mountPage([row('a'), row('b')]);
+    stubBulk();
+
+    topButton().click();
+
+    dc('admin-allergens-bulk-dialog').should('be.visible');
+    dc('admin-allergens-bulk-cancel').should('have.focus');
+    dc('admin-allergens-bulk-confirm').should('contain.text', t('en', 'admin.allergens.bulk.confirm', { count: 2 }));
+    dc('admin-allergens-bulk-cancel').click();
+    dc('admin-allergens-bulk-dialog').should('not.be.visible');
+    cy.get('@bulk.all').should('have.length', 0);
+    topButton().should('have.text', label(2));
+  });
+
+  it('Confirm sends ONE request with the ready rows and their current chip edits', () => {
+    mountPage([
+      row('a'),
+      row('b', { status: 'suggested', allergens: ['gluten', 'oats'], draftConfidence: 'low' }),
+      row('c', { status: 'confirmed', allergens: ['milk'] }),
+      row('d', { status: 'suggested', allergens: ['gluten'] }),
+    ]);
+    stubBulk();
+
+    rowChip('a', 'eggs').click();
+    rowChip('b', 'milk').click();
+    topButton().should('have.text', label(2)).click();
+    dc('admin-allergens-bulk-dialog').should('be.visible');
+    dc('admin-allergens-bulk-confirm').click();
+
+    cy.wait('@bulk').its('request.body').should('deep.equal', {
+      items: [
+        { productId: 'id-a', allergens: ['eggs'] },
+        { productId: 'id-b', allergens: ['gluten', 'oats', 'milk'] },
+      ],
+    });
+    cy.get('@bulk.all').should('have.length', 1);
+  });
+
+  it('success marks the rows Confirmed and reports approved, skipped and not found', () => {
+    mountPage([row('a'), row('b'), row('d', { status: 'suggested', allergens: ['gluten'] })]);
+    stubBulk(['id-gone']);
+
+    bottomButton().click();
+    dc('admin-allergens-bulk-confirm').click();
+
+    cy.wait('@bulk');
+    dc('admin-allergens-bulk-dialog').should('not.be.visible');
+    rowStatus('a').should('contain.text', t('en', 'admin.allergens.rowStatus.confirmed'));
+    rowStatus('b').should('contain.text', t('en', 'admin.allergens.rowStatus.confirmed'));
+    rowStatus('d').should('not.contain.text', t('en', 'admin.allergens.rowStatus.confirmed'));
+    dc('admin-allergens-bulk-result')
+      .should('have.attr', 'role', 'status')
+      .and('contain.text', t('en', 'admin.allergens.bulk.approved', { count: 2 }))
+      .and('contain.text', t('en', 'admin.allergens.bulk.skipped', { count: 1 }))
+      .and('contain.text', t('en', 'admin.allergens.bulk.notFound', { count: 1 }));
+    dc('admin-allergens-bulk-error').should('not.exist');
+    topButton().should('have.text', label(0));
+  });
+
+  it('a 400 shows the bulk error, keeps the rows pending and allows another try', () => {
+    mountPage([row('a')]);
+    cy.intercept({ method: 'POST', pathname: BULK_PATH }, {
+      statusCode: 400,
+      headers: { 'content-type': 'application/problem+json' },
+      body: {
+        type: 'https://fridgefork.app/problems/validation',
+        title: 'Validation failed',
+        status: 400,
+        errors: { 'items[0].allergens': ["'gluten' needs at least one cereal."] },
+      },
+    }).as('bulk');
+
+    topButton().click();
+    dc('admin-allergens-bulk-confirm').click();
+
+    cy.wait('@bulk');
+    dc('admin-allergens-bulk-dialog').should('not.be.visible');
+    dc('admin-allergens-bulk-error').should('be.visible').and('not.be.empty');
+    dc('admin-allergens-bulk-result').should('not.exist');
+    rowStatus('a').should('not.contain.text', t('en', 'admin.allergens.rowStatus.confirmed'));
+    topButton().should('be.enabled').and('have.text', label(1));
+  });
+
+  it('on the pending filter the refetch keeps the page number', () => {
+    let total = 60;
+    cy.intercept({ method: 'GET', pathname: '/api/v1/admin/allergens/codes' }, { body: CODES });
+    cy.intercept({ method: 'GET', pathname: '/api/v1/admin/allergens' }, (req) => {
+      req.reply({ body: { ...page([row('a'), row('b')], total), page: 2 } });
+    }).as('list');
+    stubBulk();
+    mountConnected('en', createElement(AllergensPage), { route: { ...ROUTE, entry: '/en/admin/allergens?page=2' } });
+    cy.wait('@list');
+
+    total = 30;
+    topButton().click();
+    dc('admin-allergens-bulk-confirm').click();
+
+    cy.wait('@bulk');
+    cy.wait('@list').its('request.url').should('contain', 'page=2');
+    dc('admin-allergens-count').should('contain.text', '30');
+    cy.get('@list.all').should('have.length', 2);
+  });
+
+  it('when the refetch leaves fewer pages the page number is clamped to the last one', () => {
+    let total = 60;
+    cy.intercept({ method: 'GET', pathname: '/api/v1/admin/allergens/codes' }, { body: CODES });
+    cy.intercept({ method: 'GET', pathname: '/api/v1/admin/allergens' }, (req) => {
+      req.reply({ body: { ...page([row('a'), row('b')], total), page: Number(new URL(req.url).searchParams.get('page')) } });
+    }).as('list');
+    stubBulk();
+    mountConnected('en', createElement(AllergensPage), { route: { ...ROUTE, entry: '/en/admin/allergens?page=3' } });
+    cy.wait('@list');
+
+    total = 25;
+    topButton().click();
+    dc('admin-allergens-bulk-confirm').click();
+
+    cy.wait('@bulk');
+    cy.get('@list.all').should((calls) => {
+      const pages = (calls as unknown as { request: { url: string } }[]).map((call) => new URL(call.request.url).searchParams.get('page'));
+      expect(pages[0]).to.eq('3');
+      expect(pages[pages.length - 1]).to.eq('1');
+    });
+  });
+
+  it('the bottom button opens the same dialog and sends the same request', () => {
+    mountPage([row('a'), row('b')]);
+    stubBulk();
+
+    bottomButton().click();
+    dc('admin-allergens-bulk-dialog').should('be.visible');
+    dc('admin-allergens-bulk-cancel').should('have.focus');
+    dc('admin-allergens-bulk-confirm').click();
+
+    cy.wait('@bulk').its('request.body').should('deep.equal', {
+      items: [
+        { productId: 'id-a', allergens: [] },
+        { productId: 'id-b', allergens: [] },
+      ],
+    });
+  });
+});

@@ -9,7 +9,8 @@ namespace FridgeFork.Api.Endpoints;
 
 /// <summary>
 /// Admin → Allergens (allergen labelling, Phase 1): the review queue (<c>/admin/allergens</c>), the grouped code list
-/// (<c>/admin/allergens/codes</c>) and the confirmation (<c>/admin/products/{id}/allergens</c>). Admin and above: the
+/// (<c>/admin/allergens/codes</c>), the confirmation (<c>/admin/products/{id}/allergens</c>) and the page-at-once
+/// confirmation (<c>POST /admin/allergens/confirm</c>). Admin and above: the
 /// <c>admin</c> policy (Admin signed in with TOTP) guards the group and every handler checks again. Every confirmation is
 /// audited. Responses are <c>no-store</c>. Not behind the launch switch. AI drafts are visible here only, never to users.
 /// </summary>
@@ -109,6 +110,30 @@ internal static class AdminAllergenEndpoints
                 "`confirmed` with the reviewer and time; the AI draft note is kept. The in-memory catalogue is updated at " +
                 "once. 404 unknown product. Audited (`products.allergens-reviewed`: old and new codes, status before). " +
                 "Returns the product's review row afterwards.");
+
+        admin.MapPost("/allergens/confirm", async Task<Results<Ok<ConfirmProductAllergensBulkResponse>, ValidationProblem>> (
+                ConfirmProductAllergensBulkRequest body,
+                ConfirmProductAllergensBulkHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                if (await ValidationFilter<ConfirmProductAllergensBulkRequest>.CheckAsync(context, body) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(body, cancellationToken));
+            })
+            .WithName("ConfirmProductAllergensBulk")
+            .WithSummary("Confirm a page of products' allergens (Admin)")
+            .WithDescription(
+                "`items` (required, 1–100, each `productId` at most once): per product, `allergens` with exactly the " +
+                "rules of `PUT /admin/products/{id}/allergens` (empty list = none of the 14; unknown codes, `gluten` " +
+                "without a cereal or `nuts` without a nut are rejected). Any invalid item rejects the whole request (400, " +
+                "keys like `items[3].allergens`) before anything is stored. Each product is then confirmed like the single " +
+                "endpoint (in-memory catalogue updated, one `products.allergens-reviewed` audit row per product with " +
+                "`bulk: true`). Unknown product ids are skipped and returned in `notFound`, not an error. Returns the " +
+                "confirmed review rows in request order.");
 
         return v1;
     }

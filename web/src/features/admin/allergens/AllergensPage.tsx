@@ -1,8 +1,8 @@
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState, type ReactNode, type SubmitEventHandler } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type SubmitEventHandler } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
-import { getListAllergenReviewQueryKey, useConfirmProductAllergens, useGetAllergenCodes, useListAllergenReview } from '../../../api/generated/endpoints/admin/admin';
+import { getListAllergenReviewQueryKey, useConfirmProductAllergens, useConfirmProductAllergensBulk, useGetAllergenCodes, useListAllergenReview } from '../../../api/generated/endpoints/admin/admin';
 import { AllergenConfidenceFilter } from '../../../api/generated/model/allergenConfidenceFilter';
 import { AllergenReviewSort } from '../../../api/generated/model/allergenReviewSort';
 import { AllergenReviewStatusFilter } from '../../../api/generated/model/allergenReviewStatusFilter';
@@ -14,6 +14,7 @@ import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { Button } from '../../../ui/Button/Button';
 import { cx } from '../../../ui/cx';
 import { Input } from '../../../ui/Input/Input';
+import { Modal } from '../../../ui/Modal/Modal';
 import { Select } from '../../../ui/Select/Select';
 import { Skeleton, SkeletonGroup } from '../../../ui/Skeleton/Skeleton';
 import { Tag } from '../../../ui/Tag/Tag';
@@ -74,6 +75,79 @@ export function AllergensPage() {
   const totalPages = list.data ? Math.max(1, Math.ceil(list.data.totalCount / list.data.pageSize)) : 1;
   const items = list.data?.items ?? [];
 
+  // Row state lives here so "Approve this page" sees unsaved chip edits and rows already approved this session.
+  const [selections, setSelections] = useState<Record<string, string[]>>({});
+  const [savedRows, setSavedRows] = useState<Record<string, AllergenReviewRowDto>>({});
+  const selectionOf = (item: AllergenReviewRowDto) => selections[item.productId] ?? item.allergens;
+  const setSelection = (id: string, next: string[]) => {
+    setSelections((previous) => ({ ...previous, [id]: next }));
+  };
+  const saveRow = (row: AllergenReviewRowDto) => {
+    setSavedRows((previous) => ({ ...previous, [row.productId]: row }));
+    setSelection(row.productId, row.allergens);
+  };
+
+  const queryClient = useQueryClient();
+  const bulk = useConfirmProductAllergensBulk();
+  const [confirming, setConfirming] = useState(false);
+  const [bulkResult, setBulkResult] = useState<string | null>(null);
+  const [bulkError, setBulkError] = useState<string | null>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+
+  const open = items.filter((item) => (savedRows[item.productId] ?? item).status !== 'confirmed');
+  const eligible = open.filter((item) => missingDetail(selectionOf(item)) === null);
+  const skippedCount = open.length - eligible.length;
+
+  // After a bulk approve on the pending filter the page may be past the end: step back to the last page.
+  useEffect(() => {
+    if (list.data && !list.isPlaceholderData && page > totalPages) update({ page: String(totalPages) });
+    // `update` only rewrites the URL; the page numbers are what matter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [list.data, list.isPlaceholderData, page, totalPages]);
+
+  const runBulk = () => {
+    const skipped = skippedCount;
+    setBulkError(null);
+    setBulkResult(null);
+    bulk.mutate(
+      { data: { items: eligible.map((item) => ({ productId: item.productId, allergens: selectionOf(item) })) } },
+      {
+        onSuccess: (response) => {
+          setConfirming(false);
+          for (const row of response.items) saveRow(row);
+          setBulkResult(
+            [
+              t('admin.allergens.bulk.approved', { count: response.items.length }),
+              t('admin.allergens.bulk.skipped', { count: skipped }),
+              t('admin.allergens.bulk.notFound', { count: response.notFound.length }),
+            ].join(' '),
+          );
+          // On the pending filter the approved rows drop out, so the same page number shows the next batch.
+          void queryClient.invalidateQueries({ queryKey: getListAllergenReviewQueryKey() });
+        },
+        onError: (failure) => {
+          setConfirming(false);
+          setBulkError(describeAdminError(t, failure));
+        },
+      },
+    );
+  };
+
+  const approvePage = (cy: string) => (
+    <Button
+      variant="primary"
+      size="md"
+      loading={bulk.isPending}
+      disabled={eligible.length === 0 || bulk.isPending}
+      onClick={() => {
+        setConfirming(true);
+      }}
+      data-cy={cy}
+    >
+      {t('admin.allergens.bulk.button', { count: eligible.length })}
+    </Button>
+  );
+
   let body: ReactNode;
   if (list.isPending) {
     body = (
@@ -99,11 +173,34 @@ export function AllergensPage() {
   } else {
     body = (
       <>
+        <div className={localStyles.bulkBar} data-cy="admin-allergens-bulk-bar">
+          {approvePage('admin-allergens-approve-page')}
+        </div>
+        {bulkResult === null ? null : (
+          <p className={localStyles.bulkResult} role="status" data-cy="admin-allergens-bulk-result">
+            {bulkResult}
+          </p>
+        )}
+        {bulkError === null ? null : (
+          <p className={userStyles.formError} role="alert" data-cy="admin-allergens-bulk-error">
+            {bulkError}
+          </p>
+        )}
         <div className={localStyles.list} data-cy="admin-allergens-list">
           {items.map((item) => (
-            <AllergenRow key={item.productId} item={item} />
+            <AllergenRow
+              key={item.productId}
+              item={item}
+              selected={selectionOf(item)}
+              saved={savedRows[item.productId] ?? null}
+              onSelect={(next) => {
+                setSelection(item.productId, next);
+              }}
+              onSaved={saveRow}
+            />
           ))}
         </div>
+        <div className={localStyles.bulkBar}>{approvePage('admin-allergens-approve-page-bottom')}</div>
         <AdminPager
           page={page}
           totalPages={totalPages}
@@ -165,25 +262,58 @@ export function AllergensPage() {
       </div>
       <ResultCount text={list.data ? t('admin.allergens.count', { count: list.data.totalCount }) : ''} data-cy="admin-allergens-count" />
       {body}
+      <Modal
+        open={confirming}
+        onClose={() => {
+          setConfirming(false);
+        }}
+        title={t('admin.allergens.bulk.confirmTitle')}
+        description={t('admin.allergens.bulk.confirmBody', { count: eligible.length, skipped: skippedCount })}
+        initialFocusRef={cancelRef}
+        data-cy="admin-allergens-bulk-dialog"
+      >
+        <div className={userStyles.formActions}>
+          <Button
+            ref={cancelRef}
+            variant="ghost"
+            onClick={() => {
+              setConfirming(false);
+            }}
+            disabled={bulk.isPending}
+            data-cy="admin-allergens-bulk-cancel"
+          >
+            {t('common.cancel')}
+          </Button>
+          <Button variant="primary" loading={bulk.isPending} onClick={runBulk} data-cy="admin-allergens-bulk-confirm">
+            {t('admin.allergens.bulk.confirm', { count: eligible.length })}
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
 }
 
-function AllergenRow({ item }: { item: AllergenReviewRowDto }) {
+interface AllergenRowProps {
+  item: AllergenReviewRowDto;
+  selected: string[];
+  saved: AllergenReviewRowDto | null;
+  onSelect: (next: string[]) => void;
+  onSaved: (row: AllergenReviewRowDto) => void;
+}
+
+function AllergenRow({ item, selected, saved, onSelect, onSaved }: AllergenRowProps) {
   const { t } = useTranslation();
   const uiLang = useLanguage();
   const queryClient = useQueryClient();
   const confirm = useConfirmProductAllergens();
   const codes = useGetAllergenCodes({ query: { staleTime: Infinity } });
-  const [selected, setSelected] = useState<string[]>(item.allergens);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState<AllergenReviewRowDto | null>(null);
   const shown = saved ?? item;
   const missing = missingDetail(selected);
   const key = item.externalId ?? item.productId;
 
   const toggle = (code: string) => {
-    setSelected((previous) => toggleAllergen(previous, code));
+    onSelect(toggleAllergen(selected, code));
   };
 
   const submit: SubmitEventHandler<HTMLFormElement> = (event) => {
@@ -195,8 +325,7 @@ function AllergenRow({ item }: { item: AllergenReviewRowDto }) {
       {
         onSuccess: (row) => {
           // Update in place; the pending list drops the row on its next load, so it does not jump under the admin.
-          setSaved(row);
-          setSelected(row.allergens);
+          onSaved(row);
           void queryClient.invalidateQueries({ queryKey: getListAllergenReviewQueryKey(), refetchType: 'none' });
         },
         onError: (failure) => {

@@ -2154,7 +2154,22 @@
       "needCereal": "Valitse gluteenille vähintään yksi vilja.",
       "needNut": "Valitse pähkinöille vähintään yksi pähkinälaji.",
       "approve": "Hyväksy",
-      "approveNone": "Hyväksy: ei mitään"
+      "approveNone": "Hyväksy: ei mitään",
+      "bulk": {
+        "button_one": "Hyväksy sivu ({{count}})",
+        "button_other": "Hyväksy sivu ({{count}})",
+        "confirmTitle": "Hyväksytäänkö sivu?",
+        "confirmBody_one": "{{count}} tuote hyväksytään näytetyillä allergeeneilla. {{skipped}} keskeneräistä (viljalaji tai pähkinälaji puuttuu) jää odottamaan.",
+        "confirmBody_other": "{{count}} tuotetta hyväksytään näytetyillä allergeeneilla. {{skipped}} keskeneräistä (viljalaji tai pähkinälaji puuttuu) jää odottamaan.",
+        "confirm_one": "Hyväksy {{count}}",
+        "confirm_other": "Hyväksy {{count}}",
+        "approved_one": "Hyväksytty {{count}} tuote.",
+        "approved_other": "Hyväksytty {{count}} tuotetta.",
+        "skipped_one": "{{count}} ohitettu (vaatii viljalajin tai pähkinälajin).",
+        "skipped_other": "{{count}} ohitettu (vaativat viljalajin tai pähkinälajin).",
+        "notFound_one": "{{count}} ei löytynyt.",
+        "notFound_other": "{{count}} ei löytynyt."
+      }
     }
   },
   "placeholder": {

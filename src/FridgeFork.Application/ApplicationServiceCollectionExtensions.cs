@@ -560,6 +560,8 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<AllergenReviewQueueQuery>, AllergenReviewQueueQueryValidator>();
         services.TryAddSingleton<IValidator<ConfirmProductAllergensRequest>, ConfirmProductAllergensRequestValidator>();
         services.TryAddSingleton<IValidator<ConfirmProductAllergensCommand>, ConfirmProductAllergensCommandValidator>();
+        services.TryAddScoped<ConfirmProductAllergensBulkHandler>();
+        services.TryAddSingleton<IValidator<ConfirmProductAllergensBulkRequest>, ConfirmProductAllergensBulkRequestValidator>();
 
         // SuperAdmin → AI Management (/admin/ai). The ports come from elsewhere: IAiConfigStore, IAiUsageReader and
         // IAiModelTestStore from AddPersistence(); IAiRouteProvider, IAiModelDiscovery and IAiModelTester from AddAi();

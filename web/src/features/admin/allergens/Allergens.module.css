@@ -71,3 +71,16 @@
   align-items: center;
   gap: var(--ff-space-3);
 }
+
+.bulkBar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.bulkResult {
+  margin: 0;
+  padding: var(--ff-space-3) var(--ff-space-4);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-berry-tint);
+  color: var(--ff-color-berry-deep);
+}
