@@ -40,7 +40,7 @@ describe('Admin allergen review (one admin login, ordered)', { testIsolation: fa
   });
 
   it('the Allergens link is in the admin navigation and the page title is localized', () => {
-    cy.dataCy('admin-nav-allergens').should('be.visible').and('contain.text', t('en', 'admin.nav.allergens'));
+    cy.dataCy('admin-nav-allergens').scrollIntoView().should('be.visible').and('contain.text', t('en', 'admin.nav.allergens'));
     cy.dataCy('admin-allergens-title').should('have.text', t('en', 'admin.allergens.title'));
     cy.dataCy('admin-allergens-filter-status').should('have.value', 'pending');
     cy.dataCy('admin-allergens-sort').should('have.value', 'lowFirst');
@@ -103,7 +103,7 @@ describe('Admin allergen review (one admin login, ordered)', { testIsolation: fa
     });
     cy.intercept({ method: 'PUT', pathname: /^\/api\/v1\/admin\/products\/[^/]+\/allergens$/ }).as('approveNone');
 
-    cy.get(`[data-product-id="${noneProductId}"]`).within(() => {
+    cy.then(() => cy.get(`[data-product-id="${noneProductId}"]`)).within(() => {
       cy.dataCy('admin-allergens-none').should('be.visible');
       cy.dataCy('admin-allergens-approve').should('contain.text', t('en', 'admin.allergens.approveNone')).click();
     });
@@ -112,7 +112,7 @@ describe('Admin allergen review (one admin login, ordered)', { testIsolation: fa
       expect(request.body).to.deep.equal({ allergens: [] });
       expect(response?.statusCode).to.eq(200);
     });
-    cy.get(`[data-product-id="${noneProductId}"]`).within(() => {
+    cy.then(() => cy.get(`[data-product-id="${noneProductId}"]`)).within(() => {
       cy.dataCy('admin-allergens-status').should('contain.text', t('en', 'admin.allergens.rowStatus.confirmed'));
       cy.dataCy('admin-allergens-reviewed-at').should('be.visible');
     });
