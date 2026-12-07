@@ -1,8 +1,8 @@
 # Blog hero images — credits
 
-All 19 hero images are photos from **Foodiesfeed** (foodiesfeed.com). Each photo page states the licence as **CC0 1.0 Public Domain** (`"license": "https://creativecommons.org/publicdomain/zero/1.0/"` in the page's ImageObject data; usage terms at https://www.foodiesfeed.com/license). Attribution is not required, but we give it anyway.
+All 22 hero images are photos from **Foodiesfeed** (foodiesfeed.com). Each photo page states the licence as **CC0 1.0 Public Domain** (`"license": "https://creativecommons.org/publicdomain/zero/1.0/"` in the page's ImageObject data; usage terms at https://www.foodiesfeed.com/license). Attribution is not required, but we give it anyway.
 
-- **Photographer.** None of these photo pages names an individual photographer. Each one lists the uploader as "Foodiesfeed Admin" and the creator as the organisation Foodiesfeed, so the credit below is "Foodiesfeed". No photographer name has been added or guessed.
+- **Photographer.** The first 19 photo pages name no individual photographer. Each one lists the uploader as "Foodiesfeed Admin" and the creator as the organisation Foodiesfeed, so the credit below is "Foodiesfeed". No photographer name has been added or guessed. The three photos added on 2026-12-06 list the uploader as Jakub Kapusnak (Foodiesfeed), who is credited by name.
 - **Real photos only.** Foodiesfeed also hosts AI-generated images (marked "AI-generated in Studio", uploader "AI-Generated Food Photography"). Every candidate page was checked, and all AI-generated images were left out.
 - **Content.** Staged food only. No faces or identifiable people (two photos show only hands or forearms: `how-to-organize-your-fridge`, `finnish-classics-from-your-fridge`). No legible brand logos. Candidates with a readable label, a person's face or a staff uniform were rejected.
 - **Licence limits we follow** (from the Foodiesfeed licence page): don't sell unaltered copies, don't redistribute the library, don't imply endorsement by any person or brand shown.
@@ -16,7 +16,7 @@ All 19 hero images are photos from **Foodiesfeed** (foodiesfeed.com). Each photo
 | `{id}.webp` | Hero image, 1200 × 800 (3:2), WebP quality 80 (70–72 for the three busiest photos) |
 | `{id}-og.jpg` | Open Graph image, 1200 × 630, JPEG quality 80–82 |
 
-Crops were made with `sharp` (attention-based crop; manual crop for `pantry-staples-list` (top), `digitize-family-recipes` (centre) and `finnish-classics-from-your-fridge` (manual window around the buns)).
+Crops were made with `sharp` (attention-based crop; manual crop for `kitchen-features-for-food-businesses` (a window weighted left/centre, to keep a person at the right edge out of frame), `connect-local-food-markets-to-fridgefork` (a tight window on the greens, so no price-board text is readable), `pantry-staples-list` (top), `digitize-family-recipes` (centre) and `finnish-classics-from-your-fridge` (manual window around the buns)).
 
 ## Credits per article
 
@@ -41,6 +41,9 @@ Crops were made with `sharp` (attention-based crop; manual crop for `pantry-stap
 | `manage-restaurant-kitchens` (F1) | Fresh vegetables for preparing sandwiches | Foodiesfeed (no individual photographer named) | https://www.foodiesfeed.com/free-food-photo/fresh-vegetables-for-preparing-sandwiches | CC0 1.0 | 2026-11-22 |
 | `finnish-classics-from-your-fridge` (E3-FI) | Vegan cinnamon rolls | Foodiesfeed (no individual photographer named) | https://www.foodiesfeed.com/free-food-photo/vegan-cinnamon-rolls | CC0 1.0 | 2026-11-22 |
 | `bulgarian-classics-from-your-fridge` (E3-BG) | Stuffed Bell Pepper Rice | Foodiesfeed (no individual photographer named) | https://www.foodiesfeed.com/free-food-photo/stuffed-bell-pepper-rice | CC0 1.0 | 2026-11-22 |
+| `kitchen-features-for-food-businesses` (G1) | Malaysian lok-lok hot pot ingredients | Jakub Kapusnak (Foodiesfeed; not AI-generated) | https://www.foodiesfeed.com/free-food-photo/malaysian-lok-lok-hot-pot-ingredients | CC0 1.0 | 2026-12-06 |
+| `from-shopping-list-to-local-markets-and-suppliers` (G2) | Fresh carrots at farmers market | Jakub Kapusnak (Foodiesfeed; not AI-generated) | https://www.foodiesfeed.com/free-food-photo/fresh-carrots-at-farmers-market | CC0 1.0 | 2026-12-06 |
+| `connect-local-food-markets-to-fridgefork` (G3) | Variety of fresh vegetables at a market | Jakub Kapusnak (Foodiesfeed; not AI-generated) | https://www.foodiesfeed.com/free-food-photo/variety-of-fresh-vegetables-at-a-market | CC0 1.0 | 2026-12-06 |
 
 ## Notes for reviewers
 

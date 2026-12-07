@@ -1,5 +1,5 @@
-// The blog, end to end: 53 published articles (17 shared ids in en/bg/fi plus one market-only article each in bg and fi),
-// dated 2026-11-26, none a draft. The article list is read from web/content/blog at config time (cypress.config.ts,
+// The blog, end to end: 62 published articles (20 shared ids in en/bg/fi plus one market-only article each in bg and fi),
+// none a draft. The article list is read from web/content/blog at config time (cypress.config.ts,
 // Cypress.expose('blogFacts')); nothing here hard-codes it except the two market-only ids and the BG gotvach.bg exception named
 // in the content plan. The web build of the E2E run is made with VITE_SEO_INDEXABLE=true (e2e-local.ps1). Owner: qa-test.
 import { jsonLdBlocks, jsonLdNode } from '../support/head';
@@ -19,6 +19,9 @@ interface BlogFact {
   list: boolean;
   inlineCta: boolean;
   faq: number;
+  date: string;
+  updated: string;
+  pillarOf: string;
 }
 
 const FACTS = (Cypress.expose('blogFacts') as BlogFact[] | undefined) ?? [];
@@ -28,6 +31,9 @@ const PAGE_SIZE = 12;
 const MARKET_IDS = { bg: 'bulgarian-classics-from-your-fridge', fi: 'finnish-classics-from-your-fridge' } as const;
 /** The one article that may link gotvach.bg recipes (E3-BG). */
 const GOTVACH_EXCEPTION = 'bulgarski-klasiki-ot-hladilnika';
+
+/** The B2B articles (G1, G2, G3) that belong to the manage-restaurant-kitchens main article. */
+const BUSINESS_IDS = ['kitchen-features-for-food-businesses', 'from-shopping-list-to-local-markets-and-suppliers', 'connect-local-food-markets-to-fridgefork'];
 
 const inLang = (lang: Lang): BlogFact[] => PUBLISHED.filter((fact) => fact.lang === lang);
 const versions = (id: string): BlogFact[] => PUBLISHED.filter((fact) => fact.id === id);
@@ -42,16 +48,26 @@ const first = (lang: Lang, predicate: (fact: BlogFact) => boolean = () => true):
 const articlePath = (fact: BlogFact): string => `/${fact.lang}/blog/${fact.slug}`;
 
 describe('The content under test', () => {
-  it('is 53 published articles: 17 shared ids in en, bg and fi plus one market article each in bg and fi', () => {
-    expect(FACTS, 'articles on disk').to.have.length(53);
-    expect(PUBLISHED, 'published (draft: false)').to.have.length(53);
-    expect(inLang('en')).to.have.length(17);
-    expect(inLang('bg')).to.have.length(18);
-    expect(inLang('fi')).to.have.length(18);
-    expect(sharedIds).to.have.length(17);
+  it('is 62 published articles: 20 shared ids in en, bg and fi plus one market article each in bg and fi', () => {
+    expect(FACTS, 'articles on disk').to.have.length(62);
+    expect(PUBLISHED, 'published (draft: false)').to.have.length(62);
+    expect(inLang('en')).to.have.length(20);
+    expect(inLang('bg')).to.have.length(21);
+    expect(inLang('fi')).to.have.length(21);
+    expect(sharedIds).to.have.length(20);
     sharedIds.forEach((id) => expect(versions(id).map((fact) => fact.lang).sort(), id).to.deep.eq(['bg', 'en', 'fi']));
     expect(marketIds.sort()).to.deep.eq([MARKET_IDS.bg, MARKET_IDS.fi].sort());
     PUBLISHED.forEach((fact) => expect(fact.draft).to.eq(false));
+  });
+
+  it('has the three business articles in en, bg and fi, published, under the manage-restaurant-kitchens main article', () => {
+    BUSINESS_IDS.forEach((id) => {
+      expect(versions(id).map((fact) => fact.lang).sort(), id).to.deep.eq(['bg', 'en', 'fi']);
+      versions(id).forEach((fact) => {
+        expect(fact.draft, `${id} ${fact.lang} draft`).to.eq(false);
+        expect(fact.pillarOf, `${id} ${fact.lang} pillar`).to.eq('manage-restaurant-kitchens');
+      });
+    });
   });
 });
 
@@ -149,7 +165,8 @@ describe('Every article (structure, links, JSON-LD)', () => {
         expect(posting, 'BlogPosting').to.not.be.undefined;
         expect(posting?.headline).to.eq(fact.title);
         expect(posting?.inLanguage).to.eq(fact.lang);
-        expect(String(posting?.datePublished)).to.eq('2026-11-26');
+        expect(String(posting?.datePublished)).to.eq(fact.date);
+        expect(String(posting?.dateModified)).to.eq(fact.updated);
         const faqNode = jsonLdNode(nodes, 'FAQPage') as { mainEntity?: { name: string; acceptedAnswer: { text: string } }[] } | undefined;
         if (fact.faq > 0) {
           expect(faqNode, 'FAQPage').to.not.be.undefined;

@@ -116,6 +116,7 @@ export function ContactPage() {
             ))}
           </ul>
           <BlogLink article={BLOG_ARTICLE.restaurantKitchens} textKey="blogLinks.partnersCompany" data-cy="contact-partners-blog-link" />
+          <BlogLink article={BLOG_ARTICLE.localMarkets} textKey="blogLinks.partnersMarkets" data-cy="contact-partners-markets-blog-link" />
           <p>{t('contact.partners.closing')}</p>
           <dl className={styles.details} data-cy="contact-partners-details">
             <div className={styles.detail}>

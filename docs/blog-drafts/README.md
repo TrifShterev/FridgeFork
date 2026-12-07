@@ -52,6 +52,9 @@ The waves are updated from the spreadsheet. A code check showed that **Spin the 
 | E2 | `digitize-family-recipes` | – | Wave 3 | 2027-01-26 | My recipes |
 | E3-FI | `market-fi/finnish-classics-from-your-fridge` | – | Wave 3 | 2027-02-02 | Recipes (FI only), **now "Nordic classics"** |
 | E3-BG | `market-bg/bulgarian-classics-from-your-fridge` | – | Wave 3 | 2027-02-04 | Recipes (BG only), **gotvach.bg exception** |
+| G1 | `kitchen-features-for-food-businesses` | – (under F1) | B2B round | 2026-12-06 (published) | Company accounts, extra fridges, planner, cookbooks, shopping list + shop handoff, SnapMyFridge, ratings |
+| G2 | `from-shopping-list-to-local-markets-and-suppliers` | – (under F1) | B2B round | 2026-12-06 (published) | Shopping list, Smart Shopping Basket (shop handoff), wholesale access |
+| G3 | `connect-local-food-markets-to-fridgefork` | – (under F1) | B2B round | 2026-12-06 (published) | Shop/market integration levels, partner pitch |
 
 `date` = `updated` = the planned date. If an article is approved later, the orchestrator moves both to the real publish date.
 
@@ -193,6 +196,9 @@ D3 Meal planning (MAIN) ── D1 What to eat tonight ── D2 Dinner roulette
 /snap-my-fridge (landing) ── B1 AI photo test ── B2 Photo tips ── B3 Photo privacy
 E1 Organize your recipes ── E2 Family recipes · D3 · D4
 F1 Restaurant kitchens (MAIN, For business) ── C1 · A3 · /contact#partners · /pro · /privacy
+   ├── G1 Kitchen features for food businesses ── G2 · G3
+   ├── G2 From shopping list to markets and suppliers ── G1 · G3 · C1
+   └── G3 Connecting local food markets ── G1 · G2 · /contact#partners
 ```
 
 Rules:
@@ -379,3 +385,38 @@ The broken titles are listed in `REVIEW.md` for an admin fix.
 | Fix 11 Reviewed BG/FI recipe titles (list in `REVIEW.md`) | admin |
 | UI label inconsistencies: BG `spin.bell.ring` is formal („Позвънете със звънчето“); BG „Частна“ vs „Лична“; FI „Illallinen“ vs „Päivällinen“; FI „Oma keittiö“ vs „Keittiööni“; FI fridge „viimeinen käyttöpäivä“ vs Snap „Parasta ennen“ | frontend |
 | Remove the old English-named copies in `web/content/blog/bg/` and `web/content/blog/fi/` when copying the native-slug files | frontend |
+
+---
+
+## 11. Changed on 2026-12-06 (B2B round: shops, suppliers, local markets)
+
+Three new supporting articles under F1, written straight into `web/content/blog/{lang}/` and published (`draft: false`, `date` = `updated` = 2026-12-06). Copies are kept here in `en/`, `bg/`, `fi/`. Smart Shopping Basket Phase 1 (`docs/smart-shopping-basket-plan.md`) is now in the code, so the articles describe it.
+
+| ID | EN | BG slug | FI slug | Hub |
+|---|---|---|---|---|
+| G1 | `kitchen-features-for-food-businesses` | `funktsii-za-kuhnyata-na-vashiya-biznes` | `keittiotyokalut-ruoka-alan-yrityksille` | `course/main` |
+| G2 | `from-shopping-list-to-local-markets-and-suppliers` | `ot-spisaka-za-pazaruvane-do-pazara-i-dostavchika` | `ostoslistasta-toreille-ja-tukkuihin` | `course/side` |
+| G3 | `connect-local-food-markets-to-fridgefork` | `svarzhete-mestniya-pazar-s-fridgefork` | `lahiruokamarkkinat-fridgeforkiin` | `course/starter` |
+
+**F1 updated (`updated: 2026-12-06`):**
+- A new subsection, "From the list to your markets and suppliers": the shop handoff, private wholesale access, onboarding local markets, ordering on the roadmap.
+- The FAQ answer to "Does FridgeFork order from suppliers?" now starts "Not yet …".
+- One new takeaway, and "doesn't place orders yet".
+- A "More for food businesses" block linking G1–G3.
+
+**Wording agreed with the owner (2026-12-06):**
+- Say:
+  - FridgeFork hands the shopping list to the shops and suppliers you use: one search link per product into the shop's own site, copy and share, and private wholesale access per company.
+  - "We're onboarding local markets and suppliers now."
+  - "Ordering in the app is on our roadmap."
+- Never:
+  - say that FridgeFork orders, pays, shows prices or stock, or has partner shops;
+  - name any retailer or wholesaler (written permission comes first, smart-shopping-basket-plan §9);
+  - give dates for the roadmap;
+  - give plan-limit numbers.
+
+**Where they appear:** Contact `/{lang}/contact#partners` → G3 (`blogLinks.partnersMarkets`); F1 → G1–G3; `llms.txt` → G2 and G3.
+
+**Route budget:** `_routes.json` is now at 98 of 100 rules. The next article, in any language, needs the route cap solved first (`web/scripts/prerender.ts`, section 6).
+
+**Hero photos:** three more CC0 Foodiesfeed photos (`images/CREDITS.md`), downloaded with the owner's OK on 2026-12-06.

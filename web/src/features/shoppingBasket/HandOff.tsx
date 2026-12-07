@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ShoppingBasketResponse } from '../../api/generated/model/shoppingBasketResponse';
 import { useLanguage } from '../../i18n/useLanguage';
+import { BLOG_ARTICLE } from '../../blog/articles';
 import { formatQuantity } from '../../lib/quantity';
+import { BlogLink } from '../blog/BlogLink';
 import { Button } from '../../ui/Button/Button';
 import { CheckCircleIcon, CopyIcon } from '../../ui/Icon/icons';
 import { SourceLink } from '../../ui/SourceLink/SourceLink';
@@ -77,6 +79,7 @@ export function HandOff({ basket, items, edits, onBack }: HandOffProps) {
       <p className={styles.notice} role="note" data-cy="shopping-basket-notice">
         {t('shoppingBasket.handoff.notice', { shop: shop.name })}
       </p>
+      <BlogLink article={BLOG_ARTICLE.marketsAndSuppliers} textKey="blogLinks.shopHandoff" data-cy="shop-handoff-blog-link" />
       {shop.kind === 'wholesale' ? (
         <p className={styles.hint} data-cy="shopping-basket-wholesale-hint">
           {t('shoppingBasket.handoff.wholesale', { shop: shop.name })}

@@ -17,6 +17,9 @@ export const BLOG_ARTICLE = {
   photoTips: 'fridge-photo-tips',
   photoPrivacy: 'fridge-photo-privacy',
   restaurantKitchens: 'manage-restaurant-kitchens',
+  businessFeatures: 'kitchen-features-for-food-businesses',
+  marketsAndSuppliers: 'from-shopping-list-to-local-markets-and-suppliers',
+  localMarkets: 'connect-local-food-markets-to-fridgefork',
   finnishClassics: 'finnish-classics-from-your-fridge',
   bulgarianClassics: 'bulgarian-classics-from-your-fridge',
 } as const;

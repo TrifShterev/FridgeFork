@@ -15,6 +15,12 @@ const WIDTHS = [360, 768, 1280] as const;
 const DOCS = ['terms', 'privacy'] as const;
 
 const CONTACT_EMAIL = 'info@fridgefork.com';
+/** The slug of G3 (connect-local-food-markets-to-fridgefork) per language. */
+const MARKETS_BLOG_SLUG: Record<Lang, string> = {
+  en: 'connect-local-food-markets-to-fridgefork',
+  bg: 'svarzhete-mestniya-pazar-s-fridgefork',
+  fi: 'lahiruokamarkkinat-fridgeforkiin',
+};
 const PARTNERS_EMAIL = 'partners@fridgefork.com';
 
 const ABOUT_MISSION = ['discover', 'leftovers', 'plan', 'reduce', 'enjoy'] as const;
@@ -114,6 +120,8 @@ function expectContactCopy(lang: Lang) {
       .should('contain.text', t(lang, `contact.partners.items.${id}.name`))
       .and('contain.text', t(lang, `contact.partners.items.${id}.desc`));
   });
+  cy.dataCy('contact-partners-blog-link').should('have.attr', 'href').and('match', new RegExp(`^/${lang}/blog/[^/]+$`));
+  cy.dataCy('contact-partners-markets-blog-link').should('have.attr', 'href', `/${lang}/blog/${MARKETS_BLOG_SLUG[lang]}`);
   cy.dataCy('contact-partners-email').should('have.attr', 'href', `mailto:${PARTNERS_EMAIL}`);
   cy.dataCy('contact-partners-email').should('have.text', PARTNERS_EMAIL);
   // The phone number was removed from the page.

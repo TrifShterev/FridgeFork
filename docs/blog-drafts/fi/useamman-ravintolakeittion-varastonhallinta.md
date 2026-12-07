@@ -4,19 +4,23 @@
 # Placement and in-app links: as in the EN master (/fi/contact#partners, /fi/pro, Company area).
 # URL:          /fi/blog/useamman-ravintolakeittion-varastonhallinta
 # Hub link:     /fi/recipes/course/side
+# Links out:    + G1, G2, G3 (see EN)
+# EDITOR NOTES: the shop handoff exists, no ordering yet (on the roadmap), no retailer names without
+#               written permission.
+# Checked:      2026-12-06 against shoppingBasket.* (fi.json).
 # Recipe swaps: back-burner-stock → vegetable-stock (FI title „Jääkaappisivun liemi“ is wrong);
 #               raw-tomato-sauce → tomato-sauce (FI title is untranslated „Raw Tomato Sauce“).
 # Sources:      Eurostat; Ruokavirasto temperature management page (omavalvonta context).
 # UI labels:    fi.json company.* (Yritys, Hyväksyttävät reseptit, Ateriasuunnitelman jakso,
 #               Vertaa jääkaappiin, Esikatselu, Puuttuu / Osittain / Katettu, Lisää ostoslistaan)
 # ──────────────────────────────────────────────────────────────────────────
-draft: true
+draft: false
 id: manage-restaurant-kitchens
 title: "Useampi ravintolakeittiö? Varastot, päiväykset ja ostoslistat yhdessä paikassa"
 seoTitle: "Ravintolakeittiöiden varastonhallinta | FridgeFork"
 description: "Yksi esihenkilö, monta keittiötä: näin pidät jokaisen keittiön varaston ja päiväykset hallussa, teet ostoslistan menuista ja vähennät ruokahävikkiä samalla."
 date: 2026-11-26
-updated: 2026-11-26
+updated: 2026-12-06
 author: fridgefork-team
 image: /images/blog/manage-restaurant-kitchens.webp
 ogImage: /images/blog/manage-restaurant-kitchens-og.jpg
@@ -29,11 +33,12 @@ takeaways:
   - "Useimmat varasto-ongelmat syntyvät siitä, ettei kukaan näe kaikkia keittiöitä kerralla."
   - "FridgeForkin yritystilillä yksi esihenkilö näkee jokaisen keittiön varaston, päiväykset, menut ja ostoslistan."
   - "Ostoslista syntyy keittiön menuista, joista on vähennetty jo varastossa oleva."
+  - "FridgeFork vie jokaisen listan valitsemaasi kauppaan tai toimittajalle; tilauksen viimeistelet siellä."
 faq:
   - q: "Voiko yksi esihenkilö hoitaa useita ravintolakeittiöitä FridgeForkissa?"
     a: "Voi. Yritystilin pääkäyttäjä näkee jokaisen yrityksen keittiötilin: sen jääkaapit, päiväykset, menut, ateriasuunnitelman ja ostoslistan."
   - q: "Tilaako FridgeFork tukusta?"
-    a: "Ei. FridgeFork tekee jokaiselle keittiölle ostoslistan menuista ja varastosta. Keittiö tilaa listan perusteella samalla tavalla kuin nytkin."
+    a: "Ei vielä. FridgeFork tekee jokaiselle keittiölle listan ja vie sen valitsemaasi kauppaan tai toimittajalle; tilauksen viimeistelet siellä. Tilaaminen sovelluksessa on tiekartallamme."
   - q: "Ovatko talon reseptimme julkisia?"
     a: "Eivät. Kokkien yrityksen sisäisiksi tarkoittamat reseptit hyväksyy yrityksen pääkäyttäjä, ja ne näkyvät vain yrityksen sisällä. Yrityksen reseptejä ei koskaan julkaista."
   - q: "Miten saamme yritystilin?"
@@ -100,7 +105,17 @@ Tässä säästyy eniten aikaa. Keittiön Ostoslista-sivulla:
 3. **Esikatselu.** Näet jokaisesta tuotteesta tarvittavan määrän, jääkaapissa olevan määrän ja ostettavan määrän merkinnällä ”Puuttuu”, ”Osittain” tai ”Katettu”.
 4. **Lisää ostoslistaan** yhdellä painalluksella. Listalla jo olevat tuotteet yhdistetään.
 
-Keittiö näkee listan omalla tilillään ja voi tulostaa sen tai kopioida tekstinä tilausta varten.
+Keittiö näkee listan omalla tilillään.
+
+### Listasta toreille, kauppahalleihin ja tukkuihin
+
+Ostoslistalta Pro-paketilla tai sitä ylemmällä paketilla oleva keittiö voi käyttää toimintoa *Osta puuttuvat tuotteet*. Siinä on kolme vaihetta: valitse kauppa, tarkista tuotteet ja siirry kauppaan. Näkyvillä ovat vain maassasi saatavilla olevat kaupat, jotka on merkitty ”Kuluttaja” tai ”Tukku”, ja FridgeFork voi muistaa valintasi.
+
+Jokaisesta ostettavasta tuotteesta näet määrän ja ehdotetun hakusanan, jota voit muokata. Yksi linkki tuotetta kohden avaa tuotteen haun kaupan omalla verkkosivulla uuteen välilehteen. Listan voi myös kopioida tai jakaa. Tukkukauppoihin kirjaudut siellä oman yrityksesi tunnuksilla. FridgeFork ei tilaa eikä ota maksuja: viimeistelet ostokset kaupassa.
+
+Tukkuyhteys voi olla yksityinen yrityksellesi: FridgeFork voi tehdä tukkukaupan näkyväksi vain yrityksellesi, ja sovimme sen kanssasi. Otamme parhaillaan mukaan paikallisia toreja ja toimittajia. Tilaaminen sovelluksessa on tiekartallamme.
+
+Lue lisää artikkelista [ostoslistasta toreille ja tukkuihin](/fi/blog/ostoslistasta-toreille-ja-tukkuihin). Jos pidät toria tai toimitat ruokaa, lue [lähiruokamarkkinat FridgeForkiin](/fi/blog/lahiruokamarkkinat-fridgeforkiin). Mikä paketti sisältää kauppasiirtymän, näet [palvelupakettisivulta](/fi/pro).
 
 ### Talon reseptit vain yrityksen sisällä
 
@@ -112,8 +127,14 @@ Henkilökuntasi voi lukea FridgeForkin [tietosuojaselosteesta](/fi/privacy), mit
 
 ## Mitä FridgeFork ei tee
 
-- Se ei lähetä tilauksia tukkuun. Se tekee listan, jonka perusteella tilaat.
+- Se ei tee tilauksia vielä. Se tekee listan ja vie sen kauppaasi tai toimittajallesi.
 - Se ei korvaa omavalvontakirjanpitoa, lämpötilaseurantaa tai muita elintarviketurvallisuuden asiakirjoja.
+
+## Lisää ruoka-alan yrityksille
+
+- [Keittiötyökalut ruoka-alan yrityksille](/fi/blog/keittiotyokalut-ruoka-alan-yrityksille)
+- [Ostoslistasta toreille ja tukkuihin](/fi/blog/ostoslistasta-toreille-ja-tukkuihin)
+- [Lähiruokamarkkinat FridgeForkiin](/fi/blog/lahiruokamarkkinat-fridgeforkiin)
 
 ## Näin pääset alkuun
 

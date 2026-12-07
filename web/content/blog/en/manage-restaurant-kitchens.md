@@ -13,15 +13,19 @@
 #               link "Tips for running several kitchens" · Company area → Shopping list
 #               ("How lists are built from menus") · C1 (one line before the sources) ·
 #               footer "For business" (optional) · llms.txt
-# Links out:    /en/contact#partners (CTA) · /en/pro · C1 · A3 · /en/privacy · hub
+# Links out:    /en/contact#partners (CTA) · /en/pro · C1 · A3 · /en/privacy · hub ·
+#               G1 (kitchen features) · G2 (list to markets and suppliers) · G3 (local markets)
 # Hub link:     /en/recipes/course/side (in the body)
-# EDITOR NOTES: 1. FridgeFork does NOT place orders with suppliers (no such feature in the code).
-#                  The article says the kitchen orders from its list. Update if ordering is added.
+# EDITOR NOTES: 1. The shop handoff exists (Pro and up): one search link per product to the shop's own
+#                  site, copy/share. FridgeFork does NOT place orders yet; ordering in the app is
+#                  "on our roadmap" (no dates). No retailer or wholesaler names until we have their
+#                  written permission.
 #               2. Product limits per fridge and the number of extra fridges depend on the plan:
 #                  check that a real kitchen's stock fits before selling to a large restaurant.
 #               3. Never claim HACCP compliance; the article says FridgeFork doesn't replace
 #                  own-check records or temperature logs.
-# Checked:      2026-11-22 against en.json (company.shopping.*, company.overview.*), Kitchen
+# Checked:      2026-12-06 against shoppingBasket.* (en.json).
+#               2026-11-22 against en.json (company.shopping.*, company.overview.*), Kitchen
 #               MealPlanRules.MaxRangeDays = 100, Capabilities.cs (company tools: CompanyAdmin of
 #               an active organization only) and the privacy notice section "Company accounts".
 # ──────────────────────────────────────────────────────────────────────────
@@ -31,7 +35,7 @@ title: "Running several restaurant kitchens? Keep stock, expiry dates and shoppi
 seoTitle: "Manage Stock Across Restaurant Kitchens | FridgeFork"
 description: "One manager, several kitchens: how to track stock and expiry dates in each one, build every kitchen's shopping list from its menus, and waste less food."
 date: 2026-11-26
-updated: 2026-11-26
+updated: 2026-12-06
 author: fridgefork-team
 image: /images/blog/manage-restaurant-kitchens.webp
 ogImage: /images/blog/manage-restaurant-kitchens-og.jpg
@@ -44,11 +48,12 @@ takeaways:
   - "Most stock problems come from not seeing every kitchen at once."
   - "A FridgeFork company account gives one manager every kitchen's stock, expiry dates, menus and shopping list."
   - "Shopping lists are built from each kitchen's menus minus what it already has."
+  - "FridgeFork hands each list to the shop or supplier you choose; you finish the order there."
 faq:
   - q: "Can one manager handle several restaurant kitchens in FridgeFork?"
     a: "Yes. With a company account, the company admin sees every kitchen account of the company: its fridges, expiry dates, menus, meal plan and shopping list."
   - q: "Does FridgeFork order from suppliers?"
-    a: "No. FridgeFork builds each kitchen's shopping list from its menus and what's already in stock. The kitchen orders from that list the way it does today."
+    a: "Not yet. FridgeFork builds each kitchen's list and hands it to the shop or supplier you choose; you finish the order there. Ordering in the app is on our roadmap."
   - q: "Are our house recipes public?"
     a: "No. Recipes your chefs keep private are approved by the company admin and shared only within your company. Company recipes are never made public."
   - q: "How do we get a company account?"
@@ -115,7 +120,17 @@ This is where most of the time is saved. On a kitchen's *Shopping list* page:
 3. **Preview the result.** For each product you see what's needed, what the fridge has and what's left to buy, marked *Missing*, *Partly* or *Covered*.
 4. **Add it to the kitchen's shopping list** in one step. Items already on the list are merged.
 
-The kitchen sees the list in its own account and can print it or copy it as text to place the order with your suppliers.
+The kitchen sees the list in its own account.
+
+### From the list to your markets and suppliers
+
+From the shopping list, a kitchen on a Pro or higher plan can use *Shop missing products*. It takes three steps: choose a shop, check the products, then go shopping. Only shops available in your country are shown, each marked *Consumer* or *Wholesale*, and you can have FridgeFork remember your choice.
+
+For every product still to buy, FridgeFork shows the amount and a suggested search word you can edit. One link per product opens that product's search on the shop's own website in a new tab. You can also copy or share the list. For wholesale shops you sign in to your own business account there. FridgeFork doesn't order or take payment: you finish at the shop.
+
+Wholesale access can be private to your company: FridgeFork can make a wholesale shop visible only to your company, and we set it up with you. We're onboarding local markets and suppliers now. Ordering in the app is on our roadmap.
+
+Read more in [from shopping list to local markets and suppliers](/en/blog/from-shopping-list-to-local-markets-and-suppliers). If you run a market or supply food, see [how to connect your local food market to FridgeFork](/en/blog/connect-local-food-markets-to-fridgefork). Which plan includes the shop handoff is on [the plans page](/en/pro).
 
 ### House recipes, shared only with your company
 
@@ -127,8 +142,14 @@ Your staff can read in FridgeFork's [privacy notice](/en/privacy) exactly what a
 
 ## What FridgeFork doesn't do
 
-- It doesn't place orders with suppliers. It builds the list you order from.
+- It doesn't place orders yet. It builds the list and hands it to your shop or supplier.
 - It doesn't replace your own-check records, temperature logs or other food-safety documentation.
+
+## More for food businesses
+
+- [Kitchen features for food businesses](/en/blog/kitchen-features-for-food-businesses)
+- [From shopping list to local markets and suppliers](/en/blog/from-shopping-list-to-local-markets-and-suppliers)
+- [Connect your local food market to FridgeFork](/en/blog/connect-local-food-markets-to-fridgefork)
 
 ## Getting started
 
