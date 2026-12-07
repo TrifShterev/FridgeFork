@@ -66,6 +66,13 @@ public static class AiCanaries
         new("canary-k4", "оризът басмати"),
     ];
 
+    public static IReadOnlyList<Allergens.ProductAllergenInput> ProductsForAllergens { get; } =
+    [
+        new("canary-a1", "прясно мляко", "fresh milk"),
+        new("canary-a2", "домати", "tomatoes"),
+        new("canary-a3", "брашно", "wheat flour"),
+    ];
+
     public static IReadOnlyList<RecipeDietInput> RecipesForDiets { get; } =
     [
         new("canary-d1", "Гръцка салата", ["домати", "краставици", "маслини", "сирене", "зехтин"], "Greek"),

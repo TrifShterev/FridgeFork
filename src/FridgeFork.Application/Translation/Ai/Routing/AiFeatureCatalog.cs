@@ -17,6 +17,7 @@ public enum AiCanaryKind
     Structuring = 9,
     ShopHints = 10,
     Vision = 11,
+    ProductAllergens = 12,
 }
 
 /// <summary>
@@ -64,6 +65,7 @@ public static class AiFeatureCatalog
         new(AiFeatureKeys.PickRecipePhoto, AiTask.PickRecipePhoto, AiExecutionMode.Sync, false, false, Small, true, AiCanaryKind.PhotoPick),
         new(AiFeatureKeys.StructureRecipes, AiTask.StructureRecipes, AiExecutionMode.Sync, false, false, Large, true, AiCanaryKind.Structuring),
         new(AiFeatureKeys.DraftShopHints, AiTask.DraftShopHints, AiExecutionMode.Sync, false, false, Small, true, AiCanaryKind.ShopHints),
+        new(AiFeatureKeys.DraftProductAllergens, AiTask.DraftProductAllergens, AiExecutionMode.Sync, false, false, Small, true, AiCanaryKind.ProductAllergens),
         new(AiFeatureKeys.DetectFridgeProducts, AiTask.DetectFridgeProducts, AiExecutionMode.Sync, true, true, Small, true, AiCanaryKind.Vision),
         new(AiFeatureKeys.BulkTranslate, null, AiExecutionMode.Batch, false, false, Large, true, AiCanaryKind.RecipeTranslation),
         new(AiFeatureKeys.BulkShopHints, null, AiExecutionMode.Batch, false, false, Small, true, AiCanaryKind.ShopHints),
@@ -85,5 +87,5 @@ public static class AiFeatureCatalog
 
     /// <summary>The batch feature that serves a task's requests when they are sent through the batch API.</summary>
     public static string BatchFeatureForTask(AiTask task) =>
-        task == AiTask.DraftShopHints ? AiFeatureKeys.BulkShopHints : AiFeatureKeys.BulkTranslate;
+        task is AiTask.DraftShopHints or AiTask.DraftProductAllergens ? AiFeatureKeys.BulkShopHints : AiFeatureKeys.BulkTranslate;
 }

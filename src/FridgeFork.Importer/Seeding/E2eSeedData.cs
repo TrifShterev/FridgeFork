@@ -117,6 +117,7 @@ internal static class E2eSeedData
         Pr("walnut", P, false, "Орехи;орех", "Walnuts;walnut", "Saksanpähkinät;saksanpähkinä"),
         Pr("oats", P, false, "Овесени ядки", "Rolled oats;oats,porridge oats", "Kaurahiutaleet"),
         Pr("cinnamon", P, false, "Канела", "Cinnamon", "Kaneli"),
+        Pr("hazelnut", P, false, "Лешници;лешник", "Hazelnuts;hazelnut", "Hasselpähkinät;hasselpähkinä"),
     ];
 
     // Three Bulgarian recipes (one per course) stand in for the gotvach.bg import: visible in the app, never indexable.
@@ -178,6 +179,27 @@ internal static class E2eSeedData
         ["walnut"] = None,
         ["oats"] = Wheat,
         ["cinnamon"] = None,
+        ["hazelnut"] = None,
+    };
+
+    /// <summary>Seeded allergen state of one product: Confirmed (reviewed) or Suggested with the AI's confidence and reason.</summary>
+    internal sealed record SeedAllergen(Allergen Allergens, bool Confirmed, string? Confidence = null, string? Reason = null);
+
+    /// <summary>
+    /// Allergens of the seeded products for the allergen-labelling E2E tests. Products not listed stay Unclassified.
+    /// Recipe "baked-apples" (apple, walnut, honey, cinnamon) has every product Confirmed = complete; every other seeded
+    /// recipe has at least one unconfirmed product = incomplete. "oats" is Suggested with low confidence.
+    /// </summary>
+    public static IReadOnlyDictionary<string, SeedAllergen> ProductAllergens { get; } = new Dictionary<string, SeedAllergen>(StringComparer.Ordinal)
+    {
+        ["milk"] = new(Allergen.Milk, true),
+        ["flour"] = new(Allergen.Gluten | Allergen.Wheat, true),
+        ["hazelnut"] = new(Allergen.Nuts | Allergen.Hazelnut, true),
+        ["walnut"] = new(Allergen.Nuts | Allergen.Walnut, true),
+        ["apple"] = new(Allergen.None, true),
+        ["honey"] = new(Allergen.None, true),
+        ["cinnamon"] = new(Allergen.None, true),
+        ["oats"] = new(Allergen.Gluten | Allergen.Oats, false, "low", "Oats are often cross-contaminated with wheat; the generic product is not guaranteed gluten-free."),
     };
 
     /// <summary>Cuisines whose seeded recipes are flagged Mediterranean (the classifier's judgement, fixed for the seed).</summary>

@@ -112,6 +112,64 @@ public sealed class AiConfigStore(FridgeForkDbContext db, TimeProvider time) : I
         }
     }
 
+    public Task<int> AddMissingRoutesAsync(IReadOnlyList<AiFeatureRouteConfig> routes, CancellationToken cancellationToken = default) =>
+        RunAsync(() => AddMissingRoutesCoreAsync(routes, cancellationToken), cancellationToken);
+
+    private async Task<int> AddMissingRoutesCoreAsync(IReadOnlyList<AiFeatureRouteConfig> routes, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(routes);
+        if (routes.Count == 0)
+        {
+            return 0;
+        }
+
+        // Not seeded yet: the seeder creates every route, so write nothing.
+        if (!await db.AiSettings.AnyAsync(cancellationToken))
+        {
+            return 0;
+        }
+
+        var existing = await db.AiFeatureRoutes.AsNoTracking().Select(r => r.FeatureKey).ToListAsync(cancellationToken);
+        var modelIds = (await db.AiModels.AsNoTracking().Select(m => m.Id).ToListAsync(cancellationToken)).ToHashSet();
+        var missing = routes.Where(r => !existing.Contains(r.FeatureKey, StringComparer.Ordinal)
+                && modelIds.Contains(r.PrimaryModelId) && (r.FallbackModelId is null || modelIds.Contains(r.FallbackModelId.Value)))
+            .GroupBy(r => r.FeatureKey, StringComparer.Ordinal).Select(g => g.First()).ToList();
+        if (missing.Count == 0)
+        {
+            return 0;
+        }
+
+        try
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
+            db.AiFeatureRoutes.AddRange(missing.Select(AiConfigMapper.ToEntity));
+            db.AuditLogs.Add(new AuditLog
+            {
+                Action = "ai.config.routes-added",
+                TargetType = "AiConfig",
+                At = time.GetUtcNow().UtcDateTime,
+                DetailsJson = Truncate(System.Text.Json.JsonSerializer.Serialize(missing.Select(r => r.FeatureKey))),
+            });
+            await db.SaveChangesAsync(cancellationToken);
+            if (!await BumpVersionAsync(cancellationToken))
+            {
+                // No settings row: nothing is seeded yet, so the seeder will create these routes.
+                await tx.RollbackAsync(cancellationToken);
+                db.ChangeTracker.Clear();
+                return 0;
+            }
+
+            await tx.CommitAsync(cancellationToken);
+            return missing.Count;
+        }
+        catch (DbUpdateException ex) when (SqlErrors.Number(ex) is SqlErrors.UniqueConstraintViolation or SqlErrors.UniqueIndexViolation)
+        {
+            // Another instance added them first.
+            db.ChangeTracker.Clear();
+            return 0;
+        }
+    }
+
     private static string Summary(AiConfigSnapshot seed, Dictionary<Guid, AiModelConfig> models)
     {
         var sb = new StringBuilder("{\"routes\":{");

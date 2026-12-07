@@ -183,6 +183,14 @@ public interface IAiConfigStore
     /// </summary>
     Task<bool> SeedIfEmptyAsync(AiConfigSnapshot seed, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Inserts route rows for features that have none (a feature added after the database was seeded). Idempotent by feature key:
+    /// an existing row is never touched, and settings and models are not changed. Bumps <c>ConfigVersion</c> and writes one audit row
+    /// ("ai.config.routes-added", no actor) only when it inserted something. Returns the number inserted. The default does nothing,
+    /// so a store without the method keeps working (the router then resolves such a feature from the options).
+    /// </summary>
+    Task<int> AddMissingRoutesAsync(IReadOnlyList<AiFeatureRouteConfig> routes, CancellationToken cancellationToken = default) => Task.FromResult(0);
+
     Task<AiStoreResult<AiModelConfig>> AddModelAsync(AiModelCreate model, AiAuditEntry? audit, CancellationToken cancellationToken = default);
 
     /// <summary>Updates a model. <c>expectedRowVersion</c> null skips the concurrency check. Disabling a model that a route uses returns <see cref="AiStoreStatus.InUse"/>.</summary>

@@ -128,6 +128,21 @@ public sealed record CatalogueProductRow(
     /// trait-based diet (only Mediterranean, which is judged per recipe).
     /// </summary>
     public bool IsDietClassified { get; init; }
+
+    /// <summary>
+    /// <see cref="Product.Allergens"/>, <b>only when</b> <see cref="Product.AllergenStatus"/> is
+    /// <see cref="ClassificationStatus.Confirmed"/>; otherwise <see cref="Allergen.None"/>. An AI draft
+    /// (<see cref="ClassificationStatus.Suggested"/>) must never be projected here: everything in the index may reach
+    /// users. Defaults to none.
+    /// </summary>
+    public Allergen Allergens { get; init; }
+
+    /// <summary>
+    /// True when <see cref="Product.AllergenStatus"/> is <see cref="ClassificationStatus.Confirmed"/> (a reviewer, or
+    /// imported reviewed data, set <see cref="Allergens"/>; an empty set then means "contains none of the 14"). Defaults
+    /// to false: unknown, never shown as absent.
+    /// </summary>
+    public bool IsAllergenConfirmed { get; init; }
 }
 
 /// <summary>A product's name and synonyms in one language.</summary>

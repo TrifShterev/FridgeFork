@@ -22,6 +22,8 @@ using FridgeFork.Importer.Seeding;
 //   create-admin    create or promote an Admin/SuperAdmin (--role), or rename an account (--rename-from); password from stdin or a prompt
 //   draft-shop-hints  AI Draft shop search terms + typical packs for top products [--lang fi] [--top 500] [--only-missing]
 //   export-shop-hints / import-shop-hints  carry Reviewed shop terms, packs and corrected product names between databases via db/catalogue/shop-hints.json
+//   draft-allergens  AI Suggested EU allergens for top products [--top 1000] [--only-missing] [--batch]
+//   export-allergens / import-allergens  carry Confirmed product allergens between databases via db/catalogue/allergens.json (conflicts are reported, never overwritten)
 //   status        progress, failures, unmapped ingredients
 // Pipeline state lives in .local/importer/ (JSON lines, resumable; open translate batches in translate-batches.json).
 // Every AI stage stops cleanly on a provider error and resumes on the next run; translate exits 0 while batches are pending. Ai:Provider defaults to Fake (no real calls).
@@ -261,6 +263,39 @@ importShopHints.Options.Add(shDry);
 importShopHints.SetAction(async (parse, ct) =>
     await new PipelineRunner(ImporterSettings.Load()).ImportShopHintsAsync(parse.GetValue(shTarget), parse.GetValue(shIn), parse.GetValue(shDry), ct));
 root.Subcommands.Add(importShopHints);
+
+// draft-allergens / export-allergens / import-allergens
+var alTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
+var alTop = new Option<int>("--top") { Description = "How many products (most used in recipes first).", DefaultValueFactory = _ => 1000 };
+var alOnlyMissing = new Option<bool>("--only-missing") { Description = "Only products whose allergens are Unclassified (skip earlier Suggested drafts too)." };
+var alBatch = new Option<bool>("--batch") { Description = "Use the provider batch API. The batch id is kept in .local/importer/allergens-batch.json; re-run to poll and store." };
+var draftAllergens = new Command("draft-allergens", "AI-draft the EU Annex II allergens of the most used products (Suggested with confidence and reason; Confirmed is never touched). Active products only.");
+foreach (var option in new Option[] { alTarget, alTop, alOnlyMissing, alBatch })
+{
+    draftAllergens.Options.Add(option);
+}
+
+draftAllergens.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).DraftAllergensAsync(parse.GetValue(alTarget), parse.GetValue(alTop), parse.GetValue(alOnlyMissing), parse.GetValue(alBatch), ct));
+root.Subcommands.Add(draftAllergens);
+
+var alOut = new Option<string>("--out") { Description = "Output file. Default: db/catalogue/allergens.json under the repository root." };
+var exportAllergens = new Command("export-allergens", "Write the Confirmed allergens of the target database to a deterministic JSON file keyed by Product.ExternalId (no reviewer ids). Products without ExternalId are skipped and counted.");
+exportAllergens.Options.Add(alTarget);
+exportAllergens.Options.Add(alOut);
+exportAllergens.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).ExportAllergensAsync(parse.GetValue(alTarget), parse.GetValue(alOut), ct));
+root.Subcommands.Add(exportAllergens);
+
+var alIn = new Option<string>("--in") { Description = "Input file. Default: db/catalogue/allergens.json under the repository root." };
+var alDry = new Option<bool>("--dry-run") { Description = "Print the plan and write nothing." };
+var importAllergens = new Command("import-allergens", "Apply a reviewed allergens file (idempotent). Products match by ExternalId (unknown ones are reported, never created). A product already Confirmed with different allergens is a conflict and is not overwritten. Writes no AuditLog rows.");
+importAllergens.Options.Add(alTarget);
+importAllergens.Options.Add(alIn);
+importAllergens.Options.Add(alDry);
+importAllergens.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).ImportAllergensAsync(parse.GetValue(alTarget), parse.GetValue(alIn), parse.GetValue(alDry), ct));
+root.Subcommands.Add(importAllergens);
 
 // status
 var statusReport = new Option<string>("--report") { Description = "Also write the status as markdown to this path (counts only)." };

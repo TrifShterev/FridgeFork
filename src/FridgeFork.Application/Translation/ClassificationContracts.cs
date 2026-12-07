@@ -104,6 +104,48 @@ public static class ClassificationVocabulary
     }
 
     /// <summary>
+    /// Allergen codes of the offline allergen drafter: the names of the Domain <c>Allergen</c> flags (without None) in camelCase
+    /// (<c>milk</c>, <c>gluten</c>, <c>wheat</c>, <c>brazilNut</c>), listed in enum order (14 categories, then cereals, then nuts).
+    /// The importer maps them to the enum with <see cref="TryParse"/>; the UI translates them through i18n keys.
+    /// </summary>
+    public static class AllergenCode
+    {
+        private static readonly (string Code, FridgeFork.Domain.Catalogue.Allergen Flag)[] Pairs =
+            [.. Enum.GetValues<FridgeFork.Domain.Catalogue.Allergen>()
+                .Where(flag => flag != FridgeFork.Domain.Catalogue.Allergen.None)
+                .OrderBy(flag => (long)flag)
+                .Select(flag => (ToCode(flag), flag))];
+
+        private static readonly Dictionary<string, FridgeFork.Domain.Catalogue.Allergen> ByCode =
+            Pairs.ToDictionary(pair => pair.Code, pair => pair.Flag, StringComparer.Ordinal);
+
+        public static IReadOnlyList<string> All { get; } = [.. Pairs.Select(pair => pair.Code)];
+
+        /// <summary>The code of one flag, for example <c>BrazilNut</c> becomes <c>brazilNut</c>.</summary>
+        public static string ToCode(FridgeFork.Domain.Catalogue.Allergen flag)
+        {
+            var name = flag.ToString();
+            return char.ToLowerInvariant(name[0]) + name[1..];
+        }
+
+        /// <summary>The flag of a code (exact, case-sensitive), or false when the code is not in <see cref="All"/>.</summary>
+        public static bool TryParse(string? code, out FridgeFork.Domain.Catalogue.Allergen flag)
+        {
+            if (code is not null && ByCode.TryGetValue(code, out flag))
+            {
+                return true;
+            }
+
+            flag = FridgeFork.Domain.Catalogue.Allergen.None;
+            return false;
+        }
+
+        /// <summary>The codes of every bit set in <paramref name="allergens"/>, in vocabulary order.</summary>
+        public static IReadOnlyList<string> ToCodes(FridgeFork.Domain.Catalogue.Allergen allergens) =>
+            [.. Pairs.Where(pair => (allergens & pair.Flag) == pair.Flag).Select(pair => pair.Code)];
+    }
+
+    /// <summary>
     /// Cuisine codes. Menus are named after the cuisine ("Italian evening"), so the list is short and fixed.
     /// International is the fallback when nothing else fits.
     /// </summary>

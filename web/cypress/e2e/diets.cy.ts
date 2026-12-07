@@ -55,3 +55,26 @@ describe('Diets information and shortcuts', () => {
     cy.dataCy('diets-open-fridge').should('not.exist');
   });
 });
+
+describe('Diet filters are not for allergies (the allergy note)', () => {
+  LANGS.forEach((lang) => {
+    it(`/${lang}/diets: the note sits in the intro, in the page language, and the older disclaimer is still there`, () => {
+      cy.visit(`/${lang}/diets`);
+
+      cy.dataCy('diets-page').should('be.visible');
+      cy.dataCy('diets-page').find('[data-cy="diet-allergy-note"]').should('have.length', 1);
+      cy.dataCy('diet-allergy-note').should('be.visible').and('have.text', t(lang, 'diets.allergyNote'));
+      cy.dataCy('diets-lead').parent().find('[data-cy="diet-allergy-note"]').should('exist');
+      cy.dataCy('diets-disclaimer').should('be.visible').and('have.text', t(lang, 'diets.disclaimer'));
+    });
+
+    it(`/${lang}/recipes: the diet filter on the results page carries the note, and toggling a diet still works`, () => {
+      cy.visitWithFridge(`/${lang}/recipes`, lang, SIX_PRODUCTS);
+
+      cy.dataCy('results-diets').find('[data-cy="diet-allergy-note"]').should('have.text', t(lang, 'diets.allergyNote'));
+      cy.dataCy('results-diets').find('input[data-cy="diet-option-vegetarian"]').check({ force: true }).should('be.checked');
+      cy.dataCy('results-diets').find('input[data-cy="diet-option-vegetarian"]').uncheck({ force: true }).should('not.be.checked');
+      cy.dataCy('results-diets').find('[data-cy="diet-allergy-note"]').should('be.visible');
+    });
+  });
+});

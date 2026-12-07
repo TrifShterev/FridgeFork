@@ -190,6 +190,86 @@ internal sealed class PipelineRunner(ImporterSettings settings)
         return 0;
     }
 
+    public async Task<int> DraftAllergensAsync(string? target, int top, bool onlyMissing, bool batch, CancellationToken ct)
+    {
+        if (top < 1)
+        {
+            await Console.Error.WriteLineAsync("--top must be >= 1.");
+            return 2;
+        }
+
+        await using var provider = BuildAi();
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var stage = new AllergenStage(_staging, provider.GetRequiredService<Application.Translation.Allergens.IProductAllergenDrafter>(), Console.Out);
+        var summary = await stage.RunAsync(db, top, onlyMissing, batch, ct);
+        AllergenStage.Print(summary, Console.Out);
+        if (summary.Drafted > 0)
+        {
+            Console.WriteLine("A running API keeps the catalogue in memory: call POST /api/v1/admin/catalogue/reload (Admin) after reviewers confirm allergens.");
+        }
+
+        return summary.Stopped ? 1 : 0;
+    }
+
+    public async Task<int> ExportAllergensAsync(string? target, string? outPath, CancellationToken ct)
+    {
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var (file, skipped) = await AllergenTransfer.ExportAsync(db, DateTime.UtcNow, ct);
+        var path = Path.GetFullPath(outPath ?? AllergenTransfer.DefaultPath());
+        await AllergenTransfer.WriteFileAsync(path, file, ct);
+        Console.WriteLine($"Exported {file.Header.Products:N0} confirmed products to {path}. Skipped {skipped:N0} confirmed products with no ExternalId.");
+        return 0;
+    }
+
+    public async Task<int> ImportAllergensAsync(string? target, string? inPath, bool dryRun, CancellationToken ct)
+    {
+        var path = Path.GetFullPath(inPath ?? AllergenTransfer.DefaultPath());
+        if (!File.Exists(path))
+        {
+            await Console.Error.WriteLineAsync($"File not found: {path}");
+            return 2;
+        }
+
+        AllergenFile file;
+        try
+        {
+            file = await AllergenTransfer.ReadFileAsync(path, ct);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or System.Text.Json.JsonException)
+        {
+            await Console.Error.WriteLineAsync($"Cannot read {path}: {ex.Message}");
+            return 2;
+        }
+
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var summary = await AllergenTransfer.ImportAsync(db, file, dryRun, DateTime.UtcNow, ct);
+        summary.Print(Console.Out, dryRun);
+        if (!dryRun && summary.Applied > 0)
+        {
+            Console.WriteLine("A running API keeps the catalogue in memory: call POST /api/v1/admin/catalogue/reload (Admin) so it picks up the confirmed allergens.");
+        }
+
+        return 0;
+    }
+
     private FridgeForkDbContext OpenTarget(string? target)
     {
         var options = new DbContextOptionsBuilder<FridgeForkDbContext>();

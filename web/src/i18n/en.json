@@ -936,7 +936,8 @@
       "withdrawals": "Withdrawals",
       "retailers": "Shops",
       "shopHints": "Shop hints",
-      "ai": "AI"
+      "ai": "AI",
+      "allergens": "Allergens"
     },
     "forbidden": {
       "eyebrow": "Error 403",
@@ -2111,6 +2112,49 @@
         "empty": "No AI changes recorded yet.",
         "tableLabel": "AI audit entries"
       }
+    },
+    "allergens": {
+      "title": "Allergens",
+      "lead": "Review the AI-suggested allergen sets. Only confirmed sets are shown to users. Approving with nothing ticked records that the product contains none of the 14.",
+      "empty": "No products match these filters.",
+      "count": "{{count}} products",
+      "search": "Search products",
+      "usage_one": "Used in {{count}} recipe line",
+      "usage_other": "Used in {{count}} recipe lines",
+      "status": {
+        "label": "Status",
+        "all": "All",
+        "unclassified": "Unclassified",
+        "suggested": "AI suggested",
+        "confirmed": "Confirmed",
+        "pending": "Pending review"
+      },
+      "confidence": {
+        "label": "AI confidence",
+        "any": "Any",
+        "low": "Low",
+        "high": "High"
+      },
+      "sort": {
+        "label": "Sort",
+        "usage": "Most used",
+        "lowFirst": "Low confidence first"
+      },
+      "rowStatus": {
+        "unclassified": "Unclassified",
+        "suggested": "AI suggested",
+        "confirmed": "Confirmed"
+      },
+      "draftConfidence": "AI confidence: {{level}}",
+      "reviewedAt": "Reviewed {{date}}",
+      "categories": "Allergen categories",
+      "cereals": "Which cereals?",
+      "nutTypes": "Which nuts?",
+      "noneNote": "Nothing ticked: this product contains none of the 14 allergens.",
+      "needCereal": "Pick at least one cereal for gluten.",
+      "needNut": "Pick at least one nut for nuts.",
+      "approve": "Approve",
+      "approveNone": "Approve: none"
     }
   },
   "placeholder": {
@@ -3686,7 +3730,8 @@
     "withdraw": "Withdraw from contract",
     "adminWithdrawals": "Admin: withdrawals",
     "shoppingBasket": "Shop missing products",
-    "adminAi": "Admin: AI management"
+    "adminAi": "Admin: AI management",
+    "adminAllergens": "Admin: allergens"
   },
   "unsaved": {
     "title": "Discard your changes?",
@@ -4630,6 +4675,42 @@
       "noLink": "No link for this product",
       "editedNote": "The link still searches for \"{{term}}\". Your edit is used in the copied and shared list.",
       "backToReview": "Back to the products"
+    }
+  },
+  "allergens": {
+    "codes": {
+      "gluten": "Cereals containing gluten",
+      "crustaceans": "Crustaceans",
+      "eggs": "Eggs",
+      "fish": "Fish",
+      "peanuts": "Peanuts",
+      "soy": "Soybeans",
+      "milk": "Milk",
+      "nuts": "Nuts",
+      "celery": "Celery",
+      "mustard": "Mustard",
+      "sesame": "Sesame seeds",
+      "sulphites": "Sulphur dioxide and sulphites",
+      "lupin": "Lupin",
+      "molluscs": "Molluscs"
+    },
+    "cereals": {
+      "wheat": "Wheat",
+      "rye": "Rye",
+      "barley": "Barley",
+      "oats": "Oats",
+      "spelt": "Spelt",
+      "khorasan": "Khorasan wheat"
+    },
+    "nuts": {
+      "almond": "Almonds",
+      "hazelnut": "Hazelnuts",
+      "walnut": "Walnuts",
+      "cashew": "Cashews",
+      "pecan": "Pecan nuts",
+      "brazilNut": "Brazil nuts",
+      "pistachio": "Pistachios",
+      "macadamia": "Macadamia nuts"
     }
   }
 }

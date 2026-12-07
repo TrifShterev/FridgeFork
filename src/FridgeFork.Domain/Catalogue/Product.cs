@@ -52,7 +52,10 @@ public class Product : Entity
     public Guid? AllergensReviewedBy { get; set; }
 
     /// <summary>Records AI-suggested allergens. Never overwrites confirmed ones; returns whether applied.</summary>
-    public bool SuggestAllergens(Allergen allergens)
+    public bool SuggestAllergens(Allergen allergens) => SuggestAllergens(allergens, null, null);
+
+    /// <summary>Records AI-suggested allergens with the model's confidence ("high"/"low") and a short reason for the reviewer.</summary>
+    public bool SuggestAllergens(Allergen allergens, string? confidence, string? reason)
     {
         if (AllergenStatus == ClassificationStatus.Confirmed)
         {
@@ -61,11 +64,19 @@ public class Product : Entity
 
         Allergens = AllergenRules.Normalize(allergens);
         AllergenStatus = ClassificationStatus.Suggested;
+        AllergenDraftConfidence = confidence;
+        AllergenDraftReason = reason;
         return true;
     }
 
-    /// <summary>Records reviewer-confirmed allergens.</summary>
-    public void ConfirmAllergens(Allergen allergens, Guid reviewedBy, DateTime reviewedAt)
+    /// <summary>The AI's confidence in its draft ("high"/"low"). Kept after confirmation so the reviewer can still see what the AI said.</summary>
+    public string? AllergenDraftConfidence { get; set; }
+
+    /// <summary>The AI's short reason for its draft (plain text, at most 200 characters). Kept after confirmation.</summary>
+    public string? AllergenDraftReason { get; set; }
+
+    /// <summary>Records reviewer-confirmed allergens. <paramref name="reviewedBy"/> is null for imported reviewed data.</summary>
+    public void ConfirmAllergens(Allergen allergens, Guid? reviewedBy, DateTime reviewedAt)
     {
         var normalized = AllergenRules.Normalize(allergens);
         if (!AllergenRules.IsValid(normalized))

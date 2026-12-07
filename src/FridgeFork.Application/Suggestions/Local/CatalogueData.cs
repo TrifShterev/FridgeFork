@@ -20,6 +20,9 @@ public sealed class IndexedProduct
         Status = row.Status;
         DietTraits = row.DietTraits;
         IsDietClassified = row.IsDietClassified;
+        // Defence in depth: only confirmed allergens are kept, whatever the reader returned.
+        IsAllergenConfirmed = row.IsAllergenConfirmed;
+        Allergens = row.IsAllergenConfirmed ? row.Allergens : Allergen.None;
         UsageCount = usageCount;
         Names = row.Names
             .Where(n => !string.IsNullOrWhiteSpace(n.Name) && RecipeVisibility.IsShown(Origin.Catalogue, n.Status))
@@ -48,6 +51,15 @@ public sealed class IndexedProduct
 
     /// <summary>True when the product's diet traits have been classified.</summary>
     public bool IsDietClassified { get; }
+
+    /// <summary>
+    /// The product's EU Annex II allergens, confirmed by a reviewer; <see cref="Allergen.None"/> when not confirmed (see
+    /// <see cref="IsAllergenConfirmed"/>: unknown is never "absent"). AI drafts never reach the index.
+    /// </summary>
+    public Allergen Allergens { get; }
+
+    /// <summary>True when <see cref="Allergens"/> was confirmed (an empty set then means "none of the 14").</summary>
+    public bool IsAllergenConfirmed { get; }
 
     /// <summary>Listed recipes whose ingredient lines reference this product (search relevance, quick-add order).</summary>
     public int UsageCount { get; }

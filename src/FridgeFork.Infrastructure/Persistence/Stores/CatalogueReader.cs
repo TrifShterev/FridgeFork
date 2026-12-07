@@ -114,7 +114,7 @@ public sealed class CatalogueReader(FridgeForkDbContext db) : ICatalogueReader
     {
         var heads = await products
             .AsNoTracking()
-            .Select(p => new { p.Id, p.Category, p.IsPantryStaple, p.Status, p.DietTraits, p.DietStatus })
+            .Select(p => new { p.Id, p.Category, p.IsPantryStaple, p.Status, p.DietTraits, p.DietStatus, p.Allergens, p.AllergenStatus })
             .ToListAsync(cancellationToken);
 
         var names = await products
@@ -137,6 +137,10 @@ public sealed class CatalogueReader(FridgeForkDbContext db) : ICatalogueReader
             {
                 DietTraits = h.DietTraits,
                 IsDietClassified = h.DietStatus != ClassificationStatus.Unclassified,
+
+                // Only reviewed values: an AI draft must never reach the index.
+                Allergens = h.AllergenStatus == ClassificationStatus.Confirmed ? h.Allergens : Allergen.None,
+                IsAllergenConfirmed = h.AllergenStatus == ClassificationStatus.Confirmed,
             })
             .ToList();
     }

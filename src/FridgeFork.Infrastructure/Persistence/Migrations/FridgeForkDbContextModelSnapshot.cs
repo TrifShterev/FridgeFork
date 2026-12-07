@@ -896,6 +896,14 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("AllergenDraftConfidence")
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)");
+
+                    b.Property<string>("AllergenDraftReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<string>("AllergenStatus")
                         .IsRequired()
                         .ValueGeneratedOnAdd()

@@ -255,6 +255,12 @@ public static class AuditActions
     /// <summary>An admin corrected a product's names (details: per language the old and new name and translation status).</summary>
     public const string ProductNamesUpdated = "products.names-updated";
 
+    /// <summary>
+    /// An admin confirmed a product's EU allergens (details: old and new allergen codes, the status before, the AI draft
+    /// confidence). An empty new list means "contains none of the 14".
+    /// </summary>
+    public const string ProductAllergensReviewed = "products.allergens-reviewed";
+
     // ---------------------------------------------------------------- AI Management (SuperAdmin). The whole family filters as "ai".
 
     /// <summary>The API seeded the AI configuration from its effective options (actor null: the system; written by the store).</summary>

@@ -20,6 +20,8 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
 
         builder.Property(p => p.Allergens).HasConversion<long>().HasDefaultValue(Allergen.None);
         builder.Property(p => p.AllergenStatus).HasDefaultValue(ClassificationStatus.Unclassified);
+        builder.Property(p => p.AllergenDraftConfidence).HasMaxLength(8);
+        builder.Property(p => p.AllergenDraftReason).HasMaxLength(200);
         // AllergensReviewedBy has no FK (like ApplicationUser.CreatedBy); UserContentEraser clears it.
 
         builder.ComplexProperty(p => p.TypicalPack, q =>

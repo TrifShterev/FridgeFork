@@ -36,6 +36,28 @@ internal sealed class StubAiConfigStore : IAiConfigStore
 
     public int SeedCalls { get; private set; }
 
+    /// <summary>When true the store inserts missing routes like the real one; otherwise it behaves like a store without the method (returns 0).</summary>
+    public bool SupportTopUp { get; set; }
+
+    public int AddCalls { get; private set; }
+
+    public Task<int> AddMissingRoutesAsync(IReadOnlyList<AiFeatureRouteConfig> routes, CancellationToken cancellationToken = default)
+    {
+        AddCalls++;
+        if (!SupportTopUp || Snapshot is null)
+        {
+            return Task.FromResult(0);
+        }
+
+        var added = routes.Where(r => Snapshot.Routes.All(e => e.FeatureKey != r.FeatureKey)).ToArray();
+        if (added.Length > 0)
+        {
+            Snapshot = Snapshot with { Routes = [.. Snapshot.Routes, .. added], ConfigVersion = Snapshot.ConfigVersion + 1 };
+        }
+
+        return Task.FromResult(added.Length);
+    }
+
     public Task<AiConfigSnapshot?> LoadAsync(CancellationToken cancellationToken = default)
     {
         LoadCalls++;

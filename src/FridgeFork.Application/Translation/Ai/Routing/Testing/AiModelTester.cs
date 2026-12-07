@@ -1,5 +1,6 @@
 using FluentValidation;
 using FridgeFork.Application.Translation.Glossary;
+using FridgeFork.Application.Translation.Allergens;
 using FridgeFork.Application.Translation.ShopHints;
 using FridgeFork.Application.Vision;
 using FridgeFork.Domain.Ai;
@@ -218,6 +219,14 @@ public sealed class AiModelTester(
             {
                 var result = await new CatalogueClassifier(pinned, glossary).ClassifyProductDietsAsync(AiCanaries.ProductsToClassify, ct);
                 var failure = CheckComplete(result, AiCanaries.ProductsToClassify.Count);
+                return (failure is null ? null : AiModelTestCodes.ValidationFailed, failure, null);
+            }
+
+            case AiCanaryKind.ProductAllergens:
+            {
+                var result = await new ProductAllergenDrafter(pinned, new SyncBatchAdapter(pinned), _loggers.CreateLogger<ProductAllergenDrafter>())
+                    .DraftAsync(AiCanaries.ProductsForAllergens, ct);
+                var failure = CheckComplete(result, AiCanaries.ProductsForAllergens.Count);
                 return (failure is null ? null : AiModelTestCodes.ValidationFailed, failure, null);
             }
 

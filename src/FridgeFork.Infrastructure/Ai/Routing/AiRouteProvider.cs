@@ -146,6 +146,12 @@ public sealed partial class AiRouteProvider(
                 LogSeeded(logger, seeded);
             }
 
+            var missingRoutes = AiConfigSeeder.MissingRoutes(options.Value.OpenRouter, snapshot, timeProvider.GetUtcNow());
+            if (missingRoutes.Count > 0 && await store.AddMissingRoutesAsync(missingRoutes, cancellationToken) > 0)
+            {
+                snapshot = await store.LoadAsync(cancellationToken) ?? snapshot;
+            }
+
             WarnOnDrift(snapshot);
             return new State(snapshot, AiRouteResolver.ResolveAll(snapshot), fromStore: true, options.Value.OpenRouter, timeProvider.GetUtcNow());
         }

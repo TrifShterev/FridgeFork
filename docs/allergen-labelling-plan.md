@@ -12,7 +12,18 @@
 >   - Migration `20261207_Allergens_Product` applied to `FridgeFork` and `FridgeFork_E2E`.
 >   - The eraser clears `AllergensReviewedBy`.
 >   - Build green, ArchitectureTests 54/54.
-> - **Next:** W2 ai-integration (`draft-product-allergens` route, port, prompt, fake) → W3 domain-data (importer verbs, seed) → W4 application-api (catalogue port, admin review API, OpenAPI) → W5 frontend (`/admin/allergens`) → W6 qa-test.
+> - **Phase 1 W2–W6** code done 7 Dec 2026:
+>   - **W2 (ai-integration):** `IProductAllergenDrafter` + prompt, schema, validator and fake. Route `draft-product-allergens`. Missing AI routes are topped up through `IAiConfigStore.AddMissingRoutesAsync`.
+>   - **W3 (domain-data):** importer verbs `draft-allergens`, `export-allergens` and `import-allergens`. Draft-note columns, migration `20261207_Allergens_DraftNote` (both DBs). E2E seed: `baked-apples` complete, `sweet-pancakes` and `apple-porridge` incomplete.
+>   - **W4 (application-api + domain-data):** `GET /admin/allergens`, `GET /admin/allergens/codes`, `PUT /admin/products/{id}/allergens`. Audit action `products.allergens-reviewed`. The catalogue carries only Confirmed allergens.
+>   - **W5 (frontend):** the `/admin/allergens` review page and the shared `allergens.*` i18n names.
+>   - **W6 (qa-test):** 134 unit, 49 integration, 15 importer and 37 component tests, all green. qa-test found two defects, and both are fixed and re-tested.
+> - **Open items:**
+>   - Run the E2E specs at the end of the round: `admin-allergens`, `diets`, `guest-recipe` and `ui-review-w12`. `admin-allergens` confirms `e2e:oats`, so later specs should use `sweet-pancakes` as the incomplete recipe.
+>   - Confirm `RecipeDietsVisual` in the container. Natively it differs by 1.6–3.1 %, which is judged to be font rendering.
+>   - Native review of the BG/FI cereal and nut names, especially BG "Лимец" and "Хорасанска пшеница".
+>   - Gate D2: an Admin confirms the top 1,000 products, after a real-AI `draft-allergens --top 1000` run, which makes paid calls. Then `export-allergens` to `db/catalogue/allergens.json`.
+> - **Next:** Phase 2, the recipe-page block and the menu sheet. It is gated by D5 (a lawyer checks the Terms wording).
 > **Claims:** **[V]** means verified in the code, the dev database or a source in §14. **[U]** means unverified or assumed.
 
 ---

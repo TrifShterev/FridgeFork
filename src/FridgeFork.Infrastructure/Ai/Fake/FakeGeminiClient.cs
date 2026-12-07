@@ -286,6 +286,7 @@ public sealed partial class FakeGeminiClient(
             AiTask.StructureRecipes => StructureRecipes(request.UserContent),
             AiTask.DetectFridgeProducts => DetectFridgeProducts(request),
             AiTask.DraftShopHints => DraftShopHints(request.UserContent),
+            AiTask.DraftProductAllergens => DraftProductAllergens(request.UserContent),
             _ => throw new NotSupportedException($"The fake AI client does not support {request.Task}."),
         };
 
@@ -404,6 +405,14 @@ public sealed partial class FakeGeminiClient(
                     target, product.Category, product.IsPantryStaple, product.Bg.Name, product.En.Name, product.Fi.Name);
                 return new FridgeFork.Application.Translation.ShopHints.ShopHintResultPayload(product.Key, term, amount, unit, confidence);
             }).ToArray()));
+    }
+
+    /// <summary>Allergen drafting, offline: see <see cref="FakeAllergenRules"/>. Echoes exactly the keys it was sent, in order.</summary>
+    private static string DraftProductAllergens(string userContent)
+    {
+        var input = AiJson.Deserialize<FridgeFork.Application.Translation.Allergens.ProductAllergenInputPayload>(userContent);
+        return AiJson.Serialize(new FridgeFork.Application.Translation.Allergens.ProductAllergenOutputPayload(
+            input.Products.Select(product => FakeAllergenRules.Draft(product.Key, product.Name, product.EnglishName)).ToArray()));
     }
 
     private static string ClassifyProductDiets(string userContent)

@@ -111,6 +111,33 @@ public sealed class CatalogueIndex(TimeProvider timeProvider)
             _data = new CatalogueData(new Dictionary<Guid, CatalogueRecipeRow>(current.RecipeRows), products, timeProvider.GetUtcNow());
         }
     }
+
+    /// <summary>
+    /// Replaces the allergens of one product after an admin review, without a database read (like
+    /// <see cref="ApplyProductNames"/>). <paramref name="allergens"/> is kept only when <paramref name="isConfirmed"/>;
+    /// otherwise the product holds none. Ignored before the first full load and for a product the index does not hold.
+    /// </summary>
+    public void ApplyProductAllergens(Guid productId, FridgeFork.Domain.Catalogue.Allergen allergens, bool isConfirmed)
+    {
+        lock (_writeLock)
+        {
+            var current = _data;
+            if (current is null || !current.ProductRows.TryGetValue(productId, out var row))
+            {
+                return;
+            }
+
+            var products = new Dictionary<Guid, CatalogueProductRow>(current.ProductRows)
+            {
+                [productId] = row with
+                {
+                    Allergens = isConfirmed ? allergens : FridgeFork.Domain.Catalogue.Allergen.None,
+                    IsAllergenConfirmed = isConfirmed,
+                },
+            };
+            _data = new CatalogueData(new Dictionary<Guid, CatalogueRecipeRow>(current.RecipeRows), products, timeProvider.GetUtcNow());
+        }
+    }
 }
 
 /// <summary>
