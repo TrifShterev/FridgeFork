@@ -4627,7 +4627,6 @@
       "copied": "Lista kopioitu.",
       "opened": "Avattu",
       "noLink": "Tälle tuotteelle ei ole linkkiä",
-      "editedNote": "Linkki hakee edelleen sanaa \"{{term}}\". Muokkauksesi on käytössä kopioidussa ja jaetussa listassa.",
       "backToReview": "Takaisin tuotteisiin"
     }
   }

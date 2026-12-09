@@ -3,6 +3,7 @@
 <!-- Source of truth for the Smart Shopping Basket round. Branch: feature/smart-shopping-basket. -->
 
 > **Status:** approved 4 Dec 2026 (revision 2), on `feature/smart-shopping-basket`.
+> - **Phase 1 is what ships to production.** Phase 2 and later start at some point, only with a signed partner agreement. **They do not block a production deploy** (your decision, 9 Dec 2026). To deploy, follow §11.
 > - **Phase 1a** done 4 Dec 2026.
 > - **Phase 1b** done 5 Dec 2026 (dev database). The FI top 500 was drafted by AI. An Admin reviewed it on `/admin/shop-hints`, which since 5 Dec also edits product names and search terms in BG, EN and FI in one call (`PUT /admin/products/{id}/catalogue-hints`).
 >   - Reviewed: FI terms 500/500, BG 499, EN 496, typical packs 412. 133 product names were corrected.
@@ -16,6 +17,7 @@
 >     - **K-Ruoka:** its terms ban automated use, so a person checks its search link by hand.
 >     - **Meira Nova and Valio Aimo:** both shops need a business login to check the search link.
 >   - Setting up other environments: see §11.
+> - **Phase 1 complete** 9 Dec 2026. The three deferred tests are in: the organization grant E2E, the 390 px mobile layout and the shipped `AllowedHostSuffixes`. Every claim in the blog article "From shopping list to local markets and suppliers" (G2) is covered by a test (`web/cypress/e2e/smart-basket-promises.cy.ts` and the existing specs). A search word the user edits in step 2 is now also the word the shop link searches for (the basket response carries `searchUrlTemplate`, see §9).
 > **Retailer research:** done on 3 Dec 2026. Retailer claims are marked **[V]** (verified, with a source in §18) or **[U]** (unverified or assumed).
 >
 > **Revision 2 changes:**
@@ -144,7 +146,7 @@ flowchart LR
    - the reviewed search term in the retailer's search language,
    - the reviewed pack estimate,
    - the handoff link.
-3. The client reviews the list and opens links, copies or shares. **The only server write is the remembered retailer preference.**
+3. The client reviews the list and opens links, copies or shares. For a term the user edited, it builds the link from `searchUrlTemplate`. **The only server write is the remembered retailer preference.**
 
 **Why not one fat `IRetailerConnector`?**
 - Small role ports plus capability-by-registration avoid "NotSupported" branches and keep fakes trivial.
@@ -342,7 +344,7 @@ interface IRetailerBasketWriter { AddLinesAsync(userId, lines, idempotencyKey, c
   - If the country has no retailers: "No shops are available for <country> yet."
 - **Step 2, review:** one row per unchecked item.
   - Each row shows the name, the amount to buy, the search term, and a pack estimate `Tag` ("≈ 2 × 400 g, typical pack").
-  - The user can untick an item to leave it out, or edit its search term for this session only.
+  - The user can untick an item to leave it out, or edit its search term for this session only. An edited term is used in the shop link too (decided 9 Dec 2026): the basket response carries the validated `searchUrlTemplate`, and the client puts the encoded edited term in place of `{q}`.
   - Pantry staples are unticked by default, with a "check your pantry" note.
   - Rows are grouped: Ready / Check pack size / No amount.
 - **Step 3, hand off:**
@@ -540,7 +542,7 @@ Retailer hosts are blocked with `cy.intercept`.
 | **1a Retailers + handoff** | **Migration** (Retailers, Grants, Preferences, hint columns with status) → **API**: visibility rule, handlers, admin CRUD and grants, capability, OpenAPI → **Web**: shop flow, admin retailers UI, i18n → **Tests** | domain-data → application-api → frontend → qa-test (alone, at the end) | Touched specs pass. An Admin can create S-kaupat (FI), and a Pro FI user hands off to it. A restricted retailer is visible only through a grant. |
 | **1b Offline drafting + review** | **Port + batch:** `IShopHintDrafter`, its fake and its OpenRouter batch implementation → **Importer:** `draft-shop-hints` → **Admin:** review queue API and UI → review the top 200 Fi terms and packs | ai-integration, domain-data, application-api, frontend, qa-test | Users never see a Draft. Reviewed terms cover ≥ 90 % of listed items, weighted by how often they appear. |
 | **1c More retailers (data, not code)** | **Done 9 Dec 2026 with S-kaupat (FI) and eBag (BG).** K-Ruoka, Meira Nova and Valio Aimo (formerly Heinon Tukku) come later: a person checks their URLs by hand → Admin enters them. **R-BG:** research Bulgarian retailers → Admin enters them. | orchestrator (research), Admin (data) | Each retailer's sample link checked by hand and recorded |
-| **2 First partner** | Starts only once there is a signed agreement and documentation. Read-only catalogue, stores and prices; `RetailerProductMappings` with AI drafts reviewed by an Admin; matching UI. | all | Contract tests against the partner sandbox; CI passes using the fake |
+| **2 First partner** | Later, and not a blocker for production. Starts only once there is a signed agreement and documentation. Read-only catalogue, stores and prices; `RetailerProductMappings` with AI drafts reviewed by an Admin; matching UI. | all | Contract tests against the partner sandbox; CI passes using the fake |
 | **3 Write** | Account link, write to a saved list or the basket, transfers, idempotency | all | Retry and partial-failure suite passes; legal sign-off |
 | **4 Smart shopping** | Cost comparison, preferences, affiliate | — | Future work |
 

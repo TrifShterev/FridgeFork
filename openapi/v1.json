@@ -30316,6 +30316,7 @@
       "ShoppingBasketResponse": {
         "required": [
           "retailer",
+          "searchUrlTemplate",
           "items",
           "skippedChecked"
         ],
@@ -30324,6 +30325,13 @@
           "retailer": {
             "description": "The retailer.",
             "$ref": "#/components/schemas/ShopRetailerDto"
+          },
+          "searchUrlTemplate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The retailer's search URL with exactly one `{q}` placeholder, already validated by RetailerUrlRules (https,\nretailer host, allowed host suffix). Replace `{q}` with encodeURIComponent(term) to search a user-edited term.\nNull when the retailer has no usable search URL (then no item has a search link)."
           },
           "items": {
             "type": "array",

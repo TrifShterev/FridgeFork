@@ -186,10 +186,16 @@ public sealed record ShoppingBasketItemDto(
 
 /// <summary>The caller's shopping list prepared for one retailer (<c>GET /api/v1/me/shopping-basket</c>). Read-only.</summary>
 /// <param name="Retailer">The retailer.</param>
+/// <param name="SearchUrlTemplate">
+/// The retailer's search URL with exactly one <c>{q}</c> placeholder, already validated by RetailerUrlRules (https,
+/// retailer host, allowed host suffix). Replace <c>{q}</c> with encodeURIComponent(term) to search a user-edited term.
+/// Null when the retailer has no usable search URL (then no item has a search link).
+/// </param>
 /// <param name="Items">The unchecked items, in shopping-list order (oldest first).</param>
 /// <param name="SkippedChecked">How many checked (bought) items were left out.</param>
 public sealed record ShoppingBasketResponse(
     ShopRetailerDto Retailer,
+    string? SearchUrlTemplate,
     IReadOnlyList<ShoppingBasketItemDto> Items,
     int SkippedChecked);
 
@@ -295,7 +301,11 @@ public sealed partial class GetShoppingBasketHandler(
 
         // Evidence of demand (plan §11): the retailer code and counts only, never the user or the list contents.
         LogBasketBuilt(logger, retailer.Code, items.Count, fallbacks);
-        return new ShoppingBasketResponse(ShopRetailerDto.From(retailer), items, list.Items.Count - open.Count);
+        return new ShoppingBasketResponse(
+            ShopRetailerDto.From(retailer),
+            RetailerLinkBuilder.SearchTemplate(retailer, suffixes),
+            items,
+            list.Items.Count - open.Count);
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Shopping basket built for retailer {RetailerCode}: {ItemCount} items, {FallbackCount} search terms fell back to the product name")]

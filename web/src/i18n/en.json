@@ -4627,7 +4627,6 @@
       "copied": "List copied.",
       "opened": "Opened",
       "noLink": "No link for this product",
-      "editedNote": "The link still searches for \"{{term}}\". Your edit is used in the copied and shared list.",
       "backToReview": "Back to the products"
     }
   }
