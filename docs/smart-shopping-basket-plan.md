@@ -8,16 +8,14 @@
 >   - Reviewed: FI terms 500/500, BG 499, EN 496, typical packs 412. 133 product names were corrected.
 >   - Gate: reviewed FI terms cover 100 % of shopping-list items (≥ 90 % required).
 >   - The reviewed hints and corrected names are carried to other databases through `db/catalogue/shop-hints.json` (`export-shop-hints` / `import-shop-hints`, see §11).
-> - **Phase 1c** started 5 Dec 2026 and is **partly done** (9 Dec 2026).
->   - Done:
->     - The Meira Nova and Valio Aimo (formerly Heinon Tukku) research in §4.
->     - The S-kaupat and eBag sample links, checked in a browser and recorded in §18.
->     - `AllowedHostSuffixes` now holds `valioaimo.fi` (replacing `heinotukku.fi`) and `ebag.bg`.
->     - S-kaupat (FI) and eBag (BG) entered as Public, enabled retailers in the dev database.
->   - Open, and they need a person:
->     - **K-Ruoka:** its terms ban automated use, so its search link must be checked by hand.
+> - **Phase 1c** done 9 Dec 2026. **Phase 1 retailers are S-kaupat (FI) and eBag (BG) only**, by your decision of 9 Dec 2026.
+>   - Both sample links were checked in a browser and recorded in §18. Both are entered as Public, enabled retailers in the dev database.
+>   - `AllowedHostSuffixes` now holds `valioaimo.fi` (replacing `heinotukku.fi`) and `ebag.bg`.
+>   - The Meira Nova and Valio Aimo (formerly Heinon Tukku) research is in §4.
+>   - **Added later**, not part of Phase 1:
+>     - **K-Ruoka:** its terms ban automated use, so a person checks its search link by hand.
 >     - **Meira Nova and Valio Aimo:** both shops need a business login to check the search link.
->     - Every other environment: enter the retailers again through the admin UI, and give environment-variable overrides of `AllowedHostSuffixes` the same change.
+>   - Setting up other environments: see §11.
 > **Retailer research:** done on 3 Dec 2026. Retailer claims are marked **[V]** (verified, with a source in §18) or **[U]** (unverified or assumed).
 >
 > **Revision 2 changes:**
@@ -512,7 +510,15 @@ Retailer hosts are blocked with `cy.intercept`.
 
 - **Phase 1** needs no new Azure resources and no paid services.
   - Configuration: `ShoppingBasket:Enabled` and `ShoppingBasket:AllowedHostSuffixes` (e.g. `s-kaupat.fi;k-ruoka.fi;meiranova.fi;valioaimo.fi;ebag.bg`).
-  - Retailers are entered through the admin UI after deploy, with S-kaupat (FI, Public) first.
+  - Retailers are data, stored per database. The dev entries don't travel with a deploy. In every other environment (pre-launch, production), an Admin enters them again through **Admin → Shops** after deploy:
+
+    | Code | Name | Country | Search language | Kind, visibility | Home page | Search link template |
+    |---|---|---|---|---|---|---|
+    | `s-kaupat` | S-kaupat | FI | Suomi | Consumer, Public, enabled | `https://www.s-kaupat.fi/` | `https://www.s-kaupat.fi/hakutulokset?queryString={q}` |
+    | `ebag` | eBag | BG | Български | Consumer, Public, enabled | `https://ebag.bg/` | `https://ebag.bg/search/?products%5Bquery%5D={q}` |
+
+    Leave the product link template empty and set sort order 10. K-Ruoka, Meira Nova and Valio Aimo are added later, after a person checks their links (see the status at the top).
+  - Where an environment sets `ShoppingBasket__AllowedHostSuffixes` as an environment variable or a Container Apps setting, that value overrides `appsettings.json`. Give it the same list: it must include `s-kaupat.fi` and `ebag.bg`.
 - The migration must also be applied to `FridgeFork_E2E`.
 - **Reviewed shop hints and corrected names** live in `db/catalogue/shop-hints.json`. It is exported from the dev database with `export-shop-hints` and committed after each admin review session.
   - Run `import-shop-hints --dry-run` and then `import-shop-hints` on every other database: a fresh import, pre-launch or production. Run it after `load`, `import-ids` or `import-csv`.
@@ -533,7 +539,7 @@ Retailer hosts are blocked with `cy.intercept`.
 |---|---|---|---|
 | **1a Retailers + handoff** | **Migration** (Retailers, Grants, Preferences, hint columns with status) → **API**: visibility rule, handlers, admin CRUD and grants, capability, OpenAPI → **Web**: shop flow, admin retailers UI, i18n → **Tests** | domain-data → application-api → frontend → qa-test (alone, at the end) | Touched specs pass. An Admin can create S-kaupat (FI), and a Pro FI user hands off to it. A restricted retailer is visible only through a grant. |
 | **1b Offline drafting + review** | **Port + batch:** `IShopHintDrafter`, its fake and its OpenRouter batch implementation → **Importer:** `draft-shop-hints` → **Admin:** review queue API and UI → review the top 200 Fi terms and packs | ai-integration, domain-data, application-api, frontend, qa-test | Users never see a Draft. Reviewed terms cover ≥ 90 % of listed items, weighted by how often they appear. |
-| **1c More retailers (data, not code)** | You check K-Ruoka, Meira Nova and Valio Aimo (formerly Heinon Tukku) URLs by hand → Admin enters them. **R-BG:** research Bulgarian retailers → Admin enters them. | orchestrator (research), Admin (data) | Each retailer's sample link checked by hand and recorded |
+| **1c More retailers (data, not code)** | **Done 9 Dec 2026 with S-kaupat (FI) and eBag (BG).** K-Ruoka, Meira Nova and Valio Aimo (formerly Heinon Tukku) come later: a person checks their URLs by hand → Admin enters them. **R-BG:** research Bulgarian retailers → Admin enters them. | orchestrator (research), Admin (data) | Each retailer's sample link checked by hand and recorded |
 | **2 First partner** | Starts only once there is a signed agreement and documentation. Read-only catalogue, stores and prices; `RetailerProductMappings` with AI drafts reviewed by an Admin; matching UI. | all | Contract tests against the partner sandbox; CI passes using the fake |
 | **3 Write** | Account link, write to a saved list or the basket, transfers, idempotency | all | Retry and partial-failure suite passes; legal sign-off |
 | **4 Smart shopping** | Cost comparison, preferences, affiliate | — | Future work |
