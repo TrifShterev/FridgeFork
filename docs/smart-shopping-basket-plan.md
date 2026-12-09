@@ -8,10 +8,16 @@
 >   - Reviewed: FI terms 500/500, BG 499, EN 496, typical packs 412. 133 product names were corrected.
 >   - Gate: reviewed FI terms cover 100 % of shopping-list items (≥ 90 % required).
 >   - The reviewed hints and corrected names are carried to other databases through `db/catalogue/shop-hints.json` (`export-shop-hints` / `import-shop-hints`, see §11).
-> - **Phase 1c** started 5 Dec 2026 and is **on hold**. Done: the Meira Nova and Heino Tukku research in §4. Open:
->   - The hand checks of the K-Ruoka, eBag, Valio Aimo (formerly Heinon Tukku) and Meira Nova search links.
->   - The `AllowedHostSuffixes` fix: replace `heinotukku.fi` with `valioaimo.fi`; add `ebag.bg` once eBag checks out.
->   - Entering the retailers, S-kaupat first. The dev database has none yet.
+> - **Phase 1c** started 5 Dec 2026 and is **partly done** (9 Dec 2026).
+>   - Done:
+>     - The Meira Nova and Valio Aimo (formerly Heinon Tukku) research in §4.
+>     - The S-kaupat and eBag sample links, checked in a browser and recorded in §18.
+>     - `AllowedHostSuffixes` now holds `valioaimo.fi` (replacing `heinotukku.fi`) and `ebag.bg`.
+>     - S-kaupat (FI) and eBag (BG) entered as Public, enabled retailers in the dev database.
+>   - Open, and they need a person:
+>     - **K-Ruoka:** its terms ban automated use, so its search link must be checked by hand.
+>     - **Meira Nova and Valio Aimo:** both shops need a business login to check the search link.
+>     - Every other environment: enter the retailers again through the admin UI, and give environment-variable overrides of `AllowedHostSuffixes` the same change.
 > **Retailer research:** done on 3 Dec 2026. Retailer claims are marked **[V]** (verified, with a source in §18) or **[U]** (unverified or assumed).
 >
 > **Revision 2 changes:**
@@ -170,7 +176,7 @@ Researched on 4 Dec 2026 (Phase 1c, task R-BG). Pages were only read, never auto
 
 | Retailer | Kind | Own online grocery shop | Search URL | Terms / robots | API or partner route | Phase 1 entry |
 |---|---|---|---|---|---|---|
-| **eBag** (Convenience JSC) | Consumer | **Yes** [V]: Sofia, Plovdiv, Pazardzhik, Pernik, Blagoevgrad, Bansko, Dupnitsa and others | The results page is `/search/`. **`?q=` and `?query=` are both dropped on load** [V], so the real parameter is [U]. robots.txt only blocks faceted params (`refinementList`, `sortBy`, ...) [V] | General terms: no clause on bots, scraping or linking found [V]. `/en/llm-info` asks AI assistants to link to ebag.bg for prices and availability [V] | **eBag MCP server** (`https://ebag.bg/mcp`, OAuth per customer) [V]. It can search products, fill the cart and shopping lists, and check slots; it cannot place or pay for orders. Partner page: `/en/partners` [V] | **Public, disabled** until you find the search URL by hand (type a term in the site's search box and copy the address). Then add `ebag.bg` to `AllowedHostSuffixes` |
+| **eBag** (Convenience JSC) | Consumer | **Yes** [V]: Sofia, Plovdiv, Pazardzhik, Pernik, Blagoevgrad, Bansko, Dupnitsa and others | **Search `https://ebag.bg/search/?products%5Bquery%5D=<q>` works** [V, 9 Dec 2026]: found by typing in the site's search box. Opened directly, it gives 570 results for мляко, 122 for хляб, and 117 for кисело мляко (a space as `%20`). `?q=` and `?query=` are dropped on load. robots.txt only blocks faceted params (`refinementList`, `sortBy`, ...) [V] | General terms: no clause on bots, scraping or linking found [V]. `/en/llm-info` asks AI assistants to link to ebag.bg for prices and availability [V] | **eBag MCP server** (`https://ebag.bg/mcp`, OAuth per customer) [V]. It can search products, fill the cart and shopping lists, and check slots; it cannot place or pay for orders. Partner page: `/en/partners` [V] | **Public, enabled**. Home `https://ebag.bg/`, search language BG. `ebag.bg` is in `AllowedHostSuffixes` |
 | **Kaufland BG** | Consumer | **No**. Online orders "only through Glovo" [V] | Site search `/tursene.html` is for leaflets and info, not ordering [V] | No search rules in robots.txt [V] | None [V by absence] | None (the Glovo route is below) |
 | **BILLA BG** | Consumer | **No**. Online orders "only through Glovo" [V] | — | robots.txt has a sitemap only [V] | None | None |
 | **Fantastico** | Consumer | **No own shop found** [U]. Its stores are on Glovo (Plovdiv) and Wolt (Sofia) [V]. The homepage blocked automated reading | — | robots.txt allows everything [V] | None found | None |
@@ -183,7 +189,7 @@ Researched on 4 Dec 2026 (Phase 1c, task R-BG). Pages were only read, never auto
 **Consequences for the plan:**
 - Bulgaria in Phase 1 is **eBag only**, once its search URL is confirmed by hand. METRO is optional, as a Restricted entry for business users.
 - **eBag's MCP server is the first sign of a real write path** (cart and shopping lists) in either country. It is built for a customer's own AI assistant, and it signs in per customer with OAuth. Using it from FridgeFork's server would still be a Phase 2 integration, so it needs eBag's agreement (contact via `/en/partners`). The Phase 2 rule stands: no work without a signed agreement.
-- Nothing changes in code: Bulgarian retailers are still data, and `ebag.bg` goes into `ShoppingBasket:AllowedHostSuffixes` only when the eBag row is enabled.
+- Nothing changes in code: Bulgarian retailers are still data. `ebag.bg` is in `ShoppingBasket:AllowedHostSuffixes` since 9 Dec 2026.
 
 ### Product data
 
@@ -505,7 +511,7 @@ Retailer hosts are blocked with `cy.intercept`.
 ## 11. Deployment
 
 - **Phase 1** needs no new Azure resources and no paid services.
-  - Configuration: `ShoppingBasket:Enabled` and `ShoppingBasket:AllowedHostSuffixes` (e.g. `s-kaupat.fi;k-ruoka.fi;meiranova.fi;valioaimo.fi`).
+  - Configuration: `ShoppingBasket:Enabled` and `ShoppingBasket:AllowedHostSuffixes` (e.g. `s-kaupat.fi;k-ruoka.fi;meiranova.fi;valioaimo.fi;ebag.bg`).
   - Retailers are entered through the admin UI after deploy, with S-kaupat (FI, Public) first.
 - The migration must also be applied to `FridgeFork_E2E`.
 - **Reviewed shop hints and corrected names** live in `db/catalogue/shop-hints.json`. It is exported from the dev database with `export-shop-hints` and committed after each admin review session.
@@ -680,6 +686,8 @@ Retailer hosts are blocked with `cy.intercept`.
 
 Bulgaria (accessed 4 Dec 2026):
 - ebag.bg: `/`, `/search/` (tested `?q=` and `?query=` in a browser), `/robots.txt`, `/en/terms`, `/en/llm-info` (updated Nov 2026)
+- ebag.bg, 9 Dec 2026: `/search/?products%5Bquery%5D=` with мляко, хляб and кисело мляко, checked in a browser; only necessary cookies allowed
+- s-kaupat.fi, 9 Dec 2026: `/hakutulokset?queryString=` with maito (1306 results) and rasvaton maito (112), checked in a browser
 - kaufland.bg: `/`, `/moyat-kaufland/uslugi/dostavka.html`, `/robots.txt`
 - billa.bg: `/`, `/billa-e-online-v-glovo`, `/robots.txt`
 - lidl.bg: `/`, `/robots.txt`
