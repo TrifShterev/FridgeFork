@@ -1,4 +1,5 @@
 using FridgeFork.Application.Abstractions.Auth;
+using FridgeFork.Application.Features;
 using FridgeFork.Domain.Common;
 
 namespace FridgeFork.Application.Users.Auth;
@@ -64,7 +65,8 @@ public sealed record CurrentUserDto(
         UserAccount account,
         PlanLimitsOptions limits,
         MyFridge.Scans.SnapFridgeOptions? snapFridge = null,
-        ShoppingBasket.ShoppingBasketOptions? shoppingBasket = null)
+        ShoppingBasket.ShoppingBasketOptions? shoppingBasket = null,
+        bool? smartBasketEnabled = null)
     {
         ArgumentNullException.ThrowIfNull(account);
         ArgumentNullException.ThrowIfNull(limits);
@@ -77,7 +79,7 @@ public sealed record CurrentUserDto(
             account.TwoFactorEnabled,
             level,
             account.ProExpiresAt,
-            Users.Capabilities.For(account, limits, snapFridge, shoppingBasket),
+            Users.Capabilities.For(account, limits, snapFridge, shoppingBasket, smartBasketEnabled),
             account.CommentEmails,
             account.EmailConfirmed,
             AvatarDto.From(account),
@@ -256,7 +258,8 @@ public sealed class AuthSessionIssuer(
     PlanLimitsOptions limits,
     TimeProvider timeProvider,
     MyFridge.Scans.SnapFridgeOptions? snapFridge = null,
-    ShoppingBasket.ShoppingBasketOptions? shoppingBasket = null)
+    ShoppingBasket.ShoppingBasketOptions? shoppingBasket = null,
+    Features.IFeatureAvailability? features = null)
 {
     /// <summary>The <c>amr</c> values for an account: admins and 2FA users only ever sign in with a TOTP code.</summary>
     public static IReadOnlyCollection<string> MethodsFor(UserAccount user)
@@ -278,7 +281,7 @@ public sealed class AuthSessionIssuer(
             activity.Touch(issued.FamilyId, now);
         }
 
-        return Complete(user, issued);
+        return Complete(user, issued, await features.SmartBasketForAsync(user, cancellationToken));
     }
 
     /// <summary>Rotates <paramref name="current"/>; null when another request rotated it first.</summary>
@@ -288,13 +291,13 @@ public sealed class AuthSessionIssuer(
         ArgumentNullException.ThrowIfNull(current);
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var issued = await refreshTokens.RotateAsync(current, now + RefreshLifetime(user), cancellationToken);
-        return issued is null ? null : Complete(user, issued);
+        return issued is null ? null : Complete(user, issued, await features.SmartBasketForAsync(user, cancellationToken));
     }
 
     private TimeSpan RefreshLifetime(UserAccount user) =>
         user.IsInRole(Roles.Admin) ? settings.AdminRefreshTokenLifetime : settings.RefreshTokenLifetime;
 
-    private AuthResult<SessionResponse> Complete(UserAccount user, IssuedRefreshToken issued)
+    private AuthResult<SessionResponse> Complete(UserAccount user, IssuedRefreshToken issued, bool? smartBasketEnabled)
     {
         var isAdmin = user.IsInRole(Roles.Admin);
 
@@ -303,7 +306,7 @@ public sealed class AuthSessionIssuer(
             access.Token,
             new DateTimeOffset(access.ExpiresAt, TimeSpan.Zero),
             isAdmin ? (int)settings.AdminIdleTimeout.TotalMinutes : null,
-            CurrentUserDto.From(user, limits, snapFridge, shoppingBasket));
+            CurrentUserDto.From(user, limits, snapFridge, shoppingBasket, smartBasketEnabled));
         return AuthResult<SessionResponse>.Ok(session, new RefreshCookie(issued.Token, new DateTimeOffset(issued.ExpiresAt, TimeSpan.Zero)));
     }
 }

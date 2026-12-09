@@ -935,6 +935,7 @@
       "withdrawals": "Withdrawals",
       "retailers": "Shops",
       "shopHints": "Shop hints",
+      "features": "Feature switches",
       "ai": "AI"
     },
     "forbidden": {
@@ -1771,6 +1772,36 @@
           "organization": "Choose an organization."
         }
       }
+    },
+    "features": {
+      "title": "Feature switches",
+      "lead": "Turn features on or off for everyone, or for single companies.",
+      "smartBasket": {
+        "title": "Smart Shopping Basket",
+        "description": "Lets Pro and above turn a shopping list into a search at a supermarket. When it is off, the shopping-list button and the shop page are hidden; Admin → Shops and the shop-hints review keep working."
+      },
+      "global": "On for everyone",
+      "on": "On",
+      "off": "Off",
+      "sourceAdmin": "Saved {{date}}",
+      "sourceConfiguration": "Not saved yet: using the server default ({{state}}).",
+      "saved": "Saved.",
+      "companies": "Companies",
+      "companiesNote": "A company setting wins over the global switch for its members.",
+      "noOverrides": "No company has its own setting.",
+      "mode": {
+        "inherit": "Follow global",
+        "on": "Always on",
+        "off": "Always off"
+      },
+      "deactivated": "Deactivated",
+      "updatedOn": "Updated {{date}}",
+      "modeFor": "Setting for {{name}}",
+      "chooseCompany": "Choose a company",
+      "companySearch": "Search companies",
+      "addCompany": "Add a company",
+      "addMode": "Setting",
+      "save": "Save setting"
     },
     "shopHints": {
       "title": "Shop hints",
@@ -3672,6 +3703,7 @@
     "adminOrganizations": "Admin: companies",
     "adminOrganization": "Admin: company",
     "adminShopHints": "Admin: shop hints",
+    "adminFeatures": "Admin: feature switches",
     "adminRetailers": "Admin: retailers",
     "adminRetailerNew": "Admin: new retailer",
     "adminRetailer": "Admin: retailer",

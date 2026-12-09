@@ -179,9 +179,12 @@ try
         provider.GetRequiredService<IConfiguration>().GetSection(SnapFridgeOptions.SectionName).Get<SnapFridgeOptions>()
         ?? new SnapFridgeOptions());
 
-    // ShoppingBasket:Enabled (default true) / ShoppingBasket:AllowedHostSuffixes (default empty = any https host; entries may
-    // hold several suffixes separated by ';'), read lazily so test hosts can override them. Feeds canUseSmartBasket on
-    // GET /me, the /me/shopping-basket handlers and the admin retailer URL validation. No database or network access.
+    // ShoppingBasket:Enabled (false in appsettings.json, true in Testing) / ShoppingBasket:AllowedHostSuffixes (default
+    // empty = any https host; entries may hold several suffixes separated by ';'), read lazily so test hosts can override
+    // them. Enabled is only the fallback of the Admin feature switch (/admin/features/smart-basket): once an Admin saves
+    // the global switch it no longer applies, and a company override wins over both (IFeatureAvailability, read per
+    // request, never at start-up). Feeds canUseSmartBasket / smartBasketEnabled on GET /me, the /me/shopping-basket
+    // handlers and the admin retailer URL validation. No database or network access here.
     builder.Services.AddSingleton(provider =>
         provider.GetRequiredService<IConfiguration>().GetSection(ShoppingBasketOptions.SectionName).Get<ShoppingBasketOptions>()
         ?? new ShoppingBasketOptions());

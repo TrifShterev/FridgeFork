@@ -255,6 +255,17 @@ public static class AuditActions
     /// <summary>An admin corrected a product's names (details: per language the old and new name and translation status).</summary>
     public const string ProductNamesUpdated = "products.names-updated";
 
+    // ---------------------------------------------------------------- Feature switches (Admin). The family filters as "features".
+
+    /// <summary>An admin saved a feature's global switch (target: FeatureSwitch / key; details: key, enabled and enabledBefore, sourceBefore).</summary>
+    public const string FeatureUpdated = "features.updated";
+
+    /// <summary>
+    /// An admin changed a company's override of a feature (target: Organization / id; details: key, mode and modeBefore,
+    /// each <c>inherit</c>, <c>on</c> or <c>off</c>).
+    /// </summary>
+    public const string FeatureOrganizationUpdated = "features.organization-updated";
+
     // ---------------------------------------------------------------- AI Management (SuperAdmin). The whole family filters as "ai".
 
     /// <summary>The API seeded the AI configuration from its effective options (actor null: the system; written by the store).</summary>

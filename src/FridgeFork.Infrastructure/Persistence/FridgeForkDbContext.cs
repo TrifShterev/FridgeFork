@@ -110,6 +110,8 @@ public class FridgeForkDbContext(DbContextOptions<FridgeForkDbContext> options)
     public DbSet<FridgeFork.Domain.Retailers.Retailer> Retailers => Set<FridgeFork.Domain.Retailers.Retailer>();
     public DbSet<FridgeFork.Domain.Retailers.RetailerAccessGrant> RetailerAccessGrants => Set<FridgeFork.Domain.Retailers.RetailerAccessGrant>();
     public DbSet<FridgeFork.Domain.Retailers.UserShoppingPreference> UserShoppingPreferences => Set<FridgeFork.Domain.Retailers.UserShoppingPreference>();
+    public DbSet<FridgeFork.Domain.Features.FeatureSwitch> FeatureSwitches => Set<FridgeFork.Domain.Features.FeatureSwitch>();
+    public DbSet<FridgeFork.Domain.Features.OrganizationFeatureOverride> OrganizationFeatureOverrides => Set<FridgeFork.Domain.Features.OrganizationFeatureOverride>();
     public DbSet<FridgeFork.Domain.Ai.AiModel> AiModels => Set<FridgeFork.Domain.Ai.AiModel>();
     public DbSet<FridgeFork.Domain.Ai.AiFeatureRoute> AiFeatureRoutes => Set<FridgeFork.Domain.Ai.AiFeatureRoute>();
     public DbSet<FridgeFork.Domain.Ai.AiSettings> AiSettings => Set<FridgeFork.Domain.Ai.AiSettings>();

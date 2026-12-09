@@ -1186,3 +1186,40 @@ Authorization: Bearer {{superAdminToken}}
 ### Recent failed calls
 GET {{baseUrl}}/api/v1/admin/ai/usage/errors?take=20
 Authorization: Bearer {{superAdminToken}}
+
+# ---------------------------------------------------------------- Admin → Feature switches (Admin and above)
+
+@featureOrganizationId = 00000000-0000-0000-0000-000000000000
+
+### The Smart Shopping Basket switch and company overrides (source: configuration until saved)
+GET {{baseUrl}}/api/v1/admin/features/smart-basket
+Authorization: Bearer {{adminToken}}
+
+### Unknown feature key → 400
+GET {{baseUrl}}/api/v1/admin/features/no-such-feature
+Authorization: Bearer {{adminToken}}
+
+### Switch it on for everyone (audited: features.updated)
+PUT {{baseUrl}}/api/v1/admin/features/smart-basket
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "enabled": true }
+
+### Pick a company for an override
+GET {{baseUrl}}/api/v1/admin/retailers/organization-options?q=&limit=20
+Authorization: Bearer {{adminToken}}
+
+### Always on for one company (inherit | on | off; audited: features.organization-updated; 404 unknown organization)
+PUT {{baseUrl}}/api/v1/admin/features/smart-basket/organizations/{{featureOrganizationId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "mode": "on" }
+
+### Back to "Follow global"
+PUT {{baseUrl}}/api/v1/admin/features/smart-basket/organizations/{{featureOrganizationId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "mode": "inherit" }

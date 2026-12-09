@@ -72,12 +72,15 @@ public enum RecipePrintRule
 /// <param name="CanManageOrganizations">Admin → Organizations: create, edit, deactivate and delete companies and their company admins. SuperAdmin only.</param>
 /// <param name="CanUseSmartBasket">
 /// Smart Shopping Basket ("Shop missing products", <c>/me/shopping-basket</c>): hand the shopping list off to a retailer's own
-/// site. Pro and above while <c>ShoppingBasket:Enabled</c> is on; below Pro show the locked card with the Pro upsell.
+/// site. True when <paramref name="SmartBasketEnabled"/> is true and the plan is Pro or above; below Pro (while it is on)
+/// show the locked card with the Pro upsell.
 /// </param>
 /// <param name="SmartBasketEnabled">
-/// The Smart Shopping Basket is switched on for this deployment (<c>ShoppingBasket:Enabled</c>), whatever the caller's plan.
-/// When false, hide the basket entry points instead of showing the Pro upsell; when true and
-/// <paramref name="CanUseSmartBasket"/> is false, the caller is below Pro (show the upsell).
+/// The Smart Shopping Basket is switched on <b>for this caller</b>, whatever their plan: their active company's override
+/// ("always on" / "always off") when it has one, else the global switch an Admin saved, else <c>ShoppingBasket:Enabled</c>
+/// (off in production until an Admin switches it on). When false, hide the basket entry points (button, upsell card, page)
+/// instead of showing the Pro upsell; when true and <paramref name="CanUseSmartBasket"/> is false, the caller is below Pro
+/// (show the upsell).
 /// </param>
 /// <param name="CanManageAi">
 /// SuperAdmin → AI Management (<c>/admin/ai</c>): AI models, feature routes, global AI settings, model tests and usage. SuperAdmin
@@ -140,18 +143,21 @@ public static class Capabilities
     /// <summary>
     /// The capabilities of <paramref name="level"/>. <paramref name="emailConfirmed"/>: the account's e-mail is confirmed
     /// (writing recipes needs it). Every signed-in caller passes the account's real value
-    /// (<see cref="For(Abstractions.Auth.UserAccount, PlanLimitsOptions, SnapFridgeOptions, ShoppingBasketOptions)"/>).
+    /// (<see cref="For(Abstractions.Auth.UserAccount, PlanLimitsOptions, SnapFridgeOptions, ShoppingBasketOptions, bool?)"/>).
+    /// <paramref name="smartBasketEnabled"/>: the caller's effective Smart Shopping Basket switch
+    /// (<see cref="Features.IFeatureAvailability"/>); when null, <paramref name="shoppingBasket"/>'s <c>Enabled</c> is used.
     /// </summary>
     public static CapabilitiesDto For(
         RoleLevel level,
         PlanLimitsOptions? limits = null,
         bool emailConfirmed = true,
         SnapFridgeOptions? snapFridge = null,
-        ShoppingBasketOptions? shoppingBasket = null)
+        ShoppingBasketOptions? shoppingBasket = null,
+        bool? smartBasketEnabled = null)
     {
         var tier = (limits ?? DefaultLimits).For(level);
         var snap = snapFridge ?? DefaultSnapFridge;
-        var basket = shoppingBasket ?? DefaultShoppingBasket;
+        var basketOn = smartBasketEnabled ?? (shoppingBasket ?? DefaultShoppingBasket).Enabled;
         var signedIn = level >= RoleLevel.User;
         return new CapabilitiesDto(
             CanSpinMenus: signedIn,
@@ -188,25 +194,28 @@ public static class Capabilities
             CanManageCompanyUsers: false,
             CanModerateCompanyRecipes: false,
             CanManageOrganizations: level >= RoleLevel.SuperAdmin,
-            CanUseSmartBasket: ShoppingBasketAccess.CanUse(level, basket),
-            SmartBasketEnabled: basket.Enabled,
+            CanUseSmartBasket: ShoppingBasketAccess.CanUse(level, basketOn),
+            SmartBasketEnabled: basketOn,
             CanManageAi: level >= RoleLevel.SuperAdmin);
     }
 
     /// <summary>
     /// The capabilities of an account: its effective level, the configured limits, its e-mail confirmation and, for a company
-    /// admin of an active organization, the company tools.
+    /// admin of an active organization, the company tools. <paramref name="smartBasketEnabled"/>: the account's effective
+    /// Smart Shopping Basket switch (<see cref="Features.FeatureAvailabilityExtensions.SmartBasketForAsync"/>); null falls
+    /// back to <paramref name="shoppingBasket"/>.
     /// </summary>
     public static CapabilitiesDto For(
         Abstractions.Auth.UserAccount account,
         PlanLimitsOptions limits,
         SnapFridgeOptions? snapFridge = null,
-        ShoppingBasketOptions? shoppingBasket = null)
+        ShoppingBasketOptions? shoppingBasket = null,
+        bool? smartBasketEnabled = null)
     {
         ArgumentNullException.ThrowIfNull(account);
         ArgumentNullException.ThrowIfNull(limits);
         var companyAdmin = account.IsCompanyAdmin && account.OrganizationActive;
-        return For(account.Level, limits, account.EmailConfirmed, snapFridge, shoppingBasket) with
+        return For(account.Level, limits, account.EmailConfirmed, snapFridge, shoppingBasket, smartBasketEnabled) with
         {
             CanManageCompanyUsers = companyAdmin,
             CanModerateCompanyRecipes = companyAdmin,

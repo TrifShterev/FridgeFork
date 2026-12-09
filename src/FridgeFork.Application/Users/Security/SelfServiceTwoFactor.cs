@@ -5,6 +5,7 @@ using FridgeFork.Application.Abstractions.Auditing;
 using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Features;
 using FridgeFork.Application.Users.Auth;
 using FridgeFork.Application.Users.Registration;
 using FridgeFork.Domain.Common;
@@ -267,7 +268,8 @@ public sealed class DisableTwoFactorHandler(
     PlanLimitsOptions limits,
     TimeProvider timeProvider,
     MyFridge.Scans.SnapFridgeOptions? snapFridge = null,
-    ShoppingBasket.ShoppingBasketOptions? shoppingBasket = null)
+    ShoppingBasket.ShoppingBasketOptions? shoppingBasket = null,
+    Features.IFeatureAvailability? features = null)
 {
     public async Task<AuthResult<CurrentUserDto>> HandleAsync(DisableTwoFactorRequest request, CancellationToken cancellationToken)
     {
@@ -312,7 +314,8 @@ public sealed class DisableTwoFactorHandler(
             new(StringComparer.Ordinal) { ["method"] = isPassword ? "password" : "code", ["otherSessionsEnded"] = ended }, cancellationToken);
 
         var updated = await accounts.FindByIdAsync(user.Id, cancellationToken) ?? user with { TwoFactorEnabled = false };
-        return AuthResult<CurrentUserDto>.Ok(CurrentUserDto.From(updated, limits, snapFridge, shoppingBasket));
+        return AuthResult<CurrentUserDto>.Ok(
+            CurrentUserDto.From(updated, limits, snapFridge, shoppingBasket, await features.SmartBasketForAsync(updated, cancellationToken)));
     }
 }
 

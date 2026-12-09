@@ -5,6 +5,7 @@ using FridgeFork.Application.Admin.Ai;
 using FridgeFork.Application.Admin.Audit;
 using FridgeFork.Application.Admin.Catalogue;
 using FridgeFork.Application.Admin.Comments;
+using FridgeFork.Application.Admin.FeatureSwitches;
 using FridgeFork.Application.Admin.GoLive;
 using FridgeFork.Application.Admin.Organizations;
 using FridgeFork.Application.Admin.Recipes;
@@ -18,6 +19,7 @@ using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Companies;
 using FridgeFork.Application.Contact;
+using FridgeFork.Application.Features;
 using FridgeFork.Application.Kitchen;
 using FridgeFork.Application.MyFridge;
 using FridgeFork.Application.MyFridge.Scans;
@@ -520,6 +522,19 @@ public static class ApplicationServiceCollectionExtensions
         // the fallback. IRetailerStore, IRetailerGrantStore, IUserShoppingPreferenceStore and IShopHintStore come from
         // AddPersistence(). No AI port is involved: shop hints are drafted offline by the importer.
         services.TryAddSingleton(new ShoppingBasketOptions());
+
+        // Feature switches (docs/smart-shopping-basket-plan.md §11): the request-scoped resolver (company override → global
+        // switch → configuration fallback; IFeatureSwitchStore comes from AddPersistence(); nothing is read at start-up)
+        // and Admin → Feature switches (/admin/features/{key}, Admin and above, audited).
+        services.TryAddScoped<IFeatureAvailability, FeatureAvailability>();
+        services.TryAddScoped<GetFeatureSwitchHandler>();
+        services.TryAddScoped<SetFeatureSwitchHandler>();
+        services.TryAddScoped<SetOrganizationFeatureHandler>();
+        services.TryAddSingleton<IValidator<FeatureKeyQuery>, FeatureKeyQueryValidator>();
+        services.TryAddSingleton<IValidator<SetFeatureSwitchCommand>, SetFeatureSwitchCommandValidator>();
+        services.TryAddSingleton<IValidator<SetOrganizationFeatureRequest>, SetOrganizationFeatureRequestValidator>();
+        services.TryAddSingleton<IValidator<SetOrganizationFeatureCommand>, SetOrganizationFeatureCommandValidator>();
+
         services.TryAddScoped<ListShopRetailersHandler>();
         services.TryAddScoped<GetShoppingBasketHandler>();
         services.TryAddScoped<SetShoppingPreferenceHandler>();

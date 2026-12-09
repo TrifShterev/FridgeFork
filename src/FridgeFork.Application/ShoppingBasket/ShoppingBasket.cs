@@ -5,6 +5,7 @@ using FridgeFork.Application.Abstractions.Retailers;
 using FridgeFork.Application.Abstractions.Saved;
 using FridgeFork.Application.Abstractions.ShoppingList;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Features;
 using FridgeFork.Application.ShoppingList;
 using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Domain.Catalogue;
@@ -209,12 +210,12 @@ public sealed class ListShopRetailersHandler(
     IRetailerStore retailers,
     IUserShoppingPreferenceStore preferences,
     ICurrentUser caller,
-    ShoppingBasketOptions options)
+    IFeatureAvailability features)
 {
     public async Task<ShopRetailersResponse> HandleAsync(ListShopRetailersQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
-        var context = await ShoppingBasketAccess.RequireAsync(caller, options, retailers, cancellationToken);
+        var context = await ShoppingBasketAccess.RequireAsync(caller, features, retailers, cancellationToken);
         var visible = await retailers.ListAllVisibleAsync(context.Viewer, cancellationToken);
         var countries = visible.Select(r => r.CountryCode).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
         var requested = query.Country is null ? null : RetailerCodes.NormalizeCountry(query.Country);
@@ -250,12 +251,13 @@ public sealed partial class GetShoppingBasketHandler(
     ICurrentUser caller,
     ShoppingListOptions listOptions,
     ShoppingBasketOptions options,
+    IFeatureAvailability features,
     ILogger<GetShoppingBasketHandler> logger)
 {
     public async Task<ShoppingBasketResponse> HandleAsync(GetShoppingBasketQuery query, Language language, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
-        var context = await ShoppingBasketAccess.RequireAsync(caller, options, retailers, cancellationToken);
+        var context = await ShoppingBasketAccess.RequireAsync(caller, features, retailers, cancellationToken);
         var code = RetailerCodes.Normalize(query.Retailer);
         var retailer = await retailers.GetVisibleByCodeAsync(context.Viewer, code, cancellationToken)
             ?? throw new EntityNotFoundException("Retailer", code);
@@ -320,12 +322,12 @@ public sealed class SetShoppingPreferenceHandler(
     IRetailerStore retailers,
     IUserShoppingPreferenceStore preferences,
     ICurrentUser caller,
-    ShoppingBasketOptions options)
+    IFeatureAvailability features)
 {
     public async Task HandleAsync(SetShoppingPreferenceRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var context = await ShoppingBasketAccess.RequireAsync(caller, options, retailers, cancellationToken);
+        var context = await ShoppingBasketAccess.RequireAsync(caller, features, retailers, cancellationToken);
         var code = RetailerCodes.Normalize(request.RetailerCode);
         var retailer = await retailers.GetVisibleByCodeAsync(context.Viewer, code, cancellationToken)
             ?? throw new EntityNotFoundException("Retailer", code);

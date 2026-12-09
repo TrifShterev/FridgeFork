@@ -511,7 +511,12 @@ Retailer hosts are blocked with `cy.intercept`.
 ## 11. Deployment
 
 - **Phase 1** needs no new Azure resources and no paid services.
-  - Configuration: `ShoppingBasket:Enabled` and `ShoppingBasket:AllowedHostSuffixes` (e.g. `s-kaupat.fi;k-ruoka.fi;meiranova.fi;valioaimo.fi;ebag.bg`).
+  - **The feature ships switched off** (your decision, 9 Dec 2026). An Admin or SuperAdmin switches it on in the admin panel, globally and per company:
+    - **Global switch:** on or off for everyone. Until an Admin first saves it, the value comes from `ShoppingBasket:Enabled`. That is `false` in `appsettings.json` (production) and `true` in the Testing profile.
+    - **Per company:** each company is *Follow global* (the default), *Always on* or *Always off*. So the feature can be piloted with a few companies while it's off for everyone, or kept from one company while it's on for everyone. People without a company follow the global switch.
+    - Either way, only Pro and above get it. Every change writes an `AuditLog` row.
+    - When it's off for someone, the app hides the "Shop missing products" button, the Pro upsell card and the page, and the `/me/shopping-basket` endpoints answer 403 `feature-disabled`. Admin → Shops and the shop-hints review keep working, so shops can be set up before switching on.
+  - Configuration: `ShoppingBasket:Enabled` (the fallback above) and `ShoppingBasket:AllowedHostSuffixes` (e.g. `s-kaupat.fi;k-ruoka.fi;meiranova.fi;valioaimo.fi;ebag.bg`).
   - Retailers are data, stored per database. The dev entries don't travel with a deploy. In every other environment (pre-launch, production), an Admin enters them again through **Admin → Shops** after deploy:
 
     | Code | Name | Country | Search language | Kind, visibility | Home page | Search link template |
