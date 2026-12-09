@@ -9,8 +9,8 @@
 >   - Gate: reviewed FI terms cover 100 % of shopping-list items (≥ 90 % required).
 >   - The reviewed hints and corrected names are carried to other databases through `db/catalogue/shop-hints.json` (`export-shop-hints` / `import-shop-hints`, see §11).
 > - **Phase 1c** started 5 Dec 2026 and is **on hold**. Done: the Meira Nova and Heino Tukku research in §4. Open:
->   - The hand checks of the K-Ruoka, eBag, Heino Tukku and Meira Nova search links.
->   - The `AllowedHostSuffixes` fix: `heinotukku.fi` should be `heinontukku.fi`; add `ebag.bg` once eBag checks out.
+>   - The hand checks of the K-Ruoka, eBag, Valio Aimo (formerly Heinon Tukku) and Meira Nova search links.
+>   - The `AllowedHostSuffixes` fix: replace `heinotukku.fi` with `valioaimo.fi`; add `ebag.bg` once eBag checks out.
 >   - Entering the retailers, S-kaupat first. The dev database has none yet.
 > **Retailer research:** done on 3 Dec 2026. Retailer claims are marked **[V]** (verified, with a source in §18) or **[U]** (unverified or assumed).
 >
@@ -157,7 +157,7 @@ flowchart LR
 | **S-kaupat** (SOK / S Group; Prisma groceries are sold here) | Consumer | None found [V by absence] | None found; would mean contacting SOK [U] | None for third parties. S Group's own recipes have "klikkaa ainekset kerralla koriin" ("add the ingredients to the basket in one click"), and Yhteishyvä Ruoka → S-ostoslista [V] | **Search `https://www.s-kaupat.fi/hakutulokset?queryString=<q>` works** [V], though it is not documented as an integration. Product URLs are `/tuote/<slug>/<13-digit code>`; the code looks like an EAN [U] | **Public, enabled** |
 | **K-Ruoka** (Kesko) | Consumer | `developer.kesko.fi` has a "Grocery trade APIs" category [V]. What it contains can't be seen without signing in [U] | Probably needs an agreement [U] | No third-party write found. Own recipes have "Lisää ainekset ostoskoriin" ("add the ingredients to the basket"); shared list links exist in the app [V], but their format is not public [U] | Search URL **not confirmed** [U] | Public, **disabled** until you check the search URL by hand |
 | **Meira Nova** (Kesko-owned foodservice wholesaler) | Wholesale (B2B) | Orders also flow in from kitchen systems (Aromi, Jamix) [V], which are not open to third parties [U] | [U] | [U] | **Login-only web shop for business customers** [V]: login at `meiranova.fi/tee-tilaus`. It has product search, order templates and live availability. The search URL can only be checked from a business account [U] | **Restricted**. An Admin adds it only after someone with an account checks the search URL by hand |
-| **Heino Tukku** (Heinon Tukku Oy, owned by Valio) | Wholesale (B2B) | [U] | [U] | [U] | **The domain is `heinontukku.fi`** [V], not `heinotukku.fi`. It has a wholesale web shop and a public "pikatukku" (cash-and-carry) range page, `/pikatukkujen-verkkopalvelu/` [V]. The search URL is unconfirmed [U] | **Restricted**, same as Meira Nova. Fix the `AllowedHostSuffixes` entry |
+| **Valio Aimo** (formerly Heinon Tukku; Valio bought it in 2021) | Wholesale (B2B) | [U] | [U] | [U] | **The cash-and-carry web shop is now `https://pikatukku.valioaimo.fi/en/`** [V, by you, 9 Dec 2026], with cash-and-carry stores in Helsinki and Vantaa. Only Valio Aimo customers with a customer number can use it; the login is shared with My Aimo [V]. The old `heinontukku.fi` is superseded. The search URL is unconfirmed [U] | **Restricted**, same as Meira Nova. Replace `heinotukku.fi` with `valioaimo.fi` in `AllowedHostSuffixes`; a suffix also covers `pikatukku.` |
 | **Wolt** | Marketplace | Merchant-only APIs [V] | Retail access on request [V] | No consumer basket API [V] | Venue pages only; terms §13.6 ban bots [V] | Not now |
 | Lidl FI; Kauppahalli24; Foodie.fi | — | No online grocery shop [V]; Kauppahalli24 and Foodie are closed [V] | — | — | — | None |
 | Instacart, Samsung Food, Chicory | Recipe-to-cart services | North America only; no Finnish retailers [U, very likely] | — | — | — | None |
@@ -505,7 +505,7 @@ Retailer hosts are blocked with `cy.intercept`.
 ## 11. Deployment
 
 - **Phase 1** needs no new Azure resources and no paid services.
-  - Configuration: `ShoppingBasket:Enabled` and `ShoppingBasket:AllowedHostSuffixes` (e.g. `s-kaupat.fi;k-ruoka.fi;meiranova.fi;heinotukku.fi`).
+  - Configuration: `ShoppingBasket:Enabled` and `ShoppingBasket:AllowedHostSuffixes` (e.g. `s-kaupat.fi;k-ruoka.fi;meiranova.fi;valioaimo.fi`).
   - Retailers are entered through the admin UI after deploy, with S-kaupat (FI, Public) first.
 - The migration must also be applied to `FridgeFork_E2E`.
 - **Reviewed shop hints and corrected names** live in `db/catalogue/shop-hints.json`. It is exported from the dev database with `export-shop-hints` and committed after each admin review session.
@@ -527,14 +527,14 @@ Retailer hosts are blocked with `cy.intercept`.
 |---|---|---|---|
 | **1a Retailers + handoff** | **Migration** (Retailers, Grants, Preferences, hint columns with status) → **API**: visibility rule, handlers, admin CRUD and grants, capability, OpenAPI → **Web**: shop flow, admin retailers UI, i18n → **Tests** | domain-data → application-api → frontend → qa-test (alone, at the end) | Touched specs pass. An Admin can create S-kaupat (FI), and a Pro FI user hands off to it. A restricted retailer is visible only through a grant. |
 | **1b Offline drafting + review** | **Port + batch:** `IShopHintDrafter`, its fake and its OpenRouter batch implementation → **Importer:** `draft-shop-hints` → **Admin:** review queue API and UI → review the top 200 Fi terms and packs | ai-integration, domain-data, application-api, frontend, qa-test | Users never see a Draft. Reviewed terms cover ≥ 90 % of listed items, weighted by how often they appear. |
-| **1c More retailers (data, not code)** | You check K-Ruoka, Meira Nova and Heino Tukku URLs by hand → Admin enters them. **R-BG:** research Bulgarian retailers → Admin enters them. | orchestrator (research), Admin (data) | Each retailer's sample link checked by hand and recorded |
+| **1c More retailers (data, not code)** | You check K-Ruoka, Meira Nova and Valio Aimo (formerly Heinon Tukku) URLs by hand → Admin enters them. **R-BG:** research Bulgarian retailers → Admin enters them. | orchestrator (research), Admin (data) | Each retailer's sample link checked by hand and recorded |
 | **2 First partner** | Starts only once there is a signed agreement and documentation. Read-only catalogue, stores and prices; `RetailerProductMappings` with AI drafts reviewed by an Admin; matching UI. | all | Contract tests against the partner sandbox; CI passes using the fake |
 | **3 Write** | Account link, write to a saved list or the basket, transfers, idempotency | all | Retry and partial-failure suite passes; legal sign-off |
 | **4 Smart shopping** | Cost comparison, preferences, affiliate | — | Future work |
 
 **Your business actions, in parallel:**
 - Sign up at developer.kesko.fi and read its grocery API catalogue.
-- E-mail SOK and Kesko (and Meira Nova and Heino Tukku) for written permission to deep-link and use their names, and ask about partner APIs.
+- E-mail SOK and Kesko (and Meira Nova and Valio Aimo) for written permission to deep-link and use their names, and ask about partner APIs.
 - Ask GS1 Finland which fields its data has and how they may be shown.
 
 ---
@@ -674,8 +674,9 @@ Retailer hosts are blocked with `cy.intercept`.
 - chicory.co creators FAQ
 - Meira Nova and Heino Tukku (Phase 1c, web search results, accessed 5 Dec 2026):
   - meiranova.fi: `/tee-tilaus`, `/meira-nova/nettikauppa`, `/palvelut/tilauspalvelut`
-  - heinontukku.fi: `/pikatukkujen-verkkopalvelu/`
+  - heinontukku.fi: `/pikatukkujen-verkkopalvelu/` (superseded)
   - Valio press release on buying Heinon Tukku; fi.wikipedia.org/wiki/TukkuHeino
+- Valio Aimo (accessed 9 Dec 2026): `pikatukku.valioaimo.fi/en/` (given by you); valioaimo.fi `/en/cash-and-carry`, `/en/become-a-customer/cash-and-carry`; kkv.fi press release approving the Valio and Heinon Tukku merger
 
 Bulgaria (accessed 4 Dec 2026):
 - ebag.bg: `/`, `/search/` (tested `?q=` and `?query=` in a browser), `/robots.txt`, `/en/terms`, `/en/llm-info` (updated Nov 2026)
