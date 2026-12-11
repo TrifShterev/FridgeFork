@@ -17,8 +17,13 @@ public sealed record ShoppingBasketOptions
     public const string SectionName = "ShoppingBasket";
 
     /// <summary>
-    /// <c>ShoppingBasket:Enabled</c> (default true). False: <c>canUseSmartBasket</c> is false for everyone and the
-    /// <c>/me/shopping-basket</c> endpoints answer 403 <c>feature-disabled</c>. The admin retailer endpoints keep working.
+    /// <c>ShoppingBasket:Enabled</c>: the <b>fallback</b> of the global switch, used only until an Admin saves the global
+    /// switch (Admin → Feature switches, <c>/admin/features/smart-basket</c>); from then on the saved value wins, and a
+    /// company override wins over both (see <see cref="Features.IFeatureAvailability"/>). <c>false</c> in
+    /// <c>appsettings.json</c> (the feature ships off), <c>true</c> in the Testing profile; the class default (true) only
+    /// applies when the section is missing. When the caller's effective value is off, <c>canUseSmartBasket</c> and
+    /// <c>smartBasketEnabled</c> are false and the <c>/me/shopping-basket</c> endpoints answer 403 <c>feature-disabled</c>.
+    /// The admin retailer and shop-hint endpoints keep working.
     /// </summary>
     public bool Enabled { get; init; } = true;
 
@@ -40,7 +45,7 @@ public sealed record ShoppingBasketOptions
             .Distinct(StringComparer.Ordinal)];
 }
 
-/// <summary>The caller of a <c>/me/shopping-basket</c> use case, after <see cref="ShoppingBasketAccess.RequireAsync"/>.</summary>
+/// <summary>The caller of a <c>/me/shopping-basket</c> use case, after <see cref="ShoppingBasketAccess.RequireAsync(ICurrentUser, Features.IFeatureAvailability, IRetailerStore, CancellationToken)"/>.</summary>
 /// <param name="UserId">The caller (from the access token).</param>
 /// <param name="Viewer">Who looks at the retailer list: the caller and their organization when it is <b>active</b>.</param>
 /// <param name="Shopper">The caller's country, organization and organization country.</param>
@@ -57,23 +62,28 @@ public static class ShoppingBasketAccess
     /// <summary>The level the Smart Shopping Basket needs (decision T1).</summary>
     public const RoleLevel RequiredLevel = RoleLevel.Pro;
 
-    /// <summary>True when <paramref name="level"/> may use the Smart Shopping Basket while it is on.</summary>
+    /// <summary>
+    /// True when <paramref name="level"/> may use the Smart Shopping Basket: <paramref name="enabled"/> is the caller's
+    /// <b>effective</b> switch (<see cref="Features.IFeatureAvailability"/>), and the plan is Pro or above.
+    /// </summary>
+    public static bool CanUse(RoleLevel level, bool enabled) => enabled && level >= RequiredLevel;
+
+    /// <summary><see cref="CanUse(RoleLevel, bool)"/> with the configuration value as the switch (no saved switch).</summary>
     public static bool CanUse(RoleLevel level, ShoppingBasketOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        return options.Enabled && level >= RequiredLevel;
+        return CanUse(level, options.Enabled);
     }
 
     /// <summary>
-    /// The caller's id when they may use the basket. Guests: 401. Feature off: 403 <c>feature-disabled</c>. Below Pro:
-    /// 403 <c>feature-requires-pro</c>.
+    /// The caller's id when they may use the basket. Guests: 401. Switched off for the caller (<paramref name="enabled"/>
+    /// false): 403 <c>feature-disabled</c>, whatever the plan. Below Pro: 403 <c>feature-requires-pro</c>.
     /// </summary>
-    public static Guid Require(ICurrentUser caller, ShoppingBasketOptions options)
+    public static Guid Require(ICurrentUser caller, bool enabled)
     {
         ArgumentNullException.ThrowIfNull(caller);
-        ArgumentNullException.ThrowIfNull(options);
         var userId = caller.RequireSignedIn();
-        if (!options.Enabled)
+        if (!enabled)
         {
             throw new ActionForbiddenException(ForbiddenCodes.FeatureDisabled, "The Smart Shopping Basket is switched off.");
         }
@@ -86,9 +96,41 @@ public static class ShoppingBasketAccess
         return userId;
     }
 
+    /// <summary><see cref="Require(ICurrentUser, bool)"/> with the configuration value as the switch (no saved switch).</summary>
+    public static Guid Require(ICurrentUser caller, ShoppingBasketOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return Require(caller, options.Enabled);
+    }
+
     /// <summary>
-    /// <see cref="Require"/>, then the caller's shopper facts (one query) and their viewer: the organization id is passed
-    /// on only while the organization is active. 404 when the account no longer exists.
+    /// The access check every <c>/me/shopping-basket</c> handler runs. Guests: 401. Then the caller's shopper facts (one
+    /// query; 404 when the account no longer exists), then the caller's <b>effective</b> switch from
+    /// <paramref name="features"/> (their active organization's override, else the global switch, else
+    /// <c>ShoppingBasket:Enabled</c>): off → 403 <c>feature-disabled</c>; below Pro → 403 <c>feature-requires-pro</c>.
+    /// The viewer carries the organization id only while the organization is active.
+    /// </summary>
+    public static async Task<ShopperContext> RequireAsync(
+        ICurrentUser caller,
+        Features.IFeatureAvailability features,
+        IRetailerStore retailers,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(caller);
+        ArgumentNullException.ThrowIfNull(features);
+        ArgumentNullException.ThrowIfNull(retailers);
+        var signedIn = caller.RequireSignedIn();
+        var shopper = await retailers.GetShopperAsync(signedIn, cancellationToken)
+            ?? throw new EntityNotFoundException("User", signedIn.ToString());
+        var enabled = await features.IsEnabledForAsync(
+            Domain.Features.FeatureKeys.SmartBasket, shopper.OrganizationId, shopper.OrganizationActive, cancellationToken);
+        var userId = Require(caller, enabled);
+        return new ShopperContext(userId, ViewerOf(userId, shopper), shopper);
+    }
+
+    /// <summary>
+    /// <see cref="Require(ICurrentUser, ShoppingBasketOptions)"/> (the configuration value as the switch), then the
+    /// caller's shopper facts and viewer. The handlers use the <see cref="Features.IFeatureAvailability"/> overload.
     /// </summary>
     public static async Task<ShopperContext> RequireAsync(
         ICurrentUser caller,

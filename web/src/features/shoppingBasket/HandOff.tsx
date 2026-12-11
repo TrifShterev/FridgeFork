@@ -11,7 +11,7 @@ import { SourceLink } from '../../ui/SourceLink/SourceLink';
 import { Tag } from '../../ui/Tag/Tag';
 import { useToast } from '../../ui/Toast/toastContext';
 import { formatShopListText, type ShopListLine } from '../shoppingList/shoppingListText';
-import { markOpened, packText, readOpened, retailerLink, termOf } from './basketModel';
+import { itemSearchLink, markOpened, packText, readOpened, termOf } from './basketModel';
 import styles from './ShoppingBasket.module.css';
 import type { ShoppingBasketItemDto } from '../../api/generated/model/shoppingBasketItemDto';
 
@@ -88,7 +88,7 @@ export function HandOff({ basket, items, edits, onBack }: HandOffProps) {
 
       <ul className={styles.rows} data-cy="shopping-basket-handoff-list">
         {items.map((item) => {
-          const link = retailerLink(item.links.search, shop.homeUrl);
+          const link = itemSearchLink(item, edits, basket.searchUrlTemplate, shop.homeUrl);
           const done = opened.has(item.productId);
           return (
             <li key={item.productId} className={styles.handoffRow} data-cy="shopping-basket-handoff-row" data-product-id={item.productId}>
@@ -98,11 +98,6 @@ export function HandOff({ basket, items, edits, onBack }: HandOffProps) {
                   {[formatQuantity(t, lang, item.toBuy), packText(t, lang, item)].filter((part) => part !== '').join(' · ')}
                 </span>
                 <span className={styles.term}>{termOf(item, edits)}</span>
-                {edits.has(item.productId) && termOf(item, edits) !== item.searchTerm ? (
-                  <span className={styles.hint} data-cy="shopping-basket-handoff-edited-note">
-                    {t('shoppingBasket.handoff.editedNote', { term: item.searchTerm })}
-                  </span>
-                ) : null}
               </div>
               <div className={styles.handoffLink}>
                 {done ? (

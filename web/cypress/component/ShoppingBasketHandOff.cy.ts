@@ -1,12 +1,13 @@
 // HandOff (step 3): nothing is ordered, one safe search link per product (a link on a foreign host or without https shows "No
 // link for this product"), opened marks live for the tab, the wholesale hint, copy and share (with the copy fallback), and the
-// copied text uses the edited words. Pure props, no network. Owner: qa-test.
+// copied text uses the edited words, and an edited word is put into the server's search template (no template: no link).
+// Pure props, no network. Owner: qa-test.
 import { createElement } from 'react';
 import { HandOff, type HandOffProps } from '../../src/features/shoppingBasket/HandOff';
 import { dc } from '../support/dc';
 import { LANGS, t } from '../support/i18n';
 import { mountConnected } from '../support/mountConnected';
-import { basketItem, basketResponse, FLOUR, SHOP_A, TOMATO, WHOLESALE } from '../support/shoppingBasketFixtures';
+import { basketItem, basketResponse, basketWithoutTemplate, basketWithoutTemplateKey, FLOUR, SHOP_A, SHOP_A_TEMPLATE, TOMATO, WHOLESALE } from '../support/shoppingBasketFixtures';
 
 function mountHandOff(overrides: Partial<HandOffProps> = {}, lang: 'bg' | 'en' | 'fi' = 'en') {
   const onBack = cy.stub().as('onBack');
@@ -110,17 +111,98 @@ describe('HandOff: one safe link per product', () => {
     dc('shopping-basket-handoff-row').should('contain.text', '×');
   });
 
-  it('an edited word replaces the shown word and says that the link still searches for the suggestion', () => {
+  it('an edited word replaces the shown word, with no "still searches for" note', () => {
     mountHandOff({ items: [TOMATO], edits: new Map([[TOMATO.productId, 'cherry tomato']]) });
 
     dc('shopping-basket-handoff-row').should('contain.text', 'cherry tomato');
-    dc('shopping-basket-handoff-edited-note').should('have.text', t('en', 'shoppingBasket.handoff.editedNote', { term: TOMATO.searchTerm }));
+    dc('shopping-basket-handoff-edited-note').should('not.exist');
   });
 
   it('an unedited row has no edited note', () => {
     mountHandOff({ items: [TOMATO] });
 
     dc('shopping-basket-handoff-edited-note').should('not.exist');
+  });
+
+  describe('an edited word is the one the link searches for', () => {
+    const href = () => dc('shopping-basket-open').first();
+
+    [
+      ['a space', 'cherry tomato', 'cherry%20tomato'],
+      ['non-ASCII letters', 'täysmaito кисело', 't%C3%A4ysmaito%20%D0%BA%D0%B8%D1%81%D0%B5%D0%BB%D0%BE'],
+      ['!\'()*', "wow!'()*", 'wow%21%27%28%29%2A'],
+      ['&, / and #', 'a&b/c#d', 'a%26b%2Fc%23d'],
+      ['surrounding spaces (trimmed)', '  oat milk  ', 'oat%20milk'],
+    ].forEach(([name, edit, encoded]) => {
+      it(`${name}: the link is the template with the encoded word`, () => {
+        mountHandOff({ items: [TOMATO], edits: new Map([[TOMATO.productId, edit]]) });
+
+        href().should('have.attr', 'href', SHOP_A_TEMPLATE.replace('{q}', encoded)).and('have.attr', 'target', '_blank');
+      });
+    });
+
+    it('an unedited row keeps the server link, even when another row is edited', () => {
+      mountHandOff({ items: [FLOUR, TOMATO], edits: new Map([[TOMATO.productId, 'cherry tomato']]) });
+
+      href().should('have.attr', 'href', FLOUR.links.search);
+      dc('shopping-basket-open').last().should('have.attr', 'href', SHOP_A_TEMPLATE.replace('{q}', 'cherry%20tomato'));
+    });
+
+    [
+      ['a whitespace-only edit', '   '],
+      ['an empty edit', ''],
+      ['an edit equal to the suggestion', TOMATO.searchTerm],
+      ['an edit equal to the suggestion plus spaces', `  ${TOMATO.searchTerm} `],
+    ].forEach(([name, edit]) => {
+      it(`${name} keeps the server link`, () => {
+        mountHandOff({ items: [TOMATO], edits: new Map([[TOMATO.productId, edit]]) });
+
+        href().should('have.attr', 'href', TOMATO.links.search);
+      });
+    });
+
+    it('without a template, an edited row has no link, only "No link for this product"', () => {
+      mountHandOff({ basket: basketWithoutTemplate([TOMATO]), items: [TOMATO], edits: new Map([[TOMATO.productId, 'cherry tomato']]) });
+
+      dc('shopping-basket-open').should('not.exist');
+      dc('shopping-basket-no-link').should('have.text', t('en', 'shoppingBasket.handoff.noLink'));
+    });
+
+    it('a response without the searchUrlTemplate key (older API) renders, and an edited row keeps the server search link', () => {
+      const basket = basketWithoutTemplateKey([TOMATO]);
+      expect('searchUrlTemplate' in basket).to.equal(false);
+      mountHandOff({ basket, items: [TOMATO], edits: new Map([[TOMATO.productId, 'cherry tomato']]) });
+
+      dc('shopping-basket-open').should('have.length', 1).and('have.attr', 'href', TOMATO.links.search);
+      dc('shopping-basket-no-link').should('not.exist');
+    });
+
+    it('without a template, an unedited row has no link either (the server sent none)', () => {
+      const basket = basketWithoutTemplate([TOMATO]);
+      mountHandOff({ basket, items: basket.items });
+
+      dc('shopping-basket-open').should('not.exist');
+      dc('shopping-basket-no-link').should('exist');
+    });
+
+    it('a template on another host renders no link for an edited row', () => {
+      mountHandOff({ basket: basketResponse([TOMATO], { searchUrlTemplate: 'https://evil.example/s?q={q}' }), items: [TOMATO], edits: new Map([[TOMATO.productId, 'cherry']]) });
+
+      dc('shopping-basket-open').should('not.exist');
+      dc('shopping-basket-no-link').should('exist');
+    });
+
+    it('following the edited link marks the product "Opened" under the shop and product id', () => {
+      mountHandOff({ items: [TOMATO], edits: new Map([[TOMATO.productId, 'cherry tomato']]) });
+      keepOnPage('[data-cy="shopping-basket-open"]');
+
+      href().click();
+
+      dc('shopping-basket-opened').should('have.length', 1).and('have.text', t('en', 'shoppingBasket.handoff.opened'));
+      cy.window().then((win) => {
+        expect(JSON.parse(win.sessionStorage.getItem('ff.shopBasket.opened.v1') ?? '{}')).to.deep.equal({ 'shop-a': [TOMATO.productId] });
+      });
+    });
   });
 
   it('the shop\'s home link is offered too, with the same attributes', () => {

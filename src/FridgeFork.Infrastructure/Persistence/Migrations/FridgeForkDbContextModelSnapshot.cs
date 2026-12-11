@@ -1099,6 +1099,55 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.ToTable("Comments", (string)null);
                 });
 
+            modelBuilder.Entity("FridgeFork.Domain.Features.FeatureSwitch", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("FeatureSwitches", (string)null);
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Features.OrganizationFeatureOverride", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FeatureKey")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("OrganizationId", "FeatureKey");
+
+                    b.HasIndex("FeatureKey");
+
+                    b.ToTable("OrganizationFeatureOverrides", (string)null);
+                });
+
             modelBuilder.Entity("FridgeFork.Domain.Fridge.FridgeScan", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3050,6 +3099,15 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("ThreadId")
                         .OnDelete(DeleteBehavior.NoAction);
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Features.OrganizationFeatureOverride", b =>
+                {
+                    b.HasOne("FridgeFork.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("FridgeFork.Domain.Fridge.FridgeScan", b =>

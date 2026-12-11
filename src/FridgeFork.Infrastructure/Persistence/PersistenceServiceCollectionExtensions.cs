@@ -66,6 +66,7 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<FridgeFork.Application.Abstractions.Retailers.IRetailerGrantStore, RetailerGrantStore>();
         services.AddScoped<FridgeFork.Application.Abstractions.Retailers.IUserShoppingPreferenceStore, UserShoppingPreferenceStore>();
         services.AddScoped<FridgeFork.Application.Abstractions.Retailers.IShopHintStore, ShopHintStore>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Features.IFeatureSwitchStore, FeatureSwitchStore>();
         services.AddScoped<FridgeFork.Application.Abstractions.Fridge.IUserFridgeStore, UserFridgeStore>();
         services.AddScoped<FridgeFork.Application.Abstractions.Fridge.IFridgeStore, FridgeStore>();
         services.AddScoped<FridgeFork.Application.Abstractions.Users.IUserDataExportStore, UserDataExportStore>();

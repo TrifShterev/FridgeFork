@@ -52,6 +52,8 @@ internal static class ApiV1Endpoints
 
         // Allergen labelling (Phase 1): Admin → Allergens, the review queue and confirmations of product allergens.
         v1.MapAdminAllergens();
+        // Admin → Feature switches (/admin/features/{key}): the global switch and per-company overrides (smart-basket).
+        v1.MapAdminFeatures();
 
         // SuperAdmin → AI Management: settings and kill switch, feature routes, the model registry and catalogue, model
         // tests and usage (/admin/ai).

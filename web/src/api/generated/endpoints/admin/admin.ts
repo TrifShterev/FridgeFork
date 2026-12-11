@@ -201,6 +201,10 @@ import type {
 } from '../../model/editCommentRequest';
 
 import type {
+  FeatureSwitchDto
+} from '../../model/featureSwitchDto';
+
+import type {
   FridgeScanStatsResponse
 } from '../../model/fridgeScanStatsResponse';
 
@@ -355,6 +359,14 @@ import type {
 import type {
   SetCompanyUserLimitRequest
 } from '../../model/setCompanyUserLimitRequest';
+
+import type {
+  SetFeatureSwitchRequest
+} from '../../model/setFeatureSwitchRequest';
+
+import type {
+  SetOrganizationFeatureRequest
+} from '../../model/setOrganizationFeatureRequest';
 
 import type {
   ShopHintDto
@@ -5979,6 +5991,287 @@ export const useConfirmProductAllergensBulk = <TError = ErrorType<HttpValidation
         TContext
       > => {
       return useMutation(getConfirmProductAllergensBulkMutationOptions(options), queryClient);
+    }
+    export const getGetFeatureSwitchUrl = (key: string,) => {
+
+
+
+
+  return `/api/v1/admin/features/${key}`
+}
+
+/**
+ * `key`: `smart-basket` (400 otherwise). `enabled` is the effective global value: the switch an Admin saved (`source` = `admin`, with `updatedAt`), else the configuration fallback (`source` = `configuration`; for `smart-basket` that is `ShoppingBasket:Enabled`, off in production). `configurationEnabled` is that fallback. `organizations` lists only the companies with an override (`enabled` true = always on, false = always off; `isDeactivated`: no effect until reactivated), ordered by name; every other company follows the global switch. Pick companies with `GET /admin/retailers/organization-options`. Not audited.
+ * @summary A feature's global switch and company overrides (Admin)
+ */
+export const getFeatureSwitch = async (key: string, options?: Parameters<typeof apiFetch>[1]): Promise<FeatureSwitchDto> => {
+
+  return apiFetch<FeatureSwitchDto>(getGetFeatureSwitchUrl(key),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFeatureSwitchQueryKey = (key: string,) => {
+    return [
+    `/api/v1/admin/features/${key}`
+    ] as const;
+    }
+
+
+export const getGetFeatureSwitchQueryOptions = <TData = Awaited<ReturnType<typeof getFeatureSwitch>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeatureSwitch>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFeatureSwitchQueryKey(key);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFeatureSwitch>>> = ({ signal }) => getFeatureSwitch(key, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: key !== null && key !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFeatureSwitch>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetFeatureSwitchQueryResult = NonNullable<Awaited<ReturnType<typeof getFeatureSwitch>>>
+export type GetFeatureSwitchQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useGetFeatureSwitch<TData = Awaited<ReturnType<typeof getFeatureSwitch>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ key: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeatureSwitch>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFeatureSwitch>>,
+          TError,
+          Awaited<ReturnType<typeof getFeatureSwitch>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFeatureSwitch<TData = Awaited<ReturnType<typeof getFeatureSwitch>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeatureSwitch>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFeatureSwitch>>,
+          TError,
+          Awaited<ReturnType<typeof getFeatureSwitch>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFeatureSwitch<TData = Awaited<ReturnType<typeof getFeatureSwitch>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeatureSwitch>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary A feature's global switch and company overrides (Admin)
+ */
+
+export function useGetFeatureSwitch<TData = Awaited<ReturnType<typeof getFeatureSwitch>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeatureSwitch>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetFeatureSwitchQueryOptions(key,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getSetFeatureSwitchUrl = (key: string,) => {
+
+
+
+
+  return `/api/v1/admin/features/${key}`
+}
+
+/**
+ * `{ enabled }`. Saves the global switch: from then on the configuration fallback no longer applies. Companies set to always on / always off keep their override. Plan rules still apply on top (the Smart Shopping Basket stays Pro and above). Takes effect on the next request (users see it on their next `GET /me` or session refresh). Audited (`features.updated`, with the value and source before) on every save. Returns the feature as `GET` does.
+ * @summary Switch a feature on or off for everyone (Admin)
+ */
+export const setFeatureSwitch = async (key: string,
+    setFeatureSwitchRequest: SetFeatureSwitchRequest, options?: Parameters<typeof apiFetch>[1]): Promise<FeatureSwitchDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<FeatureSwitchDto>(getSetFeatureSwitchUrl(key),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setFeatureSwitchRequest)
+  }
+);}
+
+
+
+
+
+export const getSetFeatureSwitchMutationKey = () => ['setFeatureSwitch'] as const;
+
+export const getSetFeatureSwitchMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setFeatureSwitch>>, TError,SetFeatureSwitchMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setFeatureSwitch>>, TError,SetFeatureSwitchMutationVariables, TContext> => {
+
+const mutationKey = getSetFeatureSwitchMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setFeatureSwitch>>, SetFeatureSwitchMutationVariables> = (props) => {
+          const {key,data} = props ?? {};
+
+          return  setFeatureSwitch(key,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetFeatureSwitchMutationResult = NonNullable<Awaited<ReturnType<typeof setFeatureSwitch>>>
+    export type SetFeatureSwitchMutationBody = BodyType<SetFeatureSwitchRequest>
+    export type SetFeatureSwitchMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type SetFeatureSwitchMutationVariables = {key: string;data: BodyType<SetFeatureSwitchRequest>}
+
+    /**
+ * @summary Switch a feature on or off for everyone (Admin)
+ */
+export const useSetFeatureSwitch = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setFeatureSwitch>>, TError,SetFeatureSwitchMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setFeatureSwitch>>,
+        TError,
+        SetFeatureSwitchMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetFeatureSwitchMutationOptions(options), queryClient);
+    }
+    export const getSetOrganizationFeatureOverrideUrl = (key: string,
+    organizationId: string,) => {
+
+
+
+
+  return `/api/v1/admin/features/${key}/organizations/${organizationId}`
+}
+
+/**
+ * `{ mode }`: `inherit` (follow the global switch; removes the override), `on` (always on for the company's members) or `off` (always off). Applies only while the company is active; members' plan rules still apply (the Smart Shopping Basket stays Pro and above). 404 unknown organization. Audited (`features.organization-updated`, `modeBefore` and `mode`) on every save. Returns the feature as `GET` does.
+ * @summary Set a company's override of a feature (Admin)
+ */
+export const setOrganizationFeatureOverride = async (key: string,
+    organizationId: string,
+    setOrganizationFeatureRequest: SetOrganizationFeatureRequest, options?: Parameters<typeof apiFetch>[1]): Promise<FeatureSwitchDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<FeatureSwitchDto>(getSetOrganizationFeatureOverrideUrl(key,organizationId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setOrganizationFeatureRequest)
+  }
+);}
+
+
+
+
+
+export const getSetOrganizationFeatureOverrideMutationKey = () => ['setOrganizationFeatureOverride'] as const;
+
+export const getSetOrganizationFeatureOverrideMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setOrganizationFeatureOverride>>, TError,SetOrganizationFeatureOverrideMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setOrganizationFeatureOverride>>, TError,SetOrganizationFeatureOverrideMutationVariables, TContext> => {
+
+const mutationKey = getSetOrganizationFeatureOverrideMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setOrganizationFeatureOverride>>, SetOrganizationFeatureOverrideMutationVariables> = (props) => {
+          const {key,organizationId,data} = props ?? {};
+
+          return  setOrganizationFeatureOverride(key,organizationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetOrganizationFeatureOverrideMutationResult = NonNullable<Awaited<ReturnType<typeof setOrganizationFeatureOverride>>>
+    export type SetOrganizationFeatureOverrideMutationBody = BodyType<SetOrganizationFeatureRequest>
+    export type SetOrganizationFeatureOverrideMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type SetOrganizationFeatureOverrideMutationVariables = {key: string;organizationId: string;data: BodyType<SetOrganizationFeatureRequest>}
+
+    /**
+ * @summary Set a company's override of a feature (Admin)
+ */
+export const useSetOrganizationFeatureOverride = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setOrganizationFeatureOverride>>, TError,SetOrganizationFeatureOverrideMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setOrganizationFeatureOverride>>,
+        TError,
+        SetOrganizationFeatureOverrideMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetOrganizationFeatureOverrideMutationOptions(options), queryClient);
     }
     export const getGetAiOverviewUrl = () => {
 

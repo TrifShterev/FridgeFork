@@ -2,6 +2,7 @@ using FluentValidation;
 using FridgeFork.Application.Abstractions.Auditing;
 using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Features;
 using FridgeFork.Domain.Common;
 
 namespace FridgeFork.Application.Users.Auth;
@@ -156,7 +157,8 @@ public sealed class GetCurrentUserHandler(
     ICurrentUser caller,
     PlanLimitsOptions limits,
     MyFridge.Scans.SnapFridgeOptions? snapFridge = null,
-    ShoppingBasket.ShoppingBasketOptions? shoppingBasket = null)
+    ShoppingBasket.ShoppingBasketOptions? shoppingBasket = null,
+    Features.IFeatureAvailability? features = null)
 {
     public async Task<CurrentUserDto> HandleAsync(CancellationToken cancellationToken)
     {
@@ -167,6 +169,6 @@ public sealed class GetCurrentUserHandler(
 
         var user = await accounts.FindByIdAsync(userId, cancellationToken)
             ?? throw new AccessDeniedException(isAuthenticated: false);
-        return CurrentUserDto.From(user, limits, snapFridge, shoppingBasket);
+        return CurrentUserDto.From(user, limits, snapFridge, shoppingBasket, await features.SmartBasketForAsync(user, cancellationToken));
     }
 }

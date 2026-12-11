@@ -140,6 +140,11 @@ export function AdminLayout() {
           <NavLink to={paths.adminAllergens(lang)} className={styles.subNavLink} data-cy="admin-nav-allergens">
             {t('admin.nav.allergens')}
           </NavLink>
+          {me.data.capabilities.canManageRecipes ? (
+            <NavLink to={paths.adminFeatures(lang)} className={styles.subNavLink} data-cy="admin-nav-features">
+              {t('admin.nav.features')}
+            </NavLink>
+          ) : null}
           {me.data.capabilities.canManageAi ? (
             <NavLink to={paths.adminAi(lang)} className={styles.subNavLink} data-cy="admin-nav-ai">
               {t('admin.nav.ai')}

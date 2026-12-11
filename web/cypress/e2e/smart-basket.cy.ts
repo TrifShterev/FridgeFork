@@ -5,8 +5,8 @@
 //   - the restricted wholesale shop is hidden until an admin grants it to that user, and hidden again once the grant is revoked;
 //   - a free user sees the locked card and a guest is sent to sign in.
 // The shop hosts are blocked with cy.intercept: nothing leaves for a real site.
-import { apiLogin, signInAsAdminThroughForm, signInThroughForm } from '../support/auth';
-import { E2E_PRO, E2E_USER } from '../support/e2eData';
+import { apiLogin, signInAsAdminThroughForm, signInThroughForm, type Credentials } from '../support/auth';
+import { E2E_COMPANY, E2E_COMPANY_USER, E2E_PRO, E2E_USER } from '../support/e2eData';
 import { fillList, freshAccount, LIST_URL } from '../support/shoppingListApi';
 
 const BASKET = '/en/shopping-list/shop';
@@ -140,5 +140,55 @@ describe('Smart basket: a restricted shop granted by an admin', () => {
   });
 });
 
-// Deferred: the grant of a restricted shop to an organization (covered by AdminRetailerApiTests), the admin shop-hint review queue
-// and the mobile layout of the three steps.
+describe('Smart basket: a restricted shop granted to an organization', () => {
+  it('shows it to a Pro member of that organization, not to a Pro outside it, and hides it again after the revoke', () => {
+    const codesFor = (account: Credentials) =>
+      apiLogin(account).then((token) =>
+        cy.request<{ retailers: { code: string }[] }>({ url: '/api/v1/me/shopping-basket/retailers', qs: { country: 'FI' }, headers: { Authorization: `Bearer ${token}` } }).then(({ body }) => body.retailers.map((r) => r.code)),
+      );
+
+    codesFor(E2E_COMPANY_USER).should('not.include', 'e2e-wholesale');
+
+    // Admin -> Shops -> Grants: grant the shop to the organization.
+    signInAsAdminThroughForm('en');
+    cy.visit('/en/admin/retailers');
+    cy.dataCy('admin-retailers-list').should('be.visible');
+    cy.contains('[data-cy="admin-retailers-row"]', 'e2e-wholesale').find('[data-cy="admin-retailers-row-open"]').click();
+    cy.dataCy('admin-retailers-tabs-tab-grants').click();
+    cy.dataCy('admin-retailers-grant-target-type').select('organization');
+    cy.dataCy('admin-retailers-grant-organization-search').type(E2E_COMPANY.name);
+    cy.dataCy('admin-retailers-grant-organization').contains('option', E2E_COMPANY.name);
+    cy.dataCy('admin-retailers-grant-organization').select(E2E_COMPANY.name);
+    cy.dataCy('admin-retailers-grant-add').click();
+    cy.dataCy('admin-retailers-grant-added-toast').should('be.visible');
+    cy.dataCy('admin-retailers-grant-target').should('contain.text', E2E_COMPANY.name);
+    cy.dataCy('admin-retailers-grant-kind').should('have.length', 1);
+
+    // The Pro member sees it in step 1 as a Wholesale shop; a Pro outside the organization does not.
+    codesFor(E2E_PRO).should('not.include', 'e2e-wholesale');
+    signInThroughForm('en', E2E_COMPANY_USER);
+    cy.visit(BASKET);
+    pickFinland();
+    cy.dataCy('shopping-basket-shop-e2e-wholesale').should('exist');
+    cy.dataCy('shopping-basket-shop-kind-e2e-wholesale').should('contain.text', 'Wholesale');
+    cy.dataCy('shopping-basket-shop-e2e-shop').should('exist');
+
+    // Revoke: gone again for the member.
+    signInAsAdminThroughForm('en');
+    cy.visit('/en/admin/retailers');
+    cy.contains('[data-cy="admin-retailers-row"]', 'e2e-wholesale').find('[data-cy="admin-retailers-row-open"]').click();
+    cy.dataCy('admin-retailers-tabs-tab-grants').click();
+    cy.dataCy('admin-retailers-grant-revoke').first().click();
+    cy.dataCy('admin-retailers-revoke-confirm').click();
+    cy.dataCy('admin-retailers-grant-revoked-toast').should('be.visible');
+    cy.dataCy('admin-retailers-grants-empty').should('be.visible');
+
+    codesFor(E2E_COMPANY_USER).should('not.include', 'e2e-wholesale');
+    signInThroughForm('en', E2E_COMPANY_USER);
+    cy.visit(BASKET);
+    pickFinland();
+    cy.dataCy('shopping-basket-shop-e2e-wholesale').should('not.exist');
+  });
+});
+
+// Deferred: the admin shop-hint review queue. The mobile layout and the blog promises are in smart-basket-promises.cy.ts.

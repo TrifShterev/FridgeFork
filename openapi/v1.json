@@ -15369,6 +15369,244 @@
         ]
       }
     },
+    "/api/v1/admin/features/{key}": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "A feature's global switch and company overrides (Admin)",
+        "description": "`key`: `smart-basket` (400 otherwise). `enabled` is the effective global value: the switch an Admin saved (`source` = `admin`, with `updatedAt`), else the configuration fallback (`source` = `configuration`; for `smart-basket` that is `ShoppingBasket:Enabled`, off in production). `configurationEnabled` is that fallback. `organizations` lists only the companies with an override (`enabled` true = always on, false = always off; `isDeactivated`: no effect until reactivated), ordered by name; every other company follows the global switch. Pick companies with `GET /admin/retailers/organization-options`. Not audited.",
+        "operationId": "GetFeatureSwitch",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureSwitchDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Switch a feature on or off for everyone (Admin)",
+        "description": "`{ enabled }`. Saves the global switch: from then on the configuration fallback no longer applies. Companies set to always on / always off keep their override. Plan rules still apply on top (the Smart Shopping Basket stays Pro and above). Takes effect on the next request (users see it on their next `GET /me` or session refresh). Audited (`features.updated`, with the value and source before) on every save. Returns the feature as `GET` does.",
+        "operationId": "SetFeatureSwitch",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetFeatureSwitchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureSwitchDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/features/{key}/organizations/{organizationId}": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Set a company's override of a feature (Admin)",
+        "description": "`{ mode }`: `inherit` (follow the global switch; removes the override), `on` (always on for the company's members) or `off` (always off). Applies only while the company is active; members' plan rules still apply (the Smart Shopping Basket stays Pro and above). 404 unknown organization. Audited (`features.organization-updated`, `modeBefore` and `mode`) on every save. Returns the feature as `GET` does.",
+        "operationId": "SetOrganizationFeatureOverride",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetOrganizationFeatureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureSwitchDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/admin/ai/overview": {
       "get": {
         "tags": [
@@ -21959,11 +22197,11 @@
           },
           "canUseSmartBasket": {
             "type": "boolean",
-            "description": "Smart Shopping Basket (\"Shop missing products\", `/me/shopping-basket`): hand the shopping list off to a retailer's own\nsite. Pro and above while `ShoppingBasket:Enabled` is on; below Pro show the locked card with the Pro upsell."
+            "description": "Smart Shopping Basket (\"Shop missing products\", `/me/shopping-basket`): hand the shopping list off to a retailer's own\nsite. True when SmartBasketEnabled is true and the plan is Pro or above; below Pro (while it is on)\nshow the locked card with the Pro upsell."
           },
           "smartBasketEnabled": {
             "type": "boolean",
-            "description": "The Smart Shopping Basket is switched on for this deployment (`ShoppingBasket:Enabled`), whatever the caller's plan.\nWhen false, hide the basket entry points instead of showing the Pro upsell; when true and\nCanUseSmartBasket is false, the caller is below Pro (show the upsell)."
+            "description": "The Smart Shopping Basket is switched on <b>for this caller</b>, whatever their plan: their active company's override\n(\"always on\" / \"always off\") when it has one, else the global switch an Admin saved, else `ShoppingBasket:Enabled`\n(off in production until an Admin switches it on). When false, hide the basket entry points (button, upsell card, page)\ninstead of showing the Pro upsell; when true and CanUseSmartBasket is false, the caller is below Pro\n(show the upsell)."
           },
           "canManageAi": {
             "type": "boolean",
@@ -26070,6 +26308,59 @@
         },
         "description": "A random handful of recipes with a photo, for the landing page."
       },
+      "FeatureSource": {
+        "enum": [
+          "admin",
+          "configuration"
+        ],
+        "type": "string",
+        "description": "Where a feature's global value comes from. On the wire: `admin` or `configuration`."
+      },
+      "FeatureSwitchDto": {
+        "required": [
+          "key",
+          "enabled",
+          "source",
+          "configurationEnabled",
+          "updatedAt",
+          "organizations"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The feature key (e.g. `smart-basket`)."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "The effective global value: what guests, users without a company and companies set to \"Follow global\" get."
+          },
+          "source": {
+            "description": "`admin` when an Admin saved the switch; `configuration` while it still comes from configuration (e.g. `ShoppingBasket:Enabled`).",
+            "$ref": "#/components/schemas/FeatureSource"
+          },
+          "configurationEnabled": {
+            "type": "boolean",
+            "description": "The configuration fallback (used only while `source` is `configuration`)."
+          },
+          "updatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When an Admin last saved the global switch (UTC), or null (never saved, or not reported).",
+            "format": "date-time"
+          },
+          "organizations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrganizationFeatureOverrideDto"
+            },
+            "description": "The companies with an override (\"Always on\" / \"Always off\"), ordered by name. Every other company follows the global switch."
+          }
+        },
+        "description": "A switchable feature: its global switch and the company overrides (Admin → Feature switches)."
+      },
       "ForgotPasswordRequest": {
         "required": [
           "email"
@@ -28139,6 +28430,50 @@
           }
         },
         "description": "An organization (company) in the list."
+      },
+      "OrganizationFeatureMode": {
+        "enum": [
+          "inherit",
+          "on",
+          "off"
+        ],
+        "type": "string",
+        "description": "A company's setting for a feature. On the wire: `inherit`, `on`, `off`."
+      },
+      "OrganizationFeatureOverrideDto": {
+        "required": [
+          "organizationId",
+          "organizationName",
+          "enabled",
+          "updatedAt",
+          "isDeactivated"
+        ],
+        "type": "object",
+        "properties": {
+          "organizationId": {
+            "type": "string",
+            "description": "The organization id.",
+            "format": "uuid"
+          },
+          "organizationName": {
+            "type": "string",
+            "description": "The company name (plain text)."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "True: always on for its members; false: always off. (Companies following the global switch are not listed.)"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When the override was last saved (UTC).",
+            "format": "date-time"
+          },
+          "isDeactivated": {
+            "type": "boolean",
+            "description": "The company is deactivated: the override has no effect until it is active again."
+          }
+        },
+        "description": "A company with an override of the feature."
       },
       "OrganizationListResponse": {
         "required": [
@@ -30631,6 +30966,32 @@
         },
         "description": "The body of `PUT /api/v1/admin/organizations/{id}/company-admins/{userId}/user-limit`."
       },
+      "SetFeatureSwitchRequest": {
+        "required": [
+          "enabled"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "On or off for everyone, except companies set to \"Always on\" / \"Always off\"."
+          }
+        },
+        "description": "The body of `PUT /api/v1/admin/features/{key}`: the global switch."
+      },
+      "SetOrganizationFeatureRequest": {
+        "required": [
+          "mode"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "description": "`inherit` (follow the global switch; removes the override), `on` (always on) or `off` (always off).",
+            "$ref": "#/components/schemas/OrganizationFeatureMode"
+          }
+        },
+        "description": "The body of `PUT /api/v1/admin/features/{key}/organizations/{organizationId}`."
+      },
       "SetShoppingListItemCheckedRequest": {
         "required": [
           "isChecked"
@@ -30917,6 +31278,7 @@
       "ShoppingBasketResponse": {
         "required": [
           "retailer",
+          "searchUrlTemplate",
           "items",
           "skippedChecked"
         ],
@@ -30925,6 +31287,13 @@
           "retailer": {
             "description": "The retailer.",
             "$ref": "#/components/schemas/ShopRetailerDto"
+          },
+          "searchUrlTemplate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The retailer's search URL with exactly one `{q}` placeholder, already validated by RetailerUrlRules (https,\nretailer host, allowed host suffix). Replace `{q}` with encodeURIComponent(term) to search a user-edited term.\nNull when the retailer has no usable search URL (then no item has a search link)."
           },
           "items": {
             "type": "array",
