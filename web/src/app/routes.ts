@@ -218,6 +218,10 @@ const appRoutes: RouteObject[] = [
         lazy: async () => ({ Component: (await import('../features/admin/retailers/RetailerPage')).RetailerPage }),
       },
       {
+        path: 'features',
+        lazy: async () => ({ Component: (await import('../features/admin/features/FeaturesPage')).FeaturesPage }),
+      },
+      {
         path: 'shop-hints',
         lazy: async () => ({ Component: (await import('../features/admin/retailers/ShopHintsPage')).ShopHintsPage }),
       },

@@ -42,6 +42,31 @@ export function retailerLink(href: string | null, homeUrl: string): string | nul
   return new URL(url).hostname === new URL(home).hostname ? url : null;
 }
 
+/** encodeURIComponent plus `!'()*`, matching the server's Uri.EscapeDataString. */
+function encodeTerm(term: string): string {
+  return encodeURIComponent(term).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+}
+
+/** The shop search link for a word the user edited: the server's template with `{q}` replaced. Null without a template. */
+export function searchLinkFor(template: string | null | undefined, term: string): string | null {
+  if (template === null || template === undefined) return null;
+  return template.replace('{q}', () => encodeTerm(term.trim()));
+}
+
+/** The link to open for an item: the server's link, or the template filled with the edited word. Re-checked as any link. */
+export function itemSearchLink(
+  item: ShoppingBasketItemDto,
+  edits: ReadonlyMap<string, string>,
+  template: string | null | undefined,
+  homeUrl: string,
+): string | null {
+  const edited = edits.get(item.productId)?.trim();
+  const isEdited = edited !== undefined && edited !== '' && edited !== item.searchTerm;
+  // undefined = field absent (API older than the web): fall back to the server's link for the suggested word.
+  const edit = template === undefined ? item.links.search : searchLinkFor(template, edited ?? '');
+  return retailerLink(isEdited ? edit : item.links.search, homeUrl);
+}
+
 export type BasketErrorKind = 'requiresPro' | 'disabled' | 'notFound' | 'other';
 
 export function basketErrorKind(error: unknown): BasketErrorKind {

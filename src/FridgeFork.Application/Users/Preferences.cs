@@ -2,6 +2,7 @@ using FluentValidation;
 using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Abstractions.Comments;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Features;
 using FridgeFork.Application.Users.Auth;
 using FridgeFork.Domain.Common;
 
@@ -30,7 +31,8 @@ public sealed class UpdatePreferencesHandler(
     ICurrentUser caller,
     PlanLimitsOptions limits,
     MyFridge.Scans.SnapFridgeOptions? snapFridge = null,
-    ShoppingBasket.ShoppingBasketOptions? shoppingBasket = null)
+    ShoppingBasket.ShoppingBasketOptions? shoppingBasket = null,
+    Features.IFeatureAvailability? features = null)
 {
     public async Task<CurrentUserDto> HandleAsync(UpdatePreferencesRequest request, CancellationToken cancellationToken)
     {
@@ -45,7 +47,7 @@ public sealed class UpdatePreferencesHandler(
             ?? throw new AccessDeniedException(isAuthenticated: false);
 
         // The store writes on its own unit of work; echo the value just written in case the account read was cached.
-        var current = CurrentUserDto.From(user, limits, snapFridge, shoppingBasket);
+        var current = CurrentUserDto.From(user, limits, snapFridge, shoppingBasket, await features.SmartBasketForAsync(user, cancellationToken));
         return request.CommentEmails is { } written ? current with { CommentEmails = written } : current;
     }
 }

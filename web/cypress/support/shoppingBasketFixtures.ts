@@ -56,8 +56,26 @@ export const TOMATO = basketItem('p-tomato', 'Tomato', { searchTermReviewed: fal
 /** No amount: "to taste" is not a total; a pantry staple. */
 export const SALT = basketItem('p-salt', 'Salt', { toBuy: null, isPantryStaple: true });
 
+/** The search template the server sends for Shop A (exactly one `{q}`); null when the retailer has no usable search link. */
+export const SHOP_A_TEMPLATE = 'https://shop-a.e2e.test/search?q={q}';
+
 export function basketResponse(items: ShoppingBasketItemDto[], overrides: Partial<ShoppingBasketResponse> = {}): ShoppingBasketResponse {
-  return { retailer: SHOP_A, items, skippedChecked: 0, ...overrides };
+  return { retailer: SHOP_A, searchUrlTemplate: SHOP_A_TEMPLATE, items, skippedChecked: 0, ...overrides };
+}
+
+/** A basket of a retailer whose template failed the server's checks: no template and no item search links. */
+export function basketWithoutTemplate(items: ShoppingBasketItemDto[]): ShoppingBasketResponse {
+  return basketResponse(
+    items.map((item) => ({ ...item, links: { ...item.links, search: null } })),
+    { searchUrlTemplate: null },
+  );
+}
+
+/** A basket from an API older than the web: the `searchUrlTemplate` key is absent (not null). Item links are kept. */
+export function basketWithoutTemplateKey(items: ShoppingBasketItemDto[]): ShoppingBasketResponse {
+  const basket = basketResponse(items);
+  delete (basket as Partial<ShoppingBasketResponse>).searchUrlTemplate;
+  return basket;
 }
 
 export function adminRetailer(overrides: Partial<AdminRetailerDto> = {}): AdminRetailerDto {

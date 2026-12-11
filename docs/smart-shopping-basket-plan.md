@@ -3,15 +3,21 @@
 <!-- Source of truth for the Smart Shopping Basket round. Branch: feature/smart-shopping-basket. -->
 
 > **Status:** approved 4 Dec 2026 (revision 2), on `feature/smart-shopping-basket`.
+> - **Phase 1 is what ships to production.** Phase 2 and later start at some point, only with a signed partner agreement. **They do not block a production deploy** (your decision, 9 Dec 2026). To deploy, follow §11.
 > - **Phase 1a** done 4 Dec 2026.
 > - **Phase 1b** done 5 Dec 2026 (dev database). The FI top 500 was drafted by AI. An Admin reviewed it on `/admin/shop-hints`, which since 5 Dec also edits product names and search terms in BG, EN and FI in one call (`PUT /admin/products/{id}/catalogue-hints`).
 >   - Reviewed: FI terms 500/500, BG 499, EN 496, typical packs 412. 133 product names were corrected.
 >   - Gate: reviewed FI terms cover 100 % of shopping-list items (≥ 90 % required).
 >   - The reviewed hints and corrected names are carried to other databases through `db/catalogue/shop-hints.json` (`export-shop-hints` / `import-shop-hints`, see §11).
-> - **Phase 1c** started 5 Dec 2026 and is **on hold**. Done: the Meira Nova and Heino Tukku research in §4. Open:
->   - The hand checks of the K-Ruoka, eBag, Heino Tukku and Meira Nova search links.
->   - The `AllowedHostSuffixes` fix: `heinotukku.fi` should be `heinontukku.fi`; add `ebag.bg` once eBag checks out.
->   - Entering the retailers, S-kaupat first. The dev database has none yet.
+> - **Phase 1c** done 9 Dec 2026. **Phase 1 retailers are S-kaupat (FI) and eBag (BG) only**, by your decision of 9 Dec 2026.
+>   - Both sample links were checked in a browser and recorded in §18. Both are entered as Public, enabled retailers in the dev database.
+>   - `AllowedHostSuffixes` now holds `valioaimo.fi` (replacing `heinotukku.fi`) and `ebag.bg`.
+>   - The Meira Nova and Valio Aimo (formerly Heinon Tukku) research is in §4.
+>   - **Added later**, not part of Phase 1:
+>     - **K-Ruoka:** its terms ban automated use, so a person checks its search link by hand.
+>     - **Meira Nova and Valio Aimo:** both shops need a business login to check the search link.
+>   - Setting up other environments: see §11.
+> - **Phase 1 complete** 9 Dec 2026. The three deferred tests are in: the organization grant E2E, the 390 px mobile layout and the shipped `AllowedHostSuffixes`. Every claim in the blog article "From shopping list to local markets and suppliers" (G2) is covered by a test (`web/cypress/e2e/smart-basket-promises.cy.ts` and the existing specs). A search word the user edits in step 2 is now also the word the shop link searches for (the basket response carries `searchUrlTemplate`, see §9).
 > **Retailer research:** done on 3 Dec 2026. Retailer claims are marked **[V]** (verified, with a source in §18) or **[U]** (unverified or assumed).
 >
 > **Revision 2 changes:**
@@ -140,7 +146,7 @@ flowchart LR
    - the reviewed search term in the retailer's search language,
    - the reviewed pack estimate,
    - the handoff link.
-3. The client reviews the list and opens links, copies or shares. **The only server write is the remembered retailer preference.**
+3. The client reviews the list and opens links, copies or shares. For a term the user edited, it builds the link from `searchUrlTemplate`. **The only server write is the remembered retailer preference.**
 
 **Why not one fat `IRetailerConnector`?**
 - Small role ports plus capability-by-registration avoid "NotSupported" branches and keep fakes trivial.
@@ -157,7 +163,7 @@ flowchart LR
 | **S-kaupat** (SOK / S Group; Prisma groceries are sold here) | Consumer | None found [V by absence] | None found; would mean contacting SOK [U] | None for third parties. S Group's own recipes have "klikkaa ainekset kerralla koriin" ("add the ingredients to the basket in one click"), and Yhteishyvä Ruoka → S-ostoslista [V] | **Search `https://www.s-kaupat.fi/hakutulokset?queryString=<q>` works** [V], though it is not documented as an integration. Product URLs are `/tuote/<slug>/<13-digit code>`; the code looks like an EAN [U] | **Public, enabled** |
 | **K-Ruoka** (Kesko) | Consumer | `developer.kesko.fi` has a "Grocery trade APIs" category [V]. What it contains can't be seen without signing in [U] | Probably needs an agreement [U] | No third-party write found. Own recipes have "Lisää ainekset ostoskoriin" ("add the ingredients to the basket"); shared list links exist in the app [V], but their format is not public [U] | Search URL **not confirmed** [U] | Public, **disabled** until you check the search URL by hand |
 | **Meira Nova** (Kesko-owned foodservice wholesaler) | Wholesale (B2B) | Orders also flow in from kitchen systems (Aromi, Jamix) [V], which are not open to third parties [U] | [U] | [U] | **Login-only web shop for business customers** [V]: login at `meiranova.fi/tee-tilaus`. It has product search, order templates and live availability. The search URL can only be checked from a business account [U] | **Restricted**. An Admin adds it only after someone with an account checks the search URL by hand |
-| **Heino Tukku** (Heinon Tukku Oy, owned by Valio) | Wholesale (B2B) | [U] | [U] | [U] | **The domain is `heinontukku.fi`** [V], not `heinotukku.fi`. It has a wholesale web shop and a public "pikatukku" (cash-and-carry) range page, `/pikatukkujen-verkkopalvelu/` [V]. The search URL is unconfirmed [U] | **Restricted**, same as Meira Nova. Fix the `AllowedHostSuffixes` entry |
+| **Valio Aimo** (formerly Heinon Tukku; Valio bought it in 2021) | Wholesale (B2B) | [U] | [U] | [U] | **The cash-and-carry web shop is now `https://pikatukku.valioaimo.fi/en/`** [V, by you, 9 Dec 2026], with cash-and-carry stores in Helsinki and Vantaa. Only Valio Aimo customers with a customer number can use it; the login is shared with My Aimo [V]. The old `heinontukku.fi` is superseded. The search URL is unconfirmed [U] | **Restricted**, same as Meira Nova. Replace `heinotukku.fi` with `valioaimo.fi` in `AllowedHostSuffixes`; a suffix also covers `pikatukku.` |
 | **Wolt** | Marketplace | Merchant-only APIs [V] | Retail access on request [V] | No consumer basket API [V] | Venue pages only; terms §13.6 ban bots [V] | Not now |
 | Lidl FI; Kauppahalli24; Foodie.fi | — | No online grocery shop [V]; Kauppahalli24 and Foodie are closed [V] | — | — | — | None |
 | Instacart, Samsung Food, Chicory | Recipe-to-cart services | North America only; no Finnish retailers [U, very likely] | — | — | — | None |
@@ -170,7 +176,7 @@ Researched on 4 Dec 2026 (Phase 1c, task R-BG). Pages were only read, never auto
 
 | Retailer | Kind | Own online grocery shop | Search URL | Terms / robots | API or partner route | Phase 1 entry |
 |---|---|---|---|---|---|---|
-| **eBag** (Convenience JSC) | Consumer | **Yes** [V]: Sofia, Plovdiv, Pazardzhik, Pernik, Blagoevgrad, Bansko, Dupnitsa and others | The results page is `/search/`. **`?q=` and `?query=` are both dropped on load** [V], so the real parameter is [U]. robots.txt only blocks faceted params (`refinementList`, `sortBy`, ...) [V] | General terms: no clause on bots, scraping or linking found [V]. `/en/llm-info` asks AI assistants to link to ebag.bg for prices and availability [V] | **eBag MCP server** (`https://ebag.bg/mcp`, OAuth per customer) [V]. It can search products, fill the cart and shopping lists, and check slots; it cannot place or pay for orders. Partner page: `/en/partners` [V] | **Public, disabled** until you find the search URL by hand (type a term in the site's search box and copy the address). Then add `ebag.bg` to `AllowedHostSuffixes` |
+| **eBag** (Convenience JSC) | Consumer | **Yes** [V]: Sofia, Plovdiv, Pazardzhik, Pernik, Blagoevgrad, Bansko, Dupnitsa and others | **Search `https://ebag.bg/search/?products%5Bquery%5D=<q>` works** [V, 9 Dec 2026]: found by typing in the site's search box. Opened directly, it gives 570 results for мляко, 122 for хляб, and 117 for кисело мляко (a space as `%20`). `?q=` and `?query=` are dropped on load. robots.txt only blocks faceted params (`refinementList`, `sortBy`, ...) [V] | General terms: no clause on bots, scraping or linking found [V]. `/en/llm-info` asks AI assistants to link to ebag.bg for prices and availability [V] | **eBag MCP server** (`https://ebag.bg/mcp`, OAuth per customer) [V]. It can search products, fill the cart and shopping lists, and check slots; it cannot place or pay for orders. Partner page: `/en/partners` [V] | **Public, enabled**. Home `https://ebag.bg/`, search language BG. `ebag.bg` is in `AllowedHostSuffixes` |
 | **Kaufland BG** | Consumer | **No**. Online orders "only through Glovo" [V] | Site search `/tursene.html` is for leaflets and info, not ordering [V] | No search rules in robots.txt [V] | None [V by absence] | None (the Glovo route is below) |
 | **BILLA BG** | Consumer | **No**. Online orders "only through Glovo" [V] | — | robots.txt has a sitemap only [V] | None | None |
 | **Fantastico** | Consumer | **No own shop found** [U]. Its stores are on Glovo (Plovdiv) and Wolt (Sofia) [V]. The homepage blocked automated reading | — | robots.txt allows everything [V] | None found | None |
@@ -183,7 +189,7 @@ Researched on 4 Dec 2026 (Phase 1c, task R-BG). Pages were only read, never auto
 **Consequences for the plan:**
 - Bulgaria in Phase 1 is **eBag only**, once its search URL is confirmed by hand. METRO is optional, as a Restricted entry for business users.
 - **eBag's MCP server is the first sign of a real write path** (cart and shopping lists) in either country. It is built for a customer's own AI assistant, and it signs in per customer with OAuth. Using it from FridgeFork's server would still be a Phase 2 integration, so it needs eBag's agreement (contact via `/en/partners`). The Phase 2 rule stands: no work without a signed agreement.
-- Nothing changes in code: Bulgarian retailers are still data, and `ebag.bg` goes into `ShoppingBasket:AllowedHostSuffixes` only when the eBag row is enabled.
+- Nothing changes in code: Bulgarian retailers are still data. `ebag.bg` is in `ShoppingBasket:AllowedHostSuffixes` since 9 Dec 2026.
 
 ### Product data
 
@@ -338,7 +344,7 @@ interface IRetailerBasketWriter { AddLinesAsync(userId, lines, idempotencyKey, c
   - If the country has no retailers: "No shops are available for <country> yet."
 - **Step 2, review:** one row per unchecked item.
   - Each row shows the name, the amount to buy, the search term, and a pack estimate `Tag` ("≈ 2 × 400 g, typical pack").
-  - The user can untick an item to leave it out, or edit its search term for this session only.
+  - The user can untick an item to leave it out, or edit its search term for this session only. An edited term is used in the shop link too (decided 9 Dec 2026): the basket response carries the validated `searchUrlTemplate`, and the client puts the encoded edited term in place of `{q}`.
   - Pantry staples are unticked by default, with a "check your pantry" note.
   - Rows are grouped: Ready / Check pack size / No amount.
 - **Step 3, hand off:**
@@ -505,8 +511,21 @@ Retailer hosts are blocked with `cy.intercept`.
 ## 11. Deployment
 
 - **Phase 1** needs no new Azure resources and no paid services.
-  - Configuration: `ShoppingBasket:Enabled` and `ShoppingBasket:AllowedHostSuffixes` (e.g. `s-kaupat.fi;k-ruoka.fi;meiranova.fi;heinotukku.fi`).
-  - Retailers are entered through the admin UI after deploy, with S-kaupat (FI, Public) first.
+  - **The feature ships switched off** (your decision, 9 Dec 2026). An Admin or SuperAdmin switches it on in the admin panel, globally and per company:
+    - **Global switch:** on or off for everyone. Until an Admin first saves it, the value comes from `ShoppingBasket:Enabled`. That is `false` in `appsettings.json` (production) and `true` in the Testing profile.
+    - **Per company:** each company is *Follow global* (the default), *Always on* or *Always off*. So the feature can be piloted with a few companies while it's off for everyone, or kept from one company while it's on for everyone. People without a company follow the global switch.
+    - Either way, only Pro and above get it. Every change writes an `AuditLog` row.
+    - When it's off for someone, the app hides the "Shop missing products" button, the Pro upsell card and the page, and the `/me/shopping-basket` endpoints answer 403 `feature-disabled`. Admin → Shops and the shop-hints review keep working, so shops can be set up before switching on.
+  - Configuration: `ShoppingBasket:Enabled` (the fallback above) and `ShoppingBasket:AllowedHostSuffixes` (e.g. `s-kaupat.fi;k-ruoka.fi;meiranova.fi;valioaimo.fi;ebag.bg`).
+  - Retailers are data, stored per database. The dev entries don't travel with a deploy. In every other environment (pre-launch, production), an Admin enters them again through **Admin → Shops** after deploy:
+
+    | Code | Name | Country | Search language | Kind, visibility | Home page | Search link template |
+    |---|---|---|---|---|---|---|
+    | `s-kaupat` | S-kaupat | FI | Suomi | Consumer, Public, enabled | `https://www.s-kaupat.fi/` | `https://www.s-kaupat.fi/hakutulokset?queryString={q}` |
+    | `ebag` | eBag | BG | Български | Consumer, Public, enabled | `https://ebag.bg/` | `https://ebag.bg/search/?products%5Bquery%5D={q}` |
+
+    Leave the product link template empty and set sort order 10. K-Ruoka, Meira Nova and Valio Aimo are added later, after a person checks their links (see the status at the top).
+  - Where an environment sets `ShoppingBasket__AllowedHostSuffixes` as an environment variable or a Container Apps setting, that value overrides `appsettings.json`. Give it the same list: it must include `s-kaupat.fi` and `ebag.bg`.
 - The migration must also be applied to `FridgeFork_E2E`.
 - **Reviewed shop hints and corrected names** live in `db/catalogue/shop-hints.json`. It is exported from the dev database with `export-shop-hints` and committed after each admin review session.
   - Run `import-shop-hints --dry-run` and then `import-shop-hints` on every other database: a fresh import, pre-launch or production. Run it after `load`, `import-ids` or `import-csv`.
@@ -527,14 +546,14 @@ Retailer hosts are blocked with `cy.intercept`.
 |---|---|---|---|
 | **1a Retailers + handoff** | **Migration** (Retailers, Grants, Preferences, hint columns with status) → **API**: visibility rule, handlers, admin CRUD and grants, capability, OpenAPI → **Web**: shop flow, admin retailers UI, i18n → **Tests** | domain-data → application-api → frontend → qa-test (alone, at the end) | Touched specs pass. An Admin can create S-kaupat (FI), and a Pro FI user hands off to it. A restricted retailer is visible only through a grant. |
 | **1b Offline drafting + review** | **Port + batch:** `IShopHintDrafter`, its fake and its OpenRouter batch implementation → **Importer:** `draft-shop-hints` → **Admin:** review queue API and UI → review the top 200 Fi terms and packs | ai-integration, domain-data, application-api, frontend, qa-test | Users never see a Draft. Reviewed terms cover ≥ 90 % of listed items, weighted by how often they appear. |
-| **1c More retailers (data, not code)** | You check K-Ruoka, Meira Nova and Heino Tukku URLs by hand → Admin enters them. **R-BG:** research Bulgarian retailers → Admin enters them. | orchestrator (research), Admin (data) | Each retailer's sample link checked by hand and recorded |
-| **2 First partner** | Starts only once there is a signed agreement and documentation. Read-only catalogue, stores and prices; `RetailerProductMappings` with AI drafts reviewed by an Admin; matching UI. | all | Contract tests against the partner sandbox; CI passes using the fake |
+| **1c More retailers (data, not code)** | **Done 9 Dec 2026 with S-kaupat (FI) and eBag (BG).** K-Ruoka, Meira Nova and Valio Aimo (formerly Heinon Tukku) come later: a person checks their URLs by hand → Admin enters them. **R-BG:** research Bulgarian retailers → Admin enters them. | orchestrator (research), Admin (data) | Each retailer's sample link checked by hand and recorded |
+| **2 First partner** | Later, and not a blocker for production. Starts only once there is a signed agreement and documentation. Read-only catalogue, stores and prices; `RetailerProductMappings` with AI drafts reviewed by an Admin; matching UI. | all | Contract tests against the partner sandbox; CI passes using the fake |
 | **3 Write** | Account link, write to a saved list or the basket, transfers, idempotency | all | Retry and partial-failure suite passes; legal sign-off |
 | **4 Smart shopping** | Cost comparison, preferences, affiliate | — | Future work |
 
 **Your business actions, in parallel:**
 - Sign up at developer.kesko.fi and read its grocery API catalogue.
-- E-mail SOK and Kesko (and Meira Nova and Heino Tukku) for written permission to deep-link and use their names, and ask about partner APIs.
+- E-mail SOK and Kesko (and Meira Nova and Valio Aimo) for written permission to deep-link and use their names, and ask about partner APIs.
 - Ask GS1 Finland which fields its data has and how they may be shown.
 
 ---
@@ -674,11 +693,14 @@ Retailer hosts are blocked with `cy.intercept`.
 - chicory.co creators FAQ
 - Meira Nova and Heino Tukku (Phase 1c, web search results, accessed 5 Dec 2026):
   - meiranova.fi: `/tee-tilaus`, `/meira-nova/nettikauppa`, `/palvelut/tilauspalvelut`
-  - heinontukku.fi: `/pikatukkujen-verkkopalvelu/`
+  - heinontukku.fi: `/pikatukkujen-verkkopalvelu/` (superseded)
   - Valio press release on buying Heinon Tukku; fi.wikipedia.org/wiki/TukkuHeino
+- Valio Aimo (accessed 9 Dec 2026): `pikatukku.valioaimo.fi/en/` (given by you); valioaimo.fi `/en/cash-and-carry`, `/en/become-a-customer/cash-and-carry`; kkv.fi press release approving the Valio and Heinon Tukku merger
 
 Bulgaria (accessed 4 Dec 2026):
 - ebag.bg: `/`, `/search/` (tested `?q=` and `?query=` in a browser), `/robots.txt`, `/en/terms`, `/en/llm-info` (updated Nov 2026)
+- ebag.bg, 9 Dec 2026: `/search/?products%5Bquery%5D=` with мляко, хляб and кисело мляко, checked in a browser; only necessary cookies allowed
+- s-kaupat.fi, 9 Dec 2026: `/hakutulokset?queryString=` with maito (1306 results) and rasvaton maito (112), checked in a browser
 - kaufland.bg: `/`, `/moyat-kaufland/uslugi/dostavka.html`, `/robots.txt`
 - billa.bg: `/`, `/billa-e-online-v-glovo`, `/robots.txt`
 - lidl.bg: `/`, `/robots.txt`

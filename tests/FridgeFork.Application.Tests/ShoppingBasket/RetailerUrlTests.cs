@@ -198,6 +198,75 @@ public sealed class RetailerUrlTests
     public void Build_UsesTheGivenTemplate() =>
         RetailerLinkBuilder.Build("https://shop.e2e.test", "https://shop.e2e.test/p/{q}", "123", AnyHost).ShouldBe("https://shop.e2e.test/p/123");
 
+    // ---------------------------------------------------------------- SearchTemplate
+
+    [Fact]
+    public void SearchTemplate_ValidRetailer_ReturnsTheRawTemplate() =>
+        RetailerLinkBuilder.SearchTemplate(Retailer(), AnyHost).ShouldBe("https://shop.e2e.test/search?q={q}");
+
+    [Fact]
+    public void SearchTemplate_ValidRetailer_InsideTheAllowlist_ReturnsTheRawTemplate() =>
+        RetailerLinkBuilder.SearchTemplate(Retailer(), ["e2e.test"]).ShouldBe("https://shop.e2e.test/search?q={q}");
+
+    [Theory]
+    [InlineData("http://shop.e2e.test", "http://shop.e2e.test/search?q={q}")]
+    [InlineData("https://shop.e2e.test", "https://elsewhere.e2e.test/search?q={q}")]
+    [InlineData("https://shop.e2e.test", "https://shop.e2e.test/search")]
+    [InlineData("https://shop.e2e.test", "https://shop.e2e.test/search?q={q}&z={q}")]
+    [InlineData("https://shop.e2e.test", "https://shop.e2e.test/search?q={q}#x")]
+    [InlineData("https://shop.e2e.test", "https://u:p@shop.e2e.test/search?q={q}")]
+    [InlineData("https://shop.e2e.test/#x", "https://shop.e2e.test/search?q={q}")]
+    [InlineData("not a url", "https://shop.e2e.test/search?q={q}")]
+    [InlineData("https://shop.e2e.test", "")]
+    public void SearchTemplate_BadStoredUrls_IsNull(string home, string template) =>
+        RetailerLinkBuilder.SearchTemplate(Retailer(home, template), AnyHost).ShouldBeNull();
+
+    [Fact]
+    public void SearchTemplate_NullTemplate_IsNull() =>
+        RetailerLinkBuilder.SearchTemplate(Retailer(search: null!), AnyHost).ShouldBeNull();
+
+    [Fact]
+    public void SearchTemplate_HostOutsideTheAllowlist_IsNull()
+    {
+        RetailerLinkBuilder.SearchTemplate(Retailer(), ["s-kaupat.fi"]).ShouldBeNull();
+        RetailerLinkBuilder.SearchTemplate(Retailer("https://evil-e2e.test", "https://evil-e2e.test/s?q={q}"), ["e2e.test"]).ShouldBeNull();
+    }
+
+    public static TheoryData<string, string, string[]> TemplateCases => new()
+    {
+        { "https://shop.e2e.test", "https://shop.e2e.test/search?q={q}", [] },
+        { "https://shop.e2e.test", "https://shop.e2e.test/hae/{q}", [] },
+        { "https://shop.e2e.test", "https://shop.e2e.test/search?q={q}", ["e2e.test"] },
+        { "https://shop.e2e.test", "https://shop.e2e.test/search?q={q}", ["s-kaupat.fi"] },
+        { "http://shop.e2e.test", "http://shop.e2e.test/search?q={q}", [] },
+        { "https://shop.e2e.test", "https://elsewhere.e2e.test/search?q={q}", [] },
+        { "https://shop.e2e.test", "https://shop.e2e.test/search", [] },
+    };
+
+    [Theory]
+    [MemberData(nameof(TemplateCases))]
+    public void SearchTemplate_IsNullExactlyWhenSearchIsNull_AndOtherwiseFillsToTheSameLink(string home, string template, string[] allow)
+    {
+        var retailer = Retailer(home, template);
+        string[] terms = ["milk", "kisel mlyako", "salt & pepper", "a/b", "кисело мляко", "täysmaito öljy", "wow!'()*"];
+
+        var tpl = RetailerLinkBuilder.SearchTemplate(retailer, allow);
+
+        (tpl is null).ShouldBe(RetailerLinkBuilder.Search(retailer, "milk", allow) is null);
+        foreach (var term in terms)
+        {
+            var link = RetailerLinkBuilder.Search(retailer, term, allow);
+            if (tpl is null)
+            {
+                link.ShouldBeNull();
+            }
+            else
+            {
+                tpl.Replace("{q}", Uri.EscapeDataString(term), StringComparison.Ordinal).ShouldBe(link);
+            }
+        }
+    }
+
     [Fact]
     public void Build_NullTemplate_IsNull() => RetailerLinkBuilder.Build("https://shop.e2e.test", null, "123", AnyHost).ShouldBeNull();
 }

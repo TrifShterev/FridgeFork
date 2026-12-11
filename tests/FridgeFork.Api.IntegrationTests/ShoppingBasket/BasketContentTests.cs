@@ -221,6 +221,40 @@ public sealed class BasketContentTests(SqlServerFixture database) : BasketTestBa
     }
 
     [Fact]
+    public async Task TheSearchUrlTemplate_IsTheSeededRetailersTemplate()
+    {
+        var session = await ProWithListAsync();
+
+        var basket = await BasketOkAsync(session.AccessToken, Code);
+
+        basket.GetProperty("searchUrlTemplate").GetString().ShouldBe($"https://{HostOf(Code)}/search?q={{q}}");
+    }
+
+    [Fact]
+    public async Task ARetailerWithoutAUsableSearchUrl_HasANullTemplate_AndNoItemSearchLinks()
+    {
+        await StartBasketAsync();
+        var nullId = await AddRetailerAsync("empty-search");
+        await SetRetailerAsync(nullId, r => r.SearchUrlTemplate = string.Empty);
+        await AddRetailerAsync("cross-host", search: "https://other.e2e.test/search?q={q}");
+        await AddRetailerAsync("two-slots", search: "https://two-slots.e2e.test/search?q={q}&r={q}");
+        var (_, session) = await AccountAsync();
+        await AddOkAsync(session.AccessToken, [], ShoppingSeed.Egg, ShoppingSeed.Milk);
+
+        foreach (var code in new[] { "empty-search", "cross-host", "two-slots" })
+        {
+            var basket = await BasketOkAsync(session.AccessToken, code);
+            basket.GetProperty("searchUrlTemplate").ValueKind.ShouldBe(JsonValueKind.Null, code);
+            var items = basket.GetProperty("items").EnumerateArray().ToList();
+            items.ShouldNotBeEmpty(code);
+            foreach (var item in items)
+            {
+                item.GetProperty("links").GetProperty("search").ValueKind.ShouldBe(JsonValueKind.Null, code);
+            }
+        }
+    }
+
+    [Fact]
     public async Task AStoredTemplateThatBreaksTheRules_DropsTheLink_NotTheItem()
     {
         await StartBasketAsync();

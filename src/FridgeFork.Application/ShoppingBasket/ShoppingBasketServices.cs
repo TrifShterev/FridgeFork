@@ -135,6 +135,18 @@ public static class RetailerLinkBuilder
     }
 
     /// <summary>
+    /// The retailer's search template (exactly one <see cref="RetailerUrlRules.Placeholder"/>) when it passes the same
+    /// checks as <see cref="Search"/>, so the client can put a user-edited term into it; null exactly when
+    /// <see cref="Search"/> returns null for every term.
+    /// </summary>
+    public static string? SearchTemplate(RetailerRecord retailer, IReadOnlyList<string> allowedHostSuffixes)
+    {
+        ArgumentNullException.ThrowIfNull(retailer);
+        ArgumentNullException.ThrowIfNull(allowedHostSuffixes);
+        return TryValidate(retailer.HomeUrl, retailer.SearchUrlTemplate, allowedHostSuffixes, out _) ? retailer.SearchUrlTemplate : null;
+    }
+
+    /// <summary>
     /// The link for <paramref name="value"/> in <paramref name="template"/> under <paramref name="homeUrl"/>, or null when
     /// the value is empty or the URLs fail <see cref="RetailerUrlRules"/>.
     /// </summary>
@@ -142,10 +154,7 @@ public static class RetailerLinkBuilder
     {
         ArgumentNullException.ThrowIfNull(allowedHostSuffixes);
         var trimmed = value?.Trim();
-        if (string.IsNullOrEmpty(trimmed)
-            || !RetailerUrlRules.TryParseHome(homeUrl, out var home)
-            || !RetailerUrlRules.IsHostAllowed(home!.Host, allowedHostSuffixes)
-            || !RetailerUrlRules.IsValidTemplate(template, home))
+        if (string.IsNullOrEmpty(trimmed) || !TryValidate(homeUrl, template, allowedHostSuffixes, out var home))
         {
             return null;
         }
@@ -157,6 +166,21 @@ public static class RetailerLinkBuilder
             && string.Equals(uri.Host, home.Host, StringComparison.OrdinalIgnoreCase)
             ? link
             : null;
+    }
+
+    /// <summary>The home URL and template pass <see cref="RetailerUrlRules"/> and the home host passes the allowlist.</summary>
+    private static bool TryValidate(string? homeUrl, string? template, IReadOnlyList<string> allowedHostSuffixes, out Uri home)
+    {
+        home = null!;
+        if (!RetailerUrlRules.TryParseHome(homeUrl, out var parsed)
+            || !RetailerUrlRules.IsHostAllowed(parsed!.Host, allowedHostSuffixes)
+            || !RetailerUrlRules.IsValidTemplate(template, parsed))
+        {
+            return false;
+        }
+
+        home = parsed;
+        return true;
     }
 }
 

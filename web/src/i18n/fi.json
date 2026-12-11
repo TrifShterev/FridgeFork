@@ -935,6 +935,7 @@
       "withdrawals": "Peruutukset",
       "retailers": "Kaupat",
       "shopHints": "Kauppavihjeet",
+      "features": "Ominaisuuskytkimet",
       "ai": "Tekoäly"
     },
     "forbidden": {
@@ -1771,6 +1772,36 @@
           "organization": "Valitse organisaatio."
         }
       }
+    },
+    "features": {
+      "title": "Ominaisuuskytkimet",
+      "lead": "Ota ominaisuuksia käyttöön tai pois käytöstä kaikille tai yksittäisille yrityksille.",
+      "smartBasket": {
+        "title": "Älykäs ostoskori",
+        "description": "Antaa Pro-tasolle ja sen yli mahdollisuuden muuttaa ostoslistan kaupan hauksi. Kun se on pois päältä, ostoslistan painike ja kauppasivu piilotetaan; Ylläpito → Kaupat ja kauppavihjeiden tarkistus toimivat edelleen."
+      },
+      "global": "Käytössä kaikille",
+      "on": "Päällä",
+      "off": "Pois",
+      "sourceAdmin": "Tallennettu {{date}}",
+      "sourceConfiguration": "Ei vielä tallennettu: käytössä palvelimen oletus ({{state}}).",
+      "saved": "Tallennettu.",
+      "companies": "Yritykset",
+      "companiesNote": "Yrityksen asetus ohittaa yleisen kytkimen sen jäsenille.",
+      "noOverrides": "Millään yrityksellä ei ole omaa asetusta.",
+      "mode": {
+        "inherit": "Seuraa yleistä",
+        "on": "Aina päällä",
+        "off": "Aina pois"
+      },
+      "deactivated": "Poistettu käytöstä",
+      "updatedOn": "Päivitetty {{date}}",
+      "modeFor": "Asetus: {{name}}",
+      "chooseCompany": "Valitse yritys",
+      "companySearch": "Hae yrityksiä",
+      "addCompany": "Lisää yritys",
+      "addMode": "Asetus",
+      "save": "Tallenna asetus"
     },
     "shopHints": {
       "title": "Kauppavihjeet",
@@ -3672,6 +3703,7 @@
     "adminOrganizations": "Ylläpito: yritykset",
     "adminOrganization": "Ylläpito: yritys",
     "adminShopHints": "Ylläpito: kauppavihjeet",
+    "adminFeatures": "Ylläpito: ominaisuuskytkimet",
     "adminRetailers": "Ylläpito: kaupat",
     "adminRetailerNew": "Ylläpito: uusi kauppa",
     "adminRetailer": "Ylläpito: kauppa",
@@ -4627,7 +4659,6 @@
       "copied": "Lista kopioitu.",
       "opened": "Avattu",
       "noLink": "Tälle tuotteelle ei ole linkkiä",
-      "editedNote": "Linkki hakee edelleen sanaa \"{{term}}\". Muokkauksesi on käytössä kopioidussa ja jaetussa listassa.",
       "backToReview": "Takaisin tuotteisiin"
     }
   }

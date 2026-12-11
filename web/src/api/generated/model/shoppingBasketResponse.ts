@@ -14,6 +14,13 @@ import type { ShopRetailerDto } from './shopRetailerDto';
 export interface ShoppingBasketResponse {
   /** The retailer. */
   retailer: ShopRetailerDto;
+  /**
+     * The retailer's search URL with exactly one `{q}` placeholder, already validated by RetailerUrlRules (https,
+     * retailer host, allowed host suffix). Replace `{q}` with encodeURIComponent(term) to search a user-edited term.
+     * Null when the retailer has no usable search URL (then no item has a search link).
+     * @nullable
+     */
+  searchUrlTemplate: string | null;
   /** The unchecked items, in shopping-list order (oldest first). */
   items: ShoppingBasketItemDto[];
   /** How many checked (bought) items were left out. */

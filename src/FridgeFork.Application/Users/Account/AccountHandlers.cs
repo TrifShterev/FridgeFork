@@ -4,6 +4,7 @@ using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Abstractions.Storage;
 using FridgeFork.Application.Abstractions.Users;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Features;
 using FridgeFork.Application.Users.Auth;
 using FridgeFork.Application.Users.Registration;
 using FridgeFork.Domain.Common;
@@ -138,7 +139,8 @@ public sealed class RequestPlanHandler(
     PlanLimitsOptions limits,
     TimeProvider timeProvider,
     MyFridge.Scans.SnapFridgeOptions? snapFridge = null,
-    ShoppingBasket.ShoppingBasketOptions? shoppingBasket = null)
+    ShoppingBasket.ShoppingBasketOptions? shoppingBasket = null,
+    Features.IFeatureAvailability? features = null)
 {
     public async Task<CurrentUserDto> HandleAsync(PlanRequestRequest request, CancellationToken cancellationToken)
     {
@@ -160,7 +162,7 @@ public sealed class RequestPlanHandler(
         await profiles.SetRequestedPlanAsync(
             userId, plan, plan == RequestedPlan.None ? null : timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
         var user = await accounts.FindByIdAsync(userId, cancellationToken) ?? throw new AccessDeniedException(isAuthenticated: false);
-        return CurrentUserDto.From(user, limits, snapFridge, shoppingBasket);
+        return CurrentUserDto.From(user, limits, snapFridge, shoppingBasket, await features.SmartBasketForAsync(user, cancellationToken));
     }
 }
 
@@ -200,7 +202,8 @@ public sealed partial class AvatarChanges(
     PlanLimitsOptions limits,
     ILogger<AvatarChanges> logger,
     MyFridge.Scans.SnapFridgeOptions? snapFridge = null,
-    ShoppingBasket.ShoppingBasketOptions? shoppingBasket = null)
+    ShoppingBasket.ShoppingBasketOptions? shoppingBasket = null,
+    Features.IFeatureAvailability? features = null)
 {
     /// <summary>Stores the change, deletes the previous upload (best effort) and returns the signed-in user.</summary>
     public async Task<CurrentUserDto> ApplyAsync(Guid userId, AvatarKind kind, string? presetId, string? imageKey, CancellationToken cancellationToken)
@@ -220,7 +223,7 @@ public sealed partial class AvatarChanges(
         }
 
         var user = await accounts.FindByIdAsync(userId, cancellationToken) ?? throw new AccessDeniedException(isAuthenticated: false);
-        return CurrentUserDto.From(user, limits, snapFridge, shoppingBasket);
+        return CurrentUserDto.From(user, limits, snapFridge, shoppingBasket, await features.SmartBasketForAsync(user, cancellationToken));
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The previous avatar image could not be deleted ({ExceptionType})")]
