@@ -1,6 +1,7 @@
 using FridgeFork.Application.Abstractions.Catalogue;
 using FridgeFork.Domain.Catalogue;
 using FridgeFork.Domain.Common;
+using FridgeFork.Domain.Moderation;
 using FridgeFork.Domain.Recipes;
 using Microsoft.EntityFrameworkCore;
 
@@ -77,17 +78,34 @@ public sealed class ProductAllergenStore(FridgeForkDbContext db) : IProductAller
         var product = await db.Products.FirstOrDefaultAsync(p => p.Id == confirmation.ProductId, cancellationToken);
         if (product is null)
         {
-            return new AllergenConfirmResult(false, Allergen.None, ClassificationStatus.Unclassified, null);
+            return new AllergenConfirmResult(AllergenConfirmOutcome.NotFound, Allergen.None, ClassificationStatus.Unclassified, null);
         }
 
         var before = product.Allergens;
         var statusBefore = product.AllergenStatus;
+        if (confirmation.RequireDraft && statusBefore == ClassificationStatus.Unclassified)
+        {
+            return new AllergenConfirmResult(AllergenConfirmOutcome.NotDrafted, before, statusBefore, null);
+        }
+
         product.ConfirmAllergens(confirmation.Allergens, confirmation.ReviewedBy, confirmation.NowUtc);
         product.UpdatedAt = confirmation.NowUtc;
+
+        var e = confirmation.Audit(new AllergenAuditFacts(before, statusBefore, product.Allergens, product.AllergenDraftConfidence));
+        db.AuditLogs.Add(new AuditLog
+        {
+            ActorId = e.ActorId,
+            Action = e.Action,
+            TargetType = e.TargetType,
+            TargetId = e.TargetId,
+            Ip = e.Ip,
+            DetailsJson = e.DetailsJson,
+            At = confirmation.NowUtc,
+        });
         await db.SaveChangesAsync(cancellationToken);
 
         var after = await RecordAsync(product.Id, cancellationToken);
-        return new AllergenConfirmResult(true, before, statusBefore, after);
+        return new AllergenConfirmResult(AllergenConfirmOutcome.Confirmed, before, statusBefore, after);
     }
 
     private async Task<AllergenReviewRecord?> RecordAsync(Guid id, CancellationToken ct)

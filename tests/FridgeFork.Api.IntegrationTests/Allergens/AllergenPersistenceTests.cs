@@ -1,4 +1,5 @@
 using FridgeFork.Api.IntegrationTests.Database;
+using FridgeFork.Application.Abstractions.Auditing;
 using FridgeFork.Application.Abstractions.Catalogue;
 using FridgeFork.Application.Abstractions.Users;
 using FridgeFork.Application.Translation.Ai.Routing;
@@ -49,8 +50,30 @@ public sealed class AllergenPersistenceTests(SqlServerFixture database) : IAsync
 
     // ---------------------------------------------------------------- the product store and the catalogue projection
 
+    private static readonly DateTime At = new(2026, 12, 7, 9, 0, 0, DateTimeKind.Utc);
+
+    private sealed class Factory(Func<AllergenAuditFacts, AuditEntry>? build = null)
+    {
+        public List<AllergenAuditFacts> Calls { get; } = [];
+
+        public Func<AllergenAuditFacts, AuditEntry> Func => facts =>
+        {
+            Calls.Add(facts);
+            return build?.Invoke(facts) ?? new AuditEntry(null, "products.allergens-reviewed", "Product", "t", "1.2.3.4", "{}");
+        };
+    }
+
+    private static AllergenConfirmation Confirm(Guid id, Allergen allergens, Guid reviewer, bool requireDraft, Factory factory) =>
+        new(id, allergens, reviewer, At, requireDraft, factory.Func);
+
+    private async Task<int> AuditCountAsync()
+    {
+        await using var read = Ctx();
+        return await read.AuditLogs.CountAsync(a => a.Action == "products.allergens-reviewed", Token);
+    }
+
     [Fact]
-    public async Task Store_ConfirmAsync_WritesAndReturnsTheRow_AndAnUnknownProductWritesNothing()
+    public async Task Store_ConfirmAsync_WritesAndReturnsTheRow_InOneCommitWithItsAuditRow()
     {
         Guid id;
         await using (var db = Ctx())
@@ -58,23 +81,157 @@ public sealed class AllergenPersistenceTests(SqlServerFixture database) : IAsync
             id = await AllergenSeed.AddProductAsync(db, "ffq:store", "бадем", "Almond", null, ClassificationStatus.Suggested, Allergen.Nuts | Allergen.Almond, "low", "nut");
         }
 
-        await using var db2 = Ctx();
-        var store = new ProductAllergenStore(db2);
         var reviewer = Guid.NewGuid();
-        var at = new DateTime(2026, 12, 7, 9, 0, 0, DateTimeKind.Utc);
+        var actor = Guid.NewGuid();
+        var factory = new Factory(_ => new AuditEntry(actor, "products.allergens-reviewed", "Product", id.ToString(), "203.0.113.9", "{\"k\":\"verbatim\"}"));
+        AllergenConfirmResult result;
+        await using (var db2 = Ctx())
+        {
+            result = await new ProductAllergenStore(db2).ConfirmAsync(
+                Confirm(id, Allergen.Gluten | Allergen.Rye | Allergen.Nuts | Allergen.Macadamia, reviewer, requireDraft: true, factory), Token);
+        }
 
-        var result = await store.ConfirmAsync(new AllergenConfirmation(id, Allergen.Gluten | Allergen.Rye | Allergen.Nuts | Allergen.Macadamia, reviewer, at), Token);
-        var missing = await store.ConfirmAsync(new AllergenConfirmation(Guid.NewGuid(), Allergen.Milk, reviewer, at), Token);
-
-        result.Found.ShouldBeTrue();
+        result.Outcome.ShouldBe(AllergenConfirmOutcome.Confirmed);
         result.StatusBefore.ShouldBe(ClassificationStatus.Suggested);
         result.AllergensBefore.ShouldBe(Allergen.Nuts | Allergen.Almond);
         result.After!.Status.ShouldBe(ClassificationStatus.Confirmed);
         result.After.Allergens.ShouldBe(Allergen.Gluten | Allergen.Rye | Allergen.Nuts | Allergen.Macadamia, "bit 37 round-trips through bigint");
         result.After.DraftConfidence.ShouldBe("low");
-        result.After.ReviewedAt.ShouldBe(at);
-        missing.Found.ShouldBeFalse();
-        missing.After.ShouldBeNull();
+        result.After.ReviewedAt.ShouldBe(At);
+
+        var call = factory.Calls.ShouldHaveSingleItem();
+        call.AllergensBefore.ShouldBe(Allergen.Nuts | Allergen.Almond);
+        call.StatusBefore.ShouldBe(ClassificationStatus.Suggested);
+        call.AllergensAfter.ShouldBe(Allergen.Gluten | Allergen.Rye | Allergen.Nuts | Allergen.Macadamia);
+        call.DraftConfidence.ShouldBe("low");
+
+        await using var read = Ctx();
+        var audit = await read.AuditLogs.AsNoTracking().SingleAsync(a => a.Action == "products.allergens-reviewed", Token);
+        audit.ActorId.ShouldBe(actor);
+        audit.TargetType.ShouldBe("Product");
+        audit.TargetId.ShouldBe(id.ToString());
+        audit.Ip.ShouldBe("203.0.113.9");
+        audit.DetailsJson.ShouldBe("{\"k\":\"verbatim\"}");
+        audit.At.ShouldBe(At);
+        var product = await read.Products.AsNoTracking().SingleAsync(p => p.Id == id, Token);
+        product.UpdatedAt.ShouldBe(At);
+        product.AllergensReviewedBy.ShouldBe(reviewer);
+    }
+
+    [Fact]
+    public async Task Store_ConfirmAsync_UnknownProduct_IsNotFound_NoFactoryCall_NoAudit()
+    {
+        var factory = new Factory();
+        await using var db = Ctx();
+
+        var result = await new ProductAllergenStore(db).ConfirmAsync(Confirm(Guid.NewGuid(), Allergen.Milk, Guid.NewGuid(), requireDraft: true, factory), Token);
+
+        result.Outcome.ShouldBe(AllergenConfirmOutcome.NotFound);
+        result.AllergensBefore.ShouldBe(Allergen.None);
+        result.StatusBefore.ShouldBe(ClassificationStatus.Unclassified);
+        result.After.ShouldBeNull();
+        factory.Calls.ShouldBeEmpty();
+        (await AuditCountAsync()).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Store_ConfirmAsync_RequireDraft_OnUnclassified_IsNotDrafted_ProductUnchanged_NoAuditRow()
+    {
+        Guid id;
+        await using (var db = Ctx())
+        {
+            id = await AllergenSeed.AddProductAsync(db, "ffq:undrafted", "u");
+        }
+
+        var factory = new Factory();
+        AllergenConfirmResult result;
+        await using (var db = Ctx())
+        {
+            result = await new ProductAllergenStore(db).ConfirmAsync(Confirm(id, Allergen.Milk, Guid.NewGuid(), requireDraft: true, factory), Token);
+        }
+
+        result.Outcome.ShouldBe(AllergenConfirmOutcome.NotDrafted);
+        result.StatusBefore.ShouldBe(ClassificationStatus.Unclassified);
+        result.AllergensBefore.ShouldBe(Allergen.None);
+        result.After.ShouldBeNull();
+        factory.Calls.ShouldBeEmpty();
+        (await AuditCountAsync()).ShouldBe(0);
+        await using var read = Ctx();
+        var product = await read.Products.AsNoTracking().SingleAsync(p => p.Id == id, Token);
+        product.AllergenStatus.ShouldBe(ClassificationStatus.Unclassified);
+        product.Allergens.ShouldBe(Allergen.None);
+        product.AllergensReviewedAt.ShouldBeNull();
+        product.AllergensReviewedBy.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(ClassificationStatus.Suggested)]
+    [InlineData(ClassificationStatus.Confirmed)]
+    public async Task Store_ConfirmAsync_RequireDraft_OnDraftedOrConfirmed_Proceeds(ClassificationStatus status)
+    {
+        Guid id;
+        await using (var db = Ctx())
+        {
+            id = await AllergenSeed.AddProductAsync(db, "ffq:drafted", "d", status: status, allergens: Allergen.Fish, confidence: "high");
+        }
+
+        var factory = new Factory();
+        AllergenConfirmResult result;
+        await using (var db = Ctx())
+        {
+            result = await new ProductAllergenStore(db).ConfirmAsync(Confirm(id, Allergen.Eggs, Guid.NewGuid(), requireDraft: true, factory), Token);
+        }
+
+        result.Outcome.ShouldBe(AllergenConfirmOutcome.Confirmed);
+        result.StatusBefore.ShouldBe(status);
+        factory.Calls.ShouldHaveSingleItem().StatusBefore.ShouldBe(status);
+        (await AuditCountAsync()).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Store_ConfirmAsync_RequireDraftFalse_OnUnclassified_Confirms_WithOneAuditRow()
+    {
+        Guid id;
+        await using (var db = Ctx())
+        {
+            id = await AllergenSeed.AddProductAsync(db, "ffq:single", "s");
+        }
+
+        var factory = new Factory();
+        AllergenConfirmResult result;
+        await using (var db = Ctx())
+        {
+            result = await new ProductAllergenStore(db).ConfirmAsync(Confirm(id, Allergen.None, Guid.NewGuid(), requireDraft: false, factory), Token);
+        }
+
+        result.Outcome.ShouldBe(AllergenConfirmOutcome.Confirmed);
+        result.StatusBefore.ShouldBe(ClassificationStatus.Unclassified);
+        result.After!.Status.ShouldBe(ClassificationStatus.Confirmed);
+        factory.Calls.ShouldHaveSingleItem().StatusBefore.ShouldBe(ClassificationStatus.Unclassified);
+        (await AuditCountAsync()).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Store_ConfirmAsync_ThrowingFactory_SavesNothing_AndPropagates()
+    {
+        Guid id;
+        await using (var db = Ctx())
+        {
+            id = await AllergenSeed.AddProductAsync(db, "ffq:boom", "b", status: ClassificationStatus.Suggested, allergens: Allergen.Fish);
+        }
+
+        var factory = new Factory(_ => throw new InvalidOperationException("boom"));
+        await using (var db = Ctx())
+        {
+            await Should.ThrowAsync<InvalidOperationException>(() =>
+                new ProductAllergenStore(db).ConfirmAsync(Confirm(id, Allergen.Milk, Guid.NewGuid(), requireDraft: true, factory), Token));
+        }
+
+        (await AuditCountAsync()).ShouldBe(0);
+        await using var read = Ctx();
+        var product = await read.Products.AsNoTracking().SingleAsync(p => p.Id == id, Token);
+        product.AllergenStatus.ShouldBe(ClassificationStatus.Suggested);
+        product.Allergens.ShouldBe(Allergen.Fish);
     }
 
     [Fact]

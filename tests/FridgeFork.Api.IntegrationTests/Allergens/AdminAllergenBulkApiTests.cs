@@ -74,7 +74,7 @@ public sealed class AdminAllergenBulkApiTests(SqlServerFixture database) : Datab
         {
             oats = await AllergenSeed.AddProductAsync(
                 db, "ffb:oats", "овес", "Oats", "Kaura", ClassificationStatus.Suggested, Allergen.Gluten | Allergen.Oats, "low", "maybe");
-            apple = await AllergenSeed.AddProductAsync(db, "ffb:apple", "ябълка", "Apple", "Omena");
+            apple = await AllergenSeed.AddProductAsync(db, "ffb:apple", "ябълка", "Apple", "Omena", ClassificationStatus.Suggested);
         });
 
         using var response = await PostBulkAsync(new
@@ -107,6 +107,36 @@ public sealed class AdminAllergenBulkApiTests(SqlServerFixture database) : Datab
             using var details = JsonDocument.Parse(entry.DetailsJson!);
             details.RootElement.GetProperty("bulk").GetBoolean().ShouldBeTrue();
         }
+    }
+
+    [Fact]
+    public async Task UnclassifiedProduct_IsNotDrafted_StaysUnclassified_NoAudit_WhileSuggestedOnesInTheSameRequestAreConfirmed()
+    {
+        Guid undrafted = Guid.Empty, suggested = Guid.Empty;
+        var unknown = Guid.NewGuid();
+        await StartAsync(async db =>
+        {
+            undrafted = await AllergenSeed.AddProductAsync(db, "ffb:undrafted", bg: "u");
+            suggested = await AllergenSeed.AddProductAsync(db, "ffb:suggested", bg: "s", status: ClassificationStatus.Suggested, allergens: Allergen.Fish, confidence: "high");
+        });
+
+        using var response = await PostBulkAsync(new { items = new[] { Item(undrafted, "milk"), Item(unknown), Item(suggested, "fish") } });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Token));
+        var json = await TestApp.JsonAsync(response);
+        json.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("productId").GetGuid()).ShouldBe([suggested]);
+        json.GetProperty("notDrafted").EnumerateArray().Select(e => e.GetGuid()).ShouldBe([undrafted]);
+        json.GetProperty("notFound").EnumerateArray().Select(e => e.GetGuid()).ShouldBe([unknown]);
+
+        var stored = await WithDbAsync(db => db.Products.AsNoTracking().Where(p => p.Id == undrafted || p.Id == suggested).ToListAsync(Token));
+        var u = stored.Single(p => p.Id == undrafted);
+        u.AllergenStatus.ShouldBe(ClassificationStatus.Unclassified);
+        u.Allergens.ShouldBe(Allergen.None);
+        u.AllergensReviewedAt.ShouldBeNull();
+        stored.Single(p => p.Id == suggested).AllergenStatus.ShouldBe(ClassificationStatus.Confirmed);
+
+        var audit = (await App.AuditAsync(Action)).ShouldHaveSingleItem();
+        audit.TargetId.ShouldBe(suggested.ToString());
     }
 
     [Fact]
@@ -158,7 +188,7 @@ public sealed class AdminAllergenBulkApiTests(SqlServerFixture database) : Datab
         {
             var recipe = await CatalogueSeed.AddRecipeAsync(db, "bulk-r1");
             a = await AllergenSeed.AddProductAsync(db, "ffb:a", bg: "a", status: ClassificationStatus.Suggested, allergens: Allergen.Fish, confidence: "high");
-            b = await AllergenSeed.AddProductAsync(db, "ffb:b", bg: "b");
+            b = await AllergenSeed.AddProductAsync(db, "ffb:b", bg: "b", status: ClassificationStatus.Suggested);
             var position = 2;
             foreach (var id in new[] { a, b })
             {

@@ -322,9 +322,15 @@ public sealed class ConfirmProductAllergensBulkRequestValidator : AbstractValida
 /// <summary>The outcome of a bulk allergen confirmation.</summary>
 /// <param name="Items">The confirmed products' review rows afterwards, in request order.</param>
 /// <param name="NotFound">The requested product ids that do not exist (skipped, not an error), in request order.</param>
+/// <param name="NotDrafted">
+/// The requested product ids that had no AI draft (<c>unclassified</c>) when written (skipped, nothing stored, not an
+/// error), in request order. A bulk confirmation never confirms an undrafted product; review those one at a time with
+/// <c>PUT /admin/products/{id}/allergens</c>.
+/// </param>
 public sealed record ConfirmProductAllergensBulkResponse(
     IReadOnlyList<AllergenReviewRowDto> Items,
-    IReadOnlyList<Guid> NotFound);
+    IReadOnlyList<Guid> NotFound,
+    IReadOnlyList<Guid> NotDrafted);
 
 /// <summary>A confirmation: the route's product and the body.</summary>
 /// <param name="ProductId">The product (route).</param>
@@ -388,14 +394,14 @@ public sealed class GetAllergenCodesHandler(ICurrentUser caller)
 /// <summary>
 /// Use case: confirm one product's allergens (Admin and above). The codes are normalized (a cereal adds <c>gluten</c>,
 /// a nut adds <c>nuts</c>) and stored as <c>Confirmed</c> with the reviewer and time; an empty list confirms "none of the
-/// 14". The AI draft note is kept. The in-memory catalogue is patched right away (no database read), so later allergen
-/// views see the confirmed set. 404 unknown product. Audited (<c>products.allergens-reviewed</c>: old → new codes, the
-/// status before).
+/// 14". The AI draft note is kept. A product without an AI draft (<c>unclassified</c>) may be confirmed here: one row
+/// reviewed and saved on purpose is a deliberate review. The in-memory catalogue is patched right away (no database
+/// read), so later allergen views see the confirmed set. 404 unknown product. Audited (<c>products.allergens-reviewed</c>:
+/// old → new codes, the status before), in the same commit as the confirmation.
 /// </summary>
 public sealed class ConfirmProductAllergensHandler(
     IProductAllergenStore store,
     CatalogueIndex index,
-    IAuditLogWriter audit,
     ICurrentUser caller,
     TimeProvider timeProvider)
 {
@@ -410,22 +416,30 @@ public sealed class ConfirmProductAllergensHandler(
             throw new ArgumentException("Invalid allergen combination.", nameof(command));
         }
 
-        return await ProductAllergenConfirmer.ConfirmOneAsync(
-                store, index, audit, timeProvider, actor, command.ProductId, allergens, bulk: false, cancellationToken)
-            ?? throw new EntityNotFoundException("Product", command.ProductId.ToString());
+        var (outcome, row) = await ProductAllergenConfirmer.ConfirmOneAsync(
+            store, index, timeProvider, actor, command.ProductId, allergens, bulk: false, cancellationToken);
+        return outcome switch
+        {
+            AllergenConfirmOutcome.Confirmed => row!,
+            AllergenConfirmOutcome.NotFound => throw new EntityNotFoundException("Product", command.ProductId.ToString()),
+            // RequireDraft is false here, so a conforming store never refuses; fail loudly if one does.
+            _ => throw new InvalidOperationException($"Unexpected allergen confirmation outcome {outcome}."),
+        };
     }
 }
 
 /// <summary>
-/// Use case: confirm a page of products' allergens at once (Admin and above). For each item, in request order, exactly
-/// what <see cref="ConfirmProductAllergensHandler"/> does (store, patch the in-memory catalogue, one audit row
-/// <c>products.allergens-reviewed</c> per product, with <c>"bulk": true</c>). Unknown products are skipped and listed in
-/// <c>notFound</c>. Each product is its own write: a failure part-way keeps the products confirmed before it.
+/// Use case: confirm a page of products' allergens at once (Admin and above). For each item, in request order, what
+/// <see cref="ConfirmProductAllergensHandler"/> does (store, patch the in-memory catalogue, one audit row
+/// <c>products.allergens-reviewed</c> per product, with <c>"bulk": true</c>, in the same commit), with one difference:
+/// a product without an AI draft (<c>unclassified</c> at write time, checked by the store on the row it writes) is
+/// <b>never</b> confirmed in bulk: it is skipped (nothing written, no audit row) and listed in <c>notDrafted</c>, so
+/// "approve this page" cannot turn an undrafted product into "contains none of the 14". Unknown products are skipped and
+/// listed in <c>notFound</c>. Each product is its own commit: a failure part-way keeps the products confirmed before it.
 /// </summary>
 public sealed class ConfirmProductAllergensBulkHandler(
     IProductAllergenStore store,
     CatalogueIndex index,
-    IAuditLogWriter audit,
     ICurrentUser caller,
     TimeProvider timeProvider)
 {
@@ -451,21 +465,28 @@ public sealed class ConfirmProductAllergensBulkHandler(
 
         var confirmed = new List<AllergenReviewRowDto>(planned.Count);
         var notFound = new List<Guid>();
+        var notDrafted = new List<Guid>();
         foreach (var (productId, allergens) in planned)
         {
-            var row = await ProductAllergenConfirmer.ConfirmOneAsync(
-                store, index, audit, timeProvider, actor, productId, allergens, bulk: true, cancellationToken);
-            if (row is null)
+            var (outcome, row) = await ProductAllergenConfirmer.ConfirmOneAsync(
+                store, index, timeProvider, actor, productId, allergens, bulk: true, cancellationToken);
+            switch (outcome)
             {
-                notFound.Add(productId);
-            }
-            else
-            {
-                confirmed.Add(row);
+                case AllergenConfirmOutcome.Confirmed:
+                    confirmed.Add(row!);
+                    break;
+                case AllergenConfirmOutcome.NotFound:
+                    notFound.Add(productId);
+                    break;
+                case AllergenConfirmOutcome.NotDrafted:
+                    notDrafted.Add(productId);
+                    break;
+                default:
+                    throw new InvalidOperationException($"Unexpected allergen confirmation outcome {outcome}.");
             }
         }
 
-        return new ConfirmProductAllergensBulkResponse(confirmed, notFound);
+        return new ConfirmProductAllergensBulkResponse(confirmed, notFound, notDrafted);
     }
 }
 
@@ -473,13 +494,14 @@ public sealed class ConfirmProductAllergensBulkHandler(
 internal static class ProductAllergenConfirmer
 {
     /// <summary>
-    /// Stores the (valid, normalized) set as confirmed, patches the in-memory catalogue and writes the audit row.
-    /// Returns the review row afterwards, or null for an unknown product (nothing written).
+    /// Asks the store to confirm the (valid, normalized) set and to write the audit row in the same commit (the payload
+    /// is composed here, from the facts the store saw on the tracked product). The bulk path requires a draft: an
+    /// <c>Unclassified</c> product is refused by the store. Only after a successful write is the in-memory catalogue
+    /// patched. Returns the outcome and, when confirmed, the review row afterwards (null otherwise, nothing written).
     /// </summary>
-    public static async Task<AllergenReviewRowDto?> ConfirmOneAsync(
+    public static async Task<(AllergenConfirmOutcome Outcome, AllergenReviewRowDto? Row)> ConfirmOneAsync(
         IProductAllergenStore store,
         CatalogueIndex index,
-        IAuditLogWriter audit,
         TimeProvider timeProvider,
         ActorContext actor,
         Guid productId,
@@ -488,37 +510,51 @@ internal static class ProductAllergenConfirmer
         CancellationToken cancellationToken)
     {
         var result = await store.ConfirmAsync(
-            new AllergenConfirmation(productId, allergens, actor.ActorId, timeProvider.GetUtcNow().UtcDateTime),
+            new AllergenConfirmation(
+                productId,
+                allergens,
+                actor.ActorId,
+                timeProvider.GetUtcNow().UtcDateTime,
+                RequireDraft: bulk,
+                Audit: facts => BuildAuditEntry(actor, productId, facts, bulk)),
             cancellationToken);
-        if (!result.Found || result.After is null)
+
+        if (result.Outcome != AllergenConfirmOutcome.Confirmed)
         {
-            return null;
+            return (result.Outcome, null);
         }
 
-        index.ApplyProductAllergens(productId, result.After.Allergens, isConfirmed: result.After.Status == ClassificationStatus.Confirmed);
+        var after = result.After
+            ?? throw new InvalidOperationException("The allergen store confirmed a product without returning its row.");
+        index.ApplyProductAllergens(productId, after.Allergens, isConfirmed: after.Status == ClassificationStatus.Confirmed);
+        return (AllergenConfirmOutcome.Confirmed, AllergenReviewRowDto.From(after));
+    }
 
+    /// <summary>
+    /// The <c>products.allergens-reviewed</c> audit row: target Product/id, the actor and ip, and details
+    /// <c>{ old, new, statusBefore, draftConfidence[, bulk: true] }</c> (old = [] when there was no draft).
+    /// </summary>
+    internal static AuditEntry BuildAuditEntry(ActorContext actor, Guid productId, AllergenAuditFacts facts, bool bulk)
+    {
+        ArgumentNullException.ThrowIfNull(facts);
         var payload = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
-            ["old"] = result.StatusBefore == ClassificationStatus.Unclassified ? Array.Empty<string>() : AllergenCode.ToCodes(result.AllergensBefore),
-            ["new"] = AllergenCode.ToCodes(result.After.Allergens),
-            ["statusBefore"] = result.StatusBefore.ToString(),
-            ["draftConfidence"] = result.After.DraftConfidence,
+            ["old"] = facts.StatusBefore == ClassificationStatus.Unclassified ? Array.Empty<string>() : AllergenCode.ToCodes(facts.AllergensBefore),
+            ["new"] = AllergenCode.ToCodes(facts.AllergensAfter),
+            ["statusBefore"] = facts.StatusBefore.ToString(),
+            ["draftConfidence"] = facts.DraftConfidence,
         };
         if (bulk)
         {
             payload["bulk"] = true;
         }
 
-        await audit.WriteAsync(
-            new AuditEntry(
-                actor.ActorId,
-                AuditActions.ProductAllergensReviewed,
-                "Product",
-                productId.ToString(),
-                actor.Ip,
-                System.Text.Json.JsonSerializer.Serialize(payload)),
-            cancellationToken);
-
-        return AllergenReviewRowDto.From(result.After);
+        return new AuditEntry(
+            actor.ActorId,
+            AuditActions.ProductAllergensReviewed,
+            "Product",
+            productId.ToString(),
+            actor.Ip,
+            System.Text.Json.JsonSerializer.Serialize(payload));
     }
 }

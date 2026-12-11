@@ -2199,7 +2199,11 @@
         "skipped_one": "{{count}} skipped (needs a cereal or nut).",
         "skipped_other": "{{count}} skipped (need a cereal or nut).",
         "notFound_one": "{{count}} not found.",
-        "notFound_other": "{{count}} not found."
+        "notFound_other": "{{count}} not found.",
+        "notDrafted_one": "{{count}} had no AI draft and was not approved.",
+        "notDrafted_other": "{{count}} had no AI draft and were not approved.",
+        "confirmUndrafted_one": "{{count}} product has no AI draft and is left out. Review it one by one.",
+        "confirmUndrafted_other": "{{count}} products have no AI draft and are left out. Review them one by one."
       }
     }
   },

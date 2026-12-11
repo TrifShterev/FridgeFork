@@ -361,14 +361,22 @@ interface BulkBody {
   items: { productId: string; allergens: string[] }[];
 }
 
-/** Replies like the server: every requested product is confirmed with exactly the codes sent. */
-function stubBulk(notFound: string[] = []) {
+/** A row with an AI draft (the default `row` is unclassified: no draft, never approvable in bulk). */
+function draft(key: string, overrides: Partial<AllergenReviewRowDto> = {}): AllergenReviewRowDto {
+  return row(key, { status: 'suggested', ...overrides });
+}
+
+/** Replies like the server: every requested product is confirmed with exactly the codes sent, except `notDrafted` ids. */
+function stubBulk(notFound: string[] = [], notDrafted: string[] = []) {
   cy.intercept({ method: 'POST', pathname: BULK_PATH }, (req) => {
     const body = req.body as BulkBody;
     req.reply({
       body: {
-        items: body.items.map((item) => row(item.productId.replace('id-', ''), { status: 'confirmed', allergens: item.allergens, reviewedAt: '2026-12-07T10:00:00Z' })),
+        items: body.items
+          .filter((item) => !notDrafted.includes(item.productId))
+          .map((item) => row(item.productId.replace('id-', ''), { status: 'confirmed', allergens: item.allergens, reviewedAt: '2026-12-07T10:00:00Z' })),
         notFound,
+        notDrafted,
       },
     });
   }).as('bulk');
@@ -376,7 +384,7 @@ function stubBulk(notFound: string[] = []) {
 
 describe('AllergensPage: approve this page', () => {
   it('both buttons show how many rows are ready', () => {
-    mountPage([row('a'), row('b'), row('c', { status: 'suggested', allergens: ['milk'] })]);
+    mountPage([draft('a'), draft('b'), row('c', { status: 'suggested', allergens: ['milk'] })]);
 
     topButton().should('be.enabled').and('have.text', label(3));
     bottomButton().should('be.enabled').and('have.text', label(3));
@@ -391,7 +399,7 @@ describe('AllergensPage: approve this page', () => {
 
   it('leaves out confirmed rows and rows missing a cereal or nut, also after an unsaved chip edit', () => {
     mountPage([
-      row('a'),
+      draft('a'),
       row('b', { status: 'confirmed', allergens: ['milk'] }),
       row('c', { status: 'suggested', allergens: ['gluten'] }),
     ]);
@@ -409,7 +417,7 @@ describe('AllergensPage: approve this page', () => {
   });
 
   it('Cancel has the focus, closes the dialog and sends nothing', () => {
-    mountPage([row('a'), row('b')]);
+    mountPage([draft('a'), draft('b')]);
     stubBulk();
 
     topButton().click();
@@ -425,7 +433,7 @@ describe('AllergensPage: approve this page', () => {
 
   it('Confirm sends ONE request with the ready rows and their current chip edits', () => {
     mountPage([
-      row('a'),
+      draft('a'),
       row('b', { status: 'suggested', allergens: ['gluten', 'oats'], draftConfidence: 'low' }),
       row('c', { status: 'confirmed', allergens: ['milk'] }),
       row('d', { status: 'suggested', allergens: ['gluten'] }),
@@ -448,7 +456,7 @@ describe('AllergensPage: approve this page', () => {
   });
 
   it('success marks the rows Confirmed and reports approved, skipped and not found', () => {
-    mountPage([row('a'), row('b'), row('d', { status: 'suggested', allergens: ['gluten'] })]);
+    mountPage([draft('a'), draft('b'), row('d', { status: 'suggested', allergens: ['gluten'] })]);
     stubBulk(['id-gone']);
 
     bottomButton().click();
@@ -469,7 +477,7 @@ describe('AllergensPage: approve this page', () => {
   });
 
   it('a 400 shows the bulk error, keeps the rows pending and allows another try', () => {
-    mountPage([row('a')]);
+    mountPage([draft('a')]);
     cy.intercept({ method: 'POST', pathname: BULK_PATH }, {
       statusCode: 400,
       headers: { 'content-type': 'application/problem+json' },
@@ -496,7 +504,7 @@ describe('AllergensPage: approve this page', () => {
     let total = 60;
     cy.intercept({ method: 'GET', pathname: '/api/v1/admin/allergens/codes' }, { body: CODES });
     cy.intercept({ method: 'GET', pathname: '/api/v1/admin/allergens' }, (req) => {
-      req.reply({ body: { ...page([row('a'), row('b')], total), page: 2 } });
+      req.reply({ body: { ...page([draft('a'), draft('b')], total), page: 2 } });
     }).as('list');
     stubBulk();
     mountConnected('en', createElement(AllergensPage), { route: { ...ROUTE, entry: '/en/admin/allergens?page=2' } });
@@ -516,7 +524,7 @@ describe('AllergensPage: approve this page', () => {
     let total = 60;
     cy.intercept({ method: 'GET', pathname: '/api/v1/admin/allergens/codes' }, { body: CODES });
     cy.intercept({ method: 'GET', pathname: '/api/v1/admin/allergens' }, (req) => {
-      req.reply({ body: { ...page([row('a'), row('b')], total), page: Number(new URL(req.url).searchParams.get('page')) } });
+      req.reply({ body: { ...page([draft('a'), draft('b')], total), page: Number(new URL(req.url).searchParams.get('page')) } });
     }).as('list');
     stubBulk();
     mountConnected('en', createElement(AllergensPage), { route: { ...ROUTE, entry: '/en/admin/allergens?page=3' } });
@@ -535,7 +543,7 @@ describe('AllergensPage: approve this page', () => {
   });
 
   it('the bottom button opens the same dialog and sends the same request', () => {
-    mountPage([row('a'), row('b')]);
+    mountPage([draft('a'), draft('b')]);
     stubBulk();
 
     bottomButton().click();
@@ -549,5 +557,108 @@ describe('AllergensPage: approve this page', () => {
         { productId: 'id-b', allergens: [] },
       ],
     });
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Unclassified rows (no AI draft) are never part of "approve this page": not in the count, not in the request.
+
+describe('AllergensPage: approve this page leaves out rows with no AI draft', () => {
+  const dialog = () => dc('admin-allergens-bulk-dialog');
+
+  it('unclassified rows are not counted on either button', () => {
+    mountPage([draft('a'), row('u1'), row('u2'), draft('b', { allergens: ['milk'] })]);
+
+    topButton().should('be.enabled').and('have.text', label(2));
+    bottomButton().should('have.text', label(2));
+  });
+
+  it('the request carries only the drafted rows, never an unclassified one', () => {
+    mountPage([row('u1'), draft('a'), row('u2'), draft('b', { allergens: ['milk'] })]);
+    stubBulk();
+
+    topButton().click();
+    dialog().should('be.visible');
+    dc('admin-allergens-bulk-confirm').should('contain.text', t('en', 'admin.allergens.bulk.confirm', { count: 2 })).click();
+
+    cy.wait('@bulk').its('request.body').should('deep.equal', {
+      items: [
+        { productId: 'id-a', allergens: [] },
+        { productId: 'id-b', allergens: ['milk'] },
+      ],
+    });
+  });
+
+  it('ticking chips on an unclassified row does not make it part of the bulk request', () => {
+    mountPage([row('u1'), draft('a')]);
+    stubBulk();
+
+    rowChip('u1', 'eggs').click();
+    topButton().should('have.text', label(1)).click();
+    dc('admin-allergens-bulk-confirm').click();
+
+    cy.wait('@bulk').its('request.body.items').should('have.length', 1).and('deep.equal', [{ productId: 'id-a', allergens: [] }]);
+  });
+
+  it('the dialog names the undrafted rows, and that is separate from the missing-detail skip', () => {
+    mountPage([draft('a'), draft('g', { allergens: ['gluten'] }), row('u1'), row('u2'), row('u3')]);
+
+    topButton().should('have.text', label(1)).click();
+
+    dialog()
+      .should('contain.text', t('en', 'admin.allergens.bulk.confirmBody', { count: 1, skipped: 1 }))
+      .and('contain.text', t('en', 'admin.allergens.bulk.confirmUndrafted', { count: 3 }));
+  });
+
+  it('without unclassified rows the dialog has no undrafted sentence', () => {
+    mountPage([draft('a'), draft('g', { allergens: ['gluten'] })]);
+
+    topButton().click();
+
+    dialog()
+      .should('contain.text', t('en', 'admin.allergens.bulk.confirmBody', { count: 1, skipped: 1 }))
+      .and('not.contain.text', t('en', 'admin.allergens.bulk.confirmUndrafted', { count: 1 }));
+  });
+
+  it('the undrafted sentence uses the singular for one row', () => {
+    mountPage([draft('a'), row('u1')]);
+
+    topButton().click();
+
+    dialog().should('contain.text', t('en', 'admin.allergens.bulk.confirmUndrafted', { count: 1 }));
+  });
+
+  it('is disabled when only unclassified rows are open', () => {
+    mountPage([row('u1'), row('u2'), draft('c', { status: 'confirmed', allergens: ['milk'] })]);
+
+    topButton().should('be.disabled').and('have.text', label(0));
+    bottomButton().should('be.disabled').and('have.text', label(0));
+  });
+
+  it('the result mentions not-drafted ids only when the response lists some', () => {
+    mountPage([draft('a'), draft('b')]);
+    stubBulk([], ['id-b']);
+
+    topButton().click();
+    dc('admin-allergens-bulk-confirm').click();
+
+    cy.wait('@bulk');
+    dc('admin-allergens-bulk-result')
+      .should('contain.text', t('en', 'admin.allergens.bulk.approved', { count: 1 }))
+      .and('contain.text', t('en', 'admin.allergens.bulk.notDrafted', { count: 1 }));
+  });
+
+  it('the result has no not-drafted message when the response lists none', () => {
+    mountPage([draft('a'), draft('b')]);
+    stubBulk();
+
+    topButton().click();
+    dc('admin-allergens-bulk-confirm').click();
+
+    cy.wait('@bulk');
+    dc('admin-allergens-bulk-result')
+      .should('contain.text', t('en', 'admin.allergens.bulk.approved', { count: 2 }))
+      .and('not.contain.text', t('en', 'admin.allergens.bulk.notDrafted', { count: 1 }))
+      .and('not.contain.text', t('en', 'admin.allergens.bulk.notDrafted', { count: 2 }));
   });
 });

@@ -132,8 +132,11 @@ internal static class AdminAllergenEndpoints
                 "without a cereal or `nuts` without a nut are rejected). Any invalid item rejects the whole request (400, " +
                 "keys like `items[3].allergens`) before anything is stored. Each product is then confirmed like the single " +
                 "endpoint (in-memory catalogue updated, one `products.allergens-reviewed` audit row per product with " +
-                "`bulk: true`). Unknown product ids are skipped and returned in `notFound`, not an error. Returns the " +
-                "confirmed review rows in request order.");
+                "`bulk: true`, written in the same commit). A product without an AI draft (`unclassified` at write " +
+                "time) is never confirmed in bulk: it is skipped (nothing stored, no audit row) and returned in " +
+                "`notDrafted`; confirm it on its own with `PUT /admin/products/{id}/allergens`. Unknown product ids are " +
+                "skipped and returned in `notFound`. Neither is an error. Returns the confirmed review rows in request " +
+                "order (`notFound` and `notDrafted` in request order too).");
 
         return v1;
     }

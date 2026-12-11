@@ -121,6 +121,7 @@ public sealed class ConfirmProductAllergensBulkTests
         unknown.Errors.Single().ErrorMessage.ShouldBe("Not allergen codes: 'zzz'.");
     }
 
+
     // ---------------------------------------------------------------- handler fakes
 
     private sealed class Caller(bool admin = true, bool signedIn = true) : ICurrentUser
@@ -142,56 +143,72 @@ public sealed class ConfirmProductAllergensBulkTests
         public string? IpAddress => "10.0.0.1";
     }
 
-    private sealed class FakeStore(params Guid[] existing) : IProductAllergenStore
+    /// <summary>
+    /// An in-memory <see cref="IProductAllergenStore"/> that follows the port's contract: NotFound, then NotDrafted when
+    /// <c>RequireDraft</c> and Unclassified, else the audit factory is called once and the product is confirmed.
+    /// </summary>
+    private sealed class FakeStore : IProductAllergenStore
     {
-        public List<AllergenConfirmation> Confirmed { get; } = [];
+        private readonly Dictionary<Guid, (ClassificationStatus Status, Allergen Allergens, string? Confidence)> _products = [];
+
+        public List<AllergenConfirmation> Calls { get; } = [];
+
+        public List<AuditEntry> Entries { get; } = [];
+
+        public void Add(string key, ClassificationStatus status, Allergen allergens = Allergen.None, string? confidence = null) =>
+            _products[P(key)] = (status, allergens, confidence);
 
         public Task<AllergenReviewPage> ListAsync(AllergenReviewQuery query, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         public Task<AllergenConfirmResult> ConfirmAsync(AllergenConfirmation confirmation, CancellationToken cancellationToken)
         {
-            Confirmed.Add(confirmation);
-            if (!existing.Contains(confirmation.ProductId))
+            Calls.Add(confirmation);
+            if (!_products.TryGetValue(confirmation.ProductId, out var p))
             {
-                return Task.FromResult(new AllergenConfirmResult(false, Allergen.None, ClassificationStatus.Unclassified, null));
+                return Task.FromResult(new AllergenConfirmResult(AllergenConfirmOutcome.NotFound, Allergen.None, ClassificationStatus.Unclassified, null));
             }
 
+            if (confirmation.RequireDraft && p.Status == ClassificationStatus.Unclassified)
+            {
+                return Task.FromResult(new AllergenConfirmResult(AllergenConfirmOutcome.NotDrafted, p.Allergens, p.Status, null));
+            }
+
+            Entries.Add(confirmation.Audit(new AllergenAuditFacts(p.Allergens, p.Status, confirmation.Allergens, p.Confidence)));
+            _products[confirmation.ProductId] = (ClassificationStatus.Confirmed, confirmation.Allergens, p.Confidence);
             var after = new AllergenReviewRecord(
-                confirmation.ProductId, null, "bg", "en", "fi", 3, confirmation.Allergens, ClassificationStatus.Confirmed, "low", "why", confirmation.NowUtc);
-            return Task.FromResult(new AllergenConfirmResult(true, Allergen.Milk, ClassificationStatus.Suggested, after));
+                confirmation.ProductId, null, "bg", "en", "fi", 3, confirmation.Allergens, ClassificationStatus.Confirmed, p.Confidence, "why", confirmation.NowUtc);
+            return Task.FromResult(new AllergenConfirmResult(AllergenConfirmOutcome.Confirmed, p.Allergens, p.Status, after));
         }
     }
 
-    private sealed class Audit : IAuditLogWriter
-    {
-        public List<AuditEntry> Entries { get; } = [];
+    private sealed record Setup(FakeStore Store, CatalogueIndex Index, ConfirmProductAllergensBulkHandler Bulk, ConfirmProductAllergensHandler Single);
 
-        public Task WriteAsync(AuditEntry entry, CancellationToken cancellationToken)
+    /// <summary>Catalogue and store both know <paramref name="keys"/>; every product starts Suggested unless changed via the store.</summary>
+    private static Setup Make(Caller? caller = null, params string[] keys)
+    {
+        var index = new TestCatalogue().Products(keys).Recipe("x", Course.Main, "x", keys.Length > 0 ? [keys[0]] : []).Index();
+        var store = new FakeStore();
+        foreach (var key in keys)
         {
-            Entries.Add(entry);
-            return Task.CompletedTask;
+            store.Add(key, ClassificationStatus.Suggested);
         }
-    }
 
-    private sealed record Setup(FakeStore Store, Audit Audit, CatalogueIndex Index, ConfirmProductAllergensBulkHandler Bulk, ConfirmProductAllergensHandler Single);
-
-    private static Setup Make(Caller? caller = null, params string[] existingKeys)
-    {
-        var index = new TestCatalogue().Products(existingKeys).Recipe("x", Course.Main, "x", existingKeys.Length > 0 ? [existingKeys[0]] : []).Index();
-        var store = new FakeStore([.. existingKeys.Select(P)]);
-        var audit = new Audit();
         var time = TimeProvider.System;
         caller ??= new Caller();
         return new Setup(
             store,
-            audit,
             index,
-            new ConfirmProductAllergensBulkHandler(store, index, audit, caller, time),
-            new ConfirmProductAllergensHandler(store, index, audit, caller, time));
+            new ConfirmProductAllergensBulkHandler(store, index, caller, time),
+            new ConfirmProductAllergensHandler(store, index, caller, time));
     }
 
     private static ConfirmProductAllergensBulkRequest Req(params ConfirmProductAllergensBulkItem[] items) => new(items);
+
+    private static ConfirmProductAllergensCommand Cmd(string key, params string[] allergens) =>
+        new(P(key), new ConfirmProductAllergensRequest(allergens));
+
+    private static string[] Codes(JsonElement array) => [.. array.EnumerateArray().Select(e => e.GetString()!)];
 
     // ---------------------------------------------------------------- handler
 
@@ -204,8 +221,8 @@ public sealed class ConfirmProductAllergensBulkTests
 
         await Should.ThrowAsync<AccessDeniedException>(() => s.Bulk.HandleAsync(Req(Item("a")), CancellationToken.None));
 
-        s.Store.Confirmed.ShouldBeEmpty();
-        s.Audit.Entries.ShouldBeEmpty();
+        s.Store.Calls.ShouldBeEmpty();
+        s.Store.Entries.ShouldBeEmpty();
     }
 
     [Fact]
@@ -216,10 +233,11 @@ public sealed class ConfirmProductAllergensBulkTests
         var result = await s.Bulk.HandleAsync(
             Req(Item("b", "milk"), Item("a", "wheat"), Item("c")), CancellationToken.None);
 
-        s.Store.Confirmed.Select(c => c.ProductId).ShouldBe([P("b"), P("a"), P("c")]);
-        s.Store.Confirmed.Select(c => c.ReviewedBy).Distinct().ShouldBe([Caller.Id]);
+        s.Store.Calls.Select(c => c.ProductId).ShouldBe([P("b"), P("a"), P("c")]);
+        s.Store.Calls.Select(c => c.ReviewedBy).Distinct().ShouldBe([Caller.Id]);
         result.Items.Select(i => i.ProductId).ShouldBe([P("b"), P("a"), P("c")]);
         result.NotFound.ShouldBeEmpty();
+        result.NotDrafted.ShouldBeEmpty();
 
         s.Index.Current.Products[P("b")].Allergens.ShouldBe(Allergen.Milk);
         s.Index.Current.Products[P("b")].IsAllergenConfirmed.ShouldBeTrue();
@@ -227,15 +245,29 @@ public sealed class ConfirmProductAllergensBulkTests
         s.Index.Current.Products[P("c")].Allergens.ShouldBe(Allergen.None);
         s.Index.Current.Products[P("c")].IsAllergenConfirmed.ShouldBeTrue();
 
-        s.Audit.Entries.Count.ShouldBe(3);
-        s.Audit.Entries.Select(e => e.TargetId).ShouldBe([P("b").ToString(), P("a").ToString(), P("c").ToString()]);
-        foreach (var entry in s.Audit.Entries)
+        s.Store.Entries.Count.ShouldBe(3);
+        s.Store.Entries.Select(e => e.TargetId).ShouldBe([P("b").ToString(), P("a").ToString(), P("c").ToString()]);
+        foreach (var entry in s.Store.Entries)
         {
             entry.Action.ShouldBe(AuditActions.ProductAllergensReviewed);
             entry.ActorId.ShouldBe(Caller.Id);
             using var json = JsonDocument.Parse(entry.DetailsJson!);
             json.RootElement.GetProperty("bulk").GetBoolean().ShouldBeTrue();
         }
+    }
+
+    [Fact]
+    public async Task Handler_Bulk_AlwaysSendsRequireDraft_AndSingleNever()
+    {
+        var s = Make(null, "a", "b", "c");
+
+        await s.Bulk.HandleAsync(Req(Item("a", "milk"), Item("b"), Item(Guid.NewGuid(), "eggs")), CancellationToken.None);
+        s.Store.Calls.ShouldNotBeEmpty();
+        s.Store.Calls.ShouldAllBe(c => c.RequireDraft);
+
+        s.Store.Calls.Clear();
+        await s.Single.HandleAsync(Cmd("c", "milk"), CancellationToken.None);
+        s.Store.Calls.ShouldHaveSingleItem().RequireDraft.ShouldBeFalse();
     }
 
     [Fact]
@@ -248,8 +280,59 @@ public sealed class ConfirmProductAllergensBulkTests
 
         result.NotFound.ShouldBe([unknown]);
         result.Items.Select(i => i.ProductId).ShouldBe([P("a")]);
-        s.Audit.Entries.ShouldHaveSingleItem().TargetId.ShouldBe(P("a").ToString());
+        s.Store.Entries.ShouldHaveSingleItem().TargetId.ShouldBe(P("a").ToString());
         s.Index.Current.Products.ContainsKey(unknown).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Handler_MixedPage_GivesThreeListsInRequestOrder_AndPatchesOnlyConfirmed()
+    {
+        var s = Make(null, "u1", "s1", "u2", "s2", "s3");
+        s.Store.Add("u1", ClassificationStatus.Unclassified);
+        s.Store.Add("u2", ClassificationStatus.Unclassified);
+        var missing1 = Guid.Parse("99999999-0000-0000-0000-000000000001");
+        var missing2 = Guid.Parse("99999999-0000-0000-0000-000000000002");
+
+        var result = await s.Bulk.HandleAsync(
+            Req(
+                Item("u2", "milk"),
+                Item(missing2, "eggs"),
+                Item("s2", "fish"),
+                Item("u1"),
+                Item(missing1),
+                Item("s1", "eggs"),
+                Item("s3")),
+            CancellationToken.None);
+
+        result.Items.Select(i => i.ProductId).ShouldBe([P("s2"), P("s1"), P("s3")]);
+        result.NotFound.ShouldBe([missing2, missing1]);
+        result.NotDrafted.ShouldBe([P("u2"), P("u1")]);
+
+        // Nothing patched for the skipped ones: unclassified products stay unconfirmed with no allergens.
+        foreach (var key in new[] { "u1", "u2" })
+        {
+            s.Index.Current.Products[P(key)].IsAllergenConfirmed.ShouldBeFalse(key);
+            s.Index.Current.Products[P(key)].Allergens.ShouldBe(Allergen.None, key);
+        }
+
+        s.Index.Current.Products.ContainsKey(missing1).ShouldBeFalse();
+        s.Index.Current.Products.ContainsKey(missing2).ShouldBeFalse();
+        s.Index.Current.Products[P("s2")].Allergens.ShouldBe(Allergen.Fish);
+        s.Store.Entries.Select(e => e.TargetId).ShouldBe([P("s2").ToString(), P("s1").ToString(), P("s3").ToString()]);
+    }
+
+    [Fact]
+    public async Task Handler_OnlyUndrafted_ReturnsEmptyItems_AndWritesNothing()
+    {
+        var s = Make(null, "u");
+        s.Store.Add("u", ClassificationStatus.Unclassified);
+
+        var result = await s.Bulk.HandleAsync(Req(Item("u")), CancellationToken.None);
+
+        result.Items.ShouldBeEmpty();
+        result.NotFound.ShouldBeEmpty();
+        result.NotDrafted.ShouldBe([P("u")]);
+        s.Store.Entries.ShouldBeEmpty();
     }
 
     [Fact]
@@ -259,8 +342,8 @@ public sealed class ConfirmProductAllergensBulkTests
 
         await s.Bulk.HandleAsync(Req(Item("a", "rye"), Item("b", "walnut")), CancellationToken.None);
 
-        s.Store.Confirmed[0].Allergens.ShouldBe(Allergen.Gluten | Allergen.Rye);
-        s.Store.Confirmed[1].Allergens.ShouldBe(Allergen.Nuts | Allergen.Walnut);
+        s.Store.Calls[0].Allergens.ShouldBe(Allergen.Gluten | Allergen.Rye);
+        s.Store.Calls[1].Allergens.ShouldBe(Allergen.Nuts | Allergen.Walnut);
     }
 
     [Fact]
@@ -283,9 +366,11 @@ public sealed class ConfirmProductAllergensBulkTests
             await Should.ThrowAsync<ArgumentException>(() => s.Bulk.HandleAsync(request, CancellationToken.None));
         }
 
-        s.Store.Confirmed.ShouldBeEmpty();
-        s.Audit.Entries.ShouldBeEmpty();
+        s.Store.Calls.ShouldBeEmpty();
+        s.Store.Entries.ShouldBeEmpty();
     }
+
+    // ---------------------------------------------------------------- single handler
 
     [Fact]
     public async Task SingleHandler_Unknown_Is404_AndItsAuditHasNoBulk()
@@ -294,11 +379,102 @@ public sealed class ConfirmProductAllergensBulkTests
 
         await Should.ThrowAsync<EntityNotFoundException>(() =>
             s.Single.HandleAsync(new ConfirmProductAllergensCommand(Guid.NewGuid(), new ConfirmProductAllergensRequest(["milk"])), CancellationToken.None));
-        s.Audit.Entries.ShouldBeEmpty();
+        s.Store.Entries.ShouldBeEmpty();
 
-        await s.Single.HandleAsync(new ConfirmProductAllergensCommand(P("a"), new ConfirmProductAllergensRequest(["milk"])), CancellationToken.None);
+        await s.Single.HandleAsync(Cmd("a", "milk"), CancellationToken.None);
 
-        using var json = JsonDocument.Parse(s.Audit.Entries.Single().DetailsJson!);
+        using var json = JsonDocument.Parse(s.Store.Entries.Single().DetailsJson!);
         json.RootElement.TryGetProperty("bulk", out _).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task SingleHandler_ConfirmsAnUnclassifiedProduct_WithRequireDraftFalse()
+    {
+        var s = Make(null, "u");
+        s.Store.Add("u", ClassificationStatus.Unclassified);
+
+        var row = await s.Single.HandleAsync(Cmd("u", "eggs"), CancellationToken.None);
+
+        row.Status.ShouldBe(AllergenReviewState.Confirmed);
+        s.Store.Calls.ShouldHaveSingleItem().RequireDraft.ShouldBeFalse();
+        s.Index.Current.Products[P("u")].Allergens.ShouldBe(Allergen.Eggs);
+        s.Index.Current.Products[P("u")].IsAllergenConfirmed.ShouldBeTrue();
+    }
+
+    /// <summary>A store that wrongly refuses an undrafted product on the single path.</summary>
+    private sealed class RefusingStore : IProductAllergenStore
+    {
+        public Task<AllergenReviewPage> ListAsync(AllergenReviewQuery query, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<AllergenConfirmResult> ConfirmAsync(AllergenConfirmation confirmation, CancellationToken cancellationToken) =>
+            Task.FromResult(new AllergenConfirmResult(AllergenConfirmOutcome.NotDrafted, Allergen.None, ClassificationStatus.Unclassified, null));
+    }
+
+    [Fact]
+    public async Task SingleHandler_NotDraftedResult_ThrowsInvalidOperation_AndPatchesNothing()
+    {
+        var index = new TestCatalogue().Products("a").Recipe("x", Course.Main, "x", ["a"]).Index();
+        var handler = new ConfirmProductAllergensHandler(new RefusingStore(), index, new Caller(), TimeProvider.System);
+
+        await Should.ThrowAsync<InvalidOperationException>(() => handler.HandleAsync(Cmd("a", "milk"), CancellationToken.None));
+
+        index.Current.Products[P("a")].IsAllergenConfirmed.ShouldBeFalse();
+    }
+
+    // ---------------------------------------------------------------- audit payload (composed by the Application)
+
+    [Fact]
+    public async Task Audit_Bulk_CarriesOldNewStatusBeforeConfidenceBulk_ActorTargetIp()
+    {
+        var s = Make(null, "a");
+        s.Store.Add("a", ClassificationStatus.Suggested, Allergen.Milk, "low");
+
+        await s.Bulk.HandleAsync(Req(Item("a", "eggs")), CancellationToken.None);
+
+        var entry = s.Store.Entries.Single();
+        entry.Action.ShouldBe(AuditActions.ProductAllergensReviewed);
+        entry.ActorId.ShouldBe(Caller.Id);
+        entry.TargetType.ShouldBe("Product");
+        entry.TargetId.ShouldBe(P("a").ToString());
+        entry.Ip.ShouldBe("10.0.0.1");
+        using var json = JsonDocument.Parse(entry.DetailsJson!);
+        var root = json.RootElement;
+        Codes(root.GetProperty("old")).ShouldBe(["milk"]);
+        Codes(root.GetProperty("new")).ShouldBe(["eggs"]);
+        root.GetProperty("statusBefore").GetString().ShouldBe("Suggested");
+        root.GetProperty("draftConfidence").GetString().ShouldBe("low");
+        root.GetProperty("bulk").GetBoolean().ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Audit_Single_HasNoBulkKey_AndNullConfidenceWhenThereIsNoDraftNote()
+    {
+        var s = Make(null, "a");
+        s.Store.Add("a", ClassificationStatus.Confirmed, Allergen.Fish, null);
+
+        await s.Single.HandleAsync(Cmd("a"), CancellationToken.None);
+
+        using var json = JsonDocument.Parse(s.Store.Entries.Single().DetailsJson!);
+        var root = json.RootElement;
+        Codes(root.GetProperty("old")).ShouldBe(["fish"]);
+        root.GetProperty("new").GetArrayLength().ShouldBe(0);
+        root.GetProperty("statusBefore").GetString().ShouldBe("Confirmed");
+        root.GetProperty("draftConfidence").ValueKind.ShouldBe(JsonValueKind.Null);
+        root.TryGetProperty("bulk", out _).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Audit_OldIsEmpty_WhenTheStatusBeforeIsUnclassified_EvenIfBitsAreSet()
+    {
+        var s = Make(null, "u");
+        s.Store.Add("u", ClassificationStatus.Unclassified, Allergen.Milk);
+
+        await s.Single.HandleAsync(Cmd("u", "eggs"), CancellationToken.None);
+
+        using var json = JsonDocument.Parse(s.Store.Entries.Single().DetailsJson!);
+        json.RootElement.GetProperty("old").GetArrayLength().ShouldBe(0);
+        json.RootElement.GetProperty("statusBefore").GetString().ShouldBe("Unclassified");
+        Codes(json.RootElement.GetProperty("new")).ShouldBe(["eggs"]);
     }
 }

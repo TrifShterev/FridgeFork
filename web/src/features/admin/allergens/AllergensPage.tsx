@@ -95,8 +95,12 @@ export function AllergensPage() {
   const cancelRef = useRef<HTMLButtonElement>(null);
 
   const open = items.filter((item) => (savedRows[item.productId] ?? item).status !== 'confirmed');
-  const eligible = open.filter((item) => missingDetail(selectionOf(item)) === null);
-  const skippedCount = open.length - eligible.length;
+  // Rows with no AI draft are never approvable in bulk: they need a deliberate one-by-one review.
+  const isUndrafted = (item: AllergenReviewRowDto) => (savedRows[item.productId] ?? item).status === 'unclassified';
+  const drafted = open.filter((item) => !isUndrafted(item));
+  const undraftedCount = open.length - drafted.length;
+  const eligible = drafted.filter((item) => missingDetail(selectionOf(item)) === null);
+  const skippedCount = drafted.length - eligible.length;
 
   // After a bulk approve on the pending filter the page may be past the end: step back to the last page.
   useEffect(() => {
@@ -120,7 +124,12 @@ export function AllergensPage() {
               t('admin.allergens.bulk.approved', { count: response.items.length }),
               t('admin.allergens.bulk.skipped', { count: skipped }),
               t('admin.allergens.bulk.notFound', { count: response.notFound.length }),
-            ].join(' '),
+              response.notDrafted.length > 0
+                ? t('admin.allergens.bulk.notDrafted', { count: response.notDrafted.length })
+                : '',
+            ]
+              .filter((part) => part !== '')
+              .join(' '),
           );
           // On the pending filter the approved rows drop out, so the same page number shows the next batch.
           void queryClient.invalidateQueries({ queryKey: getListAllergenReviewQueryKey() });
@@ -268,7 +277,12 @@ export function AllergensPage() {
           setConfirming(false);
         }}
         title={t('admin.allergens.bulk.confirmTitle')}
-        description={t('admin.allergens.bulk.confirmBody', { count: eligible.length, skipped: skippedCount })}
+        description={[
+          t('admin.allergens.bulk.confirmBody', { count: eligible.length, skipped: skippedCount }),
+          undraftedCount > 0 ? t('admin.allergens.bulk.confirmUndrafted', { count: undraftedCount }) : '',
+        ]
+          .filter((part) => part !== '')
+          .join(' ')}
         initialFocusRef={cancelRef}
         data-cy="admin-allergens-bulk-dialog"
       >

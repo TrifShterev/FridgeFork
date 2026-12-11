@@ -185,6 +185,26 @@ public sealed class AdminAllergenApiTests(SqlServerFixture database) : DatabaseT
     }
 
     [Fact]
+    public async Task Put_OnAnUnclassifiedProduct_StillConfirms_WithOneAuditRow()
+    {
+        Guid product = Guid.Empty;
+        await StartAsync(async db => product = await AllergenSeed.AddProductAsync(db, "ffq:unclassified", bg: "u"));
+
+        using var response = await PutAsync(product, new { allergens = new[] { "eggs" } });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Token));
+        var stored = await WithDbAsync(db => db.Products.AsNoTracking().SingleAsync(p => p.Id == product, Token));
+        stored.AllergenStatus.ShouldBe(ClassificationStatus.Confirmed);
+        stored.Allergens.ShouldBe(Allergen.Eggs);
+        var audit = (await App.AuditAsync("products.allergens-reviewed")).ShouldHaveSingleItem();
+        audit.TargetId.ShouldBe(product.ToString());
+        using var details = JsonDocument.Parse(audit.DetailsJson!);
+        details.RootElement.GetProperty("statusBefore").GetString().ShouldBe("Unclassified");
+        details.RootElement.GetProperty("old").GetArrayLength().ShouldBe(0);
+        details.RootElement.TryGetProperty("bulk", out _).ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Put_EmptyList_ConfirmsNone_AndOverwritesAnEarlierConfirmation()
     {
         Guid product = Guid.Empty;

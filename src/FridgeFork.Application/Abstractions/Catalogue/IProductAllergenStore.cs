@@ -1,3 +1,4 @@
+using FridgeFork.Application.Abstractions.Auditing;
 using FridgeFork.Domain.Catalogue;
 using FridgeFork.Domain.Recipes;
 
@@ -37,15 +38,40 @@ public interface IProductAllergenStore
     Task<AllergenReviewPage> ListAsync(AllergenReviewQuery query, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Admin: confirms one product's allergens in one unit of work: loads the product (tracked), remembers its allergens
-    /// and status before, calls <see cref="Product.ConfirmAllergens"/>(<see cref="AllergenConfirmation.Allergens"/>,
+    /// Admin: confirms one product's allergens <b>and writes its audit row in the same unit of work</b> (one
+    /// <c>SaveChangesAsync</c>, so the product is never confirmed without its audit row, and the audit row never exists
+    /// without the confirmation). In order:
+    /// <list type="number">
+    /// <item>Load the product <b>tracked</b> by <see cref="AllergenConfirmation.ProductId"/> (any <see cref="ProductStatus"/>).
+    /// None → return <see cref="AllergenConfirmOutcome.NotFound"/> with <c>AllergensBefore</c> = <see cref="Allergen.None"/>,
+    /// <c>StatusBefore</c> = <see cref="ClassificationStatus.Unclassified"/>, <c>After</c> = null. Nothing written; the
+    /// audit factory is <b>not</b> called.</item>
+    /// <item>Remember <c>before = product.Allergens</c> and <c>statusBefore = product.AllergenStatus</c> (as loaded by
+    /// this tracked read, never from an earlier query).</item>
+    /// <item>If <see cref="AllergenConfirmation.RequireDraft"/> is true and <c>statusBefore</c> is
+    /// <see cref="ClassificationStatus.Unclassified"/> → return <see cref="AllergenConfirmOutcome.NotDrafted"/> with
+    /// <c>AllergensBefore</c> = before, <c>StatusBefore</c> = statusBefore, <c>After</c> = null. Nothing written (no
+    /// change to the product, no <c>SaveChangesAsync</c>); the audit factory is <b>not</b> called. Every other status
+    /// (<c>Suggested</c>, <c>Source</c>, <c>Confirmed</c>) proceeds. With <c>RequireDraft</c> false every status
+    /// proceeds.</item>
+    /// <item>Call <see cref="Product.ConfirmAllergens"/>(<see cref="AllergenConfirmation.Allergens"/>,
     /// <see cref="AllergenConfirmation.ReviewedBy"/>, <see cref="AllergenConfirmation.NowUtc"/>) (it normalizes, keeps the
-    /// draft note, sets Confirmed), sets <c>Products.UpdatedAt</c> = <c>NowUtc</c>, and saves.
-    /// Always writes, also when the set is unchanged (re-stamps the reviewer). The caller has already validated the set
-    /// (<see cref="AllergenRules.IsValid"/>), so <c>ConfirmAllergens</c> does not throw for valid input.
-    /// <see cref="AllergenConfirmResult.Found"/> false (nothing written) for an unknown product id.
-    /// <see cref="AllergenConfirmResult.After"/> is the product's review row afterwards, with the real usage count and
-    /// names (as <see cref="ListAsync"/> would return it).
+    /// draft note, sets Confirmed) and set <c>Products.UpdatedAt</c> = <c>NowUtc</c>. Always writes, also when the set is
+    /// unchanged (re-stamps the reviewer). The caller has already validated the set (<see cref="AllergenRules.IsValid"/>),
+    /// so <c>ConfirmAllergens</c> does not throw for valid input.</item>
+    /// <item>Call <see cref="AllergenConfirmation.Audit"/> exactly once with
+    /// <c>new AllergenAuditFacts(before, statusBefore, product.Allergens, product.AllergenDraftConfidence)</c> (the values
+    /// on the tracked product <b>after</b> <c>ConfirmAllergens</c>) and add the returned <see cref="AuditEntry"/> to the
+    /// <b>same</b> context: <c>db.AuditLogs.Add(new AuditLog { ActorId = e.ActorId, Action = e.Action, TargetType =
+    /// e.TargetType, TargetId = e.TargetId, Ip = e.Ip, DetailsJson = e.DetailsJson, At = confirmation.NowUtc })</c>.
+    /// Store the entry's fields verbatim (the Application composes the payload; the store never builds or changes it).
+    /// If the factory throws, nothing is saved and the exception propagates.</item>
+    /// <item>One <c>SaveChangesAsync</c> for both rows (the product update and the audit insert).</item>
+    /// <item>Return <see cref="AllergenConfirmOutcome.Confirmed"/> with <c>AllergensBefore</c> = before,
+    /// <c>StatusBefore</c> = statusBefore and <see cref="AllergenConfirmResult.After"/> = the product's review row
+    /// afterwards, with the real usage count and names (as <see cref="ListAsync"/> would return it).</item>
+    /// </list>
+    /// Never uses <see cref="IAuditLogWriter"/> (that commits on its own unit of work).
     /// </summary>
     Task<AllergenConfirmResult> ConfirmAsync(AllergenConfirmation confirmation, CancellationToken cancellationToken);
 }
@@ -138,19 +164,64 @@ public sealed record AllergenReviewRecord(
     DateTime? ReviewedAt);
 
 /// <summary>An admin's confirmation of one product's allergens (see <see cref="IProductAllergenStore.ConfirmAsync"/>).</summary>
-/// <param name="ProductId">The product (from the URL).</param>
+/// <param name="ProductId">The product (from the URL or the bulk item).</param>
 /// <param name="Allergens">The normalized, valid set (<see cref="Allergen.None"/> = contains none of the 14).</param>
 /// <param name="ReviewedBy">The admin's user id (from the access token).</param>
-/// <param name="NowUtc">Now (UTC): <c>AllergensReviewedAt</c>.</param>
-public sealed record AllergenConfirmation(Guid ProductId, Allergen Allergens, Guid ReviewedBy, DateTime NowUtc);
+/// <param name="NowUtc">Now (UTC): <c>AllergensReviewedAt</c>, <c>Products.UpdatedAt</c> and the audit row's <c>At</c>.</param>
+/// <param name="RequireDraft">
+/// True (bulk "approve this page"): refuse a product whose stored <c>AllergenStatus</c> is
+/// <see cref="ClassificationStatus.Unclassified"/> (no AI draft to approve) with
+/// <see cref="AllergenConfirmOutcome.NotDrafted"/>, writing nothing. The check is made by the store on the tracked
+/// product it is about to write. False (single-product review): any status may be confirmed.
+/// </param>
+/// <param name="Audit">
+/// Builds the audit row from the facts the store saw on the tracked product. Called by the store exactly once, only when
+/// it is about to save a confirmation (never for <see cref="AllergenConfirmOutcome.NotFound"/> or
+/// <see cref="AllergenConfirmOutcome.NotDrafted"/>); the returned entry is inserted in the same <c>SaveChangesAsync</c>
+/// as the product update, with <c>At</c> = <see cref="NowUtc"/>.
+/// </param>
+public sealed record AllergenConfirmation(
+    Guid ProductId,
+    Allergen Allergens,
+    Guid ReviewedBy,
+    DateTime NowUtc,
+    bool RequireDraft,
+    Func<AllergenAuditFacts, AuditEntry> Audit);
+
+/// <summary>What the store saw while confirming, for the audit row (see <see cref="AllergenConfirmation.Audit"/>).</summary>
+/// <param name="AllergensBefore"><c>Products.Allergens</c> as loaded, before <c>ConfirmAllergens</c> (the draft, if any).</param>
+/// <param name="StatusBefore"><c>Products.AllergenStatus</c> as loaded, before <c>ConfirmAllergens</c>.</param>
+/// <param name="AllergensAfter"><c>Products.Allergens</c> after <c>ConfirmAllergens</c> (normalized, what is saved).</param>
+/// <param name="DraftConfidence"><c>Products.AllergenDraftConfidence</c> after <c>ConfirmAllergens</c> (kept; <c>"high"</c>/<c>"low"</c>), or null.</param>
+public sealed record AllergenAuditFacts(
+    Allergen AllergensBefore,
+    ClassificationStatus StatusBefore,
+    Allergen AllergensAfter,
+    string? DraftConfidence);
+
+/// <summary>How <see cref="IProductAllergenStore.ConfirmAsync"/> ended.</summary>
+public enum AllergenConfirmOutcome
+{
+    /// <summary>The product was confirmed and its audit row written (one commit).</summary>
+    Confirmed = 0,
+
+    /// <summary>No such product. Nothing written.</summary>
+    NotFound = 1,
+
+    /// <summary>
+    /// <see cref="AllergenConfirmation.RequireDraft"/> was true and the product had no draft (<c>Unclassified</c>).
+    /// Nothing written.
+    /// </summary>
+    NotDrafted = 2,
+}
 
 /// <summary>The result of <see cref="IProductAllergenStore.ConfirmAsync"/>.</summary>
-/// <param name="Found">False when no such product exists (nothing written).</param>
-/// <param name="AllergensBefore"><c>Products.Allergens</c> before the write (None when not found).</param>
-/// <param name="StatusBefore"><c>Products.AllergenStatus</c> before the write (Unclassified when not found).</param>
-/// <param name="After">The product's review row afterwards; null when not found.</param>
+/// <param name="Outcome">Confirmed, or why nothing was written.</param>
+/// <param name="AllergensBefore"><c>Products.Allergens</c> as loaded (None when not found).</param>
+/// <param name="StatusBefore"><c>Products.AllergenStatus</c> as loaded (Unclassified when not found).</param>
+/// <param name="After">The product's review row afterwards when <see cref="AllergenConfirmOutcome.Confirmed"/>; otherwise null.</param>
 public sealed record AllergenConfirmResult(
-    bool Found,
+    AllergenConfirmOutcome Outcome,
     Allergen AllergensBefore,
     ClassificationStatus StatusBefore,
     AllergenReviewRecord? After);

@@ -2199,7 +2199,11 @@
         "skipped_one": "{{count}} ohitettu (vaatii viljalajin tai pähkinälajin).",
         "skipped_other": "{{count}} ohitettu (vaativat viljalajin tai pähkinälajin).",
         "notFound_one": "{{count}} ei löytynyt.",
-        "notFound_other": "{{count}} ei löytynyt."
+        "notFound_other": "{{count}} ei löytynyt.",
+        "notDrafted_one": "{{count}} tuotetta ilman tekoälyn luonnosta ei hyväksytty.",
+        "notDrafted_other": "{{count}} tuotetta ilman tekoälyn luonnosta ei hyväksytty.",
+        "confirmUndrafted_one": "{{count}} tuotteella ei ole tekoälyn luonnosta, joten se jätetään pois. Tarkista se yksitellen.",
+        "confirmUndrafted_other": "{{count}} tuotteella ei ole tekoälyn luonnosta, joten ne jätetään pois. Tarkista ne yksitellen."
       }
     }
   },

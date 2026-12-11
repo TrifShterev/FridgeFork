@@ -15308,7 +15308,7 @@
           "Admin"
         ],
         "summary": "Confirm a page of products' allergens (Admin)",
-        "description": "`items` (required, 1–100, each `productId` at most once): per product, `allergens` with exactly the rules of `PUT /admin/products/{id}/allergens` (empty list = none of the 14; unknown codes, `gluten` without a cereal or `nuts` without a nut are rejected). Any invalid item rejects the whole request (400, keys like `items[3].allergens`) before anything is stored. Each product is then confirmed like the single endpoint (in-memory catalogue updated, one `products.allergens-reviewed` audit row per product with `bulk: true`). Unknown product ids are skipped and returned in `notFound`, not an error. Returns the confirmed review rows in request order.",
+        "description": "`items` (required, 1–100, each `productId` at most once): per product, `allergens` with exactly the rules of `PUT /admin/products/{id}/allergens` (empty list = none of the 14; unknown codes, `gluten` without a cereal or `nuts` without a nut are rejected). Any invalid item rejects the whole request (400, keys like `items[3].allergens`) before anything is stored. Each product is then confirmed like the single endpoint (in-memory catalogue updated, one `products.allergens-reviewed` audit row per product with `bulk: true`, written in the same commit). A product without an AI draft (`unclassified` at write time) is never confirmed in bulk: it is skipped (nothing stored, no audit row) and returned in `notDrafted`; confirm it on its own with `PUT /admin/products/{id}/allergens`. Unknown product ids are skipped and returned in `notFound`. Neither is an error. Returns the confirmed review rows in request order (`notFound` and `notDrafted` in request order too).",
         "operationId": "ConfirmProductAllergensBulk",
         "requestBody": {
           "content": {
@@ -23420,7 +23420,8 @@
       "ConfirmProductAllergensBulkResponse": {
         "required": [
           "items",
-          "notFound"
+          "notFound",
+          "notDrafted"
         ],
         "type": "object",
         "properties": {
@@ -23438,6 +23439,14 @@
               "format": "uuid"
             },
             "description": "The requested product ids that do not exist (skipped, not an error), in request order."
+          },
+          "notDrafted": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The requested product ids that had no AI draft (`unclassified`) when written (skipped, nothing stored, not an\nerror), in request order. A bulk confirmation never confirms an undrafted product; review those one at a time with\n`PUT /admin/products/{id}/allergens`."
           }
         },
         "description": "The outcome of a bulk allergen confirmation."

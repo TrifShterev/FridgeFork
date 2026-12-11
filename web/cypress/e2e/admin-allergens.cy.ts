@@ -136,6 +136,17 @@ describe('Admin allergen review (one admin login, ordered)', { testIsolation: fa
     cy.get('@neverSent.all').should('have.length', 0);
   });
 
+  it('"Approve this page" ignores products with no AI draft: on the unclassified filter it is disabled and sends nothing', () => {
+    cy.visit('/en/admin/allergens?status=unclassified');
+    cy.wait('@queue');
+    cy.intercept({ method: 'POST', pathname: '/api/v1/admin/allergens/confirm' }).as('bulkNeverSent');
+
+    cy.dataCy('admin-allergens-list').should('be.visible');
+    cy.dataCy('admin-allergens-approve-page').should('be.disabled').and('have.text', t('en', 'admin.allergens.bulk.button', { count: 0 }));
+    cy.dataCy('admin-allergens-approve-page-bottom').should('be.disabled');
+    cy.get('@bulkNeverSent.all').should('have.length', 0);
+  });
+
   it('search and filters change the result count and are written to the URL', () => {
     cy.visit('/en/admin/allergens?status=all');
     cy.wait<unknown, QueueBody>('@queue').then(({ response }) => {

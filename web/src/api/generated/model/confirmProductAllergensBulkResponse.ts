@@ -15,4 +15,10 @@ export interface ConfirmProductAllergensBulkResponse {
   items: AllergenReviewRowDto[];
   /** The requested product ids that do not exist (skipped, not an error), in request order. */
   notFound: string[];
+  /**
+     * The requested product ids that had no AI draft (`unclassified`) when written (skipped, nothing stored, not an
+     * error), in request order. A bulk confirmation never confirms an undrafted product; review those one at a time with
+     * `PUT /admin/products/{id}/allergens`.
+     */
+  notDrafted: string[];
 }
