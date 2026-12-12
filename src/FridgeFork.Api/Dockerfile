@@ -10,11 +10,13 @@
 #   e2e      runtime + curl (for the Compose healthcheck) + a writable /data for the pickup folders. Nothing else
 #            differs: both share runtime-base and the same app layer; curl sits below the app so it stays cached.
 #
-# Base images are pinned to exact patch tags. Keep them in step with global.json (SDK 10.0.402) and the ASP.NET Core
-# packages in Directory.Packages.props (10.0.13): the SDK tag ships the same runtime patch as the aspnet tag.
+# Base images are pinned to exact patch tags: the SDK tag ships the same runtime patch as the aspnet tag (SDK 10.0.405 =
+# runtime 10.0.16). They may run ahead of global.json (10.0.402 is the minimum, rollForward latestFeature) and of the
+# ASP.NET Core packages in Directory.Packages.props, but never behind them. 10.0.16 fixes CVE-2026-128145 (.NET DoS) and
+# CVE-2026-133289 / CVE-2026-136581 (ASP.NET Core DoS); 10.0.15 and older are vulnerable.
 
-ARG SDK_IMAGE=mcr.microsoft.com/dotnet/sdk:10.0.402-noble
-ARG RUNTIME_IMAGE=mcr.microsoft.com/dotnet/aspnet:10.0.13-noble
+ARG SDK_IMAGE=mcr.microsoft.com/dotnet/sdk:10.0.405-noble
+ARG RUNTIME_IMAGE=mcr.microsoft.com/dotnet/aspnet:10.0.16-noble
 
 # ---------------------------------------------------------------------------------------------------------------- build
 FROM --platform=$BUILDPLATFORM ${SDK_IMAGE} AS build

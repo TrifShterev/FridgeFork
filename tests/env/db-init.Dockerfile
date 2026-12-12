@@ -9,10 +9,10 @@
 #   /usr/local/bin/sqlcmd    go-sqlcmd, pinned and checksum-verified (the mssql-tools of the SQL Server 2025 image are not relied on)
 #   /opt/db-init/db-init.sh  the script that creates the database, migrates, creates the runtime login and seeds
 #
-# Base images are pinned to exact patch tags, in step with src/FridgeFork.Api/Dockerfile (SDK 10.0.402, aspnet 10.0.13: the Importer references Microsoft.AspNetCore.App).
+# Base images are pinned to exact patch tags, in step with src/FridgeFork.Api/Dockerfile (SDK 10.0.405, aspnet 10.0.16: the Importer references Microsoft.AspNetCore.App).
 
-ARG SDK_IMAGE=mcr.microsoft.com/dotnet/sdk:10.0.402-noble
-ARG RUNTIME_IMAGE=mcr.microsoft.com/dotnet/aspnet:10.0.13-noble
+ARG SDK_IMAGE=mcr.microsoft.com/dotnet/sdk:10.0.405-noble
+ARG RUNTIME_IMAGE=mcr.microsoft.com/dotnet/aspnet:10.0.16-noble
 
 # ------------------------------------------------------------------------------------------------------------- sqlcmd
 FROM ${RUNTIME_IMAGE} AS sqlcmd
