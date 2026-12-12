@@ -13,15 +13,20 @@ namespace FridgeFork.Application.Admin.Retailers;
 
 // ---------------------------------------------------------------- Contracts
 
-/// <summary>The input of <c>GET /api/v1/admin/shop-hints</c> (the review queue).</summary>
+/// <summary>The input of <c>GET /api/v1/admin/shop-hints</c> (the review queue, or a catalogue search).</summary>
 /// <param name="Lang">The language whose search terms are reviewed.</param>
-/// <param name="Status">The status to list (default <c>draft</c>).</param>
+/// <param name="Status">The status to list (default <c>draft</c>); ignored when <paramref name="Q"/> is given.</param>
 /// <param name="Page">1-based page (default 1).</param>
 /// <param name="PageSize">1..100 (default 25).</param>
-public sealed record ShopHintQueueQuery(Language Lang, ShopHintStatus? Status, int? Page, int? PageSize)
+/// <param name="Q">
+/// A name search in any language (or the external id), 1–100 characters of plain text, or null. When given, every
+/// product matching it is listed, with or without hints, and <paramref name="Status"/> is not applied.
+/// </param>
+public sealed record ShopHintQueueQuery(Language Lang, ShopHintStatus? Status, int? Page, int? PageSize, string? Q = null)
 {
     public const int DefaultPageSize = 25;
     public const int MaxPageSize = 100;
+    public const int MaxSearchLength = 100;
 }
 
 /// <summary>Rules for <see cref="ShopHintQueueQuery"/>.</summary>
@@ -31,12 +36,20 @@ public sealed class ShopHintQueueQueryValidator : AbstractValidator<ShopHintQueu
     {
         RuleFor(q => q.Lang).IsInEnum();
         RuleFor(q => q.Status).IsInEnum().When(q => q.Status is not null);
+        RuleFor(q => q.Q).Cascade(CascadeMode.Stop)
+            .Must(q => q!.Trim().Length <= ShopHintQueueQuery.MaxSearchLength)
+            .WithMessage($"'q' must be at most {ShopHintQueueQuery.MaxSearchLength} characters.")
+            .PlainTextLine()
+            .When(q => !string.IsNullOrWhiteSpace(q.Q));
         RuleFor(q => q.Page).InclusiveBetween(1, 100_000).When(q => q.Page is not null);
         RuleFor(q => q.PageSize).InclusiveBetween(1, ShopHintQueueQuery.MaxPageSize).When(q => q.PageSize is not null);
     }
 }
 
-/// <summary>A product's names, for the reviewer (null where the product has none in that language).</summary>
+/// <summary>
+/// A product's names, for the reviewer: the stored name in each language whatever its translation status (null where the
+/// product has none in that language).
+/// </summary>
 /// <param name="Bg">Bulgarian.</param>
 /// <param name="En">English.</param>
 /// <param name="Fi">Finnish.</param>
@@ -68,8 +81,12 @@ public sealed record ShopHintDto(
     internal static ShopHintDto From(ShopHintRecord record, CatalogueData catalogue, Language language)
     {
         catalogue.Products.TryGetValue(record.ProductId, out var product);
+        catalogue.ProductRows.TryGetValue(record.ProductId, out var row);
+
+        // The reviewer sees every stored name (any translation status, e.g. an unreviewed machine draft), so a product
+        // found by a draft name shows that name; users only ever see the shown names of the index.
         string? NameOf(Language lang) =>
-            product is not null && product.Names.TryGetValue(lang, out var row) && !string.IsNullOrWhiteSpace(row.Name) ? row.Name : null;
+            row?.Names.FirstOrDefault(n => n.Lang == lang && !string.IsNullOrWhiteSpace(n.Name))?.Name;
         return new ShopHintDto(
             record.ProductId,
             product?.NameIn(language),
@@ -103,10 +120,10 @@ public sealed record ShopSearchTermsDto(ShopSearchTermDto? Bg, ShopSearchTermDto
     }
 }
 
-/// <summary>A page of the shop-hint review queue.</summary>
-/// <param name="Items">Products with a hint in the status, most listed first.</param>
+/// <summary>A page of the shop-hint review queue (or of a catalogue search).</summary>
+/// <param name="Items">Products with a hint in the status (or, with <c>q</c>, every product matching it, with or without hints), most listed first.</param>
 /// <param name="Lang">The queried language.</param>
-/// <param name="Status">The queried status.</param>
+/// <param name="Status">The queried status (default <c>draft</c>); not applied when <c>q</c> was given.</param>
 /// <param name="Page">Page number.</param>
 /// <param name="PageSize">Page size.</param>
 /// <param name="TotalCount">Products matching the query.</param>
@@ -192,7 +209,10 @@ public sealed class ReviewShopHintsCommandValidator : AbstractValidator<ReviewSh
 
 /// <summary>
 /// Use case: the shop-hint review queue (Admin and above): products with a search term in <c>lang</c> or a typical pack
-/// in <c>status</c> (default <c>draft</c>), most-listed first, with every name for the reviewer.
+/// in <c>status</c> (default <c>draft</c>), most-listed first, with every name for the reviewer. With a search
+/// (<c>q</c>, trimmed, not blank) it lists every product (not soft-deleted) whose external id or name in any language
+/// contains it, case-insensitive, with or without hints, and the status filter is not applied; ordering and paging stay
+/// the same. This is how an admin reaches a product that has no hints yet.
 /// </summary>
 public sealed class ListShopHintsHandler(IShopHintStore store, CatalogueIndex index, ICurrentUser caller)
 {
@@ -203,7 +223,8 @@ public sealed class ListShopHintsHandler(IShopHintStore store, CatalogueIndex in
         var status = query.Status ?? ShopHintStatus.Draft;
         var page = query.Page ?? 1;
         var pageSize = query.PageSize ?? ShopHintQueueQuery.DefaultPageSize;
-        var result = await store.ListAsync(new ShopHintQuery(query.Lang, status, page, pageSize), cancellationToken);
+        var search = string.IsNullOrWhiteSpace(query.Q) ? null : query.Q.Trim();
+        var result = await store.ListAsync(new ShopHintQuery(query.Lang, status, page, pageSize, search), cancellationToken);
         var catalogue = index.Current;
         return new ShopHintPageResponse(
             [.. result.Items.Select(item => ShopHintDto.From(item, catalogue, query.Lang))],

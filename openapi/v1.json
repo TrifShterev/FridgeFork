@@ -14748,7 +14748,7 @@
           "Admin"
         ],
         "summary": "Shop-hint review queue (Admin)",
-        "description": "Products whose search term in `lang` (`bg`, `en`, `fi`; default the request language) or whose typical pack has `status` (`draft` by default, or `reviewed`), most shopping lists first. Each row has the product's names in every language, both hints as stored (any status) and `listCount`. Paged: `page`, `pageSize` 1–100 (default 25). Users only ever see `reviewed` hints.",
+        "description": "Products whose search term in `lang` (`bg`, `en`, `fi`; default the request language) or whose typical pack has `status` (`draft` by default, or `reviewed`), most shopping lists first. With `q` (trimmed, 1–100 characters of plain text) it lists instead every catalogue product whose external id or name in any language contains `q` (case-insensitive), with or without hints, and `status` is not applied (the response still echoes it); this is how a product without hints is reached. Each row has the product's stored names in every language (any translation status), both hints as stored (any status) and `listCount`. Paged: `page`, `pageSize` 1–100 (default 25). Users only ever see `reviewed` hints.",
         "operationId": "ListShopHints",
         "parameters": [
           {
@@ -14763,6 +14763,13 @@
             "in": "query",
             "schema": {
               "$ref": "#/components/schemas/ShopHintStatus"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -29074,7 +29081,7 @@
             "description": "Finnish."
           }
         },
-        "description": "A product's names, for the reviewer (null where the product has none in that language)."
+        "description": "A product's names, for the reviewer: the stored name in each language whatever its translation status (null where the\nproduct has none in that language)."
       },
       "ProfileDto": {
         "required": [
@@ -31151,14 +31158,14 @@
             "items": {
               "$ref": "#/components/schemas/ShopHintDto"
             },
-            "description": "Products with a hint in the status, most listed first."
+            "description": "Products with a hint in the status (or, with `q`, every product matching it, with or without hints), most listed first."
           },
           "lang": {
             "description": "The queried language.",
             "$ref": "#/components/schemas/Language"
           },
           "status": {
-            "description": "The queried status.",
+            "description": "The queried status (default `draft`); not applied when `q` was given.",
             "$ref": "#/components/schemas/ShopHintStatus"
           },
           "page": {
@@ -31177,7 +31184,7 @@
             "format": "int32"
           }
         },
-        "description": "A page of the shop-hint review queue."
+        "description": "A page of the shop-hint review queue (or of a catalogue search)."
       },
       "ShopHintStatus": {
         "enum": [

@@ -5327,7 +5327,7 @@ export const useRevokeRetailerGrant = <TError = ErrorType<HttpValidationProblemD
 }
 
 /**
- * Products whose search term in `lang` (`bg`, `en`, `fi`; default the request language) or whose typical pack has `status` (`draft` by default, or `reviewed`), most shopping lists first. Each row has the product's names in every language, both hints as stored (any status) and `listCount`. Paged: `page`, `pageSize` 1–100 (default 25). Users only ever see `reviewed` hints.
+ * Products whose search term in `lang` (`bg`, `en`, `fi`; default the request language) or whose typical pack has `status` (`draft` by default, or `reviewed`), most shopping lists first. With `q` (trimmed, 1–100 characters of plain text) it lists instead every catalogue product whose external id or name in any language contains `q` (case-insensitive), with or without hints, and `status` is not applied (the response still echoes it); this is how a product without hints is reached. Each row has the product's stored names in every language (any translation status), both hints as stored (any status) and `listCount`. Paged: `page`, `pageSize` 1–100 (default 25). Users only ever see `reviewed` hints.
  * @summary Shop-hint review queue (Admin)
  */
 export const listShopHints = async (params?: ListShopHintsParams, options?: Parameters<typeof apiFetch>[1]): Promise<ShopHintPageResponse> => {

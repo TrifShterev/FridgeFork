@@ -7,7 +7,8 @@
  */
 
 /**
- * A product's names, for the reviewer (null where the product has none in that language).
+ * A product's names, for the reviewer: the stored name in each language whatever its translation status (null where the
+ * product has none in that language).
  */
 export interface ProductNamesDto {
   /**

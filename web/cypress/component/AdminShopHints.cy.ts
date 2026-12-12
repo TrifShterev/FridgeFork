@@ -164,6 +164,62 @@ describe('ShopHintsPage: saving', () => {
   });
 });
 
+describe('ShopHintsPage: search', () => {
+  it('typing sends q (debounced), disables the status filter and shows the hint', () => {
+    mountPage([hint('p-1')]);
+    dc('admin-shop-hints-search-hint').should('not.exist');
+    dc('admin-shop-hints-filter-status').should('not.be.disabled');
+
+    dc('admin-shop-hints-search').type('  tomato ');
+
+    cy.wait('@list').its('request.url').should('match', /[?&]q=tomato(&|$)/);
+    dc('admin-shop-hints-search-hint').should('contain.text', t('en', 'admin.shopHints.searchHint'));
+    dc('admin-shop-hints-filter-status').should('be.disabled');
+  });
+
+  it('the search box takes at most 100 characters', () => {
+    mountPage([hint('p-1')]);
+
+    dc('admin-shop-hints-search').should('have.attr', 'maxlength', '100').and('have.attr', 'type', 'search');
+  });
+
+  it('a hint-less card has an empty term and pack, no status tags, and name-only Save sends no term and no removeTypicalPack', () => {
+    cy.intercept('PUT', '**/api/v1/admin/products/*/catalogue-hints*', { body: hint('p-1') }).as('put');
+    mountPage([hint('p-1')]);
+
+    dc('admin-shop-hints-term-bg').should('have.value', '');
+    dc('admin-shop-hints-term-en').should('have.value', '');
+    dc('admin-shop-hints-term-fi').should('have.value', '');
+    dc('admin-shop-hints-pack-amount').should('have.value', '');
+    dc('admin-shop-hints-term-status-bg').should('not.exist');
+    dc('admin-shop-hints-term-status-en').should('not.exist');
+    dc('admin-shop-hints-term-status-fi').should('not.exist');
+
+    dc('admin-shop-hints-name-fi').clear().type('Tomaatti');
+    dc('admin-shop-hints-save').click();
+
+    cy.wait('@put').its('request.body').should('deep.equal', {
+      bg: null,
+      en: null,
+      fi: { name: 'Tomaatti', shopSearchTerm: null, removeShopSearchTerm: false },
+      typicalPack: null,
+      removeTypicalPack: false,
+      approve: false,
+    });
+    dc('admin-shop-hints-saved-toast').should('contain.text', t('en', 'admin.shopHints.saved'));
+  });
+
+  it('shows the "no product matches" text when a search finds nothing', () => {
+    mountPage([hint('p-1')]);
+    cy.intercept('GET', LIST, { body: page([]) }).as('empty');
+
+    dc('admin-shop-hints-search').type('zzz');
+
+    cy.wait('@empty');
+    dc('admin-shop-hints-empty').should('contain.text', t('en', 'admin.shopHints.searchEmpty'));
+  });
+});
+
 describe('ShopHintsPage: errors', () => {
   it('a 409 product-translation-missing marks the name field of the language that has a term but no name', () => {
     cy.intercept('PUT', '**/api/v1/admin/products/*/catalogue-hints*', {

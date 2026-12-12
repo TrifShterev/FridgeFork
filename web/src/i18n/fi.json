@@ -1806,6 +1806,9 @@
       "save": "Tallenna asetus"
     },
     "shopHints": {
+      "search": "Hae tuotteita",
+      "searchHint": "Haku kattaa kaikki tuotteet, joilla on kauppavihjeitä tai ei. Tilasuodatinta ei käytetä.",
+      "searchEmpty": "Mikään tuote ei vastaa hakua.",
       "title": "Kauppavihjeet",
       "lead": "Ostoksia varten luonnostellut hakusanat ja tyypilliset pakkauskoot. Ihmiset näkevät vain sen, minkä hyväksyt tässä.",
       "status": {

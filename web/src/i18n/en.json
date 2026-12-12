@@ -1806,6 +1806,9 @@
       "save": "Save setting"
     },
     "shopHints": {
+      "search": "Search products",
+      "searchHint": "Search covers every product, with or without shop hints. The status filter is not applied.",
+      "searchEmpty": "No product matches your search.",
       "title": "Shop hints",
       "lead": "Drafted search words and typical pack sizes for shopping. People only see what you approve here.",
       "status": {
