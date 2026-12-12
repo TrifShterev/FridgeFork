@@ -1,5 +1,6 @@
 using FridgeFork.Application.Translation;
 using FridgeFork.Application.Translation.Ai;
+using FridgeFork.Application.Translation.Allergens;
 using FridgeFork.Application.Translation.Ai.Routing;
 using FridgeFork.Application.Translation.Ai.Routing.Testing;
 using FridgeFork.Application.Translation.Glossary;
@@ -203,6 +204,7 @@ public static partial class AiServiceCollectionExtensions
         services.TryAddSingleton<IBatchTranslationService, BatchTranslationService>();
         services.TryAddSingleton<ICatalogueClassifier, CatalogueClassifier>();
         services.TryAddSingleton<IShopHintDrafter, ShopHintDrafter>();
+        services.TryAddSingleton<IProductAllergenDrafter, ProductAllergenDrafter>();
         services.TryAddSingleton<IRecipePhotoPicker, RecipePhotoPicker>();
         services.TryAddSingleton<IRecipeStructurer, RecipeStructurer>();
         services.TryAddSingleton<IFridgeVisionService, FridgeVisionService>();

@@ -10,14 +10,14 @@ import type { ShopHintDto } from './shopHintDto';
 import type { ShopHintStatus } from './shopHintStatus';
 
 /**
- * A page of the shop-hint review queue.
+ * A page of the shop-hint review queue (or of a catalogue search).
  */
 export interface ShopHintPageResponse {
-  /** Products with a hint in the status, most listed first. */
+  /** Products with a hint in the status (or, with `q`, every product matching it, with or without hints), most listed first. */
   items: ShopHintDto[];
   /** The queried language. */
   lang: Language;
-  /** The queried status. */
+  /** The queried status (default `draft`); not applied when `q` was given. */
   status: ShopHintStatus;
   /** Page number. */
   page: number;

@@ -105,6 +105,37 @@ public static class AiConfigSeeder
             options.VisionDisableReasoningForModelPrefixes.Any(prefix => slug.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)));
     }
 
+    /// <summary>
+    /// Routes for catalog features that a managed snapshot has no row for (a feature added after the database was seeded), built from
+    /// the options exactly like the seed. Only models that already exist in the snapshot are used (matched by slug); a feature whose
+    /// primary model is not stored is skipped, never invented. Pure: no DB or AI call.
+    /// </summary>
+    public static IReadOnlyList<AiFeatureRouteConfig> MissingRoutes(OpenRouterOptions options, AiConfigSnapshot managed, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(managed);
+        var bySlug = managed.Models.GroupBy(m => m.Slug, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().Id, StringComparer.OrdinalIgnoreCase);
+        var missing = new List<AiFeatureRouteConfig>();
+        foreach (var feature in AiFeatureCatalog.All)
+        {
+            if (!feature.CanBeEnabled || managed.Routes.Any(r => r.FeatureKey == feature.Key))
+            {
+                continue;
+            }
+
+            var (primary, fallback) = SlugsOf(options, feature);
+            if (!bySlug.TryGetValue(primary, out var primaryId))
+            {
+                continue;
+            }
+
+            Guid? fallbackId = AiModelFallback.HasFallback(primary, fallback) && fallback is not null && bySlug.TryGetValue(fallback, out var fid) ? fid : null;
+            missing.Add(RouteOf(options, feature, primaryId, fallbackId, now));
+        }
+
+        return missing;
+    }
+
     /// <summary>The route the options give a feature, resolved like the router does (used by the static provider and the legacy builder overloads).</summary>
     public static AiRoute RouteFor(OpenRouterOptions options, AiFeatureInfo feature)
     {

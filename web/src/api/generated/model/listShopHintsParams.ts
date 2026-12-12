@@ -11,6 +11,7 @@ import type { ShopHintStatus } from './shopHintStatus';
 export type ListShopHintsParams = {
 lang?: Language;
 status?: ShopHintStatus;
+q?: string;
 page?: number;
 pageSize?: number;
 };

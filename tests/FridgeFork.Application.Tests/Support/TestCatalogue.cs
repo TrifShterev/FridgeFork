@@ -53,6 +53,13 @@ internal sealed class TestCatalogue
         return this;
     }
 
+    /// <summary>Sets the allergen projection of a declared product (what the reader would project).</summary>
+    public TestCatalogue Allergens(string key, FridgeFork.Domain.Catalogue.Allergen allergens, bool confirmed)
+    {
+        _products[key] = _products[key] with { Allergens = allergens, IsAllergenConfirmed = confirmed };
+        return this;
+    }
+
     /// <summary>Declares plain products (so they can be put in a fridge without any recipe using them).</summary>
     public TestCatalogue Products(params string[] keys)
     {

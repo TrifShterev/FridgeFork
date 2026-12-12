@@ -48,10 +48,21 @@ public sealed class ShopHintStore(DbContextOptions<FridgeForkDbContext> options)
         await using var db = new FridgeForkDbContext(options);
         var status = query.Status;
         var lang = query.Language;
-        var matching = db.Products.AsNoTracking().Where(p =>
-            (p.TypicalPack != null && p.TypicalPackStatus == status)
-            || db.ProductTranslations.Any(t => t.ProductId == p.Id && t.Lang == lang
-                && t.ShopSearchTerm != null && t.ShopSearchTermStatus == status));
+        IQueryable<Product> matching;
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var term = query.Search.Trim().ToLowerInvariant();
+            matching = db.Products.AsNoTracking().Where(p =>
+                (p.ExternalId != null && p.ExternalId.ToLower().Contains(term))
+                || p.Translations.Any(t => t.Name.ToLower().Contains(term)));
+        }
+        else
+        {
+            matching = db.Products.AsNoTracking().Where(p =>
+                (p.TypicalPack != null && p.TypicalPackStatus == status)
+                || db.ProductTranslations.Any(t => t.ProductId == p.Id && t.Lang == lang
+                    && t.ShopSearchTerm != null && t.ShopSearchTermStatus == status));
+        }
 
         var total = await matching.CountAsync(cancellationToken);
         var rows = await matching

@@ -1,5 +1,5 @@
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
-import { useState, type ReactNode, type SubmitEventHandler } from 'react';
+import { useEffect, useState, type ReactNode, type SubmitEventHandler } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { getListShopHintsQueryKey, useListShopHints, useUpdateProductCatalogueHints } from '../../../api/generated/endpoints/admin/admin';
@@ -14,6 +14,7 @@ import { isApiError } from '../../../api/problem';
 import { QueryErrorView } from '../../../app/QueryErrorView';
 import { useLanguage } from '../../../i18n/useLanguage';
 import { formatQuantity } from '../../../lib/quantity';
+import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { Button } from '../../../ui/Button/Button';
 import { cx } from '../../../ui/cx';
 import { Input } from '../../../ui/Input/Input';
@@ -64,7 +65,18 @@ export function ShopHintsPage() {
     );
   };
 
-  const list = useListShopHints({ lang, status, page, pageSize: PAGE_SIZE }, { query: { placeholderData: keepPreviousData, staleTime: 15_000 } });
+  const q = (searchParams.get('q') ?? '').slice(0, 100);
+  const [searchText, setSearchText] = useState(q);
+  const debounced = useDebouncedValue(searchText, 300);
+  useEffect(() => {
+    const trimmed = debounced.trim();
+    if (trimmed !== q) update({ q: trimmed });
+    // Only the debounced text should trigger this; the URL value is what it is compared with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debounced]);
+  const searching = q.trim() !== '';
+
+  const list = useListShopHints({ lang, status, ...(searching ? { q: q.trim() } : {}), page, pageSize: PAGE_SIZE }, { query: { placeholderData: keepPreviousData, staleTime: 15_000 } });
   const totalPages = list.data ? Math.max(1, Math.ceil(list.data.totalCount / list.data.pageSize)) : 1;
   const items = list.data?.items ?? [];
 
@@ -87,7 +99,7 @@ export function ShopHintsPage() {
   } else if (items.length === 0) {
     body = (
       <p className={styles.empty} data-cy="admin-shop-hints-empty">
-        {t(status === ShopHintStatus.draft ? 'admin.shopHints.emptyDraft' : 'admin.shopHints.emptyReviewed')}
+        {t(searching ? 'admin.shopHints.searchEmpty' : status === ShopHintStatus.draft ? 'admin.shopHints.emptyDraft' : 'admin.shopHints.emptyReviewed')}
       </p>
     );
   } else {
@@ -125,6 +137,7 @@ export function ShopHintsPage() {
           onChange={(event) => {
             update({ status: event.target.value === ShopHintStatus.draft ? null : event.target.value });
           }}
+          disabled={searching}
           data-cy="admin-shop-hints-filter-status"
         />
         <Select
@@ -136,7 +149,23 @@ export function ShopHintsPage() {
           }}
           data-cy="admin-shop-hints-filter-language"
         />
+        <Input
+          label={t('admin.shopHints.search')}
+          type="search"
+          value={searchText}
+          maxLength={100}
+          autoComplete="off"
+          onChange={(event) => {
+            setSearchText(event.target.value);
+          }}
+          data-cy="admin-shop-hints-search"
+        />
       </div>
+      {searching ? (
+        <p className={styles.rowMeta} data-cy="admin-shop-hints-search-hint">
+          {t('admin.shopHints.searchHint')}
+        </p>
+      ) : null}
       <ResultCount text={list.data ? t('admin.shopHints.count', { count: list.data.totalCount }) : ''} data-cy="admin-shop-hints-count" />
       {body}
     </div>
@@ -197,13 +226,13 @@ function HintCard({ item, lang }: HintCardProps) {
     if (Object.keys(errors).length > 0 || nextPackError !== undefined) return;
 
     const old = item.typicalPack;
-    const packChanged = pack !== null && (old === null || old.amount !== pack.amount || old.unit !== pack.unit);
+    const packChanged = pack !== null && (old == null || old.amount !== pack.amount || old.unit !== pack.unit);
     const data: UpdateCatalogueHintsRequest = {
       bg: body.bg,
       en: body.en,
       fi: body.fi,
       typicalPack: packChanged ? pack : null,
-      removeTypicalPack: pack === null && old !== null,
+      removeTypicalPack: pack === null && old != null,
       approve,
     };
     if (!approve && !packChanged && !data.removeTypicalPack && body.bg === null && body.en === null && body.fi === null) {

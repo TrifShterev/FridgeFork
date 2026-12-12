@@ -40,6 +40,9 @@ public enum AiTask
 
     /// <summary>Drafting web-shop search terms and typical pack sizes for catalogue products (Smart Shopping Basket). Offline batch only, never at request time.</summary>
     DraftShopHints = 10,
+
+    /// <summary>Drafting the EU Annex II allergens of generic catalogue products. Offline only (importer), never at request time; classification model.</summary>
+    DraftProductAllergens = 11,
 }
 
 /// <summary>One image sent with a request (vision tasks). The bytes are never logged.</summary>

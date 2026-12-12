@@ -35,6 +35,12 @@ public interface IShopHintStore
     /// (<c>COUNT</c> of <c>ShoppingListItems</c> rows of the product, descending), then <c>ProductId</c>. Each row carries
     /// both hints as stored (any status, so the reviewer sees the whole product), plus the list count. One query for the
     /// page, one for <see cref="ShopHintPage.TotalCount"/>.
+    /// <para><b>Search mode</b> (<see cref="ShopHintQuery.Search"/> not null; already trimmed, 1–100 chars): the page
+    /// holds <b>every</b> product (not soft-deleted) whose <c>ExternalId</c> or <c>Name</c> of <b>any</b>
+    /// <c>ProductTranslations</c> row (any language, any translation status) contains the search, case-insensitive
+    /// (<c>ToLower().Contains</c>, as the allergen queue does), <b>with or without</b> hints. The status filter above is
+    /// <b>not</b> applied. Ordering, paging and the row projection are the same (a product without hints has a null
+    /// term, pack and statuses and empty <see cref="ShopHintRecord.Terms"/>).</para>
     /// </summary>
     Task<ShopHintPage> ListAsync(ShopHintQuery query, CancellationToken cancellationToken);
 
@@ -95,10 +101,14 @@ public sealed record ReviewedShopHints(string? ShopSearchTerm, Quantity? Typical
 
 /// <summary>The review queue filter and page.</summary>
 /// <param name="Language">The language whose search terms are reviewed.</param>
-/// <param name="Status">The status to list (Draft for the queue).</param>
+/// <param name="Status">The status to list (Draft for the queue); ignored when <paramref name="Search"/> is set.</param>
 /// <param name="Page">1-based page.</param>
 /// <param name="PageSize">1..100.</param>
-public sealed record ShopHintQuery(Language Language, ShopHintStatus Status, int Page, int PageSize);
+/// <param name="Search">
+/// A trimmed name/external-id search (1–100 chars), or null. When set, every matching product is listed, with or
+/// without hints, and <paramref name="Status"/> is not applied (see <see cref="IShopHintStore.ListAsync"/>).
+/// </param>
+public sealed record ShopHintQuery(Language Language, ShopHintStatus Status, int Page, int PageSize, string? Search = null);
 
 /// <summary>A page of the review queue.</summary>
 /// <param name="Items">The page.</param>

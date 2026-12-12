@@ -44,6 +44,7 @@
     "eatLabel": "Syö",
     "avoidLabel": "Vältä",
     "cook": "Kokkaa tällä ruokavaliolla",
+    "allergyNote": "Ruokavaliosuodattimet eivät sovellu ruoka-allergioihin. Laktoosittomat tuotteet voivat silti sisältää maitoproteiinia. Jos sinulla on allergia, tarkista aina tuotteen pakkausmerkinnät.",
     "disclaimer": "Yleistä tietoa, ei lääketieteellistä neuvontaa. Jos sinulla on allergia, keliakia tai jokin sairaus, keskustele lääkärin tai ravitsemusterapeutin kanssa.",
     "sourcesTitle": "Lähteet",
     "vegetarian": {
@@ -936,7 +937,8 @@
       "retailers": "Kaupat",
       "shopHints": "Kauppavihjeet",
       "features": "Ominaisuuskytkimet",
-      "ai": "Tekoäly"
+      "ai": "Tekoäly",
+      "allergens": "Allergeenit"
     },
     "forbidden": {
       "eyebrow": "Virhe 403",
@@ -1804,6 +1806,9 @@
       "save": "Tallenna asetus"
     },
     "shopHints": {
+      "search": "Hae tuotteita",
+      "searchHint": "Haku kattaa kaikki tuotteet, joilla on kauppavihjeitä tai ei. Tilasuodatinta ei käytetä.",
+      "searchEmpty": "Mikään tuote ei vastaa hakua.",
       "title": "Kauppavihjeet",
       "lead": "Ostoksia varten luonnostellut hakusanat ja tyypilliset pakkauskoot. Ihmiset näkevät vain sen, minkä hyväksyt tässä.",
       "status": {
@@ -2140,6 +2145,68 @@
         "fullLog": "Avaa koko auditointiloki",
         "empty": "Tekoälyn muutoksia ei ole vielä kirjattu.",
         "tableLabel": "Tekoälyn auditointimerkinnät"
+      }
+    },
+    "allergens": {
+      "title": "Allergeenit",
+      "lead": "Tarkista tekoälyn ehdottamat allergeenit. Käyttäjille näytetään vain vahvistetut. Hyväksyntä ilman valintoja tallentaa, ettei tuotteessa ole yhtään 14 allergeenista.",
+      "empty": "Mikään tuote ei vastaa suodattimia.",
+      "count": "{{count}} tuotetta",
+      "search": "Hae tuotteita",
+      "usage_one": "Käytössä {{count}} reseptirivillä",
+      "usage_other": "Käytössä {{count}} reseptirivillä",
+      "status": {
+        "label": "Tila",
+        "all": "Kaikki",
+        "unclassified": "Luokittelematon",
+        "suggested": "Tekoälyn ehdotus",
+        "confirmed": "Vahvistettu",
+        "pending": "Odottaa tarkistusta"
+      },
+      "confidence": {
+        "label": "Tekoälyn varmuus",
+        "any": "Mikä tahansa",
+        "low": "Matala",
+        "high": "Korkea"
+      },
+      "sort": {
+        "label": "Järjestys",
+        "usage": "Eniten käytetyt",
+        "lowFirst": "Matala varmuus ensin"
+      },
+      "rowStatus": {
+        "unclassified": "Luokittelematon",
+        "suggested": "Tekoälyn ehdotus",
+        "confirmed": "Vahvistettu"
+      },
+      "draftConfidence": "Tekoälyn varmuus: {{level}}",
+      "reviewedAt": "Tarkistettu {{date}}",
+      "categories": "Allergeeniluokat",
+      "cereals": "Mitkä viljat?",
+      "nutTypes": "Mitkä pähkinät?",
+      "noneNote": "Ei valintoja: tuote ei sisällä yhtään 14 allergeenista.",
+      "needCereal": "Valitse gluteenille vähintään yksi vilja.",
+      "needNut": "Valitse pähkinöille vähintään yksi pähkinälaji.",
+      "approve": "Hyväksy",
+      "approveNone": "Hyväksy: ei mitään",
+      "bulk": {
+        "button_one": "Hyväksy sivu ({{count}})",
+        "button_other": "Hyväksy sivu ({{count}})",
+        "confirmTitle": "Hyväksytäänkö sivu?",
+        "confirmBody_one": "{{count}} tuote hyväksytään näytetyillä allergeeneilla. {{skipped}} keskeneräistä (viljalaji tai pähkinälaji puuttuu) jää odottamaan.",
+        "confirmBody_other": "{{count}} tuotetta hyväksytään näytetyillä allergeeneilla. {{skipped}} keskeneräistä (viljalaji tai pähkinälaji puuttuu) jää odottamaan.",
+        "confirm_one": "Hyväksy {{count}}",
+        "confirm_other": "Hyväksy {{count}}",
+        "approved_one": "Hyväksytty {{count}} tuote.",
+        "approved_other": "Hyväksytty {{count}} tuotetta.",
+        "skipped_one": "{{count}} ohitettu (vaatii viljalajin tai pähkinälajin).",
+        "skipped_other": "{{count}} ohitettu (vaativat viljalajin tai pähkinälajin).",
+        "notFound_one": "{{count}} ei löytynyt.",
+        "notFound_other": "{{count}} ei löytynyt.",
+        "notDrafted_one": "{{count}} tuotetta ilman tekoälyn luonnosta ei hyväksytty.",
+        "notDrafted_other": "{{count}} tuotetta ilman tekoälyn luonnosta ei hyväksytty.",
+        "confirmUndrafted_one": "{{count}} tuotteella ei ole tekoälyn luonnosta, joten se jätetään pois. Tarkista se yksitellen.",
+        "confirmUndrafted_other": "{{count}} tuotteella ei ole tekoälyn luonnosta, joten ne jätetään pois. Tarkista ne yksitellen."
       }
     }
   },
@@ -3717,7 +3784,8 @@
     "withdraw": "Peruuta sopimus",
     "adminWithdrawals": "Ylläpito: peruutukset",
     "shoppingBasket": "Osta puuttuvat tuotteet",
-    "adminAi": "Ylläpito: tekoälyn hallinta"
+    "adminAi": "Ylläpito: tekoälyn hallinta",
+    "adminAllergens": "Ylläpito: allergeenit"
   },
   "unsaved": {
     "title": "Hylätäänkö muutokset?",
@@ -4660,6 +4728,42 @@
       "opened": "Avattu",
       "noLink": "Tälle tuotteelle ei ole linkkiä",
       "backToReview": "Takaisin tuotteisiin"
+    }
+  },
+  "allergens": {
+    "codes": {
+      "gluten": "Gluteenia sisältävät viljat",
+      "crustaceans": "Äyriäiset",
+      "eggs": "Kananmuna",
+      "fish": "Kala",
+      "peanuts": "Maapähkinät",
+      "soy": "Soijapavut",
+      "milk": "Maito",
+      "nuts": "Pähkinät",
+      "celery": "Selleri",
+      "mustard": "Sinappi",
+      "sesame": "Seesaminsiemenet",
+      "sulphites": "Rikkidioksidi ja sulfiitit",
+      "lupin": "Lupiini",
+      "molluscs": "Nilviäiset"
+    },
+    "cereals": {
+      "wheat": "Vehnä",
+      "rye": "Ruis",
+      "barley": "Ohra",
+      "oats": "Kaura",
+      "spelt": "Speltti",
+      "khorasan": "Khorasan-vehnä"
+    },
+    "nuts": {
+      "almond": "Manteli",
+      "hazelnut": "Hasselpähkinä",
+      "walnut": "Saksanpähkinä",
+      "cashew": "Cashewpähkinä",
+      "pecan": "Pekaanipähkinä",
+      "brazilNut": "Parapähkinä",
+      "pistachio": "Pistaasi",
+      "macadamia": "Macadamiapähkinä"
     }
   }
 }

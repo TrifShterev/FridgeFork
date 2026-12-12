@@ -137,6 +137,9 @@ export function AdminLayout() {
           <NavLink to={paths.adminShopHints(lang)} className={styles.subNavLink} data-cy="admin-nav-shop-hints">
             {t('admin.nav.shopHints')}
           </NavLink>
+          <NavLink to={paths.adminAllergens(lang)} className={styles.subNavLink} data-cy="admin-nav-allergens">
+            {t('admin.nav.allergens')}
+          </NavLink>
           {me.data.capabilities.canManageRecipes ? (
             <NavLink to={paths.adminFeatures(lang)} className={styles.subNavLink} data-cy="admin-nav-features">
               {t('admin.nav.features')}

@@ -126,6 +126,25 @@ describe('Recipe diet pills', () => {
 
     cy.dataCy('recipe-title').should('be.visible');
     cy.dataCy('recipe-diets').should('not.exist');
+    cy.dataCy('diet-allergy-note').should('not.exist');
+  });
+
+  LANGS.forEach((lang) => {
+    it(`/${lang}: the allergy note follows the pills when the recipe has diets`, () => {
+      withDiets(DIETS);
+      cy.visit(RECIPE_PATH(lang));
+
+      cy.dataCy('recipe-diets').should('be.visible');
+      cy.dataCy('diet-allergy-note').should('be.visible').and('have.text', t(lang, 'diets.allergyNote'));
+      cy.dataCy('recipe-diets').next().should('have.attr', 'data-cy', 'diet-allergy-note');
+    });
+  });
+
+  it('the diets disclaimer of the diets page is unchanged by the recipe note', () => {
+    cy.visit('/en/diets');
+
+    cy.dataCy('diets-disclaimer').should('have.text', t('en', 'diets.disclaimer'));
+    cy.dataCy('diet-allergy-note').should('have.length', 1);
   });
 });
 

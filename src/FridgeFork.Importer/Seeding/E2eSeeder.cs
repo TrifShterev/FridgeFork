@@ -476,6 +476,7 @@ internal static class E2eSeeder
                     UpdatedAt = now,
                 };
                 product.SuggestDietTraits(traits);
+                ApplySeedAllergens(product, seed.Key, now);
                 foreach (var w in wanted)
                 {
                     product.Translations.Add(new ProductTranslation
@@ -504,9 +505,14 @@ internal static class E2eSeeder
                     dirty = true;
                 }
 
+                if (ApplySeedAllergens(product, seed.Key, now))
+                {
+                    dirty = true;
+                }
+
                 foreach (var w in wanted)
                 {
-                    var translation = product.Translations.FirstOrDefault(t => t.Lang == w.Lang);
+                    var translation =product.Translations.FirstOrDefault(t => t.Lang == w.Lang);
                     if (translation is null)
                     {
                         product.Translations.Add(new ProductTranslation
@@ -540,6 +546,35 @@ internal static class E2eSeeder
 
         await db.SaveChangesAsync(ct);
         return (inserted, updated, unchanged, ids);
+    }
+
+    /// <summary>Brings a seeded product's allergens in step with <see cref="E2eSeedData.ProductAllergens"/>; returns whether anything changed.</summary>
+    private static bool ApplySeedAllergens(Product product, string key, DateTime now)
+    {
+        if (!E2eSeedData.ProductAllergens.TryGetValue(key, out var wanted))
+        {
+            return false;
+        }
+
+        var normalized = AllergenRules.Normalize(wanted.Allergens);
+        if (wanted.Confirmed)
+        {
+            if (product.AllergenStatus == ClassificationStatus.Confirmed && product.Allergens == normalized)
+            {
+                return false;
+            }
+
+            product.ConfirmAllergens(wanted.Allergens, null, now);
+            return true;
+        }
+
+        if (product.AllergenStatus == ClassificationStatus.Suggested && product.Allergens == normalized
+            && product.AllergenDraftConfidence == wanted.Confidence && product.AllergenDraftReason == wanted.Reason)
+        {
+            return false;
+        }
+
+        return product.SuggestAllergens(wanted.Allergens, wanted.Confidence, wanted.Reason);
     }
 
     // ------------------------------------------------------------------ recipes

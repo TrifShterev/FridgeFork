@@ -229,6 +229,7 @@ internal static class AdminRetailerEndpoints
         admin.MapGet("/shop-hints", async Task<Results<Ok<ShopHintPageResponse>, ValidationProblem>> (
                 [FromQuery(Name = "lang"), EnumParameter(typeof(Language))] string? lang,
                 [FromQuery(Name = "status"), EnumParameter(typeof(ShopHintStatus))] string? status,
+                [FromQuery(Name = "q")] string? q,
                 [FromQuery(Name = "page")] int? page,
                 [FromQuery(Name = "pageSize")] int? pageSize,
                 ListShopHintsHandler handler,
@@ -243,7 +244,7 @@ internal static class AdminRetailerEndpoints
                     return unknownValue;
                 }
 
-                var query = new ShopHintQueueQuery(language ?? context.GetRequestLanguage(), parsedStatus, page, pageSize);
+                var query = new ShopHintQueueQuery(language ?? context.GetRequestLanguage(), parsedStatus, page, pageSize, q);
                 if (await ValidationFilter<ShopHintQueueQuery>.CheckAsync(context, query) is { } invalid)
                 {
                     return invalid;
@@ -256,9 +257,12 @@ internal static class AdminRetailerEndpoints
             .WithSummary("Shop-hint review queue (Admin)")
             .WithDescription(
                 "Products whose search term in `lang` (`bg`, `en`, `fi`; default the request language) or whose typical " +
-                "pack has `status` (`draft` by default, or `reviewed`), most shopping lists first. Each row has the " +
-                "product's names in every language, both hints as stored (any status) and `listCount`. Paged: `page`, " +
-                "`pageSize` 1–100 (default 25). Users only ever see `reviewed` hints.");
+                "pack has `status` (`draft` by default, or `reviewed`), most shopping lists first. With `q` (trimmed, " +
+                "1–100 characters of plain text) it lists instead every catalogue product whose external id or name in " +
+                "any language contains `q` (case-insensitive), with or without hints, and `status` is not applied (the " +
+                "response still echoes it); this is how a product without hints is reached. Each row has the product's " +
+                "stored names in every language (any translation status), both hints as stored (any status) and " +
+                "`listCount`. Paged: `page`, `pageSize` 1–100 (default 25). Users only ever see `reviewed` hints.");
 
         admin.MapPut("/products/{id:guid}/shop-hints", async Task<Results<Ok<ShopHintDto>, ValidationProblem>> (
                 Guid id,

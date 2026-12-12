@@ -50,6 +50,8 @@ internal static class ApiV1Endpoints
         // /me/shopping-basket (MapMe).
         v1.MapAdminRetailers();
 
+        // Allergen labelling (Phase 1): Admin → Allergens, the review queue and confirmations of product allergens.
+        v1.MapAdminAllergens();
         // Admin → Feature switches (/admin/features/{key}): the global switch and per-company overrides (smart-basket).
         v1.MapAdminFeatures();
 

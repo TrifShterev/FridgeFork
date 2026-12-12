@@ -2,6 +2,7 @@ using FluentValidation;
 using FridgeFork.Application.Abstractions.Spins;
 using FridgeFork.Application.Admin;
 using FridgeFork.Application.Admin.Ai;
+using FridgeFork.Application.Admin.Allergens;
 using FridgeFork.Application.Admin.Audit;
 using FridgeFork.Application.Admin.Catalogue;
 using FridgeFork.Application.Admin.Comments;
@@ -565,6 +566,17 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<ReviewShopHintsCommand>, ReviewShopHintsCommandValidator>();
         services.TryAddSingleton<IValidator<UpdateCatalogueHintsRequest>, UpdateCatalogueHintsRequestValidator>();
         services.TryAddSingleton<IValidator<UpdateCatalogueHintsCommand>, UpdateCatalogueHintsCommandValidator>();
+
+        // Allergen labelling, Phase 1: the admin allergen review (/admin/allergens, /admin/products/{id}/allergens).
+        // IProductAllergenStore comes from AddPersistence(). Drafts are made offline by the importer; no AI port here.
+        services.TryAddScoped<GetAllergenReviewPageHandler>();
+        services.TryAddScoped<GetAllergenCodesHandler>();
+        services.TryAddScoped<ConfirmProductAllergensHandler>();
+        services.TryAddSingleton<IValidator<AllergenReviewQueueQuery>, AllergenReviewQueueQueryValidator>();
+        services.TryAddSingleton<IValidator<ConfirmProductAllergensRequest>, ConfirmProductAllergensRequestValidator>();
+        services.TryAddSingleton<IValidator<ConfirmProductAllergensCommand>, ConfirmProductAllergensCommandValidator>();
+        services.TryAddScoped<ConfirmProductAllergensBulkHandler>();
+        services.TryAddSingleton<IValidator<ConfirmProductAllergensBulkRequest>, ConfirmProductAllergensBulkRequestValidator>();
 
         // SuperAdmin → AI Management (/admin/ai). The ports come from elsewhere: IAiConfigStore, IAiUsageReader and
         // IAiModelTestStore from AddPersistence(); IAiRouteProvider, IAiModelDiscovery and IAiModelTester from AddAi();

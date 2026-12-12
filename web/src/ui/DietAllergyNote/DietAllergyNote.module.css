@@ -1,0 +1,16 @@
+.note {
+  margin: 0;
+  padding: var(--ff-space-3) var(--ff-space-4);
+  border: var(--ff-border-width) solid var(--ff-color-line-strong);
+  border-radius: var(--ff-radius-md);
+  background: var(--ff-color-surface-side);
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-sm);
+  line-height: 1.5;
+}
+
+.compact {
+  flex: 1 0 100%;
+  padding: var(--ff-space-2) var(--ff-space-3);
+  font-size: var(--ff-text-small);
+}

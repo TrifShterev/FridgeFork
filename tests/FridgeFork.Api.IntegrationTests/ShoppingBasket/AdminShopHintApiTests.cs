@@ -133,6 +133,146 @@ public sealed class AdminShopHintApiTests(SqlServerFixture database) : BasketTes
         (await TestApp.JsonAsync(response)).GetProperty("lang").GetString().ShouldBe("bg");
     }
 
+    // ---------------------------------------------------------------- the search (q)
+
+    [Theory]
+    [InlineData("Брашн", "a0000002")] // BG name fragment
+    [InlineData("flou", "a0000002")] // EN name, lower case
+    [InlineData("JAUH", "a0000002")] // FI name, upper case
+    [InlineData("sugar dra", "a0000007")] // EN name with Machine/Draft status
+    [InlineData("  EXT-fl  ", "a0000002")] // ExternalId fragment, trimmed, case-insensitive
+    public async Task Search_FindsAHintlessProduct_ByAnyNameOrExternalId_CaseInsensitive(string q, string idPrefix)
+    {
+        await StartBasketAsync();
+        var (_, admin) = await AdminAsync();
+        await WithDbAsync(async db =>
+        {
+            (await db.Products.SingleAsync(p => p.Id == ShoppingSeed.Flour, Token)).ExternalId = "ext-flour-01";
+            await db.SaveChangesAsync(Token);
+        });
+
+        var queue = await QueueAsync(admin.AccessToken, "lang=fi&q=" + Uri.EscapeDataString(q));
+
+        ProductsOf(queue).ShouldBe([Guid.Parse($"{idPrefix}-0000-0000-0000-000000000000")]);
+        var row = queue.GetProperty("items")[0];
+        row.GetProperty("shopSearchTerm").ValueKind.ShouldBe(JsonValueKind.Null);
+        row.GetProperty("typicalPack").ValueKind.ShouldBe(JsonValueKind.Null);
+    }
+
+    [Fact]
+    public async Task Search_NamesCarryTheStoredNameWhateverItsStatus_WhileTheDisplayNameFollowsTheRules()
+    {
+        await StartBasketAsync();
+        var (_, admin) = await AdminAsync();
+
+        var queue = await QueueAsync(admin.AccessToken, "lang=en&q=" + Uri.EscapeDataString("Захар"));
+
+        var row = queue.GetProperty("items").EnumerateArray().ShouldHaveSingleItem();
+        row.GetProperty("names").GetProperty("en").GetString().ShouldBe("Sugar draft", "the unreviewed Machine/Draft name is shown to the reviewer");
+        row.GetProperty("names").GetProperty("bg").GetString().ShouldBe("Захар");
+        row.GetProperty("names").GetProperty("fi").GetString().ShouldBe("Sokeri");
+        row.GetProperty("name").GetString().ShouldBe("Захар", "users see the Bulgarian name while the English one is a draft");
+    }
+
+    [Fact]
+    public async Task Search_IgnoresTheStatusFilter_IsPaged_AndOrderedByListCountThenProduct()
+    {
+        await StartBasketAsync();
+        var (_, admin) = await AdminAsync();
+        var (_, shopper) = await AccountAsync();
+        await AddOkAsync(shopper.AccessToken, [], ShoppingSeed.Egg);
+        await SetTermAsync(ShoppingSeed.Milk, Language.Fi, "maito", ShopHintStatus.Reviewed);
+
+        // "a" matches several names; Egg is on a list so it comes first.
+        var draft = await QueueAsync(admin.AccessToken, "lang=fi&status=draft&q=a&pageSize=3");
+        var reviewed = await QueueAsync(admin.AccessToken, "lang=fi&status=reviewed&q=a&pageSize=3");
+        var second = await QueueAsync(admin.AccessToken, "lang=fi&q=a&pageSize=3&page=2");
+
+        ProductsOf(draft).ShouldBe(ProductsOf(reviewed));
+        draft.GetProperty("status").GetString().ShouldBe("draft");
+        reviewed.GetProperty("status").GetString().ShouldBe("reviewed", "the response still echoes the status");
+        ProductsOf(draft)[0].ShouldBe(ShoppingSeed.Egg);
+        ProductsOf(draft).Length.ShouldBe(3);
+        draft.GetProperty("totalCount").GetInt32().ShouldBeGreaterThan(3);
+        second.GetProperty("page").GetInt32().ShouldBe(2);
+        ProductsOf(second).Intersect(ProductsOf(draft)).ShouldBeEmpty();
+        second.GetProperty("totalCount").GetInt32().ShouldBe(draft.GetProperty("totalCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task Search_WithNoMatch_IsAnEmptyPage_AndABlankQBehavesAsNoSearch()
+    {
+        await StartBasketAsync();
+        var (_, admin) = await AdminAsync();
+        await SetTermAsync(ShoppingSeed.Milk, Language.Fi, "maito", ShopHintStatus.Draft);
+
+        var none = await QueueAsync(admin.AccessToken, "lang=fi&q=zzzzqqq");
+        var blank = await QueueAsync(admin.AccessToken, "lang=fi&q=%20%20");
+
+        none.GetProperty("totalCount").GetInt32().ShouldBe(0);
+        ProductsOf(none).ShouldBeEmpty();
+        ProductsOf(blank).ShouldBe([ShoppingSeed.Milk], "a blank q is the plain draft queue");
+    }
+
+    [Fact]
+    public async Task Search_AFoundHintlessProduct_CanBeRenamed_ThroughCatalogueHints()
+    {
+        await StartBasketAsync();
+        var (_, admin) = await AdminAsync();
+        var found = ProductsOf(await QueueAsync(admin.AccessToken, "lang=fi&q=basil")).ShouldHaveSingleItem();
+
+        using var put = await App.SendAsync(HttpMethod.Put, $"/api/v1/admin/products/{found}/catalogue-hints?lang=fi", new { fi = new { name = "Tuore basilika" } }, admin.AccessToken);
+
+        put.StatusCode.ShouldBe(HttpStatusCode.OK, await put.Content.ReadAsStringAsync(Token));
+        (await TestApp.JsonAsync(put)).GetProperty("names").GetProperty("fi").GetString().ShouldBe("Tuore basilika");
+        var again = await QueueAsync(admin.AccessToken, "lang=fi&q=" + Uri.EscapeDataString("tuore"));
+        ProductsOf(again).ShouldBe([ShoppingSeed.Basil]);
+    }
+
+    [Fact]
+    public async Task Search_NeedsAnAdmin_GuestIs401_ANonAdminIs403()
+    {
+        await StartBasketAsync();
+        var (_, pro) = await AccountAsync();
+
+        using var guest = await App.GetAsync($"{QueueUrl}?q=milk", null);
+        using var nonAdmin = await App.GetAsync($"{QueueUrl}?q=milk", pro.AccessToken);
+
+        guest.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        nonAdmin.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Theory]
+    [InlineData(101, true)]
+    [InlineData(100, false)]
+    public async Task Search_QOver100Characters_Is400(int length, bool rejected)
+    {
+        await StartBasketAsync();
+        var (_, admin) = await AdminAsync();
+
+        using var response = await App.GetAsync($"{QueueUrl}?lang=fi&q={new string('a', length)}", admin.AccessToken);
+
+        if (rejected)
+        {
+            await response.ShouldBeValidationProblemAsync();
+        }
+        else
+        {
+            response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+    }
+
+    [Fact]
+    public async Task Search_AMultiLineQ_Is400()
+    {
+        await StartBasketAsync();
+        var (_, admin) = await AdminAsync();
+
+        using var response = await App.GetAsync($"{QueueUrl}?lang=fi&q=a%0Ab", admin.AccessToken);
+
+        await response.ShouldBeValidationProblemAsync();
+    }
+
     // ---------------------------------------------------------------- the review
 
     [Fact]

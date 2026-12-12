@@ -8,6 +8,7 @@ import { SeoHead } from '../../seo/SeoHead';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { cx } from '../../ui/cx';
+import { DietAllergyNote } from '../../ui/DietAllergyNote/DietAllergyNote';
 import {
   CheckIcon,
   DietLeafIcon,
@@ -77,6 +78,7 @@ export function DietsPage() {
         <p className={styles.lead} data-cy="diets-lead">
           {t('diets.lead')}
         </p>
+        <DietAllergyNote />
       </header>
 
       <p className={styles.activeBar} aria-live="polite" data-cy="diets-active">

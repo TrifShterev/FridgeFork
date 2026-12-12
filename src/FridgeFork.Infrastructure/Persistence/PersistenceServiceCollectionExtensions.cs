@@ -42,6 +42,7 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<ICatalogueReader, CatalogueReader>();
         services.AddScoped<IRecipeDetailReader, RecipeDetailReader>();
         services.AddScoped<IReviewQueueReader, ReviewQueueReader>();
+        services.AddScoped<IProductAllergenStore, ProductAllergenStore>();
         services.AddScoped<ITranslationApprovalStore, TranslationApprovalStore>();
         services.AddScoped<IAdminRecipeStore, AdminRecipeStore>();
         services.AddScoped<IAdminRecipeSearch, AdminRecipeSearch>();

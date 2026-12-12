@@ -121,6 +121,18 @@ import type {
 } from '../../model/aiUsageReportDto';
 
 import type {
+  AllergenCodesResponse
+} from '../../model/allergenCodesResponse';
+
+import type {
+  AllergenReviewPageResponse
+} from '../../model/allergenReviewPageResponse';
+
+import type {
+  AllergenReviewRowDto
+} from '../../model/allergenReviewRowDto';
+
+import type {
   ApprovalPreviewRequest
 } from '../../model/approvalPreviewRequest';
 
@@ -159,6 +171,18 @@ import type {
 import type {
   ConfirmClassificationRequest
 } from '../../model/confirmClassificationRequest';
+
+import type {
+  ConfirmProductAllergensBulkRequest
+} from '../../model/confirmProductAllergensBulkRequest';
+
+import type {
+  ConfirmProductAllergensBulkResponse
+} from '../../model/confirmProductAllergensBulkResponse';
+
+import type {
+  ConfirmProductAllergensRequest
+} from '../../model/confirmProductAllergensRequest';
 
 import type {
   CreateCompanyAdminRequest
@@ -239,6 +263,10 @@ import type {
 import type {
   ListAiUsageErrorsParams
 } from '../../model/listAiUsageErrorsParams';
+
+import type {
+  ListAllergenReviewParams
+} from '../../model/listAllergenReviewParams';
 
 import type {
   ListAuditLogParams
@@ -5299,7 +5327,7 @@ export const useRevokeRetailerGrant = <TError = ErrorType<HttpValidationProblemD
 }
 
 /**
- * Products whose search term in `lang` (`bg`, `en`, `fi`; default the request language) or whose typical pack has `status` (`draft` by default, or `reviewed`), most shopping lists first. Each row has the product's names in every language, both hints as stored (any status) and `listCount`. Paged: `page`, `pageSize` 1–100 (default 25). Users only ever see `reviewed` hints.
+ * Products whose search term in `lang` (`bg`, `en`, `fi`; default the request language) or whose typical pack has `status` (`draft` by default, or `reviewed`), most shopping lists first. With `q` (trimmed, 1–100 characters of plain text) it lists instead every catalogue product whose external id or name in any language contains `q` (case-insensitive), with or without hints, and `status` is not applied (the response still echoes it); this is how a product without hints is reached. Each row has the product's stored names in every language (any translation status), both hints as stored (any status) and `listCount`. Paged: `page`, `pageSize` 1–100 (default 25). Users only ever see `reviewed` hints.
  * @summary Shop-hint review queue (Admin)
  */
 export const listShopHints = async (params?: ListShopHintsParams, options?: Parameters<typeof apiFetch>[1]): Promise<ShopHintPageResponse> => {
@@ -5577,6 +5605,392 @@ export const useUpdateProductCatalogueHints = <TError = ErrorType<HttpValidation
         TContext
       > => {
       return useMutation(getUpdateProductCatalogueHintsMutationOptions(options), queryClient);
+    }
+    export const getListAllergenReviewUrl = (params?: ListAllergenReviewParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/allergens?${stringifiedParams}` : `/api/v1/admin/allergens`
+}
+
+/**
+ * Catalogue products for the allergen review. `status`: `all` (default), `unclassified`, `suggested`, `confirmed` or `pending` (not confirmed yet). `confidence`: `any` (default), `low` or `high` (the AI draft's confidence; rows without a draft note are excluded by `low`/`high`). `q` (max 100 chars plain text) searches the name in any language and the external id. `sort`: `usage` (default, most recipe ingredient lines first) or `lowFirst` (low-confidence drafts first, then by usage). Paged: `page`, `pageSize` 1–100 (default 25). Each row has the names in every language, `usageCount`, the stored `allergens` codes (the AI draft when `suggested`), `status`, `draftConfidence`, `draftReason` and `reviewedAt`. Users only ever see `confirmed` allergens.
+ * @summary Allergen review queue (Admin)
+ */
+export const listAllergenReview = async (params?: ListAllergenReviewParams, options?: Parameters<typeof apiFetch>[1]): Promise<AllergenReviewPageResponse> => {
+
+  return apiFetch<AllergenReviewPageResponse>(getListAllergenReviewUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAllergenReviewQueryKey = (params?: ListAllergenReviewParams,) => {
+    return [
+    `/api/v1/admin/allergens`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAllergenReviewQueryOptions = <TData = Awaited<ReturnType<typeof listAllergenReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: ListAllergenReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAllergenReview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAllergenReviewQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAllergenReview>>> = ({ signal }) => listAllergenReview(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAllergenReview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAllergenReviewQueryResult = NonNullable<Awaited<ReturnType<typeof listAllergenReview>>>
+export type ListAllergenReviewQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useListAllergenReview<TData = Awaited<ReturnType<typeof listAllergenReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  ListAllergenReviewParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAllergenReview>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAllergenReview>>,
+          TError,
+          Awaited<ReturnType<typeof listAllergenReview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAllergenReview<TData = Awaited<ReturnType<typeof listAllergenReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAllergenReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAllergenReview>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAllergenReview>>,
+          TError,
+          Awaited<ReturnType<typeof listAllergenReview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAllergenReview<TData = Awaited<ReturnType<typeof listAllergenReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAllergenReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAllergenReview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Allergen review queue (Admin)
+ */
+
+export function useListAllergenReview<TData = Awaited<ReturnType<typeof listAllergenReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAllergenReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAllergenReview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAllergenReviewQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getGetAllergenCodesUrl = () => {
+
+
+
+
+  return `/api/v1/admin/allergens/codes`
+}
+
+/**
+ * The allergen codes in display order, grouped: the 14 EU Annex II `categories`, the gluten `cereals` and the tree `nuts`. A cereal code implies `gluten`, a nut code implies `nuts`; `gluten` needs a cereal and `nuts` needs a nut. The UI translates the codes.
+ * @summary Allergen codes for the review editor (Admin)
+ */
+export const getAllergenCodes = async ( options?: Parameters<typeof apiFetch>[1]): Promise<AllergenCodesResponse> => {
+
+  return apiFetch<AllergenCodesResponse>(getGetAllergenCodesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAllergenCodesQueryKey = () => {
+    return [
+    `/api/v1/admin/allergens/codes`
+    ] as const;
+    }
+
+
+export const getGetAllergenCodesQueryOptions = <TData = Awaited<ReturnType<typeof getAllergenCodes>>, TError = ErrorType<ProblemDetails>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllergenCodes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAllergenCodesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAllergenCodes>>> = ({ signal }) => getAllergenCodes({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAllergenCodes>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAllergenCodesQueryResult = NonNullable<Awaited<ReturnType<typeof getAllergenCodes>>>
+export type GetAllergenCodesQueryError = ErrorType<ProblemDetails>
+
+
+export function useGetAllergenCodes<TData = Awaited<ReturnType<typeof getAllergenCodes>>, TError = ErrorType<ProblemDetails>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllergenCodes>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAllergenCodes>>,
+          TError,
+          Awaited<ReturnType<typeof getAllergenCodes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAllergenCodes<TData = Awaited<ReturnType<typeof getAllergenCodes>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllergenCodes>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAllergenCodes>>,
+          TError,
+          Awaited<ReturnType<typeof getAllergenCodes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAllergenCodes<TData = Awaited<ReturnType<typeof getAllergenCodes>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllergenCodes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Allergen codes for the review editor (Admin)
+ */
+
+export function useGetAllergenCodes<TData = Awaited<ReturnType<typeof getAllergenCodes>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllergenCodes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAllergenCodesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getConfirmProductAllergensUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/products/${id}/allergens`
+}
+
+/**
+ * `allergens` (required): every code the generic product contains (see `GET /admin/allergens/codes`); an empty list confirms "none of the 14". Unknown codes are rejected (400). A cereal adds `gluten` and a nut adds `nuts`; `gluten` without a cereal or `nuts` without a nut is rejected (400). Stored as `confirmed` with the reviewer and time; the AI draft note is kept. The in-memory catalogue is updated at once. 404 unknown product. Audited (`products.allergens-reviewed`: old and new codes, status before). Returns the product's review row afterwards.
+ * @summary Confirm a product's allergens (Admin)
+ */
+export const confirmProductAllergens = async (id: string,
+    confirmProductAllergensRequest: ConfirmProductAllergensRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AllergenReviewRowDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<AllergenReviewRowDto>(getConfirmProductAllergensUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(confirmProductAllergensRequest)
+  }
+);}
+
+
+
+
+
+export const getConfirmProductAllergensMutationKey = () => ['confirmProductAllergens'] as const;
+
+export const getConfirmProductAllergensMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmProductAllergens>>, TError,ConfirmProductAllergensMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmProductAllergens>>, TError,ConfirmProductAllergensMutationVariables, TContext> => {
+
+const mutationKey = getConfirmProductAllergensMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmProductAllergens>>, ConfirmProductAllergensMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  confirmProductAllergens(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmProductAllergensMutationResult = NonNullable<Awaited<ReturnType<typeof confirmProductAllergens>>>
+    export type ConfirmProductAllergensMutationBody = BodyType<ConfirmProductAllergensRequest>
+    export type ConfirmProductAllergensMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type ConfirmProductAllergensMutationVariables = {id: string;data: BodyType<ConfirmProductAllergensRequest>}
+
+    /**
+ * @summary Confirm a product's allergens (Admin)
+ */
+export const useConfirmProductAllergens = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmProductAllergens>>, TError,ConfirmProductAllergensMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmProductAllergens>>,
+        TError,
+        ConfirmProductAllergensMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmProductAllergensMutationOptions(options), queryClient);
+    }
+    export const getConfirmProductAllergensBulkUrl = () => {
+
+
+
+
+  return `/api/v1/admin/allergens/confirm`
+}
+
+/**
+ * `items` (required, 1–100, each `productId` at most once): per product, `allergens` with exactly the rules of `PUT /admin/products/{id}/allergens` (empty list = none of the 14; unknown codes, `gluten` without a cereal or `nuts` without a nut are rejected). Any invalid item rejects the whole request (400, keys like `items[3].allergens`) before anything is stored. Each product is then confirmed like the single endpoint (in-memory catalogue updated, one `products.allergens-reviewed` audit row per product with `bulk: true`, written in the same commit). A product without an AI draft (`unclassified` at write time) is never confirmed in bulk: it is skipped (nothing stored, no audit row) and returned in `notDrafted`; confirm it on its own with `PUT /admin/products/{id}/allergens`. Unknown product ids are skipped and returned in `notFound`. Neither is an error. Returns the confirmed review rows in request order (`notFound` and `notDrafted` in request order too).
+ * @summary Confirm a page of products' allergens (Admin)
+ */
+export const confirmProductAllergensBulk = async (confirmProductAllergensBulkRequest: ConfirmProductAllergensBulkRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ConfirmProductAllergensBulkResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<ConfirmProductAllergensBulkResponse>(getConfirmProductAllergensBulkUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(confirmProductAllergensBulkRequest)
+  }
+);}
+
+
+
+
+
+export const getConfirmProductAllergensBulkMutationKey = () => ['confirmProductAllergensBulk'] as const;
+
+export const getConfirmProductAllergensBulkMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmProductAllergensBulk>>, TError,ConfirmProductAllergensBulkMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmProductAllergensBulk>>, TError,ConfirmProductAllergensBulkMutationVariables, TContext> => {
+
+const mutationKey = getConfirmProductAllergensBulkMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmProductAllergensBulk>>, ConfirmProductAllergensBulkMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  confirmProductAllergensBulk(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmProductAllergensBulkMutationResult = NonNullable<Awaited<ReturnType<typeof confirmProductAllergensBulk>>>
+    export type ConfirmProductAllergensBulkMutationBody = BodyType<ConfirmProductAllergensBulkRequest>
+    export type ConfirmProductAllergensBulkMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type ConfirmProductAllergensBulkMutationVariables = {data: BodyType<ConfirmProductAllergensBulkRequest>}
+
+    /**
+ * @summary Confirm a page of products' allergens (Admin)
+ */
+export const useConfirmProductAllergensBulk = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmProductAllergensBulk>>, TError,ConfirmProductAllergensBulkMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmProductAllergensBulk>>,
+        TError,
+        ConfirmProductAllergensBulkMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmProductAllergensBulkMutationOptions(options), queryClient);
     }
     export const getGetFeatureSwitchUrl = (key: string,) => {
 
