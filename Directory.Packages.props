@@ -4,17 +4,14 @@
     New packages or version bumps: ask application-api in your handoff.
     Rule: every Microsoft.* 10.x package stays on the same patch ($(MicrosoftExtensionsVersion));
     EF Core must match the dotnet-ef tool in .config/dotnet-tools.json.
-    Temporary exception (2026-12, Patch Tuesday 10.0.16): Microsoft.Extensions.* is one patch ahead of ASP.NET Core /
-    EF Core because the Microsoft.Extensions.Identity.Core security pin below needs the 10.0.16 Microsoft.Extensions.*
-    packages. Bring AspNetCoreVersion + EfCoreVersion (and dotnet-ef) up to the same patch in the next update.
   -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <!-- Transitive pinning: a PackageVersion below also pins that package when it arrives transitively
          (used to lift vulnerable transitive dependencies, see "Security pins"). -->
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
-    <AspNetCoreVersion>10.0.13</AspNetCoreVersion>
-    <EfCoreVersion>10.0.13</EfCoreVersion>
+    <AspNetCoreVersion>10.0.16</AspNetCoreVersion>
+    <EfCoreVersion>10.0.16</EfCoreVersion>
     <MicrosoftExtensionsVersion>10.0.16</MicrosoftExtensionsVersion>
   </PropertyGroup>
 
@@ -67,9 +64,11 @@
   <!-- Importer -->
   <ItemGroup>
     <PackageVersion Include="Dapper" Version="2.1.89" />
-    <!-- Stay on 6.1.x: EF Core 10 SqlServer is built against Microsoft.Data.SqlClient 6.1.7 (7.x is a breaking major). -->
-    <PackageVersion Include="Microsoft.Data.SqlClient" Version="6.1.7" />
-    <PackageVersion Include="System.CommandLine" Version="2.0.13" />
+    <!-- Stay on 6.1.x: EF Core 10 SqlServer is built against Microsoft.Data.SqlClient 6.1.x (7.x is a breaking major).
+         Never below what Microsoft.EntityFrameworkCore.SqlServer requires (10.0.16 needs >= 6.1.8), or restore fails with NU1109. -->
+    <PackageVersion Include="Microsoft.Data.SqlClient" Version="6.1.8" />
+    <!-- Ships from the dotnet/dotnet VMR with each .NET 10 patch: 2.0.N goes with 10.0.N. -->
+    <PackageVersion Include="System.CommandLine" Version="2.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="$(MicrosoftExtensionsVersion)" />
   </ItemGroup>
 
@@ -97,15 +96,11 @@
   <!-- Security pins: lift vulnerable transitive dependencies (pinned via transitive pinning above).
        Remove a pin once every parent package ships a fixed version. -->
   <ItemGroup>
-    <!-- Microsoft.Data.SqlClient 6.1.7 pulls 9.0.11 (GHSA-846f-f764-76mx high, GHSA-2fmv-rv2c-59x7 moderate). -->
+    <!-- Microsoft.Data.SqlClient 6.1.7 pulled 9.0.11 (GHSA-846f-f764-76mx high, GHSA-2fmv-rv2c-59x7 moderate).
+         Still pinned: without it, 6.1.8 asks for 9.0.21 and EF Core SqlServer 10.0.16 for 10.0.13, one patch behind. -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="$(MicrosoftExtensionsVersion)" />
     <!-- Microsoft.IdentityModel.Tokens 8.19.2 (JwtBearer, Microsoft.Data.SqlClient) pulls 10.0.2
          (GHSA-jhxf-6qff-p2jg high, CVE-2026-128145; vulnerable <= 10.0.15). Its net10.0 asset has no dependencies. -->
-    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
-    <!-- Microsoft.Extensions.Identity.Stores 10.0.13 pulls 10.0.13 into projects that get Microsoft.AspNetCore.App only
-         through a project reference (Importer, tests), so restore does not prune it there
-         (GHSA-fq9x-gv3c-8fxr high, CVE-2026-133289; vulnerable <= 10.0.15). 10.0.16 depends on the
-         10.0.16 Microsoft.Extensions.* packages, hence MicrosoftExtensionsVersion 10.0.16 above. -->
-    <PackageVersion Include="Microsoft.Extensions.Identity.Core" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(MicrosoftExtensionsVersion)" />
   </ItemGroup>
 </Project>
