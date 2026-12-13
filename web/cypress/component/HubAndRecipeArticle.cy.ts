@@ -151,14 +151,6 @@ describe('RecipeArticle', () => {
       dc('recipe-attribution-source').should('have.attr', 'href', 'https://gotvach.bg/r/1').and('have.attr', 'rel').and('not.contain', 'nofollow');
     });
 
-    it('web: a nofollow ugc link, https only', () => {
-      mountRecipe({ contentSource: ContentSource.web, origin: Origin.web, sourceUrl: 'https://example.com/soup' });
-
-      dc('recipe-attribution').should('contain.text', t('en', 'recipe.attributionWeb'));
-      dc('recipe-attribution-source').should('have.attr', 'rel').and('contain', 'nofollow').and('contain', 'ugc');
-      dc('recipe-attribution-source').should('have.attr', 'href', 'https://example.com/soup');
-    });
-
     it('user and admin recipes have no attribution block', () => {
       mountRecipe({ contentSource: ContentSource.user });
       dc('recipe-attribution').should('not.exist');

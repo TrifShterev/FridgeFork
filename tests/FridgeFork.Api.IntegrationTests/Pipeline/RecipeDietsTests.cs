@@ -49,9 +49,9 @@ public sealed class RecipeDietsTests(GuestTestingApiFactory plain, DietedTesting
     }
 
     [Fact]
-    public async Task Diets_OfAWebRecipeWithUnclassifiedProducts_AreAnEmptyArray()
+    public async Task Diets_OfAUserRecipeWithUnclassifiedProducts_AreAnEmptyArray()
     {
-        var json = await RecipeAsync(plain, GuestCatalogue.WebPastaSlug);
+        var json = await RecipeAsync(plain, GuestCatalogue.UserPastaSlug);
 
         json.GetProperty("diets").ValueKind.ShouldBe(JsonValueKind.Array);
         json.GetProperty("diets").GetArrayLength().ShouldBe(0);

@@ -58,7 +58,7 @@ public sealed class FeaturedRecipesTests(FeaturedTestingApiFactory factory) : IC
     [Theory]
     [InlineData("fi")]
     [InlineData("bg")]
-    public async Task Pool_FinnishAndBulgarian_ShowTheWebRecipesWithAMachineOrSourceTitle(string lang)
+    public async Task Pool_FinnishAndBulgarian_ShowTheUserRecipesWithAMachineOrSourceTitle(string lang)
     {
         using var response = await GetAsync($"?lang={lang}&count=12");
 

@@ -125,7 +125,7 @@ public sealed class GetFeaturedRecipesTests
     // ---- the pool: language
 
     [Fact]
-    public void Pool_WebRecipeWithMachineFinnishAndSourceBulgarian_ShowsInBgAndFiNotEn()
+    public void Pool_UserRecipeWithMachineFinnishAndSourceBulgarian_ShowsInBgAndFiNotEn()
     {
         IReadOnlyList<CatalogueRecipeTextRow> translations =
         [

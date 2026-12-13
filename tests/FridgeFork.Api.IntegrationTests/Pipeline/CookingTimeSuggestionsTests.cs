@@ -56,19 +56,19 @@ public sealed class CookingTimeSuggestionsTests(GuestTestingApiFactory factory) 
         using var response = await PostAsync(Body(ThreeProducts));
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        Slugs(await JsonOf(response)).ShouldBe([GuestCatalogue.SoupSlug, GuestCatalogue.WebPastaSlug]);
+        Slugs(await JsonOf(response)).ShouldBe([GuestCatalogue.SoupSlug, GuestCatalogue.UserPastaSlug]);
     }
 
     [Theory]
     [InlineData(null, 30, new[] { GuestCatalogue.SoupSlug })]
     [InlineData(null, 29, new string[0])]
-    [InlineData(null, 40, new[] { GuestCatalogue.SoupSlug, GuestCatalogue.WebPastaSlug })]
-    [InlineData(31, null, new[] { GuestCatalogue.WebPastaSlug })]
-    [InlineData(30, null, new[] { GuestCatalogue.SoupSlug, GuestCatalogue.WebPastaSlug })]
+    [InlineData(null, 40, new[] { GuestCatalogue.SoupSlug, GuestCatalogue.UserPastaSlug })]
+    [InlineData(31, null, new[] { GuestCatalogue.UserPastaSlug })]
+    [InlineData(30, null, new[] { GuestCatalogue.SoupSlug, GuestCatalogue.UserPastaSlug })]
     [InlineData(41, null, new string[0])]
     [InlineData(30, 30, new[] { GuestCatalogue.SoupSlug })]
-    [InlineData(35, 45, new[] { GuestCatalogue.WebPastaSlug })]
-    [InlineData(1, 1440, new[] { GuestCatalogue.SoupSlug, GuestCatalogue.WebPastaSlug })]
+    [InlineData(35, 45, new[] { GuestCatalogue.UserPastaSlug })]
+    [InlineData(1, 1440, new[] { GuestCatalogue.SoupSlug, GuestCatalogue.UserPastaSlug })]
     public async Task Bounds_ReturnOnlyInRangeRecipes_Inclusively(int? min, int? max, string[] expected)
     {
         using var response = await PostAsync(Body(ThreeProducts, min, max));

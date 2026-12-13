@@ -162,7 +162,7 @@ public sealed class GuestEndpointTests(GuestTestingApiFactory factory) : IClassF
 
         var slugs = (await ReadJsonAsync(response)).GetProperty("recipes").EnumerateArray().Select(r => r.GetProperty("slug").GetString()).ToList();
 
-        slugs.ShouldBe([GuestCatalogue.SoupSlug, GuestCatalogue.WebPastaSlug], ignoreOrder: true);
+        slugs.ShouldBe([GuestCatalogue.SoupSlug, GuestCatalogue.UserPastaSlug], ignoreOrder: true);
         slugs.ShouldNotContain(GuestCatalogue.DraftSlug);
         slugs.ShouldNotContain(GuestCatalogue.PendingSlug);
     }
@@ -200,24 +200,24 @@ public sealed class GuestEndpointTests(GuestTestingApiFactory factory) : IClassF
     }
 
     [Fact]
-    public async Task Suggestions_AWebRecipeWithoutAFinnishTranslation_IsShownInItsSourceLanguage()
+    public async Task Suggestions_AUserRecipeWithoutAFinnishTranslation_IsShownInItsSourceLanguage()
     {
         using var response = await PostSuggestionsAsync(FridgeJson(ThreeProducts), "?lang=fi");
 
         var web = (await ReadJsonAsync(response)).GetProperty("recipes").EnumerateArray()
-            .Single(r => r.GetProperty("slug").GetString() == GuestCatalogue.WebPastaSlug);
+            .Single(r => r.GetProperty("slug").GetString() == GuestCatalogue.UserPastaSlug);
         web.GetProperty("language").GetString().ShouldBe("bg");
         web.GetProperty("title").GetString().ShouldBe("Паста от мрежата");
-        web.GetProperty("origin").GetString().ShouldBe("web");
+        web.GetProperty("origin").GetString().ShouldBe("user");
     }
 
     [Fact]
-    public async Task Suggestions_AWebRecipeShowsItsMachineTranslation_WhenRequested()
+    public async Task Suggestions_AUserRecipeShowsItsMachineTranslation_WhenRequested()
     {
         using var response = await PostSuggestionsAsync(FridgeJson(ThreeProducts), "?lang=en");
 
         var web = (await ReadJsonAsync(response)).GetProperty("recipes").EnumerateArray()
-            .Single(r => r.GetProperty("slug").GetString() == GuestCatalogue.WebPastaSlug);
+            .Single(r => r.GetProperty("slug").GetString() == GuestCatalogue.UserPastaSlug);
         web.GetProperty("language").GetString().ShouldBe("en");
         web.GetProperty("title").GetString().ShouldBe("Pasta from the web");
     }
@@ -275,7 +275,7 @@ public sealed class GuestEndpointTests(GuestTestingApiFactory factory) : IClassF
         using var response = await PostSuggestionsAsync(FridgeJson(GuestCatalogue.Tomato, GuestCatalogue.Basil, GuestCatalogue.Garlic), "?lang=fi");
 
         var web = (await ReadJsonAsync(response)).GetProperty("recipes").EnumerateArray()
-            .Single(r => r.GetProperty("slug").GetString() == GuestCatalogue.WebPastaSlug);
+            .Single(r => r.GetProperty("slug").GetString() == GuestCatalogue.UserPastaSlug);
         // The card is served in bg (no Finnish translation), so its missing names are bg too.
         web.GetProperty("missing").EnumerateArray().Single().GetProperty("name").GetString().ShouldBe("сирене");
 
@@ -442,9 +442,9 @@ public sealed class GuestEndpointTests(GuestTestingApiFactory factory) : IClassF
     }
 
     [Fact]
-    public async Task Recipe_AWebRecipeWithoutAFinnishTranslation_FallsBackToItsSourceLanguage()
+    public async Task Recipe_AUserRecipeWithoutAFinnishTranslation_FallsBackToItsSourceLanguage()
     {
-        using var response = await GetAsync($"/api/v1/recipes/{GuestCatalogue.WebPastaSlug}?lang=fi");
+        using var response = await GetAsync($"/api/v1/recipes/{GuestCatalogue.UserPastaSlug}?lang=fi");
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.Header("Content-Language").ShouldBe("bg");
@@ -455,9 +455,9 @@ public sealed class GuestEndpointTests(GuestTestingApiFactory factory) : IClassF
     }
 
     [Fact]
-    public async Task Recipe_AWebRecipeShowsItsMachineTranslation_InEnglish()
+    public async Task Recipe_AUserRecipeShowsItsMachineTranslation_InEnglish()
     {
-        using var response = await GetAsync($"/api/v1/recipes/{GuestCatalogue.WebPastaSlug}?lang=en");
+        using var response = await GetAsync($"/api/v1/recipes/{GuestCatalogue.UserPastaSlug}?lang=en");
 
         response.Header("Content-Language").ShouldBe("en");
         (await ReadJsonAsync(response)).GetProperty("title").GetString().ShouldBe("Pasta from the web");

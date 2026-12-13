@@ -108,7 +108,7 @@ public sealed class ProductionDefaultApiFactory() : GuestApiFactory(ApiEnvironme
 public sealed class ProductionLaunchedApiFactory() : GuestApiFactory(ApiEnvironments.Production, "true");
 
 /// <summary>
-/// A tiny catalogue with fixed ids: four products and four recipes (two listed catalogue/web recipes, a catalogue
+/// A tiny catalogue with fixed ids: four products and four recipes (two listed catalogue/user recipes, a catalogue
 /// recipe whose English translation is still a draft, and a Pending one).
 /// </summary>
 public static class GuestCatalogue
@@ -121,12 +121,12 @@ public static class GuestCatalogue
     public static readonly Guid Salt = Guid.Parse("10000000-0000-0000-0000-000000000006");
 
     public static readonly Guid SoupId = Guid.Parse("20000000-0000-0000-0000-000000000001");
-    public static readonly Guid WebPastaId = Guid.Parse("20000000-0000-0000-0000-000000000002");
+    public static readonly Guid UserPastaId = Guid.Parse("20000000-0000-0000-0000-000000000002");
     public static readonly Guid DraftId = Guid.Parse("20000000-0000-0000-0000-000000000003");
     public static readonly Guid PendingId = Guid.Parse("20000000-0000-0000-0000-000000000004");
 
     public const string SoupSlug = "tomato-soup";
-    public const string WebPastaSlug = "web-pasta";
+    public const string UserPastaSlug = "web-pasta";
     public const string DraftSlug = "english-draft";
     public const string PendingSlug = "pending-recipe";
 
@@ -173,7 +173,7 @@ public static class GuestCatalogue
                 [new(Tomato, false), new(Egg, false), new(Salt, false), new(Basil, true)],
                 Titles("Доматена супа", "Tomato soup", "Tomaattikeitto")) { IsMediterranean = classifyDiets ? true : null, ContentSource = ContentSource.Kaggle },
             new CatalogueRecipeRow(
-                WebPastaId, WebPastaSlug, Origin.User, Visibility.Public, Course.Main, "italian", 40, Difficulty.Easy, 2, null,
+                UserPastaId, UserPastaSlug, Origin.User, Visibility.Public, Course.Main, "italian", 40, Difficulty.Easy, 2, null,
                 [new(Tomato, false), new(Cheese, false)],
                 [new(Language.Bg, "Паста от мрежата", TranslationStatus.Source), new(Language.En, "Pasta from the web", TranslationStatus.Machine)]) { ContentSource = ContentSource.User },
             new CatalogueRecipeRow(
